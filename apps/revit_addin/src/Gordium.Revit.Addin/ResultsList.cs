@@ -634,6 +634,9 @@ public sealed class EntryView : C.Border
             box.Children.Add(AnswerControl(item, f, chosen ?? f.CurrentChoice?.Value ?? f.Current));
             if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))
                 box.Children.Add(Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview));
+            // the field already holds a value and the checker still asks: its reason, under the question (GOD-12 item 4)
+            if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)
+                box.Children.Add(Ink(Typed(new C.TextBlock { Text = still, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0), Tag = StillAskedTag }, Caption), PanelTokens.TextMuted));
         }
         else
             box.Children.Add(Muted(ProjectQuestions.NoField, top: 2));
@@ -1118,6 +1121,8 @@ public sealed class EntryView : C.Border
     internal const string TreeCountsTag = "pane.tree_counts";
     internal const string RowStatusTag = "pane.row_status";
     internal const string AnswerNoteTag = "pane.answer_note";
+    /// <summary>Why the checker still asks a question already answered (GOD-12 item 4; render 16c finds it).</summary>
+    internal const string StillAskedTag = "pane.still_asked";
     internal const string DetailsTag = "pane.details";
     internal const string DetailsTopTag = "pane.details_top";
 

@@ -1020,6 +1020,45 @@ internal static class Program
                         var notes = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)).ToList();
                         Check(notes.Count == 1, $"14s: the scope note once, under the Building Code whose results say it ({notes.Count})");
                     });
+                    // GOD-12 item 4: the four-unit building stated as a house of Group A-1 (make_apartment_answer.py
+                    // four_unit_use_conflict; CI makes it): the use and the group disagree, so the checker still asks over a use
+                    // already set; the question says to correct one, and the checker's reason shows under it
+                    var conflictPath = Path.Combine(answers, "four_unit_use_conflict_check_answer.json");
+                    if (!File.Exists(conflictPath))
+                    {
+                        const string noConflict = "no use-conflict answer, so render 16c is left out (make it from the repository folder: " +
+                                                  "python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit_use_conflict)";
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, noConflict);
+                        else
+                            Console.WriteLine(noConflict);
+                    }
+                    else
+                    {
+                        var conflict = Load(conflictPath);
+                        var conflictRows = ResultRows.Build(conflict, "New Construction", [], null);
+                        var conflictFields = questions.Select(f => f.Mark == Marks.Use ? f with { Current = "one_family_detached", Problem = null }
+                                                                  : f.Mark == Marks.OccupancyGroups ? f with { Current = "A-1", Problem = null } : f).ToList();
+                        Step(make(theme, []), "16c_question_still_asked_use_conflict", 1100, dark, p =>
+                        {
+                            p.Show(title, when, conflictRows, Labels(conflict), conflictFields);
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.NeedsYou));
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var asked = list.Items.OfType<QuestionItem>().Where(q => q.Entry.Question.Field?.Mark == Marks.Use).ToList();
+                            Check(asked.Count > 0 && asked.All(q => q.Entry.Question.Card.Headline == "Correct the use or the occupancy group: they disagree"),
+                                  $"16c: the use's question says to correct the use or the group ({string.Join(" | ", asked.Select(q => q.Entry.Question.Card.Headline))})");
+                            // the list draws only what is on screen: the use's question scrolled to first
+                            if (asked.Count > 0)
+                            {
+                                list.ScrollIntoView(asked[0]);
+                                Settle(p.View);
+                            }
+                            var still = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.StillAskedTag)).Select(TextOf).ToList();
+                            Check(still.Count > 0 && still.All(w => w.StartsWith(ProjectQuestions.StillAskedLead, StringComparison.Ordinal) && w.Contains("occupancy groups stated (A-1)", StringComparison.Ordinal)),
+                                  $"16c: under the question, why it is asked again, in the checker's words ({still.Count}: {still.FirstOrDefault()})");
+                        });
+                    }
                     Step(make(theme, []), "16s_questions_scope_note_apartment", 1100, dark, p =>
                     {
                         p.Show(title, when, scopedRows, Labels(apartmentScoped), questions, view: ResultsViewKind.WhatToFix);

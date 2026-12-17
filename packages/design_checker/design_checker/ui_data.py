@@ -613,7 +613,11 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
     if item.get("group") == present.LAW_GROUP:
         facts = (item.get("code_scope") or {}).get("ask_facts") if isinstance(item.get("code_scope"), dict) else None
         if facts:                    # which code governs: the facts its ask names, as data (code_scope.ask_facts)
-            return [{"kind": MARK, "key": f"field:{_scope_field(f)}", "headline": _scope_headline(f),
+            # the decision's own headline where it gives one (two stated facts that disagree: GOD-12 item 4), else
+            # each fact's "Set …"
+            said = item["code_scope"].get("ask_headline")
+            return [{"kind": MARK, "key": f"field:{_scope_field(f)}",
+                     "headline": said if isinstance(said, str) and said.strip() else _scope_headline(f),
                      "why": str(item.get("reason") or ""), "elements": [], "field": _scope_field(f)} for f in facts]
         kind = (ctx.get("rule_kinds") or {}).get(item.get("rule"))
         return _deduped([_from_cause(c, kind, _not_yet_line(item)) for c in item.get("causes") or []])

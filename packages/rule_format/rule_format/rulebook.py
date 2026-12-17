@@ -2020,7 +2020,9 @@ _repo_file_names: set[str] | None = None
 # make_apartment_answer.py, gitignored) in a folder Maine's compile walks: made after a publish, either would otherwise
 # make that certificate stale.
 GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rulebooks", "venv", "dist", "build",
-                   "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json")
+                   "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json",
+                   # and the four-unit stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict)
+                   "four_unit_use_conflict_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"
 # "_five_facts_check_answer.json": the pane's tests' answers with the five facts stated, made by
 # apps/revit_addin/tools/evals/make_five_facts_answers.py and gitignored, as the apartment answers above are

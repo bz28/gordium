@@ -1369,18 +1369,37 @@ def _marks(keys) -> str:
     return said[0] if len(said) == 1 else ", ".join(said[:-1]) + " and " + said[-1]
 
 
-def _answer(code, why, cites, used, ask=None, assumes=()):
+# the headline of the ask when two stated facts disagree (GOD-12 item 4: the pane asked "Set the building's use" again
+# over a use already set, which read as a question that wouldn't go away)
+USE_GROUP_CONFLICT = "Correct the use or the occupancy group: they disagree"
+# and the use against each other count or kind it must agree with (review round 1 of GOD-12 PR 5: these asked each
+# fact's own "Set …" over facts already set)
+USE_UNITS_CONFLICT = "Correct the use or the units in the building: they disagree"
+USE_DWELLING_UNITS_CONFLICT = "Correct the use or the dwelling units: they disagree"
+USE_TOWNHOUSE_CONFLICT = "Correct the use or the townhouse units: they disagree"
+# an ADU stated with none on the parcel (review round 2 of GOD-12 PR 5: it asked "Set …" over the two facts set)
+ADU_COUNT_CONFLICT = "Correct the ADU or the ADUs on the parcel: they disagree"
+# a stated R202 bed and breakfast dwelling beside a fact that says it wasn't a conversion of a one-family dwelling, and
+# a separate means of egress stated No beside townhouse units (review round 3 of GOD-12 PR 5: both asked "Set …")
+BNB_CONFLICT = "Correct the bed and breakfast or the facts it disagrees with: they disagree"
+EGRESS_CONFLICT = "Correct the separate means of egress or the townhouse units: they disagree"
+
+
+def _answer(code, why, cites, used, ask=None, assumes=(), headline=None):
     """The decision: `code` (None: needs review), `title` (the book's name, None when undecided), `why` in plain
     words, `cites` ({section, document, page, quote} each: the book's own words), `ask` (what the architect states
     to settle it, only when undecided), `assumes` (Gordium's reading of what wasn't stated, each a reading to
-    confirm: shown with the decision, never hidden), `facts` (what it was decided from)."""
+    confirm: shown with the decision, never hidden), `facts` (what it was decided from); `ask_headline`, only when
+    undecided and `headline` is given: the pane's headline for every fact the ask names (two stated facts that
+    disagree: USE_GROUP_CONFLICT and the like), in place of each fact's own "Set …"."""
     return {"code": code, "title": TITLES.get(code), "why": why,
             "cites": [{"section": ("RCNYS " if CITES[k][0] == RCNYS else "BCNYS ") + k, "document": CITES[k][0],
                        "page": CITES[k][1], "quote": CITES[k][2]} for k in dict.fromkeys(cites)],
             "ask": ask if code is None else None, "assumes": list(assumes), "facts": used,
             # the facts `ask` asks the architect to state or correct, as data (a host's mark answers each one)
             # (a choice to check by hand asks for no fact: a person decides which code governs)
-            "ask_facts": asked_facts(ask) if code is None and ask != BY_HAND else []}
+            "ask_facts": asked_facts(ask) if code is None and ask != BY_HAND else [],
+            **({"ask_headline": headline} if code is None and headline else {})}
 
 
 def stories_bound(values: dict, facts: dict) -> tuple[int | None, str]:
@@ -1474,7 +1493,8 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         if use in HOUSES or use == ATTACHED:
             return _answer(None, f"the use is a dwelling the Residential Code can cover, but the occupancy groups "
                            f"stated ({', '.join(groups)}) are the Building Code's", ["R101.2", "101.2"], used,
-                           f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})")
+                           f"correct the use ({MARK['use']}) or the occupancy groups ({MARK['occupancy_groups']})",
+                           headline=USE_GROUP_CONFLICT)
         return _answer(BUILDING, f"a building of Group {', '.join(groups)}, none of the dwellings R101.2 lists (101.2)",
                        ["R101.2", "101.2"], used)
     if use == BED_AND_BREAKFAST:
@@ -1523,7 +1543,8 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                               + ([MARK["previous_occupancy_groups"]] if not_one_family else []))
             return _answer(None, "stated an R202 bed and breakfast dwelling, which results \"from a conversion of a "
                            f"one-family dwelling\", but {said}", ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4",
-                                                                  "R101.2 item 6"], used, f"correct {fix}")
+                                                                  "R101.2 item 6"], used, f"correct {fix}",
+                           headline=BNB_CONFLICT)
     if by_use(use) == BUILDING:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
@@ -1570,7 +1591,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
     if adu is True and many is not None and many < 1:
         return _answer(None, "an accessory dwelling unit is stated, and so is that none is on the parcel",
                        ["R202 DWELLING"], used, f"correct the ADU facts ({MARK['accessory_dwelling_unit']}, "
-                                                f"{MARK['adus_on_parcel']})")
+                                                f"{MARK['adus_on_parcel']})", headline=ADU_COUNT_CONFLICT)
     if adu is True and detached is None:
         return _answer(None, "an accessory dwelling unit is on the lot and whether it is detached isn't stated: in or "
                        "on the building it is one more of its dwelling units (R202 DWELLING: one or two)",
@@ -1604,7 +1625,8 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
         if units < 2:
             return _answer(None, f"an attached one-family dwelling, but {units} unit in the whole attached building is "
                            "stated", ["R101.2 item 3", "R202 TOWNHOUSE"], used,
-                           f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})")
+                           f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})",
+                           headline=USE_UNITS_CONFLICT)
         lot_units, building_units = 1, units + (1 if attached_adu else 0)
     else:
         what, item, n = HOUSES[use] if use in HOUSES else BNB_DWELLING
@@ -1619,7 +1641,8 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                                                                   "in the building", names) + " but "
                            f"{value_words(stated_building)} units in the whole attached building are stated",
                            ["R202 DWELLING", "R101.2"], used,
-                           f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})")
+                           f"correct the use ({MARK['use']}) or the units ({MARK['attached_units_in_building']})",
+                           headline=USE_UNITS_CONFLICT)
     # the dwelling units stated for the lot agree with the use, whatever the use word: Ithaca's dwelling_units leaves
     # an ADU out (its own fact, as the occupant counts read it: measure.py fact_conflicts; the mark's tooltip says so),
     # so only the use's own count agrees; one more beside a stated ADU may or may not count it in: needs review
@@ -1633,7 +1656,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                            "it out)" if adu is True and stated == lot_units + 1 else ""),
                        ["R202 DWELLING", "R101.2"], used,
                        f"correct the use ({MARK['use']}) or the dwelling units ({MARK['dwelling_units']}, an accessory "
-                       "dwelling unit not counted)")
+                       "dwelling unit not counted)", headline=USE_DWELLING_UNITS_CONFLICT)
     used["building_units"] = building_units
     if use == ATTACHED and units >= 3:
         if attached_adu:
@@ -1670,12 +1693,13 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                        + (", and a townhouse unit \"has a separate means of egress\" (R202)" if n is None else ""),
                        [item, "R101.2"] + (["R202 TOWNHOUSE UNIT"] if n is None else []), used,
                        f"correct {MARK['separate_means_of_egress']}" + (f" or {MARK['townhouse_units']}" if n is None
-                                                                       else ""))
+                                                                       else ""),
+                       headline=EGRESS_CONFLICT if n is None else None)
     # townhouse units said of a building that isn't three or more attached units: no townhouse (R202 TOWNHOUSE)
     if facts.get("townhouse_units") is True and n is not None:
         return _answer(None, f"{what}, but its units are stated to be townhouse units: a townhouse is \"a building that "
                        "contains three or more attached townhouse units\" (R202)", [item, "R202 TOWNHOUSE"], used,
-                       f"correct the use ({MARK['use']}) or {MARK['townhouse_units']}")
+                       f"correct the use ({MARK['use']}) or {MARK['townhouse_units']}", headline=USE_TOWNHOUSE_CONFLICT)
     # Gordium's reading of what wasn't stated (decision 2a), each said as a reading to confirm: none of the uses
     # beyond the dwelling, no ADU, the use's own dwelling units, and beside a stated ADU only that one
     unstated = lambda k: values.get(k) is None and facts.get(k) is None
