@@ -1483,7 +1483,7 @@ internal static class Program
                                     Check(texts.All(t => t.Foreground is SolidColorBrush b && b.Color == blue), $"40k {tag}: its words in the by-hand blue");
                                     Check(FindAll<System.Windows.Shapes.Rectangle>(gc).Any(r => r.IsVisible && r.Fill is SolidColorBrush f && f.Color == edgeBlue), $"40k {tag}: its edge the by-hand blue");
                                     NoComplies(gc, $"40k {tag}: Checked by you");
-                                    Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Checked by you, 1 result, done by you", StringComparison.Ordinal),
+                                    Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Checked by you, 1 result (still to check by hand", StringComparison.Ordinal),
                                           $"40k {tag}: a screen reader hears it ({System.Windows.Automation.AutomationProperties.GetName(gc)})");
                                 }
                                 else
