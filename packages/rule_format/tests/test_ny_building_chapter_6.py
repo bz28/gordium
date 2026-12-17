@@ -422,3 +422,24 @@ def test_a_bearing_wall_drawn_as_a_generic_model_or_mass_never_lets_a_wall_row_p
             if other == ["g-1", "g-2"]:       # the card lists them, and says to re-draw them (review round 1)
                 assert card["elements"] == ["g-1", "g-2"] and "re-draw each as a Wall or a Floor" in card["words"]
     assert "table_601_exterior_walls_least_hours" in er.measures(_description(walls, [], generic_or_mass=[]))
+
+
+def test_a_level_with_no_rooms_that_counts_as_a_story_says_to_mark_it_not_a_story(rules, ctx):
+    """The live Revit check of #510: on a roof level with no rooms (not marked Not a story) the floor row said to draw
+    the story's whole floor, which can't clear it. It says the level has no rooms or outline read but counts as a
+    story, and the card says to mark it Not a story or place its rooms; never the floors' fix for that level."""
+    levels = (("L1", 0), ("L2", 10), ("ROOF", 20))
+    slab = {"id": "slab", "fire_rating": "2 hr", "level": "L1"}
+    f2 = {"id": "f2", "fire_rating": "2 hr", "level": "L2"}
+    roof_level = _description([], [slab, f2], levels, stories=("L1", "L2"))
+    roof_level["story_outlines"] = [o for o in roof_level["story_outlines"] if o["level"] != "ROOF"]
+    outcome, line, cards = _rows_and_line(rules["general.bc_table_601_floor_construction"], roof_level, ctx)
+    assert outcome == "needs_review"
+    assert "ROOF has no rooms or outline read but counts as a story" in line
+    assert "the floors of ROOF" not in line
+    card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
+    assert "mark the level Not a story" in card["words"] and "draw each story's whole floor" not in card["words"]
+    # marked Not a story: the floors pass
+    roof_level["all_levels"][2]["not_a_story"] = True
+    from design_checker import element_ratings as er
+    assert er.measures(roof_level)["table_601_floors_least_hours"] == 2.0

@@ -83,6 +83,7 @@ FIX_WORDS = {
                 "Floor elements with a Fire Rating, or mark the roof's level Not a story if no story is under it",
     "floors_drawn": "draw each story's whole floor as Floor elements with a rated type (a landing or balcony alone "
                     "doesn't cover it)",
+    "not_a_story": "mark the level Not a story (a roof or datum level), or place its rooms so its outline is read",
     "outlines_sent": "update the Gordium add-in: this one doesn't send the floors' outlines",
     "level": "the add-in sent a level Gordium can't read: re-run the check with the current add-in",
     "nothing": "draw them as Revit Walls and Floors",
@@ -232,11 +233,11 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
         if unshaped:
             say(floors_least, _count(len(unshaped), "floor's outline wasn't", "floors' outlines weren't")
                 + f" sent or can't be read{_types(unshaped)}", unshaped, fix="outlines_sent")
-        short = []
+        short, unoutlined = [], []
         for z in sorted({round(z, 6) for z in maybe if z > lowest + 1 / 16}):
             outline = inside.get(z)
-            if outline is None:
-                short.append(z)
+            if outline is None:          # no rooms (or no one outline) read, yet it may be a story: drawing floors
+                unoutlined.append(z)     # won't clear it (the live check of #510: a roof level with no rooms)
                 continue
             from shapely.ops import unary_union
             rated = [g for f, h, g in zip(floors, hours, shapes) if h is not None and g is not None
@@ -248,6 +249,10 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
             said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in short)
             say(floors_least, f"the floors of {said} aren't all drawn as Floor elements with a Fire Rating",
                 fix="floors_drawn")
+        if unoutlined:
+            said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unoutlined)
+            say(floors_least, f"{said} {'has' if len(unoutlined) == 1 else 'have'} no rooms or outline read but "
+                "counts as a story, so its floor can't be checked", fix="not_a_story")
         roofs = block.get("roofs")
         top = max(stories)
         if not isinstance(roofs, list) or any(not isinstance(r, dict) for r in roofs):
