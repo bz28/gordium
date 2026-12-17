@@ -479,9 +479,12 @@ def test_a_return_toward_a_wall_from_an_open_side_is_held_to_the_gap(ctx, key, d
 
 # ---- the loft stair's 17 in at the handrail (ST-21, 2026-12-17) -----------------------------------------------
 
-@pytest.mark.parametrize("at_handrail, want", [(14.5, "needs_review"), (None, "needs_review"), (16.9, "needs_review"),
-                                               (17, "pass"), (18, "pass")])
-def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, drafts, as_drafted, at_handrail, want):
+@pytest.mark.parametrize("between, at_handrail, want", [
+    (18, 14.5, "needs_review"), (18, None, "needs_review"), (18, 16.9, "needs_review"), (18, 17, "pass"), (18, 18, "pass"),
+    # not only the worked example: any width between the sides at or over 17 in, against the width at the handrail
+    (17, 16.99, "needs_review"), (30, 12, "needs_review"), (36, None, "needs_review"), (24, 22, "pass"), (17, 17, "pass")])
+def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, drafts, as_drafted, between, at_handrail,
+                                                                        want):
     """Cause r315_5_2_1_width_at_or_above_the_handrail: R315.5.2.1's 17 in is "at or above the handrail". Walls 18 in
     apart and a handrail reaching 3 1/2 in in leave 14 1/2 in at the handrail: the 17 in row needs review (it can't
     tell whether the measure's narrow point is at the handrail or below it), as it does when that width isn't
@@ -489,7 +492,7 @@ def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, dra
     the 17 in rule's own row (the stair's 20 in row fails it anyway, which hid the false pass)."""
     from rule_format import parts
     rid = "general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail"
-    m = {"stair_serves_sleeping_loft": True, "stair_spiral": False, "stair_clear_width": 18}
+    m = {"stair_serves_sleeping_loft": True, "stair_spiral": False, "stair_clear_width": between}
     if at_handrail is not None:
         m["stair_clear_width_at_handrail"] = at_handrail
     design = {"stair": [{"id": "s1", "measures": m}]}
