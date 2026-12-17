@@ -502,3 +502,7 @@ def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, dra
     narrow = {"stair": [{"id": "s1", "measures": dict(m, stair_clear_width=16.5)}]}   # narrow between the sides: fails
     rule = next(r for r in drafts if r["id"] == rid)
     assert {r["outcome"] for r in parts.rows(rule, narrow, {}, ctx.allowed()) if r.get("id") == "s1"} == {"fail"}
+    # review round 1: its reason is shown only where the width is measured under 17 in (a missing width names the
+    # missing measure instead), so it never claims to cover an unmeasured one
+    band = next(r for r in rule["review_when"] if "stair_clear_width_at_handrail" in r["when"])
+    assert "not measured" not in band["reason"]
