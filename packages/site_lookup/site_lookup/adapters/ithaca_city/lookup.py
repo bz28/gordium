@@ -201,8 +201,9 @@ def _lookup(address: str, f: Fetcher, today: str, result: dict, say=lambda text:
     parcel = in_city[0]
     # the County's point for the address must fall on the parcel the State's point picked, however close the two
     # points are (Z-25, 2026-12-17: 35 ft apart, under the 50 ft above, they can sit on two neighbouring lots, and the
-    # lot, its zone and every fact after it would be the neighbour's)
-    if cp and not g.inside_any(cp, parcel["rings"]):
+    # lot, its zone and every fact after it would be the neighbour's). Points already said to be apart (above) already
+    # doubt the lot, so the address and the lot say that doubt once (CI, PR #519)
+    if cp and math.dist(cp, c["point"]) <= COUNTY_POINT_TOLERANCE_FT and not g.inside_any(cp, parcel["rings"]):
         escalate(addr, "needs_review", "The County places this address on another lot than the State does: check the "
                                        "lot.", key="address_points")
     # the one fact that places the lot in the City (Ben, 2026-12-08: never the address's words): its own parcel, by

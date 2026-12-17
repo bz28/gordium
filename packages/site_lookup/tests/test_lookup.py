@@ -306,6 +306,10 @@ def test_a_county_point_close_by_but_on_another_lot_needs_review():
     assert both(r)["lot"]["status"] == "needs_review" and r.get("place") is None     # the lot may be the wrong one
     on = lookup(fx["address"], Fake(fx, county=(p["x"], p["y"])), NOW)
     assert both(on)["address"]["status"] == "suggested"
+    # points already said to be apart (200 ft, on another lot too) doubt the lot once, not twice (PR #519 CI)
+    far = lookup(fx["address"], Fake(fx, county=(p["x"] + 200, p["y"])), NOW)
+    why = both(far)["address"]["reason"]
+    assert "200 ft apart" in why and "another lot" not in why
 
 
 # ---- zoning ------------------------------------------------------------------------------------------------
