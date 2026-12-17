@@ -237,7 +237,10 @@ MAX_COMBINATIONS = 200     # more combinations of readings than this: not worked
 MODEL_WORDS = {"model#eave": {"eave": "what reaches past the walls an eave",
                                "not_eave": "what reaches past the walls not an eave"},
                "model#projection": {"projection": "what sticks out a projection", "part": "what sticks out a story"},
-               "model#narrower": {}}          # its readings say their own line: "the side along lot line 3 …"
+               "model#narrower": {},          # its readings say their own line: "the side along lot line 3 …"
+               # a roof under 2 in 12 (measure.LOW_SLOPE_TAG): §325-3 names it neither flat nor pitched
+               "height_of_building#low_slope": {"flat": "a low-slope roof as flat, to its top",
+                                                "pitched": "a low-slope roof as pitched, to its average height"}}
 EAVE_YARD_WORDS = {"front_yard": "front yard", "side_yard_smaller": "side yard", "side_yard_larger": "side yard",
                  "rear_yard": "rear yard"}
 

@@ -1412,13 +1412,21 @@ def test_a_low_slope_shed_roof_near_the_limit_needs_review():
     facts = {k: v for k, v in FLAT_FACTS.items() if k not in ("ground_assumed", "ground_fall")}   # stated flat
     rows = {i["name"]: i for i in check_site(site, facts)["view"]["items"]}
     assert rows["Building height"]["status"] == present.REVIEW
-    # another district and limit: R-3a's 40 ft, a shed 38.4 -> 41.6 ft (midpoint 40.0 ft, top 41.6 ft)
-    tall = _flat_site(41.6)
-    z = {25: 38.4, 65: 41.6}
+    # another district and limit: R-3a, its yards large enough for the §325-16C bonus up to 44 ft: a shed
+    # 42.4 -> 45.6 ft is 44.0 ft at its midpoint (complies) and 45.6 ft to its top (doesn't)
+    tall = _flat_site(45.6)
+    z = {25: 42.4, 65: 45.6}
     for f in tall["buildings"][0]["faces"]:
         f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
     rows = {i["name"]: i for i in check_site(tall, {**facts, "zone": "R-3a"})["view"]["items"]}
     assert rows["Building height"]["status"] == present.REVIEW
+    # passing both ways complies: a low-slope roof well under the limit never waits on the question (round 1, F1)
+    low = _flat_site(31.0)
+    z = {25: 28.0, 65: 31.0}
+    for f in low["buildings"][0]["faces"]:
+        f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
+    rows = {i["name"]: i for i in check_site(low, facts)["view"]["items"]}
+    assert rows["Building height"]["status"] == present.COMPLIES
 
 
 def test_a_stray_line_on_the_workers_stdout_never_reaches_the_plugin(facts):

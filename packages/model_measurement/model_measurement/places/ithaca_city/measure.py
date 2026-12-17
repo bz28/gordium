@@ -474,6 +474,8 @@ ROOF_KIND = ("whether a roof with both a level part and sloped sides at its top 
 # BUILDING names only "flat or mansard" (to the highest level) and "pitched, gabled, hip or gambrel" (to the average
 # height): it doesn't say which a low-slope roof is, so one is read both ways and must pass both (Z-37, 2026-12-17).
 LOW_SLOPE = math.cos(math.atan2(2, 12))    # a roof face flatter than 2 in 12 (and steeper than FLAT): low-slope
+LOW_SLOPE_TAG = "height_of_building#low_slope"    # its readings, named: "flat" and "pitched" (check.every_reading
+#                                                 combines them, so a roof passing both ways complies)
 LOW_SLOPE_QUESTION = ("whether a low-slope roof (under 2 in 12) is measured as a flat roof, to its highest level, or as "
                       "a pitched roof, to its average height (§325-3 HEIGHT OF BUILDING names neither) is an open "
                       "question for the architects")
@@ -799,8 +801,9 @@ def _roof_readings(roof: list[dict], top: float, grade: float, building: dict, f
     if len(sloped) < len(highest):            # a level part at the top too
         return ([("mansard: to its highest level", top - grade, {})] + readings, _both(ROOF_KIND, pitched), basis)
     if any(_normal_z(g[0]["points"]) > LOW_SLOPE for g in sloped):     # a low-slope roof: flat, as well (Z-37)
-        return ([("low-slope, read as flat: to its highest level", top - grade, {})] + readings,
-                _both(LOW_SLOPE_QUESTION, pitched), basis)
+        as_pitched = [(w, v, {**x, "named": {**x.get("named", {}), LOW_SLOPE_TAG: "pitched"}}) for w, v, x in readings]
+        return ([("low-slope, read as flat: to its highest level", top - grade, {"named": {LOW_SLOPE_TAG: "flat"}})]
+                + as_pitched, _both(LOW_SLOPE_QUESTION, pitched), basis)
     return readings, pitched, basis
 
 
