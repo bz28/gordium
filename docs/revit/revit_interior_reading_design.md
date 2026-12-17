@@ -1025,7 +1025,8 @@ the room as shelving does where nothing of it is a surface a person may stand on
 and, together by their plan box, under 24 in across one way at least, at any height, something of it within 80 in of
 the floor, and the open-ended tests above passing (`InteriorReader.BuiltInProblem`), judged together with every other
 such Floor and every open-ended thing's open tops (4 ft up or less, nothing of it covering them, as the platform test
-reads them: `RouteReader.OpenTops`, so shelving's shelves are none; a Revit stair's own railings never) whose tops
+reads them: `RouteReader.OpenTops`, so shelving's shelves are none; its low curved tops by their hulls, as that test
+reads them too: `RouteReader.CurvedTops`; a Revit stair's own railings never) whose tops
 come nearer its own than 24 in (Gordium's
 reading: the route reader fills a slot or hole narrower than 24 in, `RouteReader.Stand`, so tops that near are one
 surface; a platform drawn as strips, tiers one Floor each, a Floor beside a generic model; together 24 in or more both

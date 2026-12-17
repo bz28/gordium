@@ -1108,8 +1108,10 @@ public static class InteriorReader
     }
 
     /// <summary>The plan points of an element's open tops over a room (local plan from the room's first corner): what of
-    /// its tops 4 ft up or less nothing of it covers (<see cref="RouteReader.OpenTops"/>, as the route reader's platform
-    /// test reads them: a shelf under shelving's own top is no top: #505 review round 3, Europa's cold-room shelving).
+    /// its flat tops 4 ft up or less nothing of it covers (<see cref="RouteReader.OpenTops"/>, as the route reader's
+    /// platform test reads them: a shelf under shelving's own top is no top: #505 review round 3, Europa's cold-room
+    /// shelving), and its low curved tops by their hulls (<see cref="RouteReader.CurvedTops"/>, as that test reads them:
+    /// review round 4, a curved-top generic model beside a Floor strip was walked round).
     /// Empty where none is, or its geometry, its cut to the band or the floor's elevation isn't read (the route reader
     /// refuses those).</summary>
     private static List<P2> OpenTops(RevitModel model, RoomRecord rec, string id, List<P2> plan)
@@ -1121,7 +1123,8 @@ public static class InteriorReader
         var at = b[0][0].Start;
         var floor = model.InternalToShared.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         var origin = plan[0];
-        return RouteReader.OpenTops(model, e, floor, PlanGeometry.Local(plan, origin), origin, out _, out _) ?? [];
+        var room = PlanGeometry.Local(plan, origin);
+        return [.. RouteReader.OpenTops(model, e, floor, room, origin, out _, out _) ?? [], .. RouteReader.CurvedTops(model, e, floor, room, origin)];
     }
 
     /// <summary>Why a Floor element Revit's solid test found standing in a room isn't a low built-in walked round (a shower
