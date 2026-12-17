@@ -121,14 +121,13 @@ public sealed class PaneTests
             Assert.Contains(said, fixes[0].Title, StringComparison.Ordinal);
         Assert.EndsWith("the stairs list and the guards and handrails list", fixes[0].Title, StringComparison.Ordinal);
         Assert.Contains("accessory dwelling unit", fixes[0].Title, StringComparison.OrdinalIgnoreCase);
-        var note = Fixes.Note(fixes[0], stale: true);
+        var note = Fixes.Note(fixes[0]);
         Assert.StartsWith("In Manage › Project Information, set Gordium: ", note, StringComparison.Ordinal);
         foreach (var mark in new[] { "Gordium: Accessory dwelling unit", "Gordium: Stream within 20 ft", "Gordium: Distance from stream",
                      "Gordium: Unrelated people per unit", "Gordium: Owner-occupied", "Gordium: Functional family unit", "Gordium: Garage cars",
                      "Gordium: These are all the stairs", "Gordium: These are all the guards and handrails" })
             Assert.Contains(mark, note, StringComparison.Ordinal);
-        Assert.EndsWith(", then Update.", note, StringComparison.Ordinal);                       // stale: the header says Update
-        Assert.EndsWith(", then Check again.", Fixes.Note(fixes[0], stale: false), StringComparison.Ordinal);   // fresh: Check again
+        Assert.EndsWith(", then run the check again (the button at the top of the pane).", note, StringComparison.Ordinal);   // never the button's name (round 5)
         Assert.Equal("11 results waiting on this · 9 facts", fixes[0].Count);   // 2, the ADU card's 6, and the stream's, household's and garage's
         Assert.Equal(["Stairs: 11 things Gordium couldn't measure from the model", "Escape windows: 10 things Gordium couldn't measure from the model"],
                      fixes.Skip(1).Take(2).Select(f => f.Title));
@@ -190,7 +189,7 @@ public sealed class PaneTests
         Assert.Contains("PaneWords.Count(chip.Words)", Read("ResultsView.cs"), StringComparison.Ordinal);
         Assert.Contains("PaneWords.Results(h.Rows)", Read("ResultsList.cs"), StringComparison.Ordinal);
         foreach (var f in FixesOf(House()))
-            Assert.DoesNotContain(" rows", f.Count + Fixes.Note(f, stale: false), StringComparison.Ordinal);
+            Assert.DoesNotContain(" rows", f.Count + Fixes.Note(f), StringComparison.Ordinal);
     }
 
     // ---- changes 1 and 2: the welcome and the header ------------------------------------------------------------

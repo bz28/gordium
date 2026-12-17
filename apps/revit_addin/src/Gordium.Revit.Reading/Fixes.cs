@@ -194,18 +194,18 @@ public static class Fixes
         _ => "",
     };
 
-    /// <summary>The line under a fix: where it is made, naming the exact Gordium fields to set, then the header button by
-    /// <paramref name="stale"/> (CheckWords.ButtonName: "Check again" while the results are fresh, "Update" once stale).</summary>
-    public static string Note(Fix fix, bool stale)
+    /// <summary>The line under a fix: where it is made, naming the exact Gordium fields to set, then CheckWords.RunAgain:
+    /// never the header button's name, which the edit itself changes (review round 5 of GOD-12 PR 5).</summary>
+    public static string Note(Fix fix)
     {
         ArgumentNullException.ThrowIfNull(fix);
         var marks = fix.Members.SelectMany(CauseCards.MarksOf).Distinct().Select(m => m.Name).ToList();
         return fix.Key switch
         {
-            "pi" => $"In Manage › Project Information, set {(marks.Count == 0 ? "the facts" : PaneWords.And(marks))}, then {CheckWords.ButtonName(stale)}.",
+            "pi" => $"In Manage › Project Information, set {(marks.Count == 0 ? "the facts" : PaneWords.And(marks))}, then {CheckWords.RunAgain}{CheckWords.AtTop}.",
             "nofield" => "Gordium has no field for these in Revit yet: until it does, each result needs review. Decide them by hand.",
-            _ when fix.Action == CardAction.ShowAndProperties => $"Set {PaneWords.And(marks)} in Properties on the elements Show selects{CauseCards.OnType(fix.Members.SelectMany(CauseCards.MarksOf).Distinct().ToList())}, then {CheckWords.ButtonName(stale)}.",
-            _ when fix.Action == CardAction.Show => $"Fix the model where Show takes you, then {CheckWords.ButtonName(stale)}.",
+            _ when fix.Action == CardAction.ShowAndProperties => $"Set {PaneWords.And(marks)} in Properties on the elements Show selects{CauseCards.OnType(fix.Members.SelectMany(CauseCards.MarksOf).Distinct().ToList())}, then {CheckWords.RunAgain}{CheckWords.AtTop}.",
+            _ when fix.Action == CardAction.Show => $"Fix the model where Show takes you, then {CheckWords.RunAgain}{CheckWords.AtTop}.",
             _ when fix.Action == CardAction.None => "Gordium couldn't read these from the model. Check how they are drawn, or measure them by hand.",
             _ when fix.Action == CardAction.ByHand => "Gordium doesn't read these from the model yet: measure each by hand against the law's words.",
             _ => "A person decides: open each result, read the law's words, and decide.",
@@ -268,6 +268,6 @@ public static class Fixes
         ArgumentNullException.ThrowIfNull(step);
         if (!ResultDetail.IsGenericStep(step) || For(fixes, detail.Id) is not { } f)
             return null;
-        return new DetailStep($"Fix {f.Number}: {f.Fix.Title}. {Note(f.Fix, detail.Stale is not null)}", DetailAction.None);
+        return new DetailStep($"Fix {f.Number}: {f.Fix.Title}. {Note(f.Fix)}", DetailAction.None);
     }
 }
