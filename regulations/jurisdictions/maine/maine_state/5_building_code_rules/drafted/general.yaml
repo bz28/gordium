@@ -460,7 +460,6 @@ rules:
   title: Egress doors swinging; with egress at 50 or more (IBC 1008.1.2)
   check: moe_door_swinging and (moe_door_occupant_load < 50 or moe_door_swings_with_egress)
   for_each: means_of_egress_door
-  fixed_on: placement
   when_none: needs_review
   sources:
   - file: icc.ibc.2009.pdf

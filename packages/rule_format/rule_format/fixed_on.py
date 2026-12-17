@@ -26,6 +26,7 @@ def table() -> dict:
     if _TABLE is None:
         raw = yaml.safe_load(TABLE_FILE.read_text(encoding="utf-8"))
         _TABLE = {k: frozenset(raw.get(k) or []) for k in ("kinds", "type", "qualifiers", "neither")}
+        _TABLE["overrides"] = dict(raw.get("overrides") or {})
     return _TABLE
 
 
@@ -48,6 +49,9 @@ def derive(rule: dict) -> str | None:
     None when they mix, it limits none (but qualifiers) or a room's rating its walls set (neither), or its parts aren't
     drawn elements (fixed_on.yaml kinds)."""
     t = table()
+    if rule.get("id") in t["overrides"]:                     # read by hand (the table's overrides, each with why)
+        said = t["overrides"][rule["id"]]
+        return said if said in VALUES else None
     if rule.get("for_each") not in t["kinds"]:
         return None
     limited = part_measures(rule) - t["qualifiers"]

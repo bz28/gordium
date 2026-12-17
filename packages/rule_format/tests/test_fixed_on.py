@@ -60,9 +60,17 @@ def test_every_rule_carries_the_tables_tag():
     ("general.r319_3_escape_door_side_hinged_or_sliding", "type"),
     # a corridor's rating is its walls' types': nothing to move, no type of its own to split by (review round 1)
     ("general.bc_table_1020_2_r", None),
+    # a qualifier that is the requirement itself in one rule: overridden by hand (review round 2)
+    ("general.ibc_1008_1_2_door_swing", None),
 ])
 def test_how_each_kind_of_result_is_fixed(rule, tag):
     assert BY_ID[rule].get("fixed_on") == tag
+
+
+def test_every_override_names_a_real_rule_and_a_tag():
+    t = fixed_on.table()
+    assert set(t["overrides"]) <= set(BY_ID), sorted(set(t["overrides"]) - set(BY_ID))
+    assert set(t["overrides"].values()) <= {*fixed_on.VALUES, "none"}
 
 
 def test_a_story_rule_is_never_split():

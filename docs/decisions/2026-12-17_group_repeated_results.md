@@ -36,14 +36,17 @@ A problem is fixed one of two ways in Revit, and the split follows it:
   18 here").
 - **`placement`**: where this one is sets it (a door's swing, the rooms a route passes through, how far apart exits are).
   The group splits by level.
-- **No tag**: either fix works (a window kept from falls by a device on its type, or by raising its sill), or the rule
+- **No tag**: either fix works (a window kept from falls by a device on its type, or by raising its sill), the rule
+  limits no part measure, or it limits a room's or corridor's rating, set by the types of the walls around it (the
+  table's `neither`: nothing to move, and no type of its own to split by): no split.
   limits no part measure: no split.
 
 Each per-part rule carries its tag as rule data (`fixed_on: type`), the reviewed table's reading
-(`packages/rule_format/rule_format/fixed_on.yaml`): `type` when every part measure its `check` reads is a type's,
+(`packages/rule_format/rule_format/fixed_on.yaml`): `type` when every part measure its `check` and `met_when` read is a type's,
 `placement` when none is, no tag when they mix. The table also lists the **qualifiers**, measures that say which limit
 applies (a door that swings, the occupant load that triggers 1010.1.2.1, the rating a wall asks of its door) rather than
-what is changed; they never decide the tag. `tests/test_fixed_on.py` holds every rule's tag to the table, so they can't
+what is changed; they never decide the tag. Where a qualifier is itself the requirement in one rule (IBC 1008.1.2: the
+door must be a swinging one, and swing with egress), the table's `overrides` set that rule's tag by hand, with why. `tests/test_fixed_on.py` holds every rule's tag to the table, so they can't
 drift. The tag is display only: it is not in the approval fingerprint, no check reads it, and an engineer sets it (it is
 not the AI's draft, so it needs no `revised` entry).
 

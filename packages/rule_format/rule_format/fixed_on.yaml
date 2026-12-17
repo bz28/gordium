@@ -131,3 +131,10 @@ neither:
   - space_enclosure_rating_hours
   - space_enclosure_rating_most_hours
   - space_enclosure_walls_complete
+
+# a rule the measure lists read wrongly, by its id, and its tag (none: not split), each with why: a qualifier that is
+# itself the requirement in this one rule (the lists are for every rule at once)
+overrides:
+  # IBC 1008.1.2 requires the door to be a swinging one (its type) and to swing with egress at 50 or more (its
+  # placement): either fix, so not split (review round 2)
+  general.ibc_1008_1_2_door_swing: none
