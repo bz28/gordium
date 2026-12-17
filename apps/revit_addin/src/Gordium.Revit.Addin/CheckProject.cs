@@ -26,7 +26,7 @@ namespace Gordium.Revit.Addin;
 /// without Revit): the panel says "Reading the model..." first, then the model is read on Revit's thread (Revit's API is
 /// called only there) in short slices with Revit's own work between them (<see cref="CheckRead"/>: Revit stays free);
 /// the request is made from the copy and sent and waited for on a pool thread (Revit is free:
-/// "Checking..." with Cancel); the answer comes back to Revit's thread through the panel's ExternalEvent and is
+/// "Checking…" with Cancel); the answer comes back to Revit's thread through the panel's ExternalEvent and is
 /// shown fresh only if no edit was committed since the read, else stale. Where Revit's thread went is the log's
 /// <c>ui_thread</c>.</para>
 /// </summary>

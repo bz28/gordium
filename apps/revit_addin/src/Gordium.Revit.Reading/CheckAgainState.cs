@@ -4,7 +4,7 @@ namespace Gordium.Revit.Reading;
 /// Whether the results panel's Check again is waiting for Revit to run it, or a check runs, kept apart from what the
 /// panel draws: a redraw while it waits or runs (the model edited, so the results are greyed) keeps the button as it
 /// is and the progress line shown (review round 2: a redraw re-enabled it, and a second click queued a second check).
-/// Two kinds of busy: <see cref="Start"/>, the click queued for Revit's thread (greyed, "Checking..."), and
+/// Two kinds of busy: <see cref="Start"/>, the click queued for Revit's thread (greyed, "Checking…"), and
 /// <see cref="Running"/>, a check reading or checking (PR 8: the button is Cancel, usable, and the line is the
 /// stage's progress, <see cref="CheckWords.Progress"/>).
 /// </summary>
@@ -35,7 +35,7 @@ public sealed class CheckAgainState
     /// <summary>A line a redraw wanted while busy ("Added 3 Gordium marks to this project."), shown once it ends.</summary>
     private string _held = "";
 
-    /// <summary>A click queued for Revit's thread: greyed, "Checking...".</summary>
+    /// <summary>A click queued for Revit's thread: greyed, "Checking…".</summary>
     public void Start()
     {
         Busy = true;

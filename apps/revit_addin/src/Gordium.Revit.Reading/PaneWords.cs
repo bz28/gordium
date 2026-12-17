@@ -455,7 +455,7 @@ public static class PaneWords
         // a rule left the check only when none of its places is in the newer check; a place gone from a rule still
         // checked elsewhere is a change of that rule (one door of 24 deleted: "1 rule changed", never "1 rule left")
         var since = change.Since is { } at ? $"Since {at.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · " : "";
-        return since + ChangeTally(change);
+        return since + (ChangeTally(change) is { Length: > 0 } tally ? tally : $"{RuleCounts.RulesWords(0)} changed");   // as before: "0 rules changed"
     }
 
     /// <summary>"3 rules changed (9 places) · 1 rule left the check": <see cref="ChangeHeading"/>'s count, without its
