@@ -158,7 +158,7 @@ One line each; every module's own opening comment says more.
 - `contents.py`: each law's contents with Gordium's coverage, and where a result's rule sits in its book.
 - `panel_data.py`, `ui_data.py`: the extra data the results panes read (causes, limits, asks, sources); presentation
   only, never a status.
-- `lookup_box.py`, `context_box.py`: the Rhino start box's address lookup and its context map, each run as its own
-  short process.
+- `lookup_box.py`: the address lookup (the Rhino start box, and Revit Setup's Look up); `context_box.py`: the Rhino
+  start box's context map; each run as its own short process.
 - `scenarios.py`: the hand-worked scenarios, built, checked and compared with their expected results.
 - `speed.py`: how long a check takes, model by model (`python -m design_checker.speed`).
