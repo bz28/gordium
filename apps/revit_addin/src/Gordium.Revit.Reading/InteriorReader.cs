@@ -869,7 +869,7 @@ public static class InteriorReader
                                                  && !SleepingRefuses(e) && !sleepTops.ContainsKey(e.UniqueId);
                 if (together is not null)
                 {
-                    Out("floor", together);                  // pieces a person may stand or lie on together (said first: a
+                    Out("floor", together);                  // pieces a person may stand on, or a bed or loft, together (said first: a
                     plan = null;                             // Floor of them is no built-in either)
                 }
                 else if (!standing.All(Allowed))
@@ -1057,9 +1057,8 @@ public static class InteriorReader
     /// covers (a shelf or a round rod under shelving's own board is none, nor a tall shelf's top), never a Revit stair's own railings (the stair's,
     /// walked round with it), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it.
     /// A <paramref name="sleeping"/> room runs this same test, never laxer, and on top of it <see cref="BedroomBuiltIns"/>
-    /// (tops at any height, covered or not, joined only at one level and under 24 in apart, slots bridged where they
-    /// face each other, a top a person may lie on where a 24 in square fits in them): either refusing refuses (#508
-    /// review rounds 4 to 6).</summary>
+    /// (tops at any height, covered or not, at one level and under 24 in apart, 24 in or more across both ways
+    /// together: may be a bed or a loft): either refusing refuses (#508 review rounds 4 to 7).</summary>
     internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
                                              List<P2> plan, bool sleeping, out string? together)
     {
@@ -1113,25 +1112,25 @@ public static class InteriorReader
         return kept;
     }
 
-    /// <summary>How near in height two tops in a sleeping room are one surface a person may lie on, ft: 3 in, Gordium's
-    /// reading (#508 review round 3: a deck drawn as strips is one level; a mattress's sag or a strip's thickness
+    /// <summary>How near in height two tops in a sleeping room are grouped as one deck, ft: 3 in, Gordium's reading (#508
+    /// review round 3: a deck drawn as strips is one level; a mattress's sag or a strip's thickness
     /// drawn a little off is within it; a wardrobe's top 7 ft up and a column's at the ceiling beside it aren't).</summary>
     internal const double SameLevel = 3.0 / 12;
 
-    /// <summary>The sleeping room's lie-on test, run on top of <see cref="StandingBuiltIns"/> (GOD-14 C, #508 review
-    /// rounds 2 to 5): the Floors it doesn't refuse. Every top of the room's Floors (as <see cref="BuiltInProblem"/> reads
-    /// them) and of its open-ended things (<see cref="TopFaces"/>: at any height and whether or not the same element
-    /// covers them, as <see cref="SleepingTopProblem"/> reads one alone: a loft bed 5 ft up, a lower bunk under the upper
-    /// one) is a piece. Two pieces are one deck when their heights come within <see cref="SameLevel"/> of each other and
-    /// they come nearer each other in plan than 24 in (<see cref="RouteReader.Stand"/>), through any chain. Gordium's
-    /// reading: a slot under 24 in between two tops of one level is bridged where they face each other across it
-    /// (<see cref="Facing"/>: the part of their hull between the lines their shared width runs along), the way the
-    /// route reader fills a slot under 24 in; never round a corner, so two 22 in deep wardrobes in an L, touching or
-    /// apart, stay an L, and a column 14 in in front of a wardrobe is bridged a column's width. A deck of two elements or
-    /// more is a top a person may lie on when a 24 in square, turned any way, fits in its tops and bridges
-    /// (<see cref="SquareFits"/>): a loft bed drawn as two strips, edge to edge or up to 24 in apart, a bunk drawn as two
-    /// halves, are; the L, the wardrobe and column, aren't. None of such a deck's Floors is kept, and
-    /// <paramref name="together"/> says so where an open-ended thing is among them.</summary>
+    /// <summary>The sleeping room's bed test, run on top of <see cref="StandingBuiltIns"/> (GOD-14 C, #508 review rounds 2
+    /// to 7): the Floors it doesn't refuse. Every top of the room's Floors (as <see cref="BuiltInProblem"/> reads them)
+    /// and of its open-ended things (<see cref="TopFaces"/>: at any height and whether or not the same element covers
+    /// them, as <see cref="SleepingTopProblem"/> reads one alone: a loft bed 5 ft up, a lower bunk under the upper one)
+    /// is a piece. Two pieces are grouped when their heights come within <see cref="SameLevel"/> of each other and they
+    /// come nearer each other in plan than 24 in (<see cref="RouteReader.Stand"/>), through any chain. A group of two
+    /// elements or more whose pieces span 24 in or more both ways together, by their plan box, may be a bed or a loft
+    /// drawn in parts (strips touching, apart or splayed, a bunk drawn as halves); Gordium can't tell from the model, so
+    /// the floor is left out and a person checks it. Never a pass for a split deck: every arrangement a person may lie
+    /// on spans 24 in both ways. The cost, accepted: generic-model wardrobes at one height in an L (or a column as tall as
+    /// a wardrobe in front of it) need review too; tops at other heights (a wardrobe beside a column to the ceiling)
+    /// aren't grouped, and furniture and casework, the usual wardrobes, aren't read here at all (a furnishing's top, as
+    /// #497 reads it). None of such a group's Floors is kept, and <paramref name="together"/> says so where an open-ended
+    /// thing is among them.</summary>
     private static HashSet<string> BedroomBuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
                                                    List<P2> plan, out string? together)
     {
@@ -1169,176 +1168,15 @@ public static class InteriorReader
             var all = g.Select(i => units[i]).ToList();
             if (all.Select(x => x.Id).Distinct().Count() < 2)
                 continue;                                    // one element alone: SleepingTopProblem's (by its plan box)
-            var pieces = all.SelectMany(x => x.Top.Pieces).ToList();
-            for (var a = 0; a < all.Count; a++)              // each slot under 24 in between two tops, bridged where they face:
-                for (var b = a + 1; b < all.Count; b++)      // one bridge a pair, between their hulls
-                {
-                    var (ha, hb) = (Hull([.. all[a].Top.Pieces.SelectMany(q => q)]), Hull([.. all[b].Top.Pieces.SelectMany(q => q)]));
-                    if (ha.Count >= 3 && hb.Count >= 3 && Closest(ha, hb) is null)
-                    {
-                        // their hulls meet where the tops themselves may not (an L-shaped top round another): piece by piece
-                        foreach (var p in all[a].Top.Pieces)
-                            foreach (var q in all[b].Top.Pieces)
-                                if (Facing(p, q) is { } bridge)
-                                    pieces.Add(bridge);
-                    }
-                    else if (Facing(ha, hb) is { } bridge)
-                        pieces.Add(bridge);
-                }
-            if (!SquareFits(pieces, RouteReader.Stand))
+            if (all.Max(x => x.X1) - all.Min(x => x.X0) < RouteReader.Stand - 1e-9 || all.Max(x => x.Y1) - all.Min(x => x.Y0) < RouteReader.Stand - 1e-9)
                 continue;
             refused.UnionWith(all.Select(x => x.Id));
             if (all.Any(x => !x.Floor))                      // Floors alone: each said as a raised slab (RaisedWords)
-                together ??= "what stands inside this sleeping room makes together a top a person may lie on (" +
-                             string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops within 3 in of one height, under 24 in " +
-                             "apart, a 24 in square fitting in them, at any height: a bunk, a loft bed or a sleeping platform), so its floor isn't walked as this room's";
+                together ??= "what stands in this sleeping room may together be a bed or a loft (" +
+                             string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops within 3 in of one height, under 24 in apart, " +
+                             "24 in or more across both ways together); Gordium can't tell from the model, so a person checks it, and its floor isn't walked as this room's";
         }
         return [.. floors.Where(id => !refused.Contains(id) && BuiltInProblem(model, rec, id, plan, out _) is null)];
-    }
-
-    /// <summary>Whether a square <paramref name="side"/> ft across, turned any way, fits in the union of these convex
-    /// pieces (local plan, ft). Never says no where one fits: for each turn of 0 to 89 degrees in steps of 1, the pieces
-    /// are turned and every cell of a 1/2 in grid that any of them overlaps is counted full (so the cells cover the
-    /// pieces, never less); a square at any turn holds, about its centre, a square at the nearest step turned by at most
-    /// half a degree, side/(cos 0.5° + sin 0.5°) across (23.8 in of 24), and that square lies over a block of at least
-    /// that many cells each way, every one of them full. So a block that size of full cells is looked for (the largest
-    /// full square of cells, row by row). It may say yes for a little less than <paramref name="side"/> (the cells reach
-    /// past the pieces by up to a cell): the cautious side, a 23 in deep top may count, a 22 in one never does.</summary>
-    internal static bool SquareFits(IReadOnlyList<List<P2>> pieces, double side)
-    {
-        const double cell = 1.0 / 24;
-        var half = Math.PI / 360;
-        var need = (int)Math.Ceiling(side / (Math.Cos(half) + Math.Sin(half)) / cell - 1e-9);
-        var shapes = pieces.Where(p => p.Count >= 3).ToList();
-        if (shapes.Count == 0)
-            return false;
-        for (var deg = 0; deg < 90; deg++)
-        {
-            double c = Math.Cos(deg * Math.PI / 180), s = Math.Sin(deg * Math.PI / 180);
-            var turned = shapes.Select(p => p.Select(q => new P2(q.X * c + q.Y * s, -q.X * s + q.Y * c)).ToList()).ToList();
-            double x0 = turned.Min(p => p.Min(q => q.X)), y0 = turned.Min(p => p.Min(q => q.Y));
-            int nx = (int)Math.Ceiling((turned.Max(p => p.Max(q => q.X)) - x0) / cell) + 1;
-            int ny = (int)Math.Ceiling((turned.Max(p => p.Max(q => q.Y)) - y0) / cell) + 1;
-            if (nx < need || ny < need)
-                continue;
-            var full = new bool[ny, nx];
-            foreach (var p in turned)
-            {
-                int r0 = Math.Max(0, (int)Math.Floor((p.Min(q => q.Y) - y0) / cell)), r1 = Math.Min(ny - 1, (int)Math.Ceiling((p.Max(q => q.Y) - y0) / cell));
-                for (var r = r0; r <= r1; r++)
-                {
-                    double lo = y0 + r * cell, hi = lo + cell;
-                    var slab = PlanGeometry.Half(PlanGeometry.Half(p, new P2(0, lo), new P2(1, lo), left: true), new P2(1, hi), new P2(0, hi), left: true);
-                    if (slab.Count < 3 || PlanGeometry.Area(slab) <= 1e-12)
-                        continue;
-                    int k0 = Math.Max(0, (int)Math.Floor((slab.Min(q => q.X) - x0) / cell)), k1 = Math.Min(nx - 1, (int)Math.Ceiling((slab.Max(q => q.X) - x0) / cell) - 1);
-                    for (var k = k0; k <= k1; k++)
-                        full[r, k] = true;
-                }
-            }
-            var size = new int[ny, nx];
-            for (var r = 0; r < ny; r++)
-                for (var k = 0; k < nx; k++)
-                    if (full[r, k])
-                    {
-                        size[r, k] = r == 0 || k == 0 ? 1 : 1 + Math.Min(size[r - 1, k], Math.Min(size[r, k - 1], size[r - 1, k - 1]));
-                        if (size[r, k] >= need)
-                            return true;
-                    }
-        }
-        return false;
-    }
-
-    /// <summary>The bridge over the slot between two convex pieces of a sleeping room's deck, null where they touch or
-    /// overlap, are 24 in apart or more, or don't face each other: the part of their hull between the two lines, along the
-    /// way across the slot (from the nearest point of one to the nearest of the other), that bound the width both share
-    /// (each piece's extent across that way, the overlap of the two), where an edge of one faces the other (an edge
-    /// through a nearest point square to the way across); where only a corner of each is nearest (two wardrobes on two
-    /// walls, the corner between them open), the slot itself, between the two corners (#508 review round 6). Two strips
-    /// side by side are bridged their shared length, tapered strips their wedge; a column in front of a wardrobe, a
-    /// column's width; two arms of an L, their slit or slot only (never the corner between them, as a closing of the
-    /// whole on a turned grid would fill).</summary>
-    internal static List<P2>? Facing(List<P2> a, List<P2> b)
-    {
-        if (a.Count < 3 || b.Count < 3 || Closest(a, b) is not { } near || near.Gap <= 1e-9 || near.Gap >= RouteReader.Stand - 1e-9)
-            return null;
-        var n = new P2((near.B.X - near.A.X) / near.Gap, (near.B.Y - near.A.Y) / near.Gap);
-        var t = new P2(-n.Y, n.X);
-        double Along(P2 p) => p.X * t.X + p.Y * t.Y;
-        double lo = Math.Max(a.Min(Along), b.Min(Along)), hi = Math.Min(a.Max(Along), b.Max(Along));
-        if (hi - lo <= 1e-9)
-            return null;
-        var far = a.Concat(b).Max(p => Math.Abs(p.X - near.A.X) + Math.Abs(p.Y - near.A.Y)) + 1;
-        P2 At(double s, double m) => new(near.A.X + t.X * (s - Along(near.A)) + n.X * m, near.A.Y + t.Y * (s - Along(near.A)) + n.Y * m);
-        // an edge through a nearest point square to the way across faces the other piece: the whole band; else the slot
-        bool Square(P2 at, List<P2> poly) => Enumerable.Range(0, poly.Count).Any(i =>
-        {
-            P2 u = poly[i], v = poly[(i + 1) % poly.Count], e = v - u;
-            var len = Math.Sqrt(e.X * e.X + e.Y * e.Y);
-            var w = NearestOn(at, u, v);
-            return len > 1e-12 && Math.Abs(w.X - at.X) + Math.Abs(w.Y - at.Y) <= 1e-9 && Math.Abs(e.X * n.X + e.Y * n.Y) <= 1e-6 * len;
-        });
-        var (m0, m1) = Square(near.A, a) || Square(near.B, b) ? (-far, far) : (0.0, near.Gap);
-        List<P2> slab = [At(lo, m0), At(lo, m1), At(hi, m1), At(hi, m0)];
-        if (PlanGeometry.SignedArea(slab) < 0)
-            slab.Reverse();
-        var hull = Hull([.. a, .. b]);
-        if (hull.Count < 3)
-            return null;
-        var cut = PlanGeometry.ClipConvex(hull, slab);
-        return cut.Count >= 3 && PlanGeometry.Area(cut) > 1e-9 ? cut : null;
-    }
-
-    /// <summary>The nearest points of two convex pieces and how far apart they are, ft; null where they touch or overlap.</summary>
-    private static (P2 A, P2 B, double Gap)? Closest(List<P2> a, List<P2> b)
-    {
-        if (a.Any(v => InConvex(v, b)) || b.Any(v => InConvex(v, a)))
-            return null;
-        (P2 A, P2 B, double Gap)? best = null;
-        for (var i = 0; i < a.Count; i++)
-            for (var j = 0; j < b.Count; j++)
-            {
-                P2 a0 = a[i], a1 = a[(i + 1) % a.Count], b0 = b[j], b1 = b[(j + 1) % b.Count];
-                if (SegmentDistance(a0, a1, b0, b1) <= 1e-12)
-                    return null;
-                foreach (var (p, q) in new[] { (a0, NearestOn(a0, b0, b1)), (a1, NearestOn(a1, b0, b1)), (NearestOn(b0, a0, a1), b0), (NearestOn(b1, a0, a1), b1) })
-                {
-                    var gap = Math.Sqrt((p.X - q.X) * (p.X - q.X) + (p.Y - q.Y) * (p.Y - q.Y));
-                    if (best is null || gap < best.Value.Gap)
-                        best = (p, q, gap);
-                }
-            }
-        return best;
-    }
-
-    /// <summary>The point of segment ab nearest p.</summary>
-    private static P2 NearestOn(P2 p, P2 a, P2 b)
-    {
-        var ab = b - a;
-        var len = ab.X * ab.X + ab.Y * ab.Y;
-        var t = len <= 0 ? 0 : Math.Clamp(((p.X - a.X) * ab.X + (p.Y - a.Y) * ab.Y) / len, 0, 1);
-        return new P2(a.X + t * ab.X, a.Y + t * ab.Y);
-    }
-
-    /// <summary>The convex hull of plan points (anticlockwise; monotone chain).</summary>
-    private static List<P2> Hull(IReadOnlyList<P2> points)
-    {
-        var p = points.Distinct().OrderBy(q => q.X).ThenBy(q => q.Y).ToList();
-        if (p.Count < 3)
-            return p;
-        var h = new List<P2>();
-        foreach (var pass in new[] { p, Enumerable.Reverse(p).ToList() })
-        {
-            var start = h.Count;
-            foreach (var q in pass)
-            {
-                while (h.Count >= start + 2 && P2.Cross(h[^1] - h[^2], q - h[^2]) <= 0)
-                    h.RemoveAt(h.Count - 1);
-                h.Add(q);
-            }
-            h.RemoveAt(h.Count - 1);
-        }
-        return h;
     }
 
     /// <summary>The least plan distance between two sets of convex pieces, ft (0 where they touch or overlap).</summary>
