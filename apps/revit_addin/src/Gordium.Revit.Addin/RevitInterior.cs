@@ -2376,15 +2376,36 @@ internal static class RevitInterior
             return new FilteredElementCollector(doc).OfClass(typeof(Floor)).Cast<Floor>()
                 .Select(f => new FloorElement(f.UniqueId, Typed(f.FloorType?.get_Parameter(BuiltInParameter.FIRE_RATING)),
                                               doc.GetElement(f.LevelId)?.UniqueId, Id(f.DemolishedPhaseId),
-                                              Id(f.DesignOption?.Id),
-                                              f.get_Parameter(BuiltInParameter.HOST_AREA_COMPUTED) is { StorageType: StorageType.Double } a
-                                                  ? (double?)a.AsDouble() : null,
-                                              f.FloorType?.Name))
+                                              Id(f.DesignOption?.Id), TopFacesOf(f), f.FloorType?.Name))
                 .ToList();
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
         {
             diagnostics.Add("the floors' fire ratings couldn't be read: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>A floor's top faces' edge loops (<c>HostObjectUtils.GetTopFaces</c>: its outline and its openings,
+    /// curves tessellated), in internal coordinates; null where any couldn't be read (then no story's floors pass on
+    /// it).</summary>
+    private static IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>>? TopFacesOf(Floor f)
+    {
+        try
+        {
+            var faces = new List<IReadOnlyList<IReadOnlyList<Xyz>>>();
+            foreach (var r in HostObjectUtils.GetTopFaces(f))
+            {
+                if (f.GetGeometryObjectFromReference(r) is not Face face)
+                    return null;
+                faces.Add(face.GetEdgesAsCurveLoops().Select(loop => (IReadOnlyList<Xyz>)loop
+                    .SelectMany(c => c is Line ? new[] { c.GetEndPoint(0) } : c.Tessellate().Take(Math.Max(1, c.Tessellate().Count - 1)))
+                    .Select(P).ToList()).ToList());
+            }
+            return faces.Count > 0 ? faces : null;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
             return null;
         }
     }

@@ -82,12 +82,16 @@ public static class FireRatings
                 ["type"] = e?.TypeName,
             });
         }
+        Xyz Shared(Xyz p) => model is null ? p : model.InternalToShared.Apply(p);
+        JsonNode? Faces(IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>>? faces) =>
+            faces is null ? null : new JsonArray(faces.Select(face => (JsonNode)new JsonArray(face.Select(loop =>
+                (JsonNode)new JsonArray(loop.Select(Shared).Select(q => (JsonNode)new JsonArray(q.X, q.Y)).ToArray())).ToArray())).ToArray());
         var floorList = new JsonArray();
         foreach (var f in floors.Where(f => InDesign(f.PhaseDemolished, f.DesignOption)).OrderBy(f => f.UniqueId, StringComparer.Ordinal))
             floorList.Add(new JsonObject
             {
                 ["id"] = f.UniqueId, ["fire_rating"] = f.FireRating, ["level"] = f.LevelId,
-                ["area_sq_ft"] = f.Area, ["type"] = f.TypeName,
+                ["faces"] = Faces(f.Faces), ["type"] = f.TypeName,
             });
         var out_ = new JsonObject { ["walls"] = walls, ["floors"] = floorList };
         // the roofs' levels and the tall Generic Models and Masses (the Stack B eval): left out where they weren't
@@ -99,8 +103,10 @@ public static class FireRatings
                 roofList.Add(new JsonObject { ["id"] = r.UniqueId, ["level"] = r.LevelId });
             out_["roofs"] = roofList;
         }
+        // their ids, so the row's card lists them (review round 1 of the Stack B eval fixes; was a count)
         if (records.TallGenericOrMass is { } tall)
-            out_["generic_or_mass"] = tall.Count(t => InDesign(t.PhaseDemolished, t.DesignOption));
+            out_["generic_or_mass"] = new JsonArray(tall.Where(t => InDesign(t.PhaseDemolished, t.DesignOption))
+                .Select(t => t.UniqueId).Order(StringComparer.Ordinal).Select(id => (JsonNode)id).ToArray());
         return out_;
     }
 }

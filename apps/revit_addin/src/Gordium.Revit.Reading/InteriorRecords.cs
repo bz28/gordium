@@ -183,9 +183,12 @@ public sealed record WallElement(bool? Exterior, bool? Bearing, string? LevelId,
 /// typed (<c>FIRE_RATING</c>, <c>AsString()</c>: null when blank) and its level's <c>UniqueId</c>; the phase it is
 /// demolished in and its design option (review round 3 of B4: a floor not in the design checked is never read).</summary>
 public sealed record FloorElement(string UniqueId, string? FireRating, string? LevelId, string? PhaseDemolished = null,
-                                  string? DesignOption = null, double? Area = null, string? TypeName = null);
-// Area: the floor's Area (HOST_AREA_COMPUTED, sq ft, its openings taken out), so a story passes only where its rated
-// floors cover its gross area (the Stack B eval's P0); TypeName: its type's name, for a row's words
+                                  string? DesignOption = null, IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>>? Faces = null,
+                                  string? TypeName = null);
+// Faces: the floor's top faces (HostObjectUtils.GetTopFaces), each its edge loops (its outline and its openings), in
+// internal coordinates; null where they couldn't be read. A story passes only where its rated floors' outlines cover
+// its inside outline (review round 1 of the Stack B eval fixes: an area sum let a balcony or a floor drawn into the
+// walls pad out a story partly missing). TypeName: its type's name, for a row's words
 
 /// <summary>A roof (<c>RoofBase</c>) or a Generic Model or Mass at least a story tall, for Table 601 (the Stack B
 /// eval): a roof on a level below the top story may be part of a story's floor, and a tall Generic Model or Mass may be

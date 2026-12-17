@@ -423,10 +423,11 @@ fire_ratings:
   - {id: w-1, fire_rating: "2 hr", curtain: false, exterior: true, bearing: true, on_outline: true, level: L1,
      type: "Exterior 8in CMU"}
   floors:                    # every floor, by id
-  - {id: f-1, fire_rating: null, level: L1, area_sq_ft: 812.5, type: "Slab 6in"}
+  - {id: f-1, fire_rating: null, level: L1, faces: [[[[0, 0], [30, 0], [30, 27], [0, 27]]]], type: "Slab 6in"}
   roofs:                     # every roof, by id (optional: not read, no story's floors pass)
   - {id: r-1, level: ROOF}
-  generic_or_mass: 0         # Generic Models and Masses 6 ft tall or more (optional: not read, no every-wall rating)
+  generic_or_mass: [g-1]     # Generic Models and Masses 6 ft tall or more, by id (optional: not read, no every-wall
+                             # rating; a count is read as before)
 ```
 
 - `fire_rating`: the element type's Fire Rating as the architect typed it, or null (blank). Read as a duration
@@ -449,13 +450,17 @@ fire_ratings:
   is measured only where every level that may be a story but the lowest of them (each story in `levels`, and each
   `all_levels` level not marked `not_a_story`) has a floor on it (a story whose floor isn't drawn has no floor read,
   review rounds 2 and 3). A wall or floor demolished, or in a design option not checked, isn't sent.
-- `area_sq_ft` (floors): the floor's area in square feet, its openings taken out (Revit's Area). Every floor's rating is
-  measured only where, on each such level, the rated floors' areas add up to at least 95% of the story's gross area
-  (its `story_outlines` `inner` outline): a rated landing or balcony alone never passes a story whose floor isn't a
-  rated floor (the Stack B eval's P0). A level with no outline read, or a floor with no area, leaves it unmeasured.
+- `faces` (floors): the floor's top faces in plan (shared coordinates, the description's units), each a list of loops:
+  its outline and its openings (the largest loop is the outline, the others are taken out). Every floor's rating is
+  measured only where, on each such level, the rated floors' faces joined and cut to the story's `story_outlines`
+  `inner` outline cover at least 95% of it: a rated landing alone, a balcony outside the walls, or floors drawn into
+  the walls or over one another never pass a story partly missing (the Stack B eval's P0, review round 1 of its
+  fixes). A level with no inner outline, or more than one, or any floor with no faces (an add-in before them) leaves
+  it unmeasured.
 - `roofs`: a roof on a level below the top story may be part of a story's floor, so every floor's rating isn't measured
   while one stands, or while the roofs aren't sent.
-- `generic_or_mass`: how many Generic Models and Masses at least 6 ft tall are in the design. One may be a bearing wall
+- `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;
+  an add-in before them sent how many). One may be a bearing wall
   whose rating isn't read, so neither every-wall rating is measured while any stands, or while it isn't sent (the
   eval's probe: "bearing elements not drawn as walls").
 - `type` (walls and floors): the type's name, for the row's words only: a row in review names up to 3 types to fix and

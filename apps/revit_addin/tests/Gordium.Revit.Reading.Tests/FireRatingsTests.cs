@@ -38,8 +38,8 @@ public class FireRatingsTests
             """{"walls":[{"id":"w-a","fire_rating":null,"curtain":false,"exterior":false,"bearing":true,"on_outline":null,"level":"L1","type":null},""" +
             """{"id":"w-b","fire_rating":"2 hr","curtain":false,"exterior":true,"bearing":null,"on_outline":null,"level":"L1","type":null},""" +
             """{"id":"w-c","fire_rating":null,"curtain":true,"exterior":true,"bearing":false,"on_outline":null,"level":"L2","type":null}],""" +
-            "\"floors\":[{\"id\":\"f-1\",\"fire_rating\":null,\"level\":\"L1\",\"area_sq_ft\":null,\"type\":null}," +
-            """{"id":"f-2","fire_rating":"1 hr","level":"L2","area_sq_ft":null,"type":null}]}""",
+            "\"floors\":[{\"id\":\"f-1\",\"fire_rating\":null,\"level\":\"L1\",\"faces\":null,\"type\":null}," +
+            """{"id":"f-2","fire_rating":"1 hr","level":"L2","faces":null,"type":null}]}""",
             got.ToJsonString());
         // the same text the doors' host-wall rating reads (InteriorReader: records.WallRatings[host].FireRating)
         var records = Records();
@@ -114,22 +114,23 @@ public class FireRatingsTests
     }
 
     [Fact]
-    public void Each_floor_sends_its_area_and_type_and_the_roofs_levels_and_the_tall_generic_models_are_sent()
+    public void Each_floor_sends_its_faces_and_type_and_the_roofs_levels_and_the_tall_generic_models_are_sent()
     {
         // the Stack B eval: a story passes only where its rated floors cover its gross area and no roof sits below the
         // top story (P0), and no row passes on every wall while a tall Generic Model or Mass may be a bearing wall
         var records = Records() with
         {
-            FloorElements = [new("f-1", "1 hr", "L1", Area: 812.5, TypeName: "Slab 6in")],
+            FloorElements = [new("f-1", "1 hr", "L1", Faces: [[[new Xyz(0, 0, 10), new Xyz(10, 0, 10), new Xyz(10, 10, 10)]]],
+                                 TypeName: "Slab 6in")],
             RoofElements = [new OtherElement("r-2", "L2"), new OtherElement("r-1", "L1", PhaseDemolished: "new")],
             TallGenericOrMass = [new OtherElement("g-1", "L1"), new OtherElement("g-2", "L1", DesignOption: "w2")],
         };
         var got = FireRatings.OfRecords(records)!;
-        Assert.Equal(812.5, got["floors"]![0]!["area_sq_ft"]!.GetValue<double>());
+        Assert.Equal("[[[[0,0],[10,0],[10,10]]]]", got["floors"]![0]!["faces"]!.ToJsonString());
         Assert.Equal("Slab 6in", got["floors"]![0]!["type"]!.GetValue<string>());
         Assert.Equal(["r-1", "r-2"], got["roofs"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()));
         Assert.Equal("L2", got["roofs"]![1]!["level"]!.GetValue<string>());
-        Assert.Equal(2, got["generic_or_mass"]!.GetValue<int>());
+        Assert.Equal("[\"g-1\",\"g-2\"]", got["generic_or_mass"]!.ToJsonString());
         // with the model, those not in the design checked are left out
         var model = Model(records) with
         {
@@ -138,7 +139,7 @@ public class FireRatingsTests
         };
         var inDesign = FireRatings.Of(model)!;
         Assert.Equal(["r-2"], inDesign["roofs"]!.AsArray().Select(r => r!["id"]!.GetValue<string>()));
-        Assert.Equal(1, inDesign["generic_or_mass"]!.GetValue<int>());
+        Assert.Equal("[\"g-1\"]", inDesign["generic_or_mass"]!.ToJsonString());
         // not read: neither key is sent (the checker then passes neither the floors nor a row on every wall)
         var none = FireRatings.OfRecords(Records())!;
         Assert.False(none.ContainsKey("roofs"));
