@@ -305,21 +305,25 @@ public static class CheckWords
     public const string Waiting = "Checking…";
 
     /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:
-    /// before, the line was cleared and nothing said the check had ended): "Checked 14:32 · no result changed",
-    /// "Checked 14:32 · 3 rules changed · 1 rule left the check" (by rule, as What changed's heading counts them:
-    /// <see cref="PaneWords.ChangeTally"/>), "Checked 14:32" on a project's first check here, and never "no result
+    /// before, the line was cleared and nothing said the check had ended): "Check done · no result changed",
+    /// "Check done · 3 rules changed · 1 rule left the check" (by rule, as What changed's heading counts them:
+    /// <see cref="PaneWords.ChangeTally"/>), "Check done" on a project's first check here, and never "no result
     /// changed" for an answer not compared (the model changed while it ran: its rows may not be the model's). Never
-    /// "nothing changed": the facts the architect changed are not results (review round 1, beside "You changed: …").</summary>
-    public static string Checked(DateTime when, CheckChange? change)
+    /// "nothing changed": the facts the architect changed are not results (review round 1, beside "You changed: …").
+    /// No time: the header's line above says "Checked 14:32" (the Revit spot-check of GOD-12 saw it twice). When no
+    /// verdict changed but some results say something new (an answered question, a figure), it says how many: the counts
+    /// above moved, so "no verdict changed" alone read as nothing happening (the same spot-check).</summary>
+    public static string Checked(CheckChange? change)
     {
-        var at = $"Checked {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}";
+        const string at = "Check done";
         if (change is null)
             return at;
         if (!change.Compared)
             return $"{at} · the model changed while it ran";
         if (PaneWords.ChangeTally(change) is { Length: > 0 } tally)
             return $"{at} · {tally}";
-        return change.Said == 0 ? $"{at} · no result changed" : $"{at} · no verdict changed";
+        return change.Said == 0 ? $"{at} · no result changed"
+            : $"{at} · no verdict changed · {(change.Said == 1 ? "1 result says" : $"{change.Said} results say")} something new";
     }
 
     /// <summary>The line under the header after a check: <see cref="Checked"/>'s words first, then any line the

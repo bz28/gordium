@@ -1616,7 +1616,8 @@ internal static class Program
                     // h: a project with nothing missing that just runs: Check project straight to checking
                     Step(make(theme, []), "09_just_runs_house", 430, dark, p => p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-6)));
                     // GOD-12 item 1: Check again clicked says "Checking…" at once (greyed until Revit takes it); the check ended
-                    // says so under the header, "Checked 14:41 · no result changed" or "… · N rules changed", till the next action
+                    // says so under the header, "Check done · no result changed" or "… · N rules changed", till the next action (the
+                    // time only in the header's line above, "Checked 14:41 · Read …": the Revit spot-check saw it twice)
                     Step(make(theme, []), "09b_clicked_house", 430, dark, p =>
                     {
                         p.Show(title, when, rows, labels);
@@ -1634,13 +1635,14 @@ internal static class Program
                             p.Progress(CheckStage.Reading, when.AddMinutes(9), "doc-h");
                             p.Progress(CheckStage.Checking, when.AddMinutes(9));
                             p.Show(title, when.AddMinutes(9), after, afterLabelsOf, key: "doc-h");
-                            // the status line (the header's second line also starts "Checked 14:41 · Read …": not that one)
-                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf)
-                                .Where(t => t.StartsWith("Checked 14:41 · ", StringComparison.Ordinal) && !t.StartsWith("Checked 14:41 · Read ", StringComparison.Ordinal)).ToList();
+                            // the status line, and the time said once: in the header's line ("Checked 14:41 · Read …")
+                            var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var said = shown.Where(t => t.StartsWith("Check done", StringComparison.Ordinal)).ToList();
+                            Check(shown.Count(t => t.Contains("14:41", StringComparison.Ordinal)) == 1, $"{name}: the time is said once ({string.Join(" | ", shown.Where(t => t.Contains("14:41", StringComparison.Ordinal)))})");
                             var line = said.FirstOrDefault();
                             Check(said.Count == 1, $"{name}: the line under the header says the check ended ({string.Join(" | ", said)})");
-                            Check(name.Contains("nothing", StringComparison.Ordinal) ? line == "Checked 14:41 · no result changed"
-                                  : line is not null && System.Text.RegularExpressions.Regex.IsMatch(line, @"^Checked 14:41 · \d+ rules? (changed|left the check)( \(\d+ places\))?( · .*)?$"),
+                            Check(name.Contains("nothing", StringComparison.Ordinal) ? line == "Check done · no result changed"
+                                  : line is not null && System.Text.RegularExpressions.Regex.IsMatch(line, @"^Check done · \d+ rules? (changed|left the check)( \(\d+ places\))?( · .*)?$"),
                                   $"{name}: it says what changed ({line})");
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && (string?)(b.Content as string) == CheckWords.CheckAgain && b.IsEnabled),
                                   $"{name}: the button is Check again, usable");
