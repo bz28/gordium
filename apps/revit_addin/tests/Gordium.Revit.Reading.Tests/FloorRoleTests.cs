@@ -670,4 +670,61 @@ public sealed class FloorRoleTests
         Assert.Null(FakeFloor.Note(benches, "A", "obstructions"));
         Assert.True(TakenOut(Room(benches, "A"), 12, 0, 16, 1.5));
     }
+
+    /// <summary>A generic model over this plan rectangle whose top is curved (not planar: a shallow dome, its triangles
+    /// 12 in up at the edges, 13 in at the middle), on a flat underside at the band's foot, as Revit's cut gives it.</summary>
+    private static NearbyElement CurvedTop(FakeFloor floor, string id, double x0, double x1)
+    {
+        const double y0 = 1, y1 = 7;
+        double Z(double x, double y) => 1 + (1.0 / 12) * Math.Sin(Math.PI * (x - x0) / (x1 - x0)) * Math.Sin(Math.PI * (y - y0) / (y1 - y0));
+        var tris = new List<Xyz[]>();
+        for (var a = 0; a < 4; a++)
+            for (var b = 0; b < 4; b++)
+            {
+                double xa = x0 + a * (x1 - x0) / 4, xb = x0 + (a + 1) * (x1 - x0) / 4, ya = y0 + b * (y1 - y0) / 4, yb = y0 + (b + 1) * (y1 - y0) / 4;
+                tris.Add([floor.Fake.Place(xa, ya, Z(xa, ya)), floor.Fake.Place(xb, ya, Z(xb, ya)), floor.Fake.Place(xb, yb, Z(xb, yb))]);
+                tris.Add([floor.Fake.Place(xa, ya, Z(xa, ya)), floor.Fake.Place(xb, yb, Z(xb, yb)), floor.Fake.Place(xa, yb, Z(xa, yb))]);
+            }
+        var top = new SurfaceRecord(false, floor.Fake.Place(0, 0, 1) - floor.Fake.Place(0, 0, 0), [], tris.SelectMany(t => t).Distinct().ToList(), tris);
+        List<SurfaceRecord> faces = [top, floor.Face(new(0, 0, -1), [(x0, y0, InteriorReader.Sixteenth), (x1, y0, InteriorReader.Sixteenth),
+                                                                    (x1, y1, InteriorReader.Sixteenth), (x0, y1, InteriorReader.Sixteenth)])];
+        return new NearbyElement(id, "OST_GenericModel", id, Faces: faces) { Banded = faces };
+    }
+
+    [Fact]
+    public void A_curved_top_is_joined_with_the_tops_beside_it_and_alone_still_walked_round()
+    {
+        // #505 review round 4, a false pass: the joined test read flat open tops alone (RouteReader.OpenTops), so a curved
+        // top, which the platform test judges by its hull, joined nothing: a Floor strip beside a curved-top generic model,
+        // or two curved-top generic models, 20 in by 6 ft each, 12 in up (40 in by 6 ft together), were walked round piece
+        // by piece. Low curved tops (RouteReader.CurvedTops, the platform test's own reading) are joined too: these leave
+        // the room's floor out. Fails if curved tops are left out of the joined test again
+        var floor = new FakeFloor();
+        With(new NearbyElement("strip", "OST_Floors", "strip", Faces: floor.Prism([(12, 1), (13.67, 1), (13.67, 7), (12, 7)], 0, 1.0)), floor);
+        With(CurvedTop(floor, "dome", 13.67, 15.33), floor);
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["floor"]);
+        Assert.Contains("a surface a person may stand on", FakeFloor.Note(read, "A", "floor"));
+
+        floor = new FakeFloor();
+        With(CurvedTop(floor, "dome-1", 12, 13.67), floor);
+        With(CurvedTop(floor, "dome-2", 13.67, 15.33), floor);
+        read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["floor"]);
+        Assert.Contains("a surface a person may stand on", FakeFloor.Note(read, "A", "floor"));
+
+        // the control: one alone, 20 in across, is under 24 in one way, walked round by both readers (the platform test's
+        // own curved reading unchanged: RouteReader.StandingProblem says nothing of it). Fails if a lone curved top is refused
+        floor = new FakeFloor();
+        With(CurvedTop(floor, "dome", 12, 13.67), floor);
+        read = InteriorReader.Read(floor.Model());
+        Assert.NotNull(Room(read, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(read, "A", "floor"));
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        var room = new List<P2> { new(0, 0), new(20, 0), new(20, 9.5), new(0, 9.5) };
+        Assert.Null(RouteReader.StandingProblem(floor.Model(), CurvedTop(floor, "dome", 12, 13.67), 0, room, new P2(0, 0)));
+        // and 30 in across alone it is still refused by the platform test, as before
+        floor = new FakeFloor();
+        Assert.Contains("has a curved top", RouteReader.StandingProblem(floor.Model(), CurvedTop(floor, "dome", 12, 14.5), 0, room, new P2(0, 0)));
+    }
 }

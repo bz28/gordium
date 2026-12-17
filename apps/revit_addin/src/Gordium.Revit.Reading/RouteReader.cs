@@ -1724,8 +1724,8 @@ public static class RouteReader
                  .SelectMany(t => t.Select((p, i) => Math.Sqrt(Math.Pow(t[(i + 1) % t.Length].X - p.X, 2) + Math.Pow(t[(i + 1) % t.Length].Y - p.Y, 2))))
                  .DefaultIfEmpty(0).Max();
 
-    /// <summary>What of an element's tops in the band (<see cref="NearbyElement.Banded"/>) any part of which is 4 ft up or
-    /// less (<see cref="PlatformTop"/>) nothing of it covers, in plan within the room (local from
+    /// <summary>What of an element's flat tops in the band (<see cref="NearbyElement.Banded"/>; its curved ones are
+    /// <see cref="CurvedTops"/>) any part of which is 4 ft up or less (<see cref="PlatformTop"/>) nothing of it covers, in plan within the room (local from
     /// <paramref name="origin"/>), as the points of those open parts (pieces more than a hair: 1e-4 sq ft), with the
     /// lowest such top's height (<paramref name="lowest"/>): what a person may stand on of it. A top covered by a flat
     /// face of straight edges of the same element higher than it but under 24 in above its lowest point (a shelf in a
@@ -1796,6 +1796,35 @@ public static class RouteReader
             lowest = Math.Min(lowest, top);
         }
         return open;
+    }
+
+    /// <summary>Whether a face in the band is a curved top a person may stand on, its lowest point at the platform height
+    /// over the floor or lower (<see cref="PlatformTop"/>: a curved ramp crossing 4 ft too, merge train 8, round 2), and
+    /// never a curved face standing upright (all its triangles <see cref="Upright"/>: a column's or a shelf's side), nor,
+    /// with no triangles (a record read before them), one any part of which is higher. The platform test
+    /// (<see cref="StandingProblem"/>) and the low curved tops it shares (<see cref="CurvedTops"/>) read it alike.</summary>
+    internal static bool LowCurved(SurfaceRecord f, List<Xyz> pts, double floor) =>
+        !f.Planar && pts.Count > 0 && pts.Min(p => p.Z) <= floor + PlatformTop
+        && !(f.Triangles is { Count: > 0 } tris && tris.All(Upright))
+        && !(f.Triangles is not { Count: > 0 } && pts.Max(p => p.Z) > floor + PlatformTop);
+
+    /// <summary>The plan points of an element's low curved tops in the band (<see cref="LowCurved"/>), each by the hull of
+    /// its points (larger than it), clipped to the room (local plan from <paramref name="origin"/>; where the clip isn't
+    /// read, the whole hull: larger still). A curved top is never an open top (<see cref="OpenTops"/>, flat tops alone);
+    /// the platform test judges each alone by its hull, and the interior reader's joined test
+    /// (<see cref="InteriorReader.BuiltIns"/>) joins these with its pieces' open tops (#505 review round 4: a Floor strip
+    /// beside a curved-top generic model, 20 in each, was walked round piece by piece).</summary>
+    internal static List<P2> CurvedTops(RevitModel model, NearbyElement e, double floor, List<P2> room, P2 origin)
+    {
+        var got = new List<P2>();
+        foreach (var f in e.Banded ?? [])
+        {
+            var pts = InteriorReader.Shared(model, f.Points);
+            if (!LowCurved(f, pts, floor) || Hull(HullPoints(model, f).Select(p => new P2(p.X - origin.X, p.Y - origin.Y))) is not { } h)
+                continue;
+            got.AddRange(PlanGeometry.Overlap(room, h) is { } over ? over.SelectMany(x => x) : h);
+        }
+        return got;
     }
 
     /// <summary>Why a thing of an open-ended category standing in a room (<see cref="CategoryRole.Open"/>: shelving, a
@@ -2076,11 +2105,8 @@ public static class RouteReader
         // a curved top any part of which is at the platform height or lower (a curved ramp crossing 4 ft too: merge train
         // 8, round 2; a curved face standing upright, a column's or a shelf's side, is no top): its hull refuses the same
         // way where it is 24 in across
-        foreach (var (f, pts) in faces.Where(x => !x.Face.Planar))
+        foreach (var (f, pts) in faces.Where(x => LowCurved(x.Face, x.Points, floor)))
         {
-            if (pts.Min(p => p.Z) > floor + PlatformTop || f.Triangles is { Count: > 0 } tris && tris.All(Upright)
-                || f.Triangles is not { Count: > 0 } && pts.Max(p => p.Z) > floor + PlatformTop)
-                continue;                                    // high, upright, or (no triangles: a record read before) not low
             if (Hulled(f) is { } h
                 && h.Max(p => p.X) - h.Min(p => p.X) >= Stand - 1e-9 && h.Max(p => p.Y) - h.Min(p => p.Y) >= Stand - 1e-9)
                 return $"{InteriorReader.Named(e)} has a curved top, part of it {PlatformTop * 12:0} in or less over its floor, 24 in or more across, " +
