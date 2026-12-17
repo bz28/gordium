@@ -1113,7 +1113,8 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
     place_here = code_books.place_of(facts)
     chosen = code_books.chosen(facts, place_here)
     if not code_books.zoning_runs(facts, place_here):    # no zoning here, or left out in Setup: the state law alone
-        return _check_state_law(site, facts, place_here, chosen, report_path, extras, say, site_file, interior)
+        return _check_state_law(site, facts, place_here, chosen, report_path, extras, say, site_file, interior,
+                                description)
     say(STEPS["measure"])
     measured = measuring(facts["jurisdiction"]).measure(site, facts)     # the lot's own place's measuring
     project = {"title": facts.get("title") or model_path.stem, "jurisdiction": facts.get("jurisdiction"),
@@ -1254,7 +1255,7 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
 
 
 def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_path: Path | None, extras: dict | None,
-                     say, site_file, interior) -> dict:
+                     say, site_file, interior, description: dict | None = None) -> dict:
     """check_site where the place's zoning doesn't run (code_books.py): a place with no zoning rulebook (New York State
     outside Ithaca: Buffalo), or zoning left out in Setup. No district is asked and nothing of zoning is measured or
     checked: the state law the place inherits runs on the interior, as chosen, over the facts as stated (the code choice
@@ -1263,10 +1264,15 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
     no envelope and no plan."""
     say(STEPS["rules"])
     found = egress.laws(place_here.jurisdiction)
-    values = _with_stories_bound(code_books.stated_values(facts), {}, facts)
-    allowed = {"use": code_books.uses(place_here)}
     from model_measurement.routes.story_place import ground_of
-    law = egress.check(found, interior, values, allowed, ground=ground_of(facts, None), chosen=chosen)
+    ground = ground_of(facts, None)
+    # the height above grade plane bounded from the model as where zoning runs (Table 504.3), on the same ground the
+    # story places read (Stack B eval, P2: outside Ithaca the height was never measured, so its rows asked for ground
+    # and a roof the model already had)
+    values = _with_height_bounds(_with_stories_bound(code_books.stated_values(facts), {}, facts), description,
+                                 interior, ground)
+    allowed = {"use": code_books.uses(place_here)}
+    law = egress.check(found, interior, values, allowed, ground=ground, chosen=chosen)
     zoning = [code_books.zoning_item(facts, place_here)]
     v = {"items": zoning, "summary": present.summary(zoning), "state": present.state(zoning),
          "header": {"place": " · ".join(x for x in (facts.get("address") or place_here.name,

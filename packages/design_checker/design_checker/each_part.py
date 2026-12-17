@@ -916,7 +916,7 @@ MEASURE_NAMES = {
     "table_601_interior_bearing_walls_least_hours": "interior bearing walls' fire ratings (the walls marked bearing, but those both their type and the building's outline make exterior, in hours)",
     "table_601_floors_least_hours": "floors' fire ratings (every floor's Revit type Fire Rating, in hours)",
     "table_601_upper_floors_least_hours": "upper floors' fire ratings (the floors above the lowest story, in hours)",
-    "building_height_most_ft": "building height, the most the model shows (its highest point above the grade plane: needs finished ground stated, flat or as spot grades around the building 6 ft out, and the roof drawn)",
+    "building_height_most_ft": "building height, the most the model shows (its highest point above the grade plane: needs finished spot grades placed around the building 6 ft out, and the roof drawn)",
     "building_height_least_ft": "building height, the least the model shows (its lowest roof above the grade plane)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",
     "assembly_fixed_seating": "fixed assembly seating (whether any room has it)",
