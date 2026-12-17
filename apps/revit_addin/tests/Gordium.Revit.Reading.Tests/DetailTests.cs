@@ -224,7 +224,8 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
         Assert.DoesNotContain("Check again before ticking", list, StringComparison.Ordinal);
-        Assert.Equal("Update before ticking: the model changed since this check", HandChecks.TickStaleTip);   // the page's tick (PR 4)
+        Assert.Equal("Update before ticking: the model changed since this check", HandChecks.TickStaleTip);
+        Assert.EndsWith("then update.", DetailPages.Several(3), StringComparison.Ordinal);                   // the page's "these N things" (round 3)   // the page's tick (PR 4)
         Assert.Contains("\"Update before ticking: the model changed since this check\"", list, StringComparison.Ordinal);
         Assert.Contains("DetailAction.CheckAgain when d.Stale is not null", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
         Assert.Contains("Button(CheckWords.Update, ", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
