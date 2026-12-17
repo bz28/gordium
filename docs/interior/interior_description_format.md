@@ -347,9 +347,14 @@ building:
                                        # (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md);
                                        # mixed: more than one type (503.1's portions separated by fire walls), every
                                        # rule that reads it a person's check
+  unwalled_covered_areas: false        # some story has areas with no surrounding walls under the roof or floor above
+                                       # (a canopy, a covered porch, balconies under the floor above), which BCNYS 202
+                                       # AREA, BUILDING counts in a story's area: true or left out, a story within
+                                       # Table 506.2's area needs review; false, the measured area is the story's (B3)
   special_height_area_provisions: false # the building uses an exception BCNYS Chapters 4 and 5 give beyond Tables 504.3,
                                        # 504.4 and 506.2 (503.1.1, 406.5.4.1 and 406.5.5's open garages, 402's malls,
                                        # 412.2.1.1's control towers, 426.1.1's grain elevators,
+                                       # Table 506.2 note i's greenhouse and Appendix C's farm buildings,
                                        # 507's unlimited areas, Section 510): true or left out, a building over the tables
                                        # needs review; false lets it fail (Chapters 5 and 6, B3)
   standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;

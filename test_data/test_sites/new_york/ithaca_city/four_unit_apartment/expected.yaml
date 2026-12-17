@@ -1100,6 +1100,75 @@ results:
   general.bc_table_504_4_s1: not_applicable
   general.bc_table_504_4_s2: not_applicable
   general.bc_table_504_4_u: not_applicable
+  # Table 506.2 (B3 part 2, worked by hand): Group R-2 stated not sprinklered, so note d's flag needs review (the NS
+  # value is for existing buildings; a new Group R is to be sprinklered, 903.2.8); its stories above grade plane not
+  # stated, so 506.2.1's total above three stories needs review; every column rule (sprinklered columns, other rows)
+  # and 506.2.2's flag (one group) not applicable
+  general.bc_506_2_1_total_above_three_stories: needs_review
+  general.bc_506_2_2_mixed_area: not_applicable
+  general.bc_506_2_note_d_not_sprinklered: needs_review
+  general.bc_table_506_2_a1_ns: not_applicable
+  general.bc_table_506_2_a1_s1: not_applicable
+  general.bc_table_506_2_a1_sm: not_applicable
+  general.bc_table_506_2_a2_ns: not_applicable
+  general.bc_table_506_2_a2_s1: not_applicable
+  general.bc_table_506_2_a2_sm: not_applicable
+  general.bc_table_506_2_a3_ns: not_applicable
+  general.bc_table_506_2_a3_s1: not_applicable
+  general.bc_table_506_2_a3_sm: not_applicable
+  general.bc_table_506_2_a4_ns: not_applicable
+  general.bc_table_506_2_a4_s1: not_applicable
+  general.bc_table_506_2_a4_sm: not_applicable
+  general.bc_table_506_2_b_ns: not_applicable
+  general.bc_table_506_2_b_s1: not_applicable
+  general.bc_table_506_2_b_sm: not_applicable
+  general.bc_table_506_2_e_ns: not_applicable
+  general.bc_table_506_2_e_s1: not_applicable
+  general.bc_table_506_2_e_sm: not_applicable
+  general.bc_table_506_2_f1_ns: not_applicable
+  general.bc_table_506_2_f1_s1: not_applicable
+  general.bc_table_506_2_f1_sm: not_applicable
+  general.bc_table_506_2_f2_ns: not_applicable
+  general.bc_table_506_2_f2_s1: not_applicable
+  general.bc_table_506_2_f2_sm: not_applicable
+  general.bc_table_506_2_h1_s1: not_applicable
+  general.bc_table_506_2_h2_s1: not_applicable
+  general.bc_table_506_2_h2_sm: not_applicable
+  general.bc_table_506_2_h3_s1: not_applicable
+  general.bc_table_506_2_h3_sm: not_applicable
+  general.bc_table_506_2_h4_s1: not_applicable
+  general.bc_table_506_2_h4_sm: not_applicable
+  general.bc_table_506_2_h5_s1: not_applicable
+  general.bc_table_506_2_h5_sm: not_applicable
+  general.bc_table_506_2_i1_s1: not_applicable
+  general.bc_table_506_2_i1_sm: not_applicable
+  general.bc_table_506_2_i2_s1: not_applicable
+  general.bc_table_506_2_i2_sm: not_applicable
+  general.bc_table_506_2_i3_s1: not_applicable
+  general.bc_table_506_2_i3_sm: not_applicable
+  general.bc_table_506_2_i4_s1: not_applicable
+  general.bc_table_506_2_i4_sm: not_applicable
+  general.bc_table_506_2_m_ns: not_applicable
+  general.bc_table_506_2_m_s1: not_applicable
+  general.bc_table_506_2_m_sm: not_applicable
+  general.bc_table_506_2_r1_s1: not_applicable
+  general.bc_table_506_2_r1_s13r: not_applicable
+  general.bc_table_506_2_r1_sm: not_applicable
+  general.bc_table_506_2_r2_s1: not_applicable
+  general.bc_table_506_2_r2_s13r: not_applicable
+  general.bc_table_506_2_r2_sm: not_applicable
+  general.bc_table_506_2_r4_s1: not_applicable
+  general.bc_table_506_2_r4_s13r: not_applicable
+  general.bc_table_506_2_r4_sm: not_applicable
+  general.bc_table_506_2_s1_ns: not_applicable
+  general.bc_table_506_2_s1_s1: not_applicable
+  general.bc_table_506_2_s1_sm: not_applicable
+  general.bc_table_506_2_s2_ns: not_applicable
+  general.bc_table_506_2_s2_s1: not_applicable
+  general.bc_table_506_2_s2_sm: not_applicable
+  general.bc_table_506_2_u_ns: not_applicable
+  general.bc_table_506_2_u_s1: not_applicable
+  general.bc_table_506_2_u_sm: not_applicable
   general.bc_508_2_1_classification: needs_review
   general.bc_508_2_2_height: needs_review
   general.bc_508_2_3_tabular_values: needs_review

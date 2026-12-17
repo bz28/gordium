@@ -674,18 +674,27 @@ public static class Marks
         MarkBinding.Instance, [ProjectInformation], "building.construction_type",
         "The building's type of construction, as the drawings state it, one of: " + ConstructionTypeWords.Table.Listed + ". " +
         "BCNYS 602.1 classifies every building in one of the five types of 602.2 to 602.5 (Types I and II: noncombustible; III: noncombustible exterior walls; IV-A, IV-B and IV-C: mass timber or noncombustible; IV-HT: heavy timber; V: any material): \"The building elements shall have a fire-resistance rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than that specified in Table 705.5.\" " +
-        "Chapter 5's Table 504.4 (the stories above grade plane allowed) reads it; Chapter 5's allowable height and area and Table 601's rating of each building element will too. Gordium never works it out from the model. " +
+        "Chapter 5's Tables 504.4 (the stories above grade plane allowed) and 506.2 (the area allowed per story) read it; Table 504.3's allowable height and Table 601's rating of each building element will too. Gordium never works it out from the model. " +
         "Blank: optional; only the rules that read the type need review. " +
         "A building of more than one type (parts separated by fire walls, 503.1 and 706.1, or drawings that say, for example, Type IIIB and Type VB): choose " + ConstructionTypeWords.MoreThanOne + "; every rule that reads the type is then a person's check, never one type's limits for the whole building.");
 
-    /// <summary>Whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (503.1.1, 406.5.4, 402, 412.2.1.1, 426.1.1, 507, Section 510)
+    /// <summary>Whether any story has areas under the roof or the floor above with no surrounding walls
+    /// (<c>building.unwalled_covered_areas</c>; Chapters 5 and 6's B3 part 2: 202 AREA, BUILDING counts them).</summary>
+    public static readonly MarkDefinition UnwalledCoveredAreas = new(
+        "Gordium: Covered areas without walls", new("9c4cf06a-b147-4461-ac9a-4c4936805726"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.unwalled_covered_areas",
+        "Yes when any story has areas with no surrounding walls under the roof or the floor above: a canopy, a covered porch or carport, a loading dock under a roof, balconies under the floor above. " +
+        "BCNYS 202 AREA, BUILDING: \"Areas of the building not provided with surrounding walls shall be included in the building area if such areas are included within the horizontal projection of the roof or floor above.\" " +
+        "Gordium measures each story's area within its exterior walls, so it can't add them. Yes: a story within Table 506.2's area per story needs review, a person adding them. No: the measured area is the story's. Blank: as for Yes, never a pass.");
+
+    /// <summary>Whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (503.1.1, 406.5.4, 402, 412.2.1.1, 426.1.1, Table 506.2's note i and Appendix C, 507, Section 510)
     /// (<c>building.special_height_area_provisions</c>; Chapters 5 and 6's B3).</summary>
     public static readonly MarkDefinition SpecialHeightAreaProvisions = new(
         "Gordium: Special height and area provisions", new("b33628b8-2dc0-4011-a17a-65e5ce7ac634"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.special_height_area_provisions",
-        "Yes when the building uses an exception the Building Code's Chapters 4 and 5 give beyond Tables 504.3, 504.4 and 506.2 (their note a; 503.1): 503.1.1's exemption for special industrial occupancies, 406.5.4.1's and 406.5.5's open parking garages by tiers, 402's mall buildings, 412.2.1.1's airport traffic control towers, 426.1.1's grain elevators, Section 507's unlimited area buildings (507.4 exception 1's rack storage too), or one of Section 510's special provisions (510.2: buildings above a 3-hour horizontal assembly over a Type IA building; 510.3 to 510.9: parking garages beneath or above, multiple buildings above, and Groups R-1 and R-2 of Types IIIA and IIA). " +
+        "Yes when the building uses an exception the Building Code's Chapters 4 and 5 give beyond Tables 504.3, 504.4 and 506.2 (their note a; 503.1): 503.1.1's exemption for special industrial occupancies, 406.5.4.1's and 406.5.5's open parking garages by tiers, 402's mall buildings, 412.2.1.1's airport traffic control towers, 426.1.1's grain elevators, Table 506.2's note i (a one-story greenhouse) and Appendix C's agricultural buildings (Table C102.1), Section 507's unlimited area buildings (507.4 exception 1's rack storage too), or one of Section 510's special provisions (510.2: buildings above a 3-hour horizontal assembly over a Type IA building; 510.3 to 510.9: parking garages beneath or above, multiple buildings above, and Groups R-1 and R-2 of Types IIIA and IIA). " +
         "Their conditions aren't in the model, so Gordium never decides them. " +
-        "Yes: a building over Chapter 5's limits (Table 504.4's stories) needs review, a person checking the provision. No: over the limits fails. Blank: as for Yes, never a fail.");
+        "Yes: a building over Chapter 5's limits (Table 504.4's stories, Table 506.2's area per story) needs review, a person checking the provision. No: over the limits fails. Blank: as for Yes, never a fail.");
 
     // ---- the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each something the
     // building may not have at all, whose Building Code rules apply only where it has it. Yes: those rules stay a
@@ -1281,7 +1290,7 @@ public static class Marks
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
-        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType, SpecialHeightAreaProvisions,
+        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType, SpecialHeightAreaProvisions, UnwalledCoveredAreas,
         FireRatedGlazing, SpecialFireProtectives, SmokeBarriers, SmokePartitions, ElevatorsOrLifts, AreasOfRefuge, ShaftsOrFloorOpenings, ExitPassageways, HorizontalExits,
         EgressBalconies, ExteriorExitStairways, SmokeControl, SpecialRoomsOrUses, SpecialInteriorFinishes, SpecialDoorHardware, AlternativeSystems, AccessoryOccupancies,
         NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,

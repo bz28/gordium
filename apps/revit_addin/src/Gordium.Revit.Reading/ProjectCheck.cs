@@ -192,6 +192,8 @@ public static class BuildingFacts
                      (Marks.AlternativeSystems, "alternative_systems"), (Marks.AccessoryOccupancies, "accessory_occupancies"),
                      // Chapters 5 and 6's B3: an exception Chapters 4 and 5 give beyond the height, story and area tables
                      (Marks.SpecialHeightAreaProvisions, "special_height_area_provisions"),
+                     // Chapters 5 and 6's B3 part 2: areas with no walls under a roof or floor (202 AREA, BUILDING)
+                     (Marks.UnwalledCoveredAreas, "unwalled_covered_areas"),
                      // 903.3.1.2 items 2 and 3: an NFPA 13R system's heights against fire department access
                      (Marks.NfpaThirteenRHeights, "nfpa_13r_heights_within"),
                      // 1028.2 exceptions 1 and 2: a stair discharging through the level of exit discharge

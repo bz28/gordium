@@ -1,5 +1,6 @@
 """What the results panel needs beyond a row's words (docs/revit/ui_design_pass.md section 4, PR 5): each
-needs-review row's causes as data, how far off as words, a ratio rule's limit as a length, and each quote's source.
+needs-review row's causes as data, how far off as words, a limit beside its figure (a ratio's as a length, a
+story area's A_t), and each quote's source.
 
 Presentation only, plain code, no AI: nothing here reads or changes a status (a row's verdict is parts.rows' or the
 checker's), and every figure is one the measuring or the rule gave, worked one way only and rounded so it is never
@@ -26,8 +27,10 @@ New fields on an item (each optional; a host that doesn't know them ignores them
               what is true whichever is right ("at least …", "up to …").
   (The rebuilt pane reads each row's `asks` instead: one per clause, each with its kind and a headline, the
   causes' words as its why; ui_data.py, docs/revit/checker_ui_data.md. These fields stay as they are.)
-  limit_length  for a rule whose limit is a ratio of two lengths (IBC 1015.2.1's 1/3 of the diagonal): the two
-              lengths and the limit as a length, {measure, measured, limit, of, unit, words}.
+  limit_length  the measured figure against its limit, for the panel's bar: for a rule whose limit is a ratio of
+              two lengths (IBC 1015.2.1's 1/3 of the diagonal), the two lengths and the limit as a length,
+              {measure, measured, limit, of, ratio, unit: "ft", words}; for a story's area under Equation 5-1 (Table
+              506.2), the largest reading against the table's A_t, {measure, measured, limit, unit: "sq ft", words}.
 """
 
 import ast
@@ -199,32 +202,129 @@ def how_far_words(status: str, margins: list[float], unit: str, maximum: bool) -
 
 def _one_compare(check: str, values: dict, kinds: dict):
     """The check's one numeric comparison with a measure on its left (`a <= 20`, or `ok and a <= 200` where every
-    other term holds), as (measure, op, limit), or None: an `or`, two comparisons, or anything not worked out has no
-    one margin, so no how-far (never a guess)."""
+    other term holds), as (measure, op, limit, frontage), or None: two comparisons, or anything not worked out has no
+    one margin, so no how-far (never a guess). An `or` is followed into the one branch that decides it, every other
+    branch worked out false on these values, and an `and` into the one term holding the comparison, every other term
+    worked out true (Tables 504.4 and 506.2: `construction_type in [...] or (...)`, under a sprinkler column's `and`;
+    the #495 eval: a pass showed no figure); so the check's value is the comparison's. A branch not worked out, or
+    none left (an NP cell), has none. `frontage`: the limit's split (_frontage) where it is Equation 5-1's, else
+    None."""
     try:
-        body = formula.parse(check).body
+        node = _deciding(formula.parse(check).body, values, kinds)
     except formula.FormulaError:
         return None
-    terms = body.values if isinstance(body, ast.BoolOp) and isinstance(body.op, ast.And) else [body]
-    found = [t for t in terms if isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.left, ast.Name)
-             and type(t.ops[0]) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt)]
-    if len(found) != 1:
+    if node is None:
         return None
-    node = found[0]
-    for t in terms:
-        if t is not node:
-            try:
-                if formula.evaluate(ast.unparse(t), values, kinds) is not True:
-                    return None
-            except Exception:
-                return None
     try:
         limit = formula.evaluate(ast.unparse(node.comparators[0]), values, kinds)
     except Exception:
         return None
     if type(limit) not in (int, float):
         return None
-    return node.left.id, type(node.ops[0]), float(limit)
+    return node.left.id, type(node.ops[0]), float(limit), _frontage(node, values, kinds)
+
+
+def _holds(node, values: dict, kinds: dict):
+    """The node's value on these values (True, False…), or None where it isn't worked out."""
+    try:
+        return formula.evaluate(ast.unparse(node), values, kinds)
+    except Exception:
+        return None
+
+
+def _deciding(node, values: dict, kinds: dict) -> ast.Compare | None:
+    """The one comparison (a measure on its left, ≤ < ≥ >) whose value is the node's on these values (_one_compare),
+    or None."""
+    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.Or):
+        left = []
+        for t in node.values:
+            got = _holds(t, values, kinds)
+            if got is None:
+                return None
+            if got is not False:
+                left.append(t)
+        return _deciding(left[0], values, kinds) if len(left) == 1 else None
+    terms = node.values if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And) else [node]
+    found, rest = [], []
+    for t in terms:
+        if (isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.left, ast.Name)
+                and type(t.ops[0]) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt)):
+            found.append(t)
+        elif isinstance(t, ast.BoolOp) and (inner := _deciding(t, values, kinds)) is not None:
+            found.append(inner)
+        else:
+            rest.append(t)
+    if len(found) != 1 or any(_holds(t, values, kinds) is not True for t in rest):
+        return None
+    return found[0]
+
+
+# a building measure a part's rule compares that counts (no part registry gives its unit): Table 504.4's stories
+BUILDING_COUNTS = {"stories_above_grade_plane": "count"}
+# Equation 5-1 (BCNYS 506.2.1): a story's area limit A_a = A_t + NS × I_f, written in Table 506.2's rules as
+# `story_building_area <= A_t + 0.75 * NS` (I_f at most 0.75, Table 506.3.3). The frontage increase isn't measured, so
+# at most A_t passes and between is a person's check (the rules' review): the figures are said against A_t
+FRONTAGE_MEASURE = "story_building_area"
+
+
+def _frontage(node: ast.Compare, values: dict, kinds: dict) -> tuple | None:
+    """(A_t, NS, the most I_f) of a `story_building_area <= A_t + f * NS` comparison, each worked out on these values,
+    or None for any other comparison."""
+    limit = node.comparators[0]
+    if not (node.left.id == FRONTAGE_MEASURE and type(node.ops[0]) is ast.LtE and isinstance(limit, ast.BinOp)
+            and isinstance(limit.op, ast.Add) and isinstance(limit.right, ast.BinOp)
+            and isinstance(limit.right.op, ast.Mult) and isinstance(limit.right.left, ast.Constant)
+            and type(limit.right.left.value) in (int, float) and 0 < limit.right.left.value < 1):
+        return None
+    try:
+        at = formula.evaluate(ast.unparse(limit.left), values, kinds)
+        ns = formula.evaluate(ast.unparse(limit.right.right), values, kinds)
+    except Exception:
+        return None
+    if type(at) not in (int, float) or type(ns) not in (int, float) or at <= 0 or ns <= 0:
+        return None
+    return float(at), float(ns), float(limit.right.left.value)
+
+
+def _frontage_figures(status: str, values: list, split: tuple) -> dict:
+    """{how_far?, limit_length} of an Equation 5-1 row (_frontage), against the table's A_t: the room to spare under
+    it; in the band a frontage increase may reach (a person's check), how far over it and the least I_f that would
+    cover it (the #495 eval: "913.5 sq ft to spare if confirmed" was the margin to the most a frontage increase can
+    add, never the table's area); over the most, how far over that. Never kinder: an area over rounds up, room
+    rounds down, an I_f needed rounds up; over several readings each end is said."""
+    at, ns, most_if = split
+    most = at + most_if * ns
+    low, high = min(values), max(values)
+    area = (_amount(_ceil(high), "sf") if low == high else
+            f"{_amount(_floor(low), '')} to {_amount(_ceil(high), 'sf')}")
+    words = (f"building area {area}, needs ≤ {_amount(at, 'sf')} (Table 506.2's A_t), or ≤ {_amount(most, 'sf')} "
+             f"with the most frontage increase (506.3)")
+    out = {"limit_length": {"measure": FRONTAGE_MEASURE, "measured": high, "limit": at, "unit": "sq ft",
+                            "words": words}}
+    if high <= at:
+        said = how_far_words(status, [at - v for v in values], "sf", True)
+    elif low > at and high <= most and status == present.REVIEW:
+        def need(v: float) -> str:
+            return f"{math.ceil((v - at) / ns * 100 - 1e-9) / 100:.2f}"
+        over = (_amount(_ceil(high - at), "sf") if low == high else
+                f"{_amount(_ceil(low - at), '')} to {_amount(_ceil(high - at), 'sf')}")
+        frontage = need(high) if low == high else f"{need(low)} to {need(high)}, by reading"
+        said = (f"{over} over the table's {_amount(at, 'sf')}; complies only with a frontage increase (I_f) of at "
+                f"least {frontage}")
+    elif low > most:                 # over the most a frontage increase allows: said against that, named
+        if low == high:
+            over = _amount(max(_ceil(high - most), STEP), "sf") + " over"
+        elif _floor(low - most) <= 0:
+            over = "over"
+        else:
+            over = "at least " + _amount(_floor(low - most), "sf") + " over"
+        said = (f"{over} the most a frontage increase allows ({_amount(most, 'sf')})"
+                + ("" if low == high else " under every reading") + ("" if status == present.FAILS else "; see why"))
+    else:
+        said = how_far_words(status, [at - v for v in values], "sf", True)
+    if said:
+        out["how_far"] = said
+    return out
 
 
 def _margin(value: float, op, limit: float) -> float:
@@ -253,7 +353,11 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
     values = [t.get(name) for t in trials]
     if any(type(v) not in (int, float) for v in values):
         return {}
-    unit = (parts.registry().get(kind, {}).get("measures", {}).get(name) or {}).get("unit") or ""
+    splits = {g[3] for g in got}
+    if len(splits) == 1 and None not in splits:
+        return _frontage_figures(OUTCOME_STATUS[row["outcome"]], values, splits.pop())
+    unit = ((parts.registry().get(kind, {}).get("measures", {}).get(name) or {}).get("unit")
+            or BUILDING_COUNTS.get(name, ""))
     maximum = op in (ast.LtE, ast.Lt)
     out = {}
     lengths = _ratio_lengths(name, values, [g[2] for g in got], (more or {}).get(name))

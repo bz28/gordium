@@ -230,6 +230,22 @@ ALSO_NEEDS = ". Once that is decided, it also needs: {what}"
 DROPPED_KINDS = ("mark", "fix_model", "measure_by_hand")
 
 
+def _wait_card(rule: dict, m: str, values: dict) -> dict:
+    """The card for a fact a rule's applies_when waits on for a reaching group (_only_whats_open): the fact the
+    architect states for the project, but a stated NFPA 13R system's count (sprinklered_903_3_1_2), which waits on
+    903.3.1.2's limits: their own fact's card, or a person's check where no fact settles it, as panel_data asks it
+    on every other row (Table 506.2's S13R columns read it in applies_when: B3 part 2), never "not stated"."""
+    if m == "sprinklered_903_3_1_2" and values.get("nfpa_13r_stated") is True:
+        from design_checker import code_scope
+        field = code_scope.field_of(m, values)
+        if field:
+            return {"kind": "mark", "key": f"fact:{m}", "elements": [], "measure": m, "field": field,
+                    "words": _13r_words(values)}
+        return {"kind": "decide", "key": f"decide:{m}", "words": _13r_words(values), "elements": []}
+    return {"kind": "mark", "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
+            "elements": [], "measure": m, "field": f"facts.{m}"}
+
+
 def _only_whats_open(row: dict, panel: dict, values: dict, rule: dict) -> None:
     """A row moved to review by two or more groups (_groups_reached) that some stated group isn't reached by: only the
     groups, or a fact the rule's applies_when waits on for a group reaching it (`groups_waits`: stated, it may set the
@@ -245,9 +261,7 @@ def _only_whats_open(row: dict, panel: dict, values: dict, rule: dict) -> None:
     dropped = [c for c in causes if c.get("kind") in DROPPED_KINDS and c.get("measure") not in waits]
     # each fact the rule's applies_when waits on for a reaching group: its card, as that group alone would ask it (the
     # building's row, worked out on two or more groups, sets the rule aside whatever it is, so never asks it)
-    asked = [{"kind": "mark", "key": f"fact:{m}", "words": f"{_words(rule, m)}: not stated for the project",
-              "elements": [], "measure": m, "field": f"facts.{m}"}
-             for m in waits if not any(c.get("measure") == m for c in causes)]
+    asked = [_wait_card(rule, m, values) for m in waits if not any(c.get("measure") == m for c in causes)]
     causes = causes + asked
     if not dropped:
         panel["causes"] = causes
@@ -703,6 +717,7 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
           asks: tuple | None = None) -> str:
     head = label(row)
     why_not = why_not or {}
+    told = _told(values)
 
     def gone(m: str) -> str:
         return f"{_words(rule, m)} (not measured: {why_not[m]})" if m in why_not else _words(rule, m)
@@ -715,8 +730,8 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
     waits = [m for m in waits_on if m not in hidden]
     if waits and parts.is_reading_words(row["reason"]):
         if row.get(parts.QUESTION_FIRST):
-            return f"{head}: {row['reason']}; and {_missing_words(rule, waits, why_not)}"
-        return f"{head}: {_missing_words(rule, waits, why_not)}; then {row['reason']}"
+            return f"{head}: {row['reason']}; and {_missing_words(rule, waits, why_not, told)}"
+        return f"{head}: {_missing_words(rule, waits, why_not, told)}; then {row['reason']}"
     if row["reason"]:                    # (an open question no answer to which moves the row, beside the rule's own
         # review holding whatever is stated: that review, as its card says)
         return f"{head}: " + ("; ".join(dict.fromkeys(held)) if held and parts.is_reading_words(row["reason"])
@@ -728,10 +743,10 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         kept = list(asks[2]) if asks and asks[2] is not None else None
         named = waits if kept is None else [m for m in waits_on if m in kept] + [m for m in kept if m not in waits_on]
         if named:
-            return f"{head}: {_missing_words(rule, named, why_not)}"
+            return f"{head}: {_missing_words(rule, named, why_not, told)}"
         if held:
             return f"{head}: " + "; ".join(dict.fromkeys(held))
-        return f"{head}: {_missing_words(rule, waits_on, why_not)}"
+        return f"{head}: {_missing_words(rule, waits_on, why_not, told)}"
     if row["outcome"] == "fail":
         known = {**parts.building_values(values), **row["values"]}
         if row.get("unknown"):           # proven (parts.fails_whatever): it fails whatever the measures not given are
@@ -753,19 +768,42 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))
                    and m not in hidden]
         if missing:
-            return f"{head}: {_missing_words(rule, missing, why_not)}"
+            return f"{head}: {_missing_words(rule, missing, why_not, told)}"
         if held:                         # the law's own review, holding whatever the measures not asked are
             return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_title(rule)}: needs review"
     return f"{head}: {_title(rule)}" + (": complies" if row["outcome"] == "pass" else ": not applicable")
 
 
-def _missing_words(rule: dict, missing: list, why_not: dict) -> str:
-    """The measures a row has no value for, in words, with the measuring's reason for each it gives one for."""
-    if any(m in why_not for m in missing):
-        return "; ".join(f"{_words(rule, m)} not measured: {why_not[m]}" if m in why_not
+def _missing_words(rule: dict, missing: list, why_not: dict, told: dict | None = None) -> str:
+    """The measures a row has no value for, in words, with the measuring's reason for each it gives one for; a
+    measure `told` gives words for (_told) said in them, as its card says it."""
+    told = told or {}
+    if any(m in why_not or m in told for m in missing):
+        return "; ".join(told[m] if m in told else f"{_words(rule, m)} not measured: {why_not[m]}" if m in why_not
                          else f"{_words(rule, m)} not measured (or not usable)" for m in missing)
     return f"{', '.join(_words(rule, m) for m in missing)} not measured (or not usable)"
+
+
+def _told(values: dict) -> dict:
+    """{measure: its words} for a building measure the architect stated whose value waits on something else, said in
+    a row's line as its card says it (the #495 eval: a stated NFPA 13R system with the stories not stated read
+    "sprinkler system (NFPA 13R) not measured (or not usable)" while its card said which fact it waits on): a stated
+    NFPA 13R system's count (sprinklered_903_3_1_2), which waits on 903.3.1.2's limits (_13r_words)."""
+    m = "sprinklered_903_3_1_2"
+    if not isinstance(values, dict) or values.get("nfpa_13r_stated") is not True or values.get(m) is not None:
+        return {}
+    return {m: _13r_words(values)}
+
+
+def _13r_words(values: dict) -> str:
+    """A stated NFPA 13R system's count in words, as its card asks it (panel_data's): the first of 903.3.1.2's limits
+    not stated yet, or a person's check where no fact settles it."""
+    from design_checker import code_scope, panel_data
+    field = code_scope.field_of("sprinklered_903_3_1_2", values)
+    if field:
+        return code_scope.NFPA_13R_LIMIT_WORDS.format(what=panel_data.LIMIT_13R_WHAT.get(field, field))
+    return code_scope.NFPA_13R_BY_HAND
 
 
 def _usable(v, kind) -> bool:
@@ -798,7 +836,8 @@ MEASURE_NAMES = {
     "egress_balcony_increase_taken": "egress balcony travel increase (whether the design takes it)",
     "building_has_atrium": "atrium (whether the building has one)",
     "occupancy_group": "occupancy group (the building's one group, or mixed)",
-    "special_height_area_provisions": "special height and area provisions (an exception Chapters 4 and 5 give beyond the tables: 402, 406.5.4, 406.5.5, 412.2.1.1, 426.1.1, 503.1.1, 507, 510)",
+    "unwalled_covered_areas": "covered areas without walls (202 AREA, BUILDING: under the roof or floor above, counted in a story's area)",
+    "special_height_area_provisions": "special height and area provisions (an exception Chapters 4 and 5 give beyond the tables: 402, 406.5.4, 406.5.5, 412.2.1.1, 426.1.1, 503.1.1, 507, 510, Appendix C)",
     "construction_type": "construction type (602: IA to VB, or more than one type, as the drawings state it)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",
     "assembly_fixed_seating": "fixed assembly seating (whether any room has it)",
@@ -906,24 +945,31 @@ def _words(rule: dict, measure: str) -> str:
     return text.replace("opening_", "").replace("stair_", "").replace("door_", "").replace("_", " ")
 
 
+# the measure a Table 504.4 or 506.2 rule compares with its cell (the stories above grade plane, a story's area): an NP
+# cell fails at none of it
+NP_MEASURES = ("stories_above_grade_plane", "story_building_area")
+
+
 def _not_permitted(rule: dict, values: dict, allowed: dict) -> str | None:
-    """A fail on a Table 504.4 NP cell, in plain words: "Type of construction VB: not permitted (NP) in Group H-1",
-    never the stories limit of another type's cell (#494's eval: H-1 Type VB said "needs ≤ 1"). Said only where the
-    stated type fails at no stories at all under every sprinkler column the check names (and under none), so the type
-    itself, not the count or the system, is what fails it; decided by outcome() itself (part_outcome). None
-    otherwise, or for a rule not reading the type and the stories."""
+    """A fail on a Table 504.4 or 506.2 NP cell, in plain words: "Type of construction VB: not permitted (NP) in Group
+    H-1", never the stories limit of another type's cell (#494's eval: H-1 Type VB said "needs ≤ 1"), never the title
+    alone (#495's eval: I-2 Type VB's area said only its title). Said only where the stated type fails at no stories
+    (or no area) at all under every sprinkler column the check names (and under none), so the type itself, not the
+    count, the area or the system, is what fails it; decided by outcome() itself (part_outcome). None otherwise, or
+    for a rule not reading the type and one of NP_MEASURES."""
     check = rule.get("check")
     kind = values.get("construction_type")
     if not isinstance(check, str) or not isinstance(kind, str):
         return None
     names = formula_names(check)
-    if not {"construction_type", "stories_above_grade_plane"} <= names:
+    measure = next((m for m in NP_MEASURES if m in names), None)
+    if "construction_type" not in names or measure is None:
         return None
     columns = sorted(n for n in names if n.startswith("sprinklered_903_3_1_"))
     none = {n: False for n in columns}
     plain = {**rule, "review_when": []}
     for trial in [none] + [{**none, c: True} for c in columns]:
-        if part_outcome(plain, {**values, **trial, "stories_above_grade_plane": 0}, allowed) != "fail":
+        if part_outcome(plain, {**values, **trial, measure: 0}, allowed) != "fail":
             return None
     group = values.get("occupancy_group")
     where = f"in Group {group}" if isinstance(group, str) else "for the stated group"

@@ -885,5 +885,5 @@ def test_an_unreadable_formula_needs_review_never_a_crash():
     """Review round 3 of 0582c65: rulebook.outcome on a formula that can't be read (too long, not the language)
     is needs review, not an exception."""
     from rule_format.rulebook import outcome
-    for check in ("rear_yard >= " + " + ".join(["1"] * 300), "rear_yard >= 20 if"):
+    for check in ("rear_yard >= " + " + ".join(["1"] * 520), "rear_yard >= 20 if"):
         assert outcome({"kind": "rule", "check": check}, {"rear_yard": 30}, {}) == "needs_review"
