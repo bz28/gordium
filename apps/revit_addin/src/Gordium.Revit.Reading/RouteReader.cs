@@ -1184,7 +1184,9 @@ public static class RouteReader
                 {
                     ["outline"] = Outline(o.Select(q => q + origin).ToList()), ["kind"] = hungKind.Kind, ["fixed"] = hungKind.Fixed,
                     ["name"] = InteriorReader.Named(e), ["hung"] = e.UniqueId,
-                    ["holes"] = new JsonArray(hs.Select(h => (JsonNode)Outline(h.Select(q => q + origin).ToList())).ToArray()),
+                    // a hole thinner than 1/16 in (a seam between pieces) none: the route code closes such gaps anyway
+                    ["holes"] = new JsonArray(hs.Where(h => 2 * PlanGeometry.Area(h) / Perimeter(h) >= InteriorReader.Sixteenth)
+                                                .Select(h => (JsonNode)Outline(h.Select(q => q + origin).ToList())).ToArray()),
                 });
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen

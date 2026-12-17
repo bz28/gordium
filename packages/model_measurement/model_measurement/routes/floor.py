@@ -716,14 +716,7 @@ def _room(item, reader, level) -> Room:
                 plan_pieces.extend((f"{label}{DRAWN}", p) for p in pieces)
             elif ob.get("hung") is not None:                   # a piece of something standing off the floor over
                 label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
-                shape = reader.outline(ob.get("outline"), f"obstruction #{n}'s outline")
-                cut = ob.get("holes")                          # where what reaches the floor stands inside it
-                if cut is not None:
-                    if not isinstance(cut, list):
-                        raise InteriorStop("not_a_list", key=f"obstruction #{n}'s holes")
-                    for k, h in enumerate(cut, 1):
-                        shape = shape.difference(reader.outline(h, f"obstruction #{n}'s hole #{k}"))
-                hung.setdefault(str(ob["hung"]), (label, []))[1].append(shape)   # bare floor: joined below
+                hung.setdefault(str(ob["hung"]), (label, []))[1].append(_hung_region(ob, n, reader))   # joined below
             else:
                 obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
@@ -852,6 +845,26 @@ def _symbol(ob, n, reader, room) -> list:
                 and not (ob.get("kind") == "equipment" and not filled and _crossed_box(p, lines_in))):
             raise Stop("symbol_face_may_be_floor", name=who, room=room)
     return pieces
+
+
+def _hung_region(ob, n, reader):
+    """A `hung` record's region: its outline less its holes (where what reaches the floor stands inside it). The add-in
+    sends the union of an element's pieces, whose rings may touch themselves at a corner or hold a seam of no area: each
+    ring is taken as the area it encloses (shapely's make_valid), never refused for that, and a hole holding no area
+    takes nothing out; a region left with no area is no outline."""
+    what = f"obstruction #{n}'s outline"
+    shape = shapely.make_valid(Polygon(reader.points(ob.get("outline"), 2, what, 3)))
+    cut = ob.get("holes")
+    if cut is not None:
+        if not isinstance(cut, list):
+            raise InteriorStop("not_a_list", key=f"obstruction #{n}'s holes")
+        for k, h in enumerate(cut, 1):
+            shape = shape.difference(shapely.make_valid(Polygon(reader.points(h, 2, f"obstruction #{n}'s hole #{k}", 3))))
+    parts = [g for g in getattr(shape, "geoms", [shape]) if g.geom_type in ("Polygon", "MultiPolygon")]
+    region = unary_union(parts) if parts else Polygon()
+    if region.is_empty or region.area <= 0:
+        raise InteriorStop("not_an_outline", what=what)
+    return region
 
 
 def _joined(parts) -> list:

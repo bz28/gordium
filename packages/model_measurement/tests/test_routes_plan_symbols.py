@@ -835,5 +835,11 @@ def test_a_hung_region_is_read_less_its_holes():
               "kind": "furniture", "fixed": True, "name": 'Furniture "Bench"', "hung": "bench"}]
     pieces = _room(_plain(24, 16, 14, [], bench)).plan_pieces
     assert len(pieces) == 1 and abs(pieces[0][1].area - 7.75 * 144) < 1e-6 and len(pieces[0][1].interiors) == 1, pieces
+    # a union's rings as the add-in may send them: a seam hole of no area, a spike where the ring turns back on itself.
+    # Read as the area they enclose, never refused (the live eval's rooms, replayed joined: 6 of 10 stopped so)
+    bench[0]["holes"] = [[list(q) for q in rect(13, 4.5, 13.5, 5)], [[14, 5], [15, 5], [14.5, 5]]]
+    bench[0]["outline"] = [[12, 4], [16, 4], [16, 6], [16, 7], [16, 6], [12, 6]]
+    pieces = _room(_plain(24, 16, 14, [], bench)).plan_pieces
+    assert len(pieces) == 1 and abs(pieces[0][1].area - 7.75 * 144) < 1e-6, pieces
     bench[0]["holes"] = "a leg"
     assert _room(_plain(24, 16, 14, [], bench)) is None                  # its holes not a list: the room isn't read
