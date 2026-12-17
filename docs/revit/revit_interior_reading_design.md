@@ -1031,8 +1031,8 @@ come nearer its own than 24 in (Gordium's
 reading: the route reader fills a slot or hole narrower than 24 in, `RouteReader.Stand`, so tops that near are one
 surface; a platform drawn as strips, tiers one Floor each, a Floor beside a generic model; together 24 in or more both
 ways, the room's floor is left out: `InteriorReader.BuiltIns`; a sleeping room runs the same test and, on top of it,
-a lie-on test: every top, at any height, covered or not, joined only within 3 in of one height and edge to edge (1 in),
-left out where a 24 in square fits in the joined tops: `InteriorReader.BedroomBuiltIns`, `SquareFits`); one standing off the floor is
+a lie-on test: every top, at any height, covered or not, joined only within 3 in of one height and under 24 in apart,
+slots bridged where the tops face each other, left out where a 24 in square fits in the joined tops: `InteriorReader.BedroomBuiltIns`, `SquareFits`); one standing off the floor is
 measured both ways as any hung thing. Anything else people stand on (a slab, a platform, a stage, a landing, a loft,
 a Floor over the whole room, a ramp, a stair that isn't a Revit stair's, ground, paving: `FloorRole.WalkedOn`), the
 building's own parts, or a category the table calls Unknown still leaves the floor out, and the reason says which ([decision](../decisions/2026-12-02_rooms_left_out_of_routes.md)).
