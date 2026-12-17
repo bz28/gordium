@@ -34,7 +34,8 @@ def _narrowing(r) -> set:
     return _formula.names(r["applies_when"]) - FEATURES if r.get("applies_when") else set()
 
 NARROWED_BY = {"corridor_fire_rating_hours", "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "occupancy_group",
-               "ambulatory_care_facility"}
+               "ambulatory_care_facility",
+               "construction_type"}     # B5: 705.2.1, 705.2.2 and 705.7.1 name their types of construction
 
 
 @pytest.fixture(scope="module")
@@ -189,7 +190,9 @@ def test_every_chapter_7_flag_is_a_persons_check_for_every_building(labels, book
                 assert row["outcome"] == "needs_review", r["id"]
             else:
                 assert outcome(r, {}, allowed) == "needs_review", r["id"]
-    assert sorted(narrowed) == ["general.bc_705_9_5_vertical_separation", "general.bc_709_5_1_i2_smoke_barrier_doors", "general.bc_710_5_3_i2_pass_through_openings",
+    assert sorted(narrowed) == ["general.bc_705_2_1_type_i_ii_projections", "general.bc_705_2_2_type_iii_iv_v_projections",
+                                "general.bc_705_7_1_type_iii_floor_assemblies",       # B5: the stated type
+                                "general.bc_705_9_5_vertical_separation", "general.bc_709_5_1_i2_smoke_barrier_doors", "general.bc_710_5_3_i2_pass_through_openings",
                                 "general.bc_716_2_2_3_exit_enclosure_door_temperature_rise",
                                 "general.bc_table_716_1_2__corridors"]
 

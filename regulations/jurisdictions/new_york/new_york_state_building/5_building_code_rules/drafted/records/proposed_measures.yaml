@@ -64,6 +64,7 @@ sprinklered_903_3_1_1:
   - general.bc_1031_5_2_2_area_well_steps
   - general.bc_1031_5_2_area_well_ladder_over_44
   - general.bc_1031_5_area_well_required
+  - general.bc_504_3_note_d_not_sprinklered
   - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
@@ -117,6 +118,17 @@ sprinklered_903_3_1_1:
   - general.bc_table_1020_2_i2
   - general.bc_table_1020_2_i4
   - general.bc_table_1020_2_r
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
+  - general.bc_table_504_3_r_s
+  - general.bc_table_504_3_r_s13d
+  - general.bc_table_504_3_r_s13r
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2
   - general.bc_table_504_4_a3
@@ -269,6 +281,7 @@ sprinklered_903_3_1_2:
   - general.bc_1031_5_2_2_area_well_steps
   - general.bc_1031_5_2_area_well_ladder_over_44
   - general.bc_1031_5_area_well_required
+  - general.bc_504_3_note_d_not_sprinklered
   - general.bc_506_2_note_d_not_sprinklered
   - general.bc_705_9_5_vertical_separation
   - general.bc_716_2_2_3_exit_enclosure_door_temperature_rise
@@ -295,6 +308,8 @@ sprinklered_903_3_1_2:
   - general.bc_table_1020_2_i2
   - general.bc_table_1020_2_i4
   - general.bc_table_1020_2_r
+  - general.bc_table_504_3_r_s13d
+  - general.bc_table_504_3_r_s13r
   - general.bc_table_504_4_r1
   - general.bc_table_504_4_r2
   - general.bc_table_504_4_r3
@@ -350,6 +365,7 @@ sprinklered_903_3_1_3:
   - general.bc_1031_5_2_2_area_well_steps
   - general.bc_1031_5_2_area_well_ladder_over_44
   - general.bc_1031_5_area_well_required
+  - general.bc_504_3_note_d_not_sprinklered
   - general.bc_506_2_note_d_not_sprinklered
   - general.bc_903_2_5_1_group_h_sprinklers
   - general.bc_903_2_6_group_i_sprinklers
@@ -360,6 +376,15 @@ sprinklered_903_3_1_3:
   - general.bc_table_1020_2_i2
   - general.bc_table_1020_2_i4
   - general.bc_table_1020_2_r
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
+  - general.bc_table_504_3_r_s13d
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2
   - general.bc_table_504_4_a3
@@ -698,6 +723,8 @@ occupancy_group:
   - general.bc_420_7_assisted_living_housing_units
   - general.bc_420_8_group_i1_cooking_facilities
   - general.bc_420_9_domestic_cooking_appliances
+  - general.bc_504_2_mixed_height
+  - general.bc_504_3_note_d_not_sprinklered
   - general.bc_504_4_mixed_stories
   - general.bc_506_2_2_mixed_area
   - general.bc_506_2_note_d_not_sprinklered
@@ -841,6 +868,17 @@ occupancy_group:
   - general.bc_table_1020_3_other_occupancies
   - general.bc_table_1030_13_2_1_smoke_protected_row_lengths
   - general.bc_table_1030_6_2_smoke_protected_aisle_factors
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
+  - general.bc_table_504_3_r_s
+  - general.bc_table_504_3_r_s13d
+  - general.bc_table_504_3_r_s13r
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2
   - general.bc_table_504_4_a3
@@ -1035,7 +1073,7 @@ special_height_area_provisions:
   meaning: 'The building uses an exception the Building Code''s Chapters 4 and 5 give beyond its height, story and area
     tables (their note a; 503.1): 503.1.1''s special industrial occupancies, 406.5.4.1''s and 406.5.5''s open parking
     garages by tiers, 402''s mall buildings, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators, Table 506.2''s note i and Appendix C''s agricultural buildings
-    (Table C102.1), Section
+    (Table C102.1), 504.1''s exception for one-story aircraft hangars and aircraft manufacturing buildings, Section
     507''s unlimited area buildings, or one of Section 510''s special
     provisions (510.2 to 510.9: buildings above a horizontal assembly over a Type IA building, parking beneath or above,
     Group R-1 and R-2 increases), as the architect states it: their conditions aren''t in the model. Yes or not stated: a story count, height or area over Chapter 5''s tables needs review; No lets it
@@ -1044,6 +1082,17 @@ special_height_area_provisions:
   stated: true
   fact: classification
   needed_by:
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
+  - general.bc_table_504_3_r_s
+  - general.bc_table_504_3_r_s13d
+  - general.bc_table_504_3_r_s13r
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2
   - general.bc_table_504_4_a3
@@ -1157,6 +1206,20 @@ construction_type:
   - VB
   - mixed
   needed_by:
+  - general.bc_705_2_1_type_i_ii_projections
+  - general.bc_705_2_2_type_iii_iv_v_projections
+  - general.bc_705_7_1_type_iii_floor_assemblies
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
+  - general.bc_table_504_3_r_s
+  - general.bc_table_504_3_r_s13d
+  - general.bc_table_504_3_r_s13r
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2
   - general.bc_table_504_4_a3
@@ -1855,6 +1918,14 @@ nfpa_13r_stated:
   - general.bc_903_3_1_2_2_corridors_balconies_13r
   - general.bc_903_3_1_2_nfpa_13r_limits
   - general.bc_table_1017_2_i1
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
   - general.bc_table_504_4_a1
   - general.bc_table_504_4_a2
   - general.bc_table_504_4_a3
@@ -2499,3 +2570,45 @@ building_has_ramps:
   - general.bc_1012_7_ramp_construction
   - general.bc_1012_8_handrails
   - general.bc_1012_9_guards
+building_height_most_ft:
+  meaning: 'The most the building''s height (2025 BCNYS 202 HEIGHT, BUILDING: "The vertical distance from grade plane
+    to the average height of the highest roof surface") can be, in feet, as the model shows it (measured,
+    model_measurement/building_height.py): the highest point of every building part the site description sends, less
+    the lowest the grade plane can be (the flat finished ground the architect states, or the lowest finished spot grade
+    under Gordium''s reading that the ground between spot grades lies between their values, or lower finished ground
+    stated at an opening or an area well). Not measured on ground only assumed or not stated, on spot grades not beside every side of the building, where a Revit model draws no roof or its roof has a problem
+    of its own, the inventory isn''t complete, anything is unsent but an element with no geometry, or an object
+    touching the building that may be its roof (a generic model) was left out. Gordium''s reading: the model draws the
+    roof as a roof'
+  unit: ft
+  needed_by:
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
+  - general.bc_table_504_3_r_s
+  - general.bc_table_504_3_r_s13d
+  - general.bc_table_504_3_r_s13r
+building_height_least_ft:
+  meaning: 'The least the building''s height (2025 BCNYS 202 HEIGHT, BUILDING) can be, in feet, as the model shows it
+    (measured, model_measurement/building_height.py): the lowest point of any roof the model draws as a roof (Revit''s
+    Roofs) less the highest the grade plane can be (the flat finished ground the architect states, or the highest
+    finished spot grade: story_place''s reading). The highest roof surface''s average height is never below its own
+    lowest point. Not measured where the most isn''t for want of the roof (no roof drawn, a part unsent or left out)'
+  unit: ft
+  needed_by:
+  - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  - general.bc_table_504_3_a_b_e_f_m_s_u_s
+  - general.bc_table_504_3_h1_h2_h3_h5_s
+  - general.bc_table_504_3_h4_s
+  - general.bc_table_504_3_i1_s
+  - general.bc_table_504_3_i2_s
+  - general.bc_table_504_3_i3_s
+  - general.bc_table_504_3_i4_s
+  - general.bc_table_504_3_r_s
+  - general.bc_table_504_3_r_s13d
+  - general.bc_table_504_3_r_s13r

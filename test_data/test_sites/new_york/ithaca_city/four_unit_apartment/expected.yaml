@@ -1070,6 +1070,22 @@ results:
   general.bc_308_5_2_religious_worship: needs_review
   general.bc_308_5_3_five_or_fewer: needs_review
   general.bc_308_5_4_dwelling_unit: needs_review
+  # Table 504.3 (B3 part 3, worked by hand): Group R-2 stated not sprinklered, so note d's flag needs review (the NS
+  # value is for existing buildings; a new Group R is to be sprinklered, 903.2.8); every column rule (sprinklered
+  # columns, other rows) and 504.2's height flag (one group) not applicable
+  general.bc_504_2_mixed_height: not_applicable
+  general.bc_504_3_note_d_not_sprinklered: needs_review
+  general.bc_table_504_3_a_b_e_f_m_s_u_ns: not_applicable
+  general.bc_table_504_3_a_b_e_f_m_s_u_s: not_applicable
+  general.bc_table_504_3_h1_h2_h3_h5_s: not_applicable
+  general.bc_table_504_3_h4_s: not_applicable
+  general.bc_table_504_3_i1_s: not_applicable
+  general.bc_table_504_3_i2_s: not_applicable
+  general.bc_table_504_3_i3_s: not_applicable
+  general.bc_table_504_3_i4_s: not_applicable
+  general.bc_table_504_3_r_s: not_applicable
+  general.bc_table_504_3_r_s13d: not_applicable
+  general.bc_table_504_3_r_s13r: not_applicable
   # Table 504.4 (B3, worked by hand): Group R-2, with neither its stories above grade plane nor its type of
   # construction stated, so the R-2 row's cell isn't known: needs review; every other row and 504.2's flag (two or
   # more groups) not applicable
