@@ -419,10 +419,10 @@
     "setup_facts": "e7dd882c4afc3b24003b28ce229996b51b9a0844b3722eb445196841baf0e7c0",
     "statuses": "e4b5840062ce02159763bbb61cd28d014b13bcbea02ceaada0b34c7c2462de03",
     "summary": "678c81a58cca5dbda2555a07035abfc6ac40b471ee1d79f9bd143367a21c3dc0",
-    "view": "d572537d19ff6dfeb541cdcd8779a4568a36641345ede37e5eafc4b429956915",
+    "view": "6df00203506df9f4bb55e7c9496769564ce2676fef8c10ec6a838051c8ee7abf",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "4c6fc6d63a30402f42a73f94e862ce6521ef5735c1599fa650ed4df5eb812639"
+   "sha256": "1ac334755208afb666861e006edefd86f151bee7b22dbc094c4242b42b062490"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {

@@ -51,16 +51,6 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
     stated = _stated(given)
     more = _more(given)
     given, why_not = cautious(given)
-    # a building measure the check couldn't measure says why on every row that reads it (the height's bounds, review
-    # round 4 of B3 part 3: code_scope.HEIGHT_BOUNDS's not_measured), never only "not measured"
-    from design_checker import code_scope
-    held = ((values or {}).get(code_scope.HEIGHT_BOUNDS) or {}).get("not_measured") if isinstance(values, dict) else None
-    if isinstance(held, dict) and held and isinstance(given, dict):
-        for kind, listed in given.items():
-            for part in listed if isinstance(listed, list) else []:
-                if isinstance(part, dict) and isinstance(part.get("id"), str):
-                    why_not[(kind, part["id"])] = {**{m: str(w) for m, w in held.items()},
-                                                   **why_not.get((kind, part["id"]), {})}
     home = _homes(given)
     claims = has_none if isinstance(has_none, dict) else {}
     out, results, open_, set_aside = [], {}, {}, {k: [] for k in claims}
@@ -777,7 +767,7 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         missing = [m for m in sorted(parts.formula_names(rule)) if not _usable(known.get(m), kinds.get(m))
                    and m not in hidden]
         if missing:
-            return f"{head}: {_missing_words(rule, missing, why_not)}"
+            return f"{head}: {_missing_words(rule, missing, {**_measures_why(values), **why_not})}"
         if held:                         # the law's own review, holding whatever the measures not asked are
             return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_title(rule)}: needs review"
@@ -795,6 +785,15 @@ def _height_said(rule: dict, values) -> str:
         return ""
     reading = ((bounds or {}).get("more") or {}).get("reading")
     return f" (the building is at most {_n(most)} ft above the grade plane" + (f"; {reading}" if reading else "") + ")"
+
+
+def _measures_why(values) -> dict:
+    """{building measure: why the check couldn't measure it}, for a row's words only (the height's bounds, review round
+    4 of B3 part 3: code_scope.HEIGHT_BOUNDS's not_measured), never a part's own reason: a row that needs review says
+    the measure's reason, never only "not measured"."""
+    from design_checker import code_scope
+    held = ((values or {}).get(code_scope.HEIGHT_BOUNDS) or {}).get("not_measured") if isinstance(values, dict) else None
+    return {m: str(w) for m, w in held.items()} if isinstance(held, dict) else {}
 
 
 def _missing_words(rule: dict, missing: list, why_not: dict) -> str:
