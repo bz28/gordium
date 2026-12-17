@@ -1899,7 +1899,12 @@ internal static class Program
                                     if (b.Entry.Blocker.Owner is { } o)
                                         Check(words.Contains(Blockers.Words(o)), $"42a {tag}: whose fix drawn ({Blockers.Words(o)})");
                                     if (b.Entry.Blocker.Owner == BlockerOwner.Gordium)
+                                    {
                                         Check(!words.Any(w => w.StartsWith("Fix the model", StringComparison.Ordinal)), $"42a {tag}: a Gordium limit never says Fix the model");
+                                        // the label said once, the headline under it without it (review rounds 2 and 3)
+                                        Check(words.Count(w => w.Contains(Blockers.GordiumLimit, StringComparison.Ordinal)) == 1 && words.Contains(Blockers.LineWords(b.Entry.Blocker)),
+                                              $"42a {tag}: \"{Blockers.GordiumLimit}\" said once, the headline as {Blockers.LineWords(b.Entry.Blocker)}");
+                                    }
                                 }
                                 var counts = list.Items.OfType<FilterBarItem>().First().Entry.Counts;
                                 var first = shown.FirstOrDefault();
