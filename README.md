@@ -6,7 +6,7 @@
 
 Gordium is a co-pilot inside Rhino (the 3D design program many architects use). It knows the zoning rules a building must follow and checks every design edit against them: **complies**, **does not comply**, or **needs review** when it can't be sure. Every answer points to the City's exact words. First city: the City of Ithaca, NY, residential districts first.
 
-Gordium also runs inside Revit (the building design program many firms draw their permit sets in). There it checks a building's egress, meaning how people get out in a fire (exits, stairs, doors, escape windows), against New York State's building codes: the 2025 Residential, Building and Existing Building Codes. The same three answers, each pointing to the code's own words. How the add-in works: [apps/revit_addin](apps/revit_addin/README.md).
+Gordium also runs inside Revit (the building design program many firms draw their permit sets in). There it checks a building's zoning (where Gordium has the place's rules) and its egress, meaning how people get out in a fire (exits, stairs, doors, escape windows), against New York State's building codes: the 2025 Residential, Building and Existing Building Codes. The same three answers, each pointing to the code's own words. How the add-in works: [apps/revit_addin](apps/revit_addin/README.md).
 
 ## Start here
 

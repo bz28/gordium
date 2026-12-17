@@ -65,7 +65,7 @@ The Revit add-in does what the Rhino plugin does, for a whole building and its i
 
 | Step | What the code does | Where |
 |---|---|---|
-| The code books | The 2025 Residential Code (houses), Building Code (every other building) and Existing Building Code (work on existing buildings) of New York State, each a state law folder every New York place inherits | `regulations/jurisdictions/new_york/new_york_state/`, `new_york_state_building/`, `new_york_state_existing_building/` |
+| The code books | The 2025 Residential Code (houses), Building Code (every other building) and Existing Building Code (work on existing buildings) of New York State, each a state law folder every New York place inherits; and the place's zoning, where Gordium has its rulebook (Part 1) | `regulations/jurisdictions/new_york/new_york_state/`, `new_york_state_building/`, `new_york_state_existing_building/` |
 | Setup | The architect's project facts (address, use, occupancy groups, stories, sprinklers, new or existing) and the code books to check | `apps/revit_addin` (`Gordium.Revit.Addin`) |
 | Read the model | Rooms, doors, stairs, windows, walls and levels become the interior description, beside the site description | `apps/revit_addin` (`Gordium.Revit.Reading`); the format: [interior description](interior/interior_description_format.md) |
 | Which books, which code | The address decides the books in force ([decision](decisions/2026-12-07_address_decides_codes.md)); the law decides whether the Residential or the Building Code governs the building ([decision](decisions/2026-11-22_which_ny_code.md)) | `design_checker` (`code_books.py`, `code_scope.py`) |

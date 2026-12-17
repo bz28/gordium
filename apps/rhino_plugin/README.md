@@ -16,7 +16,7 @@ Rhino: it keeps the old code loaded until then.
 
 - `install.py`: run once in Rhino 8; sets up the commands below.
 - `gordium_start.py` (GordiumStart), `gordium_check.py` (GordiumCheck), `gordium_live.py` (GordiumLive: Check after
-  every edit on or off), `gordium_facts.py` (GordiumFacts: change a lot fact), `gordium_off.py` (GordiumOff),
+  every edit on or off), `gordium_facts.py` (GordiumFacts: change a lot fact, the bedrooms, parking spaces or stories), `gordium_off.py` (GordiumOff),
   `gordium_panel.py` (registers the panel at Rhino's start): one command each.
 - `gordium_rhino.py`: the code the commands call: finding the lot and buildings, sending them to the worker, drawing the
   answer.
