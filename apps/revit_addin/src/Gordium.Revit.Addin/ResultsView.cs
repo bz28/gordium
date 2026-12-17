@@ -610,7 +610,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // the check that just ended says so, and what changed, until the next action (GOD-12 item 1: before, the line was
         // cleared and a fast check looked like nothing happened); a stale redraw of it drops the words (the model changed)
         if (fresh)
-            _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(content.When, _change) : null;
+            _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;
         else if (content.Model?.Stale is not null)
             _checkedLine = null;
         Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
