@@ -4,6 +4,8 @@
 **For:** engineers changing check_sets.yaml, the results pane or the summaries; Ben (the defaults below); reviewers of the three PRs.\
 **Kept current by:** the engineer who changes the sets, the presets or what the pane and the summaries do with them, in that same PR.
 
+**Phase presets superseded 2026-12-07 by GOD-7 (PR #453; [the calm pane](2026-12-07_calm_pane.md)):** no phase is asked and the architect can no longer turn a set off (a phase an older build kept is read as every set on: `CheckFirst.Kept`), and the code menu lists code books instead of phases and sets. The 15 check sets and their mapping (decisions 1 to 3) still hold; the presets (decision 4) are still in `check_sets.yaml` and sent by the worker, but no longer choose what the pane lists.
+
 The design Ben approved to build on 2026-11-29: [Gordium design: choosing what to check, and in what order](https://claude.ai/artifact/KCxiTDZywGPjpq2S2m5rAq). The four-unit apartment demo, with its building facts stated, shows 652 results needing review in one list covering every stage of a project. Most can't be acted on in early design (nobody picks fire-door labels while massing a building), and they bury the dozen that matter that week. So every rule belongs to one **check set**, sets are grouped into **phase presets** (schematic design, design development, construction documents, and All, which is the permit view), and the architect picks a preset or turns single sets on and off.
 
 ## Decisions

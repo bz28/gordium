@@ -4,16 +4,20 @@
 **For:** Ben (the open questions at the end), the engineer who builds it, a Revit reader's authors, and architects who want to know how Gordium draws a route.\
 **Kept current by:** the engineer who builds each step below, in that PR.
 
-**Status: a proposal, not built.** The measures are defined in words on branch `feat/maine-commercial-egress`
-(`packages/rule_format/rule_format/parts.yaml`: part kinds `story`, `space`, `corridor`). Principle 6 says the code
+**Status: built.** Written as a proposal before any code; built from 2026-11-21 in
+`packages/model_measurement/model_measurement/routes/` (tests: `packages/model_measurement/tests/test_routes_*.py`),
+and the Revit add-in reads the route additions (`apps/revit_addin/src/Gordium.Revit.Reading/RouteReader.cs`). The
+routes now also serve New York's Building Code egress rules. The decisions below are what the code follows, each later
+change dated as an amendment. The measures are defined in words in `packages/rule_format/rule_format/parts.yaml`
+(part kinds `story`, `space`, `corridor`; the Maine branch, PR #141, has merged). Principle 6 says the code
 that measures them is written by engineers and tested on real models; principle 4 says anything Gordium can't
-measure for certain gives "needs review", never a pass. This note is how both will hold.
+measure for certain gives "needs review", never a pass. This note is how both hold.
 
 ## What the law asks us to measure
 
-Quotes are from the copies on branch `feat/maine-commercial-egress` (its `sources.yaml`, the code cache). The IBC
+Quotes are from the copies Maine's law folder names (`regulations/jurisdictions/maine/maine_state/1_source_documents/sources.yaml`, the code cache). The IBC
 copy is an OCR text, so **every IBC quote is "read from an OCR copy only: not verified"** until checked against a
-purchased ICC copy (that branch's decision note); run-together words are separated here. NFPA 101 is NFPA's own PDF.
+purchased ICC copy ([the Maine decision](2026-11-20_commercial_egress_maine.md)); run-together words are separated here. NFPA 101 is NFPA's own PDF.
 
 | Measure | The law (edition, section, page of the PDF) |
 |---|---|
@@ -888,8 +892,8 @@ these hand figures as written in the test file, never taken from the code under 
     beside its own rules. Each row reading an `_occupied` figure (or the room-door travel) with a room left out says
     "measured leaving out 1 space marked not occupied by the architect: abandoned"; an IBC row doesn't.
 
-**The eval: the architect's own sheet.** `test_data/answer_keys/portland_me_19_libby_st/hand_check.yaml` (on the
-branch) records sheet LS1.0 of the Children's Odyssey day care (Portland, Oct 2016). Gordium built a Revit model from
+**The eval: the architect's own sheet.** `test_data/answer_keys/portland_me_19_libby_st/hand_check.yaml`
+records sheet LS1.0 of the Children's Odyssey day care (Portland, Oct 2016). Gordium built a Revit model from
 the sheet's data; the reader already read it once (it found a 0.4 sq ft sliver between overlapping walls, now an
 unknown space, commit `67dd698f`). Measured on that model:
 
