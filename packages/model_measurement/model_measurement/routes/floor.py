@@ -439,9 +439,9 @@ def solid(story: Story) -> Solid | None:
     is one (an exit room joined through it may be one exit with another); a part left out that may be a vestibule
     joining exit rooms (_vestibules: two exits read as one), through doors or openings (review round 1 of #498: a lobby
     joined to two stairs through openings between rooms read, the two counted as two exits), or exit rooms the solid
-    story reads as one exit, or as two, other than the whole story does; a door kept closed onto a space that isn't
-    one of this story's parts left out (an enclosed space read on another level: nothing of it is known here, review
-    round 1 of #498), or no room or space left out at all; or the solid story itself not traced (no exit...)."""
+    story reads as one exit, or as two, other than the whole story does; a door kept closed whose side is neither a room read
+    nor one of this story's parts left out (an enclosed space read on another level: nothing of it is known here, so
+    nothing of it was checked; review rounds 1 and 2 of #498), or no room or space left out at all; or the solid story itself not traced (no exit...)."""
     if not story.left_out or any(s not in story.local_stops for s in story.stops):
         return None
     if any(d not in story.closed for d in story.left_out_doors):

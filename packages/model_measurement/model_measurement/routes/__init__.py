@@ -692,11 +692,13 @@ SOLID = "routes_solid"                    # the story's `more`: how its routes w
 SOLID_LABEL = ("the rooms read, measured with the rooms and spaces left out taken as solid (never walked through, their "
                "doors kept closed, so every door's 12-in clearance stands): {how}")
 SOLID_EXACT = ("each one is stated end-only, so no route of anyone's crosses it: a room's own figures are exact (a "
-               "pass and a fail alike), but those of a closet, storeroom or toilet with a door onto one (its way out "
-               "may be through it), and the story's own (its farthest point may lie in one), aren't known")
+               "pass and a fail alike), but the exits and paths of a closet, storeroom or toilet with a door onto one, "
+               "of a room reached only through such a closet, and of a room that reaches no exit among the rooms read "
+               "(its way out may be through one), and the story's own figures (its farthest point may lie in one), "
+               "aren't known; each room's occupant load is its own only")
 SOLID_CEILING = ("a route may cross one, so a room's common path is only the most it can be (a pass on an at-most limit "
                  "holds; a fail needs review), its exits counted only where every door of it reaches one; the story's "
-                 "own figures aren't known")
+                 "own figures aren't known; each room's occupant load is its own only")
 SPACE_ROUTED = ("space_exit_count", "space_common_path", *intervening.MEASURES)   # a space's figures from the routes
 SPACE_ROUTED_MORE = ("exit_access", "space_common_path", "exits_reached", work_area.SEPARATE, "served_through")
 
@@ -768,7 +770,11 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         near = [g for g in held.gone if any(rid in d.sides and g in d.sides
                                             for d in {**whole.doors, **whole.closed}.values())]
         common, count = p["measures"].get("space_common_path"), p["measures"].get("space_exit_count")
-        behind = rid in held.behind or count == 0        # its way out may be through a part left out: never 0
+        ways = sum(1 for d in world.doors.values() if rid in d.face) + sum(1 for a, b, _ in world.passages
+                                                                         if rid in (a, b))
+        # its way out may be through a part left out: never 0 (a room with no door at all keeps its true 0, as on a
+        # story read whole: review round 2 of #498)
+        behind = rid in held.behind or count == 0 and ways > 0
         if held.exact and not near and not behind:
             continue
         if near:
@@ -796,8 +802,6 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
             del p["readings"]
         if held.exact:
             continue
-        ways = sum(1 for d in world.doors.values() if rid in d.face) + sum(1 for a, b, _ in world.passages
-                                                                         if rid in (a, b))
         if not near and isinstance(count, int) and count == ways:
             p["measures"]["space_exit_count"] = count        # every way out of it reaches an exit already
             p["not_measured"].pop("space_exit_count", None)
