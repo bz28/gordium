@@ -724,9 +724,8 @@ public sealed class CheckProjectCommand : IExternalCommand
                 // each element of a type once; a stair type's, its stairs' runs (each run a result: "2 stair runs")
                 counts ??= new FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements()
                                                             .GroupBy(x => x.GetTypeId())
-                                                            .ToDictionary(g => g.Key, g => g.Sum(x => x is Autodesk.Revit.DB.Architecture.Stairs st
-                                                                                                    ? Math.Max(1, st.GetStairsRuns().Count) : 1));
-                count = counts.TryGetValue(typeId, out var n) ? n : 0;
+                                                            .ToDictionary(g => g.Key, g => g.Sum(RunsOf));
+                count = counts.TryGetValue(typeId, out var n) && n > 0 ? n : 0;   // not counted: no reach said
             }
             var levelId = typed.LevelId != ElementId.InvalidElementId ? typed.LevelId
                 : typed.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId() ?? ElementId.InvalidElementId;
@@ -734,6 +733,13 @@ public sealed class CheckProjectCommand : IExternalCommand
             facts[uid] = new ElementFacts(typeKey, typeName, count, level) { TypeElement = typed.UniqueId };
         }
     }
+
+    // what one element of a type counts as, as its results count it: a component stair its runs; a stair sketched the
+    // old way (a plain Element in Stairs, RevitInterior.LegacySketched) runs not counted here, so the whole type is left
+    // uncounted (a large negative: never "1 stair run" beside its 2 here: review round 2); anything else 1
+    private static int RunsOf(Element x) =>
+        x is Autodesk.Revit.DB.Architecture.Stairs st ? Math.Max(1, st.GetStairsRuns().Count)
+        : x.GetType() == typeof(Element) && x.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs ? -1_000_000 : 1;
 
     /// <summary>A UniqueId as the architect names the element (ElementNames: "CLOSET (40)", "Door D06", "Level: 1st
     /// floor"), by Revit's id only when nothing else names it; null for one not in the model.</summary>

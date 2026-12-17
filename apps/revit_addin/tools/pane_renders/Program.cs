@@ -1819,8 +1819,9 @@ internal static class Program
                             p.Toggle(PaneTree.FilterKey(PaneFilter.All));
                             Settle(p.View);
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            IssueGroupItem? typed = null;
-                            for (var i = 0; i < 80 && (typed = list.Items.OfType<IssueGroupItem>().FirstOrDefault(g => g.Entry.Group.Split?.By == SplitBy.Type)) is null; i++)
+                            // every book, chapter, section and rule line opened (review round 2: stopping at the first type
+                            // group left the level groups folded away), then the groups looked for
+                            for (var i = 0; i < 400; i++)
                             {
                                 var shut = list.Items.Cast<object>().FirstOrDefault(x => x is CodeNodeItem { Entry: { CanOpen: true, Open: false } } || x is RuleLineItem { Entry.Open: false });
                                 if (shut is null)
@@ -1829,6 +1830,7 @@ internal static class Program
                                 Settle(p.View);
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             }
+                            var typed = list.Items.OfType<IssueGroupItem>().FirstOrDefault(g => g.Entry.Group.Split?.By == SplitBy.Type);
                             var leveled = list.Items.OfType<IssueGroupItem>().Where(g => g.Entry.Group.Split?.By == SplitBy.Level).ToList();
                             // the twelve-unit building has both (its doors' ratings fixed on their types, its rooms' egress
                             // where they are): each must be drawn there, never a step passing with nothing checked

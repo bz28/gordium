@@ -175,6 +175,17 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Contains("x is Autodesk.Revit.DB.Architecture.Stairs st", check, StringComparison.Ordinal);
     }
 
+    /// <summary>What render 41b holds the twelve-unit building to (review round 2): under All, every line opened, a group
+    /// split by level is drawn (its rooms' egress, fixed where they are), by the level its results' names start with.</summary>
+    [Fact]
+    public void The_twelve_unit_tree_under_all_draws_a_group_split_by_level()
+    {
+        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
+            return;
+        var (all, _) = Opened(m, PaneFilter.All, grouped: true, groups: false);
+        Assert.Contains(all.OfType<IssueGroupEntry>(), g => g.Group.Split?.By == SplitBy.Level);
+    }
+
     [Fact]
     public void A_placement_rule_splits_by_level_and_an_untagged_rule_never_splits()
     {

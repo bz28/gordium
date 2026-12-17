@@ -81,8 +81,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
-    /// <summary>An issue group's Edit type (GOD-17): the element (its UniqueId) selected in Revit and Revit's Type Properties
-    /// opened on its type, on Revit's thread; nothing by default.</summary>
+    /// <summary>An issue group's Edit type (GOD-17): the element (its UniqueId, the first argument) selected in Revit and
+    /// Revit's Type Properties opened on its type (its name, the second, said when it is selected), on Revit's thread;
+    /// nothing by default.</summary>
     internal Action<string, string> EditTypeOf { get; init; } = (_, _) => { };
     /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
