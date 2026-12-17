@@ -12,7 +12,7 @@ if the change is undone."""
 import sys
 from pathlib import Path
 
-from model_measurement.routes import LEFT_OUT, measure
+from model_measurement.routes import LEFT_OUT, SOLID, measure
 from model_measurement.routes.floor import read, without_left_out
 from model_measurement.routes.stops import STOPS
 from rule_format.parts import rows
@@ -83,10 +83,12 @@ def test_a_door_left_out_takes_its_jambs_rings_with_it_so_nothing_traced_is_a_bo
                                    door("ce", (40.25, 12), (0, 1), ("c", "outside"), exit_id="ce")])
     own = _parts(layout(False))[1]["a"]
     assert own["measures"]["space_common_path"] > 53 and _outcome(_rule(53), own) == "fail"
+    # GOD-14: y is now taken as solid, its door kept closed with its jambs' rings (floor.solid), and y can be locked,
+    # so no route crosses it: a's own figure, exactly (test_routes_solid.py), the fail as sound as the read one
     a = _parts(layout(True))[1]["a"]
-    assert "bounds" not in a and "space_common_path" not in a["measures"]
-    assert _outcome(_rule(53), a) == "needs_review"
-    # and the reasoning that once made it a ceiling isn't stated anywhere it is built (review round 2)
+    assert a["measures"]["space_common_path"] == own["measures"]["space_common_path"]
+    assert _outcome(_rule(53), a) == "fail"
+    # the deleting tracing (still shown where the solid reading is refused) is never stated as a bound (review round 2)
     assert "a pass is sound" not in without_left_out.__doc__ and "no bound" in without_left_out.__doc__
 
 
@@ -179,7 +181,11 @@ def test_enclosed_areas_said_together_are_each_left_out_and_the_rest_traced():
                               {"id": "u2", "name": "An enclosed area with no Room (6 sq ft)", "level": "L1"}]
     floor = read(desc).stories["L1"]
     assert {"u1", "u2"} <= set(floor.left_out) and all(s in floor.local_stops for s in floor.stops)
-    story, _ = _parts(desc)
-    traced = story["more"][LEFT_OUT]
-    assert {"u1", "u2"} == set(traced["left_out"]) and set(traced["rooms"]) == {"a", "y", "c"}
+    story, spaces = _parts(desc)
+    # GOD-14: no door opens onto either, so the rooms read are measured with them taken as solid (floor.solid,
+    # test_routes_solid.py): a ceiling on each room's common path (an area with no room may be crossed), the story's
+    # own figures still not measured
+    held = story["more"][SOLID]
+    assert {"u1", "u2"} == set(held["left_out"]) and held["exact"] is False and LEFT_OUT not in story["more"]
+    assert "space_common_path" in spaces["a"]["bounds"] and "space_common_path" not in spaces["a"]["measures"]
     assert "egress_travel_distance" not in story["measures"]

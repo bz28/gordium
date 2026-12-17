@@ -30,6 +30,7 @@ SAME = 1 / 16           # in: points this close are the same point (decision 9)
 WALKING_SLOPE = 1 / 20  # the steepest floor read as a walking surface (BCNYS 1012.1: steeper is a ramp)
 EDGE_STRIP = 1.0        # in: floor on no slab wholly this close to a room's own boundary is a slab's edge short of the
                         # wall's finish face (finish layers, a wall base), never an opening (_unconfirmed)
+UNREAD_SIDES = ("an enclosed space with no room drawn in it", "a room that isn't read")   # a door's side left out
 NARROWEST = 24.0        # in: a door under this puts its centre inside its jambs' rings (decision 1)
 USES = ("corridor", "lobby", "day_care", "accessory_storage", "kitchen", "toilet", "closet", "workroom", "other")
 END_ONLY_USES = ("accessory_storage", "kitchen", "toilet", "closet", "workroom")     # IBC 1014.2 item 4, NFPA 7.5.2.1
@@ -144,6 +145,12 @@ class Story:
                                                      # traced without it (`without_left_out`), never through it
     local_stops: list = field(default_factory=list)  # the stops among `stops` that are those parts' own
     left_out_doors: set = field(default_factory=set) # the ids in `left_out` that are doors (no one starts in a door)
+    closed: dict = field(default_factory=dict)       # door id -> Door: a door left out only for a side in a room or
+                                                     # space not read, its geometry read (its faces on the sides read):
+                                                     # kept as a closed recess in the solid reading (`solid`)
+    unread_items: dict = field(default_factory=dict) # room id -> the description's room, for each room not read (its
+                                                     # marks: whether a route may cross it, `solid`)
+    passages_unread: list = field(default_factory=list)   # (room id, room id): openings onto a room not read
 
     def exits(self) -> list:
         return [d for d in self.doors.values() if d.exit_kind]
@@ -195,12 +202,14 @@ def read(description, apart=None) -> Floor:
         if item.get("on_plan") is False:                 # on the plan but not read there: known, its floor not
             _local(story, item["id"], Stop("room_not_on_plan", name=name_of(item)).reason)
             story.rooms.setdefault(item["id"], None)
+            story.unread_items[item["id"]] = item
             continue
         try:
             room = _room(item, reader, story.level)
         except Stop as s:
             _local(story, item["id"], s.reason)
             story.rooms.setdefault(item["id"], None)     # known, not read: a door onto it can't be followed
+            story.unread_items[item["id"]] = item
             continue
         story.rooms[room.id] = room
 
@@ -351,6 +360,171 @@ def without_left_out(story: Story) -> Story | None:
     if not part.exits():
         part.stops.append(Stop("no_exit_read").reason)
     return part
+
+
+@dataclass
+class Solid:
+    """A story measured with its parts left out taken as solid (`solid`): `story`, the story so (no stops); `exact`,
+    whether no route of anyone's could cross any of them (each a room stated end-only), so its figures for the rooms
+    read are exactly the story's own; `gone`, {id: why} of the rooms and spaces left out; `beside`, the rooms read
+    with a door onto one of them; `behind`, the rooms read whose every opening is a door (none an exit) into a part left
+    out, a closet, storeroom or toilet beside one, or a room behind one (_served's chain: a closet off a closet off the
+    part): their way out may run through the part too (review round 1 of #498)."""
+    story: Story
+    exact: bool
+    gone: dict
+    beside: set
+    behind: set = field(default_factory=set)
+
+
+def _stated_end_only(item) -> bool:
+    """Whether a room not read is end-only by what is stated of it (floor._room's `end_only_stated`, from the
+    description's own marks: sleeping, an end-only use, lockable, or pass_through false with its use and lockable
+    given), read strictly: a mark that isn't a plain yes or no, or a use not on the list, is not stated."""
+    if not isinstance(item, dict):
+        return False
+    sleeping, use, lockable, through = (item.get(k) for k in ("sleeping", "use", "lockable", "pass_through"))
+    if through is True or not all(v is None or isinstance(v, bool) for v in (sleeping, lockable, through)):
+        return False                                     # (pass_through true beside end-only: refused when read)
+    if use is not None and use not in USES:
+        return False
+    if sleeping is True or use in END_ONLY_USES or lockable is True:
+        return True
+    return use is not None and use != "corridor" and lockable is not None and through is False
+
+
+def _vestibule_room(room) -> bool:
+    """Whether a room read may be a room of a vestibule group, by _vestibules' own test (use corridor, lobby or
+    closet, or function vestibule with use none or lobby; never a sleeping room). A room not read: True (not known)."""
+    if room is None:
+        return True
+    return room.end_only_why != "a sleeping room" and (
+        room.use in VESTIBULE_USES or room.function == VESTIBULE and room.use in (None, "lobby"))
+
+
+def _may_be_vestibule(story, pid) -> bool:
+    """Whether a part left out could be a room of a vestibule group (_vestibules: use corridor, lobby or closet, or
+    function vestibule; not a sleeping room), which can make two exit rooms one exit: an enclosed space with no room
+    may be anything."""
+    room = story.rooms.get(pid)
+    if room is not None:
+        return room.end_only_why != "a sleeping room" and (
+            room.use in VESTIBULE_USES or room.function == VESTIBULE and room.use in (None, "lobby"))
+    item = story.unread_items.get(pid)
+    if not isinstance(item, dict):
+        return True
+    use, fn = item.get("use"), function_of(item)
+    if item.get("sleeping") is True:
+        return False
+    if use is not None and (not isinstance(use, str) or use not in USES):
+        return True
+    return use in VESTIBULE_USES or fn == VESTIBULE and use in (None, "lobby") or not isinstance(fn, (str, type(None)))
+
+
+def solid(story: Story) -> Solid | None:
+    """The story with every room and space left out (`left_out`: not read, floor with no slab under it, an enclosed
+    space with no room) taken as SOLID: an obstacle no route enters, its doors kept as closed recesses on the sides
+    read (each door's half and its jambs' 12-in rings on those sides, exactly as a door into a room no route crosses
+    is kept), never deleted with them (review round 1 of the left-out PR: deleting a door took its jambs' rings, 52.7
+    ft read where 53.8 is true).
+
+    Why a figure so measured is sound (docs/decisions/2026-12-02_rooms_left_out_of_routes.md):
+
+    - Every route it finds is a route of the real story: its free floor, each zone's, is the real zone's (a zone is
+      only ever its own rooms, its door halves on its own side and their jambs; no zone holds a room left out, and
+      no opening joins one: below). So a figure taken over the rooms read is never SHORTER than the real one: the
+      real routes may also cross a room left out, or reach an exit in it, which only shortens them. A "most it can
+      be" (a ceiling) from it is sound, so a PASS on an at-most limit is sound; a FAIL isn't, unless
+    - `exact`: every part left out is a room stated end-only (sleeping, an end-only use, lockable, or pass_through
+      false), so no route of anyone's crosses it, as for any end-only room read. Then each room read not beside one
+      (no door onto it) has exactly its own figures, a fail as sound as a pass. A room beside one may have its way out
+      through it (a closet whose room it is: decision 1a), so its figures aren't known.
+    - The farthest point of a STORY figure (travel, common path, the room-door travel) may lie in a room left out,
+      whose floor isn't known: no story figure is ever given, either way, only shown.
+
+    None (nothing measured, as before) where that can't be shown: a stop that isn't one part's own; a door left out
+    whose own geometry isn't read (its jambs' rings aren't known); an opening (`passages`) onto a part left out (the
+    corners at its ends are rings of the real floor this one lacks); a door marked an exit onto one, or an exit that
+    is one (an exit room joined through it may be one exit with another); a part left out that may be a vestibule
+    joining exit rooms (_vestibules: two exits read as one), its group found through doors and openings (review round
+    1 of #498: a lobby joined to two stairs through openings between rooms read, the two counted as two exits), and
+    every room of the group one that may be a vestibule's (the live eval of #498), or exit rooms the solid
+    story reads as one exit, or as two, other than the whole story does; a door kept closed whose side is neither a room read
+    nor one of this story's parts left out (an enclosed space read on another level: nothing of it is known here, so
+    nothing of it was checked; review rounds 1 and 2 of #498), or no room or space left out at all; or the solid story itself not traced (no exit...)."""
+    if not story.left_out or any(s not in story.local_stops for s in story.stops):
+        return None
+    if any(d not in story.closed for d in story.left_out_doors):
+        return None                                      # a door's own geometry not read: its rings not known
+    gone = {k: why for k, why in story.left_out.items() if k not in story.left_out_doors}
+    if not gone or any(s != OUTSIDE and s not in gone and story.rooms.get(s) is None
+                       for d in story.closed.values() for s in d.sides):
+        return None                                      # a door onto a space not of this story's parts left out
+    if story.passages_unread or any(a in gone or b in gone for a, b, _ in story.passages):
+        return None
+    doors = {}
+    for k, d in {**story.doors, **story.closed}.items():
+        if gone.keys() & set(d.sides) and d.exit_kind or d.exit_id in gone:
+            return None                                  # an exit onto a part left out, or into one
+        face = {r: s for r, s in d.face.items() if r not in gone}
+        if face:
+            doors[k] = d if len(face) == len(d.face) else replace(d, face=face)
+    entered = {d.exit_id for d in doors.values() if d.exit_kind in ("exit_enclosure", "exit_passageway")}
+    links = [set(d.sides) for d in {**story.doors, **story.closed}.values()] + [{a, b} for a, b, _ in story.passages]
+    for pid in gone:
+        # its group as _vestibules reads the whole story: the rooms joined to it by doors and openings, never through
+        # an exit room or outside. A vestibule only where every room of it may be one (a room read: _vestibules' own
+        # test; a part left out: _may_be_vestibule) and it touches an exit room: then it may join exit rooms as one
+        # exit (refused). A group with a room someone occupies is no vestibule either way (the live eval of #498: a
+        # closet left out off a bedroom refused the whole story)
+        group, todo, touches = set(), [pid], False
+        while todo:
+            r = todo.pop()
+            if r in group:
+                continue
+            group.add(r)
+            for sides in links:
+                if r in sides:
+                    for q in sides - {r}:
+                        if q in entered:
+                            touches = True
+                        elif q != OUTSIDE and q not in group:
+                            todo.append(q)
+        if touches and all(_may_be_vestibule(story, r) if r in gone else _vestibule_room(story.rooms.get(r))
+                           for r in group):
+            return None                                  # it may join exit rooms as one exit
+    rooms = {k: (None if k in gone else r) for k, r in story.rooms.items()}
+    world = Story(story.level, story.name, rooms=rooms, doors=doors, passages=list(story.passages), outer=story.outer,
+                  inner=story.inner, outline_stop=story.outline_stop, left_out=dict(story.left_out),
+                  unread_items=dict(story.unread_items))
+    _same_exit(world)
+    if world.exit_alias != story.exit_alias:
+        return None                                      # exit rooms joined otherwise than the whole story reads them
+    _coincident_doors(world)
+    _zones(world)
+    _served(world)
+    if not world.exits():
+        world.stops.append(Stop("no_exit_read").reason)
+    if world.stops:
+        return None
+    exact = all(story.rooms.get(k) is not None and story.rooms[k].end_only_stated
+                or k in story.unread_items and _stated_end_only(story.unread_items[k]) for k in gone)
+    beside = {r for d in doors.values() if gone.keys() & set(d.sides) for r in d.sides
+              if r not in gone and r != OUTSIDE}
+    every = {**story.doors, **story.closed}.values()
+    opened = {k for a, b, _ in story.passages for k in (a, b)}
+    held = {r for r in beside if rooms.get(r) is not None and rooms[r].use in SERVING_USES}
+    behind, more = set(), True
+    while more:                                          # _served's chain: a room whose every opening is a door, none
+        more = False                                     # an exit, into those rooms or the parts left out alone
+        for r, room in rooms.items():
+            if room is None or r in held or r in behind or r in opened:
+                continue
+            mine = [d for d in every if r in d.sides]
+            if mine and not any(d.exit_kind for d in mine) and                     all(s == r or s in held or s in behind or s in gone for d in mine for s in d.sides):
+                behind.add(r)
+                more = True
+    return Solid(world, exact, gone, beside, behind)
 
 
 def _same_exit(story) -> None:
@@ -964,6 +1138,7 @@ def _door(item, reader, story, unknown_ids, stories, raw=((), ())) -> Door:
                 exit_id)
     if sides == [OUTSIDE, OUTSIDE]:
         raise Stop("door_side", name=name, side=OUTSIDE, what="on both sides")
+    unread = None                                    # the first side in a room or space not read (its stop)
     for side in sides:
         if side == OUTSIDE:
             continue
@@ -971,9 +1146,21 @@ def _door(item, reader, story, unknown_ids, stories, raw=((), ())) -> Door:
                 "a room that isn't read" if side in story.rooms and story.rooms[side] is None else
                 "a room on another story" if any(side in s.rooms for s in stories.values() if s is not story) else
                 "not a room given" if side not in story.rooms else "")
+        if what and unread is None and what in UNREAD_SIDES:
+            unread = Stop("door_side", name=name, side=side, what=what)
+            continue
         if what:
-            raise Stop("door_side", name=name, side=side, what=what)
-        door.face[side] = _face(door, story.rooms[side])
+            raise unread or Stop("door_side", name=name, side=side, what=what)
+        try:
+            door.face[side] = _face(door, story.rooms[side])
+        except Stop:
+            if unread is not None:                   # the first side's stop, as ever; never kept closed
+                raise unread from None
+            raise
+    if unread is not None:                           # left out, as ever; its geometry kept, a closed recess on the
+        if isinstance(item.get("id"), str) and item["id"].strip():   # sides read (`solid`)
+            story.closed[item["id"]] = door
+        raise unread
     if len(door.face) == 2 and len(set(door.face.values())) == 1:
         raise Stop("door_same_side", name=name)
     return door
@@ -1020,7 +1207,8 @@ def _passage(n, item, reader, stories) -> None:
             story.stops.append(Stop("passage_not_read", n=n, reason=s.reason).reason)
         return
     if any(holder.rooms[r] is None for r in rooms):
-        return                                       # a room not read: its story needs review already
+        holder.passages_unread.append(tuple(rooms))  # a room not read: its story needs review already (and no
+        return                                       # solid reading: what bounds the opening isn't known)
     seg = LineString(points)
     for r in rooms:
         if not holder.rooms[r].outline.buffer(SAME).covers(seg):

@@ -9,7 +9,7 @@ import math
 import sys
 from pathlib import Path
 
-from model_measurement.routes import LEFT_OUT, measure
+from model_measurement.routes import SOLID, measure
 from model_measurement.routes.floor import read
 from model_measurement.routes.stops import Stop
 
@@ -86,7 +86,8 @@ def test_a_room_whose_floor_isnt_walked_says_why_in_the_readers_words():
                        [door("x", (-0.25, 5), (0, 1), ("a", "outside"), exit_id="x"), door("as", (20.25, 5), (0, 1), ("a", "s"))])
     story = read(desc).stories["L1"]
     assert story.left_out["s"] == Stop("floor_not_walked", name="s", reason=why).reason
-    assert _story(desc)["more"][LEFT_OUT]["left_out"]["s"]["why"] == "the floor of s isn't walked: " + why
+    # (GOD-14: measured round s as solid, floor.solid; its reason kept in the reader's words)
+    assert _story(desc)["more"][SOLID]["left_out"]["s"]["why"] == "the floor of s isn't walked: " + why
     # no words given: as before, part of it on no slab
     del desc["rooms"][1]["floor_unconfirmed_why"]
     assert read(desc).stories["L1"].left_out["s"] == Stop("floor_unconfirmed", rooms="s").reason
@@ -100,7 +101,8 @@ def test_the_figures_shown_are_lengthened_once_on_a_sloped_story():
         b = room("b", rect(20.5, 0, 30.5, 15), use="other", lockable=False, unconfirmed=[rect(26, 0, 30.5, 15)])
         return description([room("a", rect(0, 0, 20, 15), use="other", lockable=False, floor_slope=slope), b],
                            [door("x", (-0.25, 5), (0, 1), ("a", "outside"), exit_id="x"), door("ab", (20.25, 5), (0, 1), ("a", "b"))])
-    level, sloped = _story(two(0)), _story(two(1 / 20))
-    for key in ("figure", "greatest_sample"):
-        assert abs(sloped["more"]["egress_travel_distance"][key] - level["more"]["egress_travel_distance"][key] * k) < 1e-9
-    assert abs(sloped["more"][LEFT_OUT]["rooms"]["a"]["travel"] - level["more"][LEFT_OUT]["rooms"]["a"]["travel"] * k) < 1e-9
+    # (GOD-14: b, left out, is measured round as solid, floor.solid: a's own figures are given, lengthened once)
+    level, sloped = (measure(two(s))["parts"]["space"] for s in (0, 1 / 20))
+    [a0], [a1] = ([p for p in got if p["id"] == "a"] for got in (level, sloped))
+    assert abs(a1["measures"]["space_common_path"] - a0["measures"]["space_common_path"] * k) < 1e-9
+    assert abs(a1["more"]["space_common_path"]["figure"] - a0["more"]["space_common_path"]["figure"] * k) < 1e-9

@@ -108,6 +108,18 @@ STOPS = {
     "way_through_left_out": "no route out of {name} is found among the rooms read ({reason}); its way out may run "
                             "through a room, space or door that isn't read ({names}), so it needs review, never \"no "
                             "route\"",
+    # the story measured with its parts left out taken as solid (floor.solid, routes._solid_withheld)
+    "solid_story": "the story's farthest point may lie in {names}, which {isnt} read, so the story's own figure isn't "
+                   "known; the rooms read are measured round {it}, never through. Why {it} {isnt} read: {why}",
+    "solid_beside": "{name} has a door onto {names}, which {isnt} read, so its way out may run through {it} and this "
+                    "isn't known. Why {it} {isnt} read: {why}",
+    "solid_behind": "{name} reaches no exit among the rooms read but by way of {names} ({which} read) or a room "
+                    "beside {it}, so its way out may run through {it} and this isn't known. Why {it} {isnt} read: {why}",
+    "solid_ceiling": "a route may cross {names}, which {isnt} read, so this is only the most it can be: it is measured "
+                     "round {it}, and a real route may only be shorter. Why {it} {isnt} read: {why}",
+    "solid_read_only": "measured on the rooms read only ({names} {isnt} read): {reason}",
+    "solid_load": "the story's routes are measured round {names}, which {isnt} read and {has} no routes of {its} own. "
+                  "Why {it} {isnt} read: {why}",
     "outline_not_read": "the story's outline isn't read: {reason}",
     # paths (one route, or the story's routes)
     "story_not_measured": "the story's routes aren't measured: {reasons}",
