@@ -1297,7 +1297,7 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
             Margin = new W.Thickness(0, 2, 0, 0), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = e.Stale ? "Update before ticking: the model changed since this check"
+            ToolTip = e.Stale ? $"{CheckWords.ButtonName(stale: true)} before ticking: the model changed since this check"
                               : "Your own check of every rule in this section: kept in this Revit project. It never makes a rule pass.",
         };
         Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);

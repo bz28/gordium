@@ -144,6 +144,17 @@ public sealed class DetailPageTests
         var two = DetailPages.Of(one.Detail, one.Row with { Row = one.Row.Row with { Hint = null } }, [Card("a", "Look at the stair"), Card("b", "Look at the door")]);
         Assert.Equal(DetailPages.SeveralByHand(2), two.Headline);
         Assert.Equal(["Look at the stair.", "Look at the door."], two.Asks);
+        // review round 4 of GOD-12 PR 5: "Start with these N things, then …" by what is asked. Every ask a question: the
+        // questions card's Save checks again itself, so "then save your answers"; any ask fixed in the model: the header
+        // button, by the page's state ("Check again" fresh, "Update" stale)
+        FixCard Asked(string key) => new(key, FixKind.Answer, "Say " + key, null, "building." + key, [], [one.Row.Row]);
+        FixCard Marked() => new("m", FixKind.Mark, "Give the walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row]);
+        var answers = DetailPages.Of(one.Detail, one.Row, [Asked("x"), Asked("y")]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then save your answers.", answers.Headline);
+        var mixed = DetailPages.Of(one.Detail, one.Row, [Asked("x"), Marked()]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then Check again.", mixed.Headline);
+        var mixedStale = DetailPages.Of(one.Detail with { Stale = "changed" }, one.Row, [Asked("x"), Marked()]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then Update.", mixedStale.Headline);
         Assert.Contains("yet", DetailPages.SeveralByHand(2), StringComparison.Ordinal);
         Assert.DoesNotContain("by hand", DetailPages.SeveralByHand(2), StringComparison.Ordinal);
         // the view: the tick in the callout, the row's own (TickHandCheck), and no "looked at" on either page
@@ -211,7 +222,7 @@ public sealed class DetailPageTests
             if (asks.Count == 1)
                 Assert.Equal(DetailPages.Sentence(asks[0].Headline), page.Headline);
             else if (asks.Count > 1)
-                Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count), page.Headline);
+                Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count, asks.All(a => a.Kind == FixKind.Answer), stale: false), page.Headline);
             // several asks: every one listed in the box, in its order (GOD-12 item 3)
             if (asks.Count > 1)
                 Assert.Equal(asks.Select(a => DetailPages.Sentence(a.Headline)), page.Asks.Where(s => asks.Any(a => DetailPages.Sentence(a.Headline) == s)));

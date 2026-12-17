@@ -103,7 +103,7 @@ internal static class CauseCardsView
         countLine.Children.Add(tick);
         countLine.Children.Add(EntryView.Muted(g.Count));
         body.Children.Add(countLine);
-        body.Children.Add(Indented(EntryView.Muted(Fixes.Note(g), top: 3)));
+        body.Children.Add(Indented(EntryView.Muted(Fixes.Note(g, host.Stale), top: 3)));
 
         var open = host.IsOpen(g);
         // a wrap line: in a narrow pane the link goes under the button, never squeezed beside it (Revit 2027 trial)

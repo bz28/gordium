@@ -77,16 +77,16 @@ public sealed class DoorLeavesTests
         var labels = cause.Elements.ToDictionary(e => e, e => "door " + e, StringComparer.Ordinal);   // the doors are in the model
         Assert.Equal(CardAction.ShowAndProperties, CauseCards.Action(cause, labels));
         Assert.Contains("Edit Type", CauseCards.Note(cause, labels), StringComparison.Ordinal);
-        Assert.Contains("Edit Type", CauseCards.AfterProperties(cause, 10), StringComparison.Ordinal);
+        Assert.Contains("Edit Type", CauseCards.AfterProperties(cause, 10, stale: false), StringComparison.Ordinal);
         // review rounds 2 and 3: Edit Type is greyed with more than one type selected, and picking a type in Properties'
         // Type Selector would retype every selected door: one element of a type, or the type in the Project Browser
-        var after = CauseCards.AfterProperties(cause, 10);
+        var after = CauseCards.AfterProperties(cause, 10, stale: false);
         Assert.Contains("select one element of a type and click Edit Type", after, StringComparison.Ordinal);
         Assert.Contains("right-click the type in the Project Browser and choose Type Properties", after, StringComparison.Ordinal);
         Assert.DoesNotContain("type list", after, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("Type Selector", after, StringComparison.Ordinal);
         var fix = Assert.Single(Fixes.Of([cause], labels));
-        Assert.Contains("Edit Type", Fixes.Note(fix), StringComparison.Ordinal);
+        Assert.Contains("Edit Type", Fixes.Note(fix, stale: false), StringComparison.Ordinal);
         // an element's own mark says nothing of types
         Assert.Equal("", CauseCards.OnType([Marks.ExitDoor]));
         // every card that asks for a mark's field has the mark that feeds it (no dead end)
