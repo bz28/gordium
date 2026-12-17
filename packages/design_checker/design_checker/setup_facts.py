@@ -102,7 +102,52 @@ def _formulas(rules) -> list:
     return out
 
 
+# the answers _value and _moves have worked out in this settling_detail (cleared at its start): a formula's value, or a
+# rule's outcome, on the values of the names it reads alone, so the same rows over the same answers aren't worked out
+# again for every fact and answer (Tables 504.3, 504.4 and 506.2's long formulas over every story: the check's time,
+# B3's CI). Keys hold the formula's own text (or the rule's id, texts and part kind) with its names' values and kinds,
+# never an object's id; the law's allowed values are the same through one settling_detail.
+_SEEN: dict = {}
+
+
+def _key(head, names, values) -> tuple | None:
+    """A key for a worked answer: `head` and the value of each of `names` in `values`; None where a value can't be one."""
+    try:
+        got = (head, tuple((n, values.get(n, _ABSENT)) for n in sorted(names)))
+        hash(got)
+        return got
+    except TypeError:
+        return None
+
+
+_ABSENT = ("absent",)
+
+
+def _hashable(v):
+    """A measure's kind as a key: a set of allowed words as a frozenset, anything else as it is."""
+    return frozenset(v) if isinstance(v, (set, frozenset, list, tuple)) else v
+
+
 def _value(text, values, kinds):
+    used = _names_of(text)
+    key = _key(("value", text, tuple((n, _hashable(kinds.get(n))) for n in sorted(used))), used, values)
+    if key is not None and key in _SEEN:
+        return _SEEN[key]
+    got = _value_worked(text, values, kinds)
+    if key is not None:
+        _SEEN[key] = got
+    return got
+
+
+def _names_of(text) -> frozenset:
+    from rule_format.formula import FormulaError, names
+    try:
+        return frozenset(names(text))
+    except FormulaError:
+        return frozenset()
+
+
+def _value_worked(text, values, kinds):
     from rule_format.formula import EvaluationError, FormulaError, MissingMeasure, evaluate
     try:
         return bool(evaluate(text, values, kinds))
@@ -151,6 +196,7 @@ def settling_detail(law: dict, measured: dict | None, values: dict, allowed: dic
     formulas = _formulas(law.get("rules"))
     parts = (measured or {}).get("parts") or {}
     base_code = decide(stated) if decide else None
+    _SEEN.clear()                                         # one check's worked answers, never another's
     # a where-provided fact the lot's own facts show (a hotel use: a special use) is read as Yes, and one the model may
     # show, though it can't be read, settles nothing either way: neither is asked (review round 1)
     shown = set(code_scope.lot_shows(values)) | set(values.get(code_scope.FEATURE_UNREAD) or {})   # sure or may
@@ -317,11 +363,26 @@ def _moves(formulas, changed, values, alt_values, parts, kinds, allowed=None) ->
                     out.add(_rule_id(rule))
                     break
                 continue
-            if _outcome(whole, {**values, **own}, allowed or {}, extra) == "needs_review" and \
-                    _outcome(whole, {**alt_values, **own}, allowed or {}, extra) != "needs_review":
+            if _worked_outcome(whole, names, {**values, **own}, allowed or {}, extra) == "needs_review" and \
+                    _worked_outcome(whole, names, {**alt_values, **own}, allowed or {}, extra) != "needs_review":
                 out.add(_rule_id(rule))
                 break
     return out
+
+
+def _worked_outcome(rule, names, values, allowed, extra):
+    """rulebook._outcome(rule, values, allowed, extra), worked out once per this check for the same rule (its id and
+    formulas) and the same values of the names its formulas read (_SEEN)."""
+    from rule_format.rulebook import _outcome
+    texts = tuple(str(rule.get(k)) for k in ("applies_when", "check", "met_when")) + \
+        tuple(str(w.get("when")) for w in rule.get("review_when") or [] if isinstance(w, dict))
+    key = _key(("outcome", rule.get("id"), texts, rule.get("kind"), rule.get("for_each")), names, values)
+    if key is not None and key in _SEEN:
+        return _SEEN[key]
+    got = _outcome(rule, values, allowed, extra)
+    if key is not None:
+        _SEEN[key] = got
+    return got
 
 
 def _loads_move(measured, interior, stated, alt_facts, greatest_only=False) -> bool:
