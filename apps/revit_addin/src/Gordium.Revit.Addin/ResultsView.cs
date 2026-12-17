@@ -92,6 +92,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly C.TextBlock _sub = Small("");
     private readonly C.TextBlock _title;
     private readonly C.Button _again;
+
+    /// <summary>The header button's words as shown now (Check, Check again, Update): what a refused click names.</summary>
+    public string AgainWords => _again.Content as string ?? CheckWords.Check;
+
     private readonly C.TextBlock _status = Small("");
     // GOD-12 item 5: "Model changed after 14:32" pinned under the header while the results are out of date (the banner in
     // the list scrolls away with it)
@@ -2806,7 +2810,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var shown = UseReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
-            Say(shown.Count == 0 ? "" : $"The model changed since this check: click {CheckWords.ButtonName(stale: true)} first.");
+            Say(shown.Count == 0 ? "" : $"The model changed since this check: {CheckWords.RunAgain}{CheckWords.AtTop} first.");
             return;
         }
         // the end-only rooms first, then those a route may cross once confirmed, under what confirming them says
@@ -3068,7 +3072,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 break;
             case CardAction.ProjectInformation:
                 _projectInformation();
-                Say(Fixes.Note(group, Stale) ?? "");
+                Say(Fixes.Note(group) ?? "");
                 break;
             case CardAction.ByHand or CardAction.Decide:
                 if (!IsOpen(group))

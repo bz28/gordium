@@ -87,12 +87,12 @@ public sealed record DetailPage(string Cite, string? Headline, CalloutAction Act
 public static class DetailPages
 {
     /// <summary>The callout's headline when the checker asks more than one thing for a result: what to do first, never
-    /// that doing it decides the result (the checker's reason may name more: it is behind "Why?"). Then what to press, by
+    /// that doing it decides the result (the checker's reason may name more: it is behind "Why?"). Then what to do, by
     /// what is asked (review round 4 of GOD-12 PR 5): every ask a question, the questions card's Save (which checks
-    /// again itself); else the header button, by the page's state (CheckWords.ButtonName).</summary>
-    public static string Several(int n, bool questionsOnly, bool stale) =>
+    /// again itself); else CheckWords.RunAgain, never the header button's name (review round 5).</summary>
+    public static string Several(int n, bool questionsOnly) =>
         $"Gordium can't decide this result yet. Start with these {n} things, then " +
-        (questionsOnly ? "save your answers." : $"{CheckWords.ButtonName(stale)}.");
+        (questionsOnly ? "save your answers." : $"{CheckWords.RunAgain}.");
 
     /// <summary>The callout's headline when every one of several asks is for a person to look at: never "then check
     /// again", which by itself changes nothing for these (egress UI audit, finding 2); "yet", as a later check may decide
@@ -140,7 +140,7 @@ public static class DetailPages
                 if (asks.Count > 0)
                 {
                     headline = asks.Count == 1 ? Sentence(asks[0].Headline) : byHand ? SeveralByHand(asks.Count)
-                        : Several(asks.Count, questionsOnly: asks.All(a => a.Kind == FixKind.Answer), stale: d.Stale is not null);
+                        : Several(asks.Count, questionsOnly: asks.All(a => a.Kind == FixKind.Answer));
                     // in the headline box: the hint (a line apart), then every ask when there are several (their headline
                     // says how many: none of them is lost with the What to do box, GOD-12 item 3); one ask is the headline
                     if (asks.Count > 1)

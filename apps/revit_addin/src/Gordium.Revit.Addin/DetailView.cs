@@ -392,7 +392,7 @@ internal static class DetailView
                 {
                     var fix = wait.Fix;
                     words.Children.Add(Body($"Fix {wait.Number}: {fix.Title}.", semi: true));
-                    words.Children.Add(Body(Fixes.Note(fix, d.Stale is not null)));
+                    words.Children.Add(Body(Fixes.Note(fix)));
                     if (fix.Action != CardAction.None)
                     {
                         var go = CauseCardsView.Primary(Fixes.ButtonWords(fix.Action), () => causes.Act(fix, fix.Action));
@@ -505,7 +505,7 @@ internal static class DetailView
                                             () => host.ShowElements(null)),
         DetailAction.OpenLaw when d.Links.Count > 0 => Button("Open the law", d.Links[0].Url, () => host.OpenLaw(d.Links[0])),
         // the header's own name for it, by the page's state (GOD-12 item 5: "Update" once out of date)
-        DetailAction.CheckAgain => Button(CheckWords.ButtonName(d.Stale is not null), "Only a check changes a verdict", host.CheckAgain),   // one primary per screen: the header's (the intuitive pane, change 5)
+        DetailAction.CheckAgain => Button(d.Stale is not null ? CheckWords.Update : CheckWords.CheckAgain, "Only a check changes a verdict", host.CheckAgain),   // one primary per screen: the header's (the intuitive pane, change 5)
         _ => null,
     };
 
