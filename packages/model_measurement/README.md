@@ -126,6 +126,7 @@ listed, and the reason names the open question for the architects, so the checke
 | Something below the roof sticking out past the walls at the ground (an upper floor, a bay window) | to the building / to its walls at ground level | yard_projections (bay windows) |
 | A solid standing apart from the main building, not listed in `accessory_buildings` | every yard to the main building (an accessory building, §325-25) / with it as a freestanding deck (§325-18A) | §325-25, §325-18A |
 | The same solid, if it could hold a home (enclosed, a story tall, a habitable room's floor area), for the count of primary buildings (`primary_buildings`) | every one an accessory building / every one a primary building; a rule the count could change needs review until the architect states it | not a question: the architect states the count |
+| Sloped ground, for the grade plane (height, stories) | every wall's ground counting the same / each wall's weighted by its length (named readings) | grade_plane#1 |
 | A pitched roof | midway between eave and ridge, the eave at the underside of the lowest eave / the top of the wall plate / the drip edge (named readings) | height_of_building#1 |
 | Eaves, for lot coverage | left out / the part beyond 2 ft counted / counted in full (named readings) | building_area#1 |
 | A corner lot whose address street isn't given | each street read as the address street (the rear yard is opposite it) | §325-8A(14)(d) |
@@ -193,8 +194,11 @@ Every reason the code gives today comes from the table:
   it lies within that solid's plan; a sub-basement under it too); "say whether the ground is flat";
   "sloped ground: the grade plane (§325-3) needs the ground levels around the walls, which aren't measured yet".
   With spot grades placed in the model (or the terrain, which the Rhino command samples at the walls each time it
-  checks), the grade plane is the average of each of the main building's walls' points within 2 ft of it (a point
-  at another building's walls is that building's ground, left out); after the building moves:
+  checks), the grade plane averages each of the main building's walls' points within 2 ft of it (a point
+  at another building's walls is that building's ground, left out), read both ways grade_plane#1 lists: every wall
+  counting the same, and each wall weighted by its length (a 2 ft bay never counts as much as a 40 ft wall unless the
+  architects say so). Where the two differ, every measurement they change (height, stories, and any other) has both
+  readings, named, and no value; the envelope's height plane is drawn from the lower one; after the building moves:
   "spot grades no longer at the building's walls (<off> of <count> more than 2 ft from a wall, <bare> walls
   without one): set the grade again". Read with the other solids as part of the building, the grade plane is the
   ground at all of their walls: "with the other solids as part of the building, the grade plane needs spot grades
