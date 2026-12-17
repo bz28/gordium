@@ -51,6 +51,16 @@ def check_parts(rules: list[dict], given, values: dict, allowed: dict, has_none:
     stated = _stated(given)
     more = _more(given)
     given, why_not = cautious(given)
+    # a building measure the check couldn't measure says why on every row that reads it (the height's bounds, review
+    # round 4 of B3 part 3: code_scope.HEIGHT_BOUNDS's not_measured), never only "not measured"
+    from design_checker import code_scope
+    held = ((values or {}).get(code_scope.HEIGHT_BOUNDS) or {}).get("not_measured") if isinstance(values, dict) else None
+    if isinstance(held, dict) and held and isinstance(given, dict):
+        for kind, listed in given.items():
+            for part in listed if isinstance(listed, list) else []:
+                if isinstance(part, dict) and isinstance(part.get("id"), str):
+                    why_not[(kind, part["id"])] = {**{m: str(w) for m, w in held.items()},
+                                                   **why_not.get((kind, part["id"]), {})}
     home = _homes(given)
     claims = has_none if isinstance(has_none, dict) else {}
     out, results, open_, set_aside = [], {}, {}, {k: [] for k in claims}
@@ -771,7 +781,20 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         if held:                         # the law's own review, holding whatever the measures not asked are
             return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_title(rule)}: needs review"
-    return f"{head}: {_title(rule)}" + (": complies" if row["outcome"] == "pass" else ": not applicable")
+    return f"{head}: {_title(rule)}" + (": complies" + _height_said(rule, values) if row["outcome"] == "pass"
+                                        else ": not applicable")
+
+
+def _height_said(rule: dict, values) -> str:
+    """A pass that rests on the building's height bounds (Table 504.3, B3 part 3) says the height it read and, on spot
+    grades, Gordium's reading of them, for the architect to confirm (review round 4); "" for any other rule."""
+    from design_checker import code_scope
+    bounds = values.get(code_scope.HEIGHT_BOUNDS) if isinstance(values, dict) else None
+    most = ((bounds or {}).get("measures") or {}).get("building_height_most_ft")
+    if most is None or "building_height_most_ft" not in parts.formula_names(rule):
+        return ""
+    reading = ((bounds or {}).get("more") or {}).get("reading")
+    return f" (the building is at most {_n(most)} ft above the grade plane" + (f"; {reading}" if reading else "") + ")"
 
 
 def _missing_words(rule: dict, missing: list, why_not: dict) -> str:
@@ -815,7 +838,7 @@ MEASURE_NAMES = {
     "unwalled_covered_areas": "covered areas without walls (202 AREA, BUILDING: under the roof or floor above, counted in a story's area)",
     "special_height_area_provisions": "special height and area provisions (an exception Chapters 4 and 5 give beyond the tables: 402, 406.5.4, 406.5.5, 412.2.1.1, 426.1.1, 503.1.1, 504.1, 507, 510, Appendix C)",
     "construction_type": "construction type (602: IA to VB, or more than one type, as the drawings state it)",
-    "building_height_most_ft": "building height, the most the model shows (its highest point above the grade plane: needs finished ground stated, flat or as spot grades beside every wall, and the roof drawn)",
+    "building_height_most_ft": "building height, the most the model shows (its highest point above the grade plane: needs finished ground stated, flat or as spot grades around the building 6 ft out, and the roof drawn)",
     "building_height_least_ft": "building height, the least the model shows (its lowest roof above the grade plane)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",
     "assembly_fixed_seating": "fixed assembly seating (whether any room has it)",

@@ -224,7 +224,7 @@ def _sides_bare(site, spots) -> int | None:
     at = [(float(p[0]), float(p[1])) for p in spots if _number(p[0]) and _number(p[1])]
     if len(pts) < 3 or len(at) < 3:
         return 1
-    reach = MultiPoint(pts).convex_hull.buffer(SLOPE_REACH, quad_segs=2)
+    reach = MultiPoint(pts).convex_hull.buffer(SLOPE_REACH, join_style="mitre")    # square corners: never short
     held = MultiPoint(at).convex_hull.buffer(1 / 192)
     if held.geom_type != "Polygon":
         return 1

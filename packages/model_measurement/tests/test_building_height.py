@@ -201,7 +201,7 @@ def test_never_a_crash_on_what_isnt_a_site():
 
 def test_spots_around_a_shed_far_off_never_stand_for_the_house():
     """Review round 2: a shed (or a garden wall) far from the house once widened the footprint, so spots around it
-    stood for the house's own walls. Parts standing apart are refused, as the story places refuse them."""
+    stood for the house's own walls. Now the spots must surround the house and the shed together, 6 ft out."""
     shed = _site(*HOUSE["buildings"], _box("Walls", 140, -2, 0, 150, 42, 10))
     spots = AROUND + [[139, 20, -1.0], [151, 20, -1.0], [145, -3, -1.0], [145, 43, -1.0]]
     got = bh.bounds(shed, _interior(0, 10), {"spots": spots})
@@ -228,3 +228,31 @@ def test_a_courtyard_a_notch_or_a_balcony_is_held_by_the_spots_around_it():
     assert got["measures"] == {bh.MOST: 28.0, bh.LEAST: 21.0}
     slab = _site(*ring, _box("Floors", 0, 0, 0, 40, 30, 0.5))
     assert bh.bounds(slab, _interior(0, 10), {"spots": AROUND})["measures"] == got["measures"]
+
+
+def test_the_6_ft_ring_is_never_drawn_short_at_a_corner():
+    """Review round 4: a rounded ring drawn in short chords fell up to 0.46 ft inside 6 ft at each corner, so spots on
+    its points left ground 5.6 to 6 ft off a corner outside them. Square corners reach past 6 ft everywhere."""
+    from shapely.geometry import box
+    ring = box(0, 0, 40, 30).buffer(6, quad_segs=2)
+    spots = [[x, y, -1.0] for x, y in ring.exterior.coords[:-1]]
+    assert bh.MOST not in bh.bounds(HOUSE, _interior(0, 10), {"spots": spots})["measures"]
+
+
+def test_a_rows_reason_says_why_the_height_isnt_measured():
+    """Review round 4: a Table 504.3 row that needs review because the height isn't measured says the measure's own
+    reason (here, no roof drawn), never only "not measured"."""
+    from design_checker import code_scope, each_part
+    from rule_format.rulebook import REPO, Context, load
+    ny = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+    rule = next(r for r in load(ny / "5_building_code_rules/drafted/general/chapter_05.yaml")["rules"]
+                if r["id"] == "general.bc_table_504_3_r_s13d")
+    walls = _site(_box("Walls", 0, 0, 0, 40, 30, 20))
+    got = bh.bounds(walls, _interior(0, 10), {"flat": 0})
+    values = {"occupancy_group": "R-3", "construction_type": "VB", "sprinklered_903_3_1_1": False,
+              "sprinklered_903_3_1_2": False, "sprinklered_903_3_1_3": True, "nfpa_13r_stated": False,
+              "special_height_area_provisions": False, code_scope.HEIGHT_BOUNDS: got}
+    out = each_part.check_parts([rule], {"story": [{"id": "L1", "name": "Level 1", "measures": {}}]}, values,
+                                Context.for_jurisdiction(ny).allowed())
+    [item] = [i for i in out["items"] if i["rule"] == rule["id"]]
+    assert "no roof is drawn" in item["reason"], item["reason"]
