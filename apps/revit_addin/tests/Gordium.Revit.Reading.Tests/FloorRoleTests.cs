@@ -792,7 +792,7 @@ public sealed class FloorRoleTests
         Assert.Equal([], Stops(read));
         // the controls: 5 in out of the wall, or 1/4 in deep standing clear of any wall, it is a piece as before
         floor = new FakeFloor();
-        floor.AddOver("A", new NearbyElement("shelf", "OST_GenericModel", "Shelf", Faces: floor.Prism([(0, 4), (5.0 / 12, 4), (5.0 / 12, 6), (0, 6)], 3, 3.1)));
+        With(new NearbyElement("shelf", "OST_GenericModel", "Shelf", Faces: floor.Prism([(0, 4), (5.0 / 12, 4), (5.0 / 12, 6), (0, 6)], 3, 3.1)), floor);
         With(new NearbyElement("sign", "OST_ElectricalFixtures", "Sign", Faces: floor.Prism([(8, 4), (10, 4), (10, 4 + 0.25 / 12), (8, 4 + 0.25 / 12)], 6, 6.5)), floor);
         read = InteriorReader.Read(floor.Model());
         Assert.Equal(1, Hung(Room(read, "A"), "shelf").Count);
