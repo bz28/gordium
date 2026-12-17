@@ -1392,6 +1392,11 @@ def test_the_starting_house_on_assumed_flat_ground_keeps_the_margin_under_the_he
     rows = {i["name"]: i for i in check_site(site, level)["view"]["items"]}
     assert rows["Building height"]["status"] == present.COMPLIES
     assert start(MODEL, {**level, "ground_assumed": None})["floors"][-1]["top"] == 35     # stated flat: the limit
+    # a floor-to-floor height sets the top lower still: the note never says exactly 6 in then (review round 1, F2)
+    ten = start(MODEL, level, floor_to_floor=10.0)
+    assert ten["floors"][-1]["top"] == 30.0
+    assert any(n.startswith("drawn at least 0'-6\" under the height limit") for n in ten["notes"])
+    assert not any(n.startswith("drawn 0'-6\"") for n in ten["notes"])
 
 
 def test_a_low_slope_shed_roof_near_the_limit_needs_review():

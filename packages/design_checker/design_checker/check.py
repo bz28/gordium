@@ -2204,10 +2204,11 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
     # level ground only assumed: drawn its margin under the height limit, so the check finds it clear (_flat_margin)
     height_back = getattr(measuring(facts["jurisdiction"]), "flat_margin", lambda f: None)(facts) or 0.0
     out = _kept_back_building(site, drawing, measured, rules, floor_to_floor, design_buffer, larger_side, height_back)
-    if height_back and out.get("floors"):
-        out["notes"].append(f"drawn {present.feet_inches(height_back, 'nearest')} under the height limit: the ground "
-                            "is assumed flat, and ground at the walls a few inches off level would raise the height "
-                            "by as much")
+    if height_back and out.get("floors"):       # with a floor-to-floor height, the floors may stop lower still
+        out["notes"].append(f"drawn {'at least ' if floor_to_floor else ''}"
+                            f"{present.feet_inches(height_back, 'nearest')} under the height limit: the ground is "
+                            "assumed flat, and ground at the walls a few inches off level would raise the height by "
+                            "as much")
     if existing and out.get("floors"):
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
                             "No regrading near the house (or set the finished ground)")
