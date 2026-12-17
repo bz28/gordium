@@ -122,7 +122,7 @@ public static class CheckFailures
             // the checker's refusals are written for the architect ("Gordium doesn't have rules for district B-1a yet…",
             // "lot facts: no zone given"): its first line, plain, with what to do
             WorkerRefusedException r => new(FailureKind.Refused, "The checker couldn't use what was sent",
-                $"{Plain(r.Error)} Nothing was checked.", $"Fix what it says, then click {CheckWords.ButtonName(stale: false)}.", FailureAction.TryAgain, details),
+                $"{Plain(r.Error)} Nothing was checked.", $"Fix what it says, then {CheckWords.RunAgain}{CheckWords.AtTop}.", FailureAction.TryAgain, details),
             _ => new(FailureKind.Other, "Gordium couldn't finish this check",
                 "Nothing was checked, so nothing here passes or fails. Your model wasn't changed.", null, FailureAction.TryAgain, details),
         };

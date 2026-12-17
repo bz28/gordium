@@ -731,7 +731,7 @@ public static class StreetEdges
 
     /// <summary>The words listed in the panel when the street edge is needed but the active view can't show it.</summary>
     public static readonly string OpenAPlan = $"{Marks.StreetEdge.Name}: open a site plan (or a floor plan) that shows the " +
-                                              $"property line, then click {CheckWords.ButtonName(stale: false)}: it asks you to click the lot edge along the street.";   // listed in Setup: never Update
+                                              $"property line, then {CheckWords.RunAgain}{CheckWords.AtTop}: it asks you to click the lot edge along the street.";
 
     /// <summary>The same, said where Pick on plan was pressed in the Setup form: the next step is that button again.</summary>
     public static readonly string OpenAPlanFromSetup = $"{Marks.StreetEdge.Name}: open a site plan (or a floor plan) that " +
@@ -764,7 +764,7 @@ public static class StreetEdges
     /// <summary>What the panel lists for the street edge when the project checked wasn't the active one.</summary>
     public static readonly string SwitchToIt = $"{Marks.StreetEdge.Name}: this project wasn't the active one when " +
         "Gordium asked for its street edge (a click would have landed in another project): switch to it, open a site " +
-        $"plan that shows the property line, and click {CheckWords.ButtonName(stale: false)}.";   // listed in Setup: never Update
+        $"plan that shows the property line, and {CheckWords.RunAgain}{CheckWords.AtTop}.";
 
     // ---- the same refusals said where Pick on plan was pressed in the Setup form: the next step is that button ------
 
