@@ -324,6 +324,36 @@ public sealed class FloorRoleTests
     }
 
     [Fact]
+    public void A_bunk_bed_drawn_as_one_element_leaves_a_bedrooms_floor_out_its_lower_bunk_covered_or_not()
+    {
+        // #508 review round 3: a bunk bed drawn as one generic model, two decks 38 by 75 in on four posts, the lower deck's
+        // top 15 in up and the upper one's underside 30 in (or 20 in) over it. The lower bunk is covered by the upper (at 20
+        // in, within 24 in: what the route reader's open-tops reading drops), yet a person sleeps on it: a bedroom reads
+        // every top, covered or not, at any height. The floor is left out either way. Fails if a bedroom reads only open
+        // tops, or walks round a bunk
+        const double w = 38.0 / 12, l = 75.0 / 12, lower = 15.0 / 12, deck = 2.0 / 12;
+        foreach (var clear in new[] { 30.0 / 12, 20.0 / 12 })
+        {
+            var floor = new FakeFloor();
+            List<(double X, double Y)> plan = [(12, 1), (12 + w, 1), (12 + w, 1 + l), (12, 1 + l)];
+            var upper = lower + clear;
+            var faces = new List<SurfaceRecord>();
+            faces.AddRange(floor.Prism(plan, lower - deck, lower));                       // the lower bunk
+            faces.AddRange(floor.Prism(plan, upper, upper + deck));                       // the upper bunk
+            foreach (var (x, y) in plan)                                                  // four posts, 2 in square, inside the corners
+            {
+                var px = x > 12 ? x - 2.0 / 12 : x;
+                var py = y > 1 ? y - 2.0 / 12 : y;
+                faces.AddRange(floor.Prism([(px, py), (px + 2.0 / 12, py), (px + 2.0 / 12, py + 2.0 / 12), (px, py + 2.0 / 12)], 0, upper + deck));
+            }
+            var e = new NearbyElement("bunk", "OST_GenericModel", "Bunk bed", Faces: faces) { Banded = faces };            // all of it within 80 in: as Revit's cut gives it
+            var read = Bedroom(e, floor);
+            Assert.True(Room(read, "A")["floor"] is null, $"{clear * 12} in: {FakeFloor.Note(read, "A", "floor")}");
+            Assert.Contains("something a person may sleep on stands in this sleeping room", FakeFloor.Note(read, "A", "floor"));
+        }
+    }
+
+    [Fact]
     public void A_column_bounding_a_bedroom_is_a_hole_walked_round_its_floor_area_not_read()
     {
         // a column that bounds the room (its second boundary loop, as Revit gives a room-bounding column) in a bedroom:
