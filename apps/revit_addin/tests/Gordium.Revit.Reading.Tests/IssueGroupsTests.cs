@@ -172,7 +172,13 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         var check = Source("CheckProject.cs");
         Assert.Contains("one not in the model.</summary>\n    internal static string? Label(Document doc, string uid)", check, StringComparison.Ordinal);
         Assert.Contains("foreach (var uid in uids.Select(ElementFacts.UidOf).Distinct(StringComparer.Ordinal))", check, StringComparison.Ordinal);
-        Assert.Contains("x is Autodesk.Revit.DB.Architecture.Stairs st", check, StringComparison.Ordinal);
+        Assert.Contains("x is Autodesk.Revit.DB.Architecture.Stairs st ? Math.Max(1, st.GetStairsRuns().Count) : 1", check, StringComparison.Ordinal);
+        // a type holding a stair sketched the old way is left uncounted, so no reach is said (review rounds 2 and 3)
+        Assert.Contains(".ToDictionary(g => g.Key, g => g.Any(IsSketchedStair) ? 0 : g.Sum(RunsOf));", check, StringComparison.Ordinal);
+        Assert.Contains("x.GetType() == typeof(Element) && x.Category?.BuiltInCategory == BuiltInCategory.OST_Stairs;", check, StringComparison.Ordinal);
+        var uncounted = s1 with { Split = s1.Split with { TypeCount = 0 } };
+        Assert.Null(IssueGroups.ReachWords(uncounted));
+        Assert.EndsWith(", not only these.", IssueGroups.EditTypeTip(uncounted), StringComparison.Ordinal);
     }
 
     /// <summary>What render 41b holds the twelve-unit building to (review round 2): under All, every line opened, a group
