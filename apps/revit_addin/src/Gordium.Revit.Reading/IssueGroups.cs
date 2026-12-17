@@ -220,7 +220,10 @@ public static class IssueGroups
         var s = new StringBuilder(PaneTree.StatusText(e.Mark, stale)).Append(", ").Append(g.CountWords).Append(": ").Append(g.RuleName);
         if (g.Cause is { } cause)
             s.Append(". ").Append(cause);
-        return s.Append(e.Open ? ", open" : ", folded").ToString();
+        s.Append(e.Open ? ", open" : ", folded");
+        if (g.Elements.Count > 0)
+            s.Append(". Space: ").Append(SelectWords(g));
+        return s.ToString();
     }
 
     /// <summary>A group's hover words.</summary>

@@ -798,7 +798,8 @@ public static class PaneTree
             if (n.Level == CodeLevel.Rule && n.Rows.Count > 0)
             {
                 var rows = n.Rows.Where(r => tally.Marks.TryGetValue(r.Id, out var m) && Shows(r, m.Status)).ToList();
-                // a rule of one place, or one failing somewhere: its rows, never folded (a fail is never behind a click);
+                // a rule of one place, or one failing somewhere: its rows, never under a rule line (repeated fails of one cause one
+        // red issue group line, GOD-17: a red line never holds anything but fails);
                 // under a filter its rows too, each its own place's status: a folded line speaks for the whole rule, and
                 // of only the places a filter keeps it said "✓ Pass" for a rule still open (review round 2)
                 if (filtered || rows.Count == 1 || rows.Any(r => tally.Marks[r.Id].Status == RowStatus.Fail))
@@ -822,7 +823,9 @@ public static class PaneTree
                 // opened: its places, grouped where they have more than one cause (one cause: the line is that group)
                 if (lineOpen)
                 {
-                    if (IssueGroups.Of(rows, r => tally.Marks[r.Id] with { Ask = AskOf(jobs, r.Id) }, key) is [(null, { } one)] && one.Rows.Count == rows.Count)
+                    // (its places ticked done leave for "Checked by you": the rest one group is still the line's own: review round 1)
+                    var items = IssueGroups.Of(rows, r => tally.Marks[r.Id] with { Ask = AskOf(jobs, r.Id) }, key);
+                    if (items.Count(i => i.Group is not null) == 1 && items.All(i => i.Group is not null || tally.Marks[i.Row!.Id].Done == true))
                         foreach (var r in rows)
                             Row(r, depth + 1, lineTo);
                     else

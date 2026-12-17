@@ -2433,6 +2433,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 ShowRow(row);
                 e.Handled = true;
                 break;
+            case I.Key.Space when !ctrl && _list.SelectedItem is IssueGroupItem group:   // Select all N in model (GOD-17)
+                SelectAll(group.Entry.Group);
+                e.Handled = true;
+                break;
             case I.Key.C when ctrl && SelectedRow is { } row:
                 Copy(row);
                 e.Handled = true;
@@ -2528,7 +2532,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Relayout();
     }
 
-    /// <summary>Show (or Space): the row selected and its elements zoomed to.</summary>
     /// <summary>An issue group's "Select all N in model" (GOD-17): its results' elements, each once, selected together in
     /// Revit and zoomed to, as one row's Show does.</summary>
     public void SelectAll(IssueGroup group)
@@ -2542,6 +2545,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _zoom(group.Rows[0] with { Name = $"{group.CountWords} · {group.RuleName}", Elements = group.Elements });
     }
 
+    /// <summary>Show (or Space): the row selected and its elements zoomed to.</summary>
     public void ShowRow(RowItem row)
     {
         _quiet = true;                                            // the zoom selects them too: one request, not two
@@ -3132,13 +3136,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _openView.Add(byYou);
             Relayout();
         }
-        // the calm pane: a fail opens in its code book, the way to it opened (the one tree: a fail is never folded away)
+        // the calm pane: a fail opens in its code book, the way to it opened (the one tree), and the issue group holding it
+        // opened too (GOD-17: repeated fails of one cause are one red line), so the filter it is shown under is kept
         if (Calm && _content?.Model?.Views is { } calmViews && _search.Text.Length == 0
             && _placed.FirstOrDefault(p => p.Row.Id == id)?.Row.Verdict == Gordium.Worker.Verdict.DoesNotComply
             && CalmPane.PathTo(calmViews, id, _content?.Questions, _answers) is { Count: > 0 } failWay && !failWay.All(_openView.Contains))
         {
             _openView.UnionWith(failWay);
             Relayout();
+            if (OpenByYouHolding(id, _entries) is { } failGroup)          // (GOD-17 review round 1)
+            {
+                _openView.Add(failGroup);
+                Relayout();
+            }
         }
         // a filter may prune the result (a fail never): the tree shows everything again to reach it
         if (Calm && !_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id) && PaneTree.FilterOf(_openView) != PaneFilter.All)

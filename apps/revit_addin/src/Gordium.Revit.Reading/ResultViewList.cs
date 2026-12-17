@@ -797,6 +797,10 @@ public static class ResultViewList
         };
         if (k is null || !canOpen)
             return null;
+        // an issue group: Space selects its elements together in Revit, as a row's Space shows its own (GOD-17 review
+        // round 1: Select all was a mouse's alone); Enter, Right and Left open and fold it
+        if (e is IssueGroupEntry && key == "Space")
+            return null;
         // a question with a control: Enter and Space go into its control (EntersControl), Right and Left open its results
         if (e is QuestionEntry { Question.Field: not null } && key is "Enter" or "Return" or "Space")
             return null;

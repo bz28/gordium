@@ -407,6 +407,10 @@ public static class CalmPane
         for (var i = 0; i < entries.Count; i++)
             if (entries[i] is ListRowEntry r && r.Row.Row.Id == rowId)
                 return i;
+        // folded in its issue group (GOD-17 review round 1): the group's line, whose question is asked under it
+        for (var i = 0; i < entries.Count; i++)
+            if (entries[i] is IssueGroupEntry g && g.Group.Holds.Contains(rowId))
+                return i;
         return -1;
     }
 

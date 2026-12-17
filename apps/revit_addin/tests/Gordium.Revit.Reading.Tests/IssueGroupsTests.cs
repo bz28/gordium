@@ -212,7 +212,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Equal(g.Key, ResultViewList.KeyToggles(g, "Right"));
         Assert.Null(ResultViewList.KeyToggles(g, "Left"));
         Assert.StartsWith(PaneTree.StatusText(g.Mark, false) + ", 2 ", ResultViewList.Spoken(g), StringComparison.Ordinal);
-        Assert.EndsWith(", folded", ResultViewList.Spoken(g), StringComparison.Ordinal);
+        Assert.Contains(", folded", ResultViewList.Spoken(g), StringComparison.Ordinal);
         open.Add(g.Key);
         var opened = Lay(m, open, grouped: true);
         var og = opened.OfType<IssueGroupEntry>().Single(x => x.Key == g.Key);
@@ -232,6 +232,12 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         item["part"] = new JsonObject { ["part"] = "means_of_egress_door", ["id"] = item["id"]!.GetValue<string>(), ["name"] = item["name"]!.GetValue<string>() };
         item["check_set"] = "egress";
         item["in_code"] = new JsonObject { ["document"] = Bc, ["chapter"] = chapter, ["chapter_title"] = "Chapter " + chapter };
+        if (ask == "confirm")
+            item["asks"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "confirm", ["key"] = "confirm:" + item["id"], ["headline"] = "Confirm " + item["id"], ["why"] = "w",
+                ["elements"] = new JsonArray(),
+            });
         if (ask == "q")
             item["asks"] = new JsonArray(new JsonObject
             {
@@ -292,4 +298,76 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Equal(["general.s@-/d1", "general.s@-/d2", "general.s@-/d3"], Assert.Single(under.OfType<IssueGroupEntry>()).Group.Rows.Select(r => r.Id));
         Assert.Equal("general.s@-/d4", Assert.Single(under.OfType<ListRowEntry>()).Row.Row.Id);
     }
+
+    // ---- review round 1: the keyboard, the way to a result, a ticked place, Select all -----------------------------
+
+    private static string Source(string file) =>
+        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file), Encoding.UTF8).ReplaceLineEndings("\n");
+
+    [Fact]
+    public void The_keyboard_stops_on_every_group_line_and_space_selects_all()
+    {
+        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
+            return;
+        var (folded, _) = Opened(m, PaneFilter.Fixes, grouped: true, groups: false);
+        var groups = folded.Select((e, i) => (e, i)).Where(x => x.e is IssueGroupEntry).Select(x => x.i).ToList();
+        Assert.NotEmpty(groups);
+        Assert.All(groups, i => Assert.True(ResultList.Stops(folded[i])));
+        var visited = new HashSet<int>();
+        for (var at = ResultList.Next(folded, -1, 1); at >= 0 && visited.Add(at); at = ResultList.Next(folded, at, 1)) { }
+        Assert.Subset(visited, groups.ToHashSet());
+        // Space selects all (the line's Select all), never folds it; Enter, Right and Left open and fold
+        var g = (IssueGroupEntry)folded[groups[0]];
+        Assert.Null(ResultViewList.KeyToggles(g, "Space"));
+        Assert.Equal(g.Key, ResultViewList.KeyToggles(g, "Enter"));
+        Assert.Contains(". Space: Select all ", ResultViewList.Spoken(g), StringComparison.Ordinal);
+        var view = Source("ResultsView.cs");
+        Assert.Contains("            case I.Key.Space when !ctrl && _list.SelectedItem is IssueGroupItem group:   // Select all N in model (GOD-17)\n" +
+                        "                SelectAll(group.Entry.Group);", view, StringComparison.Ordinal);
+        // ShowRow keeps its own summary (SelectAll's sits above SelectAll)
+        Assert.Contains("    /// <summary>Show (or Space): the row selected and its elements zoomed to.</summary>\n    public void ShowRow(RowItem row)", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_folded_fail_opened_from_elsewhere_opens_its_group_before_any_filter_is_let_go()
+    {
+        var view = Source("ResultsView.cs");
+        var open = view[view.IndexOf("    internal void OpenResult(", StringComparison.Ordinal)..];
+        var fail = open.IndexOf("_openView.UnionWith(failWay);", StringComparison.Ordinal);
+        var group = open.IndexOf("if (OpenByYouHolding(id, _entries) is { } failGroup)", StringComparison.Ordinal);
+        var letGo = open.IndexOf("PaneTree.Choose(_openView, PaneFilter.All);", StringComparison.Ordinal);
+        Assert.True(fail > 0 && group > fail && letGo > group, $"{fail} {group} {letGo}");
+        Assert.Contains("?? entries.OfType<IssueGroupEntry>().FirstOrDefault(g => !g.Open && g.Group.Holds.Contains(id))?.Key", view, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Answer_n_questions_puts_the_keyboard_on_the_group_holding_a_folded_result()
+    {
+        var m = Small();
+        var (folded, _) = Opened(m, PaneFilter.Questions, grouped: true, groups: false);
+        var g = folded.OfType<IssueGroupEntry>().Single(x => x.Group.Status == RowStatus.NeedsYou);
+        Assert.Equal(folded.ToList().IndexOf(g), CalmPane.AnswerFocus(folded, "general.s@-/d2"));
+    }
+
+    [Fact]
+    public void A_rule_line_with_a_place_ticked_done_still_opens_to_its_places_never_a_second_fold()
+    {
+        static JsonObject Lock(string id) =>
+            In("10", "L", UxAnswers.Item("general.l@-/" + id, "needs_review", $"Level 1 › Door ({id}) · Locks", $"Level 1 › Door ({id}): check by hand", objects: [id]), "confirm");
+        var m = CalmPaneTests.Model(CalmPaneTests.Answer("needs_review", Lock("a"), Lock("b"), Lock("c")), CheckSetChoice.All);
+        var c = m.Views!.Code.SelectMany(Under).First(r => r.Id == "general.l@-/c");
+        var checks = HandChecks.None.With(c, true);
+        var open = new HashSet<string>(StringComparer.Ordinal);
+        PaneTree.Choose(open, PaneFilter.All);
+        for (var i = 0; i < 8; i++)
+            foreach (var e in CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!)
+                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                    open.Add(k);
+        var tree = CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
+        Assert.Single(tree.OfType<RuleLineEntry>());
+        Assert.Empty(tree.OfType<IssueGroupEntry>());
+        Assert.Equal(3, tree.OfType<ListRowEntry>().Count(e => e.Row.Row.RuleKey == "L"));
+    }
+
+    private static IEnumerable<ResultRow> Under(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Under));
 }
