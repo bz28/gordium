@@ -1044,7 +1044,7 @@ def test_a_side_rooms_use_not_on_the_list_may_be_a_corridor(use):
 
 def _arrive(desc):
     stairs = routes._stair_points(desc)
-    return routes._arrivals(desc, stairs, [lv["id"] for lv in desc["levels"]])
+    return routes._arrivals(desc, stairs, [lv["id"] for lv in desc["levels"]], None, read(desc))
 
 
 def test_the_levels_a_flight_reaches_send_occupants_and_a_roomless_level_beyond_them_none():
@@ -1064,7 +1064,7 @@ def test_a_level_with_rooms_is_never_left_out_by_the_flights_reach():
     desc["levels"].append({"id": "L3", "name": "Level 3", "elevation": 20})
     desc["rooms"].append(room("kL3", rect(0, 6.5, 20, 26.5), use="other", lockable=False, level="L3",
                               floor_elevation=20))
-    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "L3"])
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "L3"], None, read(desc))
     assert got["L1"][0] == [["L2"], ["L3"]]
 
 
@@ -1133,3 +1133,22 @@ def test_a_basement_doesnt_stand_in_for_a_story_above_grade_plane_not_listed():
     desc["building"] = {"stories_above_grade_plane": 2}
     got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc))
     assert all(routes.UNLISTED_LEVEL not in g for g in got["L1"][0] + got["L1"][1])
+
+
+def test_a_walk_out_basement_never_meets_the_stated_story_count_and_split_levels_read_the_levels_own_height():
+    """Review round 3: the basement of the round-2 case with a door of its own to outside (a walk-out): two stories have
+    doors out, so which is the way in isn't known and no level meets the stated count (three stated: an unlisted level
+    may send occupants). Split levels take the level's own elevation into its floors (a level at 192 in whose rooms
+    stand at 200 is within 90 in of one at 108), and two flights at one height are never one stairway."""
+    from model_measurement.routes import stair_rooms
+    desc = _two_stories()
+    desc["levels"].append({"id": "B", "name": "Basement", "elevation": -10})
+    desc["rooms"].append(room("kB", rect(0, 6.5, 20, 26.5), use="other", lockable=False, level="B",
+                              floor_elevation=-10))
+    desc["doors"].append(door("wo", (-0.25, 16), (0, 1), ("kB", "outside"), level="B"))
+    desc["building"] = {"stories_above_grade_plane": 2}
+    got = routes._arrivals(desc, routes._stair_points(desc), ["L1", "L2", "B"], None, read(desc))
+    assert any(routes.UNLISTED_LEVEL in g for g in got["L1"][0] + got["L1"][1])
+    spans = {"L1": (108.0, 108.0), "L2": (192.0, 200.0)}
+    assert routes._close(["L1", "L2"], spans) == [["L1", "L2"]]
+    assert not stair_rooms.one_stairway([(60, 60), (60, 60)])

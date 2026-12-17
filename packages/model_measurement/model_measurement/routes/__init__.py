@@ -434,7 +434,7 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
     # the stories stated above grade plane against the levels listed at or above the way in (the lowest door to
     # outside: a basement below it is no story above grade plane), never every level listed (review round 2)
     entrance = _entrance_elevation(floor, elev)
-    counted = [x for x in listed if entrance is None or elev.get(x) is None or elev[x] >= entrance - TOUCH_LEVEL]
+    counted = [x for x in listed if entrance is not None and elev.get(x) is not None and elev[x] >= entrance - TOUCH_LEVEL]
     if stated is not None and stated[0] > len(counted) and UNLISTED_LEVEL not in unlisted:
         unlisted.append(UNLISTED_LEVEL)
     out = {}
@@ -476,10 +476,12 @@ def _close(levels, spans) -> list:
 
 
 def _entrance_elevation(floor, elev):
-    """The lowest elevation (in inches) of a story with a door to outside, or None where none is known."""
-    got = [elev[lv] for lv, st in (floor.stories.items() if floor is not None else []) if elev.get(lv) is not None
-           and any(OUTSIDE in d.sides for d in st.doors.values())]
-    return min(got) if got else None
+    """The way in's elevation (in inches): the one story with a door to outside; None where none has one or more than
+    one has (a walk-out basement may be one of them, review round 3): then no level is counted as a story above grade
+    plane against the stated count, so the count is never met by a level that may be a basement."""
+    got = {elev[lv] for lv, st in (floor.stories.items() if floor is not None else []) if elev.get(lv) is not None
+           and any(OUTSIDE in d.sides for d in st.doors.values())}
+    return next(iter(got)) if len(got) == 1 else None
 
 
 def _floor_spans(description, elev) -> dict:
@@ -501,8 +503,9 @@ def _floor_spans(description, elev) -> dict:
             continue
         lo, hi = got.get(lv, (z, z))
         got[lv] = (min(lo, z), max(hi, z))
-    for lv, e in elev.items():
-        got.setdefault(lv, (e, e))
+    for lv, e in elev.items():                           # the level's own elevation too, as story_place's
+        lo, hi = got.get(lv, (e, e))                     # level_floors_ft reads it (review round 3)
+        got[lv] = (min(lo, e), max(hi, e))
     return {lv: v for lv, v in got.items() if lv not in bad}
 
 

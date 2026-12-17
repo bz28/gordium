@@ -122,7 +122,7 @@ def flights_by_room(description: dict):
 def one_stairway(ranges) -> bool:
     """Whether flights (each (lowest, highest) nosing) follow one another up, never two side by side in height."""
     ranges = sorted(ranges or [])
-    return bool(ranges) and all(b[0] >= a[1] - TOUCH for a, b in zip(ranges, ranges[1:]))
+    return bool(ranges) and all(b[0] >= a[1] - TOUCH and b[0] > a[0] + TOUCH for a, b in zip(ranges, ranges[1:]))
 
 
 def _in_exit(st: dict, rooms, exits: dict, reader) -> bool:
