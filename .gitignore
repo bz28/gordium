@@ -33,6 +33,9 @@ apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.twelve_unit_apartmen
 # and the four-unit building stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict; GOD-12 item 4)
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_conflict_check_answer.json
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_use_conflict_check_answer.json.*.tmp
+# and the four-unit building with its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_read_check_answer.json
+apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/.four_unit_use_read_check_answer.json.*.tmp
 
 # Published law certificates: generated (python -m rule_format publish) while rules are draft, never committed
 # (docs/decisions/2026-11-23_laws_validation_speed.md, phase 1); the publish lock and its temporary files
