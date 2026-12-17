@@ -735,6 +735,50 @@ def test_the_test_buildings_heights_answer_as_worked_by_hand(rules, ctx):
     assert {i["status"] for i in items if i.get("rule") == whole["rule"]} == {want_status[whole["hand"]]}
 
 
+@pytest.mark.parametrize("where", ["statewide", "zoning_off"])
+def test_the_height_is_measured_where_zoning_doesnt_run(where, rules):
+    """The Stack B eval (P2): outside Ithaca (a New York address with no zoning rulebook) or with zoning left out in
+    Setup, the checker runs the state law alone (check.py _check_state_law), and its Table 504.3 rows read the height
+    bounded from the model as where zoning runs: the house on flat finished ground passes at most 32.49 ft against 40
+    ft, never a person's check asking for ground and a roof the model already has."""
+    from design_checker.__main__ import answer
+    whole = load(REPO / "test_data/answer_keys/table_504_3_test_buildings/hand_check.yaml")["buildings"][
+        "385_rhode_island_as_one_group_r3"]
+    request = _height_case(whole)
+    if where == "statewide":
+        request["facts"] = {**{k: v for k, v in request["facts"].items() if k not in ("jurisdiction", "zone")},
+                            "address": "1 Main St, Albany, NY 12207"}     # as the add-in sends an address outside Ithaca
+    else:
+        request["facts"]["code_books"] = ["new_york/new_york_state", "new_york/new_york_state_building",
+                                          "new_york/new_york_state_existing_building"]
+    result = answer(request)["result"]
+    assert result["measurements"] == {}                          # zoning didn't run: the state-law path
+    items = [i for i in result["view"]["items"] if i.get("rule") == whole["rule"]]
+    assert items and {i["status"] for i in items} == {"complies"}, [(i["status"], i["reason"]) for i in items]
+    assert all("32.49 ft" in i["reason"] for i in items), [i["reason"] for i in items]
+
+
+def test_no_rule_says_tables_504_3_or_504_4_arent_checked_yet(rules):
+    """The Stack B eval (P3): 508.2.2's example note still said "the height in feet (Table 504.3) isn't checked yet",
+    which the architect reads; both tables are their own rules now, so no rule's words say either isn't checked."""
+    import re
+
+    def strings(x):
+        if isinstance(x, str):
+            yield x
+        elif isinstance(x, dict):
+            for v in x.values():
+                yield from strings(v)
+        elif isinstance(x, list):
+            for v in x:
+                yield from strings(v)
+    for rid, rule in rules.items():
+        for text in strings(rule):
+            for sentence in re.split(r"[;:]|\.\s", text.replace("\u2019", "'")):
+                if re.search(r"Table 504\.[34]\b", sentence):
+                    assert not re.search(r"(isn't|not) checked yet", sentence), (rid, sentence)
+
+
 def test_sections_504_2_and_504_3_are_checked_not_listed_not_checked_yet():
     report = load(REPO / "regulations/jurisdictions/new_york/new_york_state_building/6_coverage_report/"
                          "gov.ny.building.2025.rules.yaml")
