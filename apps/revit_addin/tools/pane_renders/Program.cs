@@ -1062,8 +1062,6 @@ internal static class Program
                         p.Show(title, when, rows, Labels(apartment), questions);
                         p.Stale();
                         Settle(p.View);
-                        var banner = FindAll<StackPanel>(p.View).Single(s => s.IsVisible && Equals(s.Tag, ResultsView.StaleTag));
-                        Check(!FindAll<Button>(banner).Any(), "27: the stale banner has no button (the header's is the one)");
                         // the calm pane: the verdict's line says the counts are the last check's
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("needed review", StringComparison.Ordinal)
                                                                                || TextOf(t).StartsWith("Before the model changed: ", StringComparison.Ordinal))),
@@ -1855,6 +1853,11 @@ internal static class Program
         var strip = FindAll<Border>(view).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
         Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("Model changed after ", StringComparison.Ordinal)),
               $"{what}: the strip under the header says the model changed");
+        // and only the strip says so (the Revit spot-check of GOD-12: a banner under it said it again); its longer
+        // words are its tooltip
+        var said = FindAll<TextBlock>(view).Where(t => t.IsVisible).Select(TextOf)
+            .Where(t => t.Contains("The model changed after this check", StringComparison.Ordinal) || t.StartsWith("These results are from ", StringComparison.Ordinal)).ToList();
+        Check(said.Count == 0, $"{what}: one stale notice, the strip ({string.Join(" | ", said)})");
         var striped = FindAll<System.Windows.Shapes.Shape>(view).Count(x => x.IsVisible && (x.Fill is LinearGradientBrush || x.Stroke is LinearGradientBrush));
         Check(striped == 0, $"{what}: nothing drawn in stripes ({striped})");
     }
