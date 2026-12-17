@@ -317,6 +317,21 @@ public sealed class FloorRoleTests
             Assert.True(Room(read, "A")["floor"] is null, second);
             Assert.Contains("makes together a top a person may lie on", FakeFloor.Note(read, "A", "floor"));
         }
+        // #508 review round 5 (P0): the same loft bed drawn as two 19 in strips 2 in apart, or 14 in apart, 5 ft up: the
+        // slot between them is bridged (a slot under 24 in is one surface), 40 or 52 in by 78 in, so the floor is left out.
+        // Fails if a gap between a deck's strips keeps them apart
+        foreach (var gap in new[] { 2.0 / 12, 14.0 / 12 })
+        {
+            const double s = 19.0 / 12;
+            var floor = new FakeFloor();
+            floor = With(new NearbyElement("strip-1", "OST_GenericModel", "Loft bed strip", Faces: floor.Prism([(12, 1), (12 + w, 1), (12 + w, 1 + s), (12, 1 + s)], 0, 5)), floor);
+            floor = With(new NearbyElement("strip-2", "OST_GenericModel", "Loft bed strip",
+                                           Faces: floor.Prism([(12, 1 + s + gap), (12 + w, 1 + s + gap), (12 + w, 1 + 2 * s + gap), (12, 1 + 2 * s + gap)], 0, 5)), floor);
+            floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.True(Room(read, "A")["floor"] is null, $"{gap * 12} in: {FakeFloor.Note(read, "A", "floor")}");
+            Assert.Contains("makes together a top a person may lie on", FakeFloor.Note(read, "A", "floor"));
+        }
         // the control: one 20 in strip alone, 5 ft up, is no bed (a deep shelf, a wardrobe's top): walked round
         var one = new FakeFloor();
         var alone = Bedroom(new NearbyElement("strip-1", "OST_GenericModel", "Shelf", Faces: one.Prism([(12, 1), (12 + w, 1), (12 + w, 1 + d), (12, 1 + d)], 0, 5)), one);
@@ -376,14 +391,15 @@ public sealed class FloorRoleTests
     }
 
     [Fact]
-    public void Tops_at_other_heights_or_not_edge_to_edge_keep_a_bedrooms_floor()
+    public void Tops_at_other_heights_or_round_a_corner_keep_a_bedrooms_floor()
     {
         // #508 review rounds 3 and 4 (P2): ordinary bedrooms lost their floor ("a top a person may lie on"): a wardrobe
         // drawn as a generic model, 22 in deep and 7 ft tall, with a column 14 in from it (its top at the ceiling, or at
         // the wardrobe's own 7 ft); two such wardrobes in an L, touching or 1/8 in apart. Tops are one deck only within
-        // 3 in of one height and drawn edge to edge (within 1 in), and a top a person may lie on only where a 24 in square
-        // fits in them; nothing bridges a gap. The floor is kept and walked round. Fails if the lie-on test joins tops at
-        // any height or by their plan box, or bridges a gap again
+        // 3 in of one height, a slot under 24 in between them bridged only where they face each other (a column's width,
+        // an L's slit, never its corner), and a top a person may lie on only where a 24 in square fits. The floor is kept
+        // and walked round. Fails if the lie-on test joins tops at any height or by their plan box, or bridges a gap by
+        // the hull of the whole pieces again
         const double d = 22.0 / 12;
         List<(double X, double Y)> column = [(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)];
         NearbyElement Wardrobe(string id, List<(double X, double Y)> at) => new(id, "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism(at, 0, 7));
