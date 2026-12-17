@@ -1130,9 +1130,11 @@ public static class RouteReader
             // every corner of it within 4 in of one wall edge, so all of it is) is sent solid, never a piece of the floor
             // measured again taken as floor (the live eval: a room's switches and outlets, each 1/4 in deep, were sent as
             // pieces, more than the route code measures again). Never dropped (#497 round 5, P0: dropped, a 4 in panel
-            // no longer narrowed a corridor's measured width): BCNYS 1003.3.4 lets no protruding object reduce the
-            // minimum clear width, and 1005.7.2 allows a non-structural projection 1 1/2 in, so it narrows the measured
-            // width as the code says; nothing walks under it that a route needs
+            // no longer narrowed a corridor's measured width): sent solid, it narrows the measured width by its full
+            // depth. Gordium's cautious reading: BCNYS 1005.7.3 brings in 1003.3, whose 1003.3.4 says "Protruding
+            // objects shall not reduce the minimum clear width of accessible routes"; 1005.7.2's 1 1/2 in allowance for
+            // trim isn't applied, since what is trim isn't read, so a width can only come out short, never pass wrongly.
+            // Nothing walks under it that a route needs
             if (footprints.Count > 0 && footprints.All(shape => wallEdges.Any(w => PlanGeometry.Local(shape, origin)
                     .All(q => Distance(q, [w.A, w.B]) <= WallMounted + 1e-9))))
             {
@@ -1710,8 +1712,9 @@ public static class RouteReader
     }
 
     /// <summary>How far out of a wall a thing on it may stand and be sent solid, never a piece of the floor measured
-    /// again taken as floor (ft): 4 in (a switch, an outlet, a panel). Solid, it still narrows the measured width
-    /// (BCNYS 1003.3.4, 1005.7.2).</summary>
+    /// again taken as floor (ft): 4 in (a switch, an outlet, a panel). Solid, it narrows the measured width by its full
+    /// depth: Gordium's cautious reading of BCNYS 1005.7.3 and 1003.3.4, 1005.7.2's 1 1/2 in trim allowance not applied
+    /// (what is trim isn't read).</summary>
     internal const double WallMounted = 4.0 / 12;
 
     /// <summary>A point's distance to a loop's edges (ft).</summary>

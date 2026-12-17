@@ -436,7 +436,7 @@ public sealed class FloorRoleTests
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
         Assert.Equal(10, Hung(Room(read, "A"), "lav").Area, 9);
         // the grab bar, 1.5 in out of the wall, is sent solid, no piece measured again (the live eval's P2: a thing on a
-        // wall standing out of it 4 in or less; it still narrows the measured width, BCNYS 1003.3.4)
+        // wall standing out of it 4 in or less; it still narrows the measured width, Gordium's cautious reading)
         Assert.Equal(0, Hung(Room(read, "A"), "bar").Count);
         Assert.Contains(Room(read, "A")["obstructions"]!.AsArray(), o => o!["hung"] is null && o["outline"]!.AsArray().Any(q => Math.Abs(q![0]!.GetValue<double>() - 13) < 1e-9));
         const string code = """
@@ -547,7 +547,8 @@ public sealed class FloorRoleTests
         // the live eval of GOD-14 (P2): switches, outlets and panels (about 1/4 in deep) were each sent as a hung piece,
         // and a room with many of them stopped (plan_piece_many). A thing on a wall standing out of it 4 in or less (every
         // corner within 4 in of one wall edge) is sent solid: walked round, never a piece measured again taken as floor.
-        // Never dropped (#497 round 5, P0): it narrows the measured width (BCNYS 1003.3.4, 1005.7.2). Fails if they are
+        // Never dropped (#497 round 5, P0): it narrows the measured width (Gordium's cautious reading of BCNYS 1005.7.3
+        // and 1003.3.4, 1005.7.2's trim allowance not applied). Fails if they are
         // sent hung again (8 outlets: more sets than the 6 measured) or dropped (the panel gone)
         var floor = new FakeFloor();
         for (var i = 0; i < 8; i++)
@@ -585,7 +586,8 @@ public sealed class FloorRoleTests
     public void A_panel_on_a_corridor_wall_narrows_its_measured_width()
     {
         // #497 round 5, P0: a panel 4 in out of a corridor's wall, 3 to 6 ft up, was dropped, so the corridor measured its
-        // full width and could pass where it fails (BCNYS 1003.3.4: no protruding object reduces the minimum clear width).
+        // full width and could pass where it fails (Gordium's cautious reading: BCNYS 1005.7.3 brings in 1003.3.4,
+        // "Protruding objects shall not reduce the minimum clear width of accessible routes").
         // Sent solid, through the Python bridge the corridor's width is wall to wall less 4 in. Fails if it is dropped
         const string code = """
             import json, sys
