@@ -16,7 +16,8 @@ namespace Gordium.Revit.Addin;
 internal static class PanelLook
 {
     /// <summary>A theme's brushes: one frozen SolidColorBrush per colour token (no stale hatch since GOD-12 item 5: an
-    /// out-of-date edge is its status dimmed, or the stale grey, PaneTree.StaleColour).</summary>
+    /// out-of-date edge is its status dimmed, or the stale bar grey status.stale.bar, PaneTree.StaleColour; the stale
+    /// text ink status.stale is for words only).</summary>
     internal static W.ResourceDictionary Colours(PanelTheme theme)
     {
         var d = new W.ResourceDictionary();

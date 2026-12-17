@@ -504,6 +504,8 @@ internal static class DetailView
         DetailAction.ShowElements => Button(d.Elements.Count(e => e.InModel) == 1 ? "Show" : "Show all", "Zoom to them in the model (Space)",
                                             () => host.ShowElements(null)),
         DetailAction.OpenLaw when d.Links.Count > 0 => Button("Open the law", d.Links[0].Url, () => host.OpenLaw(d.Links[0])),
+        DetailAction.CheckAgain when d.Stale is not null       // out of date: the header's own word, "Update" (GOD-12 item 5)
+            => Button(CheckWords.Update, "Update the results: only the check changes a verdict", host.CheckAgain),
         DetailAction.CheckAgain => Button("Check again", "Check this project again: only the check changes a verdict", host.CheckAgain),   // one primary per screen: the header's (the intuitive pane, change 5)
         _ => null,
     };

@@ -309,7 +309,8 @@ then one section per kind of fact, each a row with its count and state, expandin
 | `status.review` | #8A5C00 (amber), fill #FFF4D6 | #F2C14E, fill #4A3F1E |
 | `status.pass` | #0B6E61 (blue-green), fill #DDF3EF | #5ED3C0, fill #1C3E3A |
 | `status.na` | #5F6672 | #B4BCC6 |
-| `status.stale` | `text.muted`, solid (GOD-12 item 5, 2026-12-16: no more stripes; a stale fail, needs-you or by-hand edge keeps its hue dimmed, `tree.*.stale`; a stale pass edge is this grey, never green; the header button says Update and a strip pinned under it says "Model changed after 14:32") | `text.muted`, solid |
+| `status.stale` | `text.muted`, solid: the stale **words** (an out-of-date verdict's text and glyph). GOD-12 item 5, 2026-12-16: no more stripes; a stale fail, needs-you or by-hand edge keeps its hue dimmed, `tree.*.stale`; the header button says Update and a strip pinned under it says "Model changed after 14:32" | `text.muted`, solid |
+| `status.stale.bar` | #857F72 (warm grey): every stale **mark that is filled**, never the text ink (GOD-12 review round 1, 2026-12-16: the text ink was 1.06:1 from the pass slate and read as a pass). A stale pass or not-checked tree edge, a measured bar, a cause card's edge, a row's edge with no tree mark, the summary's segments and the topics strip's bars; at least 1.5:1 from `status.pass` (`StatusLook.Bar`, `PaneTree.StaleColour`) | #7F7A6F |
 | `marked` (a fact the architect set: a marked exit, a finished checklist) | #1F5FAD, fill #E3EEFB | #9CC4F3, fill #22344D |
 
 The status hues follow the Okabe-Ito colour-blind-safe set (vermilion, amber, blue-green), and **every status has its

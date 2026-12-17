@@ -71,12 +71,16 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
         Assert.True(ratio >= PanelTokens.StaleBarFromPass, $"{ratio:0.00}:1");
         Assert.Equal(PanelTokens.StatusStaleBar, StatusLook.Bar(PanelStatus.Stale));
         Assert.Equal(PanelTokens.StatusPass, StatusLook.Bar(PanelStatus.Complies));
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.Pass));      // a tree edge too (review round 2)
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         foreach (var file in Directory.GetFiles(addin, "*.cs"))
             Assert.DoesNotMatch(@"PanelStatus\.Stale\s*\?\s*PanelTokens\.StatusStale\b", File.ReadAllText(file));
         foreach (var (file, call) in new[] { ("DetailView.cs", "StatusLook.Bar(status)"), ("CauseCardsView.cs", "StatusLook.Bar(status)"),
-                                              ("ResultsList.cs", "StatusLook.Bar(p.Status)"), ("ResultsView.cs", "StatusLook.Bar(segments[i].Status)") })
+                                              ("ResultsList.cs", "StatusLook.Bar(p.Status)"), ("ResultsView.cs", "StatusLook.Bar(segments[i].Status)"),
+                                              ("ResultsList.cs", "StatusLook.Bar(t.Status(stale))") })   // the topics strip's bars (round 2)
             Assert.Contains(call, File.ReadAllText(Path.Combine(addin, file)), StringComparison.Ordinal);
+        foreach (var file in Directory.GetFiles(addin, "*.cs"))      // no bar filled with a status that can be stale through Colour
+            Assert.DoesNotMatch(@"BackgroundProperty,\s*StatusLook\.Colour\(\w+\.Status\(stale\)\)", File.ReadAllText(file));
     }
 
     /// <summary>GOD-12 item 5: an out-of-date edge (a fail, needs-you or by-hand edge dimmed) keeps at least 2:1 on the
