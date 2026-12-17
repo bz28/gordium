@@ -868,4 +868,44 @@ public sealed class StandingTests
             Assert.Contains("a loft or a mezzanine", RouteReader.StandingProblem(floor.Model(), e, 0, [new(0, 0), new(20, 0), new(20, 9.5), new(0, 9.5)], new P2(ox, oy)));
         }
     }
+
+    /// <summary>A shelving unit over this plan rectangle: four posts from the floor to 6.5 ft and shelves at 3 in, 2 ft, 4 ft
+    /// and 6 ft (each an inch thick), as Revit's cut to the band gives it.</summary>
+    private static NearbyElement ShelvingAt(FakeFloor floor, string id, double x0, double y0, double x1, double y1)
+    {
+        List<SurfaceRecord> banded = [];
+        foreach (var z in new[] { 0.25, 2.0, 4.0, 6.0 })
+            banded.AddRange(floor.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z, z + 1.0 / 12));
+        foreach (var (x, y) in new[] { (x0, y0), (x1 - 0.1, y0), (x1 - 0.1, y1 - 0.1), (x0, y1 - 0.1) })
+            banded.AddRange(floor.Prism([(x, y), (x + 0.1, y), (x + 0.1, y + 0.1), (x, y + 0.1)], InteriorReader.Sixteenth, 6.5));
+        return new NearbyElement(id, "OST_GenericModel", "Global Industrial-Shelving", Faces: banded) { Banded = banded };
+    }
+
+    [Fact]
+    public void Shelving_units_side_by_side_are_walked_round_never_joined_as_a_surface()
+    {
+        // #505 review round 3: the joined test counted shelving's shelves as tops, though each is covered by the shelf
+        // over it (the platform test's covering rule): two 18 in deep units back to back, or in an L, joined into "a
+        // surface a person may stand on" and the room's floor was left out (Europa's cold rooms, again). Shelves under
+        // shelving's own shelves are no tops in either reader. Fails if the joined test counts covered tops again
+        foreach (var (name, a, b) in new[]
+                 {
+                     ("end to end", (8.0, 1.0, 12.0, 2.5), (12.0, 1.0, 16.0, 2.5)),
+                     ("back to back", (12.0, 1.0, 16.0, 2.5), (12.0, 2.5, 16.0, 4.0)),
+                     ("in an L", (12.0, 1.0, 16.0, 2.5), (16.0, 1.0, 17.5, 5.0)),
+                 })
+        {
+            var floor = new FakeFloor();
+            With(ShelvingAt(floor, "shelf-1", a.Item1, a.Item2, a.Item3, a.Item4), floor);
+            With(ShelvingAt(floor, "shelf-2", b.Item1, b.Item2, b.Item3, b.Item4), floor);
+            var read = InteriorReader.Read(floor.Model());
+            Assert.NotNull(Room(read, "A")["floor"]);
+            Assert.Null(FakeFloor.Note(read, "A", "floor"));
+            Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+            var outlines = Room(read, "A")["obstructions"]!.AsArray()
+                .Select(o => o!["outline"]!.AsArray().Select(q => new P2(q![0]!.GetValue<double>(), q[1]!.GetValue<double>())).ToList()).ToList();
+            foreach (var (x0, y0, x1, y1) in new[] { a, b })
+                Assert.Contains(outlines, o => Math.Abs(PlanGeometry.Area(o) - (x1 - x0) * (y1 - y0)) < 1e-9);
+        }
+    }
 }

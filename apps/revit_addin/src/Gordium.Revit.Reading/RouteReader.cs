@@ -1724,6 +1724,80 @@ public static class RouteReader
                  .SelectMany(t => t.Select((p, i) => Math.Sqrt(Math.Pow(t[(i + 1) % t.Length].X - p.X, 2) + Math.Pow(t[(i + 1) % t.Length].Y - p.Y, 2))))
                  .DefaultIfEmpty(0).Max();
 
+    /// <summary>What of an element's tops in the band (<see cref="NearbyElement.Banded"/>) any part of which is 4 ft up or
+    /// less (<see cref="PlatformTop"/>) nothing of it covers, in plan within the room (local from
+    /// <paramref name="origin"/>), as the points of those open parts (pieces more than a hair: 1e-4 sq ft), with the
+    /// lowest such top's height (<paramref name="lowest"/>): what a person may stand on of it. A top covered by a flat
+    /// face of straight edges of the same element higher than it but under 24 in above its lowest point (a shelf in a
+    /// cabinet, shelving's shelves under its top) is no open top. A top is taken by its outline where it is read exactly,
+    /// else by its hull (larger). Null, with why, where a top or a face covering it isn't a simple outline. The route
+    /// reader's platform test (<see cref="StandingProblem"/>) and the interior reader's joined test
+    /// (<see cref="InteriorReader.BuiltIns"/>: #505 review round 3, shelving's covered shelves were joined as tops) read
+    /// it alike.</summary>
+    internal static List<P2>? OpenTops(RevitModel model, NearbyElement e, double floor, List<P2> room, P2 origin, out double lowest, out string? why)
+    {
+        why = null;
+        lowest = double.PositiveInfinity;
+        static bool Standable(List<P2> piece) => piece.Count >= 3 && PlanGeometry.Area(piece) > 1e-4;
+        var faces = (e.Banded ?? []).Select(f => (Face: f, Points: InteriorReader.Shared(model, f.Points))).Where(x => x.Points.Count > 0).ToList();
+        List<List<P2>> Local(IEnumerable<List<P2>> loops) => loops.Select(l => PlanGeometry.Local(l, origin)).ToList();
+        // what covers a top: a flat face of straight edges only (an arc's outline stands up to 1/16 in out of it, which
+        // would cover a hair more than it does)
+        static bool Straight(SurfaceRecord f) => f.Planar && f.Loops.All(l => l.All(c => c.IsLine));
+        static bool Read(SurfaceRecord f) => f.Planar && Exact(f);
+        List<P2>? Hulled(SurfaceRecord f) => Hull(HullPoints(model, f).Select(p => new P2(p.X - origin.X, p.Y - origin.Y)));
+        var open = new List<P2>();
+        foreach (var (f, pts) in faces)
+        {
+            if (!f.Planar || InteriorReader.Turned(model, f.Normal).Z <= 1e-9)
+                continue;                                    // a side, an underside, or a curved face (its hull below)
+            // a top any part of which is 4 ft up or less (a ramp's sloped top crossing 4 ft too: its verify pass), judged
+            // by what of the thing is over its highest point
+            var top = pts.Max(p => p.Z);
+            if (pts.Min(p => p.Z) > floor + PlatformTop)
+                continue;
+            // the top's part in the room: its outline read exactly, or its hull (larger)
+            var region = Read(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
+                : Hulled(f) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
+            if (region is null)
+            {
+                why = $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
+                return null;
+            }
+            // less what of it is over that top: every flat face of straight edges higher than it, but under 24 in above
+            // its lowest point all of it (a shelf in a cabinet; a raked stage's low end too, its skeptic; the train 8 to-do, round 4's skeptic T2: a stage under a canopy on a
+            // post was covered however much clearance was between them; the coordinator, 2026-12-02: with 24 in or more
+            // clear a person stands or sits upright on it, a platform), by its own region
+            var left = region;
+            foreach (var (g, gp) in faces)
+            {
+                if (ReferenceEquals(g, f) || !Straight(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
+                    || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth || gp.Max(p => p.Z) >= pts.Min(p => p.Z) + Stand - 1e-9)
+                    continue;
+                var loops = Local(PlanLoops(model, g));
+                var next = new List<List<P2>>();
+                foreach (var piece in left)
+                {
+                    if (PlanGeometry.Over(piece, loops) is not { } covered)
+                    {
+                        why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
+                        return null;
+                    }
+                    var rest = new List<List<P2>> { piece };
+                    foreach (var c in covered)
+                        rest = PlanGeometry.Subtract(rest, c) ?? rest;
+                    next.AddRange(rest);
+                }
+                left = next;
+            }
+            if (left.Count == 0)
+                continue;
+            open.AddRange(left.Where(Standable).SelectMany(p => p));
+            lowest = Math.Min(lowest, top);
+        }
+        return open;
+    }
+
     /// <summary>Why a thing of an open-ended category standing in a room (<see cref="CategoryRole.Open"/>: shelving, a
     /// column) can't be walked round as an obstruction, from what of it is in the band (null when it can; whether it
     /// reaches the floor is every category's test, <see cref="Obstructions"/>): its tops no higher than
@@ -1746,9 +1820,6 @@ public static class RouteReader
         if (faces.Count == 0)
             return null;
         List<List<P2>> Local(IEnumerable<List<P2>> loops) => loops.Select(l => PlanGeometry.Local(l, origin)).ToList();
-        // what covers a top: a flat face of straight edges only (an arc's outline stands up to 1/16 in out of it, which
-        // would cover a hair more than it does)
-        static bool Straight(SurfaceRecord f) => f.Planar && f.Loops.All(l => l.All(c => c.IsLine));
         // a top and what it stands on: a flat face read exactly, straight edges or arcs sent with points (merge train 8, F2
         // and F3: an arc-edged top was judged by its points on the arc, inside it, so a 24.0 in round top read 23.9 in,
         // and a round column's caps were never what it stands on)
@@ -1841,51 +1912,10 @@ public static class RouteReader
             MaterialArcs(f).Select(x => x.Points.Prepend(Plan(f.Loops[x.Loop][x.Curve].Start))
                                                 .Append(Plan(f.Loops[x.Loop][(x.Curve + 1) % f.Loops[x.Loop].Count].Start)).ToList()).ToList();
         // what of its low tops nothing of it covers, judged together (review round 3: each tread of a stair drawn as a
-        // generic model is under 24 in deep alone; together they are a stair people stand on)
-        var open = new List<P2>();
-        var lowest = double.PositiveInfinity;
-        foreach (var (f, pts) in faces)
-        {
-            if (!f.Planar || InteriorReader.Turned(model, f.Normal).Z <= 1e-9)
-                continue;                                    // a side, an underside, or a curved face (its hull below)
-            // a top any part of which is 4 ft up or less (a ramp's sloped top crossing 4 ft too: its verify pass), judged
-            // by what of the thing is over its highest point
-            var top = pts.Max(p => p.Z);
-            if (pts.Min(p => p.Z) > floor + PlatformTop)
-                continue;
-            // the top's part in the room: its outline read exactly, or its hull (larger)
-            var region = Read(f) ? PlanGeometry.Over(room, Local(PlanLoops(model, f)))
-                : Hulled(f) is { } hull ? PlanGeometry.Overlap(room, hull) : new List<List<P2>>();
-            if (region is null)
-                return $"a top of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
-            // less what of it is over that top: every flat face of straight edges higher than it, but under 24 in above
-            // its lowest point all of it (a shelf in a cabinet; a raked stage's low end too, its skeptic; the train 8 to-do, round 4's skeptic T2: a stage under a canopy on a
-            // post was covered however much clearance was between them; the coordinator, 2026-12-02: with 24 in or more
-            // clear a person stands or sits upright on it, a platform), by its own region
-            var left = region;
-            foreach (var (g, gp) in faces)
-            {
-                if (ReferenceEquals(g, f) || !Straight(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
-                    || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth || gp.Max(p => p.Z) >= pts.Min(p => p.Z) + Stand - 1e-9)
-                    continue;
-                var loops = Local(PlanLoops(model, g));
-                var next = new List<List<P2>>();
-                foreach (var piece in left)
-                {
-                    if (PlanGeometry.Over(piece, loops) is not { } covered)
-                        return $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
-                    var rest = new List<List<P2>> { piece };
-                    foreach (var c in covered)
-                        rest = PlanGeometry.Subtract(rest, c) ?? rest;
-                    next.AddRange(rest);
-                }
-                left = next;
-            }
-            if (left.Count == 0)
-                continue;
-            open.AddRange(left.Where(Standable).SelectMany(p => p));
-            lowest = Math.Min(lowest, top);
-        }
+        // generic model is under 24 in deep alone; together they are a stair people stand on): OpenTops, which the
+        // interior reader's joined test reads too
+        if (OpenTops(model, e, floor, room, origin, out var lowest, out var topsWhy) is not { } open)
+            return topsWhy;
         if (open.Count > 0 && open.Max(p => p.X) - open.Min(p => p.X) >= Stand - 1e-9 && open.Max(p => p.Y) - open.Min(p => p.Y) >= Stand - 1e-9)
             return $"{InteriorReader.Named(e)} has a top {ClearStamp.Inches(lowest - floor)} above its floor with nothing of it over it " +
                    "(its open tops together 24 in or more across): a platform or steps a person may stand on, so where it stands isn't read";

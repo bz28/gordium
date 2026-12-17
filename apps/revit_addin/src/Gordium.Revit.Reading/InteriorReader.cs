@@ -851,7 +851,8 @@ public static class InteriorReader
                 // floor people stand on, and still leaves the floor out
                 string? together = null;
                 var builtIns = BuiltIns(model, rec, standing.Where(e => e.BuiltInCategory == "OST_Floors").Select(e => e.UniqueId).Distinct(),
-                                        standing.Where(e => CategoryRoles.Of(e.BuiltInCategory) is { Floor: FloorRole.Stands, Open: true })
+                                        standing.Where(e => CategoryRoles.Of(e.BuiltInCategory) is { Floor: FloorRole.Stands, Open: true }
+                                                            && !stairElements.Contains(e.UniqueId))   // a stair's own railings: the stair's
                                                 .GroupBy(e => e.UniqueId).Select(g => g.First()), plan, sleeping is true, out together);
                 // a sleeping room (GOD-14 C): what stands in it is walked round as in any room, but an open-ended thing (a
                 // generic model, a column) with a top a person may lie on, at any height, may be a bunk, a loft bed or a
@@ -1050,12 +1051,14 @@ public static class InteriorReader
     /// than the tops themselves: the cautious side). A group of two or more whose tops together span 24 in or more both
     /// ways (by their plan box) is floor a person may stand on: none of its Floors is a built-in, and, where an
     /// open-ended thing is among them, <paramref name="together"/> says so (the room's floor left out). A Floor's tops count at any height (its top is
-    /// a walking surface by what it is); an open-ended thing's (a generic model, a column) where 4 ft or less above the
-    /// floor (<see cref="RouteReader.PlatformTop"/>, as the route reader's platform test: a tall shelf's top isn't
-    /// stood on), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it. In a
-    /// <paramref name="sleeping"/> room an open-ended thing's tops count at any height too (<see cref="TopsOver"/>, as
-    /// <see cref="SleepingTopProblem"/> reads one alone: #508 review round 2, a loft bed 5 ft up drawn as two 20 in
-    /// strips, each under 24 in alone, was walked round), and such a group is a top a person may lie on.</summary>
+    /// a walking surface by what it is); an open-ended thing's (a generic model, a column) its open tops 4 ft or less
+    /// above the floor, as the route reader's platform test reads them (<see cref="RouteReader.OpenTops"/>: a shelf
+    /// under shelving's own top is none, nor a tall shelf's top), never a Revit stair's own railings (the stair's,
+    /// walked round with it), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it.
+    /// In a <paramref name="sleeping"/> room an open-ended thing's tops count at any height and whether or not the same
+    /// element covers them (<see cref="TopsOver"/>, as <see cref="SleepingTopProblem"/> reads one alone: #508 review
+    /// rounds 2 and 3: a loft bed 5 ft up drawn as two 20 in strips, each under 24 in alone, was walked round; a lower
+    /// bunk is covered by the upper one and still slept on), and such a group is a top a person may lie on.</summary>
     internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
                                              List<P2> plan, bool sleeping, out string? together)
     {
@@ -1066,8 +1069,9 @@ public static class InteriorReader
                 pieces.Add((id, Named(rec.Over!.First(x => x.UniqueId == id)), true, tops.Min(p => p.X), tops.Max(p => p.X), tops.Min(p => p.Y), tops.Max(p => p.Y)));
         foreach (var e in open)
         {
-            // in a bedroom, every top at any height (one not read refuses by itself: SleepingTopProblem)
-            var tops = !sleeping ? LowTops(model, rec, e.UniqueId, plan)
+            // in a bedroom, every top at any height, covered or not (a lower bunk under the upper); one not read refuses
+            // by itself (SleepingTopProblem). Elsewhere the open tops the route reader's platform test reads
+            var tops = !sleeping ? OpenTops(model, rec, e.UniqueId, plan)
                 : rec.Over?.FirstOrDefault(x => x.UniqueId == e.UniqueId) is { GeometryFailed: false, Faces: { Count: > 0 } faces }
                   && TopsOver(model, faces, plan, curvedByTriangles: true, out var got) is null ? got : [];
             if (tops.Count > 0)
@@ -1103,38 +1107,21 @@ public static class InteriorReader
         return kept;
     }
 
-    /// <summary>The plan points of an element's tops over a room (local plan from the room's first corner) no higher
-    /// than <see cref="RouteReader.PlatformTop"/> above its floor: each face facing up, flat (its outline over the room)
-    /// or curved (its points, wherever its plan box meets the room's: the cautious side), whose lowest point is that
-    /// low. Empty where none is, or its geometry or the floor's elevation isn't read (the route reader refuses those).</summary>
-    private static List<P2> LowTops(RevitModel model, RoomRecord rec, string id, List<P2> plan)
+    /// <summary>The plan points of an element's open tops over a room (local plan from the room's first corner): what of
+    /// its tops 4 ft up or less nothing of it covers (<see cref="RouteReader.OpenTops"/>, as the route reader's platform
+    /// test reads them: a shelf under shelving's own top is no top: #505 review round 3, Europa's cold-room shelving).
+    /// Empty where none is, or its geometry, its cut to the band or the floor's elevation isn't read (the route reader
+    /// refuses those).</summary>
+    private static List<P2> OpenTops(RevitModel model, RoomRecord rec, string id, List<P2> plan)
     {
-        var got = new List<P2>();
         var e = rec.Over?.FirstOrDefault(x => x.UniqueId == id);
-        if (e is null || e.GeometryFailed || e.Faces is not { Count: > 0 } faces
+        if (e is null || e.GeometryFailed || e.BandFailed || e.Banded is not { Count: > 0 }
             || rec.LevelElevation is not { } level || rec.BaseOffset is not { } offset || rec.Boundary is not { Count: > 0 } b || b[0].Count == 0)
-            return got;
+            return [];
         var at = b[0][0].Start;
         var floor = model.InternalToShared.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
         var origin = plan[0];
-        var room = PlanGeometry.Local(plan, origin);
-        foreach (var f in faces)
-        {
-            var pts = Shared(model, f.Points);
-            if (pts.Count == 0 || pts.Min(p => p.Z) > floor + RouteReader.PlatformTop + 1e-9)
-                continue;
-            if (!f.Planar)
-            {
-                if (PlanBoxesOverlap(pts, plan))
-                    got.AddRange(pts.Select(p => new P2(p.X - origin.X, p.Y - origin.Y)));
-                continue;
-            }
-            if (Turned(model, f.Normal).Z <= 1e-9)
-                continue;                                    // a side or an underside
-            if (PlanGeometry.Over(room, PlanLoops(model, f, origin)) is { } on)
-                got.AddRange(on.Where(p => PlanGeometry.Area(p) > 1e-9).SelectMany(p => p));
-        }
-        return got;
+        return RouteReader.OpenTops(model, e, floor, PlanGeometry.Local(plan, origin), origin, out _, out _) ?? [];
     }
 
     /// <summary>Why a Floor element Revit's solid test found standing in a room isn't a low built-in walked round (a shower

@@ -333,4 +333,27 @@ public sealed class StairRoomTests
         }, runFrom: -10, runTo: -2);
         Assert.Null(Room(InteriorReader.Read(model), "S")["floor_elevation"]);
     }
+
+    [Fact]
+    public void A_stairs_own_railing_is_never_joined_with_what_stands_beside_it()
+    {
+        // #505 review round 2's joined test took a Revit stair's own railings as open-ended pieces, though the route reader
+        // walks round them with the stair (StandingStair, never the platform test). A 3 ft handrail along the flight and
+        // a bench 22.8 in deep beside it, 1.2 in apart: joined, 26 in by 6 ft, a surface, and the room's floor was left
+        // out; the bench alone is under 24 in one way, walked round. Fails if a stair's railings are joined again
+        var (model, _) = WithStair(f =>
+        {
+            var i = f.RoomIndex("S");
+            f.Rooms[i] = f.Rooms[i] with
+            {
+                Over = f.Rooms[i].Over!.Where(x => x.UniqueId != "rail-1").ToList(),
+                Inside = [.. f.Rooms[i].Inside!, new NearbyElement("bench", "OST_GenericModel", "Bench")],
+            };
+            f.AddOver("S", new NearbyElement("rail-1", "OST_StairsRailing", "Handrail", Faces: f.Prism([(3, 18), (3.2, 18), (3.2, 24), (3, 24)], 0, 3)));
+            f.AddOver("S", new NearbyElement("bench", "OST_GenericModel", "Bench", Faces: f.Prism([(1, 18), (2.9, 18), (2.9, 24), (1, 24)], 0, 1.5)));
+        });
+        var read = InteriorReader.Read(model);
+        Assert.NotNull(Room(read, "S")["floor"]);
+        Assert.Null(FakeFloor.Note(read, "S", "floor"));
+    }
 }

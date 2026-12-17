@@ -1024,7 +1024,9 @@ decides, never the family's name. A low built-in drawn as a Floor (a shower seat
 the room as shelving does where nothing of it is a surface a person may stand on: every top of it over the room flat
 and, together by their plan box, under 24 in across one way at least, at any height, something of it within 80 in of
 the floor, and the open-ended tests above passing (`InteriorReader.BuiltInProblem`), judged together with every other
-such Floor and every open-ended thing's tops 4 ft up or less whose tops come nearer its own than 24 in (Gordium's
+such Floor and every open-ended thing's open tops (4 ft up or less, nothing of it covering them, as the platform test
+reads them: `RouteReader.OpenTops`, so shelving's shelves are none; a Revit stair's own railings never) whose tops
+come nearer its own than 24 in (Gordium's
 reading: the route reader fills a slot or hole narrower than 24 in, `RouteReader.Stand`, so tops that near are one
 surface; a platform drawn as strips, tiers one Floor each, a Floor beside a generic model; together 24 in or more both
 ways, the room's floor is left out: `InteriorReader.BuiltIns`); one standing off the floor is
