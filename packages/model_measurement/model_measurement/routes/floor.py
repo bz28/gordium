@@ -367,11 +367,14 @@ class Solid:
     """A story measured with its parts left out taken as solid (`solid`): `story`, the story so (no stops); `exact`,
     whether no route of anyone's could cross any of them (each a room stated end-only), so its figures for the rooms
     read are exactly the story's own; `gone`, {id: why} of the rooms and spaces left out; `beside`, the rooms read
-    with a door onto one of them."""
+    with a door onto one of them; `behind`, the rooms read whose every opening is a door (none an exit) into a part left
+    out, a closet, storeroom or toilet beside one, or a room behind one (_served's chain: a closet off a closet off the
+    part): their way out may run through the part too (review round 1 of #498)."""
     story: Story
     exact: bool
     gone: dict
     beside: set
+    behind: set = field(default_factory=set)
 
 
 def _stated_end_only(item) -> bool:
@@ -434,12 +437,19 @@ def solid(story: Story) -> Solid | None:
     whose own geometry isn't read (its jambs' rings aren't known); an opening (`passages`) onto a part left out (the
     corners at its ends are rings of the real floor this one lacks); a door marked an exit onto one, or an exit that
     is one (an exit room joined through it may be one exit with another); a part left out that may be a vestibule
-    joining exit rooms (_vestibules: two exits read as one); or the solid story itself not traced (no exit...)."""
+    joining exit rooms (_vestibules: two exits read as one), through doors or openings (review round 1 of #498: a lobby
+    joined to two stairs through openings between rooms read, the two counted as two exits), or exit rooms the solid
+    story reads as one exit, or as two, other than the whole story does; a door kept closed onto a space that isn't
+    one of this story's parts left out (an enclosed space read on another level: nothing of it is known here, review
+    round 1 of #498), or no room or space left out at all; or the solid story itself not traced (no exit...)."""
     if not story.left_out or any(s not in story.local_stops for s in story.stops):
         return None
     if any(d not in story.closed for d in story.left_out_doors):
         return None                                      # a door's own geometry not read: its rings not known
     gone = {k: why for k, why in story.left_out.items() if k not in story.left_out_doors}
+    if not gone or any(s != OUTSIDE and s not in gone and story.rooms.get(s) is None
+                       for d in story.closed.values() for s in d.sides):
+        return None                                      # a door onto a space not of this story's parts left out
     if story.passages_unread or any(a in gone or b in gone for a, b, _ in story.passages):
         return None
     doors = {}
@@ -450,7 +460,7 @@ def solid(story: Story) -> Solid | None:
         if face:
             doors[k] = d if len(face) == len(d.face) else replace(d, face=face)
     entered = {d.exit_id for d in doors.values() if d.exit_kind in ("exit_enclosure", "exit_passageway")}
-    links = [set(d.sides) for d in {**story.doors, **story.closed}.values()]
+    links = [set(d.sides) for d in {**story.doors, **story.closed}.values()] + [{a, b} for a, b, _ in story.passages]
     for pid in gone:                                     # the rooms joined to it without an exit room or outside
         if not _may_be_vestibule(story, pid):
             continue
@@ -472,6 +482,8 @@ def solid(story: Story) -> Solid | None:
                   inner=story.inner, outline_stop=story.outline_stop, left_out=dict(story.left_out),
                   unread_items=dict(story.unread_items))
     _same_exit(world)
+    if world.exit_alias != story.exit_alias:
+        return None                                      # exit rooms joined otherwise than the whole story reads them
     _coincident_doors(world)
     _zones(world)
     _served(world)
@@ -483,7 +495,20 @@ def solid(story: Story) -> Solid | None:
                 or k in story.unread_items and _stated_end_only(story.unread_items[k]) for k in gone)
     beside = {r for d in doors.values() if gone.keys() & set(d.sides) for r in d.sides
               if r not in gone and r != OUTSIDE}
-    return Solid(world, exact, gone, beside)
+    every = {**story.doors, **story.closed}.values()
+    opened = {k for a, b, _ in story.passages for k in (a, b)}
+    held = {r for r in beside if rooms.get(r) is not None and rooms[r].use in SERVING_USES}
+    behind, more = set(), True
+    while more:                                          # _served's chain: a room whose every opening is a door, none
+        more = False                                     # an exit, into those rooms or the parts left out alone
+        for r, room in rooms.items():
+            if room is None or r in held or r in behind or r in opened:
+                continue
+            mine = [d for d in every if r in d.sides]
+            if mine and not any(d.exit_kind for d in mine) and                     all(s == r or s in held or s in behind or s in gone for d in mine for s in d.sides):
+                behind.add(r)
+                more = True
+    return Solid(world, exact, gone, beside, behind)
 
 
 def _same_exit(story) -> None:
