@@ -692,28 +692,47 @@ def test_13d_counts_only_in_group_r3_and_note_d_is_never_a_pass(rules, ctx):
         assert _outcome(flag, _given(group, column, "VB", None), ctx) == "not_applicable", (group, column)
 
 
-def test_the_test_buildings_heights_answer_as_worked_by_hand():
-    """The hand-worked height key (test_data/answer_keys/table_504_3_test_buildings/hand_check.yaml): the checker's
-    own answer, the height measured from each Revit model's roofs and walls (model_measurement/building_height.py),
-    gives the hand answer on every story row of the rule the key names, never a pass where the hand answer isn't."""
+def _height_case(b):
+    """A hand key entry's request with its facts stated as the key says."""
     import copy
     import json
+    request = copy.deepcopy(json.loads((REPO / b["request"]).read_text(encoding="utf-8")))
+    block = request["interior"].setdefault("building", {})
+    for k in b.get("drop") or []:
+        block.pop(k, None)
+    block.update(b.get("building") or {})
+    request["facts"].update(b.get("facts") or {})
+    if b.get("grade"):                                 # the site description's own ground (finished spot grades)
+        request["site"]["grade"] = b["grade"]
+    return request
+
+
+def test_the_test_buildings_heights_answer_as_worked_by_hand(rules, ctx):
+    """The hand-worked height key (test_data/answer_keys/table_504_3_test_buildings/hand_check.yaml): the rule the key
+    names, on the height the checker bounds from each Revit model's own site description and ground (check.py
+    _with_height_bounds over site_json, as check_description hands them) and the facts it works out, gives the hand
+    answer on every story row, never a pass where the hand answer isn't. One building also goes through the whole
+    checker, so the plumbing is the checker's own. (Was the whole checker on each of 6 requests, ~15 min here: review
+    of the test's time.)"""
+    from design_checker import code_scope, site_json
+    from design_checker.check import _with_height_bounds
     from design_checker.__main__ import answer
+    from model_measurement.routes.story_place import ground_of
     key = load(REPO / "test_data/answer_keys/table_504_3_test_buildings/hand_check.yaml")["buildings"]
     assert len(key) >= 4
+    want_status = {"pass": "complies", "needs_review": "needs_review", "fail": "does_not_comply"}
     for name, b in key.items():
-        request = copy.deepcopy(json.loads((REPO / b["request"]).read_text(encoding="utf-8")))
-        block = request["interior"].setdefault("building", {})
-        for k in b.get("drop") or []:
-            block.pop(k, None)
-        block.update(b.get("building") or {})
-        request["facts"].update(b.get("facts") or {})
-        if b.get("grade"):                                 # the site description's own ground (finished spot grades)
-            request["site"]["grade"] = b["grade"]
-        got = answer(request)["result"]["view"]["items"]
-        rows = [i["status"] for i in got if i.get("rule") == b["rule"]]
-        want = {"pass": "complies", "needs_review": "needs_review", "fail": "does_not_comply"}[b["hand"]]
-        assert rows and set(rows) == {want}, (name, rows)
+        request = _height_case(b)
+        site = site_json.to_site(request["site"])
+        _, facts, _ = site_json.for_measuring(site, request["facts"])
+        values = _with_height_bounds(code_scope.building_measures(request["interior"]["building"], request["interior"]),
+                                     site, request["interior"], ground_of(facts))
+        stories = [{"id": lv["id"], "measures": {}} for lv in request["interior"]["levels"]]
+        got = {r["outcome"] for r in parts.rows(rules[b["rule"]], {"story": stories}, values, ctx.allowed())}
+        assert got == {b["hand"]}, (name, got)
+    whole = key["385_rhode_island_as_one_group_r3"]
+    items = answer(_height_case(whole))["result"]["view"]["items"]
+    assert {i["status"] for i in items if i.get("rule") == whole["rule"]} == {want_status[whole["hand"]]}
 
 
 def test_sections_504_2_and_504_3_are_checked_not_listed_not_checked_yet():
