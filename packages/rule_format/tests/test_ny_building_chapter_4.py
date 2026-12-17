@@ -63,11 +63,12 @@ def _prefix(pid):
 
 def _block_ids():
     """Chapter 4's rules: every rule of its own rule file (general/chapter_04.yaml, 2026-11-28: the rulebook kept in
-    one file per chapter), which the rulebook reads just before 508.2.1's rules."""
+    one file per chapter), which the rulebook reads just before Chapter 5's."""
     ids = [r["id"] for r in load(CHAPTER_4)["rules"]]
     every = [r["id"] for r in load(RULEBOOK)["rules"]]
     at = every.index(ids[0])
-    assert every[at:at + len(ids)] == ids and every[at + len(ids)] == "general.bc_508_2_1_classification"
+    chapter_5 = load(CHAPTER_4.with_name("chapter_05.yaml"))["rules"][0]["id"]     # Chapter 5's rules follow (B3)
+    assert every[at:at + len(ids)] == ids and every[at + len(ids)] == chapter_5
     return ids
 
 

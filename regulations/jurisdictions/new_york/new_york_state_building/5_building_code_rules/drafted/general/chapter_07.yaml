@@ -216,8 +216,7 @@ rules:
       sprinkler protection is extended to these areas; and where sprinkler protection is extended to the balcony areas, the
       aggregate length of balconies on each floor is not limited: the balconies, the type of construction and the sprinklers''
       extent aren''t in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601, 2304.11, 2612 and ASTM D7032 aren''t
-    brought in. Shown for every building: a required exit''s exterior stairway never takes exception 1, and exceptions 3 and
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 2304.11, 2612 and ASTM D7032 aren''t brought in (Table 601 came in with Chapter 6, not checked yet). Shown for every building: a required exit''s exterior stairway never takes exception 1, and exceptions 3 and
     4 turn on sprinkler protection extended to the balconies, not a stated fact.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -257,7 +256,7 @@ rules:
       R-2 building with no fire separation distance between them, the adjoining exterior walls may have occupant use openings
       per 706.8, opening protectives required only in the garage''s exterior wall, rated at least 1 1/2 hours: the buildings
       on the lot aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Chapter 5 and 706.8 aren't brought in. 1021.4's
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.8 isn't brought in; Chapter 5 came in on 2026-12-15, not checked yet. 1021.4's
     and 1027.5's "other buildings on the same lot" turn on this line. Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -304,7 +303,7 @@ rules:
       a wall with a fire separation distance of more than 10 feet is rated for exposure to fire from the inside, one of 10
       feet or less for exposure to fire from both sides: the walls'' ratings, the type of construction and the distances aren''t
       in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 isn''t brought in; Table 705.5
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn''t checked yet; Table 705.5
     is (its own flag). Shown for every building: an exit stairway''s or exit passageway''s exterior walls meet 705 (1023.7,
     1024.8).'
   drafted_by: claude_code/claude-opus-5-5
@@ -349,8 +348,7 @@ rules:
       where the fire separation distance is 5 feet or more. Note i: a Group R-3 building of Type II-B or V-B construction
       needs no rating where the fire separation distance is 5 feet or more. The walls, their distances and the type of construction
       aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601, 706.1.1, 415.6 and 412.3.1 aren't
-    brought in; of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.1.1, 415.6 and 412.3.1 aren't brought in (Table 601 came in with Chapter 6, not checked yet); of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
     the walls' ratings are a person's check, so the table is used by no rule. Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -401,7 +399,7 @@ rules:
     note: 'Interior structural elements that brace an exterior wall but are not within its plane have the rating Table 601
       requires for that element; structural elements that brace it from outside the wall or within its plane have the rating
       Table 601 and Table 705.5 require for the exterior wall: the structure isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 isn't brought in; Table 705.5 is
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn't checked yet; Table 705.5 is
     (its own flag). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -431,8 +429,8 @@ rules:
       within its plane may count the ceiling membrane for exposure to fire from the inside), and the building elements of
       the floor within the wall''s plane, rim joists, rim boards and blocking among them, meet the requirements for interior
       building elements of Type III construction: a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 isn''t brought in. Shown for every
-    building: the type of construction isn''t a stated fact.'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn''t checked yet. Shown for every
+    building: the type of construction is stated in Setup (Construction type) but no rule reads it yet.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_705_8_unexposed_surface_temperature
@@ -921,7 +919,7 @@ rules:
       it passes through, though it need not be more than 2 hours; except as 1023.2 allows for Group I-3 per 408.3.8, exit
       stairways within an atrium enclosed per 404.6, and exit stairways per 510.2): an enclosure''s rating isn''t in the model,
       so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 404.6 and 510.2 aren''t brought in
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 404.6 isn''t brought in and 510.2 came in with Chapter 5, not checked yet
     (1023 is Chapter 10''s interior exit stairways); 408.3.8 is a flag of Chapter 4 part d. Shown for every building: whether it has an interior exit stairway or ramp isn''t ruled
     out by the model (a stair''s door not marked as an exit''s leaves it unseen).'
   drafted_by: claude_code/claude-opus-5-5
@@ -1086,8 +1084,7 @@ rules:
       at most 2 hours, but not less than Table 601 asks) and, in Types IIB, IIIB and VB, the support of 1-hour fire barriers
       that Table 509.1 asks, unless another section of the code requires it rated: the structure isn''t in the model, so a
       person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 718.2, 415.9.1.2, Table 601 and Table 509.1
-    aren't brought in. Shown for every building.
+  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 718.2 and 415.9.1.2 aren't brought in (Tables 601 and 509.1 came in with Chapters 5 and 6, not checked yet). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_707_6_openings
@@ -1746,7 +1743,7 @@ rules:
     note: 'A shaft enclosure reaches the underside of the roof (the roof built for its type of construction, Table 601), or
       ends below it with a top of the topmost floor''s rating (at least the shaft''s), or rises through the roof per 1511:
       a person''s check. An interior exit stairway''s or exit access stairway''s enclosure may end at such a top (707.5).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. Table 601 and 1511 aren''t brought in; 707.5
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 1511 isn''t brought in (Table 601 came in with Chapter 6, not checked yet); 707.5
     is (its own flag). Brought in alone: 713.12.1 (penthouse mechanical rooms) isn''t egress. Shown for every building.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -3523,8 +3520,7 @@ rules:
       or hold-open device, starting to close no more than 10 seconds after the smoke detector actuates; loading doors in waste
       and linen chutes meet 716.2.6.1 and 716.2.6.3: the doors'' hold-opens and detectors aren''t in the model, so a person''s
       check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e2. 509.4, 706.8, 713.13, 907.3 and 716.2.6.3
-    aren't brought in; 707.6, 708.6, 709.5, 710.5.2.3 and 713.7 are (Chapter 7 parts a and c). Shown for every building.
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e2. 706.8, 713.13, 907.3 and 716.2.6.3 aren't brought in (509.4 came in with Chapter 5, not checked yet); 707.6, 708.6, 709.5, 710.5.2.3 and 713.7 are (Chapter 7 parts a and c). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_716_2_6_7_pedestrian_way_doors
@@ -5246,8 +5242,7 @@ rules:
     expect: not_applicable
     note: 'The architect answers No (Gordium: Smoke partitions: No): the building has none, so not applicable, resting on
       that statement alone (never a pass).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part c. 603 of the Mechanical Code isn''t brought
-    in. Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part c. The Mechanical Code isn''t brought in (its Section 603). Shown for every building. Updated 2026-12-01, the where-provided features (docs/decisions/2026-12-01_where_provided_features.md):
     its law applies only where the building has a smoke partition (Gordium: Smoke partitions), so it shows only where the
     building may have one, and is set aside (not applicable, resting on the statement, never a pass) where the architect answers
     No to Gordium: Smoke partitions; a No the model contradicts isn''t taken.'
@@ -5601,7 +5596,7 @@ rules:
     note: 'The construction supporting a horizontal assembly is protected to its required rating; except, in Types IIB, IIIB
       and VB, at incidental use separations rated at most 1 hour (Table 509.1), dwelling and sleeping unit separations (420.3),
       and smoke barriers per 709: the structure isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part d. Table 509.1 isn't brought in; 420.3 is a flag of Chapter 4 part e; 709
+  notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part d. Table 509.1 came in with Chapter 5 but isn't checked yet; 420.3 is a flag of Chapter 4 part e; 709
     is (Chapter 7 part c's flags). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -5623,7 +5618,7 @@ rules:
     note: 'A horizontal assembly is rated as 711.2.4.1 to 711.2.4.6 ask, and at least as the building''s type of construction
       asks (Table 601): the floors'' ratings and the type of construction aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part d. 711.2.4.1, 711.2.4.2, 711.2.4.3 and 711.2.4.5
-    (mixed occupancies, fire areas, unit separations, incidental uses) aren't brought in, nor Table 601; 711.2.4.4 and 711.2.4.6
+    (mixed occupancies, fire areas, unit separations, incidental uses) aren't brought in, and Table 601 came in with Chapter 6, not checked yet; 711.2.4.4 and 711.2.4.6
     are (their own flags). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft

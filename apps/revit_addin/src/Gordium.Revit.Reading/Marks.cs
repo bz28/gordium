@@ -666,6 +666,27 @@ public static class Marks
         "Where 905.3's exceptions are ruled out (no Group R-3, no Group R-2 townhouses): Class III passes it; Class I passes where the building is stated sprinklered throughout with NFPA 13, or with an NFPA 13R system that counts per 903.3.1.2 (Group R alone, four stories or fewer above grade plane stated, Gordium: 13R heights within limits Yes, not a Group R-2 high-rise), or is stated as one group, B or E, else a person checks; None or Class II fails with four or more stories above grade plane stated (a person checks in a building of two or more groups with a Group R occupancy), else a person checks. " +
         "None also sets aside the sections that bind a system provided (905.3.7, 905.4.2), and None or Class II those for Class I hose connections (905.4, 905.4.1). Blank: each needs review.");
 
+    /// <summary>The building's type of construction as BCNYS 602 classifies it (<c>building.construction_type</c>, one of
+    /// <see cref="ConstructionTypeWords"/>; Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md,
+    /// B2). Optional: blank holds back only the rules that read it.</summary>
+    public static readonly MarkDefinition ConstructionType = new(
+        "Gordium: Construction type", new("d1619da8-0b5b-409d-9171-042579778356"), MarkValueKind.Text,
+        MarkBinding.Instance, [ProjectInformation], "building.construction_type",
+        "The building's type of construction, as the drawings state it, one of: " + ConstructionTypeWords.Table.Listed + ". " +
+        "BCNYS 602.1 classifies every building in one of the five types of 602.2 to 602.5 (Types I and II: noncombustible; III: noncombustible exterior walls; IV-A, IV-B and IV-C: mass timber or noncombustible; IV-HT: heavy timber; V: any material): \"The building elements shall have a fire-resistance rating not less than that specified in Table 601 and exterior walls shall have a fire-resistance rating not less than that specified in Table 705.5.\" " +
+        "Chapter 5's Table 504.4 (the stories above grade plane allowed) reads it; Chapter 5's allowable height and area and Table 601's rating of each building element will too. Gordium never works it out from the model. " +
+        "Blank: optional; only the rules that read the type need review. " +
+        "A building of more than one type (parts separated by fire walls, 503.1 and 706.1, or drawings that say, for example, Type IIIB and Type VB): choose " + ConstructionTypeWords.MoreThanOne + "; every rule that reads the type is then a person's check, never one type's limits for the whole building.");
+
+    /// <summary>Whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (503.1.1, 406.5.4, 402, 412.2.1.1, 426.1.1, 507, Section 510)
+    /// (<c>building.special_height_area_provisions</c>; Chapters 5 and 6's B3).</summary>
+    public static readonly MarkDefinition SpecialHeightAreaProvisions = new(
+        "Gordium: Special height and area provisions", new("b33628b8-2dc0-4011-a17a-65e5ce7ac634"), MarkValueKind.YesNo,
+        MarkBinding.Instance, [ProjectInformation], "building.special_height_area_provisions",
+        "Yes when the building uses an exception the Building Code's Chapters 4 and 5 give beyond Tables 504.3, 504.4 and 506.2 (their note a; 503.1): 503.1.1's exemption for special industrial occupancies, 406.5.4.1's and 406.5.5's open parking garages by tiers, 402's mall buildings, 412.2.1.1's airport traffic control towers, 426.1.1's grain elevators, Section 507's unlimited area buildings (507.4 exception 1's rack storage too), or one of Section 510's special provisions (510.2: buildings above a 3-hour horizontal assembly over a Type IA building; 510.3 to 510.9: parking garages beneath or above, multiple buildings above, and Groups R-1 and R-2 of Types IIIA and IIA). " +
+        "Their conditions aren't in the model, so Gordium never decides them. " +
+        "Yes: a building over Chapter 5's limits (Table 504.4's stories) needs review, a person checking the provision. No: over the limits fails. Blank: as for Yes, never a fail.");
+
     // ---- the where-provided features (docs/decisions/2026-12-01_where_provided_features.md): each something the
     // building may not have at all, whose Building Code rules apply only where it has it. Yes: those rules stay a
     // person's check. No: only the rules whose law applies solely where the building has one are set aside (not
@@ -809,7 +830,7 @@ public static class Marks
         "No or blank: it doesn't.");
 
     /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of
-    /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some nothing; the
+    /// <see cref="SmokeproofWords"/> (<c>building.smokeproof_enclosures</c>: All true, None false, Some "some"; the
     /// building facts' marks, PR C): which stairs are smokeproof isn't read from the model's rooms, so the architect
     /// states it. A word, not a Yes/No: a Revit Yes/No can't be cleared back to blank once set, and Some is a real
     /// answer (review round 1 of PR C).</summary>
@@ -1260,7 +1281,7 @@ public static class Marks
         SprinklerSystem, AssemblyFixedSeating, SpecialEgressSpaces, MerchandisePads, EgressBalconyIncrease, R2SleepingUnits,
         EscapeOpenings1031, Atrium, OccupiedOutdoorAreas, OccupantLoadIncreased, OtherLevelsReachCorridors,
         AmbulatoryCareFacility, CorridorsWithinDwellingUnits, EmergencyVoiceAlarm, Mezzanines, LoadsNotByArea, HighRiseBuilding, UndergroundBuilding,
-        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem,
+        StagesOrPlatforms, AircraftRelatedOccupancy, ServiceCorridors, AssemblySpaces, ManualFireAlarmSystem, SmokeproofEnclosures, StandpipeSystem, ConstructionType, SpecialHeightAreaProvisions,
         FireRatedGlazing, SpecialFireProtectives, SmokeBarriers, SmokePartitions, ElevatorsOrLifts, AreasOfRefuge, ShaftsOrFloorOpenings, ExitPassageways, HorizontalExits,
         EgressBalconies, ExteriorExitStairways, SmokeControl, SpecialRoomsOrUses, SpecialInteriorFinishes, SpecialDoorHardware, AlternativeSystems, AccessoryOccupancies,
         NfpaThirteenRHeights, DischargeLevelSeparatedBelow, DischargeVestibuleFirePartition, ProjectWork, ExistingBuildingMethod, AlterationLevel, ChangeOfOccupancy, SharedExitsOrCorridors, PreviousOccupancyGroups,
@@ -1553,7 +1574,8 @@ public static class SprinklerWords
 }
 
 /// <summary>Which interior exit stairways and ramps are smokeproof enclosures (<c>Gordium: Smokeproof enclosures</c>) →
-/// <c>building.smokeproof_enclosures</c>: All true, None false, Some sent as nothing (not stated).</summary>
+/// <c>building.smokeproof_enclosures</c>: All true, None false, Some "some" (stated: never asked again, every check
+/// shows; code_scope.SOME_SMOKEPROOF).</summary>
 public static class SmokeproofWords
 {
     public const string Some = "some";
@@ -1567,6 +1589,21 @@ public static class StandpipeWords
 {
     public static WordTable Table { get; } = new(
         ("None", "none"), ("Class I", "class_i"), ("Class II", "class_ii"), ("Class III", "class_iii"));
+}
+
+/// <summary>The type of construction (<c>Gordium: Construction type</c>) to <c>building.construction_type</c>
+/// (code_scope.CONSTRUCTION_TYPES), each word as BCNYS 602 and Table 601 write it.</summary>
+public static class ConstructionTypeWords
+{
+    public static WordTable Table { get; } = new(
+        ("IA", "IA"), ("IB", "IB"), ("IIA", "IIA"), ("IIB", "IIB"), ("IIIA", "IIIA"), ("IIIB", "IIIB"), ("IV-A", "IV-A"),
+        ("IV-B", "IV-B"), ("IV-C", "IV-C"), ("IV-HT", "IV-HT"), ("VA", "VA"), ("VB", "VB"),
+        (MoreThanOne, "mixed"));
+
+    /// <summary>A building of more than one type (parts separated by fire walls, 503.1 and 706.1; 510.2's building
+    /// above a 3-hour horizontal assembly): sent as <c>mixed</c>, so every rule that reads the type is a person's check,
+    /// never one type's limits applied to the whole building (Chapters 5 and 6's B3, the to-do from #493's live eval).</summary>
+    public const string MoreThanOne = "More than one type";
 }
 
 /// <summary>Which exit a door is (<c>Gordium: Exit</c>) → <c>doors[].exit_kind</c>, IBC 2009 1016.1's own list (the

@@ -53,7 +53,9 @@ def test_a_building_set_is_a_short_g001_a_plan_per_story_and_a601_only_with_slee
         g = got(name)
         assert building.is_building(g)
         numbers = [n for n, _, _ in pages(name)]
-        assert 1 <= sum(n.startswith("G-") for n in numbers) <= 3, numbers
+        # Europa's code analysis runs onto a fourth G sheet since Chapters 5 and 6 came in labeled before their rules
+        # (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B1): their sections wait on one more line
+        assert 1 <= sum(n.startswith("G-") for n in numbers) <= (4 if name == EUROPA else 3), numbers
         assert sum(n.startswith("LS-") for n in numbers) == len(g["measured"]["parts"]["story"])
         assert any(n.startswith("A-") for n in numbers) is schedule, numbers
 
@@ -683,3 +685,18 @@ def test_a_pass_on_a_reading_says_it_in_the_workbook():
     assert noted
     for x in noted:
         assert rows[x["item"]["id"]]["Why / what to change"], x["item"]["id"]
+
+
+@pytest.mark.parametrize("kind, shown, status", [
+    ("VB", "Type VB (stated)", None), ("IV-HT", "Type IV-HT (stated)", None),
+    (None, building.CONSTRUCTION, building.NR), ("Type 5B", building.CONSTRUCTION, building.NR)])
+def test_g001_gives_the_construction_type_only_as_stated_and_one_of_602s(kind, shown, status):
+    """B2 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md): G-001 says the stated type of construction, and
+    "not stated" (NEEDS REVIEW) for a blank or a word that is none of 602's types, never a guess."""
+    g = got(FOUR)
+    block = g.setdefault("interior", {}).setdefault("building", {})
+    block.pop("construction_type", None)
+    if kind is not None:
+        block["construction_type"] = kind
+    rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
+    assert ("Construction type", shown, status) in rows

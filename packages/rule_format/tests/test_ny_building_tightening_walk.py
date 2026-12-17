@@ -64,7 +64,10 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            "story_occupant_loads_at_most",
            # the stories an exit stairway may connect, read only by 1023.2's walls rule (no affected measure; its own
            # check is test_twelve_unit_eval.py's and the rule's worked examples)
-           "stories_connected_most")
+           "stories_connected_most",
+           # Chapters 5 and 6's B3: the type of construction and the special provisions, read only by Table 504.4's
+           # rules (no affected measure; their own walk is test_ny_building_chapter_5.py's, over every cell)
+           "construction_type", "special_height_area_provisions")
 
 
 def _given(group, sprinkler, facts):

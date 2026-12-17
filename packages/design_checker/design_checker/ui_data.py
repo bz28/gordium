@@ -118,6 +118,8 @@ FIELD_HEADLINES = {
     "rooms[].previous_occupancy_group": "On each room whose use changes, type the occupancy group it had before (Table 1011.5)",
     # the work area, each room's own mark (Revit's Gordium: Work area; panel_data.MEASURE_FIELDS)
     "rooms[].in_work_area": "Mark each room in the work area Yes, and every other room No (Gordium: Work area)",
+    "building.special_height_area_provisions": "Say whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (402, 406.5, 412.2.1.1, 426.1.1, 503.1.1, 507, 510)",
+    "building.construction_type": "Set the type of construction (IA to VB as 602 classifies it, or more than one type)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
     "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",
     "building.manual_fire_alarm_system": "Say whether the whole building has a manual fire alarm system that activates occupant notification (907.2, 907.5)",
@@ -194,6 +196,12 @@ SITE_STOPS = {"corner_unknown": ["corner_lot"], "two_streets": ["corner_lot"], "
 SURVEY_STOPS = ("not_surveyed",)
 OPEN_STOPS = ("readings_differ", "all_street", "rear_on_street", "no_side_line", "no_rear_line",
               "corner_outside_residential", "lines_unclear")
+# the ask of a law's "not checked yet" line (egress.NOT_YET_WHY), whose own words, up to their list, run past a headline
+NOT_YET_HEAD = "Gordium doesn't check these sections of the "
+NOT_YET_HEADLINE = "Check by hand the sections Gordium doesn't check yet"
+# ... and where those sections can't be told (egress.NO_COVERAGE): a fixed headline, never cut from its words (an
+# exception's "KeyError: 'pieces'" in them; review round 2 of #492's eval fixes)
+NO_COVERAGE_HEADLINE = "Check the whole law by hand: Gordium can't tell which sections it doesn't check yet"
 # the questions a by-hand check asks, for the measures Gordium doesn't measure yet, or couldn't on this model
 # (strings.md, Checker reasons)
 BY_HAND_QUESTIONS = {
@@ -283,7 +291,7 @@ def _fact_ask(fact: str, why: str, elements=()) -> dict:
             "elements": list(elements), "field": f"facts.{fact}"}
 
 
-def _from_cause(c: dict, rule_kind: str | None) -> dict:
+def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> dict:
     """One of panel_data's (or present.law_causes') causes as an ask: the same words as its why, a headline, the
     field that answers it (C1: a building measure by the fact it is worked out from)."""
     from model_measurement.routes.stops import STOPS
@@ -369,6 +377,13 @@ def _from_cause(c: dict, rule_kind: str | None) -> dict:
             m = measure if isinstance(measure, str) else key.rsplit(":", 1)[-1]
             return {**base, "kind": MEASURE, "headline": BY_HAND_QUESTIONS.get(m) or
                     f"Measure the {_measure_name(m, rule_kind)} by hand: Gordium doesn't measure it yet"}
+        # a law's "not checked yet" line (`not_yet`: known by the item, never by its words, so its other wording, the
+        # sections that can't be listed, egress.NO_COVERAGE, too): its sections, said short (B1: 147 chars), and a
+        # person's check by hand (the pane's Check by hand), never "Needs you · Measure": nothing in it is measured
+        # (live eval of #492, L5; review round 1 of its fixes)
+        # (`not_yet`: the line's headline, chosen by the item: its sections listed, or not told)
+        if not_yet or words.startswith(NOT_YET_HEAD):
+            return {**base, "kind": DECIDE, "headline": not_yet or NOT_YET_HEADLINE}
         return {**base, "kind": MEASURE, "headline": _clause_head(words) or "Check this by hand"}
     # a person decides
     if key == "flag":
@@ -600,8 +615,22 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
             return [{"kind": MARK, "key": f"field:{_scope_field(f)}", "headline": _scope_headline(f),
                      "why": str(item.get("reason") or ""), "elements": [], "field": _scope_field(f)} for f in facts]
         kind = (ctx.get("rule_kinds") or {}).get(item.get("rule"))
-        return _deduped([_from_cause(c, kind) for c in item.get("causes") or []])
+        return _deduped([_from_cause(c, kind, _not_yet_line(item)) for c in item.get("causes") or []])
     return _zoning_asks(item, ctx)
+
+
+def _not_yet_line(item: dict) -> str | None:
+    """A law's "not checked yet" line's headline (egress._not_yet_items: known by its id's tail, a twin's "#<law key>"
+    taken off as present.law_causes does, or by the sections it opens), or None for any other item: NOT_YET_HEADLINE
+    where its sections are listed, NO_COVERAGE_HEADLINE where they can't be told (open sections None)."""
+    from design_checker import egress
+    iid, opened = str(item.get("id") or ""), item.get("open") if isinstance(item.get("open"), dict) else {}
+    twin = "#" + str(item.get("law_key") or "")
+    if item.get("law_key") and iid.endswith(twin):
+        iid = iid[:-len(twin)]
+    if not (iid.endswith("." + egress.NOT_YET_ID) or opened.get("gordium") == egress.SECTIONS):
+        return None
+    return NO_COVERAGE_HEADLINE if opened.get("gordium") == egress.SECTIONS and opened.get("sections") is None         else NOT_YET_HEADLINE
 
 
 def judgment_term(item: dict) -> str | None:

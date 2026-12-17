@@ -63,7 +63,9 @@ STOPS = {
                      "optionally, a reading (also {keys}): it isn't taken, so their rules need review",
     "has_none_below_ground": "the model says the house has no basements, yet {what}: which is right is "
                              "unclear, so their rules need review",
-    "has_none_room_within": "the model says the house has no sleeping lofts, yet {what}: which is right is "
+    "has_none_below_entrance": "the model says the house has no basements, yet {what}: it may stand below the ground, "
+                               "so the claim isn't taken and their rules need review",
+    "has_none_room_within":"the model says the house has no sleeping lofts, yet {what}: which is right is "
                             "unclear, so their rules need review",
     "has_none_unknown_space": "the model says the house has no {words}, yet it gives {count} enclosed "
                               "space(s) whose use isn't known (no room drawn in them), any of which could be one: it isn't "
@@ -94,6 +96,7 @@ STOPS = {
     "no_ceiling": "the room's ceiling isn't given (a ceiling height, or the ceiling surfaces)",
     "low_ceiling": "part of the room's ceiling is {height} in above the floor, under 7 ft: which part of the floor "
                    "counts (R312.3) isn't measured yet",
+    "floor_area_not_read": "the room's floor area isn't measured from its floor outline: {why}",
     "surface_vertical": "{what} is vertical: give the underside of what is overhead",
     "surface_not_flat": "{what} isn't flat (a point is {off} in off its plane): give it as flat pieces",
     "surface_out_of_range": "{what} has coordinates too large to measure",

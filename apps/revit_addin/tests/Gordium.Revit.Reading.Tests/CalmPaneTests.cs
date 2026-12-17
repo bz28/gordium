@@ -127,7 +127,8 @@ public sealed class CalmPaneTests
             var entries = Layout(m);
             // the first entry is the filter buttons, counting what the verdict line counts; the fail's book opens down
             // to it at first, and every filter shows it
-            Assert.Equal(new FilterBarEntry(new StatusCounts(1, 1, 40, 2), PaneFilter.All), entries[0]);
+            var bar = Assert.IsType<FilterBarEntry>(entries[0]);
+            Assert.Equal((new StatusCounts(1, 1, 40, 2), PaneFilter.All), (bar.Counts, bar.Filter));
             Assert.Equal(["z1"], Shown(entries, RowStatus.Fail));
             foreach (var f in PaneTree.Filters)
             {
@@ -453,12 +454,12 @@ public sealed class CalmPaneTests
         // GOD-7: no topics anywhere in the calm list, open or folded: the results by code book
         Assert.DoesNotContain(folded, e => e is TopicEntry or TopicsStripEntry or DetailsTopEntry);
         Assert.DoesNotContain(Layout(m, AllOpen(m)), e => e is TopicEntry or TopicsStripEntry or PinnedFailsEntry);
-        // the rules to check by hand: the filter shows them, every one (zoning's h1, h3 too), and the fail
-        var hand = Layout(m, new HashSet<string>(AllOpen(m)) { PaneTree.FilterKey(PaneFilter.ByHand) });
+        // the rules to check by hand: since plan A5 no button, but every one (zoning's h1, h3 too) in "Gordium doesn't
+        // check these yet", at the foot; the tree still lists them
+        var hand = Layout(m, new HashSet<string>(AllOpen(m)) { NotCheckedYet.Key });
         Assert.Equal(["h0", "h1", "h2", "h3"], Shown(hand, RowStatus.ByHand).Order(StringComparer.Ordinal));
+        Assert.Equal(["h0", "h1", "h2", "h3"], hand.OfType<HandSectionEntry>().SelectMany(e => e.Section.Places).Select(r => r.Id).Order(StringComparer.Ordinal));
         Assert.Equal(["z1"], Shown(hand, RowStatus.Fail));
-        Assert.Empty(Shown(hand, RowStatus.Pass));
-        Assert.Empty(Shown(hand, RowStatus.NeedsYou));
         // Details opened: its top only (the counts and the facts)
         var details = Layout(m, new HashSet<string> { CalmPane.DetailsKey });
         Assert.IsType<DetailsTopEntry>(details[^1]);

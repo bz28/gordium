@@ -1070,6 +1070,36 @@ results:
   general.bc_308_5_2_religious_worship: needs_review
   general.bc_308_5_3_five_or_fewer: needs_review
   general.bc_308_5_4_dwelling_unit: needs_review
+  # Table 504.4 (B3, worked by hand): Group R-2, with neither its stories above grade plane nor its type of
+  # construction stated, so the R-2 row's cell isn't known: needs review; every other row and 504.2's flag (two or
+  # more groups) not applicable
+  general.bc_504_4_mixed_stories: not_applicable
+  general.bc_table_504_4_a1: not_applicable
+  general.bc_table_504_4_a2: not_applicable
+  general.bc_table_504_4_a3: not_applicable
+  general.bc_table_504_4_a4: not_applicable
+  general.bc_table_504_4_a5: not_applicable
+  general.bc_table_504_4_b: not_applicable
+  general.bc_table_504_4_e: not_applicable
+  general.bc_table_504_4_f1: not_applicable
+  general.bc_table_504_4_f2: not_applicable
+  general.bc_table_504_4_h1: not_applicable
+  general.bc_table_504_4_h2: not_applicable
+  general.bc_table_504_4_h3: not_applicable
+  general.bc_table_504_4_h4: not_applicable
+  general.bc_table_504_4_h5: not_applicable
+  general.bc_table_504_4_i1: not_applicable
+  general.bc_table_504_4_i2: not_applicable
+  general.bc_table_504_4_i3: not_applicable
+  general.bc_table_504_4_i4: not_applicable
+  general.bc_table_504_4_m: not_applicable
+  general.bc_table_504_4_r1: not_applicable
+  general.bc_table_504_4_r2: needs_review
+  general.bc_table_504_4_r3: not_applicable
+  general.bc_table_504_4_r4: not_applicable
+  general.bc_table_504_4_s1: not_applicable
+  general.bc_table_504_4_s2: not_applicable
+  general.bc_table_504_4_u: not_applicable
   general.bc_508_2_1_classification: needs_review
   general.bc_508_2_2_height: needs_review
   general.bc_508_2_3_tabular_values: needs_review

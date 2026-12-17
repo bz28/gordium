@@ -8203,7 +8203,7 @@ rules:
     75 ft) and whose architect states item 2 is not relied on (stated no); where that fact is blank it needs review; where
     one may do, or the building is in another occupancy (or its occupancy isn''t stated), it needs review. Exception 1 (exit
     stairways or ramps joined by a 1-hour corridor complying with Section 1020: measured along the corridor) only loosens
-    the test: a person''s check. the exits'' separation is of the two farthest-apart exits or exit access doorways, measured
+    the test: a person''s check. The exits'' separation is of the two farthest-apart exits or exit access doorways, measured
     to any point of a doorway''s width (1007.1.1.1), so it is the best pair. Each space''s own are the rule “A space''s doorways
     1/2 the diagonal apart, 1/3 sprinklered (BCNYS 1007.1.1)”. Hand-drafted in a Claude Code session (2026-11-21). Every group
     (2026-11-23): where the building is of one group other than I-4, a close pair fails unless that group''s row of Table
@@ -24108,8 +24108,7 @@ rules:
   notes: 'Measured (2026-12-01): each room''s least ceiling height over its whole floor, read as the house code''s rooms
     read it (a flat ceiling height, or the ceiling pieces the model sends, every beam, duct and soffit drawn under the
     ceiling included). At or over 90 inches it complies; under it, each of the eight exceptions only loosens the 7 feet
-    6 inches and the model can''t settle any of them, so it needs review, never a fail. 1208.2, 406.2.2 and 505.2 aren''t
-    brought in. Every room is checked, those marked not occupied too: the means of egress runs from any occupied portion
+    6 inches and the model can''t settle any of them, so it needs review, never a fail. 1208.2 and 406.2.2 aren''t brought in, and 505.2 came in with Chapter 5, not checked yet. Every room is checked, those marked not occupied too: the means of egress runs from any occupied portion
     (202 MEANS OF EGRESS, EXIT ACCESS), and a room no one occupies may still be one others'' way out passes through, which
     isn''t settled here, so it stays a person''s check (1006.2.1 exception 3 frees unoccupied mechanical rooms from the
     common path only). Corridors: the rule after this one; the exterior means of egress (porches, balconies, the exit
@@ -24242,7 +24241,7 @@ rules:
     of egress, the exit discharge too (202 EXIT DISCHARGE), and a porch, balcony, deck or terrace drawn as a room is read
     as the outside (no space or corridor of those rules), while an exterior walk, canopy or stair isn''t drawn as a room
     at all: without this flag a 6 ft 6 in porch roof outside an exit door went unchecked while the rooms passed.
-    1208.2, 406.2.2 and 505.2 aren''t brought in: each exception only loosens the 7 feet 6 inches, and the flag never
+    1208.2 and 406.2.2 aren''t brought in, and 505.2 came in with Chapter 5, not checked yet: each exception only loosens the 7 feet 6 inches, and the flag never
     passes.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -28850,7 +28849,7 @@ rules:
       and exit stairways (not ramps) per 510.2 (a horizontal building separation): the enclosure''s rating isn''t in the model,
       so a person''s check.'
   notes: 'Hand-drafted in a Claude Code session (2026-11-26), section group 9e. 707 and 711 aren''t brought in whole (only
-    parts: Chapter 7''s flags); 404.6 and 510.2 aren''t brought in; 408.3.8 is a flag of Chapter 4 part d. Each exception only loosens; none spares a whole
+    parts: Chapter 7''s flags); 404.6 isn''t brought in and 510.2 came in with Chapter 5, not checked yet; 408.3.8 is a flag of Chapter 4 part d. Each exception only loosens; none spares a whole
     building, so this shows for every building.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft

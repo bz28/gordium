@@ -1,0 +1,59 @@
+# Table 504.4 (stories above grade plane), worked by hand for the test buildings (Chapters 5 and 6's B3,
+# docs/decisions/2026-12-15_ny_building_chapters_5_6.md). Each building's facts are its Revit request's building block
+# (test_data/...), with the type of construction its permit set states, where it states one (statements.yaml). Worked
+# from the page (BCNYS pp.138-139) without Gordium's rules; packages/rule_format/tests/test_ny_building_chapter_5.py
+# checks the rules give the same answers, and that none passes where the hand answer isn't a pass.
+buildings:
+  twelve_unit_apartment:
+    request: test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json
+    type_stated: null                    # the test building states none
+    hand: needs_review
+    why: >-
+      Group R-2, NFPA 13R stated, 3 stories above grade plane stated, but no type of construction, so no cell of
+      the R-2 row can be read; even stated, the 13R system counts (the S13R column) only where 903.3.1.2's heights
+      are known (Gordium: 13R heights within limits).
+  twelve_unit_apartment_type_vb:
+    request: test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json
+    type_stated: VB
+    extra: {nfpa_13r_heights_within: true, special_height_area_provisions: false}
+    hand: pass
+    why: >-
+      Group R-2, Type VB, an NFPA 13R system counted per 903.3.1.2 (Group R alone, 3 stories, heights within): the
+      S13R column's VB cell is 3; 3 stories above grade plane stated, so at the limit: passes.
+  twelve_unit_apartment_type_vb_four_stories:
+    request: test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json
+    type_stated: VB
+    extra: {nfpa_13r_heights_within: true, special_height_area_provisions: false, stories_above_grade_plane: 4}
+    hand: fail
+    why: >-
+      As above with 4 stories stated: over the S13R column's VB cell of 3, no special provision: fails.
+  288_linwood_ave:
+    request: test_data/permit_models/288_linwood_ave/revit_request_after_setup.json
+    type_stated: IIIB                    # statements.yaml: "a 3 story brick building (type IIIB)"
+    hand: needs_review
+    why: >-
+      Group R-3, not sprinklered, 3 stories, Type IIIB: work on an existing building (a change of occupancy). Note d
+      makes the NS value exactly the one for evaluating an existing building under the Existing Building Code, and the
+      R-3 row's NS IIIB cell is 4, so by hand 3 stories is within it. Gordium never reads the NS value of a note-d row
+      (it doesn't yet tell when the Existing Building Code sends a building here), so it says needs review: safe, a
+      pass missed, written down as a to-do in the plan.
+  385_rhode_island:
+    request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json
+    type_stated: VB                      # statements.yaml: "a two story wood frame building (type VB)"
+    hand: needs_review
+    why: >-
+      Groups F-1 and R-3 (two groups): 504.2 holds each occupancy to its own row, and which portion is which isn't
+      marked; by hand, F-1's NS VB cell is 1 and R-3's (note d) is for existing buildings only, so a person checks.
+  422_auburn_ave:
+    request: test_data/permit_models/422_auburn_ave/revit_request_after_setup.json
+    type_stated: IIIB                    # statements.yaml: "a one story brick building (type IIIB)"
+    hand: needs_review
+    why: >-
+      Groups F-2, M and U (three groups): 504.2's person's check. By hand each passes one story (F-2's NS IIIB cell
+      3, M's 2, U's 2), but the stories above grade plane aren't stated.
+  365_connecticut:
+    request: test_data/permit_models/365_connecticut/revit_request_after_setup.json
+    type_stated: null                    # two buildings, types IIIB and VB: no one type for the model
+    hand: needs_review
+    why: >-
+      Groups A-2, F-1 and S-2, two buildings of two types and no stories stated: a person checks.

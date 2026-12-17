@@ -108,8 +108,9 @@ FACTS = {
     # system activating occupant notification per 907.5, throughout the building (907.2.1 to 907.2.10.1's systems)
     "manual_fire_alarm_system": "yes_no",
     # the building facts' marks, PR C: every interior exit stairway and ramp a smokeproof enclosure per 909.20 and
-    # 1023.12 (true), or none (false); some but not all is left blank. A stated fact, never the model's rooms
-    "smokeproof_enclosures": "yes_no",
+    # 1023.12 (true), or none (false), or some but not all ("some": the mark's Some, stated, so never asked again, and
+    # worked into no measure, so every rule reading it needs review). A stated fact, never the model's rooms
+    "smokeproof_enclosures": "smokeproof",
     # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
     # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
     "standpipe_system": "standpipe",
@@ -135,6 +136,16 @@ FACTS = {
     "special_door_hardware": "yes_no",        # one checklist: SPECIAL_DOOR_HARDWARE
     "alternative_systems": "yes_no",          # one checklist: ALTERNATIVE_SYSTEMS
     "accessory_occupancies": "yes_no",        # 508.2
+    # Chapters 5 and 6 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md, B2): the building's type of construction
+    # as 602 classifies it (CONSTRUCTION_TYPES), the architect's statement, never worked out from the model; optional:
+    # left blank, only the rules that read it need review, and it never decides which book governs (NOT_FOR_DECIDING);
+    # a building of more than one type (fire walls, 503.1 and 706.1; 510.2) is CONSTRUCTION_MIXED, so every rule that
+    # reads the type is a person's check, never one type's limits for the whole building (B3)
+    "construction_type": "construction_type",
+    # B3: the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (note a: 503.1.1,
+    # 406.5.4.1's open garages, 402's malls, 412.2.1.1's towers, 426.1.1's grain elevators, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs
+    # review; No lets it fail
+    "special_height_area_provisions": "yes_no",
     # work on an existing building (an alteration, a change of use, an addition), which the 2025 Existing Building Code
     # of New York State governs (19 NYCRR Part 1227), and the compliance method the applicant selects (its 301.3):
     # design_checker/existing_work.py says what the Building Code's answers mean then
@@ -166,6 +177,13 @@ GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
 STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
+# smokeproof_enclosures: all (true), none (false), or some but not all (stated, worked into no measure)
+SOME_SMOKEPROOF = "some"
+# BCNYS 602.2 to 602.5 and Table 601's columns: Types IA and IB, IIA and IIB, IIIA and IIIB, IV-A, IV-B, IV-C and
+# IV-HT (602.4.1 to 602.4.4), VA and VB, written as the book writes them (202 CONSTRUCTION TYPES sends to 602)
+CONSTRUCTION_TYPES = ("IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB")
+CONSTRUCTION_MIXED = "mixed"      # more than one type (503.1's portions separated by fire walls): each rule's own review
+CONSTRUCTION_ANSWERS = CONSTRUCTION_TYPES + (CONSTRUCTION_MIXED,)
 METHODS = ("prescriptive", "work_area", "performance")   # the Existing Building Code's 301.3.1 to 301.3.3
 # facts that say what the work is (a new building or work on an existing one, design_checker/existing_work.py), never
 # which book governs: decide leaves them out, so one that can't be read is said by the guard's own line, never "can't
@@ -178,13 +196,18 @@ NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alter
                     "fire_rated_glazing", "special_fire_protectives", "smoke_barriers", "smoke_partitions", "elevators",
                     "areas_of_refuge", "shafts_or_floor_openings", "exit_passageways", "horizontal_exits",
                     "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
-                    "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies")
+                    "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies",
+                    # the type of construction limits the building, never says which book covers it (B2)
+                    "construction_type", "special_height_area_provisions")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
-# the building or of two classes, a manual fire alarm system in part of it, some stairs smokeproof enclosures and some
-# not): a rule waiting on one is never asked it again as "not stated" (egress._waiting_facts, review round 2)
-BLANK_IS_AN_ANSWER = ("standpipe_system", "manual_fire_alarm_system", "smokeproof_enclosures")
+# the building or of two classes, a manual fire alarm system in part of it): a rule waiting on one is never asked it
+# again as "not stated" (egress._waiting_facts, review round 2). Not the smokeproof enclosures: their Some is sent as
+# itself (SOME_SMOKEPROOF: stated, so never asked again), so a blank one is unanswered and is asked where an answer
+# settles a row (the building checklist's line; GOD-11's eval of 2026-12-15: 909.20's and 1023.12.1-2's sixteen rows
+# waited on it and smoke control as a person's check)
+BLANK_IS_AN_ANSWER = ("standpipe_system", "manual_fire_alarm_system")
 
 RCNYS = "2025 Residential Code of New York State"
 BCNYS = "2025 Building Code of New York State"
@@ -294,6 +317,9 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "special_door_hardware": "Gordium: Special door hardware",
         "alternative_systems": "Gordium: Alternative systems or exit signs",
         "accessory_occupancies": "Gordium: Accessory occupancies",
+        # Chapters 5 and 6's (B2): the type of construction (602)
+        "construction_type": "Gordium: Construction type",
+        "special_height_area_provisions": "Gordium: Special height and area provisions",
         # 903.3.1.2 items 2 and 3: an NFPA 13R system's heights (building_measures)
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         "discharge_level_separated_below": "Gordium: Discharge level separated from below",
@@ -313,7 +339,7 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
 STATED_WORDS = {
     "manual_fire_alarm_system": {True: "Yes", False: "No"},
     "emergency_voice_alarm_system": {True: "Yes", False: "No"},
-    "smokeproof_enclosures": {True: "All", False: "None"},       # Revit's SmokeproofWords: All / None (Some: unstated)
+    "smokeproof_enclosures": {True: "All", False: "None"},       # Revit's SmokeproofWords: All / None (Some: no measure)
     "sprinklered_903_3_1_1": {True: "NFPA 13"},                  # only ever true from sprinkler_system nfpa_13
     "sprinklered_903_3_1_2": {True: "NFPA 13R"},                 # true only from nfpa_13r, its limits stated within
     "sprinklered_903_3_1_3": {True: "NFPA 13D"},
@@ -515,6 +541,8 @@ def _given(building) -> tuple[dict, list[str]]:
         ok = (kind == "count" and type(v) is int and v >= 0) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
              (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
+             (kind == "smokeproof" and (type(v) is bool or v == SOME_SMOKEPROOF)) or \
+             (kind == "construction_type" and v in CONSTRUCTION_ANSWERS) or \
              (kind == "method" and v in METHODS) or (kind == "level" and v in LEVELS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
         if kind is None:
@@ -815,6 +843,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
     stated include one of care (CARE_GROUPS: I-1, I-2, R-4), whatever the block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
+    if out.get("smokeproof_enclosures") == SOME_SMOKEPROOF:
+        del out["smokeproof_enclosures"]     # some but not all: stated, no measure (its rules need review, never met)
     if out.get("work_area_method") is False and not method_rules_out_work_area(facts):
         del out["work_area_method"]          # a stated method that may not stand: the work area method not ruled out
     if out.get("sprinklered_903_3_1_2"):
@@ -1179,6 +1209,9 @@ DERIVED = {
     # the building's one group, or MIXED for two or more: the table-row rules read it (docs/decisions/
     # 2026-11-23_ny_building_egress_all_occupancies.md decisions 1 and 3)
     "occupancy_group": ("occupancy_groups", lambda groups: next(iter(set(groups))) if len(set(groups)) == 1 else MIXED),
+    # the type of construction, as stated (B2): Chapters 5 and 6's rules read it (B3, B4); not stated, left out
+    "construction_type": ("construction_type", lambda kind: kind),
+    "special_height_area_provisions": ("special_height_area_provisions", lambda v: v),
     "sprinklered_903_3_1_1": ("sprinkler_system", lambda system: system == "nfpa_13"),
     "sprinklered_903_3_1_2": ("sprinkler_system", lambda system: system == "nfpa_13r"),
     "sprinklered_903_3_1_3": ("sprinkler_system", lambda system: system == "nfpa_13d"),

@@ -58,12 +58,83 @@ public static class SetupSettles
                    .Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal);
     }
 
+    /// <summary>How each fact settles rules (the worker's <c>setup_fact_rules</c>, <c>setup_fact_rules_with</c> and
+    /// <c>setup_fact_whole</c>: design_checker/setup_facts.py settling_detail; plan A3, the building checklist asks the
+    /// biggest first), or null where the answer says none or says it in a form Gordium doesn't read: then the checklist
+    /// keeps its own order. Words only: an order, never a verdict.</summary>
+    public static SettleCounts? ReadRules(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("setup_fact_rules", out var map)
+            || map.ValueKind != JsonValueKind.Object)
+            return null;
+        var alone = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var fact in map.EnumerateObject())
+        {
+            if (!Count(fact.Value, out var n))
+                return null;                              // one not read: the order as it was, never a guess
+            alone[fact.Name] = n;
+        }
+        var together = new Dictionary<string, SettledWith>(StringComparer.Ordinal);
+        if (result.TryGetProperty("setup_fact_rules_with", out var withMap))
+        {
+            if (withMap.ValueKind != JsonValueKind.Object)
+                return null;
+            foreach (var fact in withMap.EnumerateObject())
+            {
+                if (fact.Value.ValueKind != JsonValueKind.Object || !fact.Value.TryGetProperty("rules", out var r)
+                    || !Count(r, out var n) || !fact.Value.TryGetProperty("with", out var others)
+                    || others.ValueKind != JsonValueKind.Array
+                    || others.EnumerateArray().Any(o => o.ValueKind != JsonValueKind.String))
+                    return null;
+                together[fact.Name] = new(n, [.. others.EnumerateArray().Select(o => o.GetString()!)]);
+            }
+        }
+        var whole = new HashSet<string>(StringComparer.Ordinal);
+        if (result.TryGetProperty("setup_fact_whole", out var wholeList))
+        {
+            if (wholeList.ValueKind != JsonValueKind.Array)
+                return null;
+            foreach (var f in wholeList.EnumerateArray())
+            {
+                if (f.ValueKind != JsonValueKind.String || f.GetString() is not { Length: > 0 } name)
+                    return null;
+                whole.Add(name);
+            }
+        }
+        return new(alone, together, whole);
+
+        static bool Count(JsonElement e, out int n)
+        {
+            n = 0;
+            return e.ValueKind == JsonValueKind.Number && e.TryGetInt32(out n) && n >= 0;
+        }
+    }
+
     /// <summary>The facts' names (<c>mezzanines</c>, the part after <c>building.</c> in a mark's Feeds), or null where
     /// the answer says none (no Building Code ran, an older worker) or says it in a form Gordium doesn't read: then the
     /// form shows every fact, as before.</summary>
-    public static IReadOnlySet<string>? Read(JsonElement result)
+    public static IReadOnlySet<string>? Read(JsonElement result) => Names(result, "setup_facts");
+
+    /// <summary>The building facts nothing the check would run reads (the worker's <c>setup_facts_unread</c>,
+    /// design_checker/egress.py _facts_unread: said only where the Residential Code alone governs and runs, each fact
+    /// tried against the code choice too), or null where the answer says none (the Building Code or a law for existing
+    /// work runs, an older worker) or says it in a form Gordium doesn't read: then every checklist line is shown. The
+    /// form leaves out the building checklist's blank lines among them (<see cref="SetupFacts.Shown"/>; Revit eval
+    /// 2026-12-15: a house listed every Building Code feature fact). Words only: a fact left out is never answered.</summary>
+    public static IReadOnlySet<string>? ReadUnread(JsonElement result) => Names(result, "setup_facts_unread");
+
+    /// <summary>The facts the unread list rests on as the model holds them now: the always-asked core and every fact the
+    /// code choice reads (<see cref="GoverningCode.StaleFacts"/>, the use among them). A list kept from a check is used
+    /// only while these are the same: a change to one (Follows Building Code Yes, another use, work on an existing
+    /// building) may put the building under a code that reads the facts, so every line comes back until the next check.</summary>
+    public static string UnreadBasis(RevitModel model) =>
+        string.Join("\u001f", SetupFacts.AlwaysAsked.Concat(GoverningCode.StaleFacts).Distinct()
+            .Select(m => SetupFacts.Value(model, m) is { HasValue: true } v ? m.Name + "=" + v.ToString() : m.Name + "="));
+
+    /// <summary>A list of fact names under <paramref name="key"/>, or null: none, or one not read.</summary>
+    private static IReadOnlySet<string>? Names(JsonElement result, string key)
     {
-        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("setup_facts", out var list)
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty(key, out var list)
             || list.ValueKind != JsonValueKind.Array)
             return null;
         var facts = new HashSet<string>(StringComparer.Ordinal);
@@ -76,3 +147,14 @@ public static class SetupSettles
         return facts;
     }
 }
+
+/// <summary>The rules a fact settles only beside other answers: how many, and the other facts they read (the most
+/// shared first; their names as in <c>setup_facts</c>).</summary>
+public sealed record SettledWith(int Rules, IReadOnlyList<string> With);
+
+/// <summary>How each Setup fact settles rules (<see cref="SetupSettles.ReadRules"/>): <see cref="Alone"/>, the rules its
+/// answer settles on its own; <see cref="With"/>, the rules it settles only beside other answers (eval 2026-12-15:
+/// Elevators said 22 rules where its answer alone settles 9, the other 13 needing Shafts too); <see cref="Whole"/>, the
+/// facts whose answer moves the governing code, an occupant load or the routes (any rule may move: never a number).</summary>
+public sealed record SettleCounts(IReadOnlyDictionary<string, int> Alone, IReadOnlyDictionary<string, SettledWith> With,
+                                  IReadOnlySet<string> Whole);

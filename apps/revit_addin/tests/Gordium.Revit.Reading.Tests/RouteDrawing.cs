@@ -258,6 +258,12 @@ internal sealed class FakeFloor
         return new SurfaceRecord(true, n, [pts.Select(p => new LoopCurve(p, true)).ToList()], pts);
     }
 
+    /// <summary>A leg's side: an upright face 1 in wide from the floor to <paramref name="z"/> at (x, y). Upright, it adds
+    /// no footprint; a piece given with it reaches the floor (GOD-14: whatever stands on a floor must, or stand over what
+    /// does), as a real counter's or table's cut through the band does where a test gives its top alone.</summary>
+    public SurfaceRecord Leg(double x, double y, double z) =>
+        Face(new(1, 0, 0), [(x, y, 0), (x, y + 1.0 / 12, 0), (x, y + 1.0 / 12, z), (x, y, z)]);
+
     /// <summary>A prism over a plan outline (anticlockwise): top, bottom and a side per edge.</summary>
     public List<SurfaceRecord> Prism(List<(double X, double Y)> plan, double z0, double z1)
     {

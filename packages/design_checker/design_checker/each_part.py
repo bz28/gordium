@@ -740,7 +740,10 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
                     " and the ".join(gone(m) for m in row["unknown"])
             names = " and the ".join(_words(rule, m) for m in row["unknown"])
             return f"{head}: {_title(rule)}: does not comply whatever the {names} (not measured)"
-        return f"{head}: {_first_failing(rule, known, allowed) or _choice_failing(rule, known, allowed) or _title(rule)}"
+        said = (_not_permitted(rule, known, allowed) or _first_failing(rule, known, allowed)
+                or _choice_failing(rule, known, allowed) or _settled_failing(rule, known, allowed)
+                or _title(rule))
+        return f"{head}: {said}"
     if row["outcome"] == "needs_review":
         from rule_format.rulebook import _kinds
         kinds = _kinds(allowed, parts.measure_kinds(rule.get("for_each")))
@@ -795,6 +798,8 @@ MEASURE_NAMES = {
     "egress_balcony_increase_taken": "egress balcony travel increase (whether the design takes it)",
     "building_has_atrium": "atrium (whether the building has one)",
     "occupancy_group": "occupancy group (the building's one group, or mixed)",
+    "special_height_area_provisions": "special height and area provisions (an exception Chapters 4 and 5 give beyond the tables: 402, 406.5.4, 406.5.5, 412.2.1.1, 426.1.1, 503.1.1, 507, 510)",
+    "construction_type": "construction type (602: IA to VB, or more than one type, as the drawings state it)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",
     "assembly_fixed_seating": "fixed assembly seating (whether any room has it)",
     "special_egress_spaces": "special egress spaces (whether the building has any with their own egress sections)",
@@ -899,6 +904,81 @@ def _words(rule: dict, measure: str) -> str:
             text = said + text[len(prefix):]
             break
     return text.replace("opening_", "").replace("stair_", "").replace("door_", "").replace("_", " ")
+
+
+def _not_permitted(rule: dict, values: dict, allowed: dict) -> str | None:
+    """A fail on a Table 504.4 NP cell, in plain words: "Type of construction VB: not permitted (NP) in Group H-1",
+    never the stories limit of another type's cell (#494's eval: H-1 Type VB said "needs ≤ 1"). Said only where the
+    stated type fails at no stories at all under every sprinkler column the check names (and under none), so the type
+    itself, not the count or the system, is what fails it; decided by outcome() itself (part_outcome). None
+    otherwise, or for a rule not reading the type and the stories."""
+    check = rule.get("check")
+    kind = values.get("construction_type")
+    if not isinstance(check, str) or not isinstance(kind, str):
+        return None
+    names = formula_names(check)
+    if not {"construction_type", "stories_above_grade_plane"} <= names:
+        return None
+    columns = sorted(n for n in names if n.startswith("sprinklered_903_3_1_"))
+    none = {n: False for n in columns}
+    plain = {**rule, "review_when": []}
+    for trial in [none] + [{**none, c: True} for c in columns]:
+        if part_outcome(plain, {**values, **trial, "stories_above_grade_plane": 0}, allowed) != "fail":
+            return None
+    group = values.get("occupancy_group")
+    where = f"in Group {group}" if isinstance(group, str) else "for the stated group"
+    return f"Type of construction {kind}: not permitted (NP) {where}"
+
+
+def _settled_failing(rule: dict, values: dict, allowed: dict) -> str | None:
+    """A failing count limit picked by the building's stated classification, Table 504.4's (the type of construction
+    and the sprinkler column), in plain words: "stories above grade plane 4, needs ≤ 3" (#494's eval: the check is an
+    `or` over the sprinkler columns, so neither the first comparison nor one choice of limit could be said). The limit
+    said is the largest whole count below the stated one that the rule itself, its reviews included, doesn't fail
+    (outcome() itself: part_outcome, so the words never disagree with the result): the stated column's cell where the
+    stated system settles the column, and where it doesn't (an NFPA 13R 903.3.1.2 doesn't count, 13D in a row without
+    S13D, Group I-1 between its two conditions) the most stories that are a person's check rather than a fail, never a
+    stricter limit the building may not be held to. Only for a rule whose check reads the type of construction and
+    compares one whole count with `<=`; None otherwise, or where no count below fails less (an NP type:
+    _not_permitted)."""
+    check = rule.get("check")
+    if not isinstance(check, str) or "construction_type" not in formula_names(check):
+        return None
+    compared = {(c.left.id, type(c.ops[0])) for c in ast.walk(formula.parse(check).body)
+                if isinstance(c, ast.Compare) and len(c.ops) == 1 and type(c.ops[0]) in SIGNS
+                and isinstance(c.left, ast.Name)}
+    if len(compared) != 1:
+        return None
+    [(name, op)] = compared
+    got = values.get(name)
+    if op is not ast.LtE or type(got) is not int or got < 1:
+        return None
+    # where every limit the count is compared with (in the check, applies_when and the reviews) is a number written
+    # out, or an if/else choosing among such numbers, every count above the largest of them gives the same outcome,
+    # so the walk starts no higher (review round 1: a typed 100000 stories walked 100000 outcomes); a limit worked out
+    # (2 * 3, a measure) has no such bound, so the line keeps the title (round 2: never a wrong "needs ≤")
+    texts = [t for t in [check, rule.get("applies_when")] + [r.get("when") for r in rule.get("review_when") or []
+                                                             if isinstance(r, dict)] if isinstance(t, str)]
+
+    def written(node) -> bool:
+        if isinstance(node, ast.IfExp):
+            return written(node.body) and written(node.orelse)
+        return isinstance(node, ast.Constant) and type(node.value) in (int, float)
+
+    # every place the count appears must be a bare side of a comparison whose other sides are written out: the count
+    # inside arithmetic (stories / 2 <= 3), a call or another comparison's limit keeps the title (round 3)
+    for text in texts:
+        tree = formula.parse(text).body
+        bare = {id(x) for c in ast.walk(tree) if isinstance(c, ast.Compare)
+                for x in [c.left, *c.comparators] if isinstance(x, ast.Name) and x.id == name
+                and all(written(y) for y in [c.left, *c.comparators] if y is not x)}
+        if any(isinstance(x, ast.Name) and x.id == name and id(x) not in bare for x in ast.walk(tree)):
+            return None
+    top = int(max((n for t in texts for n in formula.numbers(t)), default=0)) + 1
+    for n in range(min(got - 1, top), -1, -1):
+        if part_outcome(rule, {**values, name: n}, allowed) != "fail":
+            return f"{_words(rule, name)} {got}{_unit(rule, name)}, needs ≤ {n}{_unit(rule, name)}"
+    return None
 
 
 def _first_failing(rule: dict, values: dict, allowed: dict, if_it_applies: bool = False) -> str | None:

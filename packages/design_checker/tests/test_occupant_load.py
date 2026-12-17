@@ -517,7 +517,8 @@ def test_the_panel_never_asks_for_a_mark_revit_does_not_have():
                            (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")))
     words = " ".join([text, *(v for v in vars(occupant_load).values() if isinstance(v, str)),
                       load(NY / "state.yaml")["waiting_why"]])
-    named = set(re.findall(r"Gordium: [A-Z][A-Za-z ]*[a-z]", words))
+    # ("Not checked yet by Gordium: General building height ..." names a section, never a mark: Chapters 5 and 6, B1)
+    named = set(re.findall(r"(?<!by )Gordium: [A-Z][A-Za-z ]*[a-z]", words))
     assert {"Gordium: Use", "Gordium: Exit"} <= named        # the waiting sentence names the marks it means
     assert all(any(n == m or n.startswith(m + " ") for m in marks) for n in named), named
 
