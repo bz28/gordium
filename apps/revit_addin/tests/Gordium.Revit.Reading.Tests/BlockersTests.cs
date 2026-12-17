@@ -55,7 +55,7 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal(BlockerOwner.Gordium, doors.Owner);
         Assert.True(doors.Waiting.Count >= 25, $"{doors.Waiting.Count}");
         Assert.DoesNotContain("Fix the model", doors.Card.Headline, StringComparison.Ordinal);
-        Assert.StartsWith("Gordium can't measure", doors.Card.Headline, StringComparison.Ordinal);
+        Assert.StartsWith("Gordium can't measure this yet", doors.Card.Headline, StringComparison.Ordinal);
         Assert.Contains(all, b => b.Owner == BlockerOwner.You);
         // drawn once, at the top, under All only: a head and the biggest few, each opening its filter
         var open = new HashSet<string>(StringComparer.Ordinal);

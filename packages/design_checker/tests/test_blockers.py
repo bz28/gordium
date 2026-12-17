@@ -49,7 +49,9 @@ def test_a_gordium_limit_is_never_said_as_a_fix_of_the_model():
     got = blockers.label({"kind": "fix_model", "why": why, "headline": "Fix the model so the door occupant load can be measured"},
                          "door occupant load")
     assert got["owner"] == "gordium" and got["stop"] == "door_load_other_levels"
-    assert got["headline"] == "Gordium can't measure the door occupant load yet: check it by hand"
+    assert got["headline"] == "Gordium can't measure this yet (door occupant load): check it by hand"
+    # a name that isn't a noun reads too (review round 1: "Gordium can't measure the holds stairs yet")
+    assert blockers.headline({}, "holds stairs") == "Gordium can't measure this yet (holds stairs): check it by hand"
     assert got["kind"] == "fix_model"                     # its kind, and so every count, unchanged
     mine = blockers.label({"kind": "fix_model", "why": "window sill not measured: the opening's frame isn't given",
                            "headline": "Fix the model so the window sill can be measured"})
@@ -64,3 +66,13 @@ def test_a_decision_or_a_question_is_no_blocker(kind):
 
 def test_a_measure_by_hand_is_gordiums():
     assert blockers.owner({"kind": "measure", "why": "exit remoteness: Gordium doesn't measure this yet: measure it by hand"})[0] == "gordium"
+
+
+def test_a_fact_the_architect_states_is_theirs_whatever_else_its_words_name():
+    """Review round 1: "say on the building that none do (...), or <a Gordium limit>": the question the architect answers
+    stays theirs, its headline as asked."""
+    from design_checker import occupant_load
+    ask = {"kind": "mark", "field": "building.other_level_egress_into_corridors", "why": occupant_load.CORRIDOR_NOT_RULED_OUT,
+           "headline": "Say whether another level's occupants reach the corridors"}
+    got = blockers.label(ask)
+    assert (got["owner"], got["headline"]) == ("you", ask["headline"])

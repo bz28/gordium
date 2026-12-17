@@ -64,6 +64,10 @@ def owner(ask: dict) -> tuple[str | None, str | None]:
     kind = ask.get("kind")
     if kind not in t["kinds"]:
         return None, None
+    # a fact or mark the architect states (a mark naming its field) settles the row: theirs, whatever route reason its
+    # words also name as the other way to settle it (review round 1: "say on the building that none do, or ...")
+    if kind == "mark" and (ask.get("field") or ask.get("fields")):
+        return YOU, stop_of(str(ask.get("why") or ""))
     stop = stop_of(str(ask.get("why") or ""))
     if stop is not None and stop in t[GORDIUM]:
         return GORDIUM, stop
@@ -74,9 +78,10 @@ def owner(ask: dict) -> tuple[str | None, str | None]:
 
 def headline(ask: dict, measure_name: str | None) -> str:
     """A Gordium limit's headline, never "Fix the model" or "Mark … in the model": Gordium can't measure it yet, and a
-    person checks it by hand."""
+    person checks it by hand. The measure named in brackets, as its plain name is (a noun or not: "holds stairs"), so the
+    sentence reads whatever the name; left out where the line would run past HEADLINE_MAX."""
     for name in (measure_name, (measure_name or "").split(" (")[0]):    # its whole name, else without its gloss
-        said = f"Gordium can't measure the {name} yet: check it by hand"
+        said = f"Gordium can't measure this yet ({name}): check it by hand"
         if name and len(said) <= HEADLINE_MAX:
             return said
     return "Gordium can't measure this yet: check it by hand"
