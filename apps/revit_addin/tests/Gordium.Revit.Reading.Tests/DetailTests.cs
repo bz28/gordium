@@ -187,7 +187,36 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
             Assert.NotNull(d.Stale);
             Assert.Contains("STALE:", d.Text().Split('\n')[1], StringComparison.Ordinal);
             Assert.Equal(DetailAction.CheckAgain, d.Steps[^1].Action);
+            Assert.StartsWith("Update", d.Steps[^1].Words, StringComparison.Ordinal);     // the header's word then (round 2)
         }
+    }
+
+    /// <summary>GOD-12 item 5, review round 2: while the results are out of date the header button says Update, so every
+    /// word that sends the architect to it says Update too (the detail, its step and button, a tick's tooltip, the
+    /// banner, the topics); and nothing says the results "stay greyed", which they no longer are.</summary>
+    [Theory]
+    [InlineData(StaleReason.ModelChanged)]
+    [InlineData(StaleReason.Cancelled)]
+    public void Out_of_date_words_say_Update_never_check_again_or_greyed(StaleReason why)
+    {
+        var at = new DateTime(2026, 11, 22, 14, 32, 0);
+        var words = new[] { PaneWords.StaleDetail(at, why), PaneWords.StaleStep(why), PaneWords.StaleWords(why, at),
+                            PaneWords.StaleTopic, PaneWords.StaleStillOpen, PaneWords.StaleMore(1), PaneWords.StaleMore(2),
+                            PaneWords.StaleSelection("2 results mentioned it", "14:32", why) };
+        foreach (var w in words)
+        {
+            Assert.DoesNotContain("check again", w, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("greyed", w, StringComparison.OrdinalIgnoreCase);
+        }
+        Assert.EndsWith("Update before acting on it.", PaneWords.StaleDetail(at, why), StringComparison.Ordinal);
+        Assert.StartsWith("Update: ", PaneWords.StaleStep(why), StringComparison.Ordinal);
+        Assert.EndsWith("They stay marked out of date until you update.", PaneWords.StaleWords(why, at), StringComparison.Ordinal);
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
+        Assert.DoesNotContain("Check again before ticking", list, StringComparison.Ordinal);
+        Assert.Contains("\"Update before ticking: the model changed since this check\"", list, StringComparison.Ordinal);
+        Assert.Contains("DetailAction.CheckAgain when d.Stale is not null", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
+        Assert.Contains("Button(CheckWords.Update, ", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
     }
 
     [Theory]
