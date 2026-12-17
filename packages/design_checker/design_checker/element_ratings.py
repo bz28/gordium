@@ -84,10 +84,13 @@ FIX_WORDS = {
     "floors_drawn": "draw each story's whole floor as Floor elements with a rated type (a landing or balcony alone "
                     "doesn't cover it)",
     "not_a_story": "mark the level Not a story (a roof or datum level), or place its rooms so its outline is read",
+    # where no one fix is certain (review round 2 of the fixes): what wasn't read, and a person's check
+    "story_by_hand": "check this story's floor by hand",
+    "shape": "the floor's shape couldn't be read (check its sketch for a curved or overlapping edge), or check this "
+             "row by hand",
     "outlines_sent": "update the Gordium add-in: this one doesn't send the floors' outlines",
     "level": "the add-in sent a level Gordium can't read: re-run the check with the current add-in",
     "nothing": "draw them as Revit Walls and Floors",
-    "not_read": "open the closed worksets, or check the linked model's walls and floors by hand",
 }
 SAY_TYPES = 3                        # a reason names this many types at most
 SAID = (NOT_READ, REASONS, ELEMENTS, FIXES)  # never a value a caller sends
@@ -229,10 +232,16 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
         lowest = min(maybe)
         inside = _inside(interior, elevation)
         shapes = [_shape(f, interior) for f in floors]
-        unshaped = [f for f, g in zip(floors, shapes) if g is None]
-        if unshaped:
-            say(floors_least, _count(len(unshaped), "floor's outline wasn't", "floors' outlines weren't")
-                + f" sent or can't be read{_types(unshaped)}", unshaped, fix="outlines_sent")
+        # no `faces` key at all: an add-in before them, whose fix is certain; faces sent but unreadable: the shape's
+        # (review round 2 of the fixes)
+        unsent = [f for f, g in zip(floors, shapes) if g is None and "faces" not in f]
+        unread = [f for f, g in zip(floors, shapes) if g is None and "faces" in f]
+        if unsent:
+            say(floors_least, _count(len(unsent), "floor's outline wasn't", "floors' outlines weren't")
+                + f" sent{_types(unsent)}", unsent, fix="outlines_sent")
+        if unread:
+            say(floors_least, _count(len(unread), "floor's shape", "floors' shapes")
+                + f" couldn't be read{_types(unread)}", unread, fix="shape")
         short, unoutlined = [], []
         for z in sorted({round(z, 6) for z in maybe if z > lowest + 1 / 16}):
             outline = inside.get(z)
@@ -249,10 +258,20 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
             said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in short)
             say(floors_least, f"the floors of {said} aren't all drawn as Floor elements with a Fire Rating",
                 fix="floors_drawn")
-        if unoutlined:
-            said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unoutlined)
-            say(floors_least, f"{said} {'has' if len(unoutlined) == 1 else 'have'} no rooms or outline read but "
+        # a level with nothing drawn (only _unmarked's) may be a roof or datum level: Not a story is its fix; a story
+        # with rooms whose one inside outline isn't read (a curved side, pieces, two outlines) is a person's check,
+        # never "mark it Not a story" (review round 2 of the fixes)
+        drawn = {round(z, 6) for z in stories}
+        bare = [z for z in unoutlined if z not in drawn]
+        unread = [z for z in unoutlined if z in drawn]
+        if bare:
+            said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in bare)
+            say(floors_least, f"{said} {'has' if len(bare) == 1 else 'have'} no rooms or outline read but "
                 "counts as a story, so its floor can't be checked", fix="not_a_story")
+        if unread:
+            said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unread)
+            say(floors_least, f"the inside outline of {said} isn't read (a curved side, an outline in pieces, or two "
+                "outlines on one level)", fix="story_by_hand")
         roofs = block.get("roofs")
         top = max(stories)
         if not isinstance(roofs, list) or any(not isinstance(r, dict) for r in roofs):

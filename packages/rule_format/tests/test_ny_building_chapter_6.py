@@ -348,12 +348,59 @@ def test_a_story_passes_only_where_its_rated_floors_cover_its_inside_outline(rul
     twice = _description([], whole)
     twice["story_outlines"].append({"level": "L2", "outer": _rect(0, 0, 5, 5), "inner": _rect(0, 0, 5, 5)})
     assert "table_601_floors_least_hours" not in er.measures(twice)
-    old = _description([], [slab, {"id": "f2", "fire_rating": "2 hr", "level": "L2", "faces": None, "area_sq_ft": 100}])
+    old = _description([], [slab, {"id": "f2", "fire_rating": "2 hr", "level": "L2", "area_sq_ft": 100}])
+    for f in old["fire_ratings"]["floors"]:
+        f.pop("faces")                                 # an add-in before faces: no `faces` key at all
     assert "table_601_floors_least_hours" not in er.measures(old)
     outcome, line, cards = _rows_and_line(rule, old, ctx)
-    assert outcome == "needs_review" and "1 floor's outline wasn't sent or can't be read" in line
+    assert outcome == "needs_review" and "2 floors' outlines weren't sent" in line
     card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
-    assert "update the Gordium add-in" in card["words"] and card["elements"] == ["f2"]
+    assert "update the Gordium add-in" in card["words"] and card["elements"] == ["slab", "f2"]
+
+
+def test_a_floor_whose_faces_were_sent_but_cant_be_read_is_never_told_to_update_the_add_in(rules, ctx):
+    """Review round 2 of the fixes: "update the add-in" only where the floors send no `faces` at all; faces sent but
+    null or unreadable (a curved or overlapping sketch edge) say the shape couldn't be read, or check by hand."""
+    rule = rules["general.bc_table_601_floor_construction"]
+    slab = {"id": "slab", "fire_rating": "2 hr", "level": "L1"}
+    for faces in (None, [[[[0, 0], [1, 1], [0, 1], [1, 0]]]], "x"):
+        bad = _description([], [slab, {"id": "f2", "fire_rating": "2 hr", "level": "L2", "faces": faces}])
+        outcome, line, cards = _rows_and_line(rule, bad, ctx)
+        assert outcome == "needs_review" and "1 floor's shape couldn't be read" in line, faces
+        card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
+        assert "update the Gordium add-in" not in card["words"] and "check its sketch" in card["words"]
+        assert card["elements"] == ["f2"]
+
+
+def test_a_story_with_rooms_whose_outline_isnt_read_is_a_persons_check_never_not_a_story(rules, ctx):
+    """Review round 2 of the fixes: a story with rooms whose one inside outline isn't read (a curved side, an outline
+    in pieces, two outlines) says so and asks a person to check its floor, never "mark it Not a story"."""
+    rule = rules["general.bc_table_601_floor_construction"]
+    whole = [{"id": "slab", "fire_rating": "2 hr", "level": "L1"}, {"id": "f2", "fire_rating": "2 hr", "level": "L2"}]
+    for drop in ("missing", "two"):
+        d = _description([], whole)
+        if drop == "missing":
+            d["story_outlines"] = d["story_outlines"][:1]
+        else:
+            d["story_outlines"].append({"level": "L2", "outer": _rect(0, 0, 5, 5), "inner": _rect(0, 0, 5, 5)})
+        outcome, line, cards = _rows_and_line(rule, d, ctx)
+        assert outcome == "needs_review"
+        assert "the inside outline of L2 isn't read (a curved side, an outline in pieces, or two outlines on one "                "level)" in line, line
+        card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
+        assert "check this story's floor by hand" in card["words"] and "Not a story" not in card["words"]
+
+
+def test_the_add_ins_own_reason_is_the_cards_only_hint(rules, ctx):
+    """Review round 2 of the fixes: where the add-in sent no ratings, its reason carries its own hint (open the
+    workset; a linked model's aren't read); the card adds no generic fix beside it."""
+    rule = rules["general.bc_table_601_exterior_bearing_walls"]
+    for why in ('Workset "Shell" is closed: a wall or floor could be in it (open it)',
+                "2 in-place or imported wall(s) or floor(s): their ratings aren't read"):
+        interior = {"units": "ft", "fire_ratings_not_read": [why]}
+        outcome, line, cards = _rows_and_line(rule, interior, ctx)
+        card = next(c for c in cards if c["key"] == "ratings:table_601_exterior_walls_least_hours")
+        assert why in card["words"] and "closed worksets" not in card["words"] and "linked model's" not in card["words"]
+
 
 
 def test_a_row_left_out_says_why_names_the_types_and_lists_the_walls(rules, ctx):

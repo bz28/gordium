@@ -1067,10 +1067,8 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                 return (building.get(key) or {}).get(m) if isinstance(building, dict) and                     isinstance(building.get(key), dict) else None
             said, told, ids, fixes = (got(element_ratings.REASONS), got(element_ratings.NOT_READ),
                                       got(element_ratings.ELEMENTS), got(element_ratings.FIXES))
-            if said:
-                fixes = [f for f in fixes if isinstance(f, str)] if isinstance(fixes, list) else []
-            else:
-                fixes = [element_ratings.FIX_WORDS["not_read"]] if told else []
+            # the add-in's own reasons carry their own hints: never a generic fix beside them (review round 2)
+            fixes = [f for f in fixes if isinstance(f, str)] if said and isinstance(fixes, list) else []
             add({"kind": FIX_MODEL, "key": f"ratings:{m}",
                  "words": f"{_words(rule, m)}: {said or told or TABLE_601_NOT_SENT}"
                           + (f" ({'; '.join(fixes)})" if fixes else ""),
