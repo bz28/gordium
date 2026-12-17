@@ -86,8 +86,7 @@ FIX_WORDS = {
     "not_a_story": "mark the level Not a story (a roof or datum level), or place its rooms so its outline is read",
     # where no one fix is certain (review round 2 of the fixes): what wasn't read, and a person's check
     "story_by_hand": "check this story's floor by hand",
-    "shape": "the floor's shape couldn't be read (check its sketch for a curved or overlapping edge), or check this "
-             "row by hand",
+    "shape": "check this row by hand",      # never a guessed cause (review round 3 of the fixes)
     "outlines_sent": "update the Gordium add-in: this one doesn't send the floors' outlines",
     "level": "the add-in sent a level Gordium can't read: re-run the check with the current add-in",
     "nothing": "draw them as Revit Walls and Floors",
@@ -270,8 +269,8 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
                 "counts as a story, so its floor can't be checked", fix="not_a_story")
         if unread:
             said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unread)
-            say(floors_least, f"the inside outline of {said} isn't read (a curved side, an outline in pieces, or two "
-                "outlines on one level)", fix="story_by_hand")
+            say(floors_least, f"the inside outline of {said} isn't read (the add-in's note says why)",
+                fix="story_by_hand")          # never a guessed cause (review round 3 of the fixes)
         roofs = block.get("roofs")
         top = max(stories)
         if not isinstance(roofs, list) or any(not isinstance(r, dict) for r in roofs):

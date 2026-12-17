@@ -368,7 +368,9 @@ def test_a_floor_whose_faces_were_sent_but_cant_be_read_is_never_told_to_update_
         outcome, line, cards = _rows_and_line(rule, bad, ctx)
         assert outcome == "needs_review" and "1 floor's shape couldn't be read" in line, faces
         card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
-        assert "update the Gordium add-in" not in card["words"] and "check its sketch" in card["words"]
+        assert "update the Gordium add-in" not in card["words"] and "check this row by hand" in card["words"]
+        # never a guessed cause, and the reason said once (review round 3 of the fixes)
+        assert "curved" not in card["words"] and card["words"].count("couldn't be read") == 1, card["words"]
         assert card["elements"] == ["f2"]
 
 
@@ -385,7 +387,9 @@ def test_a_story_with_rooms_whose_outline_isnt_read_is_a_persons_check_never_not
             d["story_outlines"].append({"level": "L2", "outer": _rect(0, 0, 5, 5), "inner": _rect(0, 0, 5, 5)})
         outcome, line, cards = _rows_and_line(rule, d, ctx)
         assert outcome == "needs_review"
-        assert "the inside outline of L2 isn't read (a curved side, an outline in pieces, or two outlines on one "                "level)" in line, line
+        assert "the inside outline of L2 isn't read (the add-in's note says why)" in line, line
+        # never a list of guessed causes (review round 3 of the fixes)
+        assert "curved" not in line and "in pieces" not in line and "two outlines" not in line
         card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
         assert "check this story's floor by hand" in card["words"] and "Not a story" not in card["words"]
 
