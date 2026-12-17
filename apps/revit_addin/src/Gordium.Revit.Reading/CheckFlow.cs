@@ -308,6 +308,12 @@ public static class CheckWords
     /// edge was greyed in stripes, and Ben asked for "Update").</summary>
     public const string Update = "Update";
 
+    /// <summary>The header button's name by the pane's state (GOD-12 PR 5, review round 4): "Update" while the results
+    /// shown are out of date, else "Check again", as <see cref="CheckAgainState.Button"/> labels it. Every word that tells
+    /// the architect to press that button names it through this, with the state passed in, so a step never names a button
+    /// the header doesn't show (a source scan, DetailTests, holds every other string to it).</summary>
+    public static string ButtonName(bool stale) => stale ? Update : CheckAgain;
+
     /// <summary>What a screen reader says for <see cref="Update"/>: "Update results: the model changed after the 14:32
     /// check", or for the earlier results after a cancel, "Update results: these are from the 14:32 check, before the
     /// check you cancelled".</summary>
@@ -379,17 +385,17 @@ public static class CheckWords
 
     /// <summary>The stale notice on the earlier results after Cancel (made at <paramref name="checkedAt"/>).</summary>
     public static string CancelledStale(DateTime checkedAt) =>
-        $"These results are from {checkedAt:HH:mm}, {PaneWords.StaleBefore(StaleReason.Cancelled)}; the model may have changed since: click Update";
+        $"These results are from {checkedAt:HH:mm}, {PaneWords.StaleBefore(StaleReason.Cancelled)}; the model may have changed since: click {CheckWords.ButtonName(stale: true)}";
 
     /// <summary>The stale notice on an answer whose model was edited while the checker worked (read at
     /// <paramref name="readAt"/>).</summary>
     public static string ChangedWhileChecking(DateTime readAt) =>
-        $"The model changed while this check ran (read at {readAt:HH:mm}): these results may not hold: click Update";
+        $"The model changed while this check ran (read at {readAt:HH:mm}): these results may not hold: click {CheckWords.ButtonName(stale: true)}";
 
     /// <summary>The error state's line: the checker stopped (crashed, timed out, or answered something unreadable);
     /// no row of this check is shown.</summary>
     public static string CheckerStopped(string why) =>
-        $"Gordium's checker stopped before answering ({why}): nothing was checked. Click Check again.";
+        $"Gordium's checker stopped before answering ({why}): nothing was checked. Click {ButtonName(stale: false)}.";   // an error shows no results: never Update
 
     /// <summary>The project being checked was closed before the answer.</summary>
     public const string Closed = "The project being checked was closed: nothing was checked. Open it and click Check project.";
