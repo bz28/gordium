@@ -1101,7 +1101,7 @@ public sealed class FloorRoleTests
         // sent hung again (8 outlets: more sets than the 6 measured) or dropped (the panel gone)
         var floor = new FakeFloor();
         for (var i = 0; i < 8; i++)
-            floor.AddOver("A", new NearbyElement($"outlet-{i}", "OST_ElectricalFixtures", "Outlet", Faces: floor.Prism([(1 + 2 * i, 0), (1.3 + 2 * i, 0), (1.3 + 2 * i, 0.25 / 12), (1 + 2 * i, 0.25 / 12)], 1.5, 1.75)));
+            With(new NearbyElement($"outlet-{i}", "OST_ElectricalFixtures", "Outlet", Faces: floor.Prism([(1 + 2 * i, 0), (1.3 + 2 * i, 0), (1.3 + 2 * i, 0.25 / 12), (1 + 2 * i, 0.25 / 12)], 1.5, 1.75)), floor);
         floor.AddOver("A", new NearbyElement("panel", "OST_ElectricalEquipment", "Panel", Faces: floor.Prism([(0, 4), (4.0 / 12, 4), (4.0 / 12, 6), (0, 6)], 3, 6)));
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
@@ -1113,15 +1113,19 @@ public sealed class FloorRoleTests
         // the controls: 5 in out of the wall, or 1/4 in deep standing clear of any wall, it is a piece as before
         floor = new FakeFloor();
         floor.AddOver("A", new NearbyElement("shelf", "OST_GenericModel", "Shelf", Faces: floor.Prism([(0, 4), (5.0 / 12, 4), (5.0 / 12, 6), (0, 6)], 3, 3.1)));
-        floor.AddOver("A", new NearbyElement("sign", "OST_ElectricalFixtures", "Sign", Faces: floor.Prism([(8, 4), (10, 4), (10, 4 + 0.25 / 12), (8, 4 + 0.25 / 12)], 6, 6.5)));
+        With(new NearbyElement("sign", "OST_ElectricalFixtures", "Sign", Faces: floor.Prism([(8, 4), (10, 4), (10, 4 + 0.25 / 12), (8, 4 + 0.25 / 12)], 6, 6.5)), floor);
         read = InteriorReader.Read(floor.Model());
         Assert.Equal(1, Hung(Room(read, "A"), "shelf").Count);
         Assert.Equal(1, Hung(Room(read, "A"), "sign").Count);
         // across a room separation line (the corridor and the lobby, sep-1 at y 16), 4 in from it each way: no wall, so
         // a piece of both rooms (#497 round 5, P1: it was dropped from both). Fails if a separation line counts as a wall
         floor = new FakeFloor();
-        floor.AddOver("C", new NearbyElement("sign", "OST_ElectricalFixtures", "Hanging sign", Faces: floor.Prism([(20, 15.8), (22, 15.8), (22, 16.2), (20, 16.2)], 6, 6.5)));
-        floor.AddOver("L", new NearbyElement("sign", "OST_ElectricalFixtures", "Hanging sign", Faces: floor.Prism([(20, 15.8), (22, 15.8), (22, 16.2), (20, 16.2)], 6, 6.5)));
+        foreach (var at in new[] { "C", "L" })
+        {
+            var i = floor.RoomIndex(at);                     // found standing in both by Revit's solid test
+            floor.Rooms[i] = floor.Rooms[i] with { Inside = [.. floor.Rooms[i].Inside ?? [], new NearbyElement("sign", "OST_ElectricalFixtures", "Hanging sign")] };
+            floor.AddOver(at, new NearbyElement("sign", "OST_ElectricalFixtures", "Hanging sign", Faces: floor.Prism([(20, 15.8), (22, 15.8), (22, 16.2), (20, 16.2)], 6, 6.5)));
+        }
         read = InteriorReader.Read(floor.Model());
         Assert.Equal(1, Hung(Room(read, "C"), "sign").Count);
         Assert.Equal(1, Hung(Room(read, "L"), "sign").Count);
