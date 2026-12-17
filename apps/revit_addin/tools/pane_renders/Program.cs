@@ -1850,11 +1850,16 @@ internal static class Program
                             var words = box is null ? [] : FindAll<TextBlock>(box).Select(TextOf).ToList();
                             Check(words.Contains(IssueGroups.TypeWords(g)!) && (IssueGroups.ReachWords(g) is not { } reach || words.Contains(reach)),
                                   $"41b {tag}: the type and how far an edit reaches drawn ({IssueGroups.TypeWords(g)}; {IssueGroups.ReachWords(g)})");
-                            // every button whole, inside the pane (a 340 px pane wraps them; never cut at its edge)
-                            Check(box is not null && FindAll<Button>(box).Where(b => b.IsVisible).All(b =>
-                                      b.TranslatePoint(new Point(0, 0), p.View).X >= 0
-                                      && b.TranslatePoint(new Point(b.ActualWidth, 0), p.View).X <= p.View.ActualWidth + 0.5),
-                                  $"41b {tag}: the group's buttons are whole, inside the pane");
+                            // every button whole inside the list's visible area (a 340 px pane wraps them; never cut at its
+                            // edge), and a wrapped line apart from the one above it (focused review of the fix)
+                            var viewer = FindAll<ScrollViewer>(list).First();
+                            var (left, right) = (viewer.TranslatePoint(new Point(0, 0), p.View).X, viewer.TranslatePoint(new Point(0, 0), p.View).X + viewer.ViewportWidth);
+                            var shown = box is null ? [] : FindAll<Button>(box).Where(b => b.IsVisible).Select(b => (L: b.TranslatePoint(new Point(0, 0), p.View),
+                                                                                       W: b.ActualWidth, H: b.ActualHeight)).ToList();
+                            Check(shown.Count > 0 && shown.All(b => b.L.X >= left - 0.5 && b.L.X + b.W <= right + 0.5),
+                                  $"41b {tag}: the group's buttons are whole, inside the list");
+                            Check(shown.All(a => shown.All(b => a == b || a.L.Y == b.L.Y || a.L.Y + a.H + 3.5 <= b.L.Y || b.L.Y + b.H + 3.5 <= a.L.Y)),
+                                  $"41b {tag}: a wrapped line of buttons stands apart from the one above it");
                             var edit = box is null ? null : FindAll<Button>(box).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueEditTypeTag));
                             Check(edit is not null && Equals(edit.Content, IssueGroups.EditTypeWords), $"41b {tag}: Edit type drawn");
                             edit?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, edit));

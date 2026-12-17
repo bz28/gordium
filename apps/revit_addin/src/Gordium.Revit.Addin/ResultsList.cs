@@ -1391,7 +1391,7 @@ public sealed class EntryView : C.Border
         // its buttons wrap onto a second line in a narrow pane, never cut (Show, Select all and Edit type side by side
         // ran past a 340 px pane's edge: the pane renders of PR 516)
         var buttons = new C.WrapPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right,
-                                        Margin = new W.Thickness(0, 2, 0, 0) };
+                                        Margin = new W.Thickness(0, 4, 0, 0) };
         var show = new C.Button
         {
             Content = (e.Open ? "▾ " : "▸ ") + IssueGroups.ShowWords(g, e.Open), Padding = new W.Thickness(8, 0, 8, 0),
@@ -1408,7 +1408,7 @@ public sealed class EntryView : C.Border
         {
             var all = new C.Button
             {
-                Content = IssueGroups.SelectWords(g), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
+                Content = IssueGroups.SelectWords(g), Padding = new W.Thickness(8, 0, 8, 0),
                 Focusable = false, Tag = IssueSelectTag, ToolTip = "Select them together in Revit and zoom to them",
             };
             all.Click += (_, a) =>
@@ -1422,7 +1422,7 @@ public sealed class EntryView : C.Border
         {
             var edit = new C.Button
             {
-                Content = IssueGroups.EditTypeWords, Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
+                Content = IssueGroups.EditTypeWords, Padding = new W.Thickness(8, 0, 8, 0),
                 Focusable = false, Tag = IssueEditTypeTag, ToolTip = IssueGroups.EditTypeTip(g),
             };
             edit.Click += (_, a) =>
@@ -1432,6 +1432,9 @@ public sealed class EntryView : C.Border
             };
             buttons.Children.Add(edit);
         }
+        // spaced as the add-in's other wrapping buttons are (CauseCardsView): a gap after each, a line's worth below
+        for (var i = 0; i < buttons.Children.Count; i++)
+            ((W.FrameworkElement)buttons.Children[i]).Margin = new W.Thickness(0, 0, i < buttons.Children.Count - 1 ? 8 : 0, 4);
         text.Children.Add(buttons);
         var line = Edged(text, g.Status, stale);
         line.SetResourceReference(C.Panel.BackgroundProperty, PanelTokens.BgPane);   // the whole line takes the click
