@@ -632,10 +632,19 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         foreach (var reset in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void Restore(PanelHad had, string? why)" })
             Assert.Contains("_ended = false;", Between(view, reset, "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);", view, StringComparison.Ordinal);
-        var say = Between(view, "    private void Say(string words, bool announce)", "\n    }\n");
+        var say = Between(view, "    private void Say(string words, bool announce, bool ifChanged = false)", "\n    }\n");
         Assert.Contains("peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);", say, StringComparison.Ordinal);
-        // only when the words change: a redraw saying the same line again is not announced again (review round 2)
-        Assert.Contains("var changed = !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
+        // a redraw (ifChanged) says its line only when the words change (review round 2); a click's answer is said
+        // every time, the same words again included (round 3: a refused Save, Copy details' clipboard retry)
+        Assert.Contains("var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
+        Assert.Contains("internal void Say(string words) => Say(words, announce: true);", view, StringComparison.Ordinal);
+        Assert.Equal(2, view.Split("ifChanged: true").Length - 1);                         // only the two redraws compare
+        Assert.Contains("ifChanged: true", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
+        Assert.Contains("ifChanged: true", Between(view, "    internal void ShowSetup(", "\n    }\n"), StringComparison.Ordinal);
+        var save = Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");
+        Assert.Contains("Say(\"Nothing to save yet: choose an answer first.\");", save, StringComparison.Ordinal);
+        Assert.Contains("Say(string.Join(\" \", problems));", save, StringComparison.Ordinal);
+        Assert.Contains("Say(\"The clipboard is in use by another program: try Copy details again.\");", view, StringComparison.Ordinal);
         Assert.Contains("if (announce && changed && words.Length > 0", say, StringComparison.Ordinal);
         Assert.True(say.IndexOf("var changed =", StringComparison.Ordinal) < say.IndexOf("_status.Text = words;", StringComparison.Ordinal));
         Assert.Contains("if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))\n            _checkedLine = null;", say, StringComparison.Ordinal);
@@ -669,7 +678,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
     public void The_cancel_and_stale_words_never_say_the_earlier_results_are_the_new_ones()
     {
         var at = new DateTime(2026, 11, 22, 14, 32, 0);
-        Assert.Equal("These results are from 14:32, before the check you cancelled; the model may have changed since: click Check again",
+        Assert.Equal("These results are from 14:32, before the check you cancelled; the model may have changed since: click Update",
                      CheckWords.CancelledStale(at));
         Assert.Contains("earlier check's", CheckWords.Cancelled(PanelHad.Results), StringComparison.Ordinal);
         Assert.Equal("Check cancelled: nothing was checked.", CheckWords.Cancelled(PanelHad.Nothing));
@@ -697,7 +706,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
             Assert.All(stale.Groups.SelectMany(g => g.AllRows), r => Assert.Equal(Tone.Neutral, r.Tone));
             Assert.Equal(PanelPart.Stale, ResultRows.Layout(stale)[0]);
         }
-        Assert.Equal("The model changed since this check (14:32): click Check again", ResultRows.Stale(model, at).Stale);
+        Assert.Equal("The model changed since this check (14:32): click Update", ResultRows.Stale(model, at).Stale);
     }
 
     /// <summary>A redraw while a check runs (an edit greys the earlier results) keeps Cancel usable and the stage's

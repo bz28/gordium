@@ -379,12 +379,12 @@ public static class CheckWords
 
     /// <summary>The stale notice on the earlier results after Cancel (made at <paramref name="checkedAt"/>).</summary>
     public static string CancelledStale(DateTime checkedAt) =>
-        $"These results are from {checkedAt:HH:mm}, {PaneWords.StaleBefore(StaleReason.Cancelled)}; the model may have changed since: click Check again";
+        $"These results are from {checkedAt:HH:mm}, {PaneWords.StaleBefore(StaleReason.Cancelled)}; the model may have changed since: click Update";
 
     /// <summary>The stale notice on an answer whose model was edited while the checker worked (read at
     /// <paramref name="readAt"/>).</summary>
     public static string ChangedWhileChecking(DateTime readAt) =>
-        $"The model changed while this check ran (read at {readAt:HH:mm}): these results may not hold: click Check again";
+        $"The model changed while this check ran (read at {readAt:HH:mm}): these results may not hold: click Update";
 
     /// <summary>The error state's line: the checker stopped (crashed, timed out, or answered something unreadable);
     /// no row of this check is shown.</summary>

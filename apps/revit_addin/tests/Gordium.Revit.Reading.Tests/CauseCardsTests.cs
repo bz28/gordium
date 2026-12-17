@@ -160,7 +160,7 @@ public sealed class CauseCardsTests
         Assert.Equal(CardAction.ShowAndProperties, CauseCards.Action(cards[0], labels));
         Assert.Equal("Show and open Properties", CauseCards.ButtonWords(CardAction.ShowAndProperties));
         Assert.Equal("Set Gordium: Exit door in Properties.", CauseCards.Note(cards[0], labels));
-        Assert.Equal("Selected 1 element; Properties is open: set Gordium: Exit door there, then Check again.", CauseCards.AfterProperties(cards[0], 1));
+        Assert.Equal("Selected 1 element; Properties is open: set Gordium: Exit door there, then Update.", CauseCards.AfterProperties(cards[0], 1));
         Assert.Equal(CardAction.ProjectInformation, CauseCards.Action(cards[1], labels));
         Assert.Equal("Set Gordium: Stories on Project Information.", CauseCards.Note(cards[1], labels));
         // the ADU fact has its mark on Project Information since 2026-11-22 (Gordium: Accessory dwelling unit)

@@ -909,7 +909,15 @@ def test_every_use_conflict_asks_to_correct_one_of_the_two_never_to_set_it():
         ({"use": "one_family_detached"}, {"townhouse_units": True}, code_scope.USE_TOWNHOUSE_CONFLICT, "use"),
         ({"use": "one_family_detached", "accessory_dwelling_unit": True, "adus_on_parcel": 0}, {},
          code_scope.ADU_COUNT_CONFLICT, "accessory_dwelling_unit"),
+        # review round 3: a bed and breakfast dwelling stated beside "no conversion"; townhouse units without a separate
+        # means of egress
+        ({"use": code_scope.BED_AND_BREAKFAST, "conversion": False}, {"bed_and_breakfast": True},
+         code_scope.BNB_CONFLICT, "bed_and_breakfast"),
+        ({"use": "one_family_attached", "attached_units_in_building": 3}, {"townhouse_units": True, "separate_means_of_egress": False},
+         code_scope.EGRESS_CONFLICT, "separate_means_of_egress"),
     ]
+    assert code_scope.BNB_CONFLICT == "Correct the bed and breakfast or the facts it disagrees with: they disagree"
+    assert code_scope.EGRESS_CONFLICT == "Correct the separate means of egress or the townhouse units: they disagree"
     assert code_scope.ADU_COUNT_CONFLICT == "Correct the ADU or the ADUs on the parcel: they disagree"
     for values, building, headline, first in cases:
         got = code_scope.decide(values, building)
