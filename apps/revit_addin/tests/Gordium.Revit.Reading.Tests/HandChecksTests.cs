@@ -567,7 +567,7 @@ public sealed class HandChecksTests
     }
 
     /// <summary>A rule of two places goes with its line only when both are ticked; one ticked, its line stays (the place
-    /// ticked under it).</summary>
+    /// ticked under it). Its "Checked by you (2)" counts the two results.</summary>
     [Fact]
     public void A_rule_of_two_places_gathers_with_its_line_only_when_both_are_ticked()
     {
@@ -580,7 +580,11 @@ public sealed class HandChecksTests
         var both = HandChecks.None.With(d1, true).With(d2, true);
         var folded = Opened(m, both);
         var group = Assert.Single(folded.OfType<CheckedByYouEntry>());
-        Assert.Equal(1, group.Lines);
+        // review round 2: it counts the results it holds, as its noun says ("2 results"), never the one rule line
+        Assert.Equal((2, "result"), (group.Lines, group.Noun));
+        Assert.Equal(group.Holds.Count, group.Lines);
+        Assert.Equal("Checked by you (2)", CheckedByYou.Words(group));
+        Assert.StartsWith("Checked by you, 2 results, ", CheckedByYou.Spoken(group), StringComparison.Ordinal);
         Assert.Equal([d1.Id, d2.Id], group.Holds.Order(StringComparer.Ordinal));
         Assert.DoesNotContain(folded.OfType<RuleLineEntry>(), e => e.Places.Any(r => r.Id == d1.Id));
         var opened = Opened(m, both, group.Key);
@@ -616,6 +620,16 @@ public sealed class HandChecksTests
         var flat = results.Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("&& entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou", flat, StringComparison.Ordinal);
         Assert.Contains("if (OpenByYouHolding(id, _entries) is { } byYou)\n        {\n            _openView.Add(byYou);", flat, StringComparison.Ordinal);
+        // review round 2: opened first, before a fallback resets the filter or clears the search it is shown under
+        var open = flat[flat.IndexOf("    internal void OpenResult(string id)", StringComparison.Ordinal)..];
+        open = open[..open.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        var first = open.IndexOf("if (OpenByYouHolding(id, _entries) is { } byYou)", StringComparison.Ordinal);
+        Assert.True(first > 0 && first < open.IndexOf("PaneTree.Choose(_openView, PaneFilter.All);", StringComparison.Ordinal)
+                    && first < open.IndexOf("_search.Text = \"\";", StringComparison.Ordinal)
+                    && first < open.IndexOf("_filter = ListFilter.All;", StringComparison.Ordinal), "OpenByYouHolding runs first in OpenResult");
+        // and the helper sits above LayoutNow's doc comment, not between it and LayoutNow
+        Assert.Contains("/// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>\n    private IReadOnlyList<ListEntry> LayoutNow()",
+                        flat, StringComparison.Ordinal);
         var relayout = flat[flat.IndexOf("    private void Relayout()", StringComparison.Ordinal)..];
         Assert.Contains("if (OpenByYouHolding(_detailId, layout) is { } byYou)\n        {\n            _openView.Add(byYou);\n            layout = LayoutNow();",
                         relayout[..relayout.IndexOf("_entries = ", StringComparison.Ordinal)], StringComparison.Ordinal);

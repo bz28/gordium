@@ -3,7 +3,8 @@ namespace Gordium.Revit.Reading;
 /// <summary>A section's "Checked by you (N)" (GOD-12 item 2b): its lines ticked "Done, I checked it" gathered, folded, at
 /// the section's end, in the tree and in "For you to check against the code's words".</summary>
 /// <param name="Key">The group's key in the list (its section's key and <see cref="CheckedByYou.Suffix"/>): opened by it.</param>
-/// <param name="Lines">How many lines it holds (results in the tree, sections in the foot).</param>
+/// <param name="Lines">How many it holds, counted as <paramref name="Noun"/> says: the results in the tree (a rule line of
+/// three places ticked is 3, review round 2), the sections in the foot; always <paramref name="Holds"/>' count.</param>
 /// <param name="Holds">What it holds: the results' ids (the tree) or the sections' keys (the foot), so the keyboard
 /// follows a line ticked into it.</param>
 /// <param name="Open">Opened: its lines listed under it.</param>
