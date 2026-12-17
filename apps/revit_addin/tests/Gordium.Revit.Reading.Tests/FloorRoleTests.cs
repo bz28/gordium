@@ -591,7 +591,7 @@ public sealed class FloorRoleTests
     {
         // #505 review round 1, a false pass: a platform drawn as two Floor strips side by side (20 in by 6 ft each, 12 in
         // up: 40 in by 6 ft together), or riser tiers one Floor each (22 in deep, each 16 in higher), passed one by one, so
-        // the surface they make was taken out of the floor walked. Floors whose tops come within 12 in of each other are
+        // the surface they make was taken out of the floor walked. Floors whose tops come nearer each other than 24 in are
         // judged together: these leave the room's floor out. Fails if each Floor is judged alone again
         var strips = Builts(("strip-1", [(12, 1), (13.67, 1), (13.67, 7), (12, 7)], 1.0),
                             ("strip-2", [(13.67, 1), (15.33, 1), (15.33, 7), (13.67, 7)], 1.0));
@@ -607,9 +607,10 @@ public sealed class FloorRoleTests
     [Fact]
     public void Shower_seats_apart_or_in_a_row_too_narrow_to_stand_on_are_still_walked_round()
     {
-        // the control: two shower seats far apart, and two side by side 6 in apart along a wall (15 in deep together):
-        // nothing a person may stand on, so each is walked round and the room's floor kept. Fails if Floors are joined
-        // whatever their distance, or refused whenever there are two
+        // the control: two shower seats 4.5 ft apart or more (never joined), and two in a row along a wall with a 6 in
+        // gap between their ends (joined, under 24 in apart, but 15 in deep together, 6.5 ft long): nothing a person may
+        // stand on, so each is walked round and the room's floor kept. Fails if Floors are joined whatever their
+        // distance, or refused whenever there are two
         foreach (var read in new[]
                  {
                      Builts(("seat-1", [(17, 0), (20, 0), (20, 1.25), (17, 1.25)], 1.5), ("seat-2", [(8, 8.25), (11, 8.25), (11, 9.5), (8, 9.5)], 1.5)),
@@ -620,5 +621,53 @@ public sealed class FloorRoleTests
             Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
             Assert.True(TakenOut(Room(read, "A"), 17, 0, 20, 1.25));
         }
+    }
+
+    /// <summary>Office A with these elements standing in it, each a prism of its plan from 0 up to its height.</summary>
+    private static InteriorReadResult Standing(params (string Id, string Category, List<(double X, double Y)> At, double High)[] all)
+    {
+        var floor = new FakeFloor();
+        foreach (var (id, category, at, high) in all)
+            With(new NearbyElement(id, category, id, Faces: floor.Prism(at, 0, high)), floor);
+        return InteriorReader.Read(floor.Model());
+    }
+
+    private static List<(double X, double Y)> Strip(double x0, double x1) => [(x0, 1), (x1, 1), (x1, 7), (x0, 7)];
+
+    [Fact]
+    public void Tops_nearer_than_24_in_are_one_surface_farther_are_not()
+    {
+        // #505 review round 2: the join distance is the route reader's own 24 in (a slot under 24 in in one top is one
+        // surface, RouteReader.Stand). Two 20 in by 6 ft strips 12 in up, 23 in apart: one platform, the floor left out;
+        // 25 in apart: two strips, each walked round. Fails if the distance goes back to 12 in (23 in kept) or grows past
+        // 24 in (25 in refused)
+        var near = Standing(("strip-1", "OST_Floors", Strip(10, 10 + 20.0 / 12), 1.0),
+                            ("strip-2", "OST_Floors", Strip(10 + 43.0 / 12, 10 + 63.0 / 12), 1.0));
+        Assert.Null(Room(near, "A")["floor"]);
+        var far = Standing(("strip-1", "OST_Floors", Strip(10, 10 + 20.0 / 12), 1.0),
+                           ("strip-2", "OST_Floors", Strip(10 + 45.0 / 12, 10 + 65.0 / 12), 1.0));
+        Assert.NotNull(Room(far, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(far, "A", "obstructions"));
+    }
+
+    [Fact]
+    public void A_floor_beside_a_generic_model_is_judged_with_it()
+    {
+        // #505 review round 2, a false pass: a Floor strip beside a Generic Model strip (20 in by 6 ft each, 12 in up)
+        // passed piece by piece, a platform together. Open-ended things' low tops join Floors' (and each other's): the
+        // floor is left out, saying why. Fails if only Floors are joined
+        foreach (var other in new[] { "OST_GenericModel", "OST_Floors" })
+        {
+            var read = Standing(("strip-1", "OST_GenericModel", Strip(12, 12 + 20.0 / 12), 1.0),
+                                ("strip-2", other, Strip(12 + 20.0 / 12, 12 + 40.0 / 12), 1.0));
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains("a surface a person may stand on", FakeFloor.Note(read, "A", "floor"));
+        }
+        // two generic models 18 in deep, 5.5 ft apart (two benches across the room): never joined, each walked round
+        var benches = Standing(("bench-1", "OST_GenericModel", [(12, 0), (16, 0), (16, 1.5), (12, 1.5)], 1.5),
+                               ("bench-2", "OST_GenericModel", [(12, 7), (16, 7), (16, 8.5), (12, 8.5)], 1.5));
+        Assert.NotNull(Room(benches, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(benches, "A", "obstructions"));
+        Assert.True(TakenOut(Room(benches, "A"), 12, 0, 16, 1.5));
     }
 }

@@ -846,12 +846,20 @@ public static class InteriorReader
                 // a low built-in drawn as a Floor (a shower seat, a plant shelf) with no top a person may stand on stands
                 // in it as shelving does (GOD-14 B); a platform, a stage, a landing, a loft or a slab over the room is
                 // floor people stand on, and still leaves the floor out
+                string? together = null;
                 var builtIns = sleeping is true ? new HashSet<string>(StringComparer.Ordinal)
-                    : BuiltIns(model, rec, standing.Where(e => e.BuiltInCategory == "OST_Floors").Select(e => e.UniqueId).Distinct(), plan);
+                    : BuiltIns(model, rec, standing.Where(e => e.BuiltInCategory == "OST_Floors").Select(e => e.UniqueId).Distinct(),
+                               standing.Where(e => CategoryRoles.Of(e.BuiltInCategory) is { Floor: FloorRole.Stands, Open: true })
+                                       .GroupBy(e => e.UniqueId).Select(g => g.First()), plan, out together);
                 bool Allowed(NearbyElement e) => e.BuiltInCategory == "OST_Walls" || stairElements.Contains(e.UniqueId)
                                                   || CategoryRoles.Of(e.BuiltInCategory).Floor == FloorRole.Stands
                                                   || builtIns.Contains(e.UniqueId);
-                if (sleeping is true || !standing.All(Allowed))
+                if (together is not null)
+                {
+                    Out("floor", together);                  // pieces a person may stand on together (said first: a
+                    plan = null;                             // Floor of them is no built-in either)
+                }
+                else if (sleeping is true || !standing.All(Allowed))
                 {
                     var walkedOn = standing.Where(e => !Allowed(e) && WalkedOn.Contains(e.BuiltInCategory))
                         .GroupBy(e => e.UniqueId).Select(g => RaisedWords(model, rec, g.First(), plan)).Distinct().ToList();
@@ -1007,40 +1015,88 @@ public static class InteriorReader
         return double.IsNegativeInfinity(high) ? null : (high, covered, roomArea);
     }
 
-    /// <summary>How near (ft) two Floor elements' tops may come and still be one surface a person may stand on together:
-    /// 12 in, a stride's width (one foot on each: a platform drawn as strips, tiers drawn one Floor each, are steps or
-    /// a stage together). Measured between their tops' plan boxes, at any heights (tiers are steps).</summary>
-    public const double BuiltInsApart = 1.0;
-
     /// <summary>The Floor elements standing in a room walked round as low built-ins (<see cref="BuiltInProblem"/>), judged
-    /// together (#505 review round 1: a platform drawn as two strips, or riser tiers one Floor each, passed one by one,
-    /// the surface they make together taken out of the floor walked): those passing alone joined wherever their tops'
-    /// plan boxes come within <see cref="BuiltInsApart"/> of each other, through any chain, and every one of a group
-    /// whose tops together span 24 in or more both ways (by their plan box: the cautious side) is floor a person may
-    /// stand on, never a built-in.</summary>
-    internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> ids, List<P2> plan)
+    /// together with every open-ended thing standing there (#505 review rounds 1 and 2: a platform drawn as two Floor
+    /// strips, as riser tiers one Floor each, or as a Floor beside a generic model, passed piece by piece, the surface
+    /// they make together taken out of the floor walked). Gordium's reading: pieces whose tops come nearer each other
+    /// than 24 in (<see cref="RouteReader.Stand"/>, the width the route reader's own rule fills a slot or a hole
+    /// narrower than: one top with a slot under 24 in is one surface, so two tops that far apart are too) are one
+    /// surface, at any heights (tiers are steps), through any chain, measured between their tops' plan boxes (nearer
+    /// than the tops themselves: the cautious side). A group of two or more whose tops together span 24 in or more both
+    /// ways (by their plan box) is floor a person may stand on: none of its Floors is a built-in, and, where an
+    /// open-ended thing is among them, <paramref name="together"/> says so (the room's floor left out). A Floor's tops count at any height (its top is
+    /// a walking surface by what it is); an open-ended thing's (a generic model, a column) where 4 ft or less above the
+    /// floor (<see cref="RouteReader.PlatformTop"/>, as the route reader's platform test: a tall shelf's top isn't
+    /// stood on), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it.</summary>
+    internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
+                                             List<P2> plan, out string? together)
     {
-        var alone = new List<(string Id, double X0, double X1, double Y0, double Y1)>();
-        foreach (var id in ids)
+        together = null;
+        var pieces = new List<(string Id, string Name, bool Floor, double X0, double X1, double Y0, double Y1)>();
+        foreach (var id in floors)
             if (BuiltInProblem(model, rec, id, plan, out var tops) is null)
-                alone.Add((id, tops.Min(p => p.X), tops.Max(p => p.X), tops.Min(p => p.Y), tops.Max(p => p.Y)));
-        var group = Enumerable.Range(0, alone.Count).ToArray();
+                pieces.Add((id, Named(rec.Over!.First(x => x.UniqueId == id)), true, tops.Min(p => p.X), tops.Max(p => p.X), tops.Min(p => p.Y), tops.Max(p => p.Y)));
+        foreach (var e in open)
+            if (LowTops(model, rec, e.UniqueId, plan) is { Count: > 0 } tops)
+                pieces.Add((e.UniqueId, Named(e), false, tops.Min(p => p.X), tops.Max(p => p.X), tops.Min(p => p.Y), tops.Max(p => p.Y)));
+        var group = Enumerable.Range(0, pieces.Count).ToArray();
         int Root(int i) => group[i] == i ? i : group[i] = Root(group[i]);
         static double Gap(double a0, double a1, double b0, double b1) => Math.Max(0, Math.Max(a0 - b1, b0 - a1));
-        for (var i = 0; i < alone.Count; i++)
-            for (var j = i + 1; j < alone.Count; j++)
-                if (Math.Sqrt(Math.Pow(Gap(alone[i].X0, alone[i].X1, alone[j].X0, alone[j].X1), 2)
-                              + Math.Pow(Gap(alone[i].Y0, alone[i].Y1, alone[j].Y0, alone[j].Y1), 2)) <= BuiltInsApart + 1e-9)
+        for (var i = 0; i < pieces.Count; i++)
+            for (var j = i + 1; j < pieces.Count; j++)
+                if (Math.Sqrt(Math.Pow(Gap(pieces[i].X0, pieces[i].X1, pieces[j].X0, pieces[j].X1), 2)
+                              + Math.Pow(Gap(pieces[i].Y0, pieces[i].Y1, pieces[j].Y0, pieces[j].Y1), 2)) < RouteReader.Stand - 1e-9)
                     group[Root(i)] = Root(j);
         var kept = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var g in Enumerable.Range(0, alone.Count).GroupBy(Root))
+        foreach (var g in Enumerable.Range(0, pieces.Count).GroupBy(Root))
         {
-            var all = g.Select(i => alone[i]).ToList();
-            if (all.Max(x => x.X1) - all.Min(x => x.X0) >= RouteReader.Stand - 1e-9 && all.Max(x => x.Y1) - all.Min(x => x.Y0) >= RouteReader.Stand - 1e-9)
-                continue;                                    // together a surface a person may stand on: none is a built-in
-            kept.UnionWith(all.Select(x => x.Id));
+            var all = g.Select(i => pieces[i]).ToList();
+            if (all.Count > 1 && all.Max(x => x.X1) - all.Min(x => x.X0) >= RouteReader.Stand - 1e-9
+                && all.Max(x => x.Y1) - all.Min(x => x.Y0) >= RouteReader.Stand - 1e-9)
+            {
+                if (all.Any(x => !x.Floor))                  // Floors alone: each said as a raised slab (RaisedWords)
+                    together ??= "what stands inside it makes together a surface a person may stand on (" +
+                             string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops under 24 in apart, 24 in or more " +
+                             "across both ways together), so its floor isn't walked as this room's";
+                continue;
+            }
+            kept.UnionWith(all.Where(x => x.Floor).Select(x => x.Id));
         }
         return kept;
+    }
+
+    /// <summary>The plan points of an element's tops over a room (local plan from the room's first corner) no higher
+    /// than <see cref="RouteReader.PlatformTop"/> above its floor: each face facing up, flat (its outline over the room)
+    /// or curved (its points, wherever its plan box meets the room's: the cautious side), whose lowest point is that
+    /// low. Empty where none is, or its geometry or the floor's elevation isn't read (the route reader refuses those).</summary>
+    private static List<P2> LowTops(RevitModel model, RoomRecord rec, string id, List<P2> plan)
+    {
+        var got = new List<P2>();
+        var e = rec.Over?.FirstOrDefault(x => x.UniqueId == id);
+        if (e is null || e.GeometryFailed || e.Faces is not { Count: > 0 } faces
+            || rec.LevelElevation is not { } level || rec.BaseOffset is not { } offset || rec.Boundary is not { Count: > 0 } b || b[0].Count == 0)
+            return got;
+        var at = b[0][0].Start;
+        var floor = model.InternalToShared.Apply(new Xyz(at.X, at.Y, level + offset)).Z;
+        var origin = plan[0];
+        var room = PlanGeometry.Local(plan, origin);
+        foreach (var f in faces)
+        {
+            var pts = Shared(model, f.Points);
+            if (pts.Count == 0 || pts.Min(p => p.Z) > floor + RouteReader.PlatformTop + 1e-9)
+                continue;
+            if (!f.Planar)
+            {
+                if (PlanBoxesOverlap(pts, plan))
+                    got.AddRange(pts.Select(p => new P2(p.X - origin.X, p.Y - origin.Y)));
+                continue;
+            }
+            if (Turned(model, f.Normal).Z <= 1e-9)
+                continue;                                    // a side or an underside
+            if (PlanGeometry.Over(room, PlanLoops(model, f, origin)) is { } on)
+                got.AddRange(on.Where(p => PlanGeometry.Area(p) > 1e-9).SelectMany(p => p));
+        }
+        return got;
     }
 
     /// <summary>Why a Floor element Revit's solid test found standing in a room isn't a low built-in walked round (a shower
