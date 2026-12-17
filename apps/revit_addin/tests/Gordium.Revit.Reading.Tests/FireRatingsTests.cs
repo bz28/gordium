@@ -1,0 +1,53 @@
+using Xunit;
+using System.Text.Json.Nodes;
+using Gordium.Revit.Reading;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>Table 601's walls and floors in the description (Chapters 5 and 6's B4): a wall's rating is the one read the
+/// doors' host walls use (<see cref="InteriorRecords.WallRatings"/>), never read twice; its Function, Structural Usage and
+/// level beside it; the floors' ratings and levels. Nothing sent where any of them wasn't read.</summary>
+public class FireRatingsTests
+{
+    private static InteriorRecords Records() => new()
+    {
+        WallRatings = new Dictionary<string, WallRating>(StringComparer.Ordinal)
+        {
+            ["w-b"] = new("2 hr", Curtain: false),
+            ["w-a"] = new(null, Curtain: false),
+            ["w-c"] = new(null, Curtain: true),
+        },
+        WallElements = new Dictionary<string, WallElement>(StringComparer.Ordinal)
+        {
+            ["w-a"] = new(Exterior: false, Bearing: true, LevelId: "L1"),
+            ["w-b"] = new(Exterior: true, Bearing: null, LevelId: "L1"),
+            ["w-c"] = new(Exterior: true, Bearing: false, LevelId: "L2"),
+        },
+        FloorElements = [new("f-2", "1 hr", "L2"), new("f-1", null, "L1")],
+    };
+
+    [Fact]
+    public void Each_wall_carries_the_rating_its_door_reading_uses_and_each_floor_its_own()
+    {
+        var got = FireRatings.Of(Records())!;
+        Assert.Equal(
+            """{"walls":[{"id":"w-a","fire_rating":null,"curtain":false,"exterior":false,"bearing":true,"level":"L1"},""" +
+            """{"id":"w-b","fire_rating":"2 hr","curtain":false,"exterior":true,"bearing":null,"level":"L1"},""" +
+            """{"id":"w-c","fire_rating":null,"curtain":true,"exterior":true,"bearing":false,"level":"L2"}],""" +
+            "\"floors\":[{\"id\":\"f-1\",\"fire_rating\":null,\"level\":\"L1\"},{\"id\":\"f-2\",\"fire_rating\":\"1 hr\",\"level\":\"L2\"}]}",
+            got.ToJsonString());
+        // the same text the doors' host-wall rating reads (InteriorReader: records.WallRatings[host].FireRating)
+        var records = Records();
+        foreach (var w in got["walls"]!.AsArray())
+            Assert.Equal(records.WallRatings![w!["id"]!.GetValue<string>()].FireRating, w["fire_rating"]?.GetValue<string>());
+    }
+
+    [Fact]
+    public void Nothing_is_sent_where_the_walls_ratings_their_functions_or_the_floors_werent_read()
+    {
+        Assert.Null(FireRatings.Of(null));
+        Assert.Null(FireRatings.Of(Records() with { WallRatings = null }));
+        Assert.Null(FireRatings.Of(Records() with { WallElements = null }));
+        Assert.Null(FireRatings.Of(Records() with { FloorElements = null }));
+    }
+}

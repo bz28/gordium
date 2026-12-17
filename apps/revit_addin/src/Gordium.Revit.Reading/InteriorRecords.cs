@@ -61,6 +61,16 @@ public sealed record InteriorRecords
     /// layer didn't read them: then no room's boundary ratings are sent (its rating is not stated).</summary>
     public IReadOnlyDictionary<string, WallRating>? WallRatings { get; init; }
 
+    /// <summary>Every wall of the model, by <c>UniqueId</c>, with what Table 601 asks of it beside its rating (Chapters 5
+    /// and 6's B4): whether its type's Function is Exterior and whether it is bearing (its Structural Usage), and its
+    /// level. Its rating is never read here: it is <see cref="WallRatings"/>'s, the one read the doors' host walls use.
+    /// Null when the Revit layer didn't read them: then no Table 601 rating is sent.</summary>
+    public IReadOnlyDictionary<string, WallElement>? WallElements { get; init; }
+
+    /// <summary>Every floor of the model (<c>OfClass(typeof(Floor))</c>) with its type's Fire Rating as typed and its
+    /// level (B4); null when they couldn't be listed.</summary>
+    public IReadOnlyList<FloorElement>? FloorElements { get; init; }
+
     /// <summary>Every Shaft Opening (an <c>Opening</c> with no host: it cuts floors, roofs and ceilings through its
     /// height), by its box; null when they couldn't be listed. An enclosure under one is never shown capped, whatever
     /// the floor's faces show (PR E: refused explicitly, never left to geometry).</summary>
@@ -144,6 +154,15 @@ public sealed record WallFootprint(string UniqueId, string? Mark, bool RoomBound
 /// instance or a solid cut (Cut Geometry), so it may leave a gap in the enclosure (PR E; the final skeptics' check); a
 /// door or window in it is its own, read as an opening, never a gap.</param>
 public sealed record WallRating(string? FireRating, bool Curtain, double? Top = null, double? Bottom = null, bool Cut = false);
+
+/// <summary>What Table 601 asks of a wall beside its rating (B4): whether its type's Function is Exterior
+/// (<c>WallType.Function</c>: <c>WallFunction.Exterior</c>), whether it is bearing (<c>Wall.StructuralUsage</c> other than
+/// <c>NonBearing</c>: Bearing, Shear or Combined), each null where Revit gave none, and its level's <c>UniqueId</c>.</summary>
+public sealed record WallElement(bool? Exterior, bool? Bearing, string? LevelId);
+
+/// <summary>A floor (<c>Floor</c>), for Table 601's floor construction (B4): its <c>UniqueId</c>, its type's Fire Rating as
+/// typed (<c>FIRE_RATING</c>, <c>AsString()</c>: null when blank) and its level's <c>UniqueId</c>.</summary>
+public sealed record FloorElement(string UniqueId, string? FireRating, string? LevelId);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
 public sealed record LevelRecord(string UniqueId, string Name, double Elevation);

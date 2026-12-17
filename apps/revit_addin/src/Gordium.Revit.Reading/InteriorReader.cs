@@ -253,6 +253,9 @@ public static class InteriorReader
             openingsNotRead = ["No windows or doors are drawn: no escape opening is read (never read as a house with none)"];
         if (openingsNotRead.Count == 0)
             interior["openings"] = openings;
+        // Table 601 (Chapters 5 and 6's B4): the walls' and floors' ratings, the walls' from the read the doors use
+        if (FireRatings.Of(records) is { } fireRatings)
+            interior["fire_ratings"] = fireRatings;
 
         // step 4: the stairs, one flight per run, only on the architect's tick and with nothing that could be a stair
         // the reader doesn't walk; nothing found is never "none": that is the tick "this house has no stairs" (step 6),
