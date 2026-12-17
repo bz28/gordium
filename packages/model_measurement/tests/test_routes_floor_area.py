@@ -56,9 +56,9 @@ def test_an_enclosed_area_with_no_room_stops_the_routes_but_not_the_areas():
     for rid, area in (("a", 300.0), ("b", 100.0)):
         p = got[rid]
         assert p["measures"]["space_floor_area"] == area
-        assert "space_exit_count" not in p["measures"]
-        assert p["more"][ROUTES_NOT_MEASURED].startswith(STOPS["story_not_measured"].split("{")[0])
-        assert p["more"][ROUTES_NOT_MEASURED] == p["not_measured"]["space_exit_count"]
+        # (GOD-14: the routes are measured round the area as solid, floor.solid; whose egress passes through each
+        # room still isn't known, so its occupant load stays its own)
+        assert p["more"][ROUTES_NOT_MEASURED].startswith(STOPS["solid_load"].split("{")[0])
 
 
 def test_a_room_with_no_floor_is_measured_from_its_area_outline():

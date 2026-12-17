@@ -204,7 +204,8 @@ def test_an_unread_story_measures_nothing_and_says_why():
     desc["unknown_spaces"] = [{"id": "u", "name": "Area", "level": "L1"}]   # an enclosed space with no room
     got, why = counts(desc, "r")
     assert got == {} and set(why) == set(MEASURES)
-    assert all(w.startswith(STOPS["story_not_measured"].split("{")[0]) for w in why.values()), why
+    # (GOD-14: measured round the area as solid, floor.solid: a route may cross it, so the rooms passed aren't known)
+    assert all(w.startswith(STOPS["solid_ceiling"].split("{")[0]) for w in why.values()), why
 
 
 def test_each_reason_has_a_case():

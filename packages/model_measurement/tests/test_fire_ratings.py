@@ -288,8 +288,11 @@ FIRE_CASES = {
     "door_wall_rating_not_read": (_with(stair={"wall_rating": "B"}), "means_of_egress_door", "e", "moe_door_wall_rating_hours"),
     "door_required_rating_unread": (_with(), "means_of_egress_door", "d", "moe_door_required_rating_hours"),
     "door_side_rating_unknown": (_with(), "means_of_egress_door", "d", "moe_door_corridor_rating_hours"),
+    # (GOD-14: an enclosed area alone is now measured round as solid, the rooms' exits known; a door onto it not read
+    # leaves the story's routes not measured, as before: floor.solid)
     "door_side_exit_unknown": (_with(stair={"corridor_rating": 1.0}, then=[lambda d: d.setdefault("unknown_spaces", []).append(
-        {"id": "u", "name": "u", "level": "L1", "outline": [[0, 30], [5, 30], [5, 35], [0, 35]]})]),
+        {"id": "u", "name": "u", "level": "L1", "outline": [[0, 30], [5, 30], [5, 35], [0, 35]]}),
+        lambda d: d["doors"].append({"id": "ux", "name": "ux", "level": "L1", "sides": ["u", "c"]})]),
         "means_of_egress_door", "d", "moe_door_in_exit_enclosure"),
     "door_side_may_be_shaft": (_with(then=[lambda d: d["rooms"][0].update(not_occupied=True)]),
                                "means_of_egress_door", "d", "moe_door_in_exit_enclosure"),

@@ -205,6 +205,22 @@ def test_a_room_a_loaded_closet_is_served_through_carries_it_so_its_own_load_isn
     assert "space_occupant_load" not in _space(parts, "k")["measures"]
 
 
+def test_a_room_an_unread_closet_egresses_through_keeps_its_own_load_only():
+    """Review round 1 of #498 (GOD-14): the closet not read (what stands on its floor not given), the story's routes
+    are measured round it (routes: the solid reading), but the closet has no routes, so nobody can say it egresses
+    through the kitchen. The kitchen's 5 alone would understate its 1004.2 load (5.4 with the closet's): its load is
+    its own only, as on a story not measured, never the space's."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    [cl] = [r for r in desc["rooms"] if r["id"] == "cl"]
+    del cl["obstructions"]
+    parts = measure(desc)["parts"]
+    k = _space(parts, "k")
+    assert "space_common_path" in k["measures"]                       # measured round the closet (the solid reading)
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    assert "space_occupant_load" not in k["measures"] and not (k.get("readings") or {}).get("space_occupant_load")
+    assert k["more"]["routes_not_measured"].startswith("the story's routes are measured round cl")
+
+
 def test_a_load_served_through_a_chain_reaches_every_room_on_it():
     """Decision 1a's chain (test_routes_served.py's storeroom chain, 13 drawn here as a closet: a closet off closet 13
     off storeroom 14 off the corridor): a closet stating a function (12 sq ft, exhibit gallery, 30 net) egresses
