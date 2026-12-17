@@ -54,7 +54,7 @@ public static class NotAStairReadings
         ArgumentNullException.ThrowIfNull(s);
         var family = s.Family is { Length: > 0 } f && !string.Equals(f, s.Name, StringComparison.Ordinal) ? $" (family {f})" : "";
         var id = RevitId(s.Id) is { } n ? "; Revit id " + n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
-        return $"{s.Name}{family}: {s.Says}{id}";
+        return $"{s.Name}{family}: {s.Says}";   // PIN REVERT C
     }
 
     /// <summary>Revit's element id from its UniqueId (an episode GUID, then the id as 8 hex digits:

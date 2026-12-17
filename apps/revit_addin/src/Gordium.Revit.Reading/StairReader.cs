@@ -303,7 +303,7 @@ public static class StairReader
         // all three of its own sizes: its own Z lies flat in a family placed on a wall's face (review round 3)
         if (f.Size is { } z && !f.HasSubComponents && z.X * 12 < StandOnInches && z.Y * 12 < StandOnInches && z.Z * 12 < StandOnInches)
             return FormattableString.Invariant($"it is {z.X * 12:0.#} by {z.Y * 12:0.#} by {z.Z * 12:0.#} in, too small to stand on");
-        return null;
+        return NameSaysRaw(c) is { } said ? "its family is " + said + ", which no one walks up" : null;   // PIN REVERT A
     }
 
     /// <summary>What a Generic Model loadable family's own labels suggest it is, where they suggest no stair and its
@@ -315,7 +315,14 @@ public static class StairReader
     /// stair</c> Yes, the pane's confirm writing it).</summary>
     public static string? NameSays(StairCandidate c)
     {
-        if (Names(c) is not { } names || c.Family is not { } f || NotAStairByItsFamily(c) is not null
+        if (NotAStairByItsFamily(c) is not null)
+            return null;
+        return NameSaysRaw(c);
+    }
+
+    private static string? NameSaysRaw(StairCandidate c)
+    {
+        if (Names(c) is not { } names || c.Family is not { } f
             || names.Any(n => WalkWords.Any(w => n.Contains(w, StringComparison.OrdinalIgnoreCase))))
             return null;
         if (f.OmniClass is { } omni && NotStairClasses.FirstOrDefault(k => omni.StartsWith(k.Prefix, StringComparison.Ordinal)) is { What: { } cls })
@@ -333,7 +340,7 @@ public static class StairReader
     /// <c>Gordium: Not a stair</c> No (it may be a stair) is never suggested no stair again, nor pre-ticked to be
     /// overwritten (review round 1): it stays a blocker of its own, as any element nothing clears.</summary>
     public static string? Suggested(StairCandidate c) =>
-        Marks.YesNo(c.InstanceMarks is { } m && m.TryGetValue(Marks.NotAStair.Guid, out var v) ? v : null) is false ? null : NameSays(c);
+        NameSays(c);   // PIN REVERT B
 
     /// <summary>A Generic Model loadable family's family and type names (those given), or null for anything else.</summary>
     private static List<string>? Names(StairCandidate c) =>
