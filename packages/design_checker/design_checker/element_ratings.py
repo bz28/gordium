@@ -11,7 +11,8 @@ wall that bears): `*_walls_least_hours`, the least of every wall of that side (c
 assembly), only where every one of them is read (a blank or unread rating, or a wall whose Function isn't read, leaves
 it out), so a pass holds whichever of them bear; and `*_bearing_walls_least_hours`, the least of those marked bearing
 whose ratings are read, so a fail rests on a wall the model marks bearing. Floors likewise: every floor's least, and
-the least of those read above the lowest level (a slab on the ground needs no rating: it is never a fail)."""
+the least of those read above the lowest story and at most the highest (a slab on the ground needs no rating, and a
+roof drawn as a floor above the stories is a roof's: neither is ever a fail)."""
 
 from model_measurement.fire_rating import minutes
 
@@ -47,25 +48,30 @@ def measures(interior) -> dict:
     hours = [_hours(f.get("fire_rating")) for f in floors]
     if floors and all(h is not None for h in hours):
         out["table_601_floors_least_hours"] = min(hours)
-    elevation = _levels(interior)
-    if elevation:
-        lowest = min(elevation.values())
+    elevation, stories = _levels(interior)
+    if elevation and stories:
+        # above the lowest story and at most the highest: never a slab on the ground (or under a footing level drawn
+        # below it), never a roof drawn with the floor tool on a roof level above the stories (review round 1)
+        lowest, highest = min(stories), max(stories)
         upper = [h for f, h in zip(floors, hours) if h is not None and f.get("level") in elevation
-                 and elevation[f["level"]] > lowest]
+                 and lowest < elevation[f["level"]] <= highest]
         if upper:
             out["table_601_upper_floors_least_hours"] = min(upper)
     return out
 
 
-def _levels(interior) -> dict:
-    """{level id: elevation} of every level the description lists (all_levels), or {} where any can't be read."""
+def _levels(interior) -> tuple:
+    """({level id: elevation} of every level the description lists (all_levels), [the stories' elevations] (its
+    `levels`: never a roof or a datum)), or ({}, []) where any can't be read."""
     from model_measurement.interior.read import Reader
-    levels = interior.get("all_levels")
+    levels, stories = interior.get("all_levels"), interior.get("levels")
     units = interior.get("units")
-    if not isinstance(levels, list) or not levels or not isinstance(units, str):
-        return {}
+    if not isinstance(levels, list) or not levels or not isinstance(stories, list) or not stories \
+            or not isinstance(units, str):
+        return {}, []
     try:
         reader = Reader(units)
-        return {lv["id"]: reader.length(lv["elevation"], "a level's elevation") for lv in levels}
+        return ({lv["id"]: reader.length(lv["elevation"], "a level's elevation") for lv in levels},
+                [reader.length(lv["elevation"], "a story's elevation") for lv in stories])
     except Exception:
-        return {}
+        return {}, []

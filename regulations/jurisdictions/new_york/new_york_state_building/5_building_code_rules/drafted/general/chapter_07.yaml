@@ -330,7 +330,7 @@ rules:
       a wall with a fire separation distance of more than 10 feet is rated for exposure to fire from the inside, one of 10
       feet or less for exposure to fire from both sides: the walls'' ratings, the type of construction and the distances aren''t
       in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn''t checked yet; Table 705.5
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601''s bearing walls and floors are checked by Chapter 6''s rules (B4), not this section''s; Table 705.5
     is (its own flag). Shown for every building: an exit stairway''s or exit passageway''s exterior walls meet 705 (1023.7,
     1024.8).'
   drafted_by: claude_code/claude-opus-5-5
@@ -426,7 +426,7 @@ rules:
     note: 'Interior structural elements that brace an exterior wall but are not within its plane have the rating Table 601
       requires for that element; structural elements that brace it from outside the wall or within its plane have the rating
       Table 601 and Table 705.5 require for the exterior wall: the structure isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn't checked yet; Table 705.5 is
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601's bearing walls and floors are checked by Chapter 6's rules (B4), not this section's; Table 705.5 is
     (its own flag). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -465,7 +465,7 @@ rules:
       construction_type: VA
     expect: not_applicable
     note: 'Type VA stated: not a type this section covers, so not applicable (B5: the stated type sets it aside).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn''t checked
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601''s bearing walls and floors are checked by Chapter 6''s rules (B4), not this section''s
     yet. Reads the stated type of construction (Chapters 5 and 6''s B5, 2026-12-16), shown for Type III, more than one type,
     or none stated; not applicable for any other type.'
   drafted_by: claude_code/claude-opus-5-5

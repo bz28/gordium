@@ -171,6 +171,7 @@ internal static class RevitInterior
         var ratings = ReadSteps.Time("inside.wall_ratings", () => WallRatingsOf(doc, diagnostics));
         var elements = ReadSteps.Time("inside.table_601_elements", () => WallElementsOf(doc, diagnostics));
         var floors = ReadSteps.Time("inside.floor_ratings", () => FloorElementsOf(doc, diagnostics));
+        var otherWallsAndFloors = ReadSteps.Time("inside.other_walls_floors", () => OtherWallsAndFloorsOf(doc, diagnostics));
         var shafts = ReadSteps.Time("inside.shaft_openings", () => ShaftOpeningsOf(doc, diagnostics));
         var options = ReadSteps.Time("inside.design_options", () => DesignOptionsIn(doc, diagnostics));
         yield return "ramps, levels, walls' ratings and shafts";
@@ -192,6 +193,7 @@ internal static class RevitInterior
             WallRatings = ratings,
             WallElements = elements,
             FloorElements = floors,
+            OtherWallsAndFloors = otherWallsAndFloors,
             ShaftOpenings = shafts,
             HasDesignOptions = options,
             GrossAreas = gross,
@@ -2318,7 +2320,14 @@ internal static class RevitInterior
             var out_ = new Dictionary<string, WallElement>(StringComparer.Ordinal);
             foreach (var w in new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>())
             {
-                bool? exterior = w.WallType is { } type ? type.Function == WallFunction.Exterior : null;
+                // only Exterior or Interior says the side: a foundation, retaining, soffit or core-shaft wall may be
+                // either (a basement's perimeter wall is exterior), so it is sent as not read (review round 1 of B4)
+                bool? exterior = w.WallType?.Function switch
+                {
+                    WallFunction.Exterior => true,
+                    WallFunction.Interior => false,
+                    _ => null,
+                };
                 bool? bearing;
                 try { bearing = w.StructuralUsage != Autodesk.Revit.DB.Structure.StructuralWallUsage.NonBearing; }
                 catch (Autodesk.Revit.Exceptions.ApplicationException) { bearing = null; }
@@ -2329,6 +2338,26 @@ internal static class RevitInterior
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
         {
             diagnostics.Add("the walls' functions and structural usage couldn't be read: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>How many elements in Walls or Floors aren't a <c>Wall</c> or a <c>Floor</c> (an in-place wall or floor,
+    /// a DirectShape from an import): their ratings aren't read, so no Table 601 rating is sent while any stands (review
+    /// round 1 of B4); null when they couldn't be counted.</summary>
+    private static int? OtherWallsAndFloorsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            var n = 0;
+            foreach (var category in new[] { BuiltInCategory.OST_Walls, BuiltInCategory.OST_Floors })
+                n += new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType()
+                    .Count(e => e is not Wall && e is not Floor);
+            return n;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the walls and floors that aren't Revit walls or floors couldn't be counted: " + x.Message);
             return null;
         }
     }

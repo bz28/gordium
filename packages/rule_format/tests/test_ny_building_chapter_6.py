@@ -80,9 +80,10 @@ def test_the_frame_and_the_roof_are_a_persons_check_where_their_column_asks_a_ra
         assert _row(rule, {"construction_type": "mixed"}, ctx) == "needs_review"
 
 
-def _description(walls, floors, levels=(("L1", 0), ("L2", 10))):
-    return {"units": "ft", "all_levels": [{"id": i, "name": i, "elevation": z} for i, z in levels],
-            "fire_ratings": {"walls": walls, "floors": floors}}
+def _description(walls, floors, levels=(("L1", 0), ("L2", 10)), stories=None):
+    every = [{"id": i, "name": i, "elevation": z} for i, z in levels]
+    return {"units": "ft", "all_levels": every, "levels": every if stories is None else
+            [lv for lv in every if lv["id"] in stories], "fire_ratings": {"walls": walls, "floors": floors}}
 
 
 def _wall(id, rating, exterior, bearing=False, curtain=False):
@@ -145,3 +146,23 @@ def test_the_twelve_unit_building_through_the_checkers_building_values(rules, ct
     assert row(rated) == {"pass"}
     assert row([dict(rated[0], fire_rating="30 min")] + rated[1:]) == {"fail"}
     assert row(rated[:3] + [dict(rated[3], fire_rating=None)]) == {"needs_review"}      # the caller's 9 never read
+
+
+def test_a_roof_drawn_as_a_floor_or_a_slab_under_a_footing_level_is_never_an_upper_floor():
+    """Review round 1: a flat roof drawn with the floor tool on a roof level above the stories, or a slab on the
+    ground with a footing level drawn below it, is never an upper floor (whose rating under the column fails)."""
+    from design_checker import element_ratings as er
+    levels = (("FTG", -4), ("L1", 0), ("L2", 10), ("ROOF", 20))
+    floors = [{"id": "slab", "fire_rating": "1 hr", "level": "L1"}, {"id": "f2", "fire_rating": "2 hr", "level": "L2"},
+              {"id": "roof", "fire_rating": "1 hr", "level": "ROOF"}]
+    got = er.measures(_description([], floors, levels, stories=("L1", "L2")))
+    assert got["table_601_upper_floors_least_hours"] == 2.0          # L2's floor alone: never the slab nor the roof
+
+
+def test_a_foundation_or_retaining_wall_leaves_both_sides_unmeasured():
+    """Review round 1: the add-in sends a wall whose Function is neither Exterior nor Interior (a basement's foundation
+    wall, which may be an exterior wall) as exterior: null, so neither side's every-wall rating passes on it."""
+    from design_checker import element_ratings as er
+    walls = [_wall("e1", "2 hr", True), _wall("f1", None, None, True)]
+    got = er.measures(_description(walls, []))
+    assert "table_601_exterior_walls_least_hours" not in got and "table_601_interior_walls_least_hours" not in got

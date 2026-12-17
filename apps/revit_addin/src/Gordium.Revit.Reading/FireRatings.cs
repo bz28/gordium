@@ -11,9 +11,37 @@ namespace Gordium.Revit.Reading;
 /// sends the same description.</summary>
 public static class FireRatings
 {
+    /// <summary>Why no <c>fire_ratings</c> can stand for every wall and floor of the building (review round 1 of B4): a
+    /// closed workset or a linked model may hold walls or floors (a structural link's bearing walls), and an in-place
+    /// or imported wall or floor isn't a Revit wall or floor; empty where nothing stops them.</summary>
+    public static List<string> NotRead(RevitModel model)
+    {
+        var why = new List<string>();
+        if (model.Interior is not { } records)
+            return ["the model's inside wasn't read"];
+        foreach (var w in model.UserWorksets.Where(w => !w.IsOpen))
+            why.Add($"Workset \"{w.Name}\" is closed: a wall or floor could be in it (open it)");
+        foreach (var link in records.Links ?? [])
+            why.Add($"Linked model \"{link.Name}\": walls and floors in a linked model aren't read");
+        if (records.OtherWallsAndFloors is not { } other)
+            why.Add("the walls and floors that aren't Revit walls or floors couldn't be counted");
+        else if (other > 0)
+            why.Add($"{other} in-place or imported wall(s) or floor(s): their ratings aren't read");
+        return why;
+    }
+
     /// <summary>The <c>fire_ratings</c> object, or null where the walls' ratings, their functions or the floors weren't
-    /// read (then none is sent, and every Table 601 row needs review).</summary>
-    public static JsonObject? Of(InteriorRecords? records)
+    /// read, or <see cref="NotRead"/> gives a reason (then none is sent, and every Table 601 row needs review).</summary>
+    public static JsonObject? Of(RevitModel model)
+    {
+        if (NotRead(model).Count > 0)
+            return null;
+        return OfRecords(model.Interior);
+    }
+
+    /// <summary>The <c>fire_ratings</c> object from the records alone (no check of what may be missing: <see
+    /// cref="Of(RevitModel)"/> is the description's), or null where any of the three lists wasn't read.</summary>
+    public static JsonObject? OfRecords(InteriorRecords? records)
     {
         if (records is not { WallRatings: { } ratings, WallElements: { } elements, FloorElements: { } floors })
             return null;

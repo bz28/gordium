@@ -24,12 +24,16 @@ public class FireRatingsTests
             ["w-c"] = new(Exterior: true, Bearing: false, LevelId: "L2"),
         },
         FloorElements = [new("f-2", "1 hr", "L2"), new("f-1", null, "L1")],
+        OtherWallsAndFloors = 0,
     };
+
+    private static RevitModel Model(InteriorRecords records, IReadOnlyList<WorksetRecord>? worksets = null) =>
+        new() { Document = "t.rvt", Marked = [], Interior = records, UserWorksets = worksets ?? [] };
 
     [Fact]
     public void Each_wall_carries_the_rating_its_door_reading_uses_and_each_floor_its_own()
     {
-        var got = FireRatings.Of(Records())!;
+        var got = FireRatings.OfRecords(Records())!;
         Assert.Equal(
             """{"walls":[{"id":"w-a","fire_rating":null,"curtain":false,"exterior":false,"bearing":true,"level":"L1"},""" +
             """{"id":"w-b","fire_rating":"2 hr","curtain":false,"exterior":true,"bearing":null,"level":"L1"},""" +
@@ -45,9 +49,22 @@ public class FireRatingsTests
     [Fact]
     public void Nothing_is_sent_where_the_walls_ratings_their_functions_or_the_floors_werent_read()
     {
-        Assert.Null(FireRatings.Of(null));
-        Assert.Null(FireRatings.Of(Records() with { WallRatings = null }));
-        Assert.Null(FireRatings.Of(Records() with { WallElements = null }));
-        Assert.Null(FireRatings.Of(Records() with { FloorElements = null }));
+        Assert.Null(FireRatings.OfRecords(null));
+        Assert.Null(FireRatings.OfRecords(Records() with { WallRatings = null }));
+        Assert.Null(FireRatings.OfRecords(Records() with { WallElements = null }));
+        Assert.Null(FireRatings.OfRecords(Records() with { FloorElements = null }));
+    }
+
+    [Fact]
+    public void Nothing_is_sent_where_a_link_a_closed_workset_or_an_in_place_wall_may_hold_another_wall()
+    {
+        // review round 1 of B4: every wall and floor must be read for a pass to rest on them
+        Assert.NotNull(FireRatings.Of(Model(Records())));
+        Assert.Empty(FireRatings.NotRead(Model(Records())));
+        Assert.Null(FireRatings.Of(Model(Records() with { OtherWallsAndFloors = 2 })));
+        Assert.Null(FireRatings.Of(Model(Records() with { OtherWallsAndFloors = null })));
+        Assert.Contains("in-place", FireRatings.NotRead(Model(Records() with { OtherWallsAndFloors = 2 }))[0], StringComparison.Ordinal);
+        Assert.Null(FireRatings.Of(Model(Records(), [new WorksetRecord("1", "Structure", IsOpen: false)])));
+        Assert.NotNull(FireRatings.Of(Model(Records(), [new WorksetRecord("1", "Structure", IsOpen: true)])));
     }
 }

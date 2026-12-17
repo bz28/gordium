@@ -71,6 +71,10 @@ public sealed record InteriorRecords
     /// level (B4); null when they couldn't be listed.</summary>
     public IReadOnlyList<FloorElement>? FloorElements { get; init; }
 
+    /// <summary>How many elements in the Walls or Floors category aren't a <c>Wall</c> or a <c>Floor</c> (in-place,
+    /// DirectShape), whose ratings aren't read (B4, review round 1); null when they couldn't be counted.</summary>
+    public int? OtherWallsAndFloors { get; init; }
+
     /// <summary>Every Shaft Opening (an <c>Opening</c> with no host: it cuts floors, roofs and ceilings through its
     /// height), by its box; null when they couldn't be listed. An enclosure under one is never shown capped, whatever
     /// the floor's faces show (PR E: refused explicitly, never left to geometry).</summary>
@@ -159,6 +163,8 @@ public sealed record WallRating(string? FireRating, bool Curtain, double? Top = 
 /// (<c>WallType.Function</c>: <c>WallFunction.Exterior</c>), whether it is bearing (<c>Wall.StructuralUsage</c> other than
 /// <c>NonBearing</c>: Bearing, Shear or Combined), each null where Revit gave none, and its level's <c>UniqueId</c>.</summary>
 public sealed record WallElement(bool? Exterior, bool? Bearing, string? LevelId);
+// Exterior: true only for Function Exterior, false only for Interior; any other Function (Foundation, Retaining, Soffit,
+// CoreShaft) is null, a wall that may be either (review round 1 of B4: a basement's perimeter wall is exterior)
 
 /// <summary>A floor (<c>Floor</c>), for Table 601's floor construction (B4): its <c>UniqueId</c>, its type's Fire Rating as
 /// typed (<c>FIRE_RATING</c>, <c>AsString()</c>: null when blank) and its level's <c>UniqueId</c>.</summary>

@@ -429,13 +429,17 @@ fire_ratings:
   (model_measurement/fire_rating.py, the one reading every rating shares): "60 min", "1 HR", "1-1/2 hr"; anything else
   ("60", "B", "None") isn't read. A wall's is the one the doors' host walls read (the Revit add-in's `WallRatings`).
 - `curtain`: a curtain wall, never one rated assembly (left out of Table 601's walls).
-- `exterior`: the wall type's Function is Exterior (true), another (false), or not read (null: the wall may be either,
-  so neither side's every-wall rating is measured).
+- `exterior`: the wall type's Function is Exterior (true), Interior (false), or anything else or not read (null: a
+  foundation or retaining wall may be an exterior wall, so neither side's every-wall rating is measured).
 - `bearing`: the wall's Structural Usage is Bearing, Shear or Combined (true), Non-bearing (false), or not read (null).
   The model rarely marks which walls bear, so a pass needs every wall of a side rated at the column, and a fail a wall
   marked bearing read under it.
-- `level`: the element's level (an `all_levels` id); a floor above the lowest level read under its column fails, one on
-  the lowest (a slab on the ground) never does.
+- `level`: the element's level (an `all_levels` id); a floor above the lowest story and at most the highest read under
+  its column fails; a slab on the ground, or a roof drawn as a floor above the stories, never does.
+
+Sent whole or not at all: never where a closed workset or a linked model may hold walls or floors, or an in-place or
+imported wall or floor stands (their ratings aren't read). Then `fire_ratings_not_read` says why (a list of words), and
+every Table 601 row needs review.
 
 ## What comes back
 
