@@ -108,8 +108,9 @@ FACTS = {
     # system activating occupant notification per 907.5, throughout the building (907.2.1 to 907.2.10.1's systems)
     "manual_fire_alarm_system": "yes_no",
     # the building facts' marks, PR C: every interior exit stairway and ramp a smokeproof enclosure per 909.20 and
-    # 1023.12 (true), or none (false); some but not all is left blank. A stated fact, never the model's rooms
-    "smokeproof_enclosures": "yes_no",
+    # 1023.12 (true), or none (false), or some but not all ("some": the mark's Some, stated, so never asked again, and
+    # worked into no measure, so every rule reading it needs review). A stated fact, never the model's rooms
+    "smokeproof_enclosures": "smokeproof",
     # the building's standpipe system by its NFPA 14 class (905.3.1: Class III, Class I where its exceptions allow;
     # 905.4's Class I hose connections; 905.3.7 and 905.4.2 bind any system provided)
     "standpipe_system": "standpipe",
@@ -180,6 +181,8 @@ GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
 STANDPIPES = ("none", "class_i", "class_ii", "class_iii")
+# smokeproof_enclosures: all (true), none (false), or some but not all (stated, worked into no measure)
+SOME_SMOKEPROOF = "some"
 # BCNYS 602.2 to 602.5 and Table 601's columns: Types IA and IB, IIA and IIB, IIIA and IIIB, IV-A, IV-B, IV-C and
 # IV-HT (602.4.1 to 602.4.4), VA and VB, written as the book writes them (202 CONSTRUCTION TYPES sends to 602)
 CONSTRUCTION_TYPES = ("IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB")
@@ -203,9 +206,12 @@ NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alter
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
-# the building or of two classes, a manual fire alarm system in part of it, some stairs smokeproof enclosures and some
-# not): a rule waiting on one is never asked it again as "not stated" (egress._waiting_facts, review round 2)
-BLANK_IS_AN_ANSWER = ("standpipe_system", "manual_fire_alarm_system", "smokeproof_enclosures")
+# the building or of two classes, a manual fire alarm system in part of it): a rule waiting on one is never asked it
+# again as "not stated" (egress._waiting_facts, review round 2). Not the smokeproof enclosures: their Some is sent as
+# itself (SOME_SMOKEPROOF: stated, so never asked again), so a blank one is unanswered and is asked where an answer
+# settles a row (the building checklist's line; GOD-11's eval of 2026-12-15: 909.20's and 1023.12.1-2's sixteen rows
+# waited on it and smoke control as a person's check)
+BLANK_IS_AN_ANSWER = ("standpipe_system", "manual_fire_alarm_system")
 
 RCNYS = "2025 Residential Code of New York State"
 BCNYS = "2025 Building Code of New York State"
@@ -342,7 +348,7 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
 STATED_WORDS = {
     "manual_fire_alarm_system": {True: "Yes", False: "No"},
     "emergency_voice_alarm_system": {True: "Yes", False: "No"},
-    "smokeproof_enclosures": {True: "All", False: "None"},       # Revit's SmokeproofWords: All / None (Some: unstated)
+    "smokeproof_enclosures": {True: "All", False: "None"},       # Revit's SmokeproofWords: All / None (Some: no measure)
     "sprinklered_903_3_1_1": {True: "NFPA 13"},                  # only ever true from sprinkler_system nfpa_13
     "sprinklered_903_3_1_2": {True: "NFPA 13R"},                 # true only from nfpa_13r, its limits stated within
     "sprinklered_903_3_1_3": {True: "NFPA 13D"},
@@ -544,6 +550,7 @@ def _given(building) -> tuple[dict, list[str]]:
         ok = (kind == "count" and type(v) is int and v >= 0) or (kind == "yes_no" and type(v) is bool) or \
              (kind == "groups" and isinstance(v, list) and v and all(g in GROUPS for g in v)) or \
              (kind == "sprinkler" and v in SPRINKLERS) or (kind == "standpipe" and v in STANDPIPES) or \
+             (kind == "smokeproof" and (type(v) is bool or v == SOME_SMOKEPROOF)) or \
              (kind == "construction_type" and v in CONSTRUCTION_ANSWERS) or \
              (kind == "method" and v in METHODS) or (kind == "level" and v in LEVELS) or \
              (kind == "names" and isinstance(v, list) and all(isinstance(x, str) for x in v))
@@ -845,6 +852,8 @@ def building_measures(building: dict | None, interior=None) -> dict:
     stated include one of care (CARE_GROUPS: I-1, I-2, R-4), whatever the block says."""
     facts, _ = _given(building)
     out = {m: worked(facts[fact]) for m, (fact, worked) in DERIVED.items() if fact in facts}
+    if out.get("smokeproof_enclosures") == SOME_SMOKEPROOF:
+        del out["smokeproof_enclosures"]     # some but not all: stated, no measure (its rules need review, never met)
     if out.get("work_area_method") is False and not method_rules_out_work_area(facts):
         del out["work_area_method"]          # a stated method that may not stand: the work area method not ruled out
     if out.get("sprinklered_903_3_1_2"):

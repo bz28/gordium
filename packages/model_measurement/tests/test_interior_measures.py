@@ -1969,6 +1969,12 @@ STOP_CASES = {
     "has_none_listed": _set(("has_none",), [{"kind": "stair", "source": "A-2"}]),
     "has_none_below_ground": _with(base, lambda d: d.update(has_none=[{"kind": "basement", "source": "A-1"}]),
                                    lambda d: d["openings"][0].update(ground_outside=12)),
+    # Revit eval 2026-12-15: a room on a floor 8 ft below the door out, no ground given anywhere
+    "has_none_below_entrance": _with(base, lambda d: d.update(has_none=[{"kind": "basement", "source": "A-1"}]),
+                                     lambda d: d["openings"][0].pop("ground_outside"),
+                                     lambda d: d["doors"][0].update(sides=["b", "outside"], sill_elevation=0),
+                                     lambda d: d["rooms"].append({"id": "k", "name": "Storage", "floor_elevation": -96,
+                                                                  "floor": [[200, 0], [320, 0], [320, 120], [200, 120]]})),
     "has_none_room_within": _with(base, lambda d: d.update(has_none=[{"kind": "sleeping_loft", "source": "A-3"}]),
                                   lambda d: d["rooms"].append(_loft(50))),
     "has_none_sleeping_room": _set(("has_none",), [{"kind": "sleeping_room", "source": "A-2"}]),

@@ -2,8 +2,8 @@
 # part 2, docs/decisions/2026-12-15_ny_building_chapters_5_6.md). Each building's facts are its Revit request's
 # building block, with the type of construction its permit set states where it states one (statements.yaml). Worked
 # from the page (BCNYS pp.141-144) and the drawings, without Gordium's rules; packages/rule_format/tests/
-# test_ny_building_chapter_5.py checks the checker gives the same answer on every story, and never a pass where the
-# hand answer isn't.
+# test_ny_building_chapter_5.py checks the rule gives the same answer on every story of each building, on the story
+# areas the checker measures and the facts it works out, and never a pass where the hand answer isn't.
 buildings:
   twelve_unit_apartment_type_vb:
     request: test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json
