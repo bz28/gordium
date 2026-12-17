@@ -852,7 +852,7 @@ public static class InteriorReader
                 string? together = null;
                 var builtIns = BuiltIns(model, rec, standing.Where(e => e.BuiltInCategory == "OST_Floors").Select(e => e.UniqueId).Distinct(),
                                         standing.Where(e => CategoryRoles.Of(e.BuiltInCategory) is { Floor: FloorRole.Stands, Open: true })
-                                                .GroupBy(e => e.UniqueId).Select(g => g.First()), plan, out together);
+                                                .GroupBy(e => e.UniqueId).Select(g => g.First()), plan, sleeping is true, out together);
                 // a sleeping room (GOD-14 C): what stands in it is walked round as in any room, but an open-ended thing (a
                 // generic model, a column) with a top a person may lie on, at any height, may be a bunk, a loft bed or a
                 // sleeping platform: never walked round (SleepingTopProblem). A wall or a stair standing in it still
@@ -1052,9 +1052,12 @@ public static class InteriorReader
     /// open-ended thing is among them, <paramref name="together"/> says so (the room's floor left out). A Floor's tops count at any height (its top is
     /// a walking surface by what it is); an open-ended thing's (a generic model, a column) where 4 ft or less above the
     /// floor (<see cref="RouteReader.PlatformTop"/>, as the route reader's platform test: a tall shelf's top isn't
-    /// stood on), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it.</summary>
+    /// stood on), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it. In a
+    /// <paramref name="sleeping"/> room an open-ended thing's tops count at any height too (<see cref="TopsOver"/>, as
+    /// <see cref="SleepingTopProblem"/> reads one alone: #508 review round 2, a loft bed 5 ft up drawn as two 20 in
+    /// strips, each under 24 in alone, was walked round), and such a group is a top a person may lie on.</summary>
     internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
-                                             List<P2> plan, out string? together)
+                                             List<P2> plan, bool sleeping, out string? together)
     {
         together = null;
         var pieces = new List<(string Id, string Name, bool Floor, double X0, double X1, double Y0, double Y1)>();
@@ -1062,8 +1065,14 @@ public static class InteriorReader
             if (BuiltInProblem(model, rec, id, plan, out var tops) is null)
                 pieces.Add((id, Named(rec.Over!.First(x => x.UniqueId == id)), true, tops.Min(p => p.X), tops.Max(p => p.X), tops.Min(p => p.Y), tops.Max(p => p.Y)));
         foreach (var e in open)
-            if (LowTops(model, rec, e.UniqueId, plan) is { Count: > 0 } tops)
+        {
+            // in a bedroom, every top at any height (one not read refuses by itself: SleepingTopProblem)
+            var tops = !sleeping ? LowTops(model, rec, e.UniqueId, plan)
+                : rec.Over?.FirstOrDefault(x => x.UniqueId == e.UniqueId) is { GeometryFailed: false, Faces: { Count: > 0 } faces }
+                  && TopsOver(model, faces, plan, curvedByTriangles: true, out var got) is null ? got : [];
+            if (tops.Count > 0)
                 pieces.Add((e.UniqueId, Named(e), false, tops.Min(p => p.X), tops.Max(p => p.X), tops.Min(p => p.Y), tops.Max(p => p.Y)));
+        }
         var group = Enumerable.Range(0, pieces.Count).ToArray();
         int Root(int i) => group[i] == i ? i : group[i] = Root(group[i]);
         static double Gap(double a0, double a1, double b0, double b1) => Math.Max(0, Math.Max(a0 - b1, b0 - a1));
@@ -1080,9 +1089,13 @@ public static class InteriorReader
                 && all.Max(x => x.Y1) - all.Min(x => x.Y0) >= RouteReader.Stand - 1e-9)
             {
                 if (all.Any(x => !x.Floor))                  // Floors alone: each said as a raised slab (RaisedWords)
-                    together ??= "what stands inside it makes together a surface a person may stand on (" +
-                             string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops under 24 in apart, 24 in or more " +
-                             "across both ways together), so its floor isn't walked as this room's";
+                    together ??= sleeping
+                        ? "what stands inside this sleeping room makes together a top a person may lie on (" +
+                          string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops under 24 in apart, 24 in or more across " +
+                          "both ways together, at any height: a bunk, a loft bed or a sleeping platform), so its floor isn't walked as this room's"
+                        : "what stands inside it makes together a surface a person may stand on (" +
+                          string.Join(", ", all.Select(x => x.Name).Distinct()) + ": tops under 24 in apart, 24 in or more " +
+                          "across both ways together), so its floor isn't walked as this room's";
                 continue;
             }
             kept.UnionWith(all.Where(x => x.Floor).Select(x => x.Id));

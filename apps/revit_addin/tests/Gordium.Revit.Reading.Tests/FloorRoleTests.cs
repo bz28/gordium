@@ -299,6 +299,31 @@ public sealed class FloorRoleTests
     }
 
     [Fact]
+    public void A_loft_bed_drawn_as_strips_is_judged_as_one_top_in_a_bedroom()
+    {
+        // #508 review round 2 (P1): a loft bed 78 by 40 in, 5 ft up over its own solid body, drawn as two 20 in strips
+        // (two generic models, or a generic model and a Floor). Each is under 24 in one way alone, and 5 ft is over the
+        // 4 ft platform test, so each was walked round and the bedroom kept its floor. Judged together (tops under 24 in
+        // apart, at any height in a bedroom), it is a top a person may lie on: the floor left out. Fails if a bedroom
+        // judges each strip alone again
+        const double w = 78.0 / 12, d = 20.0 / 12;
+        foreach (var second in new[] { "OST_GenericModel", "OST_Floors" })
+        {
+            var floor = new FakeFloor();
+            floor = With(new NearbyElement("strip-1", "OST_GenericModel", "Loft bed strip", Faces: floor.Prism([(12, 1), (12 + w, 1), (12 + w, 1 + d), (12, 1 + d)], 0, 5)), floor);
+            floor = With(new NearbyElement("strip-2", second, "Loft bed strip", Faces: floor.Prism([(12, 1 + d), (12 + w, 1 + d), (12 + w, 1 + 2 * d), (12, 1 + 2 * d)], 0, 5)), floor);
+            floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.True(Room(read, "A")["floor"] is null, second);
+            Assert.Contains("makes together a top a person may lie on", FakeFloor.Note(read, "A", "floor"));
+        }
+        // the control: one 20 in strip alone, 5 ft up, is no bed (a deep shelf, a wardrobe's top): walked round
+        var one = new FakeFloor();
+        var alone = Bedroom(new NearbyElement("strip-1", "OST_GenericModel", "Shelf", Faces: one.Prism([(12, 1), (12 + w, 1), (12 + w, 1 + d), (12, 1 + d)], 0, 5)), one);
+        Assert.True(Room(alone, "A")["floor"] is not null, FakeFloor.Note(alone, "A", "floor"));
+    }
+
+    [Fact]
     public void A_column_bounding_a_bedroom_is_a_hole_walked_round_its_floor_area_not_read()
     {
         // a column that bounds the room (its second boundary loop, as Revit gives a room-bounding column) in a bedroom:
