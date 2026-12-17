@@ -17,7 +17,7 @@ from shapely.geometry import Point
 
 from model_measurement.routes import measure
 from model_measurement.routes.floor import read
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import Stop, plan_piece_words
 
 sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
 from routes_layouts import description, door, rect, room  # noqa: E402
@@ -405,7 +405,8 @@ def test_a_rug_across_an_opening_never_shortens_the_common_path():
                                  door("s2", (2.5, -0.25), (1, 0), ("k", "outside"), exit_id="e2")])
     got = measure(desc([_piece("Rug", [(9, 19), (14.5, 19), (14.5, 21), (9, 21)])]))["parts"]["story"][0]
     assert "common_path_of_travel" not in got["measures"]
-    assert Stop("plan_piece_common_path").reason in str(got["not_measured"]["common_path_of_travel"])
+    said = str(got["not_measured"]["common_path_of_travel"])
+    assert "common path isn't bounded" in said and 'Furniture "Rug", drawn in plan alone' in said and "draw it in 3D" in said
 
 
 def test_a_2d_chair_beside_a_table_is_measured():
@@ -571,3 +572,274 @@ def test_a_piece_never_hides_floor_on_no_slab():
     d = description([k], [door("x", (-0.25, 14), (0, 1), ("k", "outside"), exit_id="x")])
     assert "isn't walked" in next(iter(read(d).stories.values())).left_out["k"]
     assert "egress_travel_distance" not in measure(d)["parts"]["story"][0]["measures"]
+
+
+def test_an_appliance_drawn_as_a_box_with_its_x_is_that_box():
+    # GOD-14 (e), Ben's "it thinks a refrigerator is a hole in the ground": a refrigerator drawn in plan alone as a
+    # 36 by 30 in box with an X corner to corner (an appliance's mark), category equipment, was refused as maybe floor
+    # (a line inside a piece 24 in or more across). The box is the refrigerator: read, walked round, and (a piece drawn
+    # in plan alone) measured taken as floor too. Fails if the exception is undone.
+    box = [(26, 0), (29, 0), (29, 2.5), (26, 2.5)]
+    x = [_line(box[0], box[2]), _line(box[1], box[3])]
+    fridge = _kitchen(_ring(box) + x, name='Specialty Equipment "Refrigerator"', kind="equipment")
+    k = _room(fridge)
+    assert k is not None
+    assert len(k.obstructions) == 1 and abs(k.obstructions[0].area - 3 * 2.5 * FT * FT) < 1e-6
+    assert [n for n, _ in k.plan_pieces] == ['Specialty Equipment "Refrigerator" drawn in plan alone']
+    assert "egress_travel_distance" in measure(fridge)["parts"]["story"][0]["measures"]
+    # the X drawn as four strokes meeting at the middle: the same
+    mid = (27.5, 1.25)
+    split = [_line(c, mid) for c in box]
+    assert _room(_kitchen(_ring(box) + split, kind="equipment")) is not None
+
+
+def test_only_equipments_own_x_is_read_so():
+    # the exception is narrow: a plumbing fixture's or casework's X (a curbless shower's, to its drain) still refuses;
+    # so does equipment with anything else inside (a swing, one diagonal alone, a fill), or a shape that isn't a box
+    box = [(26, 0), (29, 0), (29, 2.5), (26, 2.5)]
+    x = [_line(box[0], box[2]), _line(box[1], box[3])]
+    refused = Stop("symbol_face_may_be_floor", name='Casework "Kitchen"', room="k").reason
+    for kind in ("fixture", "casework", "furniture"):
+        assert _story(_kitchen(_ring(box) + x, kind=kind)).left_out["k"] == refused, kind
+    swing = [_line((26.5, 1.25), (28.5, 1.25), style="Door Swing")]
+    one = [_line(box[0], box[2])]
+    for inside in (x + swing, one, x + [_line((26.5, 0.5), (26.5, 2))]):
+        assert _story(_kitchen(_ring(box) + inside, kind="equipment")).left_out["k"] == refused
+    assert _story(_kitchen(_ring(box) + x, fills=[[rect(26.5, 0.5, 27, 1)]], kind="equipment")).left_out["k"] == refused
+    # an L of equipment crossed corner to corner (six corners): no box, refused
+    ell = [(20, 0), (29, 0), (29, 5), (27, 5), (27, 2), (20, 2)]
+    assert _story(_kitchen(_ring(ell) + [_line(ell[0], ell[2])], kind="equipment")).left_out["k"] == refused
+
+
+# GOD-14 review round 1: what stands off the floor over floor nothing reaching the floor stands on (a wall-hung
+# lavatory, a grab bar) refused the room, so most bathrooms went unmeasured. The reader now sends that part of it
+# `hung` (in convex pieces, one element's sharing its id): walked round, and measured taken as floor too, as a piece
+# drawn in plan alone, so the floor under it is sampled and no route passes through it shorter than with it solid
+
+
+def _hung(name, uid, *pieces):
+    return [{"outline": [list(q) for q in piece], "kind": "fixture", "fixed": True, "name": name, "hung": uid}
+            for piece in pieces]
+
+
+# a wall-hung double lavatory 4 by 2.5 ft in the far corner of a 24 by 16 ft bathroom, sent as two convex pieces (cut
+# where the reader's exact geometry cut it), and a grab bar 1.5 in deep along the wall beside it
+LAV = _hung('Plumbing Fixtures "Lavatory"', "lav", rect(20, 0, 22, 2.5), rect(22, 0, 24, 2.5))
+BAR = _hung('Specialty Equipment "Grab Bar"', "bar", rect(16, 0, 19.5, 0.125))
+
+
+def test_a_wall_hung_lavatory_is_measured_under_never_hidden():
+    # the corner under the lavatory is the most remote point of the floor (28 ft and more out): the figure covers it,
+    # from the lavatory taken as floor. Fails if a hung piece is read as a plain obstruction again (the corner hidden:
+    # the figure falls short of it) or the room is refused (no figure)
+    bare = _travel(_plain(24, 16, 14, []))
+    assert bare["at"] == [24.0, 0.0]
+    k = _room(_plain(24, 16, 14, [], LAV + BAR))
+    assert k is not None
+    # one piece an element, whatever pieces it came in: one world each, never one a convex piece
+    assert sorted(n for n, _ in k.plan_pieces) == ['Plumbing Fixtures "Lavatory" hung over its floor',
+                                                   'Specialty Equipment "Grab Bar" hung over its floor']
+    lav = next(p for n, p in k.plan_pieces if "Lavatory" in n)
+    assert abs(lav.area - 4 * 2.5 * FT * FT) < 1e-6
+    got = _travel(_plain(24, 16, 14, [], LAV + BAR))
+    assert got["figure"] >= bare["greatest_sample"]
+    assert got["from"] == 'the Plumbing Fixtures "Lavatory" hung over its floor, taken as floor'
+    # the same lavatory read as a plain obstruction (solid only) hides the corner: the figure falls short of it
+    solid = [{k2: v for k2, v in o.items() if k2 not in ("hung", "name")} for o in LAV + BAR]
+    assert _travel(_plain(24, 16, 14, [], solid))["figure"] < bare["greatest_sample"]
+
+
+def test_a_hung_piece_is_walked_round_with_it_solid():
+    # never a route through it shorter than with it solid: a lavatory hung across the way from the far corner to the
+    # door (a wall of it, 1 ft deep, 18 ft long, from the north wall): the solid world's figure is the route round it,
+    # and the figure is at least that. Fails if a hung piece is left out of the obstructions (taken as floor alone)
+    wall = _hung('Casework "Counter"', "c", rect(12, 1.5, 13, 16))
+    solid = [{k2: v for k2, v in o.items() if k2 not in ("hung", "name")} for o in wall]
+    assert _travel(_plain(24, 16, 14, [], wall))["figure"] >= _travel(_plain(24, 16, 14, [], solid))["figure"] - 1e-9
+    k = _room(_plain(24, 16, 14, [], wall))
+    assert len(k.obstructions) == 1 and abs(k.obstructions[0].area - 14.5 * FT * FT) < 1e-6
+
+
+# GOD-14 review round 2: a hung piece with a hole (an island countertop overhanging its base on every side) was never
+# taken as floor once the room held a second piece: remote._cover_sets noded the pieces' outlines alone, so the
+# countertop's one face had its middle point in the hole, over no piece, and the floor under the overhang went unsampled
+# (26.91 ft read; 30.40 ft with the countertop floor)
+
+BASE = [{"outline": [list(q) for q in rect(20, 1, 23, 4)], "kind": "casework", "fixed": True}]
+TOP = _hung('Casework "Countertop"', "top", rect(19, 0, 24, 1), rect(19, 4, 24, 5), rect(19, 1, 20, 4), rect(23, 1, 24, 4))
+
+
+def test_a_countertop_round_its_base_is_taken_as_floor_beside_another_piece():
+    # fails if _cover_sets nodes the pieces' outlines alone again (26.91 ft, the countertop in no set)
+    from model_measurement.routes.remote import _cover_sets
+    desc = _plain(24, 16, 14, [], BASE + TOP + _hung('Specialty Equipment "Grab Bar"', "bar", rect(5, 15.875, 8, 16)))
+    k = _room(desc)
+    assert any(p.interiors for _, p in k.plan_pieces)                       # the countertop: a ring round its base
+    assert any("Countertop" in names for names, _ in _cover_sets(k))
+    truth = _travel(_plain(24, 16, 14, [], BASE))["figure"]                  # the countertop floor: 30.40 ft
+    assert truth > 30.3
+    assert _travel(desc)["figure"] >= truth - 1e-9
+
+
+def _faces_lost(monkeypatch, lost):
+    """remote._cover_sets with the faces `lost` picks dropped from what polygonize gives: as if they were never made."""
+    import shapely
+    from shapely.geometry import GeometryCollection
+    real = shapely.polygonize
+    monkeypatch.setattr(shapely, "polygonize", lambda lines: GeometryCollection(
+        [g for g in real(lines).geoms if not lost(g)]))
+
+
+def _stops(room):
+    from model_measurement.routes import remote
+    try:
+        remote._cover_sets(room)
+    except Stop as s:
+        assert s.key == "plan_piece_faces"
+        return True
+    return False
+
+
+def test_every_piece_is_wholly_in_the_faces_it_is_taken_as_floor_over(monkeypatch):
+    # the guard: were the faces ever to miss part of a piece (the countertop's ring, 1 ft wide, never made a face), the
+    # figure stops rather than leave that part solid in every world. Fails if the guard is taken out
+    k = _room(_plain(24, 16, 14, [], BASE + TOP + _hung('Specialty Equipment "Grab Bar"', "bar", rect(5, 15.875, 8, 16))))
+    assert not _stops(k)
+    _faces_lost(monkeypatch, lambda g: len(g.interiors) > 0)
+    assert _stops(k)
+
+
+def test_the_guard_stops_for_a_strip_a_person_may_stand_in_never_a_hair(monkeypatch):
+    # review round 3: what the guard ignores is never wider than 1/16 in. Two pieces whose edges are 1/8 in apart cut a
+    # strip 1/8 in wide (a face of one piece alone): lost, the figure stops; 1/32 in apart, a hair: lost, it doesn't.
+    # Fails if the guard ignores more than 1/16 in, or trips on less
+    for gap, stops in ((0.125, True), (1 / 32, False)):
+        k = _room(_plain(24, 16, 14, [], _hung("A", "a", rect(10, 0, 12, 2)) + _hung("B", "b", rect(10, 0, 12 - gap / FT, 2))))
+        with monkeypatch.context() as m:
+            _faces_lost(m, lambda g: g.area < 0.2 * 2 * FT)       # the strip alone (2 ft long, under 0.2 in wide)
+            assert _stops(k) is stops, gap
+
+
+def test_a_face_is_named_for_the_piece_holding_most_of_it(monkeypatch):
+    # review round 4: a face's representative point may lie in a hair of another piece. Here the one face over a grab
+    # bar (0.12 in deep, its whole area) also takes a spike 0.006 in wide of the cabinet beside it, up 12 in: the face's
+    # point lies in the spike, in the cabinet, while nearly all its area is the bar's. It is named for the bar alone, so
+    # the bar is taken as floor (its own world) and the cabinet in another. Fails if a face is named by its point again
+    # (the bar in no world: the guard stops)
+    import shapely
+    from shapely.geometry import GeometryCollection, box
+    from model_measurement.routes import remote
+    k = _room(_plain(24, 16, 14, [], _hung("Bar", "a", rect(10, 0, 12, 0.01)) + _hung("Cabinet", "b", rect(12, 0, 14, 2))))
+    bar = next(p for n, p in k.plan_pieces if n.startswith("Bar"))
+    cab = next(p for n, p in k.plan_pieces if n.startswith("Cabinet"))
+    spike = box(12 * FT, 0, 12 * FT + 0.006, 12)
+    face = bar.union(spike)
+    assert cab.covers(face.representative_point())            # the point named the cabinet
+    monkeypatch.setattr(shapely, "polygonize", lambda lines: GeometryCollection([face, cab.difference(spike)]))
+    assert sorted(names for names, _ in remote._cover_sets(k)) == ["Bar hung over its floor", "Cabinet hung over its floor"]
+
+
+def _turned(desc, angle, origin):
+    """The description turned by `angle` (radians) about (0, 0) and moved to `origin` (ft): a building on survey axes."""
+    import copy
+    c, s = math.cos(angle), math.sin(angle)
+
+    def at(q):
+        return [c * q[0] - s * q[1] + origin[0], s * q[0] + c * q[1] + origin[1]]
+    d = copy.deepcopy(desc)
+    for r in d["rooms"]:
+        r["floor"] = [at(q) for q in r["floor"]]
+        r["holes"] = [[at(q) for q in h] for h in r["holes"]]
+        r["floor_unconfirmed"] = [[at(q) for q in u] for u in r["floor_unconfirmed"]]
+        for o in r["obstructions"]:
+            if "outline" in o:
+                o["outline"] = [at(q) for q in o["outline"]]
+            for line in o.get("plan_lines", []):
+                line["points"] = [at(q) for q in line["points"]]
+    for dr in d["doors"]:
+        dr["plan"]["centre"] = at(dr["plan"]["centre"])
+        a = dr["plan"]["along"]
+        dr["plan"]["along"] = [c * a[0] - s * a[1], s * a[0] + c * a[1]]
+    return d
+
+
+def _cabinet(dx0, dx1):
+    """A wall cabinet sent hung over a base cabinet drawn in plan alone whose ends are dx0, dx1 ft short of its own."""
+    base = {"name": 'Casework "Base"', "plan_lines": _ring([(12 - dx0, 0), (16 - dx1, 0), (16 - dx1, 2), (12 - dx0, 2)]),
+            "fills": [], "kind": "casework", "fixed": True}
+    return _plain(24, 16, 14, [], _hung('Casework "Wall cabinet"', "up", rect(12, 0, 16, 1)) + [base])
+
+
+def test_edges_that_nearly_meet_in_a_turned_building_never_stop_the_figure():
+    # review round 3: a wall cabinet hung over a base drawn in plan alone, their ends a hair apart in a turned building:
+    # a face thinner than a hair was named for the wrong piece and the guard stopped a room measured before (28.08 ft)
+    from model_measurement.routes import remote
+    d = _turned(_cabinet(3.818e-5, 2.916e-5), 4.504063832744122, (-279.58013228212656, 97.92770194943279))
+    remote._cover_sets(_room(d))
+    assert "egress_travel_distance" in measure(d)["parts"]["story"][0]["measures"]
+
+
+def test_no_turn_nor_hair_between_edges_stops_the_cover_sets():
+    # the sweep: 200 turned and moved buildings, the base's ends up to 1e-3 ft (0.012 in) off the cabinet's: none stops
+    import random
+    rng = random.Random(14)
+    for _ in range(200):
+        d = _turned(_cabinet(rng.uniform(-1e-3, 1e-3), rng.uniform(-1e-3, 1e-3)), rng.uniform(0, 2 * math.pi),
+                    (rng.uniform(-5000, 5000), rng.uniform(-5000, 5000)))
+        assert not _stops(_room(d))
+
+
+def test_a_hung_piece_is_said_as_what_it_is():
+    # review round 2: a stop raised for a hung 3D element told the architect to "draw it in 3D", calling it "drawn in
+    # plan alone". Each piece is said as what it is, with advice that fits it. Fails if the words go back to one kind
+    hung = _room(_plain(24, 16, 14, [], LAV))
+    drawn = _room(_plain(24, 16, 14, _ring([(12, 0), (24, 0), (24, 9), (12, 9)])))
+    both = _room(_plain(24, 16, 14, _ring([(2, 6), (6, 6), (6, 9), (2, 9)]), LAV))
+    for key, blanks in [("plan_piece_pocket", {}), ("plan_piece_unbounded", {}), ("plan_piece_common_path", {}),
+                        ("plan_piece_many", {"name": "k", "n": 7, "most": 6})]:
+        plural = key == "plan_piece_many"
+        said = Stop(key, **blanks, **plan_piece_words([hung], plural=plural)).reason
+        assert "drawn in plan alone" not in said and "in 3D" not in said, said
+        assert "hung off the floor" in said and "nothing needs redrawing" in said, said
+        said = Stop(key, **blanks, **plan_piece_words([drawn], plural=plural)).reason
+        assert "drawn in plan alone" in said and "in 3D" in said and "hung" not in said, said
+        said = Stop(key, **blanks, **plan_piece_words([both], plural=plural)).reason
+        assert "drawn in plan alone" in said and "hung off the floor" in said and "nothing needs redrawing" in said
+    # raised from the route code itself: a room with 7 hung grab bars, each its own set, more than the 6 measured
+    bars = [o for i in range(7) for o in _hung(f'Specialty Equipment "Bar {i}"', f"b{i}", rect(1 + 3 * i, 15.875, 3 + 3 * i, 16))]
+    got = measure(_plain(24, 16, 14, [], bars))["parts"]["story"][0]
+    said = str(got["not_measured"]["egress_travel_distance"])
+    assert "more than the 6" in said and "hung off the floor" in said and "in 3D" not in said, said
+
+
+def test_a_stop_names_the_pieces_it_holds_in_plain_words():
+    # the live eval of GOD-14 (P3): the stop named a fixed example ("a wall-hung sink, a grab bar") whatever the room
+    # held, said "over one another" of separate pieces, asked "a person checks the floor under them" though the model
+    # shows that floor, and said "floor nothing standing on the floor is under". Each pinned: fails if any comes back
+    said = Stop("plan_piece_unbounded", **plan_piece_words([_room(_plain(24, 16, 14, [], LAV))])).reason
+    assert 'Plumbing Fixtures "Lavatory"' in said and "over open floor" in said, said
+    bars = [o for i in range(7) for o in _hung(f'Specialty Equipment "Bar {i}"', f"b{i}", rect(1 + 3 * i, 15.875, 3 + 3 * i, 16))]
+    said = str(measure(_plain(24, 16, 14, [], bars))["parts"]["story"][0]["not_measured"]["egress_travel_distance"])
+    assert 'Specialty Equipment "Bar 0"' in said and "and 4 more" in said, said
+    for words in ("a wall-hung sink", "a grab bar", "over one another", "a person checks the floor",
+                  "nothing standing on the floor"):
+        assert words not in said, (words, said)
+
+
+def test_a_hung_region_is_read_less_its_holes():
+    # the live eval of GOD-14 (P1): the add-in now sends an element's bare floor as one region with holes (where its
+    # legs stand), never one piece per triangle. The hole is read out of the piece: what is taken as floor is the
+    # region's floor alone, never the leg's footprint. Fails if `holes` is ignored (a piece over the leg: the room's
+    # plan piece 8 sq ft, not 7.75; read in inches)
+    bench = [{"outline": [list(q) for q in rect(12, 4, 16, 6)], "holes": [[list(q) for q in rect(13, 4.5, 13.5, 5)]],
+              "kind": "furniture", "fixed": True, "name": 'Furniture "Bench"', "hung": "bench"}]
+    pieces = _room(_plain(24, 16, 14, [], bench)).plan_pieces
+    assert len(pieces) == 1 and abs(pieces[0][1].area - 7.75 * 144) < 1e-6 and len(pieces[0][1].interiors) == 1, pieces
+    # a union's rings as the add-in may send them: a seam hole of no area, a spike where the ring turns back on itself.
+    # Read as the area they enclose, never refused (the live eval's rooms, replayed joined: 6 of 10 stopped so)
+    bench[0]["holes"] = [[list(q) for q in rect(13, 4.5, 13.5, 5)], [[14, 5], [15, 5], [14.5, 5]]]
+    bench[0]["outline"] = [[12, 4], [16, 4], [16, 6], [16, 7], [16, 6], [12, 6]]
+    pieces = _room(_plain(24, 16, 14, [], bench)).plan_pieces
+    assert len(pieces) == 1 and abs(pieces[0][1].area - 7.75 * 144) < 1e-6, pieces
+    bench[0]["holes"] = "a leg"
+    assert _room(_plain(24, 16, 14, [], bench)) is None                  # its holes not a list: the room isn't read

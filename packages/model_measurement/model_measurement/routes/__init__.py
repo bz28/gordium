@@ -69,7 +69,7 @@ from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, US
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
 from model_measurement.routes.serves import door_serves
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import Stop, plan_piece_words
 from rule_format.parts import UNREAD
 
 MEASURED_FORMAT = "gordium.routes_measured/1"
@@ -1283,7 +1283,8 @@ def _room_access(story, routes, room, chain) -> dict:
             if onward is not None:
                 got[d.id] = onward.length
         if d.id not in got and plan:                         # a door only a piece drawn in plan alone may shut (a rug:
-            raise Stop("plan_piece_unbounded")           # its skeptic): never left out of the greatest
+            raise Stop("plan_piece_unbounded",           # its skeptic): never left out of the greatest
+                       **plan_piece_words(story.rooms.values()))
     if zone is None:                                         # an end-only room: its passages into the floor beyond
         for n, (a, b, seg) in enumerate(story.passages):
             if room.id not in (a, b):
@@ -1339,7 +1340,8 @@ def _within(story, routes, rid, doors):
         @staticmethod
         def plan_world(room_id, pieces):
             if room_id != rid or not isinstance(routes, StoryRoutes):
-                raise Stop("plan_piece_unbounded")
+                raise Stop("plan_piece_unbounded", **plan_piece_words([routes.story.rooms.get(room_id)],
+                                                                      {id(p) for p in pieces}))
             world = plan_routes(routes, room_id, pieces)
             return _within(world.story, world, rid, doors)
 

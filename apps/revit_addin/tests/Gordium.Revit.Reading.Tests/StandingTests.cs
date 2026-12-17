@@ -232,13 +232,13 @@ public sealed class StandingTests
         With(new NearbyElement("bin", "OST_GenericModel", "Bin", Faces: floor.Prism([(12, 1), (13, 1), (13, 2.5), (12, 2.5)], 0, 3)), floor);
         Assert.NotNull(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]);
 
-        // hung off the floor (3 to 5 ft up, a wall-hung shelf drawn as a generic model): a person may be under it, so
-        // where it stands isn't read (an unknown height blocks)
+        // hung off the floor (3 to 5 ft up, a wall-hung shelf drawn as a generic model): a person may be under it, and
+        // may not pass it: sent hung, the route code measuring it solid and taken as floor (GOD-14 review round 1)
         floor = new FakeFloor();
         With(new NearbyElement("hung", "OST_GenericModel", "Wall shelf", Faces: floor.Prism([(12, 1), (16, 1), (16, 3), (12, 3)], 3, 5)), floor);
         read = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(read, "A")["obstructions"]);
-        Assert.Contains("stands off its floor", FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Contains(Room(read, "A")["obstructions"]!.AsArray(), o => o!["hung"]?.GetValue<string>() == "hung");
 
         // a generic model over the floor that Revit's solid test didn't find standing in it: an unknown height, refused
         floor = new FakeFloor();

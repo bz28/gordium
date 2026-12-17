@@ -385,15 +385,16 @@ internal static class RevitInterior
         return result;
     }
 
-    /// <summary>Each casework, furniture, equipment or fixture instance (food service and medical equipment too) with no
-    /// 3D geometry (a plan symbol), by
+    /// <summary>Each instance of a category that stands on floors (<see cref="CategoryRoles"/>: casework, furniture,
+    /// equipment, fixtures, generic models, columns, signs, every newer category too, GOD-14) with no 3D geometry (a plan
+    /// symbol), by
     /// <c>UniqueId</c>, with its plan drawing (<see cref="PlanSymbol"/>): read as <see cref="SwingsOf"/> reads door swings,
     /// in a floor plan made for the read on its level (Fine, no template or filters, its categories and their
     /// subcategories and every user workset shown), inside a transaction always rolled back. Never null: an element whose
     /// drawing couldn't be read carries why (<see cref="PlanSymbol.NotRead"/>), and the route reader refuses its room.</summary>
     internal static Dictionary<string, PlanSymbol>? PlanSymbolsOf(Document doc, List<string> diagnostics)
     {
-        var categories = RouteReader.ObstructionKinds.Keys.Concat(RouteReader.PlanStanding).Select(k => Enum.TryParse<BuiltInCategory>(k, out var c) ? c : (BuiltInCategory?)null)
+        var categories = RouteReader.ObstructionKinds.Keys.Select(k => Enum.TryParse<BuiltInCategory>(k, out var c) ? c : (BuiltInCategory?)null)
             .OfType<BuiltInCategory>().ToList();
         var fine = new Options { DetailLevel = ViewDetailLevel.Fine, IncludeNonVisibleObjects = false };
         var symbols = new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(categories)).WhereElementIsNotElementType()

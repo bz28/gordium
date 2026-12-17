@@ -23,7 +23,7 @@ from shapely.ops import unary_union
 
 from model_measurement.interior.read import FORMAT, INCHES, Reader, choice, name_of, number, tidy, yes_no
 from model_measurement.interior.stops import Stop as InteriorStop, counted, given_text, items
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import DRAWN, HUNG, Stop
 
 CLEARANCE = 12.0        # in: NFPA 101 7.6.1(2) "with a 12 in. (305 mm) clearance therefrom", both books (decision 1)
 SAME = 1 / 16           # in: points this close are the same point (decision 9)
@@ -689,7 +689,7 @@ def _room(item, reader, level) -> Room:
         if item.get("floor_unconfirmed") is None:
             raise InteriorStop("missing", what="where its floor has no slab under it (an empty list for nowhere)")
         on_no_slab = _outlines_of(item, "floor_unconfirmed", reader, "a part of its floor on no slab")
-        obstructions, plan_pieces = [], []
+        obstructions, plan_pieces, hung = [], [], {}
         why_unwalked = item.get("floor_unconfirmed_why")
         why_unwalked = " ".join(why_unwalked.split()) if isinstance(why_unwalked, str) and why_unwalked.strip() else None
         level_reading = item.get("level_change_reading")
@@ -713,11 +713,18 @@ def _room(item, reader, level) -> Room:
                 pieces = _symbol(ob, n, reader, name)          # a fixture drawn in plan alone: its drawing
                 label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
                 obstructions.extend(pieces)
-                plan_pieces.extend((label, p) for p in pieces)
+                plan_pieces.extend((f"{label}{DRAWN}", p) for p in pieces)
+            elif ob.get("hung") is not None:                   # a piece of something standing off the floor over
+                label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
+                hung.setdefault(str(ob["hung"]), (label, []))[1].append(_hung_region(ob, n, reader))   # joined below
             else:
                 obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
             yes_no(ob, "fixed", f"obstruction #{n}", "it is fixed", required=True)
+        for label, parts in hung.values():
+            pieces = _joined(parts)
+            obstructions.extend(pieces)
+            plan_pieces.extend((f"{label}{HUNG}", p) for p in pieces)
         plan = {id(p) for _, p in plan_pieces}           # a piece drawn in plan alone never hides floor on no slab:
         unconfirmed = _unconfirmed(on_no_slab, outline,  # it may be floor (remote.py takes it so)
                                    holes + [o for o in obstructions if id(o) not in plan], holes)
@@ -781,6 +788,11 @@ def _symbol(ob, n, reader, room) -> list:
     closed into no face; a fill or a line kept aside reaching outside the outline; a piece of the drawing (each
     connected outline, judged whole) 24 in or more across (its inscribed circle) with any line or fill inside it (a U
     closed across its mouth, a ring counter's well, an X to a shower's drain: it may be floor a person stands on).
+    One exception, by category (GOD-14 (e)): equipment (`kind` "equipment": a refrigerator, a range, a washer) drawn
+    as a four-cornered box whose only drawing inside is its own X, corner to corner (an appliance's mark), is that
+    box: no U, ring or stall is a box crossed by its own diagonals, and an X holds no part of the box apart from the
+    rest, so the box is all material or all floor, and as a piece drawn in plan alone it is measured both ways
+    (remote.py). A plumbing fixture's X (a curbless shower's, to its drain) still refuses.
     Its polygons."""
     who = ob.get("name") if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
     lines, raw_fills = ob.get("plan_lines"), ob.get("fills", [])
@@ -826,11 +838,55 @@ def _symbol(ob, n, reader, room) -> list:
                                                          # inside counts too (round 3's skeptics: a stall's floor)
     for p in pieces:
         envelope = p.exterior.buffer(SAME)
-        inside = drawing.intersection(p.buffer(SAME)).difference(envelope).length > SAME \
-            or any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
-        if inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9:
+        lines_in = drawing.intersection(p.buffer(SAME)).difference(envelope)
+        filled = any(f.intersects(p) and f.intersection(p).area > SAME * SAME for f in fills)
+        inside = lines_in.length > SAME or filled
+        if (inside and 2 * shapely.maximum_inscribed_circle(Polygon(p.exterior), SAME).length >= STAND_ON - 1e-9
+                and not (ob.get("kind") == "equipment" and not filled and _crossed_box(p, lines_in))):
             raise Stop("symbol_face_may_be_floor", name=who, room=room)
     return pieces
+
+
+def _hung_region(ob, n, reader):
+    """A `hung` record's region: its outline less its holes (where what reaches the floor stands inside it). The add-in
+    sends the union of an element's pieces, whose rings may touch themselves at a corner or hold a seam of no area: each
+    ring is taken as the area it encloses (shapely's make_valid), never refused for that, and a hole holding no area
+    takes nothing out; a region left with no area is no outline."""
+    what = f"obstruction #{n}'s outline"
+    shape = shapely.make_valid(Polygon(reader.points(ob.get("outline"), 2, what, 3)))
+    cut = ob.get("holes")
+    if cut is not None:
+        if not isinstance(cut, list):
+            raise InteriorStop("not_a_list", key=f"obstruction #{n}'s holes")
+        for k, h in enumerate(cut, 1):
+            shape = shape.difference(shapely.make_valid(Polygon(reader.points(h, 2, f"obstruction #{n}'s hole #{k}", 3))))
+    parts = [g for g in getattr(shape, "geoms", [shape]) if g.geom_type in ("Polygon", "MultiPolygon")]
+    region = unary_union(parts) if parts else Polygon()
+    if region.is_empty or region.area <= 0:
+        raise InteriorStop("not_an_outline", what=what)
+    return region
+
+
+def _joined(parts) -> list:
+    """An element's pieces standing off the floor over bare floor (`hung`: its regions, each less its holes, where what
+    reaches the floor stands under it) as the polygons they make together, gaps under 1/16 in between them closed (more taken
+    out: each is measured solid and as floor alike, so never a shorter route)."""
+    got = unary_union([p.buffer(SAME / 2, join_style=2) for p in parts]).buffer(-SAME / 2, join_style=2)
+    return [orient(Polygon(p.exterior, p.interiors)) for p in getattr(got, "geoms", [got])
+            if p.geom_type == "Polygon" and p.area > SAME * SAME]
+
+
+def _crossed_box(piece, lines_in) -> bool:
+    """Whether a piece of a plan drawing is a box with four corners whose only lines inside are its own two diagonals,
+    each drawn along (nearly) its whole length: an appliance's X (`_symbol`'s one exception)."""
+    corners = list(Polygon(piece.exterior).simplify(SAME).exterior.coords)[:-1]
+    if len(corners) != 4 or piece.interiors:
+        return False
+    diagonals = [LineString([corners[0], corners[2]]), LineString([corners[1], corners[3]])]
+    near = unary_union(diagonals).buffer(SAME)
+    if lines_in.difference(near).length > SAME:          # anything off the diagonals: a swing, a basin, a U's inside
+        return False
+    return all(lines_in.intersection(d.buffer(SAME)).length >= d.length - 4 * SAME for d in diagonals)
 
 
 def _unconfirmed(parts, outline, cut, holes=()):

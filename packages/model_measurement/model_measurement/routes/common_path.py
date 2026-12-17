@@ -45,7 +45,7 @@ from model_measurement.routes.floor import SAME
 from model_measurement.routes.paths import (EPS, TIE, Route, StoryRoutes, Tied, Tight, _down, _piece_length, _show,
                                             _tidy, exact)
 from model_measurement.routes.remote import Remote, farthest
-from model_measurement.routes.stops import Stop
+from model_measurement.routes.stops import Stop, plan_piece_words
 
 TOL = EPS                      # in: two routes this close share the point (their pieces come from the same formulas)
 UNREACHED = ("no_route", "too_narrow", "no_route_host_blocked", "no_route_via_host")   # a point with no route to
@@ -805,7 +805,8 @@ class _CommonPathSampler:
 
     def plan_world(self, rid, pieces):
         """The common path isn't bounded with a piece drawn in plan alone taken as floor (remote.py)."""
-        raise Stop("plan_piece_common_path")
+        raise Stop("plan_piece_common_path",
+                   **plan_piece_words([self._routes.story.rooms.get(rid)], {id(p) for p in pieces}))
 
     def travel(self, point, exit_ids=None):
         cache = self._routes.__dict__.setdefault("_common_values", {})
@@ -822,7 +823,8 @@ def story_figure(routes: StoryRoutes, rooms=None) -> Remote:
     if len(routes.exits) < 2:
         return farthest(_TravelOnly(routes, rooms) if rooms is not None else routes)
     if any(x is not None and getattr(x, "plan_pieces", None) for x in routes.story.rooms.values()):
-        raise Stop("plan_piece_common_path")         # a piece drawn in plan alone anywhere the routes may run (its
+        raise Stop("plan_piece_common_path",         # a piece drawn in plan alone anywhere the routes may run (its
+                   **plan_piece_words(routes.story.rooms.values()))
     return farthest(_CommonPathSampler(routes, rooms))   # skeptic: a rug in an alcove the routes cross)
 
 

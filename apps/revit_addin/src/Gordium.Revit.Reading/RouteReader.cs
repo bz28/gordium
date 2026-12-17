@@ -41,22 +41,12 @@ public static class RouteReader
     public const double FrameAllowance = 8.0 / 12;
 
     /// <summary>What stands in a route's way, by Revit category (the format's kinds: casework, furniture, equipment,
-    /// fixture), with whether it is fixed in place. Revit can't tell a movable piece from a fixed one, so each category
-    /// says it once (furniture is movable; casework, systems furniture, plumbing and lighting fixtures, and equipment
-    /// fixed). An element of any other category within <see cref="Headroom"/> of a room's floor over it leaves the
-    /// room's obstructions not read (section 10: an unknown solid is never ignored).</summary>
+    /// fixture), with whether it is fixed in place: <see cref="CategoryRoles"/>' rows that stand on a floor
+    /// (<see cref="FloorRole.Stands"/>). An element of any other category within <see cref="Headroom"/> of a room's
+    /// floor over it leaves the room's obstructions not read (section 10: an unknown solid is never ignored).</summary>
     public static readonly IReadOnlyDictionary<string, (string Kind, bool Fixed)> ObstructionKinds =
-        new Dictionary<string, (string, bool)>(StringComparer.Ordinal)
-        {
-            ["OST_Casework"] = ("casework", true),
-            ["OST_Furniture"] = ("furniture", false),
-            ["OST_FurnitureSystems"] = ("furniture", true),
-            ["OST_PlumbingFixtures"] = ("fixture", true),
-            ["OST_LightingFixtures"] = ("fixture", true),
-            ["OST_SpecialityEquipment"] = ("equipment", true),
-            ["OST_MechanicalEquipment"] = ("equipment", true),
-            ["OST_ElectricalEquipment"] = ("equipment", true),
-        };
+        CategoryRoles.Table.Where(x => x.Value.Floor == FloorRole.Stands)
+                     .ToDictionary(x => x.Key, x => (x.Value.Kind!, x.Value.Fixed), StringComparer.Ordinal);
 
     /// <summary>A wall standing in a room without bounding it (a room that isn't a sleeping room keeps its floor, section
     /// 10): the format has no wall kind, so it is sent as a fixed fixture, its footprint taken out of the floor.</summary>
@@ -66,36 +56,14 @@ public static class RouteReader
     /// opening in a room's floor a stair passes through: sent as a fixed fixture, as a standing wall is.</summary>
     public static readonly (string Kind, bool Fixed) StandingStair = ("fixture", true);
 
-    /// <summary>Categories of what may stand on a room's floor besides <see cref="ObstructionKinds"/>, a wall and a stair:
-    /// shelving and other pieces drawn as generic models, columns that don't bound the room, a railing standing alone,
-    /// and equipment of Revit's newer categories. Found standing in a room that isn't a sleeping room (Revit's solid
-    /// test), each is sent as a fixed fixture, where it reaches the floor and has no low top a person may stand on
-    /// (<see cref="Obstructions"/>); any other category standing in a room still leaves its floor out.</summary>
-    public static readonly IReadOnlySet<string> StandingKinds = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "OST_GenericModel", "OST_Columns", "OST_StructuralColumns", "OST_StairsRailing", "OST_ElectricalFixtures",
-        "OST_FoodServiceEquipment", "OST_MedicalEquipment", "OST_Signage",
-    };
-
     /// <summary>A plumbing fixture drawn in 2D alone smaller than this both ways (ft) is walked over: a floor drain, a
     /// cleanout, flush with the floor (12 in). Every other plan-only symbol over a room's floor is sent with its plan
     /// drawing (the plan-symbol PR), never stood in the way by its extents (merge train 8: they hide floor).</summary>
     public const double Symbol = 1.0;
 
-    /// <summary>Categories of <see cref="StandingKinds"/> whose plan-only symbols (no 3D faces, so never in Revit's solid
-    /// test) are read as the obstruction kinds' are, never skipped as nothing drawn: floor-standing equipment (a range, a
-    /// medical cart). Plan-only generic models, columns, railings, electrical fixtures and signs (mostly clearance marks
-    /// and wall-mounted symbols) are still skipped: a listed to-do (merge train 8, F5).</summary>
-    public static readonly IReadOnlySet<string> PlanStanding = new HashSet<string>(StringComparer.Ordinal)
-    {
-        "OST_FoodServiceEquipment", "OST_MedicalEquipment",
-    };
-
-    /// <summary>What else stands on a room's floor (<see cref="StandingKinds"/>): a fixed fixture.</summary>
-    public static readonly (string Kind, bool Fixed) StandingThing = ("fixture", true);
-
     /// <summary>How far above the floor (ft) the lowest of a thing standing in a room may be and still stand on the floor
-    /// (a glide, a leveller): 1 in. Higher, a person may be under it, so where it stands isn't read.</summary>
+    /// (a glide, a leveller): 1 in. Higher, a person may be under it, so where it stands isn't read, unless all of it
+    /// over the floor stands over what reaches the floor (a wall cabinet over a base cabinet: GOD-14).</summary>
     public const double OnFloor = 1.0 / 12;
 
     /// <summary>How high (ft) a top of a thing standing in a room is looked at as one a person may stand on (a platform,
@@ -760,6 +728,10 @@ public static class RouteReader
             return pieces.Sum(PlanGeometry.Area);
         }
         var seen = new HashSet<string>(StringComparer.Ordinal);
+        // what stands off the floor (its lowest more than 1 in up), with its footprints and kind, and the footprints of
+        // all that reaches the floor: each hung one sent once every element is read (GOD-14 (d))
+        var hung = new List<(NearbyElement E, List<List<P2>> Shapes, (string Kind, bool Fixed) Kind)>();
+        var reach = new List<List<P2>>();
         var list = new JsonArray();
         var others = new List<List<P2>>();
         var stairPieces = new List<List<P2>>();
@@ -791,22 +763,31 @@ public static class RouteReader
                 why = $"{InteriorReader.Named(e)} (the ground) rises {ClearStamp.Inches(span.High)} above its floor over it: ground standing in the room isn't read";
                 return null;
             }
-            var known = ObstructionKinds.TryGetValue(e.BuiltInCategory, out var kind);
-            var thing = false;
+            // what it is: CategoryRoles' one table (GOD-14), never its name. Whatever stands on a floor is checked by
+            // the same tests, whatever its category: it reaches the floor or stands over what does (below, once every
+            // element is read), it shuts in no floor a person may stand in, drawn in plan alone its drawing is read; an
+            // open-ended category's (a generic model, a column) is also found standing by Revit's solid test and has no
+            // top a person may stand on. A wall or a stair standing in it is its own rule
+            var role = CategoryRoles.Of(e.BuiltInCategory);
+            var stands = role.Floor == FloorRole.Stands;
+            var known = stands;
+            (string Kind, bool Fixed) kind = stands ? (role.Kind!, role.Fixed) : default;
+            var open = stands && role.Open;
             if (plan.StandingWalls?.Contains(e.UniqueId) == true)
-                (known, kind) = (true, StandingWall);        // a wall standing in it: its footprint stands in the way
+                (known, stands, open, kind) = (true, false, false, StandingWall);    // a wall standing in it: its footprint
             else if (stairElements.Contains(e.UniqueId))
-                (known, kind) = (true, StandingStair);       // a stair, or a railing on one: its footprint too
-            else if (!known && plan.StandingThings?.Contains(e.UniqueId) == true)
-                (known, kind, thing) = (true, StandingThing, true);   // shelving, a column: checked below
+                (known, stands, open, kind) = (true, false, false, StandingStair);   // a stair, or a railing on one: its footprint too
+            var thing = plan.StandingThings?.Contains(e.UniqueId) == true;
             // no 3D faces, and the band's cut agrees nothing is there (round 5: an open shell or a failed cut is never
             // passed over as nothing drawn)
             if (e is { GeometryFailed: false, Faces.Count: 0, BandFailed: false, OpenShells: 0 })
             {
-                // nothing drawn (a base point, a line); but floor-standing equipment of the newer categories drawn in plan
-                // alone is never in Revit's solid test (it has no solid), so it is read as a plan symbol below, never
-                // skipped (merge train 8, F5: a plan-only range was walked through)
-                if (!known && !PlanStanding.Contains(e.BuiltInCategory))
+                // nothing drawn (a base point, a line) of a category that doesn't stand on floors. Whatever stands on a
+                // floor drawn in plan alone is never in Revit's solid test (it has no solid), so it is read as a plan
+                // symbol below, never skipped, whatever its category (merge train 8, F5: a plan-only range was walked
+                // through; GOD-14 (c): a plan-only generic model, column, electrical fixture or sign was skipped as
+                // nothing, and routes walked through it)
+                if (!known)
                     continue;
                 // casework, furniture, equipment or a fixture drawn in 2D alone (a plan symbol: no 3D geometry). With no
                 // box to tell where it is: not read (review round 1: it was skipped as nothing drawn). Its box beside the
@@ -885,7 +866,8 @@ public static class RouteReader
             var meets = false;
             // each face's footprints and holes, and the holes a person may stand in: one is floor the element shuts in
             // unless another face of it covers it (a basin's floor under a rim's opening: its skeptic)
-            var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes)>();
+            // (each with the margin a hole must keep inside it: 0 for a face read exactly, else half its longest chord)
+            var faces = new List<(int Face, List<List<P2>> Outers, List<List<P2>> Holes, double Margin)>();
             var big = new List<(int Face, List<P2> Hole)>();
             var arcHole = false;
             // the hulls read with the triangles of their faces, and what of the floor the element stands over (its exact
@@ -963,9 +945,19 @@ public static class RouteReader
                 }
                 if (f.Planar && Exact(f))
                     cover.AddRange(outlines);
-                // only a flat face read exactly covers a hole (straight edges, or curves sent with points along them): a
-                // curved face's hull, or an arc-edged face's without its points, may reach over floor it doesn't cover
-                faces.Add((k, f.Planar && Exact(f) ? outlines : new(), faceHoles));
+                // a flat face read exactly covers a hole (straight edges, or curves sent with points along them); a curved
+                // face's hull may reach over floor it doesn't cover, so it covers none. A flat face with a curve not read
+                // exactly (its arcs' starts alone: an imported family's rounded top) covers by its triangles' union, the
+                // hole kept at least half the union's longest chord inside it (GOD-14 (e), a fridge whose rounded top
+                // was never counted over the hole its merged faces leave in plan): Revit's chords lie on the arcs, so an
+                // arc bulging out is inside its chord's side and one bending in lies within half the chord of it (an arc
+                // of at most a half circle), so what the hole is checked against is never larger than the top
+                if (f.Planar && Exact(f))
+                    faces.Add((k, outlines, faceHoles, 0));
+                else if (f.Planar && f.Triangles is { Count: > 0 } flatTris && Union(model, flatTris) is { } flatPiece)
+                    faces.Add((k, flatPiece.Outers, flatPiece.Holes, ChordSlack(model, f, flatPiece.Outers.Concat(flatPiece.Holes))));
+                else
+                    faces.Add((k, new(), faceHoles, 0));
                 foreach (var shape in outlines)                  // none: a face with no area in plan
                 {
                     if (AreaIn(shape) is not { } a)
@@ -988,7 +980,7 @@ public static class RouteReader
                 why = $"{InteriorReader.Named(e)} has a hole with a curved edge in it, whose size isn't read (only its arcs' starts are), which may be floor it shuts in";
                 return null;
             }
-            if (!meets && thing)
+            if (!meets && thing && open)
             {
                 // found standing in the room by Revit's solid test, but nothing of it in the band: above the headroom
                 // (a loft or deck people stand on, review round 3) or beside it; never passed over
@@ -998,18 +990,30 @@ public static class RouteReader
             if (!meets)
                 continue;                                    // beside the room, or above the headroom
             // a cover holds the whole hole, by area (the fourth skeptic: a C whose arms hold a hole's corners while its
-            // channel runs into the hole has every corner within it)
+            // channel runs into the hole has every corner within it), the hole at least the cover's margin inside its
+            // outline and clear of its own holes (GOD-14: a cover read by its triangles is never taken larger than it is)
             bool Uncovered() => big.FirstOrDefault(b => !faces.Any(r => r.Face != b.Face
-                                                        && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9))
-                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9))).Hole is not null;
+                                                        && r.Outers.Any(o => PlanGeometry.OverlapArea(b.Hole, o) is { } on && on >= PlanGeometry.Area(b.Hole) * (1 - 1e-9)
+                                                                             && (r.Margin <= 0 || Apart(b.Hole, o) >= r.Margin))
+                                                        && !r.Holes.Any(h => PlanGeometry.OverlapArea(h, b.Hole) is not { } ov || ov > 1e-9
+                                                                             || r.Margin > 0 && Apart(h, b.Hole) < r.Margin))).Hole is not null;
             if (Uncovered())
             {
                 why = $"{InteriorReader.Named(e)} has a hole a person may stand in (24 in or more across), which may be floor it shuts in";
                 return null;
             }
-            if (thing && StandingProblem(model, e, floor, outer, origin) is { } thingWhy)
+            // an open-ended category's (a generic model, a column): a top a person may stand on, or a deck over floor it
+            // doesn't stand on, refuses; one Revit's solid test didn't find standing in the room isn't read (its height
+            // there unknown). A closed category's tops are a furnishing's (a counter, a table, an appliance): never floor
+            if (open && thing && StandingProblem(model, e, floor, outer, origin) is { } thingWhy)
             {
                 why = thingWhy;
+                return null;
+            }
+            if (open && !thing)
+            {
+                why = $"{InteriorReader.Named(e)} is lower than {Headroom * 12:0} in over its floor, but Revit's solid test didn't " +
+                      "find it standing in the room, so what it is isn't read";
                 return null;
             }
             if (!known)
@@ -1039,7 +1043,10 @@ public static class RouteReader
                         return null;
                     }
                     var id = -1 - k;                            // its own face for the holes' covers
-                    faces.Add((id, piece.Outers, piece.Holes));
+                    // its union covers another face's hole kept half its longest chord inside it (GOD-14: never larger
+                    // than the face; a curved face's by its longest triangle edge, every one a chord of it)
+                    faces.Add((id, piece.Outers, piece.Holes, f.Planar ? ChordSlack(model, f, piece.Outers.Concat(piece.Holes))
+                                                                       : LongestEdge(model, f.Triangles!) / 2));
                     // each hole judged larger by its longest edge (its corners lie on its curve, Revit's chords inside it,
                     // each bowing in by at most half its length: its skeptic, a 24.1 in round hole in 16 steps read 23.6
                     // in, filled), against the least outline holding it (an island in a hole is no hole)
@@ -1067,8 +1074,24 @@ public static class RouteReader
                     return null;
                 }
             }
+            // GOD-14 (d): whatever stands on a floor, of any category, reaches it, or stands over what does (a wall
+            // cabinet over a base cabinet, a lamp on a table, a hood over a range); else a person may be under it, on
+            // floor its footprint would take out of the floor a route is measured from (casework and equipment were taken
+            // out hung, unchecked, so the most remote point could be missed by a wall cabinet's depth)
+            if (stands && Lowest(model, e) is { } lowest && lowest > floor + InteriorReader.Sixteenth + RouteReader.OnFloor)
+            {
+                hung.Add((e, shapes.ToList(), kind));
+                continue;
+            }
+            reach.AddRange(shapes);
+            Send(e, shapes, kind);
+        }
+        static string Key(List<P2> shape) =>
+            string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal));
+        void Send(NearbyElement e, List<List<P2>> shapes, (string Kind, bool Fixed) kind)
+        {
             foreach (var shape in shapes)
-                if (seen.Add(string.Join(";", shape.Select(p => $"{p.X.ToString("R", CultureInfo.InvariantCulture)},{p.Y.ToString("R", CultureInfo.InvariantCulture)}").Order(StringComparer.Ordinal))))
+                if (seen.Add(Key(shape)))
                 {
                     if (stairElements.Contains(e.UniqueId))
                         stairPieces.Add(shape);                 // sent below, less any lying wholly within another
@@ -1083,6 +1106,110 @@ public static class RouteReader
         {
             why = HiddenWhy("a stair or a railing on it", stairSpot);
             return null;
+        }
+        // what stands off the floor over floor nothing reaching it stands on (a wall-hung lavatory or WC, a grab bar, a
+        // mirror, a sconce, a countertop past its base cabinets, a wall cabinet over a range drawn in plan alone): a person
+        // may be under it, and may not pass it. Its footprint over that bare floor is sent as a piece measured both ways
+        // (`hung`: the route code takes it solid, and again as floor, the greater figure kept, as a piece drawn in plan
+        // alone), so the floor under it is sampled and no route passes through it shorter than with it solid; its
+        // footprint over what reaches the floor (a footprint sent solid, a stair's, an opening a stair passes through) is
+        // that floor's already. Only a strip under 1/16 in wide along an edge (the drawing's noise) over bare floor: its
+        // footprints sent solid, as before (review round 1 of GOD-14: refusing the room hid most bathrooms and kitchens)
+        var under = reach.Concat(stairPieces).Concat(plan.Voids ?? []).Select(r => PlanGeometry.Local(r, origin)).ToList();
+        // a wall edge of the room: each segment of its boundary drawn by an element of this model that isn't a room
+        // separation line (a wall, a column it goes round; #497 round 5, P1: a thing on an open boundary between two
+        // rooms isn't on a wall)
+        var separations = model.Interior?.SeparationLines?.ToHashSet(StringComparer.Ordinal) ?? [];
+        P2 Here(Xyz q) { var t = model.InternalToShared.Apply(q); return new P2(t.X - origin.X, t.Y - origin.Y); }
+        var wallEdges = (plan.Record.Boundary ?? []).SelectMany(l => l)
+            .Where(s => s.Element is { } by && !separations.Contains(by))
+            .Select(s => (A: Here(s.Start), B: Here(s.End))).ToList();
+        foreach (var (e, footprints, hungKind) in hung)
+        {
+            // GOD-14 eval, P2: a thing on a wall standing out of it 4 in or less (a switch, an outlet, a panel, a sconce:
+            // every corner of it within 4 in of one wall edge, so all of it is) is sent solid, never a piece of the floor
+            // measured again taken as floor (the live eval: a room's switches and outlets, each 1/4 in deep, were sent as
+            // pieces, more than the route code measures again). Never dropped (#497 round 5, P0: dropped, a 4 in panel
+            // no longer narrowed a corridor's measured width): sent solid, it narrows the measured width by its full
+            // depth. Gordium's cautious reading: BCNYS 1005.7.3 brings in 1003.3, whose 1003.3.4 says "Protruding
+            // objects shall not reduce the minimum clear width of accessible routes"; 1005.7.2's 1 1/2 in allowance for
+            // trim isn't applied, since what is trim isn't read, so a width can only come out short, never pass wrongly.
+            // Nothing walks under it that a route needs
+            if (footprints.Count > 0 && footprints.All(shape => wallEdges.Any(w => PlanGeometry.Local(shape, origin)
+                    .All(q => Distance(q, [w.A, w.B]) <= WallMounted + 1e-9))))
+            {
+                Send(e, footprints, hungKind);
+                continue;
+            }
+            var bare = new List<List<P2>>();
+            // each footprint once (a top and a bottom face give the same one: sent twice, its pieces overlapped)
+            foreach (var shape in footprints.DistinctBy(Key))
+            {
+                var on = PlanGeometry.Overlap(outer, PlanGeometry.Local(shape, origin));
+                foreach (var h in holes)
+                    on = on is null ? null : PlanGeometry.Subtract(on, h);
+                if (on is null)
+                {
+                    why = $"a face of {InteriorReader.Named(e)} in it couldn't be read in plan";
+                    return null;
+                }
+                bare.AddRange(on);
+            }
+            // each piece cut only by what stands under it near it (a piece clear of a shape's box is whole, as Subtract
+            // leaves it, never split into slivers round it: the live eval, a bench's bare floor sent as 100,449 pieces)
+            foreach (var r in under)
+            {
+                var (rx0, rx1, ry0, ry1) = (r.Min(q => q.X), r.Max(q => q.X), r.Min(q => q.Y), r.Max(q => q.Y));
+                bool Near(List<P2> p) => p.Max(q => q.X) > rx0 && p.Min(q => q.X) < rx1 && p.Max(q => q.Y) > ry0 && p.Min(q => q.Y) < ry1;
+                var near = bare.Where(Near).ToList();
+                if (near.Count == 0)
+                    continue;
+                if (PlanGeometry.Subtract(near, r) is { } left)
+                    bare = [.. bare.Where(p => !Near(p)), .. left];
+                else
+                {
+                    why = $"what stands under {InteriorReader.Named(e)} couldn't be read in plan";
+                    return null;
+                }
+            }
+            if (!bare.Any(p => PlanGeometry.Area(p) > 1e-4 && 2 * PlanGeometry.Area(p) / Perimeter(p) >= InteriorReader.Sixteenth))
+            {
+                Send(e, footprints, hungKind);
+                continue;
+            }
+            // its pieces over bare floor joined into the regions they make (Overlay: their union exactly, corners a hair
+            // apart taken as one), each sent once with its holes (where what reaches the floor stands inside it), back
+            // in survey coordinates, its element named: one record per region, never one per piece (the live eval: a
+            // bench's 100,449 pieces made a 98 MB request and Revit's read 141 s). The union is the pieces' area, never
+            // less but slivers under 1e-5 ft across (the route code closes gaps under 1/16 in between them anyway)
+            var tris = bare.Where(p => PlanGeometry.Area(p) > 1e-10)
+                           .SelectMany(p => (PlanGeometry.SignedArea(p) > 0 ? p : Enumerable.Reverse(p).ToList()) is var q
+                                            ? Enumerable.Range(1, q.Count - 2).Select(i => new[] { q[0], q[i], q[i + 1] }) : [])
+                           .Where(t => PlanGeometry.SignedArea(t) > 0).ToList();
+            if ((JoinOverride.Value ?? Overlay)(tris) is not { } joined)
+            {
+                // its pieces couldn't be joined (the live eval of #497: a grab bar's in a restaurant's men's room, the
+                // whole room refused, its 141 obstructions and the story's routes lost): its footprints sent solid, as
+                // a thing on a wall and a strip under 1/16 in are. Solid is always the cautious side: nobody walks
+                // under it, so a route comes out as long or longer and a width as narrow or narrower, never a false
+                // pass. Refused only if even its solid footprint can't be read
+                if (footprints.Count == 0 || footprints.Any(s => s.Count < 3 || s.Any(q => !double.IsFinite(q.X) || !double.IsFinite(q.Y))))
+                {
+                    why = $"what of {InteriorReader.Named(e)} is over open floor couldn't be read in plan";
+                    return null;
+                }
+                Send(e, footprints, hungKind);
+                continue;
+            }
+            foreach (var (o, hs) in PlanGeometry.Regions([.. joined.Outers, .. joined.Holes]))
+                list.Add(new JsonObject
+                {
+                    ["outline"] = Outline(o.Select(q => q + origin).ToList()), ["kind"] = hungKind.Kind, ["fixed"] = hungKind.Fixed,
+                    ["name"] = InteriorReader.Named(e), ["hung"] = e.UniqueId,
+                    // a hole thinner than 1/16 in (a seam between pieces) none: the route code closes such gaps anyway
+                    ["holes"] = new JsonArray(hs.Where(h => 2 * PlanGeometry.Area(h) / Perimeter(h) >= InteriorReader.Sixteenth)
+                                                .Select(h => (JsonNode)Outline(h.Select(q => q + origin).ToList())).ToArray()),
+                });
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen
         if (inside.Where(e => InteriorReader.InDesign(model, e) && (ObstructionKinds.ContainsKey(e.BuiltInCategory) || plan.StandingWalls?.Contains(e.UniqueId) == true
@@ -1222,6 +1349,10 @@ public static class RouteReader
             return ([], []);
         return Overlay(plan);
     }
+
+    /// <summary>Tests only: stands in for <see cref="Overlay"/> where a hung element's pieces are joined (null: Overlay),
+    /// so a union that can't be told can be pinned. Async-local, so tests running side by side never see another's.</summary>
+    internal static readonly AsyncLocal<Func<List<P2[]>, (List<List<P2>> Outers, List<List<P2>> Holes)?>?> JoinOverride = new();
 
     /// <summary>The union of anticlockwise triangles (<see cref="Union"/>), worked out round the first corner (so
     /// survey-sized coordinates keep their precision): each edge split where another meets it (corners within
@@ -1594,6 +1725,12 @@ public static class RouteReader
         return null;
     }
 
+    /// <summary>How far out of a wall a thing on it may stand and be sent solid, never a piece of the floor measured
+    /// again taken as floor (ft): 4 in (a switch, an outlet, a panel). Solid, it narrows the measured width by its full
+    /// depth: Gordium's cautious reading of BCNYS 1005.7.3 and 1003.3.4, 1005.7.2's 1 1/2 in trim allowance not applied
+    /// (what is trim isn't read).</summary>
+    internal const double WallMounted = 4.0 / 12;
+
     /// <summary>A point's distance to a loop's edges (ft).</summary>
     private static double Distance(P2 p, List<P2> ring)
     {
@@ -1609,9 +1746,51 @@ public static class RouteReader
         return least;
     }
 
-    /// <summary>Why a thing standing in a room (<see cref="StandingKinds"/>: shelving, a column) can't be walked round as an
-    /// obstruction, from what of it is in the band (null when it can): its lowest more than <see cref="OnFloor"/> above
-    /// the floor (a person may be under it), or its tops no higher than <see cref="PlatformTop"/> with no more of it
+    /// <summary>The lowest point of what of an element is in a room's band (shared, ft); null when none of it is.</summary>
+    internal static double? Lowest(RevitModel model, NearbyElement e) =>
+        (e.Banded ?? []).SelectMany(f => InteriorReader.Shared(model, f.Points)).Select(p => (double?)p.Z).Min();
+
+    /// <summary>A loop's perimeter (ft).</summary>
+    private static double Perimeter(List<P2> ring) =>
+        ring.Select((p, i) => Math.Sqrt(Math.Pow(ring[(i + 1) % ring.Count].X - p.X, 2) + Math.Pow(ring[(i + 1) % ring.Count].Y - p.Y, 2))).Sum();
+
+    /// <summary>How far apart two loops' edges come (ft): the least distance from a corner of either to an edge of the
+    /// other (where the edges don't cross, the least between them).</summary>
+    internal static double Apart(List<P2> a, List<P2> b) =>
+        Math.Min(a.Min(p => Distance(p, b)), b.Min(p => Distance(p, a)));
+
+    /// <summary>How far a face read by its triangles' union may reach past the face in plan (ft): half its longest edge
+    /// not on a straight edge of the face. Every other edge is one of Revit's chords of a curve, its corners on the curve;
+    /// a curve of at most a half circle between them (one turning more would hold a third corner) lies within half the
+    /// chord of it, so an arc bending into the face makes the union no larger than that (GOD-14: never outward).</summary>
+    internal static double ChordSlack(RevitModel model, SurfaceRecord f, IEnumerable<List<P2>> rings)
+    {
+        P2 Plan(Xyz q) { var t = model.InternalToShared.Apply(q); return new P2(t.X, t.Y); }
+        var straight = f.Loops.SelectMany(l => l.Select((c, i) => (c, i)).Where(x => x.c.IsLine)
+                                                .Select(x => (A: Plan(x.c.Start), B: Plan(l[(x.i + 1) % l.Count].Start)))).ToList();
+        var most = 0.0;
+        foreach (var ring in rings)
+            for (var i = 0; i < ring.Count; i++)
+            {
+                var (a, b) = (ring[i], ring[(i + 1) % ring.Count]);
+                // on a straight edge within 1e-4 ft (Revit gives triangles in single precision: corners 1e-5 ft off)
+                if (straight.Any(x => DistanceToSegment(a, x.A, x.B) <= 1e-4 && DistanceToSegment(b, x.A, x.B) <= 1e-4))
+                    continue;
+                most = Math.Max(most, Math.Sqrt(Math.Pow(b.X - a.X, 2) + Math.Pow(b.Y - a.Y, 2)));
+            }
+        return most / 2;
+    }
+
+    /// <summary>The longest edge of a face's triangles in plan (ft).</summary>
+    private static double LongestEdge(RevitModel model, IReadOnlyList<Xyz[]> triangles) =>
+        triangles.Select(t => t.Select(model.InternalToShared.Apply).ToArray())
+                 .SelectMany(t => t.Select((p, i) => Math.Sqrt(Math.Pow(t[(i + 1) % t.Length].X - p.X, 2) + Math.Pow(t[(i + 1) % t.Length].Y - p.Y, 2))))
+                 .DefaultIfEmpty(0).Max();
+
+    /// <summary>Why a thing of an open-ended category standing in a room (<see cref="CategoryRole.Open"/>: shelving, a
+    /// column) can't be walked round as an obstruction, from what of it is in the band (null when it can; whether it
+    /// reaches the floor is every category's test, <see cref="Obstructions"/>): its tops no higher than
+    /// <see cref="PlatformTop"/> with no more of it
     /// over them, 24 in or more across both ways together (a stair's treads, each under 24 in deep, together are steps
     /// people stand on: review round 3) within the room (<paramref name="room"/>, local plan from
     /// <paramref name="origin"/>): a platform or a stage a person may stand on, whose floor would go unmeasured. A top
@@ -1629,10 +1808,6 @@ public static class RouteReader
         var faces = (e.Banded ?? []).Select(f => (Face: f, Points: InteriorReader.Shared(model, f.Points))).Where(x => x.Points.Count > 0).ToList();
         if (faces.Count == 0)
             return null;
-        var low = faces.Min(x => x.Points.Min(p => p.Z));
-        if (low > floor + InteriorReader.Sixteenth + OnFloor)
-            return $"{InteriorReader.Named(e)} stands off its floor (its lowest {ClearStamp.Inches(low - floor)} up): a person may be under it, " +
-                   "so where it stands isn't read";
         List<List<P2>> Local(IEnumerable<List<P2>> loops) => loops.Select(l => PlanGeometry.Local(l, origin)).ToList();
         // what covers a top: a flat face of straight edges only (an arc's outline stands up to 1/16 in out of it, which
         // would cover a hair more than it does)
