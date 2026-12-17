@@ -105,6 +105,55 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Equal(items[0].Group!.Key, IssueGroups.Of([c, b, a], r => marks[r.Id], "s").Single().Group!.Key);
     }
 
+    // ---- the split: by Revit type for a rule fixed on the type, by level for one fixed where it is placed ------------
+
+    private static ResultRow D(string id, string level, string fixedOn, params string[] elements) =>
+        R(id, $"{level} › Door ({id}) · Door rule", $"{level} › Door ({id}): x not measured: y") with { FixedOn = fixedOn, Elements = elements };
+
+    [Fact]
+    public void A_type_rule_splits_by_revit_type_and_says_how_far_an_edit_reaches()
+    {
+        var facts = new Dictionary<string, ElementFacts>
+        {
+            ["e1"] = new("t36", "Single-Flush: 36\" x 84\"", 40, "Level 1"),
+            ["e2"] = new("t36", "Single-Flush: 36\" x 84\"", 40, "Level 2"),
+            ["e3"] = new("t32", "Single-Flush: 32\" x 84\"", 6, "Level 1"),
+            ["e4"] = new("t32", "Single-Flush: 32\" x 84\"", 6, "Level 3"),
+        };
+        var rows = new[] { D("a", "Level 1", "type", "e1"), D("b", "Level 2", "type", "e2"), D("c", "Level 1", "type", "e3"), D("d", "Level 3", "type", "e4") };
+        var mark = new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix };
+        var groups = IssueGroups.Of(rows, _ => mark, "s", facts).Select(i => i.Group!).ToList();
+        Assert.Equal([["a", "b"], ["c", "d"]], groups.Select(g => g.Rows.Select(r => r.Id).ToArray()));
+        var g36 = groups[0];
+        Assert.Equal((SplitBy.Type, "Single-Flush: 36\" x 84\"", 40, "e1"), (g36.Split!.By, g36.Split.Name, g36.Split.TypeCount, g36.Split.Element));
+        Assert.Equal("Type: Single-Flush: 36\" x 84\"", IssueGroups.TypeWords(g36));
+        Assert.Equal("this type: 40 doors · 2 here", IssueGroups.ReachWords(g36));
+        Assert.Contains("every instance of it in the model (40 doors), not only the 2 here", IssueGroups.EditTypeTip(g36), StringComparison.Ordinal);
+        Assert.NotEqual(groups[0].Key, groups[1].Key);
+        // a type not read (no facts): not split, one group of the four
+        Assert.Null(Assert.Single(IssueGroups.Of(rows, _ => mark, "s")).Group!.Split);
+        // two types of one name are two splits (told apart by their identity)
+        var same = new Dictionary<string, ElementFacts>(facts) { ["e3"] = facts["e3"] with { TypeName = facts["e1"].TypeName }, ["e4"] = facts["e4"] with { TypeName = facts["e1"].TypeName } };
+        Assert.Equal(2, IssueGroups.Of(rows, _ => mark, "s", same).Count);
+    }
+
+    [Fact]
+    public void A_placement_rule_splits_by_level_and_an_untagged_rule_never_splits()
+    {
+        var facts = new Dictionary<string, ElementFacts> { ["e1"] = new(null, null, 0, "Level 1"), ["e2"] = new(null, null, 0, "Level 1") };
+        var mark = new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix };
+        // its element's level where read, else its place's first part ("Level 2 › …")
+        var rows = new[] { D("a", "Level 1", "placement", "e1"), D("b", "Level 1", "placement", "e2"), D("c", "Level 2", "placement"), D("d", "Level 2", "placement") };
+        var items = IssueGroups.Of(rows, _ => mark, "s", facts);
+        Assert.Equal(["Level 1", "Level 2"], items.Select(i => i.Group!.Split!.Name));
+        Assert.All(items, i => Assert.Equal(SplitBy.Level, i.Group!.Split!.By));
+        Assert.EndsWith("· 2 doors · Level 2", IssueGroups.Head(items[1].Group!, false), StringComparison.Ordinal);
+        Assert.Null(IssueGroups.TypeWords(items[1].Group!));
+        // no tag: one group across the levels
+        var untagged = rows.Select(r => r with { FixedOn = null }).ToArray();
+        Assert.Null(Assert.Single(IssueGroups.Of(untagged, _ => mark, "s", facts)).Group!.Split);
+    }
+
     // ---- the tree: the four test buildings, grouped and not ---------------------------------------------------------
 
     private static ResultModel? Load(string file)

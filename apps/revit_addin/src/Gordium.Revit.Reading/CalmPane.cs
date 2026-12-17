@@ -227,7 +227,8 @@ public static class CalmPane
     public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
                                                    string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
                                                    IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
-                                                   HandChecks? checks = null, bool grouped = true)
+                                                   HandChecks? checks = null, bool grouped = true,
+                                                   IReadOnlyDictionary<string, ElementFacts>? facts = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(placed);
@@ -248,7 +249,8 @@ public static class CalmPane
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
         // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
         // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
-        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped);
+        // (facts: what Revit read of the results' elements, their types and levels, that splits a group: GOD-17)
+        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts);
         // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
         NotCheckedYet.Entries(entries, model, open, checks, stale);
         var detailsOpen = open.Contains(DetailsKey);

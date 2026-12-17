@@ -1,0 +1,26 @@
+namespace Gordium.Revit.Reading;
+
+/// <summary>What Revit says of an element a result names, read on Revit's thread when the check ran (CheckProject), for
+/// splitting an issue group by how it is fixed (GOD-17): its type, how many instances of that type the model holds, and
+/// its level. The pane never asks Revit anything itself; a fact not read is null.</summary>
+/// <param name="TypeKey">Its type's identity (the type's UniqueId), the same for every instance of the type; null when it has none.</param>
+/// <param name="TypeName">Its type as Revit names it ("Single-Flush: 36\" x 84\""), family and type.</param>
+/// <param name="TypeCount">How many elements of that type the whole model holds (every phase and level): what an edit to
+/// the type changes; 0 when not counted.</param>
+/// <param name="Level">Its level's name ("Level 1"), or null.</param>
+public sealed record ElementFacts(string? TypeKey, string? TypeName, int TypeCount, string? Level);
+
+/// <summary>How an issue group is split (GOD-17): by Revit type (a result fixed on the element's type: editing the type
+/// fixes every instance), or by level (a result fixed where it is placed).</summary>
+public enum SplitBy { Type, Level }
+
+/// <summary>An issue group's split: what it is split by and the type or level it holds.</summary>
+/// <param name="By">Type or level.</param>
+/// <param name="Name">The type's name ("Single-Flush: 36\" x 84\"") or the level's ("Level 1").</param>
+/// <param name="TypeCount">For a type: how many instances of it the model holds (0 when not counted).</param>
+/// <param name="Element">For a type: one of its results' elements, whose type Edit type opens.</param>
+public sealed record GroupSplit(SplitBy By, string Name, int TypeCount = 0, string? Element = null)
+{
+    /// <summary>What tells two splits apart: a type's identity (two types may share a name), else its name.</summary>
+    public string? Key { get; init; }
+}

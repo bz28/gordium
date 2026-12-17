@@ -66,6 +66,9 @@ internal interface IListHost
     /// <summary>An issue group's "Select all N in model" (GOD-17): every element its results name, selected together in
     /// Revit and zoomed to.</summary>
     void SelectAll(IssueGroup group);
+
+    /// <summary>A type group's "Edit type" (GOD-17): Revit's Type Properties for its type (every instance of it changes).</summary>
+    void EditType(IssueGroup group);
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -1338,6 +1341,7 @@ public sealed class EntryView : C.Border
     internal const string IssueGroupTag = "pane.issue_group";
     internal const string IssueShowTag = "pane.issue_show";
     internal const string IssueSelectTag = "pane.issue_select_all";
+    internal const string IssueEditTypeTag = "pane.issue_edit_type";
 
     /// <summary>A rule's repeated results with one cause, as one row (GOD-17, the mockup "GOD-17 · Group repeats"): its
     /// status and count ("✕ Fail · 2 stair runs") in its colour, the rule once, the cause once (a fail's worst case), the
@@ -1366,6 +1370,15 @@ public sealed class EntryView : C.Border
                 c.ToolTip = cause;
             }
             text.Children.Add(c);
+        }
+        // a group split by Revit type (its rule fixed on the type): the type, and how far an edit to it reaches
+        if (IssueGroups.TypeWords(g) is { } type)
+        {
+            var t = Typed(new C.TextBlock { Text = type, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 0) }, Caption);
+            Ink(t, PanelTokens.Text);
+            text.Children.Add(t);
+            if (IssueGroups.ReachWords(g) is { } reach)
+                text.Children.Add(Muted(reach, top: 1));
         }
         // the code's own words, once for the group (a fail's, as its row shows them)
         if (g.Status == RowStatus.Fail && g.Rows[0].Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
@@ -1402,6 +1415,20 @@ public sealed class EntryView : C.Border
                 item.Host.SelectAll(g);
             };
             buttons.Children.Add(all);
+        }
+        if (g.Split is { By: SplitBy.Type, Element: not null })
+        {
+            var edit = new C.Button
+            {
+                Content = IssueGroups.EditTypeWords, Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
+                Focusable = false, Tag = IssueEditTypeTag, ToolTip = IssueGroups.EditTypeTip(g),
+            };
+            edit.Click += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.EditType(g);
+            };
+            buttons.Children.Add(edit);
         }
         text.Children.Add(buttons);
         var line = Edged(text, g.Status, stale);

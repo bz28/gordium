@@ -35,7 +35,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet,
+        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet, EditTypeOf = EditType,
         // Summary and Export to Excel in the results' foot (PR 7 of the redesign): the ribbon's own, run on Revit's thread
         SaveSummary = () => Post("Summary", _ => SaveSummaryCommand.Run()),
         ExportExcel = () => Post("Export to Excel", _ => ExportExcelCommand.Run()),
@@ -523,6 +523,21 @@ internal sealed class ResultsPane : IDockablePaneProvider
             ui.GetDockablePane(DockablePanes.BuiltInDockablePanes.PropertiesPalette).Show();
             Say(CauseCards.AfterProperties(request.Card, selected));
         });
+
+    /// <summary>An issue group's Edit type (GOD-17): the element selected (so Revit's Type Properties opens on its type),
+    /// then Type Properties posted; said plainly when it can't (the project closed or not active, the element gone, or
+    /// the command not available here). Editing the type is the architect's own act in Revit's dialog: nothing here
+    /// changes the model.</summary>
+    private static void EditType(string uid) => Post("Edit type", ui =>
+    {
+        if (ShowElements(ui, [uid], "the element", zoom: false) == 0)
+            return;
+        var id = RevitCommandId.LookupPostableCommandId(PostableCommand.TypeProperties);
+        if (id is null || !ui.CanPostCommand(id))
+            Say("Open Type Properties (Modify › Type Properties) for the selected element to edit its type.");
+        else
+            ui.PostCommand(id);
+    });
 
     /// <summary>A row selected in the list (a click, Up or Down): its elements selected in Revit, the view not moved
     /// (design pass section 2.7: zoom is only an explicit Show), so Properties follows the panel.</summary>

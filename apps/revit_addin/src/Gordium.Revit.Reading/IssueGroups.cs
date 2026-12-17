@@ -14,6 +14,10 @@ namespace Gordium.Revit.Reading;
 /// <param name="Rows">Its results, in the tree's order (two or more).</param>
 public sealed record IssueGroup(string Key, RowStatus Status, Job? Ask, IReadOnlyList<ResultRow> Rows)
 {
+    /// <summary>What the group is split by (its rule's fixed_on: a Revit type, or a level), or null where its rule says
+    /// neither or the fact isn't read (one group, as before).</summary>
+    public GroupSplit? Split { get; init; }
+
     /// <summary>"2 stair runs", "25 doors": how many, and of what (its rule's part, <see cref="IssueGroups.Noun"/>).</summary>
     public string CountWords => IssueGroups.Count(Rows.Count, Rows[0].Part);
 
@@ -215,8 +219,26 @@ public static class IssueGroups
     {
         ArgumentNullException.ThrowIfNull(g);
         var mark = new TreeMark(g.Status, null, 0) { Ask = g.Ask };
-        return PaneTree.StatusText(mark, stale) + " · " + g.CountWords;
+        return PaneTree.StatusText(mark, stale) + " · " + g.CountWords + (g.Split is { By: SplitBy.Level } s ? " · " + s.Name : "");
     }
+
+    /// <summary>A type group's type: "Type: Single-Flush: 36\" x 84\"".</summary>
+    public static string? TypeWords(IssueGroup g) => g?.Split is { By: SplitBy.Type } s ? "Type: " + s.Name : null;
+
+    /// <summary>How far editing a type group's type reaches: "this type: 40 doors · 18 here" (every instance in the model
+    /// changes, not only the ones here); null for a group not split by type, or a type not counted.</summary>
+    public static string? ReachWords(IssueGroup g) =>
+        g?.Split is { By: SplitBy.Type, TypeCount: > 0 } s ? $"this type: {Count(s.TypeCount, g.Rows[0].Part)} · {g.Rows.Count} here" : null;
+
+    /// <summary>Edit type's hover: editing a type changes every instance of it in the model.</summary>
+    public static string EditTypeTip(IssueGroup g) =>
+        g?.Split is { By: SplitBy.Type } s
+            ? $"Open Revit's Type Properties for {s.Name}. Editing the type changes every instance of it in the model"
+              + (s.TypeCount > 0 ? $" ({Count(s.TypeCount, g.Rows[0].Part)}), not only the {g.Rows.Count} here." : ", not only these.")
+            : "";
+
+    /// <summary>"Edit type".</summary>
+    public const string EditTypeWords = "Edit type";
 
     /// <summary>"Show 25" folded, "Hide" opened.</summary>
     public static string ShowWords(IssueGroup g, bool open) => open ? "Hide" : $"Show {g.Rows.Count}";
@@ -230,7 +252,12 @@ public static class IssueGroups
         ArgumentNullException.ThrowIfNull(e);
         var g = e.Group;
         var stale = e.Status == PanelStatus.Stale;
-        var s = new StringBuilder(PaneTree.StatusText(e.Mark, stale)).Append(", ").Append(g.CountWords).Append(": ").Append(g.RuleName);
+        var s = new StringBuilder(PaneTree.StatusText(e.Mark, stale)).Append(", ").Append(g.CountWords);
+        if (g.Split is { By: SplitBy.Level } level)
+            s.Append(", ").Append(level.Name);
+        s.Append(": ").Append(g.RuleName);
+        if (TypeWords(g) is { } type)
+            s.Append(". ").Append(type).Append(ReachWords(g) is { } reach ? ", " + reach : "");
         if (g.Cause is { } cause)
             s.Append(". ").Append(cause);
         s.Append(e.Open ? ", open" : ", folded");
@@ -257,25 +284,56 @@ public static class IssueGroups
         return h.ToString("x16", CultureInfo.InvariantCulture);
     }
 
+    /// <summary>How a result's group splits (its rule's fixed_on, GOD-17): by its first element's Revit type for a rule
+    /// fixed on the type, by its level for one fixed where it is placed (its element's level, else its place's first part,
+    /// "Level 1 › …"); null where its rule says neither, or the fact isn't read (then not split).</summary>
+    public static GroupSplit? SplitOf(ResultRow row, IReadOnlyDictionary<string, ElementFacts>? facts)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        ElementFacts? Of(string uid) => facts is not null && facts.TryGetValue(uid, out var f) ? f : null;
+        switch (row.FixedOn)
+        {
+            case "type":
+                foreach (var uid in row.Elements)
+                    if (Of(uid) is { TypeKey: { Length: > 0 }, TypeName: { Length: > 0 } name } f)
+                        return new GroupSplit(SplitBy.Type, name, f.TypeCount, uid) { Key = f.TypeKey };
+                return null;
+            case "placement":
+                foreach (var uid in row.Elements)
+                    if (Of(uid)?.Level is { Length: > 0 } level)
+                        return new GroupSplit(SplitBy.Level, level);
+                var parts = PlaceOf(row).Split(" › ", StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+                return parts.Length > 1 ? new GroupSplit(SplitBy.Level, parts[0]) : null;
+            default:
+                return null;
+        }
+    }
+
     /// <summary>
     /// <paramref name="rows"/> as the tree draws them, in order: each run of results of one rule, status, job and cause one
-    /// group (at its first result's place), every other result its own row. <paramref name="mark"/> gives each result's
-    /// mark (its status, job, and whether it is ticked done: a ticked result is never grouped, it goes to its section's
+    /// group (at its first result's place), split by type or level where its rule is fixed on one (<see cref="SplitOf"/>,
+    /// from <paramref name="facts"/>), every other result its own row. <paramref name="mark"/> gives each result's mark
+    /// (its status, job, and whether it is ticked done: a ticked result is never grouped, it goes to its section's
     /// "Checked by you"). Every result is in exactly one item.
     /// </summary>
-    public static IReadOnlyList<(ResultRow? Row, IssueGroup? Group)> Of(IReadOnlyList<ResultRow> rows, Func<ResultRow, TreeMark> mark, string scope)
+    public static IReadOnlyList<(ResultRow? Row, IssueGroup? Group)> Of(IReadOnlyList<ResultRow> rows, Func<ResultRow, TreeMark> mark, string scope,
+                                                                       IReadOnlyDictionary<string, ElementFacts>? facts = null)
     {
         ArgumentNullException.ThrowIfNull(rows);
         ArgumentNullException.ThrowIfNull(mark);
         var keys = new string?[rows.Count];
+        var splits = new Dictionary<string, GroupSplit?>(StringComparer.Ordinal);
         var members = new Dictionary<string, List<ResultRow>>(StringComparer.Ordinal);
         for (var i = 0; i < rows.Count; i++)
         {
             var m = mark(rows[i]);
             if (m.Done == true)
                 continue;
-            var key = KeyOf(scope, rows[i].RuleKey, m.Status, m.Ask, CauseKey(rows[i]));
+            var split = SplitOf(rows[i], facts);
+            var key = KeyOf(scope, rows[i].RuleKey, m.Status, m.Ask, CauseKey(rows[i]))
+                      + (split is null ? "" : "|" + split.By + ":" + Fnv(split.Key ?? split.Name));
             keys[i] = key;
+            splits.TryAdd(key, split);                 // its first result's (Edit type opens that element's type)
             if (!members.TryGetValue(key, out var list))
                 members[key] = list = [];
             list.Add(rows[i]);
@@ -292,7 +350,7 @@ public static class IssueGroups
             if (!drawn.Add(key))
                 continue;
             var m = mark(rows[i]);
-            items.Add((null, new IssueGroup(key, m.Status, m.Ask, members[key])));
+            items.Add((null, new IssueGroup(key, m.Status, m.Ask, members[key]) { Split = splits[key] }));
         }
         return items;
     }

@@ -507,6 +507,7 @@ public sealed class CheckProjectCommand : IExternalCommand
     {
         var labels = new Dictionary<string, string>(StringComparer.Ordinal);
         var ids = new Dictionary<string, long>(StringComparer.Ordinal);
+        var facts = new Dictionary<string, ElementFacts>(StringComparer.Ordinal);
         string files;
         var model = run.Model;
         if (model is not null)
@@ -519,6 +520,16 @@ public sealed class CheckProjectCommand : IExternalCommand
                     labels[uid] = label;
                     ids[uid] = doc.GetElement(uid).Id.Value;
                 }
+            // the types and levels of the elements a rule fixed on one names (GOD-17: an issue group splits by them),
+            // read here once; never what decides a result
+            try
+            {
+                Facts(doc, model.Groups.SelectMany(g => g.AllRows).Where(r => r.FixedOn is not null).SelectMany(r => r.Elements), facts);
+            }
+            catch (Exception x)                 // a fact Revit won't give leaves its group unsplit, never the check undone
+            {
+                Trial.Log("results_panel", new Dictionary<string, object?> { ["element_facts"] = $"{x.GetType().Name}: {x.Message}" });
+            }
             files = $"Every row: {file}. The request and the answer: {Trial.LogPath()}";
             if (stale)
                 model = ResultRows.Stale(model, when, CheckWords.ChangedWhileChecking(when));
@@ -563,6 +574,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                                                        .GetFormatOptions(SpecTypeId.Length).GetUnitTypeId().TypeId).Symbol,
                                                        AreaUnits.Of(doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId).Symbol)).ToList())
         {
+            Facts = facts,
             // the "Done, I checked it" ticks the project keeps (HandChecks): each matches only its own result, unchanged
             Ticks = HandChecksMark.Read(doc),
             // a "has none" tick stated Yes but not used (not sent, or refused by the checker), with why (U2); and an
@@ -692,6 +704,34 @@ public sealed class CheckProjectCommand : IExternalCommand
 
     /// <summary>A UniqueId as the architect names the element (ElementNames: "CLOSET (40)", "Door D06", "Level: 1st
     /// floor"), by Revit's id only when nothing else names it; null for one not in the model.</summary>
+    /// <summary>What Revit says of each element in <paramref name="uids"/> (GOD-17, <see cref="ElementFacts"/>): its type
+    /// (a stair run's, its stair's: the riser and tread are the stair type's), how many elements of that type the whole
+    /// model holds, and its level, into <paramref name="facts"/>. Each type counted once, over every element of the model.</summary>
+    internal static void Facts(Document doc, IEnumerable<string> uids, Dictionary<string, ElementFacts> facts)
+    {
+        Dictionary<ElementId, int>? counts = null;
+        foreach (var uid in uids.Distinct(StringComparer.Ordinal))
+        {
+            if (doc.GetElement(uid) is not { } e)
+                continue;
+            var typed = e is Autodesk.Revit.DB.Architecture.StairsRun run && run.GetStairs() is { } stairs ? stairs : e;
+            string? typeKey = null, typeName = null;
+            var count = 0;
+            if (typed.GetTypeId() is { } typeId && typeId != ElementId.InvalidElementId && doc.GetElement(typeId) is ElementType type)
+            {
+                typeKey = type.UniqueId;
+                typeName = type.FamilyName is { Length: > 0 } family && family != type.Name ? $"{family}: {type.Name}" : type.Name;
+                counts ??= new FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements()
+                                                            .GroupBy(x => x.GetTypeId()).ToDictionary(g => g.Key, g => g.Count());
+                count = counts.TryGetValue(typeId, out var n) ? n : 0;
+            }
+            var levelId = typed.LevelId != ElementId.InvalidElementId ? typed.LevelId
+                : typed.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId() ?? ElementId.InvalidElementId;
+            var level = levelId != ElementId.InvalidElementId ? doc.GetElement(levelId)?.Name : null;
+            facts[uid] = new ElementFacts(typeKey, typeName, count, level);
+        }
+    }
+
     internal static string? Label(Document doc, string uid)
     {
         if (doc.GetElement(uid) is not { } e)
