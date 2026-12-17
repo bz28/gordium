@@ -225,7 +225,7 @@ public sealed class IssueGroupsTests
     private static JsonObject In(string chapter, string rule, JsonObject item, string? ask = null)
     {
         item["rule"] = rule;
-        item["part"] = "means_of_egress_door";
+        item["part"] = new JsonObject { ["part"] = "means_of_egress_door", ["id"] = item["id"]!.GetValue<string>(), ["name"] = item["name"]!.GetValue<string>() };
         item["check_set"] = "egress";
         item["in_code"] = new JsonObject { ["document"] = Bc, ["chapter"] = chapter, ["chapter_title"] = "Chapter " + chapter };
         if (ask == "q")
@@ -260,7 +260,9 @@ public sealed class IssueGroupsTests
         // the three doors of one cause, one line; the fourth, another cause, its own row; the two fails, one red line
         var swing = Assert.Single(groups, g => g.Group.Status == RowStatus.NeedsYou);
         Assert.Equal(["general.s@-/d1", "general.s@-/d2", "general.s@-/d3"], swing.Group.Rows.Select(r => r.Id));
-        Assert.Equal(["d1", "d2", "d3"], swing.Group.Elements);
+        // every element its results name, each once, in order (Select all selects them together)
+        Assert.Equal(swing.Group.Rows.SelectMany(r => r.Elements).Distinct(), swing.Group.Elements);
+        Assert.Subset(swing.Group.Elements.ToHashSet(), new HashSet<string> { "d1", "d2", "d3" });
         Assert.Equal("3 doors", swing.Group.CountWords);
         Assert.Contains(folded.OfType<ListRowEntry>(), e => e.Row.Row.Id == "general.s@-/d4");
         var fail = Assert.Single(groups, g => g.Group.Status == RowStatus.Fail);

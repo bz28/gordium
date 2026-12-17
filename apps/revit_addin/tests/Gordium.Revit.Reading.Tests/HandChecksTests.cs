@@ -620,7 +620,7 @@ public sealed class HandChecksTests
         // a result opened from elsewhere (the selection strip) while ticked, or ticked on its open page: its group opened
         // to it (review round 1 of PR 6: ticked on the page, the row left the list and the page lost it)
         var flat = results.Replace("\r\n", "\n", StringComparison.Ordinal);
-        Assert.Contains("&& entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou", flat, StringComparison.Ordinal);
+        Assert.Contains(": entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id))?.Key", flat, StringComparison.Ordinal);
         Assert.Contains("if (OpenByYouHolding(id, _entries) is { } byYou)\n        {\n            _openView.Add(byYou);", flat, StringComparison.Ordinal);
         // review round 2: opened first, before a fallback resets the filter or clears the search it is shown under
         var open = flat[flat.IndexOf("    internal void OpenResult(string id)", StringComparison.Ordinal)..];
