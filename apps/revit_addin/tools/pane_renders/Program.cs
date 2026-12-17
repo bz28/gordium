@@ -1421,7 +1421,7 @@ internal static class Program
                                   $"40h {tag}: a screen reader still says \"Not checked by Gordium yet\"");
                         });
                         // GOD-12 item 2b: a rule of one place ticked "Done, I checked it" by a click on its box leaves its section
-                        // for the section's "Checked by you (1)", folded at the section's end: a tick, the words, "done by you",
+                        // for the section's "Checked by you (1)", folded at the section's end: a tick and the words (no "done by you"),
                         // in the by-hand blue, never green; opened, the row is there, still Check by hand; the counts the same
                         if (views.Work.ByHandPlaces.Any(x => x.Value.Count == 1))
                             Step(make(theme, []), $"40k_checked_by_you_{tag}", 900, dark, p =>
@@ -1476,8 +1476,8 @@ internal static class Program
                                 if (list.ItemContainerGenerator.ContainerFromItem(group) is FrameworkElement gc)
                                 {
                                     var texts = FindAll<TextBlock>(gc).Where(t => t.IsVisible).ToList();
-                                    Check(texts.Any(t => TextOf(t) == CheckedByYou.Mark) && texts.Any(t => TextOf(t) == "Checked by you (1)") && texts.Any(t => TextOf(t) == "done by you"),
-                                          $"40k {tag}: a tick, \"Checked by you (1)\" and \"done by you\" ({string.Join(" | ", texts.Select(TextOf))})");
+                                    Check(texts.Any(t => TextOf(t) == CheckedByYou.Mark) && texts.Any(t => TextOf(t) == "Checked by you (1)") && !texts.Any(t => TextOf(t).Contains("done by you", StringComparison.Ordinal)),
+                                          $"40k {tag}: a tick and \"Checked by you (1)\", never \"done by you\" again ({string.Join(" | ", texts.Select(TextOf))})");
                                     var blue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHandInk)).Color;
                                     var edgeBlue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHand)).Color;
                                     Check(texts.All(t => t.Foreground is SolidColorBrush b && b.Color == blue), $"40k {tag}: its words in the by-hand blue");

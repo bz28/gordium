@@ -16,7 +16,7 @@ public sealed record CheckedByYouEntry(string Key, int Lines, IReadOnlySet<strin
 /// <summary>
 /// "Checked by you (N)" (GOD-12 item 2b, Ben 2026-12-15): what the architect ticked "Done, I checked it" leaves the
 /// section's list for a folded group at its end, so what is left to check stands out. It is drawn in the by-hand blue
-/// with a tick and "done by you", never green and never with the passes: a tick is the architect's own check, still
+/// with a tick (never "done by you" after "Checked by you": the Revit spot-check of GOD-12), never green and never with the passes: a tick is the architect's own check, still
 /// "Check by hand" (<see cref="HandChecks"/> rule 1). Only where the lines go changes: every verdict, count and filter
 /// is as before.
 /// </summary>
@@ -31,20 +31,17 @@ public static class CheckedByYou
     /// <summary>Its words: "Checked by you (3)".</summary>
     public static string Words(CheckedByYouEntry e) => $"Checked by you ({(e ?? throw new ArgumentNullException(nameof(e))).Lines})";
 
-    /// <summary>Its tag beside the words, by its tick mark.</summary>
-    public const string Done = "done by you";
-
     /// <summary>Its tick mark (in the by-hand blue: never the pass's green).</summary>
     public const string Mark = "✓";
 
     /// <summary>Its hover.</summary>
     public const string Tip = "Your own checks, gathered at the end of this section. Each is still to check by hand: a tick never makes a rule pass.";
 
-    /// <summary>What a screen reader says: "Checked by you, 3 results, done by you (still to check by hand, never a pass), folded".</summary>
+    /// <summary>What a screen reader says: "Checked by you, 3 results (still to check by hand, never a pass), folded".</summary>
     public static string Spoken(CheckedByYouEntry e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return $"Checked by you, {e.Lines} {e.Noun}{(e.Lines == 1 ? "" : "s")}, {Done} (still to check by hand, never a pass)"
+        return $"Checked by you, {e.Lines} {e.Noun}{(e.Lines == 1 ? "" : "s")} (still to check by hand, never a pass)"
                + (e.Open ? ", open" : ", folded");
     }
 }

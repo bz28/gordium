@@ -540,7 +540,7 @@ public sealed class HandChecksTests
         Assert.Equal([h.Id], group.Holds);
         Assert.Equal(CheckedByYou.KeyOf(group.Key[..^CheckedByYou.Suffix.Length]), group.Key);
         Assert.Equal("Checked by you (1)", CheckedByYou.Words(group));
-        Assert.Equal("Checked by you, 1 result, done by you (still to check by hand, never a pass), folded", ResultViewList.Spoken(group));
+        Assert.Equal("Checked by you, 1 result (still to check by hand, never a pass), folded", ResultViewList.Spoken(group));
         // at its section's end: its section's line above it, nothing of the section after it
         var at = after.IndexOf(group);
         var section = after.Take(at).OfType<CodeNodeEntry>().Last(n => n.Depth < group.Depth);
@@ -584,7 +584,7 @@ public sealed class HandChecksTests
         Assert.Equal((2, "result"), (group.Lines, group.Noun));
         Assert.Equal(group.Holds.Count, group.Lines);
         Assert.Equal("Checked by you (2)", CheckedByYou.Words(group));
-        Assert.StartsWith("Checked by you, 2 results, ", CheckedByYou.Spoken(group), StringComparison.Ordinal);
+        Assert.StartsWith("Checked by you, 2 results (still", CheckedByYou.Spoken(group), StringComparison.Ordinal);
         Assert.Equal([d1.Id, d2.Id], group.Holds.Order(StringComparer.Ordinal));
         Assert.DoesNotContain(folded.OfType<RuleLineEntry>(), e => e.Places.Any(r => r.Id == d1.Id));
         var opened = Opened(m, both, group.Key);
@@ -592,7 +592,8 @@ public sealed class HandChecksTests
         Assert.Equal(opened.IndexOf(og) + 1, opened.IndexOf(opened.OfType<RuleLineEntry>().Single(e => e.Places.Any(r => r.Id == d1.Id))));
     }
 
-    /// <summary>Drawn in the by-hand blue with a tick and "done by you" (never a pass's green, no pass token), opened by
+    /// <summary>Drawn in the by-hand blue with a tick, never "done by you" after "Checked by you" (the Revit spot-check of
+    /// GOD-12), never a pass's green, no pass token; opened by
     /// the keyboard, and the keyboard follows a line ticked into a folded group onto the group's line.</summary>
     [Fact]
     public void Checked_by_you_is_drawn_in_the_by_hand_blue_and_never_green()
@@ -605,7 +606,8 @@ public sealed class HandChecksTests
         Assert.Contains("PanelTokens.TreeByHandInk", view, StringComparison.Ordinal);
         Assert.Contains("return Edged(line, RowStatus.ByHand, e.Stale);", view, StringComparison.Ordinal);
         Assert.Contains("CheckedByYou.Mark", view, StringComparison.Ordinal);
-        Assert.Contains("CheckedByYou.Done", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("CheckedByYou.Done", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("done by you", CheckedByYou.Spoken(new CheckedByYouEntry("k|byyou", 1, new HashSet<string>(), false, 1, false, "result")), StringComparison.Ordinal);
         Assert.DoesNotContain("Pass", view, StringComparison.Ordinal);
         Assert.Contains("CheckedByYouItem y => CheckedByYouView(y),", list, StringComparison.Ordinal);
         Assert.Equal(PanelTokens.TreeByHand, PaneTree.Colour(RowStatus.ByHand));
