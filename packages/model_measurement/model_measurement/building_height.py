@@ -47,8 +47,9 @@ rest, never below the roof's. So it is not measured where:
 - a Revit model draws no roof, or a roof part (or a Rhino building) has a problem of its own (a curved surface may
   rise above its points; a nested family that gave nothing may be bigger than its faces);
 - an object touching the building that could be part of it was left out, other than one that can never be its roof
-  (NEVER_ROOF: furniture, fixtures, equipment, ceilings, foundations, framing, railings' parts, the ground and site
-  pieces, sweeps, fascias, gutters); a generic model may be a roof drawn as one, so it is never passed over.
+  (NEVER_ROOF: furniture, fixtures, equipment, ceilings, foundations, framing, railings' parts, stair and railing
+  supports, the ground and site pieces, sweeps, fascias, gutters); a generic model may be a roof drawn as one, so it is
+  never passed over.
 Both are in feet, in the site description's coordinates (the Revit reader sends the site and the interior in the same
 shared coordinates, and the ground facts in them too).
 """
@@ -74,13 +75,13 @@ NEVER_ROOF = frozenset({
     "Furniture", "Furniture Systems", "Casework", "Plumbing Fixtures", "Lighting Fixtures", "Electrical Fixtures",
     "Electrical Equipment", "Mechanical Equipment", "Specialty Equipment", "Ceilings", "Structural Foundations",
     "Structural Framing", "Balusters", "Top Rails", "Handrails", "Runs", "Landings", "Topography", "Toposolid",
-    "Pads", "Site", "Planting", "Parking", "Wall Sweeps", "Fascias", "Gutters"})
+    "Pads", "Site", "Planting", "Parking", "Wall Sweeps", "Fascias", "Gutters", "Supports"})
 
 WHY = {
     "no_site": "the model's building parts weren't sent (no site description)",
     "inventory": "the model's building parts weren't all sent",
     "unsent": "a building part couldn't be read ({kind}), so a higher part may be missing",
-    "left_out": "an object touching the building was left out ({name}), so a higher part may be missing",
+    "left_out": "objects touching the building were left out ({names}), so a higher part may be missing",
     "building_problem": "the roof may rise above its points as read ({why})",
     "no_parts": "no building part was sent",
     "no_roof": "no roof is drawn (Revit's Roofs), so the roof's height isn't shown",
@@ -151,11 +152,16 @@ def _top(site) -> tuple:
         kind = u.get("kind") if isinstance(u, dict) else None
         if not isinstance(kind, str) or not kind.endswith(NO_GEOMETRY):
             return None, WHY["unsent"].format(kind=kind if isinstance(kind, str) else "an object")
-    for o in site.get("left_out") or []:
+    held = {}                        # each kind of object that may hide a higher part, counted (the Stack B eval: the
+    for o in site.get("left_out") or []:              # first one sent was named alone, a railing's Supports)
         if not isinstance(o, dict) or (o.get("touching") is not False and o.get("could_be_building") is not False
                                        and o.get("layer") not in NEVER_ROOF):
-            name = (o.get("name") or o.get("layer") or o.get("id")) if isinstance(o, dict) else None
-            return None, WHY["left_out"].format(name=name or "an object")
+            name = (o.get("layer") or o.get("name") or o.get("id")) if isinstance(o, dict) else None
+            name = name if isinstance(name, str) and name else "unnamed objects"
+            held[name] = held.get(name, 0) + 1
+    if held:
+        names = ", ".join(f"{k} ({n})" for k, n in sorted(held.items(), key=lambda x: (-x[1], x[0])))
+        return None, WHY["left_out"].format(names=names)
     parts = [b for b in site["buildings"] if isinstance(b, dict)]
     if len(parts) != len(site["buildings"]) or not parts:
         return None, WHY["no_parts"]
