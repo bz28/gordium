@@ -294,6 +294,13 @@ Links to Chapter 325 open our stored copy of the city's PDF (for people with acc
 - **Until you answer:** no rule reads the bedroom floor area yet (R312 isn't brought in). From a model, a bedroom with a built-in standing on its floor (casework, anything the model marks fixed, or a wardrobe drawn as a generic model) gets no floor area, saying why: NEEDS REVIEW, never PASS, whichever way the wardrobe was drawn.
 - **Options:** (a) a built-in wardrobe or closet doesn't count (taken off the floor area); (b) it counts, like furniture; (c) only a closet with its own door and walls doesn't count.
 
+### 4.16 An addition's new flight that carries on an existing stair: are its risers "added to an existing stair"?
+
+- **The code's words** (2025 Residential Code of New York State): "Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the existing stair." (Appendix BO, BO105.10.4, p.970); "additions shall comply with this section and other applicable provisions of this code for new construction or as permitted by this appendix" (BO106.1, p.971); "Any alteration work within an existing building to which an addition is being made shall comply with the applicable requirements of Section BO105." (BO106.1.2, p.971); R318.7.5.1 limits the riser variation "within any flight of stairs" (p.100).
+- **What research found:** BO106.1 holds an addition to the code for new construction, and a stair wholly inside it is new. But a flight in the addition that starts or ends where a flight of the existing house ends, in the same room at the same level, continues the existing stair, and BO105.10.4 asks its risers to match. R318.7.5.1 limits the variation only within one flight, so 8 in risers on the new flight beside 7 1/4 in risers on the existing one pass it. Searched: BO105.10, BO106.1 and BO106.1.2, R202 STAIR and STAIRWAY, R318.7.5.1. No New York State code interpretation on Appendix BO was found.
+- **Until you answer:** from a model, on a house stated existing, a flight every room of which is marked in the addition keeps its stair passes (they rest on the addition marks), except where it meets a flight of the existing house (or one that does) at one level in one room: then its passes need review, as the existing stair's do. NEEDS REVIEW, never PASS.
+- **Options:** (a) its risers are added to an existing stair: they must match (BO105.10.4); (b) it is new construction in the addition: R318.7 alone (BO106.1).
+
 ---
 
 ### 4.10 An existing basement stair outside the work area: is it "being altered" when other work lowers its headroom?

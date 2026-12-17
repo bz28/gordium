@@ -39,7 +39,9 @@ is answered: STAIR_LIFT); and a sleeping room on a story wholly out of it needs 
 fail there needs review. The rear addition (docs/decisions/2026-12-01_rear_addition.md) adds a third lift, read from the
 rooms marked in an addition (rooms[].in_addition, Gordium: Addition): a stair every room of which is marked in it is new
 construction (BO106.1), which Appendix BO's rules for an existing stair (BO105.10.2 to BO105.10.4) don't reach, so its
-passes stand, saying what they rest on (ADDITION_KEPT). Window replacement (docs/decisions/2026-12-01_window_replacement.md)
+passes stand, saying what they rest on (ADDITION_KEPT), unless it meets a flight of the existing house at one level in
+one room (work_area.stairs_meeting_existing: it may carry on an existing stair, whose added risers BO105.10.4 asks to
+match; question 4.16). Window replacement (docs/decisions/2026-12-01_window_replacement.md)
 adds three more, for a house stated existing: the house stated no bed and breakfast dwelling (building.bed_and_breakfast
 false, Gordium: Bed and breakfast) keeps the passes of the rules the walk turns only through BO108.4 (BB_KEPT; stated or
 not, the work too, since only a bed and breakfast dwelling is reached); an escape window marked a replacement
@@ -1228,8 +1230,9 @@ def _apply_house(law: dict, items: list[dict], rows: list[dict], results: dict, 
     # each flight a lift keeps, with the words its kept passes say: out of the work area (off: STAIR_LIFT), or built
     # new in an addition (on: every room marked in it, for work stated existing only)
     kept_by = {fid: STAIR_KEPT for fid in lifted}
-    if existing is True:
-        kept_by.update({fid: ADDITION_KEPT for fid in house_work_area.stairs_in_addition(interior)})
+    if existing is True:            # never a flight that may carry on an existing stair (BO105.10.4: risers added)
+        joined = house_work_area.stairs_meeting_existing(interior)
+        kept_by.update({fid: ADDITION_KEPT for fid in house_work_area.stairs_in_addition(interior) if fid not in joined})
     stair_rules = {rid for rid, bo in stricter.items() if bo and set(bo) <= STAIR_SECTIONS
                    and (names.get(rid) or {}).get("for_each") == "stair"}
     rooms = interior.get("rooms") if isinstance(interior, dict) and isinstance(interior.get("rooms"), list) else []
