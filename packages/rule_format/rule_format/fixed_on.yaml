@@ -10,7 +10,8 @@
 # or by moving the sill: either fix) or the rule reads no part measure. The measures in `qualifiers` say which limit
 # applies or what kind of thing it is (a door that swings, the occupant load that triggers a swing rule, the rating a
 # wall asks of its door), not what is changed, so they never decide the tag. tests/test_fixed_on.py holds every rule's
-# tag to this table, so the two can't drift apart. Why: docs/decisions/2026-12-17_group_repeated_results.md.
+# tag to this table, so the two can't drift apart. A rule limiting a measure in `neither` (a room's rating, set by its
+# walls' types) is not split either. Why: docs/decisions/2026-12-17_group_repeated_results.md.
 
 # the part kinds whose parts are drawn elements a person edits (a story isn't: each story is its own level, one result
 # each, so there is nothing to split)
@@ -47,7 +48,10 @@ type:
   - door_clear_width
   - door_clear_height
   - exterior_door_width
-  # escape openings: the window or door type's clear opening
+  - door_side_hinged
+  # escape openings: the window or door type's clear opening, and how it operates (a window or door family's)
+  - opening_operable
+  - opening_door_hinged_or_sliding
   - opening_net_clear_area
   - opening_net_clear_height
   - opening_net_clear_width
@@ -96,7 +100,6 @@ qualifiers:
   - moe_door_required_rating_hours
   - moe_door_wall_rating_hours
   - moe_door_corridor_rating_hours
-  - door_side_hinged
   - egress_door_given_as_exterior_door
   - exterior_door_is_egress_door
   - window_operable
@@ -104,9 +107,7 @@ qualifiers:
   - window_room_sleeping
   - window_room_basement
   - opening_is_door
-  - opening_operable
   - opening_at_grade
-  - opening_door_hinged_or_sliding
   - opening_room_fourth_or_higher
   - opening_room_one_exit
   - opening_room_door_to_outside
@@ -121,3 +122,12 @@ qualifiers:
   - corridor_in_work_area
   - space_in_work_area
   - space_is_exit
+
+# measures neither a type edit on the part nor a re-placement fixes: a room's or corridor's rating, set by the types of
+# the walls around it (no type of its own to split by, and nothing to move): a rule limiting any of them is not split
+neither:
+  - corridor_fire_rating_hours
+  - corridor_walls_smoke_partitions
+  - space_enclosure_rating_hours
+  - space_enclosure_rating_most_hours
+  - space_enclosure_walls_complete

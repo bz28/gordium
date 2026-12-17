@@ -1,8 +1,6 @@
 # Group repeated results: one row per problem, not per object (2026-12-17)
 
-**Purpose:** why the Revit results pane folds a rule's repeated results with one cause into one row, how it splits that
-row by how the problem is fixed (the element's type, or where it is), and the rules that keep a fold from ever hiding a
-fail or changing a verdict.\
+**Purpose:** why the Revit results pane folds a rule's repeated results with one cause into one row, how it splits that row by how the problem is fixed (the element's type, or where it is), and the rules that keep a fold from ever hiding a fail or changing a verdict.\
 **For:** engineers changing the results pane's tree or a rule's `fixed_on`; Ben; reviewers of GOD-17.\
 **Kept current by:** the engineer who changes how results group or what `fixed_on` means, in that same PR.
 

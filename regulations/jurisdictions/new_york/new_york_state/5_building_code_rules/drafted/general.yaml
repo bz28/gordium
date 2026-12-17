@@ -169,6 +169,7 @@ rules:
   title: Egress door shall be side-hinged (R318.2)
   check: door_side_hinged
   for_each: egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -881,6 +882,7 @@ rules:
   applies_when: opening_is_door
   check: opening_door_hinged_or_sliding
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5763,6 +5765,7 @@ rules:
   title: 'Every sleeping room: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: sleeping_room
   when_none: fail
   sources:
@@ -5868,6 +5871,7 @@ rules:
   title: 'Every basement: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: basement
   when_none: needs_review
   sources:
@@ -5944,6 +5948,7 @@ rules:
   title: 'Every habitable attic: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: habitable_attic
   when_none: fail
   sources:
@@ -6009,6 +6014,7 @@ rules:
   title: 'Room a sleeping loft is open to: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: loft_room
   when_none: fail
   sources:
@@ -10065,6 +10071,7 @@ rules:
   topic: means_of_egress
   title: Escape opening in each new sleeping room of an addition (R319.6)
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: fail
   sources:
   - file: gov.ny.residential.2025.pdf

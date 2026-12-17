@@ -21,11 +21,11 @@ _TABLE = None
 
 
 def table() -> dict:
-    """The reviewed table (fixed_on.yaml): {kinds, type, qualifiers}, each a set, read once."""
+    """The reviewed table (fixed_on.yaml): {kinds, type, qualifiers, neither}, each a set, read once."""
     global _TABLE
     if _TABLE is None:
         raw = yaml.safe_load(TABLE_FILE.read_text(encoding="utf-8"))
-        _TABLE = {k: frozenset(raw.get(k) or []) for k in ("kinds", "type", "qualifiers")}
+        _TABLE = {k: frozenset(raw.get(k) or []) for k in ("kinds", "type", "qualifiers", "neither")}
     return _TABLE
 
 
@@ -45,12 +45,13 @@ def part_measures(rule: dict) -> set[str]:
 
 def derive(rule: dict) -> str | None:
     """The table's tag for a rule: `type` when every part measure it limits is a type's, `placement` when none is,
-    None when they mix, it limits none (but qualifiers), or its parts aren't drawn elements (fixed_on.yaml kinds)."""
+    None when they mix, it limits none (but qualifiers) or a room's rating its walls set (neither), or its parts aren't
+    drawn elements (fixed_on.yaml kinds)."""
     t = table()
     if rule.get("for_each") not in t["kinds"]:
         return None
     limited = part_measures(rule) - t["qualifiers"]
-    if not limited:
+    if not limited or limited & t["neither"]:
         return None
     if limited <= t["type"]:
         return "type"

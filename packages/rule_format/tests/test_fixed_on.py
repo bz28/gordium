@@ -28,7 +28,8 @@ def test_the_table_names_only_real_part_kinds_and_measures():
     every = parts.all_measures()
     assert t["type"] and t["type"] <= every, sorted(t["type"] - every)
     assert t["qualifiers"] <= every, sorted(t["qualifiers"] - every)
-    assert not t["type"] & t["qualifiers"]
+    assert t["neither"] <= every, sorted(t["neither"] - every)
+    assert not t["type"] & t["qualifiers"] and not t["type"] & t["neither"] and not t["qualifiers"] & t["neither"]
 
 
 def test_every_rule_carries_the_tables_tag():
@@ -53,6 +54,12 @@ def test_every_rule_carries_the_tables_tag():
     ("general.bc_1016_2_intervening_spaces_other_groups", "placement"),
     # a window kept from falls by a device on its type or by a sill moved up: either fix, so no split
     ("general.bc_1015_8_window_openings", None),
+    # how a door or window operates is its family's and type's (review round 1: these limited only "qualifiers")
+    ("general.r318_2_egress_door_side_hinged", "type"),
+    ("general.r319_1_sleeping_room_escape_opening_operable", "type"),
+    ("general.r319_3_escape_door_side_hinged_or_sliding", "type"),
+    # a corridor's rating is its walls' types': nothing to move, no type of its own to split by (review round 1)
+    ("general.bc_table_1020_2_r", None),
 ])
 def test_how_each_kind_of_result_is_fixed(rule, tag):
     assert BY_ID[rule].get("fixed_on") == tag

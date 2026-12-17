@@ -2347,7 +2347,6 @@ rules:
   check: corridor_fire_rating_hours >= 1 or client_spaces_open_outside or (sprinklered_9_7 and sprinkler_supervised_9_7 and
     corridor_walls_smoke_partitions)
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.law.nfpa.101.2012.pdf
@@ -3498,7 +3497,6 @@ rules:
   check: corridor_fire_rating_hours >= 1 / 2 or client_spaces_open_outside or (sprinklered_9_7 and sprinkler_supervised_9_7
     and corridor_walls_smoke_partitions)
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.law.nfpa.101.2012.pdf

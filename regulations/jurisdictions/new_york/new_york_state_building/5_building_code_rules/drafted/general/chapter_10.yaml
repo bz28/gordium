@@ -12882,7 +12882,6 @@ rules:
   applies_when: occupancy_group in ["H-1", "H-2", "H-3"]
   check: (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and corridor_fire_rating_hours >= 1
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - &id001
@@ -13015,7 +13014,6 @@ rules:
       mall''s occupants, and those of a corridor from it, come from 402.8.2.1''s formula on the gross leasable area and may
       be more (402.8 governs over Chapter 10): a person checks.'
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13186,7 +13184,6 @@ rules:
       a fire partition (Section 708), which the model doesn''t mark, so the table''s 0 hours may not be the rating this corridor''s
       walls need: a person checks (Chapter 4 part e, review round 1).'
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13447,7 +13444,6 @@ rules:
       limit): a mall''s occupants, and those of a corridor from it, come from 402.8.2.1''s formula on the gross leasable area
       and may be more (402.8 governs over Chapter 10): a person checks.'
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13778,7 +13774,6 @@ rules:
     reason: 'Unless the corridor is within a dwelling unit or sleeping unit (exception 2: no rating required there), which
       the building states or doesn''t rule out, the table''s rating isn''t met: a person checks.'
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13902,7 +13897,6 @@ rules:
       sections decide for each group and Gordium doesn''t check, and the table''s other cells name no system, so whether this
       system is the one the column means is a person''s check (never a pass on it).'
   for_each: corridor
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -20456,6 +20450,7 @@ rules:
     reason: 'The opening is a door that isn''t swinging or sliding, in a building of two or more groups: whether its room
       is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: type
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -28941,7 +28936,6 @@ rules:
       glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
       enclosed per 404.6): a person checks.'
   for_each: space
-  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
