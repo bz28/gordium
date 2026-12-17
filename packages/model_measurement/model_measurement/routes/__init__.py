@@ -228,6 +228,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                 p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_unmarked_stair",
                                                                          name=p["name"]).reason
                 p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+    _exit_stair_below(parts["space"], floor, holding)       # GOD-19: an exit stair's room where it discharges
     # an exit passageway marked corridor: read as a corridor, its walls never as an exit's enclosure (1024.3), so it is
     # a space that may be one too, each of its rows a person's check, never "no exit space" (review round 4 of PR D)
     seen = set()
@@ -261,6 +262,38 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     _confirm_level_changes(parts, floor, out)
     out["parts"] = parts
     return out
+
+
+EXIT_STAIR_BELOW = "exit_stair_below"                     # a space's `more`: the exit stair room it continues
+
+
+def _exit_stair_below(spaces, floor, holding, tol=1.0) -> None:
+    """GOD-19: a room a flight stands in that isn't itself an exit on its own story, yet lies wholly within (1 in) the
+    floor of a room read as an exit on another story that a flight stands in too: the same exit stair's enclosure, on
+    the story it discharges through (an exit only on the stories above, since it opens back into this one: 1028.2's
+    exception 1). BCNYS 1023.1: "An interior exit stairway or ramp shall not be used for any purpose other than as a
+    means of egress and a circulation path", so it holds no occupant load of its own (its occupants are the stair's,
+    other stories', counted on the doors after it). Said on the space's `more` (EXIT_STAIR_BELOW: the exit room's
+    name), read by design_checker/occupant_load.py only where the room states no function. A room larger than the
+    enclosure above (a lobby a stair opens into) is never one. Plain code."""
+    if holding is None:
+        return
+    rooms = {}
+    for lv, story in floor.stories.items():
+        for rid, room in story.rooms.items():
+            if room is not None:
+                rooms[(lv, rid)] = room
+    exits = [(lv, rid) for p in spaces for lv, rid in [(p.get("within"), p["id"])]
+             if p["measures"].get("space_is_exit") is True and rid in holding and (lv, rid) in rooms]
+    for p in spaces:
+        key = (p.get("within"), p["id"])
+        if p["id"] not in holding or p["measures"].get("space_is_exit") is not False or key not in rooms:
+            continue
+        mine = rooms[key].outline
+        for lv, rid in exits:
+            if lv != key[0] and rooms[(lv, rid)].outline.buffer(tol).contains(mine):
+                p.setdefault("more", {})[EXIT_STAIR_BELOW] = rooms[(lv, rid)].name
+                break
 
 
 ANYWHERE = {"points": []}                                # a way to another story that may be in any room
