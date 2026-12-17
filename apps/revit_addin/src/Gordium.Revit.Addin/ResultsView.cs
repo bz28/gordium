@@ -1362,7 +1362,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>Ticks the checking line's seconds while the checker works (Revit's thread is free then).</summary>
     private W.Threading.DispatcherTimer? _ticks;
 
-    /// <summary>A click on Check again, queued for Revit's thread: greyed and "Checking..." until Revit takes it
+    /// <summary>A click on Check again, queued for Revit's thread: greyed and "Checking…" until Revit takes it
     /// (a double click never queues two). The rows stay as they are (stale ones stale).</summary>
     internal void Busy(bool busy)
     {
