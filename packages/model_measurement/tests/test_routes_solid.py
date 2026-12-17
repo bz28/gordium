@@ -324,6 +324,23 @@ def test_a_closet_behind_a_closet_beside_the_unread_room_needs_review_never_a_co
     assert s2["not_measured"]["space_exit_count"].startswith("s2 reaches no exit among the rooms read but by way of u")
     assert _outcome(_rule("space_exit_count >= 1"), s2) == "needs_review"
     assert spaces["a"]["measures"]["space_common_path"] == spaces0["a"]["measures"]["space_common_path"]
+    # the story says so in plain words (review round 2 of #498)
+    label = _parts(layout(True))[0]["more"][SOLID]["label"]
+    assert "a room reached only through such a closet" in label and "reaches no exit among the rooms read" in label
+    assert "occupant load is its own only" in label
+
+
+def test_a_room_with_no_door_at_all_keeps_its_true_count_of_none():
+    # review round 2 of #498: a room with no door or opening reaches no exit, read whole or round u alike: its 0 is
+    # its own, never held back as "its way out may run through u"
+    desc = _corridor(extra_rooms=[room("z", rect(40, 0, 50, 10), use="other", lockable=False)])
+    _, spaces0, _ = _parts(_corridor(unread=False, extra_rooms=[room("z", rect(40, 0, 50, 10), use="other",
+                                                                      lockable=False)]))
+    z0 = spaces0["z"]
+    _, spaces, _ = _parts(desc)
+    z = spaces["z"]
+    assert z["measures"].get("space_exit_count") == z0["measures"].get("space_exit_count")
+    assert "u" not in (z["not_measured"].get("space_exit_count") or "")
 
 
 def test_a_room_that_reaches_no_exit_round_the_unread_room_is_never_given_a_count_of_none():
@@ -357,3 +374,14 @@ def test_a_door_onto_an_enclosed_space_read_on_another_level_is_refused():
     assert solid(floor) is None
     a = _parts(desc)[1]["a"]
     assert "space_common_path" not in a["measures"] and "bounds" not in a
+    # review round 2 of #498: with u not read too (so a part IS left out), the door onto S is what refuses it
+    desc = _corridor(unread=True, extra_doors=[door("aS", (5, -0.25), (1, 0), ("a", "S"))])
+    desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    desc["unknown_spaces"] = [{"id": "S", "name": "An enclosed area on Level 2 has no Room (40 sq ft)", "level": "L2"}]
+    floor = read(desc).stories["L1"]
+    assert "u" in floor.left_out and "aS" in floor.closed
+    assert solid(floor) is None
+    a = _parts(desc)[1]["a"]
+    for m in ("space_common_path", "space_exit_count"):
+        assert m not in a["measures"], m
+    assert "bounds" not in a
