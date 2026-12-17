@@ -68,14 +68,13 @@ rule (a not-checked-yet gap, the new-or-existing question, a reading problem), w
 lists first the results in the sets turned on; nothing reads it for a verdict, and the checker runs every rule
 whatever is chosen ([docs/decisions/2026-11-29_check_sets.md](../decisions/2026-11-29_check_sets.md)).
 
-### `part` and `fixed_on`: what a rule's results are of, and how each is fixed
+### `fixed_on`: how a rule's result is fixed
 
-On each row of a rule for each part: `part`, the part kind it is of (the rule's `for_each`: "means_of_egress_door",
-"stair", "space"), and where the rule carries one, `fixed_on`: "type" (edit the element's Revit type, and every instance
-of it changes) or "placement" (move, flip or re-place this one). The pane names what a group of a rule's repeated
-results counts from `part` ("2 stair runs") and splits the group by Revit type or by level from `fixed_on`
+On each row of a rule for each part that carries one: "type" (edit the element's Revit type, and every instance of it
+changes) or "placement" (move, flip or re-place this one). The pane splits a group of a rule's repeated results by Revit
+type or by level from it, and names what a group counts from the row's own `part` ({part, id, name}: "2 stair runs")
 ([docs/decisions/2026-12-17_group_repeated_results.md](../decisions/2026-12-17_group_repeated_results.md)). Display
-only: nothing reads either for a verdict.
+only: nothing reads it for a verdict.
 
 ## On the view: `check_sets`
 
