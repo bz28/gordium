@@ -1350,15 +1350,15 @@ public static class RouteReader
         return Overlay(plan);
     }
 
+    /// <summary>Tests only: stands in for <see cref="Overlay"/> where a hung element's pieces are joined (null: Overlay),
+    /// so a union that can't be told can be pinned. Async-local, so tests running side by side never see another's.</summary>
+    internal static readonly AsyncLocal<Func<List<P2[]>, (List<List<P2>> Outers, List<List<P2>> Holes)?>?> JoinOverride = new();
+
     /// <summary>The union of anticlockwise triangles (<see cref="Union"/>), worked out round the first corner (so
     /// survey-sized coordinates keep their precision): each edge split where another meets it (corners within
     /// <see cref="Tolerance"/> taken as one), each piece kept where the triangles cover one side of it and not the
     /// other, the pieces joined into loops turning right where several leave a corner and cut where one passes a corner
     /// twice; its outlines and holes, each anticlockwise, or null.</summary>
-    /// <summary>Tests only: stands in for <see cref="Overlay"/> where a hung element's pieces are joined (null: Overlay),
-    /// so a union that can't be told can be pinned. Async-local, so tests running side by side never see another's.</summary>
-    internal static readonly AsyncLocal<Func<List<P2[]>, (List<List<P2>> Outers, List<List<P2>> Holes)?>?> JoinOverride = new();
-
     internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Overlay(List<P2[]> triangles)
     {
         // a sliver under Tolerance across (twice its area over its perimeter) dropped: a tube's side seen edge on
