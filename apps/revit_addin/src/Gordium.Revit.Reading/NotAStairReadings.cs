@@ -10,7 +10,7 @@ namespace Gordium.Revit.Reading;
 public sealed record NotAStairSuggestion(string Id, string Category, string Name, string? Family, string Says);
 
 /// <summary>
-/// "Is this a stair?" on the stairs card (ST-16, Ben's rule of 2026-12-17: a name may only pre-fill a suggestion the
+/// "Is this a stair?" on each stair result's page (ST-16, Ben's rule of 2026-12-17: a name may only pre-fill a suggestion the
 /// architect confirms, or push toward needs review; it never takes anything out of checking). Revit-free so it is
 /// tested. The reader keeps every element its name alone suggests is no stair as something that may hide a stair, so the
 /// stair rules need review (<see cref="StairReader.Blockers"/>); the pane lists them, each pre-ticked "Not a stair" with
@@ -54,8 +54,9 @@ public static class NotAStairReadings
     /// <summary>The button's tag (the renders find it by it).</summary>
     public const string ButtonTag = "pane.not_a_stair";
 
-    /// <summary>The card's button: "Is this a stair?…", or "Are these stairs? (14)…".</summary>
-    public static string ButtonWords(int n) => n == 1 ? "Is this a stair?…" : $"Are these stairs? ({n})…";
+    /// <summary>The button on a stair result's page: "Is this a stair?…", or "Is this a stair? (14 elements)…" (the words
+    /// the blocker lines name, <see cref="StairReader.SuggestionAsk"/>: review round 3).</summary>
+    public static string ButtonWords(int n) => n == 1 ? "Is this a stair?…" : $"Is this a stair? ({n} elements)…";
 
     /// <summary>One line of the list: "6\" Wide (family Trench_Drain_3936): named a drain; Revit id 374732", the id
     /// telling apart the many alike (Auburn's 14 trench drains) and finding each with Select by ID (review round 1).</summary>

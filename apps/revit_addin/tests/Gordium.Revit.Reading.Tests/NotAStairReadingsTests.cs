@@ -50,7 +50,10 @@ public sealed class NotAStairReadingsTests
         Assert.Null(NotAStairReadings.RevitId("zzzzzzzz-65b0-401f-9d57-049536f7f2dc-0005b7cc"));   // 45 long, no GUID (round 2)
         Assert.Null(NotAStairReadings.RevitId("462e4f8b-65b0-401f-9d57-049536f7f2dc_0005b7cc"));
         Assert.Equal("Is this a stair?…", NotAStairReadings.ButtonWords(1));
-        Assert.Equal("Are these stairs? (3)…", NotAStairReadings.ButtonWords(3));
+        Assert.Equal("Is this a stair? (3 elements)…", NotAStairReadings.ButtonWords(3));
+        // the words the blocker lines send the architect to are the button's (review round 3)
+        Assert.Contains("Is this a stair?", StairReader.SuggestionAsk, StringComparison.Ordinal);
+        Assert.StartsWith("Is this a stair?", NotAStairReadings.ButtonWords(14), StringComparison.Ordinal);
         Assert.Equal("Confirm 2 are not stairs", NotAStairReadings.ConfirmWords(2));
     }
 

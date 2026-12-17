@@ -184,7 +184,7 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
 
     /// <summary>The elements still keeping the stairs from being all whose name alone suggests no stair (the check's own
-    /// read, InteriorReadResult.NotAStairSuggested): what the stairs card's "Is this a stair?" shows and, confirmed, writes;
+    /// read, InteriorReadResult.NotAStairSuggested): what a stair result's "Is this a stair?" shows and, confirmed, writes;
     /// empty when there are none.</summary>
     public IReadOnlyList<NotAStairSuggestion> NotAStairReadings { get; init; } = [];
 

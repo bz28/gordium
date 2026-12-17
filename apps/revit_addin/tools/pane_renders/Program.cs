@@ -888,13 +888,15 @@ internal static class Program
                                 p.Show(title, when, asked, Labels(apartment));
                                 p.OpenResult(plainRow.Id);
                                 Settle(p.View);
+                                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
+                                      "13s2: the plain result's page is open (so its check below means something)");
                                 Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, NotAStairReadings.ButtonTag)),
                                       "13s2: no Is this a stair? on a result that doesn't wait on the stairs");
                                 p.OpenResult(stairRow.Id);                                 // the picture: the stair result's page
                                 Settle(p.View);
                                 var ask = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, NotAStairReadings.ButtonTag)).ToList();
                                 Check(ask.Count == 1 && System.Windows.Automation.AutomationProperties.GetName(ask[0]) == NotAStairReadings.ButtonWords(2),
-                                      $"13s2: Are these stairs? (2) on a stair result's page in the calm pane ({ask.Count} shown)");
+                                      $"13s2: Is this a stair? (2 elements) on a stair result's page in the calm pane ({ask.Count} shown)");
                             });
                         }
                     }

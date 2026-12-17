@@ -49,14 +49,6 @@ internal interface IListHost
     /// <summary>Shows the readings, each ticked, and writes the ticked ones into Gordium: Use, then checks again.</summary>
     void ConfirmUseReadings();
 
-    /// <summary>The elements whose name alone suggests no stair (NotAStairReadings), for the stairs card's "Is this a
-    /// stair?"; empty when the check found none.</summary>
-    IReadOnlyList<NotAStairSuggestion> NotAStairReadings { get; }
-
-    /// <summary>Shows them, each ticked "not a stair", and writes Gordium: Not a stair Yes on the ticked ones, then checks
-    /// again.</summary>
-    void ConfirmNotAStair();
-
     /// <summary>"Next topic": the next topic opened (nothing closed, nothing cleared), the keyboard on it.</summary>
     void NextTopic(string from, string to);
 
@@ -557,25 +549,6 @@ public sealed class EntryView : C.Border
             };
             C.DockPanel.SetDock(confirm, C.Dock.Right);
             line.Children.Add(confirm);
-        }
-        // the stairs card: the elements only their names say are no stair, asked "Is this a stair?" ("not a stair"
-        // pre-ticked; NotAStairReadings), never cleared without the architect's click (ST-16)
-        if (NotAStairReadings.Offered(e.Card.Key, e.Card.Field, item.Host.NotAStairReadings))
-        {
-            var ask = new C.Button
-            {
-                Content = NotAStairReadings.ButtonWords(item.Host.NotAStairReadings.Count), Padding = new W.Thickness(8, 0, 8, 0),
-                Margin = new W.Thickness(8, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center, Focusable = false,
-                ToolTip = "See each element whose name suggests it is no stair, and confirm the ones you tick with Gordium: Not a stair",
-                Tag = NotAStairReadings.ButtonTag,
-            };
-            ask.Click += (_, a) =>
-            {
-                a.Handled = true;
-                item.Host.ConfirmNotAStair();
-            };
-            C.DockPanel.SetDock(ask, C.Dock.Right);
-            line.Children.Add(ask);
         }
         line.Children.Add(head);
         // its words for a screen reader are on its list item (EntryStyles: ResultViewList.Spoken)

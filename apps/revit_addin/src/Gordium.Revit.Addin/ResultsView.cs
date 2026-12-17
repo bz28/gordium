@@ -2884,7 +2884,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         ConfirmReadings(writes);
     }
 
-    // ---- "Is this a stair?": the elements only their names say are no stair (NotAStairReadings; IListHost; ST-16) ----
+    // ---- "Is this a stair?": the elements only their names say are no stair (NotAStairReadings; IDetailHost; ST-16) --
 
     public IReadOnlyList<NotAStairSuggestion> NotAStairReadings => _content?.Model?.NotAStairReadings ?? [];
 

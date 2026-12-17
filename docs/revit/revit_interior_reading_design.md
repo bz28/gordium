@@ -395,8 +395,8 @@ table above needed settling:
   whole word (or its plural), a fixture no one walks up (drain, dispenser, eyewash, window, radiator, umbrella,
   shelving, shelf, detector, cooktop, hood, grab bar, opening), still stops the stairs being all (`StairReader.NameSays`:
   a real stair kit named for its maker's shelving line would otherwise go unchecked). Its blocker line says what its
-  name suggests, and the pane asks "Is this a stair?" of each (on every stair result's page, and on the stairs card
-in What to fix) (`NotAStairReadings`: the check's own
+  name suggests, and the pane asks "Is this a stair?" of each (a button on the page of every result waiting
+on the stairs) (`NotAStairReadings`: the check's own
   read, each "not a stair" pre-ticked); only a click on Confirm in that list writes `Gordium: Not a stair` Yes on the ones
   ticked, then checks again; one unticked stays blank (never a No) and keeps the stair rules in review. The live
   eval's families, as Revit's layer read them: a trench drain 24 x 5 x 4 in (Auburn x14), toilet paper dispensers
