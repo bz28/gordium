@@ -85,7 +85,14 @@ STOPS = {
     "flat_unknown": "Gordium assumes the ground flat, but couldn't read this lot's ground levels in full to show it "
                     "is: height is measured from the average ground level at the walls (the grade plane, §325-3): "
                     "check height and stories against your survey",
-    "existing_grade": "measured from existing grade; the code's grade plane is finished ground level (§325-3): tick "
+    "flat_near": "the height is within {margin} ft of a limit, and Gordium assumes the ground flat (the lookup "
+                 "reads it level only to within a few inches): ground at the walls a few inches off level moves the "
+                 "grade plane (§325-3), and the height with it: check height against your survey",
+    "flat_story_near": "Gordium assumes the ground flat, and {what} starts within {margin} ft of it with the floor "
+                       "above about 6 ft up: ground a few inches higher would make it a basement, a story only when "
+                       "the floor above is more than 6 ft above the grade plane (§325-3 STORY): check the stories "
+                       "against your survey",
+    "existing_grade":"measured from existing grade; the code's grade plane is finished ground level (§325-3): tick "
                       "No regrading near the house, or set the finished ground",
     # facts a massing model doesn't show, until they are entered
     "no_use": "choose the use",

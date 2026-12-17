@@ -171,9 +171,10 @@ def test_the_starting_house_on_the_sample_lot(house):
     assert logic.yes_no_words("accessory_dwelling_unit")[0] == "No ADU on the lot"
     no = _check(got["floors"], facts, accessory_dwelling_unit=False)
     assert not set(no) & set(ADU_ROWS) and no["One-family occupancy"]["use_detail"]
-    said("On a lot the lookup finds level, both comply")
+    said(r"On a lot the lookup finds level, Stories complies, but Building height at\s+35'-0\" still needs review")
     level = _check(got["floors"], facts, ground_fall=0.0)
-    assert all(level[n]["status"] == present.COMPLIES for n in ("Building height", "Stories"))
+    assert level["Stories"]["status"] == present.COMPLIES
+    assert level["Building height"]["status"] == present.REVIEW and "within 0.5 ft" in level["Building height"]["reason"]
     said("Lot area complies even at the tax map's worst case")
     assert items["Lot area"]["status"] == present.COMPLIES
 
@@ -530,7 +531,10 @@ def test_the_starting_house_on_a_sloping_lot_is_the_flat_lots_and_says_so(house,
     path = tmp_path / "lot.3dm"
     m.Write(str(path), 8)
     level = start(path, {**facts, "ground_fall": 0.0})
-    assert level["floors"] == got["floors"]
+    # the same house, drawn 6 in under the height limit on the level lot (Z-01: at the limit it needs review)
+    assert [f["outline"] for f in level["floors"]] == [f["outline"] for f in got["floors"]]
+    assert level["floors"][-1]["top"] == got["floors"][-1]["top"] - 0.5 == 34.5
+    assert any("under the height limit" in n for n in level["notes"])
     assert not any("as if the ground were flat" in n for n in level["notes"])
     # the envelope draws no height plane over a lot that may slope (its height needs review), only the buildable area
     sloped_env = check_site(_site(got["floors"]), facts)["envelope"]

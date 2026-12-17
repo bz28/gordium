@@ -2246,6 +2246,22 @@ def test_a_level_looked_up_lot_and_stated_flat_ground_are_unchanged():
     assert got["building_height"]["value"] is None and got["stories"]["value"] is None
 
 
+def test_a_story_the_6_ft_test_could_change_on_assumed_flat_ground_needs_review():
+    """Z-01 (2026-12-17): §325-3 STORY counts a basement once the floor above is more than 6 ft above the grade
+    plane. On ground only assumed flat (a fall under 0.5 ft, read as level), a floor block standing on it with the
+    floor above within 6 ft + 0.5 ft could be a basement under real ground a few inches higher: the count needs
+    review (R-2c's "stories >= 2" would otherwise pass a 1-story house plus a 6 ft cellar). A taller first story, or
+    flat ground the architect stated, is counted as before."""
+    from model_measurement.stops import stop
+    low = [floor(10, 25, 35, 65, 0, 6.3, id="f1"), floor(10, 25, 35, 65, 6.3, 16.3, id="f2")]
+    flat = {**DRAWN, "ground_assumed": "flat", "ground_fall": 0.2}
+    got = measure(site(RECT, *low), flat)["stories"]
+    assert got["value"] is None and got["measured_as_is"] == 2
+    assert got["reason"] == stop("flat_story_near", what="f1", margin="0.5")
+    assert measure(site(RECT, *low), DRAWN)["stories"]["value"] == 2                     # stated flat: counted
+    assert measure(site(RECT, *_floors()), flat)["stories"]["value"] == 3                # a 10 ft first story
+
+
 def test_a_fall_that_is_not_a_fall_never_reads_as_level():
     """Review round 2: measure() called directly (no fact_problems guard) with a NaN, negative or infinite fall
     read the lot as level (only `fall >= 0.5` was unsafe). Level is now only a fall shown to be 0 <= fall < 0.5."""

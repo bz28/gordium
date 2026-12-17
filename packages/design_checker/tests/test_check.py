@@ -1286,8 +1286,11 @@ def test_flat_ground_is_assumed_for_the_mvp_behind_one_switch(facts, tmp_path):
     assert fact_problems(sent) == []
     got = check(MODEL, sent, tmp_path / "r.xlsx")
     rows = {i["name"]: i for i in got["view"]["items"]}
+    # (the sample house is 35'-0", R-1b's limit: on ground only assumed flat that needs review, Z-01)
+    assert rows["Building height"]["status"] == present.REVIEW and "within 0.5 ft" in rows["Building height"]["reason"]
+    assert rows["Stories"]["status"] == present.COMPLIES
     for name in ("Building height", "Stories"):
-        assert rows[name]["status"] == present.COMPLIES and rows[name]["note"] == "assuming flat ground"
+        assert rows[name]["note"] == "assuming flat ground"
         assert logic.row_name(rows[name]) == logic.list_cells(rows[name])[0] == name + " · assuming flat ground"
     assert "assumed" in got["view"]["header"]["grade"]
     text = " ".join(str(c) for ws in openpyxl.load_workbook(tmp_path / "r.xlsx").worksheets
@@ -1304,6 +1307,73 @@ def test_flat_ground_is_assumed_for_the_mvp_behind_one_switch(facts, tmp_path):
 
 
 # ---- the plugin and the worker stay in step (audit P1-1) -----------------------------------------------------
+
+def _flat_site(top, z0=0.0):
+    """A 50 x 100 ft lot with one box house 25 x 40 ft, its roof flat at `top`, standing at z0."""
+    ring = [(0, 0), (50, 0), (50, 100), (0, 100)]
+    lot = {"id": "lot", "edges": [{"points": [[*ring[i], 0.0], [*ring[(i + 1) % 4], 0.0]], "curved": False}
+                                  for i in range(4)]}
+    pts = [(10, 25), (35, 25), (35, 65), (10, 65)]
+    faces = [{"points": [[x, y, z0] for x, y in pts]}, {"points": [[x, y, top] for x, y in pts]}] + [
+        {"points": [[*pts[k], z0], [*pts[(k + 1) % 4], z0], [*pts[(k + 1) % 4], top], [*pts[k], top]]} for k in range(4)]
+    return {"units": "ft", "lot": lot, "buildings": [{"id": "house", "faces": faces, "problems": []}], "problems": []}
+
+
+FLAT_FACTS = {"jurisdiction": "regulations/jurisdictions/new_york/ithaca_city", "zone": "R-1b",
+              "use": "one_family_detached", "street_line": [[[0, 0], [50, 0]]], "corner_lot": False,
+              "lot_surveyed": True, "stories": 2, "grade_is": "finished", "ground_is_flat": True,
+              "grade_elevation": 0.0, "ground_assumed": "flat", "ground_fall": 0.4}
+
+
+def test_a_height_within_the_flat_grounds_margin_of_the_limit_needs_review():
+    """Z-01 (2026-12-17): the lookup reads a fall under 0.5 ft as level, but such a lot can still be 0.4 ft off at
+    the walls (§325-3 GRADE PLANE: the average finished ground at the walls), so a 34.8 ft house on it could be over
+    R-1b's 35 ft. The fall is a margin, not a switch: within 0.5 ft of the limit the height needs review, what flat
+    ground gives shown; clear of it, as before."""
+    from design_checker.check import check_site
+    from model_measurement.stops import stop
+
+    def row(top, **facts):
+        view = check_site(_flat_site(top), {**FLAT_FACTS, **facts})["view"]
+        return {i["name"]: i for i in view["items"]}["Building height"]
+    near = row(34.8)
+    assert near["status"] == present.REVIEW and "within 0.5 ft of a limit" in near["reason"]
+    assert near["proposed"].startswith("34'-9")                     # what flat ground gives, shown
+    assert row(34.4)["status"] == present.COMPLIES                  # 0.6 ft clear: flat ground decides
+    assert row(35.4)["status"] == present.REVIEW                    # over, but within the margin: never a pass
+    assert row(34.8, ground_assumed=None)["status"] == present.COMPLIES     # flat ground the architect stated
+    sloped = row(34.8, ground_fall=0.5)                             # a sloping lot keeps its own reason
+    assert sloped["status"] == present.REVIEW and "falls about 0.5 ft" in sloped["reason"]
+
+
+def test_the_flat_margin_is_tried_with_the_checkers_own_verdict():
+    """_flat_margin refuses a height only when a rule reading it changes verdict within the margin."""
+    from design_checker.check import _flat_margin
+    from model_measurement.places.ithaca_city import measure as m
+    measured = m.measure(_flat_site(34.8), FLAT_FACTS)
+    rules = [{"id": "x", "kind": "rule", "check": "building_height <= 35"}]
+    got = _flat_margin(measured, rules, {"use": set()}, FLAT_FACTS)
+    assert got["building_height"]["value"] is None and got["building_height"]["measured_as_is"] == 34.8
+    assert got["building_height"]["flat_margin"] is True
+    assert _flat_margin(measured, rules, {"use": set()}, {**FLAT_FACTS, "ground_fall": 0.5}) is measured
+    far = m.measure(_flat_site(30.0), FLAT_FACTS)
+    assert _flat_margin(far, rules, {"use": set()}, FLAT_FACTS) is far
+
+
+def test_the_starting_house_on_assumed_flat_ground_keeps_the_margin_under_the_height_limit(facts):
+    """Drawn at the limit it would need review (Z-01): so it is drawn 6 in under it, and says so."""
+    from design_checker.check import check_site, start
+    from envelope_builder.start import floor_solids
+    from model_measurement.read_3dm import read_site
+    level = {**facts, "lot_surveyed": True, "grade_is": "finished", "ground_is_flat": True, "grade_elevation": 0.0,
+             "ground_assumed": "flat", "ground_fall": 0.2}
+    got = start(MODEL, level)
+    assert got["floors"][-1]["top"] == 34.5 and any("under the height limit" in n for n in got["notes"])
+    site = {**read_site(MODEL, level), "buildings": floor_solids(got["floors"])}
+    rows = {i["name"]: i for i in check_site(site, level)["view"]["items"]}
+    assert rows["Building height"]["status"] == present.COMPLIES
+    assert start(MODEL, {**level, "ground_assumed": None})["floors"][-1]["top"] == 35     # stated flat: the limit
+
 
 def test_a_stray_line_on_the_workers_stdout_never_reaches_the_plugin(facts):
     """A library print() or C code writing to file descriptor 1 inside the worker once put every later answer
