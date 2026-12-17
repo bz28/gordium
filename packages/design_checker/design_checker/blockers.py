@@ -8,6 +8,7 @@ Gordium limit is never said as "Fix the model": its headline says Gordium can't 
 no status, verdict or count reads it. Why: docs/decisions/2026-12-17_blockers.md.
 """
 
+import functools
 import re
 from pathlib import Path
 
@@ -42,19 +43,34 @@ def _patterns() -> list[tuple[str, str, int, re.Pattern]]:
             pieces = re.split(r"\{[^{}]*\}", words)
             pattern = re.compile("(?:.+?)".join(re.escape(p) for p in pieces), re.DOTALL)
             fixed = sum(len(p) for p in pieces)
-            out.append((key, max(pieces, key=len), fixed, pattern))
+            out.append((key, [p for p in pieces if p], fixed, pattern))
         _PATTERNS = sorted(out, key=lambda t: -t[2])
     return _PATTERNS
 
 
+@functools.lru_cache(maxsize=4096)
 def stop_of(words: str) -> str | None:
-    """The route reason an ask's words carry (its key in routes/stops.py STOPS), the most specific one matching, or None."""
+    """The route reason an ask's words carry (its key in routes/stops.py STOPS), the most specific one matching, or None.
+    Many asks share one why (a door's reason on each of its rules), so each is worked out once; a reason's fixed pieces
+    are found in order first, by plain search, the pattern only run on the few that hold them all."""
     if not isinstance(words, str) or not words:
         return None
-    for key, piece, fixed, pattern in _patterns():
-        if fixed >= 12 and piece in words and pattern.search(words):
+    for key, pieces, fixed, pattern in _patterns():
+        if fixed < 12 or not _in_order(words, pieces):
+            continue
+        if pattern.search(words):
             return key
     return None
+
+
+def _in_order(words: str, pieces: list[str]) -> bool:
+    at = 0
+    for p in pieces:
+        at = words.find(p, at)
+        if at < 0:
+            return False
+        at += len(p)
+    return True
 
 
 def owner(ask: dict) -> tuple[str | None, str | None]:

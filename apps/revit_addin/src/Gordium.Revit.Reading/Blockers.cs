@@ -77,7 +77,7 @@ public static class Blockers
     /// <summary>A blocker's hover on its owner: what it means.</summary>
     public static string OwnerTip(BlockerOwner owner) => owner == BlockerOwner.Gordium
         ? "A limit of Gordium's own: the model may be fine. Gordium can't measure this yet, so a person checks these results by hand."
-        : "Yours to fix: something in the model to fix, or a fact to state. Once it is, check again.";
+        : "Yours to fix: something in the model to fix, or a fact to state. Once it is, run the check again.";
 
     /// <summary>The filter that lists a job's results.</summary>
     public static PaneFilter FilterOf(Job job) => job switch
