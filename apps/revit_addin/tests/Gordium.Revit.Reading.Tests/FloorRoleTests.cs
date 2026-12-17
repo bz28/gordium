@@ -194,17 +194,338 @@ public sealed class FloorRoleTests
         }
     }
 
-    [Fact]
-    public void A_sleeping_rooms_floor_is_still_left_out_for_what_stands_in_it()
+    // ---- GOD-14 C: sleeping rooms --------------------------------------------------------------------------------
+
+    /// <summary>Office A marked a sleeping room, with an element standing in it (found by Revit's solid test).</summary>
+    private static InteriorReadResult Bedroom(NearbyElement e, FakeFloor? floor = null)
     {
-        // GOD-14 leaves the sleeping room's rule (a later PR): a range, or anything else the solid test finds standing in
-        // a sleeping room that isn't furniture or casework, still leaves its floor out
-        var floor = With(new NearbyElement("range", "OST_MechanicalEquipment", "Range", Faces: new FakeFloor().Prism([(14, 1), (16.5, 1), (16.5, 3.17), (14, 3.17)], 0, 3)));
+        floor = With(e, floor);
+        floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+        return InteriorReader.Read(floor.Model());
+    }
+
+    /// <summary>The house measuring's sleeping room A, run on the description the reader sends: why its floor area isn't
+    /// measured (null when it is).</summary>
+    private static string? AreaNotMeasured(InteriorReadResult read)
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"gordium_bedroom_{Guid.NewGuid():N}.json");
+        File.WriteAllText(path, read.Interior.ToJsonString());
+        try
+        {
+            const string Code = "import json, sys\nfrom model_measurement.interior import measure\n" +
+                                "d = json.load(open(sys.argv[1], encoding='utf-8'))\n" +
+                                "p = [p for p in measure(d)['parts']['sleeping_room'] if p['id'] == sys.argv[2]][0]\n" +
+                                "print(json.dumps({'m': p['measures'], 'not': p['not_measured']}))";
+            var got = JsonNode.Parse(Env.RunCode(Code, path, FakeFloor.Uid("A")))!;
+            Assert.Null(got["m"]!["sleeping_room_floor_area"]);
+            return got["not"]!["sleeping_room_floor_area"]?.GetValue<string>();
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void What_stands_in_a_bedroom_is_walked_round_as_in_any_room_and_its_floor_kept()
+    {
+        // GOD-14 C (Ben: "bedrooms drop their floor if anything stands in them"): a range, a column, a wardrobe drawn as a
+        // generic model (22 in deep, 7 ft tall) or a shower seat drawn as a Floor, standing in a bedroom, passes the same
+        // tests as in any room (CategoryRoles, the standing tests, the low built-in test), so the floor is kept and
+        // walked round. Before, any of them left the bedroom's floor out ("something stands inside its outline"), so its
+        // routes always needed review. Fails if a sleeping room drops its floor for them again
+        var probe = new FakeFloor();
+        foreach (var (e, at) in new (NearbyElement, (double X0, double Y0, double X1, double Y1))[]
+                 {
+                     (new("range", "OST_MechanicalEquipment", "Range", Faces: probe.Prism([(14, 1), (16.5, 1), (16.5, 3.17), (14, 3.17)], 0, 3)), (14, 1, 16.5, 3.17)),
+                     (new("col-x", "OST_Columns", "Column", Faces: probe.Prism([(12, 5), (13, 5), (13, 6), (12, 6)], 0, 10)), (12, 5, 13, 6)),
+                     (new("wardrobe", "OST_GenericModel", "Wardrobe", Faces: probe.Prism([(12, 0), (16, 0), (16, 22.0 / 12), (12, 22.0 / 12)], 0, 7)), (12, 0, 16, 22.0 / 12)),
+                     (new("built", "OST_Floors", "Shower seat", Faces: probe.Prism([(17, 0), (20, 0), (20, 1.25), (17, 1.25)], 0, 1.5)), (17, 0, 20, 1.25)),
+                 })
+        {
+            var read = Bedroom(e);
+            Assert.True(Room(read, "A")["floor"] is not null, e.Name + ": " + FakeFloor.Note(read, "A", "floor"));
+            Assert.Null(FakeFloor.Note(read, "A", "floor"));
+            Assert.True(FakeFloor.Note(read, "A", "obstructions") is null, e.Name + ": " + FakeFloor.Note(read, "A", "obstructions"));
+            Assert.True(TakenOut(Room(read, "A"), at.X0, at.Y0, at.X1, at.Y1), e.Name);
+            Assert.True(Room(read, "A")["sleeping"]!.GetValue<bool>());
+        }
+    }
+
+    [Fact]
+    public void A_bedrooms_floor_area_is_never_read_round_what_stands_in_it()
+    {
+        // never a false pass: the house's floor area (R312.1, 70 sq ft) reads the floor outline alone, which would count
+        // the column's floor. The floor is sent with why its area isn't the outline's (`floor_area_not_read`), and the
+        // measuring then gives no floor area. Fails if the field isn't sent, or the measuring reads the outline anyway
+        var read = Bedroom(new NearbyElement("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism([(12, 5), (13, 5), (13, 6), (12, 6)], 0, 10)));
+        var why = Room(read, "A")["floor_area_not_read"]!.GetValue<string>();
+        Assert.Equal("what stands on its floor (Columns \"Column\") may not count as floor area, and how much of its floor does isn't measured yet", why);
+        Assert.Equal("the room's floor area isn't measured from its floor outline: " + why, AreaNotMeasured(read));
+        // a room that isn't a sleeping room: no such field (its floor area, the occupant load's, counts the outline)
+        var office = InteriorReader.Read(With(new NearbyElement("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism([(12, 5), (13, 5), (13, 6), (12, 6)], 0, 10))).Model());
+        Assert.Null(Room(office, "A")["floor_area_not_read"]);
+        // furniture in a bedroom stands on floor area (a bed, a dresser): nothing said, as before
+        var bed = Bedroom(new NearbyElement("bed", "OST_Furniture", "Bed", Faces: new FakeFloor().Prism([(12, 1), (18.5, 1), (18.5, 4.25), (12, 4.25)], 0, 2)));
+        Assert.NotNull(Room(bed, "A")["floor"]);
+        Assert.Null(Room(bed, "A")["floor_area_not_read"]);
+    }
+
+    [Fact]
+    public void A_loft_beds_curved_front_is_read_by_its_arc_never_its_chord()
+    {
+        // #508 review round 1 (P2): a loft bed 6.5 ft wide, 20 in deep to the chord of its curved front, the front bulging
+        // 10 in more (30 in deep), 5 ft up over its own solid body. Its top's arc was read by its ends alone (20 in: under
+        // 24, walked round in a bedroom). Read by the points along it, it is 30 in deep: a top a person may lie on, the
+        // floor left out; an arc sent with no points along it isn't read exactly, the floor left out too. Fails if a
+        // top's arcs are read by their chords again
+        const double y1 = 1 + 20.0 / 12, bulge = 10.0 / 12;
+        foreach (var along in new[] { true, false })
+        {
+            var floor = new FakeFloor();
+            Xyz At(double x, double y) => floor.Fake.Place(x, y, 5);
+            var faces = floor.Prism([(12, 1), (18.5, 1), (18.5, y1), (12, y1)], 0, 5);
+            List<Xyz> arc = [.. Enumerable.Range(1, 7).Select(k => k * Math.PI / 8).Select(a => At(15.25 + 3.25 * Math.Cos(a), y1 + bulge * Math.Sin(a)))];
+            faces[0] = faces[0] with
+            {
+                Loops = [[new LoopCurve(At(12, 1), true), new LoopCurve(At(18.5, 1), true),
+                          new LoopCurve(At(18.5, y1), false, along ? arc : null), new LoopCurve(At(12, y1), true)]],
+                Points = [At(12, 1), At(18.5, 1), At(18.5, y1), .. arc, At(12, y1)],
+            };
+            var read = Bedroom(new NearbyElement("bunk", "OST_GenericModel", "Loft bed", Faces: faces), floor);
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains(along ? "its tops span 24 in or more both ways" : "a top of it isn't read exactly", FakeFloor.Note(read, "A", "floor"));
+        }
+    }
+
+    [Fact]
+    public void A_loft_bed_drawn_as_strips_is_judged_as_one_top_in_a_bedroom()
+    {
+        // #508 review round 2 (P1): a loft bed 78 by 40 in, 5 ft up over its own solid body, drawn as two 20 in strips
+        // (two generic models, or a generic model and a Floor). Each is under 24 in one way alone, and 5 ft is over the
+        // 4 ft platform test, so each was walked round and the bedroom kept its floor. Grouped (tops at one level, under
+        // 24 in apart, 24 in or more across both ways together), they may be a bed or a loft: the floor left out and a
+        // person checks it. Fails if a bedroom judges each strip alone again
+        const double w = 78.0 / 12, d = 20.0 / 12;
+        foreach (var second in new[] { "OST_GenericModel", "OST_Floors" })
+        {
+            var floor = new FakeFloor();
+            floor = With(new NearbyElement("strip-1", "OST_GenericModel", "Loft bed strip", Faces: floor.Prism([(12, 1), (12 + w, 1), (12 + w, 1 + d), (12, 1 + d)], 0, 5)), floor);
+            floor = With(new NearbyElement("strip-2", second, "Loft bed strip", Faces: floor.Prism([(12, 1 + d), (12 + w, 1 + d), (12 + w, 1 + 2 * d), (12, 1 + 2 * d)], 0, 5)), floor);
+            floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.True(Room(read, "A")["floor"] is null, second);
+            Assert.Contains("may together be a bed or a loft", FakeFloor.Note(read, "A", "floor"));
+            Assert.Contains("Gordium can't tell from the model, so a person checks it", FakeFloor.Note(read, "A", "floor"));
+        }
+        // #508 review rounds 5 and 7 (P0): the same loft bed drawn as two 19 in strips 2 in apart, or 14 in apart, 5 ft
+        // up, or splayed 3 degrees each way from 1 in apart at one end: grouped (under 24 in apart, 24 in or more across
+        // both ways together), so the floor is left out. Fails if a gap or a splay between a deck's strips keeps them apart
+        foreach (var (gap, splay) in new[] { (2.0 / 12, 0.0), (14.0 / 12, 0.0), (1.0 / 12, 3.0) })
+        {
+            const double s = 19.0 / 12;
+            double cx = w * Math.Cos(splay * Math.PI / 180), dy = w * Math.Sin(splay * Math.PI / 180);
+            var floor = new FakeFloor();
+            floor = With(new NearbyElement("strip-1", "OST_GenericModel", "Loft bed strip",
+                                           Faces: floor.Prism([(12, 1), (12 + cx, 1 - dy), (12 + cx, 1 + s - dy), (12, 1 + s)], 0, 5)), floor);
+            floor = With(new NearbyElement("strip-2", "OST_GenericModel", "Loft bed strip",
+                                           Faces: floor.Prism([(12, 1 + s + gap), (12 + cx, 1 + s + gap + dy), (12 + cx, 1 + 2 * s + gap + dy), (12, 1 + 2 * s + gap)], 0, 5)), floor);
+            floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.True(Room(read, "A")["floor"] is null, $"{gap * 12} in, {splay} deg: {FakeFloor.Note(read, "A", "floor")}");
+            Assert.Contains("may together be a bed or a loft", FakeFloor.Note(read, "A", "floor"));
+            Assert.Contains("Gordium can't tell from the model, so a person checks it", FakeFloor.Note(read, "A", "floor"));
+        }
+        // the control: one 20 in strip alone, 5 ft up, is no bed (a deep shelf, a wardrobe's top): walked round
+        var one = new FakeFloor();
+        var alone = Bedroom(new NearbyElement("strip-1", "OST_GenericModel", "Shelf", Faces: one.Prism([(12, 1), (12 + w, 1), (12 + w, 1 + d), (12, 1 + d)], 0, 5)), one);
+        Assert.True(Room(alone, "A")["floor"] is not null, FakeFloor.Note(alone, "A", "floor"));
+    }
+
+    [Fact]
+    public void A_bunk_bed_drawn_as_one_element_leaves_a_bedrooms_floor_out_its_lower_bunk_covered_or_not()
+    {
+        // #508 review round 3: a bunk bed drawn as one generic model, two decks 38 by 75 in on four posts, the lower deck's
+        // top 15 in up and the upper one's underside 30 in (or 20 in) over it. One element alone is judged by its own tops
+        // (SleepingTopProblem): they span 24 in or more both ways, so the floor is left out either way. Fails if a bedroom
+        // walks round a bunk drawn as one element (the bunk drawn as two elements: the next test)
+        const double w = 38.0 / 12, l = 75.0 / 12, lower = 15.0 / 12, deck = 2.0 / 12;
+        foreach (var clear in new[] { 30.0 / 12, 20.0 / 12 })
+        {
+            var floor = new FakeFloor();
+            List<(double X, double Y)> plan = [(12, 1), (12 + w, 1), (12 + w, 1 + l), (12, 1 + l)];
+            var upper = lower + clear;
+            var faces = new List<SurfaceRecord>();
+            faces.AddRange(floor.Prism(plan, lower - deck, lower));                       // the lower bunk
+            faces.AddRange(floor.Prism(plan, upper, upper + deck));                       // the upper bunk
+            foreach (var (x, y) in plan)                                                  // four posts, 2 in square, inside the corners
+            {
+                var px = x > 12 ? x - 2.0 / 12 : x;
+                var py = y > 1 ? y - 2.0 / 12 : y;
+                faces.AddRange(floor.Prism([(px, py), (px + 2.0 / 12, py), (px + 2.0 / 12, py + 2.0 / 12), (px, py + 2.0 / 12)], 0, upper + deck));
+            }
+            var e = new NearbyElement("bunk", "OST_GenericModel", "Bunk bed", Faces: faces) { Banded = faces };            // all of it within 80 in: as Revit's cut gives it
+            var read = Bedroom(e, floor);
+            Assert.True(Room(read, "A")["floor"] is null, $"{clear * 12} in: {FakeFloor.Note(read, "A", "floor")}");
+            Assert.Contains("something a person may sleep on stands in this sleeping room", FakeFloor.Note(read, "A", "floor"));
+        }
+    }
+
+    [Fact]
+    public void A_bunk_bed_drawn_as_two_halves_is_judged_as_one_top_its_lower_bunk_covered()
+    {
+        // #508 review round 4 (P3): a bunk bed 38 by 75 in drawn as two generic models, each a 19 in wide half of both
+        // decks, the lower deck's top 28 in up and the upper's 50 in (its underside 20 in over the lower deck). Each half
+        // is under 24 in one way, so each alone is walked round; the route reader's open tops drop the lower deck (the
+        // upper covers it within 24 in) and the upper (over 4 ft). Judged together in a bedroom (every top, covered or
+        // not, at any height), each deck's halves are grouped and may be a bed: the floor left out. Fails if a bedroom reads only
+        // the open tops
+        const double w = 19.0 / 12, l = 75.0 / 12, deck = 2.0 / 12, lower = 28.0 / 12, upper = 50.0 / 12;
+        var floor = new FakeFloor();
+        foreach (var (id, x) in new[] { ("bunk-left", 12.0), ("bunk-right", 12 + w) })
+        {
+            List<(double X, double Y)> half = [(x, 1), (x + w, 1), (x + w, 1 + l), (x, 1 + l)];
+            floor = With(new NearbyElement(id, "OST_GenericModel", "Bunk bed half",
+                                           Faces: [.. floor.Prism(half, lower - deck, lower), .. floor.Prism(half, upper - deck, upper)]), floor);
+        }
         floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
         var read = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(read, "A")["floor"]);
-        Assert.Contains("something stands inside its outline", FakeFloor.Note(read, "A", "floor"));
-        Assert.Contains("Range", FakeFloor.Note(read, "A", "floor"));      // in a sleeping room, all of it is named
+        Assert.True(Room(read, "A")["floor"] is null, FakeFloor.Note(read, "A", "floor"));
+        Assert.Contains("may together be a bed or a loft (GenericModel \"Bunk bed half\"", FakeFloor.Note(read, "A", "floor"));
+    }
+
+    [Fact]
+    public void Wardrobes_in_a_bedroom_are_kept_unless_open_ended_tops_at_one_level_may_make_a_bed()
+    {
+        // #508 review rounds 3 to 7: what a bedroom's grouped tops are kept or checked by a person for. A wardrobe drawn
+        // as a generic model, 22 in deep and 7 ft tall, alone, or with a column to the ceiling 14 in from it (its top at
+        // another height: not grouped), keeps the floor; two casework wardrobes in an L too (a furnishing, never read as a
+        // top). Two generic-model wardrobes in an L at one height are grouped (under 24 in apart, 24 in or more across both
+        // ways): Gordium can't tell them from a bed or a loft, so the floor is left out and a person checks it, the cost
+        // of never passing a loft drawn in parts. Fails if tops at other heights are grouped, if casework is read as a
+        // top, or if the L is kept
+        const double d = 22.0 / 12;
+        NearbyElement Piece(string id, string category, List<(double X, double Y)> at, double high) =>
+            new(id, category, "Wardrobe", Faces: new FakeFloor().Prism(at, 0, high));
+        var kept = new (string Name, NearbyElement[] All)[]
+        {
+            ("a wardrobe alone", [Piece("wardrobe", "OST_GenericModel", [(12, 0), (16, 0), (16, d), (12, d)], 7)]),
+            ("a wardrobe and a column to the ceiling", [Piece("wardrobe", "OST_GenericModel", [(12, 0), (16, 0), (16, d), (12, d)], 7),
+                new("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism([(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)], 0, 10))]),
+            ("two casework wardrobes in an L", [Piece("wardrobe-1", "OST_Casework", [(12, 0), (12 + d, 0), (12 + d, 5), (12, 5)], 7),
+                Piece("wardrobe-2", "OST_Casework", [(12 + d, 0), (17, 0), (17, d), (12 + d, d)], 7)]),
+        };
+        foreach (var (name, all) in kept)
+        {
+            var floor = new FakeFloor();
+            foreach (var e in all)
+                floor = With(e, floor);
+            floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.True(Room(read, "A")["floor"] is not null, name + ": " + FakeFloor.Note(read, "A", "floor"));
+            Assert.Null(FakeFloor.Note(read, "A", "floor"));
+        }
+        var l = With(Piece("wardrobe-2", "OST_GenericModel", [(12 + d, 0), (17, 0), (17, d), (12 + d, d)], 7),
+                     With(Piece("wardrobe-1", "OST_GenericModel", [(12, 0), (12 + d, 0), (12 + d, 5), (12, 5)], 7)));
+        l.SetMark("A", Marks.SleepingRoom, new(true, 1));
+        var checkedRead = InteriorReader.Read(l.Model());
+        Assert.Null(Room(checkedRead, "A")["floor"]);
+        Assert.Equal("what stands in this sleeping room may together be a bed or a loft (GenericModel \"Wardrobe\": tops within 3 in of one height, " +
+                     "under 24 in apart, 24 in or more across both ways together); Gordium can't tell from the model, so a person checks it, " +
+                     "and its floor isn't walked as this room's", FakeFloor.Note(checkedRead, "A", "floor"));
+    }
+
+    /// <summary>Bedroom A with these elements standing in it, each a prism of its plan from 0 up to its height.</summary>
+    private static InteriorReadResult BedroomWith(params (string Id, string Category, List<(double X, double Y)> At, double High)[] all)
+    {
+        var floor = new FakeFloor();
+        foreach (var (id, category, at, high) in all)
+            With(new NearbyElement(id, category, id, Faces: floor.Prism(at, 0, high)), floor);
+        floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+        return InteriorReader.Read(floor.Model());
+    }
+
+    [Fact]
+    public void A_bedroom_runs_the_joined_standing_test_as_any_room_does()
+    {
+        // #508 review round 4 (P0, a false pass): the bedroom's own lie-on test replaced the joined standing test every
+        // room runs, so riser tiers (Floors 22 in deep, tops at 16, 32 and 48 in), generic-model tiers (20 in deep, tops
+        // at 12 and 24 in) or an L of Floor strips 22 in deep, 12 in up, were walked round in a bedroom and refused in an
+        // office. A bedroom runs the same test, the lie-on test on top: the floor left out. Fails if a bedroom skips it
+        const double d = 22.0 / 12, g = 20.0 / 12;
+        var tiers = BedroomWith(("tier-1", "OST_Floors", [(10, 1), (16, 1), (16, 1 + d), (10, 1 + d)], 16.0 / 12),
+                                ("tier-2", "OST_Floors", [(10, 1 + d), (16, 1 + d), (16, 1 + 2 * d), (10, 1 + 2 * d)], 32.0 / 12),
+                                ("tier-3", "OST_Floors", [(10, 1 + 2 * d), (16, 1 + 2 * d), (16, 1 + 3 * d), (10, 1 + 3 * d)], 4.0));
+        Assert.Null(Room(tiers, "A")["floor"]);
+        Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(tiers, "A", "floor"));
+        var steps = BedroomWith(("step-1", "OST_GenericModel", [(10, 1), (16, 1), (16, 1 + g), (10, 1 + g)], 1.0),
+                                ("step-2", "OST_GenericModel", [(10, 1 + g), (16, 1 + g), (16, 1 + 2 * g), (10, 1 + 2 * g)], 2.0));
+        Assert.Null(Room(steps, "A")["floor"]);
+        Assert.Contains("makes together a surface a person may stand on", FakeFloor.Note(steps, "A", "floor"));
+        var l = BedroomWith(("strip-1", "OST_Floors", [(12, 0), (12 + d, 0), (12 + d, 5), (12, 5)], 1.0),
+                            ("strip-2", "OST_Floors", [(12 + d, 0), (17, 0), (17, d), (12 + d, d)], 1.0));
+        Assert.Null(Room(l, "A")["floor"]);
+        Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(l, "A", "floor"));
+    }
+
+    [Fact]
+    public void A_column_bounding_a_bedroom_is_a_hole_walked_round_its_floor_area_not_read()
+    {
+        // a column that bounds the room (its second boundary loop, as Revit gives a room-bounding column) in a bedroom:
+        // before, "a floor with a hole isn't read yet for a sleeping room", so the floor was left out. Now the floor and
+        // the hole are sent (routes walked round it), its floor area not read. Fails if the hole drops the floor again,
+        // or the field isn't sent with it
+        var floor = new FakeFloor();
+        floor.SetMark("B", Marks.SleepingRoom, new(true, 1));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.NotNull(Room(read, "B")["floor"]);
+        Assert.Single(Room(read, "B")["holes"]!.AsArray());
+        Assert.Null(FakeFloor.Note(read, "B", "floor"));
+        Assert.Equal("a column or a chase inside it (a hole in its outline) isn't taken off its floor area yet",
+                     FakeFloor.Part(read, "rooms", "B")!["floor_area_not_read"]!.GetValue<string>());
+        // the same room not marked a sleeping room: its holes as before, nothing said
+        Assert.Null(Room(InteriorReader.Read(new FakeFloor().Model()), "B")["floor_area_not_read"]);
+    }
+
+    [Fact]
+    public void Anything_a_person_may_stand_or_sleep_on_still_leaves_a_bedrooms_floor_out()
+    {
+        // never a false pass. A platform, a loft or a 5 ft landing drawn as a Floor: people stand on it, the floor left out
+        // as in any room (now with that reason). Fails if a sleeping room walks round them
+        var probe = new FakeFloor();
+        foreach (var (name, at, z0, z1) in new[]
+                 {
+                     ("Platform", new List<(double X, double Y)> { (12, 1), (14.5, 1), (14.5, 3.5), (12, 3.5) }, 0.0, 1.0),
+                     ("Sleeping loft", new List<(double X, double Y)> { (12, 1), (18, 1), (18, 7), (12, 7) }, 7.0, 7.5),
+                     ("Landing", new List<(double X, double Y)> { (16, 0), (19, 0), (19, 3), (16, 3) }, 0.0, 5.0),
+                 })
+        {
+            var read = Bedroom(new NearbyElement("built", "OST_Floors", name, Faces: probe.Prism(at, z0, z1)));
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(read, "A", "floor"));
+        }
+        // stricter in a bedroom: a generic model with a top a person may lie on, 5 ft up over its own solid body (a loft
+        // bed, a top bunk), which the 4 ft platform test doesn't see, so it is walked round in an office. Fails if a
+        // sleeping room walks round it
+        var bunk = new NearbyElement("bunk", "OST_GenericModel", "Loft bed", Faces: probe.Prism([(12, 1), (15.25, 1), (15.25, 7.5), (12, 7.5)], 0, 5));
+        var office = InteriorReader.Read(With(bunk).Model());
+        Assert.NotNull(Room(office, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(office, "A", "obstructions"));
+        var bedroom = Bedroom(bunk);
+        Assert.Null(Room(bedroom, "A")["floor"]);
+        Assert.Equal("something a person may sleep on stands in this sleeping room: GenericModel \"Loft bed\": its tops span 24 in or more both ways, " +
+                     "a top a person may lie on (a bunk, a loft bed or a sleeping platform isn't walked round)", FakeFloor.Note(bedroom, "A", "floor"));
+        // the same at 7 ft, wholly above the band's 80 in (a loft bed over a desk drawn as one solid): refused too
+        Assert.Null(Room(Bedroom(bunk with { Faces = probe.Prism([(12, 1), (15.25, 1), (15.25, 7.5), (12, 7.5)], 0, 7) }), "A")["floor"]);
+        // a generic model drawn in plan alone (no 3D faces): how high it is isn't known, so refused in a bedroom
+        var flat = new FakeFloor();
+        var planOnly = Bedroom(new NearbyElement("gm-2d", "OST_GenericModel", "Box-2D", Faces: [], Box: new RevitBox(flat.Fake.Place(12, 1, 0), flat.Fake.Place(14, 3, 3))), flat);
+        Assert.Null(Room(planOnly, "A")["floor"]);
+        Assert.Contains("whether a person may sleep on it isn't known", FakeFloor.Note(planOnly, "A", "floor"));
+        // a wall standing in a bedroom (it may make two bedrooms) still leaves the floor out, as before
+        var wall = Bedroom(new NearbyElement("wall-in", "OST_Walls", "Partition", Faces: probe.Prism([(8, 5), (14, 5), (14, 6), (8, 6)], 0, 10)));
+        Assert.Null(Room(wall, "A")["floor"]);
+        Assert.Contains("something stands inside its outline without bounding it (Walls \"Partition\"", FakeFloor.Note(wall, "A", "floor"));
     }
 
     [Fact]

@@ -96,6 +96,7 @@ STOPS = {
     "no_ceiling": "the room's ceiling isn't given (a ceiling height, or the ceiling surfaces)",
     "low_ceiling": "part of the room's ceiling is {height} in above the floor, under 7 ft: which part of the floor "
                    "counts (R312.3) isn't measured yet",
+    "floor_area_not_read": "the room's floor area isn't measured from its floor outline: {why}",
     "surface_vertical": "{what} is vertical: give the underside of what is overhead",
     "surface_not_flat": "{what} isn't flat (a point is {off} in off its plane): give it as flat pieces",
     "surface_out_of_range": "{what} has coordinates too large to measure",

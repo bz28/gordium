@@ -1402,14 +1402,16 @@ public sealed class RouteTests
     // ---- a room's holes, the passages, the levels -------------------------------------------------------------
 
     [Fact]
-    public void A_column_is_a_hole_only_in_a_room_that_isnt_a_sleeping_room()
+    public void A_column_is_a_hole_in_any_room_and_a_bedrooms_floor_area_isnt_read_round_it()
     {
+        // GOD-14 C: a sleeping room is sent with its holes too, its floor area not read (the house's floor area would
+        // count the column: FloorRoleTests' bedroom tests); before, its floor was left out
         var floor = new FakeFloor();
         floor.SetMark("B", Marks.SleepingRoom, new(true, 1));
         var read = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(read, "B")["floor"]);                                 // the house's floor area would count the column
-        Assert.Null(Room(read, "B")["holes"]);
-        Assert.Contains("2 boundary loops", FakeFloor.Note(read, "B", "floor"));
+        Assert.NotNull(Room(read, "B")["floor"]);
+        Assert.Single(Room(read, "B")["holes"]!.AsArray());
+        Assert.Contains("isn't taken off its floor area", Room(read, "B")["floor_area_not_read"]!.GetValue<string>());
 
         // an inner loop that crosses the outline is no hole
         floor = new FakeFloor();

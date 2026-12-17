@@ -73,10 +73,11 @@ public sealed class AreaOutlineTests
     }
 
     [Fact]
-    public void A_sleeping_room_round_a_column_sends_its_area_outline_though_not_its_floor()
+    public void A_sleeping_room_round_a_column_sends_its_floor_and_area_outline_its_floor_area_not_read()
     {
-        // the house measuring reads a bedroom's floor area from `floor` alone, which a hole would overstate, so `floor`
-        // is left out (InteriorReader.ReadRoom); the occupant load's area is sent all the same, the column not taken off
+        // the house measuring reads a bedroom's floor area from `floor` alone, which a hole would overstate. Since GOD-14 C
+        // (#508) the floor and its hole are sent (routes walked round the column) with `floor_area_not_read`, so the
+        // bedroom's floor area needs review; the occupant load's area is sent all the same, the column not taken off
         var house = FakeHouse.Draw("1_ranch_compliant");
         var i = house.RoomIndex("bed1");
         var outer = house.Rooms[i].Boundary![0];
@@ -93,7 +94,9 @@ public sealed class AreaOutlineTests
         house.Rooms[i] = house.Rooms[i] with { Boundary = [outer, column] };
         var room = InteriorReader.Read(house.Model()).Interior["rooms"]!.AsArray().Select(x => x!.AsObject())
             .First(x => x["id"]!.GetValue<string>() == FakeHouse.Uid("bed1"));
-        Assert.Null(room["floor"]);
+        Assert.NotNull(room["floor"]);
+        Assert.Single(room["holes"]!.AsArray());
+        Assert.Contains("a column or a chase inside it (a hole in its outline) isn't taken off its floor area yet", room["floor_area_not_read"]!.GetValue<string>());
         var outline = room["area_outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
         var whole = InteriorReader.AreaOutline(house.Rooms[i] with { Boundary = [outer] }, house.Model().InternalToShared, out _)!;
         Assert.Equal(PlanGeometry.Area(whole), PlanGeometry.Area(outline), 9);

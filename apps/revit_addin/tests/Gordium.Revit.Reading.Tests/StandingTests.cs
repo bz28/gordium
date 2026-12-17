@@ -64,12 +64,14 @@ public sealed class StandingTests
     [Fact]
     public void A_sleeping_room_or_one_holding_something_people_stand_on_keeps_its_floor_out()
     {
-        // a sleeping room: its floor area would count the shelving's (the house's reading, as before)
+        // a sleeping room (GOD-14 C): shelving 24 in deep, its top 6 ft up, may be a loft bed's deck (a top a person may
+        // lie on, 24 in or more across both ways), so it isn't walked round in a bedroom (FloorRoleTests: a 22 in deep
+        // wardrobe is)
         var floor = With(Shelving(new FakeFloor()));
         floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["floor"]);
-        Assert.Contains("something stands inside its outline", FakeFloor.Note(read, "A", "floor"));
+        Assert.Contains("something a person may sleep on stands in this sleeping room", FakeFloor.Note(read, "A", "floor"));
 
         // a slab standing in the room (a raised floor, a landing, a stage drawn as a floor): people stand on it, so its
         // floor is never walked round as an obstruction; the room isn't read, and why says so
@@ -90,8 +92,8 @@ public sealed class StandingTests
         // Europa round 7, New Dining (11): a foundation slab standing 1/4 in above the room's floor. A change in level of
         // 1/4 in or less may be vertical (ICC A117.1 303.2): the floor is read, the slab walked as it (never in a route's
         // way), and the room says so (`level_change_reading`), Gordium's reading to confirm. 0.26 in up is a step: the
-        // floor isn't read, as before; nor is a sleeping room's, whatever the height
-        foreach (var (top, walked, sleeping) in new[] { (0.25, true, false), (0.26, false, false), (0.25, false, true) })
+        // floor isn't read, as before. A sleeping room's too (GOD-14 C: the slab is floor, and floor area)
+        foreach (var (top, walked, sleeping) in new[] { (0.25, true, false), (0.26, false, false), (0.25, true, true), (0.26, false, true) })
         {
             var floor = new FakeFloor();
             With(new NearbyElement("slab-x", "OST_StructuralFoundation", "Foundation Slab",

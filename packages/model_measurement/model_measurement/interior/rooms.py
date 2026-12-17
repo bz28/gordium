@@ -39,6 +39,24 @@ def least_ceiling(room: dict, reader, floor) -> float:
     return least_gap(surfaces, [(floor, lambda x, y: level)], "the ceiling", "room")
 
 
+def area_not_read(room: dict) -> str | None:
+    """Why the room's floor area isn't the area of its `floor` outline, as the host says (`floor_area_not_read`: a
+    column or chase inside it, or something standing on its floor, sent so its routes are walked round it), or None.
+    Any value given counts (never read as "nothing"): words the host didn't give are said so. `holes` given and not
+    an empty list (a column or chase inside the outline, or holes that can't be read) counts too, said so where the
+    host gives no words of its own (#508 review round 1: a host sending holes without the field)."""
+    said = []
+    why = room.get("floor_area_not_read")
+    if why is not None:
+        words = why.strip() if isinstance(why, str) else ""
+        said.append(words or "the model doesn't say why")
+    holes = room.get("holes")
+    if not said and holes is not None and holes != []:         # the host's own words already say why
+        said.append("a column or a chase inside it (a hole in its outline) isn't taken off its floor area yet"
+                    if isinstance(holes, list) else "the holes in its outline can't be read")
+    return Stop("floor_area_not_read", why=said[0]).reason if said else None
+
+
 def measure_room(room: dict, reader) -> tuple[dict, dict, dict]:
     """(measures, more, not_measured) for one sleeping room."""
     measures, more, stopped = {}, {}, {}
@@ -48,13 +66,18 @@ def measure_room(room: dict, reader) -> tuple[dict, dict, dict]:
         stopped["sleeping_room_floor_area"] = stopped["floor_area_drawn"] = s.reason
         return measures, more, stopped
     more["floor_area_drawn"] = tidy(floor.area / 144)
+    # the outline holds what stands in it (GOD-14 C): never its floor area, whatever the ceiling
+    not_area = area_not_read(room)
     try:
         ceiling = least_ceiling(room, reader, floor)
     except Stop as s:
-        stopped["least_ceiling_height"] = stopped["sleeping_room_floor_area"] = s.reason
+        stopped["least_ceiling_height"] = s.reason
+        stopped["sleeping_room_floor_area"] = not_area or s.reason
         return measures, more, stopped
     more["least_ceiling_height"] = tidy(ceiling)
-    if tidy(ceiling) >= SEVEN_FEET:
+    if not_area is not None:
+        stopped["sleeping_room_floor_area"] = not_area
+    elif tidy(ceiling) >= SEVEN_FEET:
         measures["sleeping_room_floor_area"] = tidy(floor.area / 144)
     else:
         stopped["sleeping_room_floor_area"] = Stop("low_ceiling", height=tidy(ceiling)).reason
