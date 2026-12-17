@@ -158,13 +158,14 @@ public sealed class DetailPageTests
     }
 
     [Fact]
-    public void A_settled_result_the_model_changed_after_has_no_callout_its_stale_words_say_check_again()
+    public void A_settled_result_the_model_changed_after_has_no_callout_its_stale_words_say_update()
     {
         var stale = Pages(Apartment(), new DateTime(2026, 11, 23, 14, 32, 0));
         var complies = stale.First(p => p.Row.Section == ListSection.Complies);
         Assert.Empty(complies.Page.Asks);
         Assert.Null(complies.Page.Headline);
-        Assert.Contains("Check again", complies.Detail.Stale, StringComparison.Ordinal);
+        Assert.Contains("Update before acting on it", complies.Detail.Stale, StringComparison.Ordinal);   // the header's word once stale (PR 5)
+        Assert.DoesNotContain("Check again", complies.Detail.Stale, StringComparison.Ordinal);
     }
 
     [Fact]
