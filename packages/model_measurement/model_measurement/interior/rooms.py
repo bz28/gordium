@@ -62,7 +62,7 @@ def area_not_read(room: dict) -> str | None:
 
 # A built-in standing on the floor (casework: a built-in wardrobe or closet; anything sent `fixed`) in a sleeping room:
 # whether its footprint counts toward R312.1's "floor area of not less than 70 square feet" the Residential Code
-# doesn't say, and commentary is split (docs/questions_for_architects.md 4.15). The Revit reader already sends a
+# doesn't say, and commentary is split (docs/questions_for_architects.md 4.16). The Revit reader already sends a
 # wardrobe drawn as a generic model with floor_area_not_read; the same wardrobe drawn as casework gives the same answer
 # here: never a plain floor area until the architects decide. Loose furniture (a bed, a dresser: kind furniture, not
 # fixed) stands on floor area; a piece hung off the floor (`hung`, open floor under it) leaves the floor under it.

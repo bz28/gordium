@@ -312,6 +312,16 @@ python -m model_measurement.interior <description.yaml>     # prints each part's
   ([test_data/interior_houses/](../../test_data/interior_houses/README.md), `tests/test_interior_houses.py`); small
   hand-worked cases and a case for each reason (`tests/test_interior_measures.py`).
 
+## A building's escape routes, for the Building Code (`routes/`)
+
+`model_measurement.routes` measures a story's escape routes from the same interior description: travel distance,
+common path, dead ends and corridor widths, exit remoteness, areas, the doors and which rooms each serves, where each
+story sits against the grade plane, the work area of work on an existing building. Every decision is in
+[docs/decisions/2026-11-20_route_measurement.md](../../docs/decisions/2026-11-20_route_measurement.md); a measure it
+can't settle gets a reason (`routes/stops.py`), never a default. Tests: `tests/test_routes_*.py`.
+
+`fire_rating.py` reads a fire rating as an architect types it into Revit ("1 hr", "45 min"), or doesn't read it at all.
+
 ## How we know it's right
 
 `tests/`:

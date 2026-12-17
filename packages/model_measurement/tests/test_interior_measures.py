@@ -422,7 +422,7 @@ def test_a_sleeping_room_with_holes_is_never_given_its_outlines_area():
 
 
 def test_a_built_in_wardrobe_gives_the_same_answer_however_it_is_drawn():
-    # B-03 (question 4.15): whether a built-in's footprint counts toward R312.1's 70 sq ft is open. A wardrobe drawn as
+    # B-03 (question 4.16): whether a built-in's footprint counts toward R312.1's 70 sq ft is open. A wardrobe drawn as
     # a generic model comes with floor_area_not_read (the host's words); the same wardrobe drawn as casework, or any
     # piece sent fixed, standing on the floor, now leaves the floor area unread too: never the outline's 100 sq ft.
     # Fails on revert (casework read as nothing: 100.0)

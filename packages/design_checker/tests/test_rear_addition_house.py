@@ -246,7 +246,7 @@ def test_the_stairs_found_stand_in_their_rooms_as_the_stairs_do():
 def _with_basement_flight(head_room_floor=0):
     """The house with a basement under it (an existing room) and an existing flight from it up into the family room
     (an addition room) at the main floor, ending where the addition's new stair starts: the new flight carries on
-    the existing stair (question 4.16). `head_room_floor`: the main floor's level there (0: the same level)."""
+    the existing stair (question 4.17). `head_room_floor`: the main floor's level there (0: the same level)."""
     house = _house()
     house["has_none"] = [h for h in house["has_none"] if h["kind"] != "basement"]
     house["levels"].append({"id": "basement", "name": "Basement", "elevation": -104})
@@ -265,7 +265,7 @@ def _with_basement_flight(head_room_floor=0):
 
 
 def test_a_new_flight_carrying_on_an_existing_stair_keeps_no_pass():
-    """E-12 (question 4.16): an existing flight from the basement arrives in the family room (marked in the addition)
+    """E-12 (question 4.17): an existing flight from the basement arrives in the family room (marked in the addition)
     at the main floor, where the addition's new stair starts. The new stair's rooms are all in the addition, but its
     risers may be "added to an existing stair" (BO105.10.4: they must match it), which R318.7.5.1 (within one flight)
     doesn't check, so its passes need review like the existing stair's. Fails if stairs_meeting_existing is left out
