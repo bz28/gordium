@@ -88,7 +88,8 @@ STATED = {"story_occupant_load": "the story's design occupant load", "space_occu
           "corridor_occupant_load": "the occupant load the corridor serves",
           "corridor_fire_rating_hours": "the corridor walls' fire-resistance rating",
           "corridor_walls_smoke_partitions": "whether the corridor's walls are smoke partitions"}
-QUESTIONS = {areas.STORY_AREA_QUESTION: "3", areas.ACCESSORY_AREA_QUESTION: "3", dead_ends.QUESTION: "7"}
+QUESTIONS = {areas.STORY_AREA_QUESTION: "3", areas.ACCESSORY_AREA_QUESTION: "3", dead_ends.QUESTION: "7",
+             dead_ends.GAPS_QUESTION: "13"}
 # a corridor's facts the architect states on the corridor's room (docs/interior/interior_description_format.md): the
 # model can't show them for certain (a wall type's rating is the architect's statement of its assembly), so each is
 # read from its own key, never guessed: {measure: (the room's key, its kind, the host mark that states it)}. A reason
@@ -2987,18 +2988,50 @@ def _corridor_parts(rid, name, story, found, room, item=None, reader=None) -> li
         crossed = set(q["more"]["dead_end"]["rooms"])
         q["measures"]["corridor_dead_end_through_door"] = any((getattr(d, "door", None) or {}).values()) or any(
             len(set(door.sides)) == 2 and set(door.sides) <= crossed for door in story.doors.values())
-        pairs = {r: (d.length[r], d.width[r]) for r in (dead_ends.WITHOUT, dead_ends.WITH)}
-        if pairs[dead_ends.WITHOUT] == pairs[dead_ends.WITH]:
-            q["measures"]["corridor_dead_end_length"] = _feet(d.length[dead_ends.WITHOUT])
-            q["measures"]["corridor_dead_end_least_width"] = _feet(d.width[dead_ends.WITHOUT])
-        else:
-            words = (f"{_feet(pairs[dead_ends.WITHOUT][0]):g} ft without the door into a room with another way out "
-                     f"(the defined value), {_feet(pairs[dead_ends.WITH][0]):g} ft with it")
-            for k, measure in ((0, "corridor_dead_end_length"), (1, "corridor_dead_end_least_width")):
-                _readings(q, measure, [(_feet(pairs[r][k]), dead_ends.QUESTION, r)
-                                       for r in (dead_ends.WITHOUT, dead_ends.WITH)], words)
+        _dead_end_pair(q, d)
         out.append(q)
     return out
+
+
+def _dead_end_pair(q: dict, d) -> None:
+    """A dead end's length and least width on its part: plain figures, or named readings where an open question
+    changes them: open question 7 (a door into a room with another way out: without it, the defined value, and with
+    it) and open question 13 (docs/questions_for_architects.md 4.12: round a column or an island, the two gaps added,
+    Gordium's reading, and the narrower gap: RT-15, a 20 ft dead end round a 2 ft column read 18 ft, passing exception
+    3 at 44 ft by that reading alone). The checker combines them question by question: a rule passing under only
+    some answers needs review."""
+    rs = (dead_ends.WITHOUT, dead_ends.WITH)
+    narrow = getattr(d, "narrow", None) or {}
+    pairs = {r: (_feet(d.length[r]), _feet(d.width[r]), _feet(narrow.get(r, d.width[r]))) for r in rs}
+    raw = {r: (d.length[r], d.width[r], narrow.get(r, d.width[r])) for r in rs}
+    door = raw[dead_ends.WITHOUT] != raw[dead_ends.WITH]                     # question 7 changes a figure
+    gaps = any(raw[r][1] - raw[r][2] > SAME for r in rs)                     # question 13 changes the width
+    if not door and not gaps:
+        q["measures"]["corridor_dead_end_length"] = pairs[dead_ends.WITHOUT][0]
+        q["measures"]["corridor_dead_end_least_width"] = pairs[dead_ends.WITHOUT][1]
+        return
+    door_words = (f"{pairs[dead_ends.WITHOUT][0]:g} ft without the door into a room with another way out (the defined "
+                  f"value), {pairs[dead_ends.WITH][0]:g} ft with it")
+    if door:
+        _readings(q, "corridor_dead_end_length", [(pairs[r][0], dead_ends.QUESTION, r) for r in rs], door_words)
+    else:
+        q["measures"]["corridor_dead_end_length"] = pairs[dead_ends.WITHOUT][0]
+    if not gaps:
+        _readings(q, "corridor_dead_end_least_width", [(pairs[r][1], dead_ends.QUESTION, r) for r in rs], door_words)
+        return
+    named = []
+    for r in (rs if door else rs[:1]):
+        for k, answer in ((1, dead_ends.ADDED), (2, dead_ends.NARROWER)):
+            named.append((pairs[r][k], {**({dead_ends.QUESTION: r} if door else {}), dead_ends.GAPS_QUESTION: answer}))
+    gap_words = "; ".join(
+        (f"{'without' if r == dead_ends.WITHOUT else 'with'} the door into a room with another way out, " if door
+         else "") + f"{pairs[r][1]:g} ft with the gaps beside a column or an island standing clear of its walls added "
+        f"(Gordium's reading), {pairs[r][2]:g} ft by the narrower gap" for r in (rs if door else rs[:1]))
+    q["readings"] = q.get("readings", {})
+    q["readings"]["corridor_dead_end_least_width"] = [{"value": v, "named": n} for v, n in named]
+    q["not_measured"]["corridor_dead_end_least_width"] = (
+        Stop("readings_both", words=gap_words) if door else
+        Stop("readings", question=QUESTIONS[dead_ends.GAPS_QUESTION], words=gap_words)).reason
 
 
 def _dead_end_rooms(d, story) -> list:
