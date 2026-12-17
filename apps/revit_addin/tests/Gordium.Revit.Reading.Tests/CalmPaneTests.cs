@@ -269,7 +269,7 @@ public sealed class CalmPaneTests
         var off = CalmPane.Verdict(Model(whole, DesignDevelopment), At);
         Assert.Equal(CalmPane.NeedsReview, off.Title);
         // round 3 of GOD-7: how to finish it, never "turn every topic on under Details" (Details has no topics now)
-        Assert.Equal("Part of the code was left out of this check: check again to check all of it.", off.Line);
+        Assert.Equal("Part of the code was left out of this check: click Check again to check all of it.", off.Line);
         Assert.DoesNotContain("topic", RibbonBadge.Of(Model(whole, DesignDevelopment), At).ToolTip, StringComparison.Ordinal);
         var only = CheckSetChoice.All.Only(FiveFacts.ZoningSet, Model(whole, CheckSetChoice.All).Views!.Sets!.Catalog);
         var zoningOnly = CalmPane.Verdict(Model(whole, only), At);

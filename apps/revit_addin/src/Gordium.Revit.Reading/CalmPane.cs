@@ -111,7 +111,7 @@ public static class CalmPane
         // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
         if (stale)
             return new PaneVerdict(Stamp(NeedsReview), model.StaleKind == StaleReason.Cancelled
-                ? $"A later check was cancelled ({at}): update." : $"The model changed since this check ({at}): update.", status);   // the button's word then
+                ? $"A later check was cancelled ({at}): click {CheckWords.ButtonName(stale: true)}." : $"The model changed since this check ({at}): click {CheckWords.ButtonName(stale: true)}.", status);   // the button's word then
 
         if (model.Views?.Sets is { IsAll: false } sets)
             return new PaneVerdict(NeedsReview, PartWords(sets), status);
@@ -132,7 +132,7 @@ public static class CalmPane
         var on = sets.Counts.Where(c => c.On).Select(c => c.Set.Key).ToList();
         return on is [FiveFacts.ZoningSet]
             ? ZoningOnlyWords
-            : "Part of the code was left out of this check: check again to check all of it.";
+            : $"Part of the code was left out of this check: click {CheckWords.ButtonName(stale: false)} to check all of it.";   // never said while stale
     }
 
     /// <summary>What the list shows, said under the verdict where it isn't the whole check (the coordinator's final pass,
@@ -155,7 +155,8 @@ public static class CalmPane
     public const string ShowingPart = "Showing part of the code";
 
     /// <summary>A zoning-only check's words (<see cref="PartWords"/>).</summary>
-    public const string ZoningOnlyWords = "Only zoning was checked: fill in the 5 facts in Setup and check again to finish the check.";
+    public static readonly string ZoningOnlyWords =
+        $"Only zoning was checked: fill in the 5 facts in Setup and click {CheckWords.ButtonName(stale: false)} to finish the check.";   // never said while stale
 
     /// <summary>When stale counts are from, in PaneWords.StaleBefore's words.</summary>
     private static string StaleWhen(ResultModel model) => PaneWords.StaleBefore(model.StaleKind ?? StaleReason.ModelChanged);
