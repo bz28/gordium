@@ -11,7 +11,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// still listed once, with its own status, under its group. Its rules, each pinned here: a fail is never folded behind
 /// anything else; no count, filter or verdict moves; every result is one click away. The eval: the four test buildings'
 /// trees list the same results, with the same marks, grouped and not, under every filter.</summary>
-public sealed class IssueGroupsTests
+public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
     private static readonly string Answers = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers");
@@ -160,6 +160,10 @@ public sealed class IssueGroupsTests
                 Assert.Equal(before.OfType<ListRowEntry>().Where(e => !e.Mark!.InGroup).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal),
                              listed.Order(StringComparer.Ordinal));
                 var tally = PaneTree.Count(m.Views!);
+                // the eval's numbers: the results listed before, the lines drawn with each group folded
+                output.WriteLine($"{name} {filter}: {before.Count(e => e is ListRowEntry)} rows before, "
+                                 + $"{folded.Count(e => e is ListRowEntry or IssueGroupEntry)} lines grouped ({folded.Count(e => e is IssueGroupEntry)} groups), "
+                                 + $"same {after.Count(e => e is ListRowEntry)} results opened");
                 foreach (var g in folded.OfType<IssueGroupEntry>())
                 {
                     Assert.True(g.Group.Rows.Count >= 2, $"{name} {filter}: {g.Key}");
