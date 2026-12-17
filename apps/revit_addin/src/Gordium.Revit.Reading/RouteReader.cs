@@ -702,12 +702,7 @@ public static class RouteReader
     {
         why = null;
         var rec = plan.Record;
-        // the next level above the room's, in shared coordinates (a top within Stand of it has no room above for a
-        // person: RT-28's reading looks only below that; none above, the top story: every top looked at)
-        var ceiling = rec.LevelElevation is { } atLevel && model.Interior?.Levels is { } allLevels
-            && allLevels.Select(l => l.Elevation).Where(z => z > atLevel + 1e-6).DefaultIfEmpty(double.PositiveInfinity).Min() is var nextLevel
-            && !double.IsPositiveInfinity(nextLevel)
-            ? model.InternalToShared.Apply(new Xyz(0, 0, nextLevel)).Z : double.PositiveInfinity;
+        var ceiling = StoryOver(model, rec) is { } storyOver ? model.InternalToShared.Apply(new Xyz(0, 0, storyOver)).Z : double.PositiveInfinity;
         if (plan.Floor is not { } floor)
         {
             why = "its floor's elevation couldn't be read, so what stands on it can't be told from what is over it";
@@ -2228,9 +2223,36 @@ public static class RouteReader
         return null;
     }
 
+    /// <summary>The elevation (internal) of the story over the room, for RT-28's high tops: the lowest level above its
+    /// own whose rooms, in its phase and in the main model or its design option, stand over all of it (points just inside
+    /// each side, as <see cref="Enclosing"/> finds the floor above). Never merely the next Level (round 1 of RT-28's
+    /// review: a helper level, a loft's own level at its deck or a top of plate, dropped the reading), nor a level whose
+    /// rooms stand over part of it only (a loft room open to it); null where none is found (the top story, rooms or
+    /// levels not read): every top is then looked at, the cautious side.</summary>
+    internal static double? StoryOver(RevitModel model, RoomRecord rec)
+    {
+        if (model.Interior is not { Levels: { } levels, Rooms: { } rooms } || rec.LevelElevation is not { } level
+            || rec.Boundary is not { Count: > 0 } loops || loops[0].Count == 0)
+            return null;
+        var points = InsidePoints(loops);
+        if (points.Count == 0)
+            return null;
+        foreach (var l in levels.Where(l => l.Elevation > level + 1e-6).OrderBy(l => l.Elevation))
+        {
+            var over = rooms.Where(r => r.LevelId == l.UniqueId && r.UniqueId != rec.UniqueId && r.Phase == rec.Phase
+                                        && (r.Option is null || r.Option == rec.Option) && r.Boundary is { Count: > 0 }).ToList();
+            var covered = points.Count(p => over.Any(r => Inside(r.Boundary!, p)));
+            if (covered == points.Count)
+                return l.Elevation;
+            if (covered > 0)
+                return null;
+        }
+        return null;
+    }
+
     /// <summary>RT-28: words where a thing of an open-ended category walked round has a flat top facing up higher than
     /// <see cref="PlatformTop"/> over its floor and more than <see cref="Stand"/> below <paramref name="ceiling"/> (the next
-    /// level, shared; room above it for a person, as <see cref="StandingProblem"/>'s 24 in clear), with what of it no
+    /// story over the room, <see cref="StoryOver"/>, shared; room above it for a person, as <see cref="StandingProblem"/>'s 24 in clear), with what of it no
     /// more of the thing covers 24 in or more across both ways together within the room (<see cref="Stand"/>, judged by
     /// the plan box of the pieces left: the cautious side). <see cref="StandingProblem"/> refuses such a top only over
     /// floor the thing doesn't stand on (a deck on posts); a solid box of any height (a loft drawn as one generic model,

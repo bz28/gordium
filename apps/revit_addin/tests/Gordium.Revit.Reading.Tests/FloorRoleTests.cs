@@ -228,12 +228,20 @@ public sealed class FloorRoleTests
             Assert.True(Room(read, "A")["obstructions"] is not null, category);
             Assert.True(Room(read, "A")["high_top_reading"] is null, category);
         }
-        // a top within 24 in of the next level up (a column or a chase box to the floor above): no room over it to stand
+        // a top within 24 in of the story over the room (a column or a chase box to the floor above: a level 10 ft up
+        // whose room stands over all of office A): no room over it to stand
         var below = With(new NearbyElement("box", "OST_GenericModel", "Chase", Faces: new FakeFloor().Prism([(12, 1), (15, 1), (15, 4), (12, 4)], 0, 9)));
         below.Levels = [.. below.Levels!, new LevelRecord("level-2", "Level 2", below.Fake.Place(0, 0, 10).Z)];
+        var a = below.Rooms[below.RoomIndex("A")];
+        below.Rooms.Add(a with { UniqueId = "uid-A2", LevelId = "level-2", Over = [], Inside = [] });
         var chase = Room(InteriorReader.Read(below.Model()), "A");
         Assert.NotNull(chase["obstructions"]);
         Assert.Null(chase["high_top_reading"]);
+        // round 1 of its review: a helper level holding no Room (a loft's own level at its deck, a top of plate) is no
+        // story over it: the 6 ft box with a level at its top still says so
+        var helper = With(new NearbyElement("box", "OST_GenericModel", "Storage loft", Faces: new FakeFloor().Prism([(12, 1), (18, 1), (18, 6), (12, 6)], 0, 6)));
+        helper.Levels = [.. helper.Levels!, new LevelRecord("level-loft", "Loft", helper.Fake.Place(0, 0, 6).Z)];
+        Assert.NotNull(Room(InteriorReader.Read(helper.Model()), "A")["high_top_reading"]);
     }
 
     // ---- GOD-14 C: sleeping rooms --------------------------------------------------------------------------------
