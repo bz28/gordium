@@ -90,7 +90,7 @@ public sealed class DetailPageTests
                 {
                     Assert.NotNull(page.Headline);
                     var asks = ResultViews.CardsOf(m.Views!, row.Row.Id).Where(c => c.Kind is not (FixKind.Fails or FixKind.NotChecked or FixKind.Done)).ToList();
-                    var listed = asks.Select(a => DetailPages.Sentence(a.Headline)).ToList();
+                    var listed = asks.Select(a => DetailPages.Sentence(DetailPages.AskWords(a))).ToList();
                     if (row.Section != ListSection.Fails && asks.Count > 1)
                         Assert.Equal(listed, page.Asks.TakeLast(listed.Count));         // every ask, in its order
                     else
@@ -211,6 +211,32 @@ public sealed class DetailPageTests
         Assert.Equal("Open the code at §325-26", DetailPages.OpenWords(new LawLink("§325-26", "file:///x.pdf")));
     }
 
+    /// <summary>The Revit spot-check of GOD-12: an ask whose headline is only the head of the checker's words (the
+    /// worker's clause head, "The interior drawing") says the words whole in the page's box, never the name alone with
+    /// the problem behind Why?; an ask with its own headline keeps it.</summary>
+    [Fact]
+    public void An_ask_whose_headline_is_only_a_name_says_the_checkers_words_in_the_box()
+    {
+        var m = Apartment();
+        var one = Pages(m).First(p => p.Row.Section is not (ListSection.Complies or ListSection.Fails));
+        const string words = "The interior drawing: the stairs weren't read: the model doesn't say these are all the stairs (or that there are none)";
+        FixCard Drawing(string key) => new(key, FixKind.Mark, "The interior drawing", words, "stairs", [], [one.Row.Row]);
+        var page = DetailPages.Of(one.Detail, one.Row with { Row = one.Row.Row with { Hint = null } }, [Drawing("d")]);
+        Assert.Equal(words + ".", page.Headline);
+        Assert.True(DetailPages.SaysWhy(page, words));                    // so the page offers no Why? to say it again
+        Assert.False(DetailPages.SaysWhy(page, "Something else the checker said"));
+        Assert.Contains("if (d.Why is not null && !DetailPages.SaysWhy(p, d.Why))",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "DetailView.cs")), StringComparison.Ordinal);
+        // several: each listed whole
+        var two = DetailPages.Of(one.Detail, one.Row with { Row = one.Row.Row with { Hint = null } },
+                                 [Drawing("d"), new("m", FixKind.Mark, "Give the walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
+        Assert.Contains(words + ".", two.Asks);
+        // an ask's own headline (not the head of its why) is kept
+        var own = new FixCard("q", FixKind.Mark, "Set the stair's riser height", "The stair: its risers weren't read", "stairs", [], [one.Row.Row]);
+        Assert.Equal("Set the stair's riser height", DetailPages.AskWords(own));
+        Assert.Equal("The interior drawing", DetailPages.AskWords(new FixCard("n", FixKind.Mark, "The interior drawing", null, null, [], [one.Row.Row])));
+    }
+
     [Fact]
     public void The_callout_says_the_checkers_one_ask_or_how_many_and_offers_to_answer_the_questions()
     {
@@ -220,12 +246,12 @@ public sealed class DetailPageTests
         {
             var asks = ResultViews.CardsOf(m.Views!, row.Row.Id).Where(c => c.Kind is not (FixKind.Fails or FixKind.NotChecked or FixKind.Done)).ToList();
             if (asks.Count == 1)
-                Assert.Equal(DetailPages.Sentence(asks[0].Headline), page.Headline);
+                Assert.Equal(DetailPages.Sentence(DetailPages.AskWords(asks[0])), page.Headline);
             else if (asks.Count > 1)
                 Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count, asks.All(a => a.Kind == FixKind.Answer)), page.Headline);
             // several asks: every one listed in the box, in its order (GOD-12 item 3)
             if (asks.Count > 1)
-                Assert.Equal(asks.Select(a => DetailPages.Sentence(a.Headline)), page.Asks.Where(s => asks.Any(a => DetailPages.Sentence(a.Headline) == s)));
+                Assert.Equal(asks.Select(a => DetailPages.Sentence(DetailPages.AskWords(a))), page.Asks.Where(s => asks.Any(a => DetailPages.Sentence(DetailPages.AskWords(a)) == s)));
             var questions = asks.Count(a => a.Kind == FixKind.Answer);
             if (questions > 0)
             {

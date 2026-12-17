@@ -139,12 +139,12 @@ public static class DetailPages
             default:
                 if (asks.Count > 0)
                 {
-                    headline = asks.Count == 1 ? Sentence(asks[0].Headline) : byHand ? SeveralByHand(asks.Count)
+                    headline = asks.Count == 1 ? Sentence(AskWords(asks[0])) : byHand ? SeveralByHand(asks.Count)
                         : Several(asks.Count, questionsOnly: asks.All(a => a.Kind == FixKind.Answer));
                     // in the headline box: the hint (a line apart), then every ask when there are several (their headline
                     // says how many: none of them is lost with the What to do box, GOD-12 item 3); one ask is the headline
                     if (asks.Count > 1)
-                        list.AddRange(asks.Select(a => Sentence(a.Headline)));
+                        list.AddRange(asks.Select(a => Sentence(AskWords(a))));
                     var questions = asks.Count(a => a.Kind == FixKind.Answer);
                     if (questions > 0)
                         (action, actionWords) = (CalloutAction.Answer, questions == 1 ? "Answer 1 question" : $"Answer {questions} questions");
@@ -226,6 +226,28 @@ public static class DetailPages
     }
 
     /// <summary>A headline or step as a sentence: a capital first letter and a full stop (unless it ends in one).</summary>
+    /// <summary>What an ask says on the page: its headline, or the checker's words whole where the headline is only their
+    /// head, a name ("The interior drawing" of "The interior drawing: the stairs weren't read: the model doesn't say
+    /// these are all the stairs (or that there are none)"). The Revit spot-check of GOD-12 saw the box say only "The
+    /// interior drawing." with the problem behind Why?, as main's page did (its What to do repeated the name).</summary>
+    public static string AskWords(FixCard ask)
+    {
+        ArgumentNullException.ThrowIfNull(ask);
+        return ask.Why is { } why && why.Length > ask.Headline.Length + 1 && why.StartsWith(ask.Headline + ":", StringComparison.Ordinal)
+            ? why : ask.Headline;
+    }
+
+    /// <summary>Whether the page's box already says the checker's words (<see cref="AskWords"/>): then "Why?" would only
+    /// say them again, so the page offers none.</summary>
+    public static bool SaysWhy(DetailPage page, string? why)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (string.IsNullOrWhiteSpace(why))
+            return false;
+        var said = Sentence(why);
+        return page.Headline == said || page.Asks.Contains(said);
+    }
+
     public static string Sentence(string words)
     {
         ArgumentNullException.ThrowIfNull(words);

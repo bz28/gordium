@@ -572,10 +572,11 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
             Assert.Contains("StaleStrip();", Between(view, other, "\n    }\n"), StringComparison.Ordinal);
     }
 
-    /// <summary>When a check ends, the line under the header says when and what changed ("Checked 14:32 · no result
-    /// changed", "Checked 14:32 · 3 rules changed · 1 rule left the check"), by rule with the rules gone apart, the
+    /// <summary>When a check ends, the line under the header says it ended and what changed ("Check done · no result
+    /// changed", "Check done · 3 rules changed · 1 rule left the check"), by rule with the rules gone apart, the
     /// very count of What changed's heading; never "nothing changed" (facts changed are not results) and never "no
-    /// result changed" for an answer not compared.</summary>
+    /// result changed" for an answer not compared. Never the time, which the header's line above says (the Revit
+    /// spot-check of GOD-12); and when no verdict changed, how many results say something new.</summary>
     [Fact]
     public void The_line_under_the_header_says_the_check_ended_and_what_changed()
     {
@@ -585,31 +586,32 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         ResultModel Model(params ResultRow[] rows) =>
             new(Verdict.NeedsReview, "Needs review", "c", [], [new ResultGroup("g", "G", rows.Length, false, Tone.Neutral, rows, [])], "");
         var before = Model(Row("a", Verdict.Complies, "complies"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.DoesNotComply, "does not comply"));
-        Assert.Equal("Checked 14:32", CheckWords.Checked(at, null));          // a project's first check here
-        Assert.Equal("Checked 14:32 · no result changed", CheckWords.Checked(at, CheckChanges.Between(before, at.AddMinutes(-9), before)));
+        Assert.Equal("Check done", CheckWords.Checked(null));          // a project's first check here
+        Assert.Equal("Check done · no result changed", CheckWords.Checked(CheckChanges.Between(before, at.AddMinutes(-9), before)));
         var after = Model(Row("a", Verdict.DoesNotComply, "does not comply"), Row("b", Verdict.Complies, "complies"), Row("d", Verdict.Complies, "complies"));
         var mixed = CheckChanges.Between(before, at.AddMinutes(-9), after)!;
         // a, b changed and d new (3 rules); c's rule left the check, said apart, as the heading of What changed says it
-        Assert.Equal("Checked 14:32 · 3 rules changed · 1 rule left the check", CheckWords.Checked(at, mixed));
+        Assert.Equal("Check done · 3 rules changed · 1 rule left the check", CheckWords.Checked(mixed));
         Assert.Equal("Since 14:23 · 3 rules changed · 1 rule left the check", PaneWords.ChangeHeading(mixed));
-        Assert.Equal("Checked 14:32 · 1 rule changed",
-                     CheckWords.Checked(at, CheckChanges.Between(before, at, Model(Row("a", Verdict.Complies, "complies"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.Complies, "complies")))));
-        Assert.Equal("Checked 14:32 · no verdict changed",
-                     CheckWords.Checked(at, CheckChanges.Between(before, at, Model(Row("a", Verdict.Complies, "complies", "6,100 sf"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.DoesNotComply, "does not comply")))));
+        Assert.Equal("Check done · 1 rule changed",
+                     CheckWords.Checked(CheckChanges.Between(before, at, Model(Row("a", Verdict.Complies, "complies"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.Complies, "complies")))));
+        // no verdict changed, but a's figures did (an answered question moves a result's words, not its verdict)
+        Assert.Equal("Check done · no verdict changed · 1 result says something new",
+                     CheckWords.Checked(CheckChanges.Between(before, at, Model(Row("a", Verdict.Complies, "complies", "6,100 sf"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.DoesNotComply, "does not comply")))));
         var stale = ResultRows.Stale(after, at, CheckWords.ChangedWhileChecking(at));
-        Assert.Equal("Checked 14:32 · the model changed while it ran", CheckWords.Checked(at, CheckChanges.Between(before, at, stale)));
+        Assert.Equal("Check done · the model changed while it ran", CheckWords.Checked(CheckChanges.Between(before, at, stale)));
         // a line the check's redraw had to say comes after it, never in place of it
-        Assert.Equal("Checked 14:32 · no result changed. Added 3 Gordium marks to this project.",
-                     CheckWords.WithChecked("Checked 14:32 · no result changed", "Added 3 Gordium marks to this project."));
+        Assert.Equal("Check done · no result changed. Added 3 Gordium marks to this project.",
+                     CheckWords.WithChecked("Check done · no result changed", "Added 3 Gordium marks to this project."));
         // places: two places of one rule changed are one rule, its places in brackets (the heading's own words)
         var two = Model(Row("p1", Verdict.NeedsReview, "needs review") with { Rule = "r" }, Row("p2", Verdict.NeedsReview, "needs review") with { Rule = "r" });
         var twoAfter = Model(Row("p1", Verdict.Complies, "complies") with { Rule = "r" }, Row("p2", Verdict.DoesNotComply, "does not comply") with { Rule = "r" });
         var places = CheckChanges.Between(two, at, twoAfter)!;
-        Assert.Equal("Checked 14:32 · 1 rule changed (2 places)", CheckWords.Checked(at, places));
+        Assert.Equal("Check done · 1 rule changed (2 places)", CheckWords.Checked(places));
         Assert.EndsWith(" · " + PaneWords.ChangeTally(places), PaneWords.ChangeHeading(places), StringComparison.Ordinal);
         // one spelling of "Checking…": the button's and the line's while a click waits
         Assert.Equal(CheckWords.Waiting, CheckAgainState.Checking);
-        Assert.Equal("Checked 14:32", CheckWords.WithChecked("Checked 14:32", ""));
+        Assert.Equal("Check done", CheckWords.WithChecked("Check done", ""));
         Assert.Equal("x", CheckWords.WithChecked(null, "x"));
     }
 
@@ -626,7 +628,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // read before NewCheck takes the check as shown (the pinned "ChooseFirst = false" then NewCheck pair kept whole)
         var freshAt = show.IndexOf("var fresh = _shownCheck != (content.Key ?? content.Project, content.When);", StringComparison.Ordinal);
         Assert.InRange(freshAt, 0, show.IndexOf("content = content with { ChooseFirst = false };\n        NewCheck(content);", StringComparison.Ordinal));
-        Assert.Contains("_checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(content.When, _change) : null;", show, StringComparison.Ordinal);
+        Assert.Contains("_checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;", show, StringComparison.Ordinal);
         Assert.Contains("else if (content.Model?.Stale is not null)\n            _checkedLine = null;", show, StringComparison.Ordinal);
         Assert.Contains("Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", show, StringComparison.Ordinal);
         foreach (var reset in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void Restore(PanelHad had, string? why)" })
