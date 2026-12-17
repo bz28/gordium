@@ -1,7 +1,7 @@
 # What stands in a room, and a room left out of the routes (2026-12-02)
 
 **Purpose:** why one room Gordium can't read no longer stops the tracing of every escape route on its story, what the Revit reader now walks round instead of giving up on a room, and why neither can ever pass a design it shouldn't.\
-**For:** whoever changes `model_measurement/routes` (`floor.solid`, `_solid_withheld`, `floor.without_left_out`, `_without_left_out`), the Revit reader's obstructions (`CategoryRoles`, `StandingProblem`, `InteriorReader.GroundRise`, `WalkedOn`), or a rule that reads a route figure; the architects, for what a figure "among the rooms read" means.\n**Kept current by:** the PR that changes what is left out of a story's routes, or what the reader walks round.
+**For:** whoever changes `model_measurement/routes` (`floor.solid`, `_solid_withheld`, `floor.without_left_out`, `_without_left_out`), the Revit reader's obstructions (`CategoryRoles`, `StandingProblem`, `InteriorReader.GroundRise`, `WalkedOn`), or a rule that reads a route figure; the architects, for what a figure "among the rooms read" means.\
 **Kept current by:** the PR that changes what is left out of a story's routes, or what the reader walks round.
 
 ## The problem
