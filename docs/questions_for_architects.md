@@ -13,9 +13,7 @@ Gordium checks a design against the city's exact words. In the places below, the
 - **Gordium assumes a reading:** where the law points one way, Gordium applies that reading and says which. That can give PASS, so please confirm the reading.
 - **Not checked yet:** the rule isn't built yet; check it by hand.
 
-Today, measurements are typed in by a person, and Gordium uses whatever number is typed. So for these questions **the person typing the number has to apply a reading by hand, and Gordium can still report PASS.**
-
-From a model, where a question below lists readings, Gordium will check the design under **every** reading: PASS only if it passes under all of them, FAIL only if it fails under all of them, and NEEDS REVIEW otherwise. So an open question only holds up the designs where the answer actually matters (being built).
+Gordium now measures the architect's own model (Rhino or Revit) itself; a number is typed only for what a model can't show (bedrooms, occupants, the use). Where a question below lists readings, Gordium checks the design under **every** reading: PASS only if it passes under all of them, FAIL only if it fails under all of them, and NEEDS REVIEW otherwise. So an open question only holds up the designs where the answer actually matters. (Some "Until you answer" lines below were written before the model was measured and still say "Today … From a model"; the model case is what Gordium does now.)
 
 **How to read each question**
 - **The city's words:** the exact text, with the section and a link to the page.
