@@ -542,6 +542,39 @@ public sealed class FloorRoleTests
     }
 
     [Fact]
+    public void A_hung_element_whose_pieces_cant_be_joined_is_sent_solid_and_the_room_keeps_its_obstructions()
+    {
+        // the live re-run of #497: a grab bar's pieces over open floor in a restaurant's men's room couldn't be joined
+        // (Overlay null), and the whole room was refused: its 141 obstructions and the story's routes lost. Now that
+        // element's footprints are sent solid (the cautious side: nobody walks under it, so routes only lengthen and
+        // widths only narrow, never a false pass), and the room keeps the rest. The counter over two pedestals, its
+        // join made to fail: no stop, the counter sent solid (its whole 8 by 2 ft footprint, no `hung` record), the
+        // pedestals and the desk still sent. Fails if the room is refused again
+        var floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("counter", "OST_Casework", "Counter", Faces: floor.Prism([(10, 3), (18, 3), (18, 5), (10, 5)], 3, 3.2)));
+        foreach (var (id, x) in new[] { ("ped-1", 11.0), ("ped-2", 16.0) })
+            floor.AddOver("A", new NearbyElement(id, "OST_Casework", "Pedestal", Faces: floor.Prism([(x, 3.5), (x + 1, 3.5), (x + 1, 4.5), (x, 4.5)], 0, 3)));
+        InteriorReadResult read;
+        RouteReader.JoinOverride.Value = _ => null;
+        try
+        {
+            read = InteriorReader.Read(floor.Model());
+        }
+        finally
+        {
+            RouteReader.JoinOverride.Value = null;
+        }
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        var obstructions = Room(read, "A")["obstructions"]!.AsArray();
+        Assert.DoesNotContain(obstructions, o => o!["hung"] is not null);
+        static double Area(JsonNode? o) => PlanGeometry.Area(o!["outline"]!.AsArray().Select(q => new P2(q![0]!.GetValue<double>(), q[1]!.GetValue<double>())).ToList());
+        Assert.Contains(obstructions, o => Math.Abs(Area(o) - 16) < 1e-9);                      // the counter, solid
+        Assert.Equal(2, obstructions.Count(o => Math.Abs(Area(o) - 1) < 1e-9));                  // the pedestals
+        Assert.Equal(1 + 2 + 1, obstructions.Count);                                              // the desk too
+        Assert.Equal([], Stops(read));
+    }
+
+    [Fact]
     public void A_thing_on_a_wall_standing_out_4_in_or_less_is_sent_solid_never_a_piece_measured_again()
     {
         // the live eval of GOD-14 (P2): switches, outlets and panels (about 1/4 in deep) were each sent as a hung piece,
