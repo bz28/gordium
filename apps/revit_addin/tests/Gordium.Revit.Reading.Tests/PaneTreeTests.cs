@@ -321,8 +321,8 @@ public sealed class PaneTreeTests
         Assert.Equal(PanelTokens.TreeFailStale, PaneTree.StaleColour(RowStatus.Fail));
         Assert.Equal(PanelTokens.TreeNeedsStale, PaneTree.StaleColour(RowStatus.NeedsYou));
         Assert.Equal(PanelTokens.TreeByHandStale, PaneTree.StaleColour(RowStatus.ByHand));
-        Assert.Equal(PanelTokens.StatusStale, PaneTree.StaleColour(RowStatus.Pass));
-        Assert.Equal(PanelTokens.StatusStale, PaneTree.StaleColour(RowStatus.NotChecked));
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.Pass));       // the bar grey, never the text ink
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.NotChecked)); // (review round 2)
         foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
         {
             var c = PanelTokens.Colours(theme);
