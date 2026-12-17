@@ -448,7 +448,7 @@ public sealed class DetailPageTests
         Assert.DoesNotContain("weren't saved", part, StringComparison.Ordinal);
         Assert.Contains("Nothing was checked", part, StringComparison.Ordinal);
         Assert.DoesNotContain("answer the rest", part, StringComparison.Ordinal);       // review round 2: the refused ones were answered
-        Assert.Contains("Check again", part, StringComparison.Ordinal);
+        Assert.Contains("click Update", part, StringComparison.Ordinal);      // saved in part: the model changed, the button says Update (PR 5, round 3)
         var none = PaneWords.AnswersNotSaved(["x"], 0, "RolledBack");
         Assert.StartsWith("Your answers weren't saved", none, StringComparison.Ordinal);
         Assert.Contains("PaneWords.AnswersNotSaved(refused, applied.Count, status)",
