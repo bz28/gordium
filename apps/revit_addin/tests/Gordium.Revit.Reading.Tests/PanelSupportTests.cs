@@ -40,7 +40,7 @@ public sealed class PanelSupportTests
         Assert.Equal("Checking…", state.Status(""));
         Assert.Equal("Checking…", state.Status("Added 3 Gordium marks to this project."));
         Assert.Equal("Checking…", state.Status(""));           // a later greyed redraw: nothing to say
-        // review round 3: said once it ends, while the panel still says Checking...
+        // review round 3: said once it ends, while the panel still says Checking…
         Assert.Equal("Added 3 Gordium marks to this project.", state.Stop("Checking…"));
         Assert.True(state.Enabled);
         Assert.Equal("Added 3 Gordium marks to this project.", state.Status("Added 3 Gordium marks to this project."));
