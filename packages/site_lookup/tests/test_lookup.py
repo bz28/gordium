@@ -210,6 +210,30 @@ def test_side_lines_of_a_shallow_lot_are_not_frontage():
     assert v["edges"] == [0] and v["frontage_ft"] == 100.0 and facts["corner_lot"]["value"] == "no"
 
 
+def test_a_second_road_near_the_lot_that_the_street_match_misses_asks_about_a_corner_lot():
+    """Z-27 (2026-12-17): one street found answered "not a corner lot". B St, recorded 40 ft wide, its centreline 31 ft
+    from the lot's side line, is past the 20 + 10 ft reach a lot line is matched within; and an unnamed road was
+    never matched at all. Any other road within 60 ft of the lot now asks instead; none, and it is still "no"."""
+    def roads(*extra):
+        class Roads:
+            def city_roads_near(self, ring):
+                return [{"name": "TEST ST", "row_ft": 60, "paths": [[(-200, -30), (300, -30)]], "source": "city_roads"},
+                        *extra]
+        return Roads()
+    ring = [(0, 0), (100, 0), (100, 150), (0, 150)]
+    b_st = {"name": "B ST", "row_ft": 40, "paths": [[(131, -200), (131, 400)]], "source": "city_roads"}
+    for extra, name in ((b_st, "B ST"), ({**b_st, "name": None}, "a road with no name")):
+        facts, asks = {}, []
+        lookup_module._streets(roads(extra), ring, "TEST ST", "2026-12-17", facts, asks)
+        assert facts["street_side"]["value"]["street"] == "TEST ST"          # B St isn't matched as frontage
+        assert facts["corner_lot"]["value"] == "ask" and facts["corner_lot"]["status"] == "ask", name
+        assert name in facts["corner_lot"]["reason"] and any("corner lot" in a for a in asks)
+    facts, asks = {}, []
+    far = {**b_st, "paths": [[(170, -200), (170, 400)]]}                     # 70 ft off: not near
+    lookup_module._streets(roads(far), ring, "TEST ST", "2026-12-17", facts, asks)
+    assert facts["corner_lot"]["value"] == "no" and not asks
+
+
 # ---- refusals and failures ---------------------------------------------------------------------------------
 
 def test_a_town_of_ithaca_address_is_refused():

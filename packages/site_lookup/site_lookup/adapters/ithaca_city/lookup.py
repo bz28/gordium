@@ -39,6 +39,9 @@ STREET_MARGIN_FT = 10.0                  # an edge faces a street within ROW/2 +
 PARALLEL_MAX_DEG = 30.0                  # ... and runs within this angle of the street (side lines don't)
 UNKNOWN_ROW_FT = 50.0                    # right-of-way when the road layer doesn't say (State streets)
 WIDEST_ROW_FT = 100.0                    # a road without a width this close to the lot could touch it
+OTHER_ROAD_FT = 60.0                     # any other road this close to the lot: ask before "not a corner lot" (a
+#                                          side street's centreline lies half its width off the lot line, 25 ft on
+#                                          the 50 ft assumed above, more on a wider one, plus the tax map's slack)
 COUNTY_POINT_TOLERANCE_FT = 50.0
 ZONE_SHARE_MIN = 0.02                    # a zone covering less than 2% of the lot is ignored (edge noise)
 
@@ -329,7 +332,20 @@ def _streets(f: Fetcher, ring, address_street: str, today: str, facts: dict, ask
                                    "Road widths weren't available: is this a corner lot?", key=key, lot=lot)
         asks.append("Road widths weren't available: check the street side and say if it's a corner lot.")
     else:
-        facts["corner_lot"] = fact("no", src["name"], src["url"], today, key=key, lot=lot)
+        # before "not a corner lot": any other road, named or not, within OTHER_ROAD_FT of the lot asks instead (Z-27,
+        # 2026-12-17: a side street recorded 40 ft wide whose centreline is 31 ft from the lot line is past its reach
+        # above, and an unnamed road is never matched at all; a corner lot's rules, §325-19C, would then be skipped)
+        lot_shape = _shape(ring)
+        other = sorted({r["name"] or "a road with no name" for r in roads if r["paths"] and r["name"] != front
+                        and any(lot_shape.distance(_line(path)) <= OTHER_ROAD_FT for path in r["paths"])})
+        if other:
+            facts["corner_lot"] = fact("ask", src["name"], src["url"], today, "ask",
+                                       f"{front} is the only street found along the lot, but {', '.join(other)} "
+                                       f"{'is' if len(other) == 1 else 'are'} within {OTHER_ROAD_FT:.0f} ft of it: "
+                                       "is this a corner lot?", key=key, lot=lot)
+            asks.append(f"Another road ({', '.join(other)}) runs near the lot: say if it's a corner lot.")
+        else:
+            facts["corner_lot"] = fact("no", src["name"], src["url"], today, key=key, lot=lot)
 
 
 def _ground(f: Fetcher, ring, origin, today: str, facts: dict, lot: dict | None = None) -> None:
@@ -466,6 +482,12 @@ def _zoning(f: Fetcher, ring, address_street: str, facts: dict, asks: list, toda
 # not a lot off the map. Farther in, the map doesn't cover the lot, and its overlays can't be said to be none.
 MAP_EDGE_FT = 5.0
 OVERLAY_MARGIN_FT = TAX_MAP_TOLERANCE_FT   # an overlay this close to the tax-map lot may be on the real one
+
+
+def _line(path):
+    """A road's path as a shapely line (a single point as a point)."""
+    from shapely.geometry import LineString, Point
+    return LineString(path) if len(path) > 1 else Point(path[0])
 
 
 def _shape(ring):
