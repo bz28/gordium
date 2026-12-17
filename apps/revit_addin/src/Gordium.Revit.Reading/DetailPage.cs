@@ -88,7 +88,7 @@ public static class DetailPages
 {
     /// <summary>The callout's headline when the checker asks more than one thing for a result: what to do first, never
     /// that doing it decides the result (the checker's reason may name more: it is behind "Why?").</summary>
-    public static string Several(int n) => $"Gordium can't decide this result yet. Start with these {n} things, then check again.";
+    public static string Several(int n) => $"Gordium can't decide this result yet. Start with these {n} things, then update.";   // the model changed by then: the button says Update
 
     /// <summary>The callout's headline when every one of several asks is for a person to look at: never "then check
     /// again", which by itself changes nothing for these (egress UI audit, finding 2); "yet", as a later check may decide

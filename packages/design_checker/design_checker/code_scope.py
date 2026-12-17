@@ -1349,6 +1349,10 @@ USE_DWELLING_UNITS_CONFLICT = "Correct the use or the dwelling units: they disag
 USE_TOWNHOUSE_CONFLICT = "Correct the use or the townhouse units: they disagree"
 # an ADU stated with none on the parcel (review round 2 of GOD-12 PR 5: it asked "Set …" over the two facts set)
 ADU_COUNT_CONFLICT = "Correct the ADU or the ADUs on the parcel: they disagree"
+# a stated R202 bed and breakfast dwelling beside a fact that says it wasn't a conversion of a one-family dwelling, and
+# a separate means of egress stated No beside townhouse units (review round 3 of GOD-12 PR 5: both asked "Set …")
+BNB_CONFLICT = "Correct the bed and breakfast or the facts it disagrees with: they disagree"
+EGRESS_CONFLICT = "Correct the separate means of egress or the townhouse units: they disagree"
 
 
 def _answer(code, why, cites, used, ask=None, assumes=(), headline=None):
@@ -1509,7 +1513,8 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                               + ([MARK["previous_occupancy_groups"]] if not_one_family else []))
             return _answer(None, "stated an R202 bed and breakfast dwelling, which results \"from a conversion of a "
                            f"one-family dwelling\", but {said}", ["R202 BED AND BREAKFAST DWELLING", "R101.2 item 4",
-                                                                  "R101.2 item 6"], used, f"correct {fix}")
+                                                                  "R101.2 item 6"], used, f"correct {fix}",
+                           headline=BNB_CONFLICT)
     if by_use(use) == BUILDING:
         return _answer(BUILDING, f"its use ({use_words(use, names)}) is none of the dwellings R101.2 lists (101.2: every "
                        "other building)", ["R101.2", "101.2"], used)
@@ -1658,7 +1663,8 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
                        + (", and a townhouse unit \"has a separate means of egress\" (R202)" if n is None else ""),
                        [item, "R101.2"] + (["R202 TOWNHOUSE UNIT"] if n is None else []), used,
                        f"correct {MARK['separate_means_of_egress']}" + (f" or {MARK['townhouse_units']}" if n is None
-                                                                       else ""))
+                                                                       else ""),
+                       headline=EGRESS_CONFLICT if n is None else None)
     # townhouse units said of a building that isn't three or more attached units: no townhouse (R202 TOWNHOUSE)
     if facts.get("townhouse_units") is True and n is not None:
         return _answer(None, f"{what}, but its units are stated to be townhouse units: a townhouse is \"a building that "

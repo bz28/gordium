@@ -111,7 +111,7 @@ public static class CalmPane
         // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
         if (stale)
             return new PaneVerdict(Stamp(NeedsReview), model.StaleKind == StaleReason.Cancelled
-                ? $"A later check was cancelled ({at}): check again." : $"The model changed since this check ({at}): check again.", status);
+                ? $"A later check was cancelled ({at}): update." : $"The model changed since this check ({at}): update.", status);   // the button's word then
 
         if (model.Views?.Sets is { IsAll: false } sets)
             return new PaneVerdict(NeedsReview, PartWords(sets), status);
