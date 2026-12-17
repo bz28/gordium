@@ -263,7 +263,7 @@ public sealed class StairsFoundTests
         Assert.StartsWith("2 GenericModel elements are named or classed as something no one walks up (2 types: ", line, StringComparison.Ordinal);
         Assert.Contains("Smoke_Detector_2458 (named a detector) x1", line, StringComparison.Ordinal);
         Assert.Contains("Bosch_Cooktops_NGMP055UC (named a cooktop) x1", line, StringComparison.Ordinal);
-        Assert.EndsWith(StairReader.SuggestionAsk, line, StringComparison.Ordinal);
+        Assert.EndsWith(StairReader.SuggestionAskMany, line, StringComparison.Ordinal);
         Assert.Equal(["gm-Smoke_Detector_2458", "gm-Bosch_Cooktops_NGMP055UC"], read.NotAStairSuggested.Select(s => s.Id));
         // both confirmed: the stairs all
         for (var i = house.StairCandidates.Count - 2; i < house.StairCandidates.Count; i++)

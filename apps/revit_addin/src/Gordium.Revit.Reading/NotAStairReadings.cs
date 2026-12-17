@@ -75,7 +75,7 @@ public static class NotAStairReadings
         && long.TryParse(u[37..], System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var n)
             ? n : null;
 
-    /// <summary>The confirm's own button: "Not a stair: 12" (the elements ticked).</summary>
+    /// <summary>The confirm's own button: "Confirm 12 are not stairs" (the elements ticked).</summary>
     public static string ConfirmWords(int ticked) => ticked == 1 ? "Confirm 1 is not a stair" : $"Confirm {ticked} are not stairs";
 
     /// <summary>What the confirm writes: <c>Gordium: Not a stair</c> Yes on each element shown and not unticked
@@ -104,7 +104,7 @@ public static class NotAStairReadings
         var fix = refused.Any(r => r.Contains(UseReadings.NoParameter, StringComparison.Ordinal))
             ? " Gordium: Not a stair isn't on those elements in this project: click Mark for egress, then confirm again." : "";
         return done
-            ? $"Confirmed {applied} not a stair (Ctrl+Z undoes it); these weren't written: {why}. Nothing was checked.{fix}"
+            ? $"{Done(applied)[..^1]}; these weren't written: {why}. Nothing was checked.{fix}"
             : $"Nothing was confirmed not a stair, so nothing was checked: {why}.{fix}";
     }
 

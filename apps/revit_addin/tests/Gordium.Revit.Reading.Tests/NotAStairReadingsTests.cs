@@ -5,9 +5,9 @@ using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
 
-/// <summary>"Is this a stair?" on the stairs card (ST-16, Ben's rule of 2026-12-17): the elements only their names (or
-/// OmniClass) say are no stair, read by the check itself (InteriorReadResult.NotAStairSuggested), shown on the stairs
-/// card "not a stair" pre-ticked; confirming writes Gordium: Not a stair Yes on exactly the ones shown and ticked, never a
+/// <summary>"Is this a stair?" on each stair result's page (ST-16, Ben's rule of 2026-12-17): the elements only their names (or
+/// OmniClass) say are no stair, read by the check itself (InteriorReadResult.NotAStairSuggested), listed "not a stair"
+/// pre-ticked; confirming writes Gordium: Not a stair Yes on exactly the ones shown and ticked, never a
 /// No, never one the list didn't show.</summary>
 public sealed class NotAStairReadingsTests
 {
@@ -53,8 +53,22 @@ public sealed class NotAStairReadingsTests
         Assert.Equal("Is this a stair? (3 elements)…", NotAStairReadings.ButtonWords(3));
         // the words the blocker lines send the architect to are the button's (review round 3)
         Assert.Contains("Is this a stair?", StairReader.SuggestionAsk, StringComparison.Ordinal);
+        Assert.Contains("Is this a stair?", StairReader.SuggestionAskMany, StringComparison.Ordinal);
         Assert.StartsWith("Is this a stair?", NotAStairReadings.ButtonWords(14), StringComparison.Ordinal);
         Assert.Equal("Confirm 2 are not stairs", NotAStairReadings.ConfirmWords(2));
+    }
+
+    [Fact]
+    public void What_the_pane_says_after_a_confirm_is_plain_and_says_nothing_was_checked_when_a_write_is_refused()
+    {
+        Assert.Equal("Confirmed 1 element is not a stair (Ctrl+Z undoes it).", NotAStairReadings.Done(1));
+        Assert.Equal("Confirmed 3 elements are not stairs (Ctrl+Z undoes it).", NotAStairReadings.Done(3));
+        Assert.Equal("Confirmed 3 elements are not stairs (Ctrl+Z undoes it); these weren't written: GenericModel 6\" Wide " +
+                     UseReadings.NoParameter + ". Nothing was checked. Gordium: Not a stair isn't on those elements in this project: " +
+                     "click Mark for egress, then confirm again.",
+                     NotAStairReadings.NotWritten(["GenericModel 6\" Wide " + UseReadings.NoParameter], 3, "Committed"));
+        Assert.Equal("Nothing was confirmed not a stair, so nothing was checked: Revit didn't take the change (RolledBack).",
+                     NotAStairReadings.NotWritten([], 0, "RolledBack"));
     }
 
     [Theory]

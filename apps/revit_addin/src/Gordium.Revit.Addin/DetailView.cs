@@ -113,7 +113,7 @@ internal static class DetailView
                 buttons.Children.Add(act);
             }
             // "Is this a stair?" where the result waits on the stairs and only names say some elements are none (ST-16):
-            // the calm pane's way to the confirm, as the stairs card's button is in What to fix (review round 2)
+            // the one way to the confirm, in every view (review rounds 2 and 3)
             if (host.NotAStairAsked(d.Id) is > 0 and var asked)
             {
                 var stair = Button(NotAStairReadings.ButtonWords(asked),

@@ -189,7 +189,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say(refusedCheck);
     });
 
-    /// <summary>"Is this a stair?" on the stairs card (NotAStairReadings, ST-16): Gordium: Not a stair Yes written on each
+    /// <summary>"Is this a stair?" on a stair result's page (NotAStairReadings, ST-16): Gordium: Not a stair Yes written on each
     /// element the architect confirmed, in one transaction (one Ctrl+Z), then the project checked again; nothing is
     /// checked when a write is refused.</summary>
     private static void ConfirmNotStairs(IReadOnlyList<MarkWrite> writes) => Post("Confirm the elements that are not stairs", ui =>
