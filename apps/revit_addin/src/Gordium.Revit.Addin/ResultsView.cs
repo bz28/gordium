@@ -610,7 +610,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // the check that just ended says so, and what changed, until the next action (GOD-12 item 1: before, the line was
         // cleared and a fast check looked like nothing happened); a stale redraw of it drops the words (the model changed)
         if (fresh)
-            _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(content.When, _change) : null;
+            _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;
         else if (content.Model?.Stale is not null)
             _checkedLine = null;
         Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
@@ -849,15 +849,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             switch (part)
             {
                 case PanelPart.Stale:
-                    // one slim banner without a button (UI polish change 39): the header's button is the one action
-                    var sw = new C.StackPanel { Tag = StaleTag };
-                    var why = model.StaleKind ?? StaleReason.ModelChanged;
-                    var at = _content?.When ?? DateTime.Now;
-                    sw.Children.Add(Typed(new C.TextBlock { Text = PaneWords.StaleTitle(why, at), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Caption));
-                    sw.Children.Add(Small(PaneWords.StaleWords(why, at), top: 1));
-                    var slim = Banner(PanelStatus.Stale, PanelTokens.BgSurface, PanelTokens.Line, sw, bottom: 6);
-                    slim.Padding = new W.Thickness(8, 4, 8, 4);
-                    summary.Children.Add(slim);
+                    // no banner: the strip pinned under the header is the one stale notice, its longer words on hover
+                    // (StaleStrip; the Revit spot-check of GOD-12 saw the banner say it again under the strip)
                     if (model.Views is not null && _change is { } afterStale)
                         summary.Children.Add(ChangeLine(afterStale, stale));
                     break;
@@ -951,8 +944,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private W.UIElement CalmSummary(ResultModel model, IReadOnlyList<PanelPart> parts, bool stale)
     {
         var summary = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 2) };
-        if (parts.Contains(PanelPart.Stale))
-            summary.Children.Add(StaleNotice(model));
+        // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
         var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
@@ -1051,19 +1043,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             words.Children.Add(Small("\u2022 " + n, top: 2));
         words.Children.Add(SetUpButton());
         return Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, words, bottom: 6);
-    }
-
-    /// <summary>The stale notice: one slim banner without a button (UI polish change 39): the header's button is the one action.</summary>
-    private C.Border StaleNotice(ResultModel model)
-    {
-        var sw = new C.StackPanel { Tag = StaleTag };
-        var why = model.StaleKind ?? StaleReason.ModelChanged;
-        var at = _content?.When ?? DateTime.Now;
-        sw.Children.Add(Typed(new C.TextBlock { Text = PaneWords.StaleTitle(why, at), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Caption));
-        sw.Children.Add(Small(PaneWords.StaleWords(why, at), top: 1));
-        var slim = Banner(PanelStatus.Stale, PanelTokens.BgSurface, PanelTokens.Line, sw, bottom: 6);
-        slim.Padding = new W.Thickness(8, 4, 8, 4);
-        return slim;
     }
 
     /// <summary>Which code and why, the worker's words: plain when decided (never green), needs review when not, the
@@ -1295,8 +1274,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say("");
     }
 
-    /// <summary>The slim stale banner's tag (the renders find it by it).</summary>
-    internal const string StaleTag = "pane.stale";
 
     /// <summary>The error card's tag (the tests find it by it).</summary>
     internal const string ErrorTag = "pane.error";
