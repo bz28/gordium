@@ -39,6 +39,11 @@ New fields on an item:
               stood under "Other results" with Zoning off). Left out for any other row of no rule, which the pane
               always shows. Words only: the pane filters what it lists first by it; nothing reads it for a verdict
               (docs/decisions/2026-11-29_check_sets.md).
+  part        on a row of a rule for each part: the part kind it is of (the rule's for_each: "means_of_egress_door",
+              "stair", "space"), so the pane names what a group of results counts ("2 stair runs", "25 doors").
+  fixed_on    on a row of a rule for each part that carries one: how the result is fixed in the model, "type" (edit the
+              element's type: every instance changes) or "placement" (move, flip or re-place this one); the pane splits a
+              group of repeated results by Revit type or by level (GOD-17, rule_format/fixed_on.py). Display only.
 
 New fields on the view:
 
@@ -813,6 +818,10 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
             pass
         if where:
             item["in_code"] = where
+        if isinstance(rule, dict) and isinstance(rule.get("for_each"), str):
+            item["part"] = rule["for_each"]          # what a group of its results counts (GOD-17), never a verdict
+            if rule.get("fixed_on") in ("type", "placement"):
+                item["fixed_on"] = rule["fixed_on"]  # how it is fixed: the pane splits a group by type or level
         try:                         # the check set the pane sorts it by (never a verdict)
             got_set = _check_set(item, rule, law, folders, sets_data)
             if got_set:

@@ -27,7 +27,7 @@ from pathlib import Path
 
 import yaml
 
-from . import formula, parts
+from . import fixed_on, formula, parts
 from .formula import EvaluationError, FormulaError, MissingMeasure
 
 REPO = Path(__file__).resolve().parents[3]
@@ -44,7 +44,9 @@ STATUSES = ("draft", "approved")
 # meaning is the `check` and its `examples`. (Retellings kept dropping or adding words.)
 RULE_FIELDS = {"id", "kind", "topic", "title", "applies_when", "met_when", "check", "review_when", "sources", "examples",
                "notes", "open_questions", "research", "findings", "answers", "drafted_by", "status", "approved_by", "approved_on",
-               "approved_hash", "revised", *parts.PART_FIELDS}
+               "approved_hash", "revised", fixed_on.FIELD, *parts.PART_FIELDS}
+# `fixed_on` (GOD-17): how a per-part rule's result is fixed in the model, its part's type or its placement; display
+# only (the pane splits repeated results by Revit type or by level), never in the approval fingerprint: fixed_on.py
 # A drafted rule changed after the AI's draft says so, oldest first, as a label does (labels.py): one entry per
 # field changed, {field, by, date, why}; a rule added whole after the AI's draft is {field: rule, by, date, why}.
 # The AI's own answer stays in the run record (and drafted/records/as_drafted/), so every difference is explained.
@@ -1333,6 +1335,7 @@ def _rule_problems(rule: dict, district: str, ctx: Context) -> list[str]:
         p.append("a 'rule' needs a 'check'; a 'flag' must not have one (unless it cites a book not verified: "
                  "text_verification not_verified, where its check is the drafted test)")
     p += parts.rule_problems(rule)       # for_each, within, when_none (a rule for each part)
+    p += fixed_on.problems(rule)         # fixed_on: type or placement, on a rule for each part
     review_when, sources, examples = (_list_of_dicts(rule, k) for k in ("review_when", "sources", "examples"))
     for key, value in (("review_when", review_when), ("sources", sources), ("examples", examples)):
         if value is None:

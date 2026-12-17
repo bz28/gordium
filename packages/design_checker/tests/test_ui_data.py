@@ -1452,3 +1452,22 @@ def test_the_building_codes_not_checked_yet_line_never_says_egress_for_its_heigh
     house = egress._not_yet_items({**laws["new_york/new_york_state"], "coverage_problem": None,
                                    "not_checked_yet": [{"name": "General", "section": "R301.1"}]})[0]
     assert "so it never says egress complies" in house["reason"], house
+
+
+def test_a_row_of_a_rule_for_each_part_names_its_part_and_how_it_is_fixed(apartment):
+    """GOD-17: the pane groups a rule's repeated results and splits a group by Revit type or by level, from the rule's
+    part kind and its fixed_on (rule data, rule_format/fixed_on.py); display only, every other field as it was."""
+    from rule_format import fixed_on
+    items = apartment["view"]["items"]
+    by_rule = {}
+    for i in items:
+        by_rule.setdefault(str(i.get("rule")).split(".", 1)[-1], []).append(i)
+    for rule, part, tag in (("bc_1010_1_1_door_width", "means_of_egress_door", "type"),
+                            ("bc_1010_1_2_1_direction_of_swing", "means_of_egress_door", "placement")):
+        assert by_rule.get(rule), rule
+        assert all(i["part"] == part and i["fixed_on"] == tag for i in by_rule[rule]), rule
+    # a rule of no part (zoning's, a building's) names neither; a rule for each story names its part, never a split
+    assert all("part" not in i and "fixed_on" not in i for i in items if i.get("group") != "law")
+    stories = [i for i in items if i.get("part") == "story"]
+    assert stories and all("fixed_on" not in i for i in stories)
+    assert {i.get("fixed_on") for i in items} <= {None, *fixed_on.VALUES}

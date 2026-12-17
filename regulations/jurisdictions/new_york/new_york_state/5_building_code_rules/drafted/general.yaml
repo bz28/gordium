@@ -10,6 +10,7 @@ rules:
     reason: 'More than one dwelling unit: each needs its own egress door, and which unit a marked door serves isn''t
       in the model. A person checks.'
   for_each: egress_door
+  fixed_on: type
   when_none: fail
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -224,6 +225,7 @@ rules:
   title: Egress door clear width at least 32 in (R318.2)
   check: door_clear_width >= 32
   for_each: egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -280,6 +282,7 @@ rules:
   title: Egress door clear height at least 78 in (R318.2)
   check: door_clear_height >= 78
   for_each: egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -364,6 +367,7 @@ rules:
   - when: stair_serves_sleeping_loft
     reason: A sleeping loft's stair may follow other limits (R315.5), so this rule does not decide it.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -475,6 +479,7 @@ rules:
   title: Escape opening minimum net clear area (R319.2.1)
   check: opening_net_clear_area >= (5.0 if opening_at_grade else 5.7)
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -573,6 +578,7 @@ rules:
   title: Escape opening minimum net clear height (R319.2.2)
   check: opening_net_clear_height >= 24
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -635,6 +641,7 @@ rules:
   title: Escape opening minimum net clear width (R319.2.2)
   check: opening_net_clear_width >= 20
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -697,6 +704,7 @@ rules:
   title: Escape opening bottom of clear opening max height (R319.2.3)
   check: opening_sill_height <= 44
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -766,6 +774,7 @@ rules:
   applies_when: opening_under_projection
   check: opening_fully_openable and opening_path_height >= 36 and opening_path_width >= 36
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -936,6 +945,7 @@ rules:
   applies_when: opening_below_grade
   check: area_well_area > 0
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1013,6 +1023,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44
   check: area_well_ladder
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1284,6 +1295,7 @@ rules:
     reason: Exception 2 lets handrail fittings or bendings exceed 38 inches at transitions, winders, a handrail-to-guard
       transition or the start of a flight. The measure does not say where the greatest height occurs.
   for_each: handrail
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1412,6 +1424,7 @@ rules:
   applies_when: handrail_adjacent_to_wall
   check: handrail_wall_clearance >= 1.5
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1483,6 +1496,7 @@ rules:
   applies_when: open_side_drop > 30 and guard_present and not open_side_on_stair
   check: guard_height >= 36
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1601,6 +1615,7 @@ rules:
   applies_when: open_side_drop > 30 and guard_present and open_side_on_stair
   check: guard_height >= 34
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1703,6 +1718,7 @@ rules:
   applies_when: guard_present and open_side_on_stair and guard_is_handrail
   check: guard_height >= 34 and guard_height_max <= 38
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2211,6 +2227,7 @@ rules:
   title: Sleeping loft floor area less than 70 sf (R315.2 item 1)
   check: loft_floor_area < 70
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2268,6 +2285,7 @@ rules:
   title: Sleeping loft ceiling over 7 ft on at most half the floor area (R315.2 item 2)
   check: loft_floor_area_over_7ft <= 0.5 * loft_floor_area
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2326,6 +2344,7 @@ rules:
   title: 'Sleeping loft: clear height below floor construction (R315.3)'
   check: loft_clear_height_below >= 84
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2372,6 +2391,7 @@ rules:
   title: 'Sleeping loft: ceiling height above finished floor (R315.3)'
   check: loft_ceiling_height >= 36
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2434,6 +2454,7 @@ rules:
       to follow R315.5.2.1 to R315.5.2.3; whether it may take R318.7's risers while taking another rule's width
       is not settled by the law. A person checks the stair meets one set whole.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2634,6 +2655,7 @@ rules:
   applies_when: open_side_drop > 30
   check: guard_present
   for_each: open_side
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2735,6 +2757,7 @@ rules:
       exception lets them encroach into the required dimensions, but the text does not say how that changes the required horizontal
       area, so a person checks it.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -3267,6 +3290,7 @@ rules:
       it: Gordium reads the 36 in as the well''s own size (a fail, as BCNYS 1031.5.1''s rule reads the same words), but the
       architects'' answer key needs review here, an open question for them. A person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -3820,6 +3844,7 @@ rules:
       it: Gordium reads the 36 in as the well''s own size (a fail, as BCNYS 1031.5.1''s rule reads the same words), but the
       architects'' answer key needs review here, an open question for them. A person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4361,6 +4386,7 @@ rules:
   applies_when: opening_below_grade
   check: opening_fully_openable
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4461,6 +4487,7 @@ rules:
   - when: stair_spiral
     reason: A spiral stairway is not covered by this width rule; a person checks it against its own section.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4541,6 +4568,7 @@ rules:
     reason: R315.5.2.1 asks 17 in at the handrail and 20 in below it, but the measure takes the least width at and
       below the handrail together; between 17 and 20 in it can't tell which. A person checks.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4660,6 +4688,7 @@ rules:
   applies_when: not stair_serves_sleeping_loft and not stair_spiral
   check: stair_clear_width >= 36
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4799,6 +4828,7 @@ rules:
   - when: stair_handrail_sides == 0
     reason: The text sets no width for a stairway with no handrail; a person checks it.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4996,6 +5026,7 @@ rules:
     reason: A sleeping loft's stairway follows Section R318 as modified by Sections R315.5.1 through R315.5.3, which
       may change the headroom limit.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5135,6 +5166,7 @@ rules:
   applies_when: not (stair_bulkhead and not stair_required_egress and stair_basement_to_grade <= 96 and stair_bulkhead_hinged_doors)
   check: stair_vertical_rise <= 151
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   review_when:
   - when: stair_bulkhead and not stair_required_egress and stair_basement_to_grade <= 96 and not stair_bulkhead_hinged_doors
@@ -5256,6 +5288,7 @@ rules:
   - when: stair_serves_sleeping_loft
     reason: A stairway from a sleeping loft may follow the limits of Section R315.5 instead of this one.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5363,6 +5396,7 @@ rules:
   - when: stair_serves_sleeping_loft
     reason: A stairway from a sleeping loft may follow the limits of Section R315.5 instead of this one.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5542,6 +5576,7 @@ rules:
     reason: R315.5 lets a sleeping loft's stairway follow Section R318 as modified by R315.5.1 through R315.5.3;
       a person checks which tread limits apply.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5648,6 +5683,7 @@ rules:
     reason: R315.5 lets a sleeping loft's stairway follow Section R318 as modified by R315.5.1 through R315.5.3;
       a person checks which limits apply.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6097,6 +6133,7 @@ rules:
   title: Escape openings open to a public way, yard or court (R319.1)
   check: opening_opens_to_yard
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6168,6 +6205,7 @@ rules:
   check: exterior_door_inside_landing and (exterior_door_outside_landing or (not exterior_door_is_egress_door and
     exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6347,6 +6385,7 @@ rules:
   title: Landing dimension at least 36 in. in direction of travel (R318.3)
   check: exterior_door_landing_depth >= 36
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6467,6 +6506,7 @@ rules:
   title: Slope at exterior landings not over 1/4 in 12 (R318.3)
   check: exterior_door_outside_slope * 12 <= 0.25
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6522,6 +6562,7 @@ rules:
   applies_when: exterior_door_is_egress_door
   check: exterior_door_inside_drop <= 1.5
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6597,6 +6638,7 @@ rules:
   applies_when: exterior_door_is_egress_door
   check: exterior_door_outside_drop <= (1.5 if exterior_door_swings_outward else 8.25)
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6832,6 +6874,7 @@ rules:
     and exterior_door_outside_drop <= 8.25) or (not exterior_door_outside_landing and exterior_door_outside_stair_risers
     <= 2 and not exterior_door_swings_outward))
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6971,6 +7014,7 @@ rules:
   check: stair_top_landing or (stair_top_door and not stair_top_door_swings_over and not stair_exterior) or (stair_exterior
     and stair_top_door_exterior and stair_riser_count <= 2 and not stair_top_door_swings_over)
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7058,6 +7102,7 @@ rules:
   title: Floor or landing at the bottom of each flight (R318.7.6)
   check: stair_bottom_landing
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7105,6 +7150,7 @@ rules:
   applies_when: stair_top_door
   check: not stair_at_enclosed_garage or stair_top_landing_drop <= 8.25
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7238,6 +7284,7 @@ rules:
   applies_when: stair_top_landing or stair_top_door
   check: stair_top_landing_width >= stair_width
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7300,6 +7347,7 @@ rules:
   applies_when: stair_bottom_landing and not (stair_to_grade_serving_deck and stair_riser_count <= 3 and not stair_egress_door_access)
   check: stair_bottom_landing_width >= stair_width
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7385,6 +7433,7 @@ rules:
     reason: The exception sets a 36 inch bottom landing width for these stairways; whether it replaces the requirement
       that the landing be at least as wide as a wider flight is not settled.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7469,6 +7518,7 @@ rules:
   applies_when: stair_straight_run
   check: stair_landing_depth >= 36
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7618,6 +7668,7 @@ rules:
   applies_when: stair_spiral
   check: stair_clear_width_at_handrail >= 26
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7702,6 +7753,7 @@ rules:
   applies_when: stair_spiral
   check: stair_walkline_radius <= 24.5
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7752,6 +7804,7 @@ rules:
   applies_when: stair_spiral
   check: stair_walkline_tread_depth >= 6.75
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7835,6 +7888,7 @@ rules:
   applies_when: stair_spiral
   check: stair_treads_identical
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7884,6 +7938,7 @@ rules:
   applies_when: stair_spiral
   check: stair_riser_height <= 9.5
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7967,6 +8022,7 @@ rules:
   applies_when: stair_spiral
   check: stair_headroom >= 78
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8049,6 +8105,7 @@ rules:
   title: Alternating tread device clear width at handrails (R318.7.12)
   check: atd_clear_width_at_handrail >= 20
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8121,6 +8178,7 @@ rules:
       square feet or less that it isn't the only way to a kitchen or bathroom; the area's 200 square feet can't
       be compared here. A person checks.
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8217,6 +8275,7 @@ rules:
   title: ATD tread depth at least 5 in (R318.7.12.1)
   check: atd_tread_depth >= 5
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8265,6 +8324,7 @@ rules:
   title: ATD projected tread depth at least 8 1/2 in (R318.7.12.1)
   check: atd_projected_tread_depth >= 8.5
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8313,6 +8373,7 @@ rules:
   title: ATD tread width at least 7 in (R318.7.12.1)
   check: atd_tread_width >= 7
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8361,6 +8422,7 @@ rules:
   title: ATD riser height at most 9 1/2 in (R318.7.12.1)
   check: atd_riser_height <= 9.5
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8412,6 +8474,7 @@ rules:
   - when: atd_angle == 50 or atd_angle == 70
     reason: The code says 'between 50 and 70 degrees' and does not say whether the end values are included.
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8488,6 +8551,7 @@ rules:
   title: ATD initial tread at platform elevation (R318.7.12.1)
   check: atd_first_tread_at_floor
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8600,6 +8664,7 @@ rules:
   title: Ship's ladder clear width at handrails (R318.7.13)
   check: ladder_clear_width_at_handrail >= 20
   for_each: ships_ladder
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8651,6 +8716,7 @@ rules:
       square feet or less that it isn't the only way to a kitchen or bathroom; the area's 200 square feet can't
       be compared here. A person checks.
   for_each: ships_ladder
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8746,6 +8812,7 @@ rules:
   title: Ship's ladder tread depth at least 5 in (R318.7.13.1)
   check: ladder_tread_depth >= 5
   for_each: ships_ladder
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8792,6 +8859,7 @@ rules:
   title: Ship's ladder tread plus nosing at least 8 1/2 in (R318.7.13.1)
   check: ladder_tread_plus_nosing >= 8.5
   for_each: ships_ladder
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8841,6 +8909,7 @@ rules:
   title: Ship's ladder riser height at most 9 1/2 in (R318.7.13.1)
   check: ladder_riser_height <= 9.5
   for_each: ships_ladder
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8948,6 +9017,7 @@ rules:
   applies_when: ramp_serves_egress_door and not ramp_site_constrained
   check: ramp_slope * 12 <= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9000,6 +9070,7 @@ rules:
   applies_when: not ramp_serves_egress_door
   check: ramp_slope * 8 <= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9049,6 +9120,7 @@ rules:
   applies_when: ramp_serves_egress_door and ramp_site_constrained
   check: ramp_slope * 8 <= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9166,6 +9238,7 @@ rules:
   title: Floor or landing at top and bottom of each ramp (R318.8.2)
   check: ramp_landings_present
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9214,6 +9287,7 @@ rules:
   applies_when: ramp_landings_present
   check: ramp_landing_width >= ramp_width
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9273,6 +9347,7 @@ rules:
   applies_when: ramp_landings_present
   check: ramp_landing_depth >= 36
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9322,6 +9397,7 @@ rules:
   applies_when: ramp_slope * 12 > 1
   check: ramp_handrail_sides >= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9398,6 +9474,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_ladder_width >= 12
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9512,6 +9589,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_ladder_projection >= 3
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9610,6 +9688,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_rung_spacing <= 18
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9708,6 +9787,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_ladder_full_height
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9816,6 +9896,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and area_well_steps
   check: area_well_ladder_width >= 12 and area_well_step_tread >= 5 and area_well_step_riser <= 18 and area_well_ladder_full_height
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10162,6 +10243,7 @@ rules:
     reason: The 6 1/2 inch exception applies only where the stair width and handrail clearance are not reduced to
       less than required; a person checks that.
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10269,6 +10351,7 @@ rules:
   title: Handrail continuous full length of flight or ramp (R320.5)
   check: handrail_continuous or handrail_breaks_newel_or_volute
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10362,6 +10445,7 @@ rules:
     reason: A volute, turnout or starting easing may terminate over the lowest tread (exception 2), so the unreturned
       end may be allowed; a person checks it.
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10429,6 +10513,7 @@ rules:
   applies_when: handrail_adjacent_to_wall or handrail_returns_to_wall
   check: handrail_return_gap <= 0.25
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf

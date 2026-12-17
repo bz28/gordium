@@ -201,6 +201,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -554,6 +555,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -1083,6 +1085,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -1448,6 +1451,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -1808,6 +1812,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -2132,6 +2137,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -2471,6 +2477,7 @@ rules:
       a room elsewhere is shown to be its assembly room. (Only where the row would otherwise pass: a measured fail still fails,
       since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -2837,6 +2844,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -3174,6 +3182,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -3513,6 +3522,7 @@ rules:
       its common path is at most 100 ft (410.5.3.3), and which space is one isn''t in the model: a person checks (Chapter
       4 part f).'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -3920,6 +3930,7 @@ rules:
       its common path is at most 100 ft (410.5.3.3), and which space is one isn''t in the model: a person checks (Chapter
       4 part f).'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -4317,6 +4328,7 @@ rules:
       and, in a building stated Group A or stated to have assembly spaces, a room elsewhere is shown to be its assembly room. (Only where the row would otherwise
       pass: a measured fail still fails, since the real path can only be longer.)'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -4677,6 +4689,7 @@ rules:
       out): a residential aircraft hangar, Group U (312.1), has two means of egress, a door into the dwelling counting as
       only one (412.4.2), and which space is a hangar isn''t in the model: a person checks (Chapter 4 part f).'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -5408,6 +5421,7 @@ rules:
   check: space_is_exit or (space_occupant_load <= 500 or space_exit_count >= 3) and (space_occupant_load <= 1000 or space_exit_count
     >= 4)
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -8341,6 +8355,7 @@ rules:
       Group I-1 Condition 1, 903.2.6 exception 1), so 1007.1.1''s one-third for a sprinklered building may not apply; at one-third
       of the diagonal or more but under one-half, a person checks.'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -8576,6 +8591,7 @@ rules:
       Group I-1 Condition 1, 903.2.6 exception 1), so the one-third for a sprinklered building may not apply; at one-third
       of the diagonal or more but under one-half, a person checks.'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -8814,6 +8830,7 @@ rules:
     reason: 'Egress passes through an elevator lobby whose exit access door is electrically locked: allowed by item 4''s exception
       only for a door complying with 1010.2.14 (its own flag): a person checks the door.'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -9022,6 +9039,7 @@ rules:
     reason: 'Group I-2 that may have care suites (407.4.4.1: exit access from elsewhere never through a care suite), or Group
       I-3 (408.6.3: egress from each smoke compartment without returning through it): neither is drawn, a person checks.'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -12363,6 +12381,7 @@ rules:
   applies_when: occupancy_group_i4
   check: corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -12565,6 +12584,7 @@ rules:
       ruled out): a dead end in a service corridor is at most 4 ft (415.11.3.3), and which corridors are service corridors
       isn''t in the model: a person checks (Chapter 4 part f).'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -12862,6 +12882,7 @@ rules:
   applies_when: occupancy_group in ["H-1", "H-2", "H-3"]
   check: (sprinklered_903_3_1_1 or sprinklered_903_3_1_2) and corridor_fire_rating_hours >= 1
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - &id001
@@ -12994,6 +13015,7 @@ rules:
       mall''s occupants, and those of a corridor from it, come from 402.8.2.1''s formula on the gross leasable area and may
       be more (402.8 governs over Chapter 10): a person checks.'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13164,6 +13186,7 @@ rules:
       a fire partition (Section 708), which the model doesn''t mark, so the table''s 0 hours may not be the rating this corridor''s
       walls need: a person checks (Chapter 4 part e, review round 1).'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13424,6 +13447,7 @@ rules:
       limit): a mall''s occupants, and those of a corridor from it, come from 402.8.2.1''s formula on the gross leasable area
       and may be more (402.8 governs over Chapter 10): a person checks.'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13754,6 +13778,7 @@ rules:
     reason: 'Unless the corridor is within a dwelling unit or sleeping unit (exception 2: no rating required there), which
       the building states or doesn''t rule out, the table''s rating isn''t met: a person checks.'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -13877,6 +13902,7 @@ rules:
       sections decide for each group and Gordium doesn''t check, and the table''s other cells name no system, so whether this
       system is the one the column means is a person''s check (never a pass on it).'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - *id001
@@ -14164,6 +14190,7 @@ rules:
       and the carts used in them, aren''t in the model, so no width is known to be enough: a person checks (Chapter 4 part
       f).'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -14517,6 +14544,7 @@ rules:
       corridors are service corridors, and the carts used in them, aren''t in the model, so no width is known to be enough:
       a person checks (Chapter 4 part f).'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -15348,6 +15376,7 @@ rules:
       or changing compartment (20 in; a shower compartment''s per the Plumbing Code of New York State''s 421.4.2), and whether
       this door is one isn''t shown: a person checks.'
   for_each: means_of_egress_door
+  fixed_on: type
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -15688,6 +15717,7 @@ rules:
       be an Accessible, Type A or Type B unit, other than its required exit door, and whether this door is one isn''t shown:
       a person checks.'
   for_each: means_of_egress_door
+  fixed_on: type
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -15982,6 +16012,7 @@ rules:
     reason: 'Swinging against egress travel and serving under 50, in a building of two or more groups: it must swing with
       egress travel only if a Group H occupancy is among them or it serves one, which isn''t shown: a person checks.'
   for_each: means_of_egress_door
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -16755,6 +16786,7 @@ rules:
       or more groups: whether it serves a Group H occupancy, or a Group A or E room or space of 50 or more, isn''t shown:
       a person checks.'
   for_each: means_of_egress_door
+  fixed_on: type
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -17698,6 +17730,7 @@ rules:
     reason: 'A flight not shown to stand in an exit stair enclosure may be a stepped aisle in an assembly room, which follows
       Section 1030 instead (1011.1''s exception; Section 1030''s flags): a person checks.'
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -17879,6 +17912,7 @@ rules:
     reason: 'A flight not shown to stand in an exit stair enclosure may be a stepped aisle in an assembly room, which follows
       Section 1030 instead (1011.1''s exception; Section 1030''s flags): a person checks.'
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -18055,6 +18089,7 @@ rules:
       2: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
       way, walkway or driveway (1011.5.4.1, under 4 in): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks.'
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -18262,6 +18297,7 @@ rules:
     reason: 'A flight not shown to stand in an exit stair enclosure may connect stepped aisles to cross aisles (exception
       2: Section 1030.14.2) or be a stepped aisle (1011.1''s exception), each Section 1030''s flags: a person checks.'
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -18422,6 +18458,7 @@ rules:
       1: Section 1030.14.2), be a stepped aisle (1011.1''s exception), or have its bottom or top riser at a sloping public
       way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks.'
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -18524,6 +18561,7 @@ rules:
       way, walkway or driveway (exception 3: 1011.5.4.1): the first two are Section 1030''s flags; 1011.5.4.1 isn''t brought in. A person checks. Consistently shaped winders
       may differ from the flight''s rectangular treads (exception 2).'
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -18679,6 +18717,7 @@ rules:
       floor (with a handhold), and exception 3 none at a single riser at a Group R-3 entrance or egress door: whether this
       is one isn''t shown, so a person checks.'
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -18847,6 +18886,7 @@ rules:
     reason: 'No escape opening known to comply, in a building of two or more groups: whether the room is in a Group R-2, R-3
       or R-4 occupancy that 1031.2 asks it of isn''t shown: a person checks.'
   for_each: sleeping_room
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -19260,6 +19300,7 @@ rules:
     reason: 'The opening is smaller than 1031.3.1 allows, in a building of two or more groups: whether its room is in a Group
       R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: type
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -19555,6 +19596,7 @@ rules:
     reason: 'The opening is lower than 24 inches clear, in a building of two or more groups: whether its room is in a Group
       R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: type
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -19840,6 +19882,7 @@ rules:
     reason: 'The opening is narrower than 20 inches clear, in a building of two or more groups: whether its room is in a Group
       R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: type
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -20126,6 +20169,7 @@ rules:
     reason: 'The opening has its sill higher than 44 inches above the floor, in a building of two or more groups: whether
       its room is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -20718,6 +20762,7 @@ rules:
       a building of two or more groups: whether its room is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t
       shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -21372,6 +21417,7 @@ rules:
     reason: 'The opening has an area well short of 36 inches out clear (short, crowded, or not known), in a building of two
       or more groups: whether its room is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -22018,6 +22064,7 @@ rules:
     reason: 'The opening has an area well short of 36 inches wide clear (short, crowded, or not known), in a building of two
       or more groups: whether its room is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -22654,6 +22701,7 @@ rules:
     reason: 'The opening can''t open fully in its area well, in a building of two or more groups: whether its room is in a
       Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -22948,6 +22996,7 @@ rules:
     reason: 'The opening is in an area well over 44 inches deep with no ladder or steps, in a building of two or more groups:
       whether its room is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -23261,6 +23310,7 @@ rules:
     reason: 'The opening has an area well ladder short of 1031.5.2.1, in a building of two or more groups: whether its room
       is in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -23622,6 +23672,7 @@ rules:
     reason: 'The opening has area well steps short of 1031.5.2.2, in a building of two or more groups: whether its room is
       in a Group R-2, R-3 or R-4 occupancy 1031.2 asks it of isn''t shown: a person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   within: sleeping_room
   when_none: not_applicable
   sources:
@@ -24019,6 +24070,7 @@ rules:
       (a crawl space, an attic) is no part of the means of egress (202: it runs from any occupied portion to a public
       way). A person checks; never a fail, since each exception only loosens the 7 feet 6 inches.'
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -24131,6 +24183,7 @@ rules:
       or an area above or below a mezzanine (505.2). A person checks; never a fail, since each exception only loosens the
       7 feet 6 inches.'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -26297,6 +26350,7 @@ rules:
       aisles), in any building with an assembly space (review round 1): whether this one is in an assembly seating area isn''t
       in the model, so a person checks.'
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -26504,6 +26558,7 @@ rules:
       devices and ship''s ladders (and exception 5, 8 inches at assembly aisle ends from 26 to 42 inches high): what this
       walking surface serves isn''t in the model, so a person checks.'
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -26651,6 +26706,7 @@ rules:
     reason: 'Exception 4 allows openings under a 21 inch sphere in areas not open to the public in Groups I-3, F, H and S
       and at alternating tread devices and ship''s ladders: a person checks whether this stair is one.'
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -28885,6 +28941,7 @@ rules:
       glazing in an exit stairway''s walls) or may have an atrium (1023.2 exception 2: an exit stairway within an atrium
       enclosed per 404.6): a person checks.'
   for_each: space
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf

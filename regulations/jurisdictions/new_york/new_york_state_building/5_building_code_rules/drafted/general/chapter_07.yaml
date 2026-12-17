@@ -1890,6 +1890,7 @@ rules:
       doors where an exit stairway''s walls are glazed) or may have an atrium (an exit stairway within it, 1023.2
       exception 2): a person checks.'
   for_each: means_of_egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
@@ -2199,6 +2200,7 @@ rules:
       (up to 3 hours), which no stated fact rules out, and which wall the door is in is read from the model''s rooms,
       which no pass rests on yet (a later step): a person checks.'
   for_each: means_of_egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.building.2025.pdf
