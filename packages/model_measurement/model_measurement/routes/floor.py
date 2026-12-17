@@ -393,6 +393,15 @@ def _stated_end_only(item) -> bool:
     return use is not None and use != "corridor" and lockable is not None and through is False
 
 
+def _vestibule_room(room) -> bool:
+    """Whether a room read may be a room of a vestibule group, by _vestibules' own test (use corridor, lobby or
+    closet, or function vestibule with use none or lobby; never a sleeping room). A room not read: True (not known)."""
+    if room is None:
+        return True
+    return room.end_only_why != "a sleeping room" and (
+        room.use in VESTIBULE_USES or room.function == VESTIBULE and room.use in (None, "lobby"))
+
+
 def _may_be_vestibule(story, pid) -> bool:
     """Whether a part left out could be a room of a vestibule group (_vestibules: use corridor, lobby or closet, or
     function vestibule; not a sleeping room), which can make two exit rooms one exit: an enclosed space with no room
@@ -437,8 +446,9 @@ def solid(story: Story) -> Solid | None:
     whose own geometry isn't read (its jambs' rings aren't known); an opening (`passages`) onto a part left out (the
     corners at its ends are rings of the real floor this one lacks); a door marked an exit onto one, or an exit that
     is one (an exit room joined through it may be one exit with another); a part left out that may be a vestibule
-    joining exit rooms (_vestibules: two exits read as one), through doors or openings (review round 1 of #498: a lobby
-    joined to two stairs through openings between rooms read, the two counted as two exits), or exit rooms the solid
+    joining exit rooms (_vestibules: two exits read as one), its group found through doors and openings (review round
+    1 of #498: a lobby joined to two stairs through openings between rooms read, the two counted as two exits), and
+    every room of the group one that may be a vestibule's (the live eval of #498), or exit rooms the solid
     story reads as one exit, or as two, other than the whole story does; a door kept closed whose side is neither a room read
     nor one of this story's parts left out (an enclosed space read on another level: nothing of it is known here, so
     nothing of it was checked; review rounds 1 and 2 of #498), or no room or space left out at all; or the solid story itself not traced (no exit...)."""
@@ -461,10 +471,13 @@ def solid(story: Story) -> Solid | None:
             doors[k] = d if len(face) == len(d.face) else replace(d, face=face)
     entered = {d.exit_id for d in doors.values() if d.exit_kind in ("exit_enclosure", "exit_passageway")}
     links = [set(d.sides) for d in {**story.doors, **story.closed}.values()] + [{a, b} for a, b, _ in story.passages]
-    for pid in gone:                                     # the rooms joined to it without an exit room or outside
-        if not _may_be_vestibule(story, pid):
-            continue
-        group, todo = set(), [pid]
+    for pid in gone:
+        # its group as _vestibules reads the whole story: the rooms joined to it by doors and openings, never through
+        # an exit room or outside. A vestibule only where every room of it may be one (a room read: _vestibules' own
+        # test; a part left out: _may_be_vestibule) and it touches an exit room: then it may join exit rooms as one
+        # exit (refused). A group with a room someone occupies is no vestibule either way (the live eval of #498: a
+        # closet left out off a bedroom refused the whole story)
+        group, todo, touches = set(), [pid], False
         while todo:
             r = todo.pop()
             if r in group:
@@ -474,9 +487,12 @@ def solid(story: Story) -> Solid | None:
                 if r in sides:
                     for q in sides - {r}:
                         if q in entered:
-                            return None                  # it may join exit rooms as one exit
-                        if q != OUTSIDE and q not in group:
+                            touches = True
+                        elif q != OUTSIDE and q not in group:
                             todo.append(q)
+        if touches and all(_may_be_vestibule(story, r) if r in gone else _vestibule_room(story.rooms.get(r))
+                           for r in group):
+            return None                                  # it may join exit rooms as one exit
     rooms = {k: (None if k in gone else r) for k, r in story.rooms.items()}
     world = Story(story.level, story.name, rooms=rooms, doors=doors, passages=list(story.passages), outer=story.outer,
                   inner=story.inner, outline_stop=story.outline_stop, left_out=dict(story.left_out),
