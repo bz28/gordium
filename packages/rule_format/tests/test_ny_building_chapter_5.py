@@ -522,25 +522,44 @@ def test_an_unsprinklered_group_h_i_or_r_area_is_never_a_pass(rules, ctx):
     assert _outcome(flag, _given("B", "NS", "VB", 1), ctx) == "not_applicable"
 
 
-def test_the_test_buildings_areas_answer_as_worked_by_hand():
-    """The hand-worked area key (test_data/answer_keys/table_506_2_test_buildings/hand_check.yaml): the checker's own
-    answer on each test building, with its permit set's type of construction, gives the hand answer on every story
-    row of the rule the key names, and never a pass where the hand answer isn't."""
+@pytest.fixture(scope="module")
+def measured_routes():
+    """Each test building's routes, measured once for the module (the checker's own measuring, the story areas the
+    Table 506.2 rules read: measuring is most of a check's time)."""
     import copy
     import json
-    from design_checker.__main__ import answer
+    from design_checker import egress
+    from model_measurement.routes.story_place import ground_of
+    held = {}
+
+    def routes(path):
+        if path not in held:
+            request = json.loads((REPO / path).read_text(encoding="utf-8"))
+            held[path] = egress.measure_routes(request["interior"], ground=ground_of(request["facts"]))
+        return copy.deepcopy(held[path])
+    return routes
+
+
+def test_the_test_buildings_areas_answer_as_worked_by_hand(rules, ctx, measured_routes):
+    """The hand-worked area key (test_data/answer_keys/table_506_2_test_buildings/hand_check.yaml): the rule the key
+    names, on each test building's own measured story areas (its routes, as the checker measures them) and its building
+    facts as the checker works them out (code_scope.building_measures, with its permit set's type of construction),
+    gives the hand answer on every story row, and never a pass where the hand answer isn't. (Was the whole checker on
+    each request, 4 answers: ~10 min on CI; the routes measured once instead: review of the test's time.)"""
+    import json
+    from design_checker import code_scope
     key = load(REPO / "test_data/answer_keys/table_506_2_test_buildings/hand_check.yaml")["buildings"]
     assert len(key) >= 4
     for name, b in key.items():
-        request = copy.deepcopy(json.loads((REPO / b["request"]).read_text(encoding="utf-8")))
-        block = request["interior"].setdefault("building", {})
+        request = json.loads((REPO / b["request"]).read_text(encoding="utf-8"))
+        block = dict(request["interior"].get("building") or {})
         if b["type_stated"]:
             block["construction_type"] = b["type_stated"]
         block.update(b.get("extra") or {})
-        got = answer(request)["result"]["view"]["items"]
-        rows = [i["status"] for i in got if i.get("rule") == b["rule"]]
-        want = {"pass": "complies", "needs_review": "needs_review", "fail": "does_not_comply"}[b["hand"]]
-        assert rows and set(rows) == {want}, (name, rows)
+        values = code_scope.building_measures(block, request["interior"])
+        rows = parts.rows(rules[b["rule"]], measured_routes(b["request"])["parts"], values, ctx.allowed())
+        got = {r["outcome"] for r in rows}
+        assert rows and got == {b["hand"]}, (name, got)
 
 
 def test_section_506_2_is_checked_not_listed_not_checked_yet():
