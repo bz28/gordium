@@ -78,7 +78,7 @@ public sealed class HardwareAndWellMarksTests
         var labels = cause.Elements.ToDictionary(e => e, e => "door " + e, StringComparer.Ordinal);
         Assert.Equal(CardAction.ShowAndProperties, CauseCards.Action(cause, labels));
         Assert.Equal([Marks.DoorHardware], CauseCards.MarksOf(cause));
-        Assert.DoesNotContain("Edit Type", CauseCards.AfterProperties(cause, 3), StringComparison.Ordinal);   // the door's own mark
+        Assert.DoesNotContain("Edit Type", CauseCards.AfterProperties(cause, 3, stale: false), StringComparison.Ordinal);   // the door's own mark
     }
 
     private static IEnumerable<string> CauseCardsFields(MarkDefinition m) =>
@@ -216,7 +216,7 @@ public sealed class HardwareAndWellMarksTests
                 Fields = ["openings[].stated_well." + key],
             };
             Assert.Equal([mark], CauseCards.MarksOf(cause));
-            Assert.DoesNotContain("Edit Type", CauseCards.AfterProperties(cause, 1), StringComparison.Ordinal);
+            Assert.DoesNotContain("Edit Type", CauseCards.AfterProperties(cause, 1, stale: false), StringComparison.Ordinal);
         }
     }
 }
