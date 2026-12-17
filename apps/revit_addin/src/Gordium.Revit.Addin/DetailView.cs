@@ -107,7 +107,7 @@ internal static class DetailView
                 buttons.Children.Add(act);
             }
             C.StackPanel? why = null;
-            if (d.Why is not null)
+            if (d.Why is not null && !DetailPages.SaysWhy(p, d.Why))   // the box says them already: no Why? to say them again
             {
                 why = new C.StackPanel { Visibility = W.Visibility.Collapsed, Tag = WhyTag, Margin = new W.Thickness(0, 6, 0, 0) };
                 why.Children.Add(Heading(DetailPages.WhyHeading, top: 2));
