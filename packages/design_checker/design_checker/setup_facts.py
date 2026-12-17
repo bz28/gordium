@@ -113,7 +113,8 @@ _SEEN: dict = {}
 def _key(head, names, values) -> tuple | None:
     """A key for a worked answer: `head` and the value of each of `names` in `values`; None where a value can't be one."""
     try:
-        got = (head, tuple((n, values.get(n, _ABSENT)) for n in sorted(names)))
+        # each value with its type: True == 1 == 1.0 as keys, never as answers (a yes/no and a count apart)
+        got = (head, tuple((n, type(v).__name__, v) for n in sorted(names) for v in (values.get(n, _ABSENT),)))
         hash(got)
         return got
     except TypeError:
