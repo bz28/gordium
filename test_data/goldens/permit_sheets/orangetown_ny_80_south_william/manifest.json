@@ -1,21 +1,21 @@
 {
  "files": {
-  "A-601.svg": "c451a0fdf54969fe413eff28d4f87f9d344b8e2f3d42890ab76da38f4909c242",
-  "G-001.svg": "94362abf1415e60d156d8eb57e9bcbc78f51958c1eb3b9f0a03ef8b7e7d1b81e",
-  "G-002.svg": "5ba1750b025edfafc863114c53d7db4865668cca81c9f60f6e3f1595697fadb9",
-  "G-003.svg": "54554ad4fdf8c5da75b0c01a0ba553242ae2c81868d0a8b63aeee5fb215d226c",
-  "G-004.svg": "25521c394b171ea0088532358b4b0cf74dd6a42018d213750ac3e0cd76818424",
-  "G-005.svg": "b1a455e416b7a76e20c9e3ccf61aaab1d795b7218ac714ae1613024c6ca6101f",
-  "LS-101.svg": "d70966809948a686a164f481ab1713e37093f37f204988e5ec92a77acb5a37d4",
-  "code_analysis.csv": "be70ddd1c2985bd8c6b599f5fa771bf6fbc797167fff4457ec44bd6d4dd1e318",
+  "A-601.svg": "3632a353fe25aef9536a0a27833f115634899adf78072153e81b7c3d36ced9ff",
+  "G-001.svg": "779edcc51ef28fc949fe83d9741b7adafe581b2551632de8d74d6f6ed523bcf9",
+  "G-002.svg": "507fe77df979630cdb99182a9f0a049c4d37bc9acdd931c60bca28dea55cfe0e",
+  "G-003.svg": "7fdd7128d0bf566704e40ffdda649096dca8bf85b02bb79fdeebbe7dba7777c8",
+  "G-004.svg": "a7cce94ec59eb703d44a63cc441004c1564e3fd9affa4ea88934dd40c0638fef",
+  "G-005.svg": "3621abf424c5bea4c18d43b52bdb8ee2ba03d6212d98592d82e79c9becb63dd6",
+  "LS-101.svg": "e2e52a679786cbaf5b9708eede4951607a64cb7e2ba100534292d04b530524cf",
+  "code_analysis.csv": "d2571a3e500f15ba9901843c1a2594d171bbdc1a73bdcd64443854f3d862a480",
   "escape_window_schedule.csv": "eaa9f268d0cfc8a9138599c0aac7c8a96b5dd43b3ea6bb9f77cee612a4f64455",
-  "permit_sheets.pdf": "cd81675469c46cbe0fe480b4ab8388cb08c161422148d9e84b46d19043e88305"
+  "permit_sheets.pdf": "267091328ba34d21dd6a928471a3cb3181502d9459fe7382b29dcc05b71bfb79"
  },
  "rulebook_sha256": {
   "new_york/new_york_state": "c8795ff7b26ab5a0f83de858cb6dca2209f68e07875fb99784913a4e41484f54"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "76b4190069d1ccd9c0f072ea2da22daa3d50d20ab5511183e00744b0f7c86eec"
+  "new_york/ithaca_city": "5d01d52e80fcaac1b7eb84f6ff2a7daa6cb5b4cc29fbf2bed6608176043ae4ad"
  },
- "worker_fingerprint": "0fbc3c9720e132bc6c7e104cbdcc8334523926fc54a01a273e47fa9b72ecb1e3"
+ "worker_fingerprint": "6c73c645dfc2518d5d363c5f155b4b0a351227da5719b83f944d3f948d050324"
 }
