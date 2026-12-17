@@ -241,6 +241,24 @@ def test_a_reading_to_confirm_on_the_story_still_holds_every_figure_measured_rou
     assert _outcome(_rule("space_common_path <= 1000"), spaces["a"]) == "needs_review"
 
 
+def test_a_high_top_reading_on_the_story_holds_its_figures_and_sends_no_ceiling():
+    # RT-28: a top higher than 4 ft walked round in b (`high_top_reading`): every figure on the story stands on that
+    # reading, and no ceiling is sent beside it (rule_format's bounds read no `confirm`: a proven pass under a ceiling
+    # walked round the top would skip the reading)
+    def layout(marks):
+        desc = _corridor(u_marks=marks)
+        [b] = [r for r in desc["rooms"] if r["id"] == "b"]
+        b["high_top_reading"] = 'GenericModel "Loft" has a flat top 90 in above its floor, 24 in or more across'
+        return desc
+    _, spaces, _ = _parts(layout(None))                       # exact
+    a = spaces["a"]
+    assert "flat top 90 in" in a["confirm"]["space_common_path"]
+    assert _outcome(_rule(f"space_common_path <= {a['measures']['space_common_path'] + 1}"), a) == "needs_review"
+    _, spaces, _ = _parts(layout({"use": "corridor", "lockable": False}))
+    assert "bounds" not in spaces["a"] and "space_common_path" not in spaces["a"]["measures"]
+    assert _outcome(_rule("space_common_path <= 1000"), spaces["a"]) == "needs_review"
+
+
 def test_a_closet_whose_way_out_is_through_the_unread_room_needs_review_never_a_count_of_none():
     # closet s opens only into u (stated end-only, so no one else's route crosses it, but s's own runs through it as
     # the room it serves: decision 1a). Read, s has a way out; u not read, s's exits aren't known, never 0 (a fail)
