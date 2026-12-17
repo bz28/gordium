@@ -66,6 +66,13 @@
             <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource text}" />
             </Trigger>
+            <!-- pressed (GOD-12 item 1: a click showed nothing): the accent gives way to the selected fill, its words in
+                 the text ink, ringed in the accent, until the button is let go -->
+            <Trigger Property="IsPressed" Value="True">
+              <Setter Property="Foreground" Value="{DynamicResource text}" />
+              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.selected}" />
+              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
+            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource text.muted}" />
               <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.hover}" />

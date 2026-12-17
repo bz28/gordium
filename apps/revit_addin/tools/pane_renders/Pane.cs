@@ -51,6 +51,9 @@ internal sealed class Pane
         _view.EndProgress();
     }
 
+    /// <summary>A click on the header's Check again, before Revit takes it (ResultsPane.CheckAgain: View().Busy(true)).</summary>
+    public void Click() => _view.Busy(true);
+
     /// <summary>The street pick waiting for its click (the card over the form).</summary>
     public void Picking(bool on) => _view.Picking(on, () => { });
 

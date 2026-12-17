@@ -300,6 +300,40 @@ public static class CheckWords
     /// <summary>The header button when no check runs: "Check" until a check's results were shown, then "Check again".</summary>
     public static string Idle(bool everShownResults) => everShownResults ? CheckAgain : Check;
 
+    /// <summary>The header button from the click until Revit takes it (GOD-12 item 1: it kept saying "Check again"
+    /// while it waited, so a click looked like nothing happened).</summary>
+    public const string Waiting = "Checking…";
+
+    /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:
+    /// before, the line was cleared and nothing said the check had ended): "Check done · no result changed",
+    /// "Check done · 3 rules changed · 1 rule left the check" (by rule, as What changed's heading counts them:
+    /// <see cref="PaneWords.ChangeTally"/>), "Check done" on a project's first check here, and never "no result
+    /// changed" for an answer not compared (the model changed while it ran: its rows may not be the model's). Never
+    /// "nothing changed": the facts the architect changed are not results (review round 1, beside "You changed: …").
+    /// No time: the header's line above says "Checked 14:32" (the Revit spot-check of GOD-12 saw it twice). When no
+    /// verdict changed but some results say something new (an answered question, a figure), it says how many: the counts
+    /// above moved, so "no verdict changed" alone read as nothing happening (the same spot-check).</summary>
+    public static string Checked(CheckChange? change)
+    {
+        const string at = "Check done";
+        if (change is null)
+            return at;
+        if (!change.Compared)
+            return $"{at} · the model changed while it ran";
+        if (PaneWords.ChangeTally(change) is { Length: > 0 } tally)
+            return $"{at} · {tally}";
+        return change.Said == 0 ? $"{at} · no result changed"
+            : $"{at} · no verdict changed · {(change.Said == 1 ? "1 result says" : $"{change.Said} results say")} something new";
+    }
+
+    /// <summary>The line under the header after a check: <see cref="Checked"/>'s words first, then any line the
+    /// check's redraw had to say ("Added 3 Gordium marks to this project.").</summary>
+    public static string WithChecked(string? checkedWords, string said)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+        return checkedWords is null ? said : said.Length == 0 ? checkedWords : $"{checkedWords}. {said}";
+    }
+
     /// <summary>The button's word for a stage.</summary>
     public static string Button(CheckStage stage) =>
         stage is CheckStage.Reading or CheckStage.Checking ? Cancel : CheckAgain;
