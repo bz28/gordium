@@ -708,19 +708,26 @@ def _solid_words(held, named, ids) -> dict:
     one = len(names) == 1
     return {"names": ", ".join(names), "it": "it" if one else "them", "its": "its" if one else "their",
             "isnt": "isn't" if one else "aren't", "has": "has" if one else "have",
+            "which": "which isn't" if one else "which aren't",
             "why": "; ".join(dict.fromkeys(held.gone[k] for k in sorted(ids)))}
 
 
-def _unreached(text) -> bool:
-    """Whether a figure's reason is the routes finding no way out (LEFT_OUT_UNREACHED, intervening's own): on a story
-    measured round a part not read, never so said, since the way out may run through the part (the live eval of #498:
-    "part of the floor has no route to the exit door" for a bedroom whose way out is through the living room)."""
+def _unreached(text, gone) -> bool:
+    """Whether a figure's reason is the routes finding no way out (LEFT_OUT_UNREACHED, intervening's
+    passed_no_exit_access), or a door opening into a part left out (`gone`: its names and ids) through which no route
+    reaches an exit (passed_door_elsewhere naming it): on a story measured round a part not read, never so said, since
+    the way out may run through the part (the live eval of #498: "part of the floor has no route to the exit door"
+    for a bedroom whose way out is through the living room). A reason about rooms read alone (a door into a lockable
+    room read, an exit only through a kitchen) is never one (review round 4 of #498)."""
     if not isinstance(text, str):
         return False
-    for key in (*LEFT_OUT_UNREACHED, "passed_no_exit_access", "passed_door_elsewhere", "passed_passage_elsewhere",
-                "passed_exit_behind"):
-        pattern = re.sub(r"\\\{[a-z_]+\\\}", ".*?", re.escape(STOPS[key]))
-        if re.match(pattern, text, re.S):
+    for key in (*LEFT_OUT_UNREACHED, "passed_no_exit_access", "passed_door_elsewhere"):
+        template, pattern, at = STOPS[key], "", 0
+        for hole in re.finditer(r"\{([a-z_]+)\}", template):
+            pattern += re.escape(template[at:hole.start()]) + ("(?P<room>.*?)" if hole.group(1) == "room" else ".*?")
+            at = hole.end()
+        got = re.match(pattern + re.escape(template[at:]), text, re.S)
+        if got and ("room" not in got.groupdict() or got.group("room") in gone):
             return True
     return False
 
@@ -791,21 +798,22 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         # its way out may be through a part left out: never 0 (a room with no door at all keeps its true 0, as on a
         # story read whole: review round 2 of #498)
         behind = rid in held.behind or count == 0 and ways > 0
-        # a figure the routes refused as reaching no exit: its way out may run through a part not read (the live eval
-        # of #498), never "no route", whichever room it is
-        unreached = [m for m in SPACE_ROUTED if m not in p["measures"] and _unreached(p["not_measured"].get(m))]
-        if held.exact and not near and not behind and not unreached:
-            continue
+        if held.exact and not near and not behind:
+            continue                                     # (no way out of it runs through a part left out)
         if near:
             why = Stop("solid_beside", name=room.name, **_solid_words(held, named, near)).reason
-        elif behind or unreached:
+        elif behind:
             why = Stop("solid_behind", name=room.name, **_solid_words(held, named, held.gone)).reason
         else:
             why = Stop("solid_ceiling", **_solid_words(held, named, held.gone)).reason
-        for m in unreached:
-            p["not_measured"][m] = why
-        if held.exact and not near and not behind:
-            continue
+        # a figure the routes refused as reaching no exit, where its way out may run through a part not read (the live
+        # eval of #498): never "no route". Only such a figure: a measured one, its bounds and other reasons stand
+        gone_names = set(held.gone) | {named.get(k, k) for k in held.gone}
+        reach = why if near or behind else Stop("solid_behind", name=room.name,
+                                                **_solid_words(held, named, held.gone)).reason
+        for m in SPACE_ROUTED:
+            if m not in p["measures"] and _unreached(p["not_measured"].get(m), gone_names):
+                p["not_measured"][m] = reach
         if held.exact and room.use not in SERVING_USES and not behind:
             # no route crosses a part left out, so a room's way out runs through one only as the room it serves
             # (decision 1a: a closet, storeroom or toilet); any other room's exits and common path are its own. The

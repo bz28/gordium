@@ -113,8 +113,8 @@ STOPS = {
                    "known; the rooms read are measured round {it}, never through. Why {it} {isnt} read: {why}",
     "solid_beside": "{name} has a door onto {names}, which {isnt} read, so its way out may run through {it} and this "
                     "isn't known. Why {it} {isnt} read: {why}",
-    "solid_behind": "{name} reaches no exit among the rooms read but by way of {names}, or a room beside {it}, which "
-                    "{isnt} read, so its way out may run through {it} and this isn't known. Why {it} {isnt} read: {why}",
+    "solid_behind": "{name} reaches no exit among the rooms read but by way of {names} ({which} read) or a room "
+                    "beside {it}, so its way out may run through {it} and this isn't known. Why {it} {isnt} read: {why}",
     "solid_ceiling": "a route may cross {names}, which {isnt} read, so this is only the most it can be: it is measured "
                      "round {it}, and a real route may only be shorter. Why {it} {isnt} read: {why}",
     "solid_load": "the story's routes are measured round {names}, which {isnt} read and {has} no routes of {its} own. "
