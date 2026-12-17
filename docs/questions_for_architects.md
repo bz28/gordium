@@ -285,7 +285,7 @@ Links to Chapter 325 open our stored copy of the city's PDF (for people with acc
 
 ---
 
-### 4.10 An existing basement stair outside the work area: is it "being altered" when other work lowers its headroom?
+### 4.15 An existing basement stair outside the work area: is it "being altered" when other work lowers its headroom?
 
 - **The code's words** (2025 Residential Code of New York State, Appendix BO, p.970): BO105.10.2, "Headroom height on existing basement stairs being altered or modified shall not be reduced below the existing stairway finished headroom"; BO105.10.3, the same for landings; BO105.10.4, "Where risers are added to an existing stair, the tread and riser dimension of the added risers shall match the existing stair". BO103.1 WORK AREA (p.967): "That portion or portions of a building consisting of any alteration work as indicated on the construction documents. Work area excludes other portions of the building where incidental work entailed by the intended work must be performed and portions of the building where work not initially intended by the owner is specifically required by this code."
 - **What research found:** BO105.10.2 to BO105.10.4 are set off by the stair being altered, not by the work area; the sections beside them say "within the work area" (BO105.10.5) and "In work areas" (BO105.10.7) where they mean it. A soffit carrying a new basement bedroom's duct, hung over the basement stair, is incidental work outside the work area, yet it lowers the stair's headroom. Searched: Appendix BO, R318.7.2, R102.6.1, New York's code interpretations (none on Appendix BO); ICC's commentary isn't read.

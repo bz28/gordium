@@ -3,9 +3,9 @@
 <rect x="0" y="0" width="1224" height="792" fill="#ffffff"/>
 <text x="68" y="47.6" font-size="14" font-weight="bold" text-anchor="start" fill="#000000" xml:space="preserve">LIFE-SAFETY PLAN: BASEMENT FLOOR</text>
 <text x="68" y="63.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Egress result: NEEDS REVIEW</text>
-<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Building Code 2025): 816 to review · 1 part not read yet · 130 sections not checked yet (the check's own count)</text>
+<text x="68" y="73.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Building Code 2025): 816 to review · 1 part not read yet · 127 sections not checked yet (the check's own count)</text>
 <text x="68" y="83.6" font-size="7.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">Egress (NY State Existing Building Code 2025): 172 to review (the check's own count)</text>
-<text x="68" y="93.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 130 code sections, check them by hand (code_analysis.csv line 1400)</text>
+<text x="68" y="93.6" font-size="7.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Not checked yet by Gordium: 127 code sections, check them by hand (code_analysis.csv line 1412)</text>
 <polygon points="535.02,540.65 528.27,540.65 528.27,547.4 535.02,547.4" fill="#f2f2f2" stroke="#8c8c8c" stroke-width="0.5" stroke-dasharray="2 2"/>
 <polygon points="339.62,218.12 339.62,132.98 334,132.98 334,129.6 252.72,129.6 252.72,231.98 258.2,231.98 258.2,419.08 259.22,422.56 259.22,649.88 357.41,649.88 357.41,649.98 567.68,649.98 567.68,600.83 528.27,600.83 528.27,547.4 422.73,547.4 422.73,425.93 341.87,425.93 341.87,422.49 336.81,422.49 336.81,412.36 339.62,412.36 339.62,326.48 336.81,326.48 336.81,316.35 339.62,316.35 339.62,228.25 336.81,228.25 336.81,218.12" fill="none" stroke="#1a1a1a" stroke-width="0.8"/>
 <text x="298.91" y="365.42" font-size="7" font-weight="bold" text-anchor="middle" fill="#000000" xml:space="preserve">UNEXCAVATED (24)</text>
@@ -39,7 +39,7 @@
 <text x="766.4" y="302.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Routes not measured on this story, so no route, travel distance or exit count</text>
 <text x="766.4" y="311.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">is drawn: the story's routes aren't measured: the room Unexcavated (24)</text>
 <text x="766.4" y="319.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">isn't read: what stands on its floor (an empty list for nothing) isn't given (the</text>
-<text x="766.4" y="328.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">whole reason: workbook line 298)</text>
+<text x="766.4" y="328.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">whole reason: workbook line 310)</text>
 <text x="766.4" y="338.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Exits: not measured (NEEDS REVIEW: Exits per story by occupant load, one</text>
 <text x="766.4" y="347.1" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">where 1006.3.4 allows (BCNYS 1006.3.3) and 15 more)</text>
 <text x="766.4" y="357.6" font-size="6.5" font-weight="bold" text-anchor="start" fill="#8a5300" xml:space="preserve">Travel distance: not measured (NEEDS REVIEW: Exit access travel distance,</text>
@@ -75,19 +75,19 @@
 <text x="1016" y="271.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">ode_rules/drafted/general.yaml;</text>
 <text x="1016" y="279.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">regulations/jurisdictions/new_york/new_york_state_existing_building/5_b</text>
 <text x="1016" y="287.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">uilding_code_rules/drafted/general.yaml · status: draft · sha256</text>
-<text x="1016" y="295.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">650900cd6b2cea53eb82bf5d6a8a93921f2fabeeb5ea57fa9ddafba93b02d</text>
-<text x="1016" y="303.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">d0d;</text>
+<text x="1016" y="295.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">08435d33ba89b9632f5c836b9caef658bf25f56d848693736cfaa00d504f2f</text>
+<text x="1016" y="303.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">2d;</text>
 <text x="1016" y="311.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">2312376f8221430cbdf3c03cc8fac82bfc8bb8234ed3c3ac1134f4eac904d</text>
 <text x="1016" y="319.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">1d0</text>
 <line x1="1008" y1="329.1" x2="1202.4" y2="329.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="337.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">RULES FINGERPRINT AT CHECK</text>
 <text x="1016" y="346.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">new_york/ithaca_city</text>
-<text x="1016" y="354.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">4fa4bcb5e98e1ea50e0f0b3690f1c8ab67ddd0caf928cdc529b1114f4ef2c</text>
-<text x="1016" y="362.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">d77</text>
+<text x="1016" y="354.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">86ea343641393197776c1c6890c9e4bdec0043c386197c9cdf26ea0805e</text>
+<text x="1016" y="362.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">d00e3</text>
 <line x1="1008" y1="372.1" x2="1202.4" y2="372.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="380.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">GORDIUM CODE FINGERPRINT AT CHECK</text>
-<text x="1016" y="389.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">491982b69b7f14f0dfe6711297fbc64f1ba85d44d42dc367c8b25a1a4fc9f4</text>
-<text x="1016" y="397.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">04</text>
+<text x="1016" y="389.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">00970b0ef2e108fe037eb512afc7d78efd53ecb1f3de5212c081ec2fc84c0f</text>
+<text x="1016" y="397.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">37</text>
 <line x1="1008" y1="407.1" x2="1202.4" y2="407.1" stroke="#8c8c8c" stroke-width="0.3"/>
 <text x="1016" y="415.1" font-size="5.5" text-anchor="start" fill="#5a5a5a" xml:space="preserve">INTERIOR DRAWING CHECKED</text>
 <text x="1016" y="424.1" font-size="5.5" text-anchor="start" fill="#1a1a1a" xml:space="preserve">fingerprint</text>

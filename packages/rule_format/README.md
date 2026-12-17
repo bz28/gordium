@@ -93,8 +93,10 @@ Architect approval is deferred for now (decided 2026-10-19): rules stay `status:
 
 Every rule is in one **check set**, a topic an architect recognises (Zoning, Travel distance, Stairs, ramps and doors,
 Door hardware and labels...), and each set is in one **phase preset** (schematic design, design development,
-construction documents), so the results pane can show what matters in the phase a project is in. A set only sorts
-what the pane shows first: it never reads or changes a status, and the checker runs every rule whatever is on.
+construction documents), so the results pane could show what matters in the phase a project is in (since GOD-7,
+2026-12-07, the architect can no longer turn a phase or set off: every set is listed, except in "Check zoning
+only", which shows Zoning alone and is stamped partial). A set never reads or changes a status, and the checker
+runs every rule.
 
 The set is worked out, never written on the rule: [`check_sets.yaml`](rule_format/check_sets.yaml) maps each book's
 chapters and sections to sets, with a few explicit exceptions, and `check_sets.py` places every rule by where its
@@ -138,3 +140,12 @@ Chart values: a quote pins the **row** (its line) but not the **column**. A sour
 Numbers: every number in a formula (`check`, `applies_when`, `review_when`) must be written in one of the rule's own sources: a cited quote, or a cited cell or its row label. "25%" supports 0.25, number words count ("three"), footnote markers don't, and 0 needs no source. A worked-out number is written as the arithmetic from cited inputs (`35 + 0.1 * 35`, not 38.5).
 
 Yes/no measures: a measure with unit `yes_no` is a true/false fact from the model ("the accessory dwelling unit has a separate entrance"); a formula may be just its name (`adu_separate_entrance`, `not accessory_in_required_front_yard`), and examples give it `true` or `false`. A measure a draft needs that isn't in `measures.yaml` yet is listed in the jurisdiction's `5_zoning_rules/drafted/records/proposed_measures.yaml`: rules may use it while drafts, but can't be approved until an engineer adds it to `measures.yaml`. `district` is a text measure whose values are the chart's district columns as the city writes them (R-1B → `R-1b`).
+
+## Other modules
+
+- `published.py`: compile, then freeze: works out each law's and each zoning rulebook's checks once and saves them as a
+  certificate in `7_published_rulebooks/` (`python -m rule_format publish`).
+- `state_law.py`: a state law folder's settings (`state.yaml`) and the record of the second reading of its numbers
+  (`text_verification.yaml`).
+- `code_numbers.py`: the numbers a rule drafted from a building code may use: only those the second reading confirmed.
+- `__main__.py`: the command line (`python -m rule_format`, `place`, `cite`, `publish`, `split`, `sets`).

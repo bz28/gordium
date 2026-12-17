@@ -34,7 +34,7 @@ Appendix BO governs it (19 NYCRR 1227.2(d)(1); R102.6.1), and only the passes of
 stricter need review (`_apply_house`; docs/decisions/2026-11-30_existing_houses_which_law.md). The finished basement
 bedroom (docs/decisions/2026-11-30_finished_basement_bedroom.md) adds Appendix BO's own ceiling-height rule, whose
 pass stands only for a house stated existing, and two lifts read from the rooms marked in the work area: a stair
-whose rooms are all marked out of it would keep its passes (off until question 4.10 of docs/questions_for_architects.md
+whose rooms are all marked out of it would keep its passes (off until question 4.15 of docs/questions_for_architects.md
 is answered: STAIR_LIFT); and a sleeping room on a story wholly out of it needs no escape opening Appendix BO asks for (BO105.11), so R319.1's
 fail there needs review. The rear addition (docs/decisions/2026-12-01_rear_addition.md) adds a third lift, read from the
 rooms marked in an addition (rooms[].in_addition, Gordium: Addition): a stair every room of which is marked in it is new
@@ -179,7 +179,7 @@ HOUSE_NO_MARKS = ("No room is marked in or out of the work area (Gordium: Work a
                   "isn't known, and Appendix BO sets their ceiling height ({sections}): mark each room the work "
                   "touches, and the rest not; a person checks until then")
 # the lifts: a stair whose rooms are all marked out of the work area would keep its passes (off: STAIR_LIFT, question
-# 4.10, since BO105.10.2 to BO105.10.4 reach an altered stair whatever the work area); R319.1's fail for a sleeping room
+# 4.15, since BO105.10.2 to BO105.10.4 reach an altered stair whatever the work area); R319.1's fail for a sleeping room
 # on a story wholly out of the work area needs review (BO105.11 asks escape openings only of an existing basement
 # reconfigured to create habitable space or new sleeping rooms; R102.6.1 doesn't bring the existing house up)
 STAIR_SECTIONS = frozenset({"BO105.10.2", "BO105.10.3", "BO105.10.4"})
@@ -188,7 +188,7 @@ STAIR_SECTIONS = frozenset({"BO105.10.2", "BO105.10.3", "BO105.10.4"})
 # and "In work areas" where they mean it), and BO103.1's WORK AREA "excludes other portions of the building where
 # incidental work entailed by the intended work must be performed": a soffit carrying the new bedroom's duct can lower a
 # stair's headroom with every room correctly marked out of the work area. Whether such a stair is "being altered or
-# modified" is an open question for the architects (docs/questions_for_architects.md 4.10); until it is answered, the
+# modified" is an open question for the architects (docs/questions_for_architects.md 4.15); until it is answered, the
 # guard holds. Built and tested (work_area.stairs_out_of_work_area; test_basement_bedroom_house.py), and a kept pass
 # says what it rests on (STAIR_KEPT), for the day it is answered.
 STAIR_LIFT = False
@@ -1169,7 +1169,7 @@ def _key(row: dict) -> tuple:
 
 
 def stair_lift() -> bool:
-    """Whether the stair lift is on (STAIR_LIFT: off until question 4.10 is answered); a function, so its tests can
+    """Whether the stair lift is on (STAIR_LIFT: off until question 4.15 is answered); a function, so its tests can
     turn it on."""
     return STAIR_LIFT
 
