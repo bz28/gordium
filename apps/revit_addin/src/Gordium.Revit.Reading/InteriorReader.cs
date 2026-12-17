@@ -1027,8 +1027,9 @@ public static class InteriorReader
     /// ways (by their plan box) is floor a person may stand on: none of its Floors is a built-in, and, where an
     /// open-ended thing is among them, <paramref name="together"/> says so (the room's floor left out). A Floor's tops count at any height (its top is
     /// a walking surface by what it is); an open-ended thing's (a generic model, a column) its open tops 4 ft or less
-    /// above the floor, as the route reader's platform test reads them (<see cref="RouteReader.OpenTops"/>: a shelf
-    /// under shelving's own top is none, nor a tall shelf's top), never a Revit stair's own railings (the stair's,
+    /// above the floor, as the route reader's platform test reads them: its flat tops (<see cref="RouteReader.OpenTops"/>)
+    /// and its curved ones by their hulls (<see cref="RouteReader.CurvedTops"/>), each less what a flat face of it
+    /// covers (a shelf or a round rod under shelving's own board is none, nor a tall shelf's top), never a Revit stair's own railings (the stair's,
     /// walked round with it), and a closed category's (casework, furniture) never: a furnishing's top, as #497 reads it.</summary>
     internal static HashSet<string> BuiltIns(RevitModel model, RoomRecord rec, IEnumerable<string> floors, IEnumerable<NearbyElement> open,
                                              List<P2> plan, out string? together)
@@ -1070,8 +1071,9 @@ public static class InteriorReader
     /// <summary>The plan points of an element's open tops over a room (local plan from the room's first corner): what of
     /// its flat tops 4 ft up or less nothing of it covers (<see cref="RouteReader.OpenTops"/>, as the route reader's
     /// platform test reads them: a shelf under shelving's own top is no top: #505 review round 3, Europa's cold-room
-    /// shelving), and its low curved tops by their hulls (<see cref="RouteReader.CurvedTops"/>, as that test reads them:
-    /// review round 4, a curved-top generic model beside a Floor strip was walked round).
+    /// shelving), and its low curved tops by their hulls less what a flat face of it covers (<see cref="RouteReader.CurvedTops"/>,
+    /// as that test reads them: review round 4, a curved-top generic model beside a Floor strip was walked round; round 5,
+    /// wire shelving's rods under its boards were joined).
     /// Empty where none is, or its geometry, its cut to the band or the floor's elevation isn't read (the route reader
     /// refuses those).</summary>
     private static List<P2> OpenTops(RevitModel model, RoomRecord rec, string id, List<P2> plan)
