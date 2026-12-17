@@ -68,7 +68,7 @@ from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, SE
     region, solid, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
-from model_measurement.routes.serves import door_serves
+from model_measurement.routes.serves import Serves, door_serves
 from model_measurement.routes.stops import Stop, plan_piece_words
 from rule_format.parts import UNREAD
 
@@ -174,6 +174,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         holding = None                                # "no stairs" where there may be another story isn't taken
     if holding is not None and _flight_lands_unroomed(description):
         holding = None                                # where it arrives isn't known: it may stand anywhere there
+    arrivals = _arrivals(whole, stairs, floor.stories)
     for level, story in floor.stories.items():
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
@@ -183,8 +184,13 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                                     _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
-        serves.update(door_serves(story, access, holding, anywhere, _is_exit, here,
-                                  _may_discharge(story, _marked_below(level, marked, elevations), reached)))
+        got = door_serves(story, access, holding, anywhere, _is_exit, here,
+                          _may_discharge(story, _marked_below(level, marked, elevations), reached))
+        above, below, ways = arrivals[str(level)]
+        for v in got.values():                           # whose occupants may come: the levels, and by what
+            if isinstance(v, Serves) and v.other_levels:
+                v.above, v.below, v.unplaced = list(above), list(below), list(ways)
+        serves.update(got)
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -359,18 +365,83 @@ def _stair_points(description, stated_stories=None, ground=None) -> list:
         except (InteriorStop, TypeError, IndexError, AttributeError, KeyError):    # unreadable: may be anywhere
             pts = []
         out.append({"points": pts})
+    out += [ANYWHERE for _ in _ways_not_ruled_out(description)]
+    return out
+
+
+def _ways_not_ruled_out(description) -> list:
+    """The kinds of OTHER_WAYS (ramp, alternating tread device, ship's ladder) the description doesn't rule out: its
+    list given empty, or a `has_none` claim the format takes (none is said, never inferred): each may stand anywhere."""
     from model_measurement.interior.has_none import read as has_none
     try:                                                 # the format's own reading of the claims (refused: not said)
         claims, _ = has_none(description)
     except (TypeError, AttributeError, KeyError, ValueError):   # malformed beside them: nothing said
         claims = {}
     said = {kind for kind, c in claims.items() if c["reading"] is False}
-    for key, kind in OTHER_WAYS:
-        given = description.get(key)
-        if given == [] or (given is None and kind in said):
-            continue
-        out.append(ANYWHERE)
+    return [kind for key, kind in OTHER_WAYS
+            if not (description.get(key) == [] or (description.get(key) is None and kind in said))]
+
+
+TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
+# each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
+# apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
+WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given)",
+             "ramp": "a ramp (Gordium: This house has no ramps)",
+             "alternating_tread_device": "an alternating tread device (Gordium: This house has no alternating tread "
+                                         "devices)",
+             "ships_ladder": "a ship's ladder (Gordium: This house has no ship ladders)"}
+
+
+def _arrivals(description, stairs, stories=()) -> dict:
+    """{level id: (the levels above it, the levels below it, the ways that may stand anywhere)}: whose occupants may
+    come to each level by a way between stories (BCNYS 1004.2.3, 1005.6), for the doors after where they arrive
+    (serves.py). The levels the placed flights reach: from a foot of a flight to its top nosing, within a foot
+    (TOUCH_LEVEL); every level listed (_levels_listed, a level with no rooms among them) wherever a stair, ramp,
+    alternating tread device or ship's ladder may stand anywhere (_stair_points' ANYWHERE), or a flight's heights or a
+    level's elevation can't be read. A level whose elevation isn't read is said both above and below (a bound, never a
+    guess). `stories`: the levels read as stories, each one too, listed or not. Plain code."""
+    listed = list(dict.fromkeys(_levels_listed(description) + [str(k) for k in stories]))
+    elev = _level_elevations(description)
+    others = _ways_not_ruled_out(description)
+    stair = sum(s is ANYWHERE for s in stairs) > len(others) or \
+        any(s is not ANYWHERE and not s.get("points") for s in stairs)    # no stairs list, or a flight not read
+    ways = [WAY_WORDS[k] for k in (["stair"] if stair else []) + others]
+    reach = None if ways else _flights_reach(description)
+    out = {}
+    for lv in listed:
+        here = elev.get(lv)
+        above, below = [], []
+        for other in listed:
+            if other == lv:
+                continue
+            e = elev.get(other)
+            if reach is not None and e is not None and not (reach[0] - TOUCH_LEVEL <= e <= reach[1] + TOUCH_LEVEL):
+                continue                                  # no flight reaches it: no occupant comes from it
+            if here is None or e is None or e > here:
+                above.append(other)
+            if here is None or e is None or e < here:
+                below.append(other)
+        out[lv] = (above, below, ways)
     return out
+
+
+def _flights_reach(description):
+    """(the lowest, the highest) elevation in inches the flights given reach (their feet and nosings), or None where
+    a flight's heights can't be read: then every level may send occupants."""
+    try:
+        reader = Reader(description["units"])
+        lows, highs = [], []
+        for st in description.get("stairs") or []:
+            zs = [reader.length(e[2], "a nosing's height") for n in st.get("nosings") or [] for e in n]
+            if st.get("bottom_elevation") is not None:
+                zs.append(reader.length(st["bottom_elevation"], "a flight's foot"))
+            if not zs:
+                return None
+            lows.append(min(zs))
+            highs.append(max(zs))
+    except Exception:                                    # a height not read: no level is ruled out
+        return None
+    return (min(lows), max(highs)) if lows else (math.inf, -math.inf)
 
 
 # --- one story -------------------------------------------------------------------------------------------------------

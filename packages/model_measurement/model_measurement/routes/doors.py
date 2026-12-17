@@ -78,6 +78,10 @@ def door_parts(description, floor, toward=None, serves=None) -> list | None:
     unknown = {u.get("id") for u in (description.get("unknown_spaces") if isinstance(description.get(
         "unknown_spaces"), list) else []) if isinstance(u, dict) and isinstance(u.get("id"), str)}
     levels = set(floor.stories)
+    level_names = {lv.get("id"): name_of(lv) for key in ("levels", "all_levels") for lv in
+                   (description.get(key) if isinstance(description.get(key), list) else [])
+                   if isinstance(lv, dict) and isinstance(lv.get("id"), str)}
+    level_names.update({k: st.name for k, st in floor.stories.items()})
     out, seen = [], set()
     for n, item in enumerate(doors, 1):
         did = item.get("id")
@@ -92,7 +96,7 @@ def door_parts(description, floor, toward=None, serves=None) -> list | None:
         _sides(part, item, rooms, read, unknown)
         _operation(part, item)
         _swing(part, item, (toward or {}).get(did) if isinstance(did, str) else None)
-        _serves(part, (serves or {}).get(did) if isinstance(did, str) else None)
+        _serves(part, (serves or {}).get(did) if isinstance(did, str) else None, rooms, level_names)
         _hardware(part, item)
         _fire_rating(part, item)
         _wall_rating(part, item)
@@ -327,21 +331,49 @@ def _swing(part, item, toward) -> None:
         m["moe_door_swings_with_egress"] = into == toward
 
 
-def _serves(part, got) -> None:
+def _serves(part, got, rooms=None, levels=None) -> None:
     """Whose egress passes through the door (routes/serves.py), for `moe_door_occupant_load`: `more["egress_through"]`
-    {"may": room ids, "must": room ids}, which design_checker/occupant_load.py adds the rooms' loads of; or why it
-    isn't known (not measured). Another story's occupants may pass through it: not worked out from this story's
-    rooms (1004.2.3, 1005.4)."""
+    {"may": room ids, "must": room ids, "outside": room ids}, which design_checker/occupant_load.py adds the rooms'
+    loads of; or why it isn't known (not measured). A door on the path from where another story's occupants arrive (a
+    stair or other way between stories standing in a room of its `may`, or an exit stair discharging through them) to
+    an exit or its discharge (1004.2.3, 1005.4, 1005.6, 1028.2) says so too, `egress_through["other_levels"]`: the
+    rooms they arrive in, the levels above and below theirs may come from, and the ways that may stand anywhere
+    (serves.Serves); every other door keeps its own story's rooms alone. Its load isn't worked out from this story's
+    rooms (not measured, naming the rooms and levels by their names, and the ticks that rule out a way that may stand
+    anywhere where only such a way brings them)."""
     name = part["name"]
     if got is None:
         part["not_measured"]["moe_door_occupant_load"] = Stop("door_load_not_on_routes", name=name).reason
     elif isinstance(got, Stop):
         part["not_measured"]["moe_door_occupant_load"] = got.reason
-    elif got.other_levels:
-        part["not_measured"]["moe_door_occupant_load"] = Stop("door_load_other_levels", name=name,
-                                                               rooms=", ".join(got.other_levels)).reason
     else:
         part["more"]["egress_through"] = {"may": list(got.may), "must": list(got.must), "outside": list(got.outside)}
+        if got.other_levels:
+            part["more"]["egress_through"]["other_levels"] = {
+                "rooms": list(got.other_levels), "placed": list(got.placed), "above": list(got.above),
+                "below": list(got.below), "unplaced": list(got.unplaced)}
+            part["not_measured"]["moe_door_occupant_load"] = other_levels_reason(name, got, rooms or {}, levels or {})
+
+
+def other_levels_reason(name, got, rooms: dict, levels: dict) -> str:
+    """Why another story's occupants may pass through the door, in words: the rooms they may arrive in (by name), the
+    levels they may come from, and, where no placed stair or exit brings them (only a way that may stand anywhere),
+    the ticks that rule those ways out."""
+    def said(ids, names):
+        return ", ".join(names.get(i, i) for i in ids)
+    rooms_named = {k: name_of(v) for k, v in rooms.items()}
+    if got.placed:
+        how = Stop("door_load_other_levels", name=name, rooms=said(got.placed, rooms_named)).reason
+    else:
+        how = Stop("door_load_other_levels_unplaced", name=name, ways=_or(got.unplaced) or "a way between stories",
+                   rooms=said(got.other_levels, rooms_named)).reason
+    come = sorted(set(got.above) | set(got.below), key=lambda x: (x not in got.above, levels.get(x, x)))
+    return how + (Stop("door_load_from_levels", levels=said(come, levels)).reason if come else "")
+
+
+def _or(words) -> str:
+    words = list(words)
+    return words[0] if len(words) < 2 else ", ".join(words[:-1]) + " or " + words[-1]
 
 
 def _hardware(part, item) -> None:

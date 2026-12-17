@@ -9,6 +9,7 @@ from pathlib import Path
 
 import pytest
 
+from model_measurement import routes
 from model_measurement.routes import measure
 from model_measurement.routes.doors import door_parts
 from model_measurement.routes.floor import read
@@ -28,6 +29,7 @@ DOOR_KEYS = {"door_no_stated_clear", "door_clear_not_read", "door_clear_disagree
              "door_hardware_not_given", "door_hardware_not_read", "door_electric_lock_not_asked",
              # whose egress passes through each door (routes/serves.py)
              "door_load_not_on_routes", "door_load_rooms_unread", "door_load_unknown_space", "door_load_other_levels",
+             "door_load_other_levels_unplaced", "door_load_from_levels",
              "door_load_no_way_out"}
 STATED = {"width": 34 / 12, "height": 80 / 12, "source": "maker's catalogue, p.4"}
 
@@ -521,11 +523,16 @@ def test_another_storys_occupants_may_pass_unless_no_stair_ramp_or_ladder_may_st
     desc = _floor()
     del desc["stairs"]
     for d in _parts(desc).values():
-        assert "egress_through" not in d["more"]
         assert d["not_measured"]["moe_door_occupant_load"].startswith("another story's occupants may pass through")
+        assert d["more"]["egress_through"]["other_levels"]["unplaced"] == [routes.WAY_WORDS["stair"]]
     desc = _floor()
     del desc["ramps"]
-    assert all(_why(d, "moe_door_occupant_load").startswith("another story's") for d in _parts(desc).values())
+    for d in _parts(desc).values():
+        why = _why(d, "moe_door_occupant_load")
+        # GOD-19: only a ramp not ruled out brings them, so the reason names the tick that rules it out, and the rooms
+        # by name; the stairs given and placed bring none here
+        assert why.startswith("another story's") and "Gordium: This house has no ramps" in why, why
+        assert d["more"]["egress_through"]["other_levels"]["placed"] == []
 
 
 def test_a_stair_standing_in_a_room_brings_another_storys_occupants_through_the_doors_after_it():
