@@ -182,8 +182,10 @@ public sealed class FollowUpQuestionsTests
             DetailPages.Of(Details.Of(p, at, placed.Count, null, null), p, ResultViews.CardsOf(m.Views!, p.Row.Id, Fields(), draft));
         var held = Page(null);
         Assert.Equal("Answer 1 question", held.ActionWords);
-        Assert.Contains(held.Steps, s => s.StartsWith("Is there an ADU", StringComparison.Ordinal));
-        Assert.DoesNotContain(held.Steps, s => s.StartsWith("Is the ADU detached", StringComparison.Ordinal));
+        // the page's asks: its headline and those listed in its box (GOD-12 item 3: no What to do steps)
+        var said = held.Asks.Prepend(held.Headline!).ToList();
+        Assert.Contains(said, s => s.StartsWith("Is there an ADU", StringComparison.Ordinal));
+        Assert.DoesNotContain(said, s => s.StartsWith("Is the ADU detached", StringComparison.Ordinal));
         Assert.Equal("Answer 2 questions", Page(Draft((Marks.AccessoryDwellingUnit, "Yes"))).ActionWords);
         Assert.Equal("Answer 1 question", Page(Draft((Marks.AccessoryDwellingUnit, "No"))).ActionWords);
         // without the fields (not read), the follow-ups are held back the same way

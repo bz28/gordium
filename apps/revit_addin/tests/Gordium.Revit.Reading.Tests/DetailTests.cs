@@ -326,7 +326,9 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
         Assert.DoesNotContain("Check again before ticking", list, StringComparison.Ordinal);
-        Assert.Contains("$\"{CheckWords.RunAgainStart} before ticking: the model changed since this check\"", list, StringComparison.Ordinal);
+        Assert.Equal("Run the check again before ticking: the model changed since this check", HandChecks.TickStaleTip);   // the page's tick: never the button's name (round 5)
+        Assert.EndsWith("then run the check again.", DetailPages.Several(3, questionsOnly: false), StringComparison.Ordinal);   // the page's "these N things"
+        Assert.Contains("ToolTip = stale ? HandChecks.TickStaleTip : HandChecks.TickTip,", list, StringComparison.Ordinal);
         Assert.Contains("DetailAction.CheckAgain => Button(d.Stale is not null ? CheckWords.Update : CheckWords.CheckAgain, ", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);   // the page's button: its label
     }
 

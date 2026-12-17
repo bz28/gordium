@@ -2020,6 +2020,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -2057,6 +2058,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -2568,10 +2570,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // UI polish changes 28 to 32: the page laid out from the checker's asks for this result (an answer without the
         // two views keeps the page as before)
         if (_content?.Model?.Views is { } views)
-            detail = detail with { Page = DetailPages.Of(detail, rows[index], ResultViews.CardsOf(views, id, _content?.Questions, _answers)) };
+            detail = detail with { Page = DetailPages.Of(detail, rows[index], ResultViews.CardsOf(views, id, _content?.Questions, _answers), DoneOf(id)) };
         _detail = DetailView.Build(detail, this, canStepBack: index > 0, canStepOn: index < rows.Count - 1);
         _bodyHost.Child = _detail;
         _detail.Focus();
+    }
+
+    /// <summary>Result <paramref name="id"/>'s saved "Done, I checked it" where the tree offers it (its TreeMark.Done:
+    /// HandChecks.Offered), as the content's ticks say now; null where it isn't offered (GOD-12 item 2a).</summary>
+    private bool? DoneOf(string id)
+    {
+        return _content?.Model?.Views is { } views ? HandChecks.DoneOf(id, views, _content.Ticks) : null;
     }
 
     /// <summary>Back to the list, at the same row, selected and focused, and the same scroll position.</summary>
@@ -3129,17 +3138,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public bool IsLooked(string id) => _looked.Row(id);
 
-    /// <summary>The open detail's row's tick.</summary>
-    public bool DetailLooked => DetailRow() is { } r && _looked.Row(r.Row.Id);
-
-    public void TickDetail(bool ticked)
+    /// <summary>The open result's saved "Done, I checked it" (GOD-12 item 2a): the row's own tick (TickHandCheck: kept in
+    /// the project, one Ctrl+Z, never a pass, not while stale).</summary>
+    public void TickDetailDone(bool done)
     {
         if (DetailRow() is { } r)
-            TickRow(r, ticked);
+            TickHandCheck(r.Row, done);
     }
 
     /// <summary>Every tick and progress line on screen shown as the ticks are now (a tick in a card's rows, in the list
-    /// and in the detail is one tick), without making the list again (its scroll and selection stay).</summary>
+    /// and in the detail is one tick; the result page's Done tick as the hand checks say it), without making the list again (its scroll and selection stay).</summary>
     private void RefreshTicks()
     {
         foreach (var root in new W.DependencyObject?[] { _list, _detail })
@@ -3149,6 +3157,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     {
                         case C.CheckBox { Tag: CauseCardsView.TickTag t } box:
                             box.IsChecked = t.Card ? _looked.Card(t.Key) : _looked.Row(t.Key);
+                            break;
+                        // the result page's "Done, I checked it" (GOD-12 item 2a), as the ticks say now: a save refused
+                        // puts it back as Project Information keeps it (review round 1: it stayed ticked)
+                        case C.CheckBox { Tag: DetailView.DoneTag } done:
+                            done.IsChecked = _detailId is { } id && DoneOf(id) == true;
                             break;
                         case C.TextBlock { Tag: CauseCardsView.ProgressTag } line:
                             line.Text = Fixes.Progress(_looked, Groups, _placed);        // the same words as when drawn

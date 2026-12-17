@@ -1230,8 +1230,7 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = done, IsEnabled = !stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = stale ? $"{CheckWords.RunAgainStart} before ticking: the model changed since this check"
-                            : "Your own check: kept in this Revit project. It never makes the rule pass.",
+            ToolTip = stale ? HandChecks.TickStaleTip : HandChecks.TickTip,
         };
         Ink((C.TextBlock)box.Content, stale ? PanelTokens.TextMuted : PanelTokens.Text);
         C.ToolTipService.SetShowOnDisabled(box, true);              // why it can't be ticked, said while stale too

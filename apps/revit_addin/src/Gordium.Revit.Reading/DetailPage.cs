@@ -4,12 +4,14 @@ using Gordium.Worker;
 namespace Gordium.Revit.Reading;
 
 // A result's detail as the UI polish lays it out (changes 28 to 32; Ben approved 2026-11-23): a one-line headline of
-// what is needed with the action beside it, the checker's own words behind "Why?", plain numbered steps, one cite under
-// the title, the first quote of the law shown with the rest folded, and "Measured against the limit" only when
-// something was measured. Revit-free and tested; DetailView only draws it. The rules: every word here is the checker's
-// (its asks' headlines, its reason, its quotes and links) or a fixed sentence of the pane's; no step ever says a result
-// will pass; a result that isn't settled always ends with what moves it: "Check again", or for one a person looks at,
-// the tick and when a check can decide it; nothing measured is never shown as measured.
+// what is needed with the action beside it, the checker's own words behind "Why?", one cite under the title, the first
+// quote of the law shown with the rest folded, and "Measured against the limit" only when something was measured.
+// GOD-12 items 3 and 2a (2026-12-16): no "What to do" box: a page with several asks lists them inside the headline box
+// (so no ask is lost), with the checker's hint; a page to check by hand has the saved "Done, I checked it" tick in the
+// headline box (it never makes the rule pass); the in-memory "Mark as looked at" and the general "Check again" step are
+// gone (the header's button checks again, and a stale page says to first). Revit-free and tested; DetailView only draws
+// it. The rules: every word here is the checker's (its asks' headlines, its hint, its reason, its quotes and links) or a
+// fixed sentence of the pane's; nothing ever says a result will pass; nothing measured is never shown as measured.
 
 /// <summary>What the callout's one button does.</summary>
 public enum CalloutAction
@@ -31,7 +33,9 @@ public enum CalloutAction
 /// thing), or null for a result that is settled (no callout).</param>
 /// <param name="Action">The callout's button.</param>
 /// <param name="ActionWords">Its words ("Answer 2 questions", "Show in model"), or null.</param>
-/// <param name="Steps">What to do, as plain numbered sentences (no buttons: the one button is the callout's).</param>
+/// <param name="Asks">What the headline box lists under its headline (GOD-12 item 3): each of the checker's asks when it
+/// asks more than one ("Start with these N things": exactly N), else none; the checker's hint is <see cref="DetailPage.Hint"/>,
+/// a plain line apart, never one of the N (review round 1).</param>
 /// <param name="ShowMeasured">Whether "Measured against the limit" is shown: only when a figure was measured.</param>
 /// <param name="FirstQuote">The law's first quote, shown, or null when none was sent.</param>
 /// <param name="MoreQuotes">The rest, folded.</param>
@@ -41,17 +45,32 @@ public enum CalloutAction
 /// <param name="OtherLinks">The checker's other links, in the fold.</param>
 /// <param name="NoLink">What the page says when the checker sent no link, or null.</param>
 public sealed record DetailPage(string Cite, string? Headline, CalloutAction Action, string? ActionWords,
-                                IReadOnlyList<string> Steps, bool ShowMeasured, LawQuote? FirstQuote,
+                                IReadOnlyList<string> Asks, bool ShowMeasured, LawQuote? FirstQuote,
                                 IReadOnlyList<LawQuote> MoreQuotes, string? MoreWords, LawLink? Open, string? OpenWords,
                                 IReadOnlyList<LawLink> OtherLinks, string? NoLink)
 {
+    /// <summary>The saved "Done, I checked it" tick in the headline box (GOD-12 item 2a: the same tick as the row's in the
+    /// tree, kept in the project), whether it is ticked; null when the result doesn't offer it (HandChecks.Offered). It
+    /// never makes the rule pass.</summary>
+    public bool? Done { get; init; }
+
+    /// <summary>The checker's hint for the result, a plain line in the headline box before the asks (never a bullet, so
+    /// the bullets are exactly the N things the headline counts: review round 1 of GOD-12 PR 4), or null.</summary>
+    public string? Hint { get; init; }
+
+    /// <summary>The headline box's lines after the headline, as plain text: the hint, each ask "• …", then the tick.</summary>
+    public IReadOnlyList<string> BoxLines() =>
+        [.. Hint is { } hint ? new[] { hint } : [], .. Asks.Select(a => "• " + a), .. Done is { } done ? new[] { $"[{(done ? "x" : " ")}] {HandChecks.TickWords}" } : []];
+
     /// <summary>The page as plain text, top to bottom (what the tests read).</summary>
     public string Text()
     {
         var s = new List<string> { "CITE: " + Cite };
         if (Headline is not null)
+        {
             s.Add("HEADLINE: " + Headline + (ActionWords is null ? "" : $" [{ActionWords}]"));
-        s.AddRange(Steps.Select((x, i) => $"  {i + 1}. {x}"));
+            s.AddRange(BoxLines().Select(x => "  " + x));
+        }
         s.Add("MEASURED: " + (ShowMeasured ? "shown" : "not shown"));
         if (FirstQuote is not null)
             s.Add($"QUOTE: \"{FirstQuote.Text}\"" + (FirstQuote.Where is null ? "" : $" ({FirstQuote.Where})"));
@@ -67,10 +86,6 @@ public sealed record DetailPage(string Cite, string? Headline, CalloutAction Act
 
 public static class DetailPages
 {
-    /// <summary>The last step of anything not settled: only a check changes a verdict. Never the header button's name,
-    /// which an edit changes under it (CheckWords.RunAgain, review round 5 of GOD-12 PR 5).</summary>
-    public const string CheckAgainStep = CheckWords.RunAgainStart + ". Only a check changes a verdict.";
-
     /// <summary>The callout's headline when the checker asks more than one thing for a result: what to do first, never
     /// that doing it decides the result (the checker's reason may name more: it is behind "Why?"). Then what to do, by
     /// what is asked (review round 4 of GOD-12 PR 5): every ask a question, the questions card's Save (which checks
@@ -84,19 +99,6 @@ public static class DetailPages
     /// it (review round 1).</summary>
     public static string SeveralByHand(int n) => $"Gordium can't decide this result yet. Look at these {n} things yourself.";
 
-    /// <summary>The step of a result a person looks at (every ask one for a person, or none): the tick at the page's
-    /// foot, which is the architect's own note and never a verdict (egress UI audit, finding 2).</summary>
-    public const string LookedStep = "When you've looked at it, tick " + LookedLabel + " below: it's your own note, not a verdict.";
-
-    /// <summary>The tick's label at the page's foot (DetailView draws it), which <see cref="LookedStep"/> names.</summary>
-    public const string LookedLabel = "Mark as looked at";
-
-    /// <summary>Its last step: a check decides it only once something changes (the design, or a fact Gordium reads: spot
-    /// grades for sloped ground, a curved surface modelled flat, a design that meets every reading of the law), so
-    /// Check again is said with when it helps, never as the way forward by itself (review round 1).</summary>
-    public const string CheckAfterChangeStep =
-        CheckWords.RunAgainStart + " after a change to the design or its facts: a check decides it once Gordium can.";
-
     /// <summary>Whether an ask is for a person to look at (to measure, to decide, the code's words to check, an open
     /// question about the law): a
     /// check again with nothing changed doesn't decide it (some a later check can, once the design or a fact Gordium
@@ -108,8 +110,9 @@ public static class DetailPages
 
     /// <summary>The page of <paramref name="d"/> (the detail as Details.Of makes it), the row <paramref name="row"/>,
     /// and <paramref name="cards"/>: the What to fix cards that list the row (the checker's asks for it,
-    /// <see cref="ResultViews.CardsOf"/>), in their order.</summary>
-    public static DetailPage Of(ResultDetail d, ListRow row, IReadOnlyList<FixCard> cards)
+    /// <see cref="ResultViews.CardsOf"/>), in their order; <paramref name="done"/>: the row's saved "Done, I checked it"
+    /// tick where the tree offers it (TreeMark.Done), drawn in the headline box, or null.</summary>
+    public static DetailPage Of(ResultDetail d, ListRow row, IReadOnlyList<FixCard> cards, bool? done = null)
     {
         ArgumentNullException.ThrowIfNull(d);
         ArgumentNullException.ThrowIfNull(row);
@@ -120,7 +123,7 @@ public static class DetailPages
         string? headline;
         var action = CalloutAction.None;
         string? actionWords = null;
-        var steps = new List<string>();
+        var list = new List<string>();
         // a result only a person can settle: every ask a check by hand, or none (never one that fails)
         var byHand = row.Section != ListSection.Fails && asks.All(a => ByHand(a.Kind));
         switch (row.Section)
@@ -129,20 +132,19 @@ public static class DetailPages
                 headline = null;                                  // settled: no callout, nothing to do
                 break;
             case ListSection.Fails:
-                // the callout says what to change; the steps never say it again (2026-12-02: "Change the design so it
-                // meets the limit" twice, in the callout and as step 1)
+                // the callout says what to change, once (2026-12-02); nothing listed under it (GOD-12 item 3: the
+                // "Or change the design another way" step went with the What to do box)
                 headline = Sentence(r.Hint ?? "Change the design so it meets the limit");
-                if (r.Hint is not null)
-                    steps.Add("Or change the design another way, so it meets the limit.");
                 break;
             default:
                 if (asks.Count > 0)
                 {
-                    headline = asks.Count == 1 ? Sentence(asks[0].Headline) : byHand ? SeveralByHand(asks.Count)
+                    headline = asks.Count == 1 ? Sentence(AskWords(asks[0])) : byHand ? SeveralByHand(asks.Count)
                         : Several(asks.Count, questionsOnly: asks.All(a => a.Kind == FixKind.Answer));
-                    if (r.Hint is not null)
-                        steps.Add(Sentence(r.Hint));
-                    steps.AddRange(asks.Select(a => Sentence(a.Headline)));
+                    // in the headline box: the hint (a line apart), then every ask when there are several (their headline
+                    // says how many: none of them is lost with the What to do box, GOD-12 item 3); one ask is the headline
+                    if (asks.Count > 1)
+                        list.AddRange(asks.Select(a => Sentence(AskWords(a))));
                     var questions = asks.Count(a => a.Kind == FixKind.Answer);
                     if (questions > 0)
                         (action, actionWords) = (CalloutAction.Answer, questions == 1 ? "Answer 1 question" : $"Answer {questions} questions");
@@ -153,36 +155,26 @@ public static class DetailPages
                     headline = notChecked ? "Not checked by Gordium yet. Check it by hand against the code's words below."
                         : row.Section == ListSection.ByHand ? "Check it by hand against the code's words below: Gordium doesn't decide this one yet."
                         : "Decide it by hand against the code's words below.";
-                    if (r.Hint is not null)
-                        steps.Add(Sentence(r.Hint));
-                    steps.Add(headline);
                 }
                 break;
         }
         // the one button: answering is in the questions card; else the elements to fix or look at, when the model has them
         if (headline is not null && action == CalloutAction.None && inModel.Count > 0)
             (action, actionWords) = (CalloutAction.Show, "Show in model");
-        // anything not settled, and anything settled the model changed after, ends with Check again; a result a person
-        // looks at ends with the tick, then Check again after a change; when the model changed after its check, Check
-        // again comes first (its asks may be out of date), then the tick (confirm round)
-        if (row.Section != ListSection.Complies && byHand)
-        {
-            if (d.Stale is not null)
-                steps.Add(CheckAgainStep);
-            steps.Add(LookedStep);
-            if (d.Stale is null)
-                steps.Add(CheckAfterChangeStep);
-        }
-        else if (row.Section != ListSection.Complies || d.Stale is not null)
-            steps.Add(CheckAgainStep);
         var measured = d.Bar is not null || d.HowFar is not null || d.Figures.Any(f => f.Measured is not null);
         var more = d.Quotes.Skip(1).ToList();
         var link = d.Links.Count > 0 ? d.Links[0] : null;
-        return new DetailPage(Cite(d, inModel), headline, action, actionWords, steps, measured,
+        return new DetailPage(Cite(d, inModel), headline, action, actionWords, list, measured,
                               d.Quotes.Count > 0 ? d.Quotes[0] : null, more,
                               more.Count == 0 && d.Links.Count < 2 ? null : MoreWords(more.Count, d.Links.Count - 1),
                               link, link is null ? null : OpenWords(link), [.. d.Links.Skip(1)],
-                              link is null ? NoLinkWords(d.Section, d.Quotes.FirstOrDefault()) : null);
+                              link is null ? NoLinkWords(d.Section, d.Quotes.FirstOrDefault()) : null)
+               {
+                   Done = headline is null ? null : done,                   // the saved tick, in the headline box (GOD-12 item 2a)
+                   // the hint where something is left to do, a line apart from the counted asks (a failing result's
+                   // hint is its headline already)
+                   Hint = headline is null || row.Section == ListSection.Fails || r.Hint is null ? null : Sentence(r.Hint),
+               };
     }
 
     /// <summary>The one cite under the title (change 32): the element when the result is about one, and the first of
@@ -234,6 +226,28 @@ public static class DetailPages
     }
 
     /// <summary>A headline or step as a sentence: a capital first letter and a full stop (unless it ends in one).</summary>
+    /// <summary>What an ask says on the page: its headline, or the checker's words whole where the headline is only their
+    /// head, a name ("The interior drawing" of "The interior drawing: the stairs weren't read: the model doesn't say
+    /// these are all the stairs (or that there are none)"). The Revit spot-check of GOD-12 saw the box say only "The
+    /// interior drawing." with the problem behind Why?, as main's page did (its What to do repeated the name).</summary>
+    public static string AskWords(FixCard ask)
+    {
+        ArgumentNullException.ThrowIfNull(ask);
+        return ask.Why is { } why && why.Length > ask.Headline.Length + 1 && why.StartsWith(ask.Headline + ":", StringComparison.Ordinal)
+            ? why : ask.Headline;
+    }
+
+    /// <summary>Whether the page's box already says the checker's words (<see cref="AskWords"/>): then "Why?" would only
+    /// say them again, so the page offers none.</summary>
+    public static bool SaysWhy(DetailPage page, string? why)
+    {
+        ArgumentNullException.ThrowIfNull(page);
+        if (string.IsNullOrWhiteSpace(why))
+            return false;
+        var said = Sentence(why);
+        return page.Headline == said || page.Asks.Contains(said);
+    }
+
     public static string Sentence(string words)
     {
         ArgumentNullException.ThrowIfNull(words);
