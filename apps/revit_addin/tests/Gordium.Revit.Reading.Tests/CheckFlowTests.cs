@@ -596,10 +596,19 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         foreach (var reset in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void Restore(PanelHad had, string? why)" })
             Assert.Contains("_ended = false;", Between(view, reset, "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);", view, StringComparison.Ordinal);
-        var say = Between(view, "    private void Say(string words, bool announce)", "\n    }\n");
+        var say = Between(view, "    private void Say(string words, bool announce, bool ifChanged = false)", "\n    }\n");
         Assert.Contains("peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);", say, StringComparison.Ordinal);
-        // only when the words change: a redraw saying the same line again is not announced again (review round 2)
-        Assert.Contains("var changed = !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
+        // a redraw (ifChanged) says its line only when the words change (review round 2); a click's answer is said
+        // every time, the same words again included (round 3: a refused Save, Copy details' clipboard retry)
+        Assert.Contains("var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
+        Assert.Contains("internal void Say(string words) => Say(words, announce: true);", view, StringComparison.Ordinal);
+        Assert.Equal(2, view.Split("ifChanged: true").Length - 1);                         // only the two redraws compare
+        Assert.Contains("ifChanged: true", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
+        Assert.Contains("ifChanged: true", Between(view, "    internal void ShowSetup(", "\n    }\n"), StringComparison.Ordinal);
+        var save = Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");
+        Assert.Contains("Say(\"Nothing to save yet: choose an answer first.\");", save, StringComparison.Ordinal);
+        Assert.Contains("Say(string.Join(\" \", problems));", save, StringComparison.Ordinal);
+        Assert.Contains("Say(\"The clipboard is in use by another program: try Copy details again.\");", view, StringComparison.Ordinal);
         Assert.Contains("if (announce && changed && words.Length > 0", say, StringComparison.Ordinal);
         Assert.True(say.IndexOf("var changed =", StringComparison.Ordinal) < say.IndexOf("_status.Text = words;", StringComparison.Ordinal));
         Assert.Contains("if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))\n            _checkedLine = null;", say, StringComparison.Ordinal);
