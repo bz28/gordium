@@ -1830,8 +1830,12 @@ internal static class Program
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             }
                             var leveled = list.Items.OfType<IssueGroupItem>().Where(g => g.Entry.Group.Split?.By == SplitBy.Level).ToList();
+                            // the twelve-unit building has both (its doors' ratings fixed on their types, its rooms' egress
+                            // where they are): each must be drawn there, never a step passing with nothing checked
+                            Check(leveled.Count > 0 || tag != "twelve_unit", $"41b {tag}: a group split by level drawn");
                             Check(leveled.All(g => IssueGroups.Head(g.Entry.Group, false).EndsWith(" · " + g.Entry.Group.Split!.Name, StringComparison.Ordinal)),
                                   $"41b {tag}: a group split by level names its level ({leveled.Count} drawn)");
+                            Check(typed is not null || tag != "twelve_unit", $"41b {tag}: a group split by type drawn");
                             if (typed is null)
                             {
                                 Console.WriteLine($"41b {tag}: no group split by type in this building's tree");
@@ -2608,8 +2612,7 @@ internal static class Program
         foreach (var (id, type, level) in elements)
         {
             var f = new ElementFacts("type:" + type, type, counts[type], level);
-            facts[id] = f;
-            facts[id + " (window)"] = f;                       // a window's results name it so
+            facts[id] = f;                                     // by its own UniqueId, as Revit's are (ElementFacts.UidOf)
         }
         foreach (var (id, level) in roomLevel)
             facts.TryAdd(id, new ElementFacts(null, null, 0, level));

@@ -138,6 +138,44 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     }
 
     [Fact]
+    public void A_window_or_stair_run_is_found_by_its_own_element_and_edit_type_opens_the_type_named()
+    {
+        // the checker names a window's part "<uid> (window)", an escape opening's "<uid> (escape opening)" (review round 1)
+        Assert.Equal("u1", ElementFacts.UidOf("u1 (window)"));
+        Assert.Equal("u1", ElementFacts.UidOf("u1 (escape opening)"));
+        Assert.Equal("u1", ElementFacts.UidOf("u1 (sleeping room)"));
+        Assert.Equal("u1", ElementFacts.UidOf("u1:run2"));
+        Assert.Equal("u1", ElementFacts.UidOf("u1"));
+        var facts = new Dictionary<string, ElementFacts>
+        {
+            ["w1"] = new("tw", "Fixed: 36 x 60", 9, "Level 1"),
+            ["w2"] = new("tw", "Fixed: 36 x 60", 9, "Level 2"),
+            // a stair run's type is its stair's: Edit type selects the stair (review round 1)
+            ["r1"] = new("ts", "Assembled Stair: 7 x 11", 4, "Level 1") { TypeElement = "s1" },
+            ["r2"] = new("ts", "Assembled Stair: 7 x 11", 4, "Level 1") { TypeElement = "s1" },
+        };
+        var mark = new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix };
+        var windows = IssueGroups.Of([D("a", "Level 1", "type", "w1 (window)"), D("b", "Level 2", "type", "w2 (window)")], _ => mark, "s", facts);
+        var w = Assert.Single(windows).Group!;
+        Assert.Equal(("Fixed: 36 x 60", "w1"), (w.Split!.Name, w.Split.Element));
+        var runs = IssueGroups.Of([D("c", "Level 1", "type", "r1"), D("d", "Level 1", "type", "r2")], _ => mark, "s", facts);
+        var s1 = Assert.Single(runs).Group!;
+        Assert.Equal("s1", s1.Split!.Element);
+        // Edit type is said, with its key
+        var entry = new IssueGroupEntry(s1, false, PanelStatus.Review) { Mark = mark };
+        Assert.Contains(". E: Edit type", IssueGroups.Spoken(entry), StringComparison.Ordinal);
+        var view = Source("ResultsView.cs");
+        Assert.Contains("            case I.Key.E when !ctrl && _list.SelectedItem is IssueGroupItem { Entry.Group.Split.By: SplitBy.Type } typed:   // Edit type", view, StringComparison.Ordinal);
+        // each its own summary (review round 1: a method inserted under another's)
+        Assert.Contains("Revit's Type Properties for its type.</summary>\n    public void EditType(IssueGroup group)", view, StringComparison.Ordinal);
+        Assert.Contains("as one row's Show does.</summary>\n    public void SelectAll(IssueGroup group)", view, StringComparison.Ordinal);
+        var check = Source("CheckProject.cs");
+        Assert.Contains("one not in the model.</summary>\n    internal static string? Label(Document doc, string uid)", check, StringComparison.Ordinal);
+        Assert.Contains("foreach (var uid in uids.Select(ElementFacts.UidOf).Distinct(StringComparer.Ordinal))", check, StringComparison.Ordinal);
+        Assert.Contains("x is Autodesk.Revit.DB.Architecture.Stairs st", check, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void A_placement_rule_splits_by_level_and_an_untagged_rule_never_splits()
     {
         var facts = new Dictionary<string, ElementFacts> { ["e1"] = new(null, null, 0, "Level 1"), ["e2"] = new(null, null, 0, "Level 1") };

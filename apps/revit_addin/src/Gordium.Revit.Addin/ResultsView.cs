@@ -83,7 +83,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal Action<string> SaveSets { get; init; } = _ => { };
     /// <summary>An issue group's Edit type (GOD-17): the element (its UniqueId) selected in Revit and Revit's Type Properties
     /// opened on its type, on Revit's thread; nothing by default.</summary>
-    internal Action<string> EditTypeOf { get; init; } = _ => { };
+    internal Action<string, string> EditTypeOf { get; init; } = (_, _) => { };
     /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
     internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
@@ -2445,6 +2445,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 SelectAll(group.Entry.Group);
                 e.Handled = true;
                 break;
+            case I.Key.E when !ctrl && _list.SelectedItem is IssueGroupItem { Entry.Group.Split.By: SplitBy.Type } typed:   // Edit type
+                EditType(typed.Entry.Group);
+                e.Handled = true;
+                break;
             case I.Key.C when ctrl && SelectedRow is { } row:
                 Copy(row);
                 e.Handled = true;
@@ -2540,16 +2544,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Relayout();
     }
 
-    /// <summary>An issue group's "Select all N in model" (GOD-17): its results' elements, each once, selected together in
-    /// Revit and zoomed to, as one row's Show does.</summary>
+    /// <summary>A type group's "Edit type" (GOD-17, or E on its line): Revit's Type Properties for its type.</summary>
     public void EditType(IssueGroup group)
     {
         ArgumentNullException.ThrowIfNull(group);
-        if (group.Split is not { By: SplitBy.Type, Element: { } uid })
+        if (group.Split is not { By: SplitBy.Type, Element: { } uid, Name: var type })
             return;
-        EditTypeOf(uid);
+        EditTypeOf(uid, type);
     }
 
+    /// <summary>An issue group's "Select all N in model" (GOD-17): its results' elements, each once, selected together in
+    /// Revit and zoomed to, as one row's Show does.</summary>
     public void SelectAll(IssueGroup group)
     {
         ArgumentNullException.ThrowIfNull(group);

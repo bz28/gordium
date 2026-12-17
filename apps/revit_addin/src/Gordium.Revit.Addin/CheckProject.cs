@@ -702,15 +702,15 @@ public sealed class CheckProjectCommand : IExternalCommand
         id is null ? null : long.TryParse(id, NumberStyles.Integer, CultureInfo.InvariantCulture, out var n)
             ? doc.GetElement(new ElementId(n))?.Name ?? id : id;
 
-    /// <summary>A UniqueId as the architect names the element (ElementNames: "CLOSET (40)", "Door D06", "Level: 1st
-    /// floor"), by Revit's id only when nothing else names it; null for one not in the model.</summary>
     /// <summary>What Revit says of each element in <paramref name="uids"/> (GOD-17, <see cref="ElementFacts"/>): its type
-    /// (a stair run's, its stair's: the riser and tread are the stair type's), how many elements of that type the whole
-    /// model holds, and its level, into <paramref name="facts"/>. Each type counted once, over every element of the model.</summary>
+    /// (a stair run's, its stair's: the riser and tread are the stair type's, and Edit type opens the stair), how many of
+    /// that type the whole model holds (for a stair type, its stairs' runs, as results count them), and its level, into
+    /// <paramref name="facts"/> by the element's own UniqueId (<see cref="ElementFacts.UidOf"/>: a window's result names
+    /// it "&lt;uid&gt; (window)"). Each type counted once, over every element of the model.</summary>
     internal static void Facts(Document doc, IEnumerable<string> uids, Dictionary<string, ElementFacts> facts)
     {
         Dictionary<ElementId, int>? counts = null;
-        foreach (var uid in uids.Distinct(StringComparer.Ordinal))
+        foreach (var uid in uids.Select(ElementFacts.UidOf).Distinct(StringComparer.Ordinal))
         {
             if (doc.GetElement(uid) is not { } e)
                 continue;
@@ -721,17 +721,22 @@ public sealed class CheckProjectCommand : IExternalCommand
             {
                 typeKey = type.UniqueId;
                 typeName = type.FamilyName is { Length: > 0 } family && family != type.Name ? $"{family}: {type.Name}" : type.Name;
+                // each element of a type once; a stair type's, its stairs' runs (each run a result: "2 stair runs")
                 counts ??= new FilteredElementCollector(doc).WhereElementIsNotElementType().ToElements()
-                                                            .GroupBy(x => x.GetTypeId()).ToDictionary(g => g.Key, g => g.Count());
+                                                            .GroupBy(x => x.GetTypeId())
+                                                            .ToDictionary(g => g.Key, g => g.Sum(x => x is Autodesk.Revit.DB.Architecture.Stairs st
+                                                                                                    ? Math.Max(1, st.GetStairsRuns().Count) : 1));
                 count = counts.TryGetValue(typeId, out var n) ? n : 0;
             }
             var levelId = typed.LevelId != ElementId.InvalidElementId ? typed.LevelId
                 : typed.get_Parameter(BuiltInParameter.STAIRS_BASE_LEVEL_PARAM)?.AsElementId() ?? ElementId.InvalidElementId;
             var level = levelId != ElementId.InvalidElementId ? doc.GetElement(levelId)?.Name : null;
-            facts[uid] = new ElementFacts(typeKey, typeName, count, level);
+            facts[uid] = new ElementFacts(typeKey, typeName, count, level) { TypeElement = typed.UniqueId };
         }
     }
 
+    /// <summary>A UniqueId as the architect names the element (ElementNames: "CLOSET (40)", "Door D06", "Level: 1st
+    /// floor"), by Revit's id only when nothing else names it; null for one not in the model.</summary>
     internal static string? Label(Document doc, string uid)
     {
         if (doc.GetElement(uid) is not { } e)

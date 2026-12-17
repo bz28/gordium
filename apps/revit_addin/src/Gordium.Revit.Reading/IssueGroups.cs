@@ -263,6 +263,8 @@ public static class IssueGroups
         s.Append(e.Open ? ", open" : ", folded");
         if (g.Elements.Count > 0)
             s.Append(". Space: ").Append(SelectWords(g));
+        if (g.Split is { By: SplitBy.Type, Element: not null })
+            s.Append(". E: ").Append(EditTypeWords);
         return s.ToString();
     }
 
@@ -290,13 +292,14 @@ public static class IssueGroups
     public static GroupSplit? SplitOf(ResultRow row, IReadOnlyDictionary<string, ElementFacts>? facts)
     {
         ArgumentNullException.ThrowIfNull(row);
-        ElementFacts? Of(string uid) => facts is not null && facts.TryGetValue(uid, out var f) ? f : null;
+        // by the element's own UniqueId (a window's result names it "<uid> (window)": ElementFacts.UidOf)
+        ElementFacts? Of(string uid) => facts is not null && facts.TryGetValue(ElementFacts.UidOf(uid), out var f) ? f : null;
         switch (row.FixedOn)
         {
             case "type":
                 foreach (var uid in row.Elements)
                     if (Of(uid) is { TypeKey: { Length: > 0 }, TypeName: { Length: > 0 } name } f)
-                        return new GroupSplit(SplitBy.Type, name, f.TypeCount, uid) { Key = f.TypeKey };
+                        return new GroupSplit(SplitBy.Type, name, f.TypeCount, f.TypeElement ?? ElementFacts.UidOf(uid)) { Key = f.TypeKey };
                 return null;
             case "placement":
                 foreach (var uid in row.Elements)

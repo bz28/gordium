@@ -528,9 +528,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// then Type Properties posted; said plainly when it can't (the project closed or not active, the element gone, or
     /// the command not available here). Editing the type is the architect's own act in Revit's dialog: nothing here
     /// changes the model.</summary>
-    private static void EditType(string uid) => Post("Edit type", ui =>
+    private static void EditType(string uid, string type) => Post("Edit type", ui =>
     {
-        if (ShowElements(ui, [uid], "the element", zoom: false) == 0)
+        if (ShowElements(ui, [uid], type, zoom: false) == 0)
             return;
         var id = RevitCommandId.LookupPostableCommandId(PostableCommand.TypeProperties);
         if (id is null || !ui.CanPostCommand(id))

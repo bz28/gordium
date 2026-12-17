@@ -19,7 +19,7 @@ internal sealed class Pane
                                 () => asked.Add("set up"), theme)
         {
             SaveSets = w => asked.Add("sets " + w),
-            EditTypeOf = uid => asked.Add("edit type " + uid),
+            EditTypeOf = (uid, _) => asked.Add("edit type " + uid),
             SaveTicks = saveTicks ?? ((_, _, _) => { }),
         };
     }
