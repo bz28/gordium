@@ -58,6 +58,7 @@ import math
 
 from model_measurement.interior.read import Reader
 from model_measurement.interior.stops import Stop as InteriorStop
+from model_measurement.routes.stops import Stop as RouteStop
 from model_measurement.routes.story_place import _stated_ground
 
 FT = 12.0                                  # inches in a foot (the interior reader reads lengths in inches)
@@ -85,7 +86,10 @@ WHY = {
     "building_problem": "the roof may rise above its points as read ({why})",
     "no_parts": "no building part was sent",
     "no_roof": "no roof is drawn (Revit's Roofs), so the roof's height isn't shown",
-    "no_ground": "no finished ground is stated, flat or as spot grades ({why}): the grade plane's lowest end isn't known",
+    # its own words, never story_place's "flat ground" (round 1 of the Stack B eval fixes: Revit can't state flat
+    # ground, so a Revit 504.3 row never asks for it); a host's other reason the ground isn't read is said beside them
+    "no_ground": "no finished ground is stated: finished spot grades placed around the building 6 ft out are needed{why}, "
+                 "so the grade plane's lowest end isn't known",
     "spots_bare": "the finished spot grades don't surround the building 6 ft out (202 GRADE PLANE's lowest points "
                   "within 6 ft where the ground slopes away): the ground there, and the grade plane's lowest end, "
                   "aren't known",
@@ -93,8 +97,14 @@ WHY = {
     "ground_openings": "the finished ground stated at an opening can't be read",
     "ground_disagrees": "finished ground stated at an opening ({high}) is above the flat ground stated ({flat})",
     "units": "the interior description's units can't be read",
-    "no_grade_top": "no finished ground is stated ({why}): the grade plane's highest end isn't known",
+    "no_grade_top": "no finished ground is stated: finished spot grades placed around the building 6 ft out are "
+                    "needed{why}, so the grade plane's highest end isn't known",
 }
+
+
+# story_place.ground_of's reasons that no ground at all is stated ("flat ground, or spot grades at the walls"): never
+# said in building_height's own words (above)
+NO_GROUND_SAID = (RouteStop("no_ground").reason, "none stated")
 
 
 def bounds(site, description, ground) -> dict:
@@ -191,6 +201,7 @@ def _grade(ground, description, reader, site=None) -> tuple:
     ground = ground if isinstance(ground, dict) else {"none": "none stated"}
     if "none" in ground:
         why = str(ground["none"])
+        why = "" if why in NO_GROUND_SAID else f" ({why})"    # nothing stated: never story_place's words for it
         return None, None, WHY["no_ground"].format(why=why), WHY["no_grade_top"].format(why=why)
     stated = _stated_ground(description, reader) if reader is not None else None
     if stated is None:
