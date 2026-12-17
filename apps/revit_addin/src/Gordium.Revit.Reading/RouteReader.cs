@@ -57,8 +57,10 @@ public static class RouteReader
     public static readonly (string Kind, bool Fixed) StandingStair = ("fixture", true);
 
     /// <summary>A plumbing fixture drawn in 2D alone smaller than this both ways (ft) is walked over: a floor drain, a
-    /// cleanout, flush with the floor (12 in). Every other plan-only symbol over a room's floor is sent with its plan
-    /// drawing (the plan-symbol PR), never stood in the way by its extents (merge train 8: they hide floor).</summary>
+    /// cleanout, flush with the floor (12 in), except in a room marked a corridor or with no use read (RT-32: a plan
+    /// symbol has no height, so a wall-hung eyewash can't be told from a drain; there it is sent with its drawing).
+    /// Every other plan-only symbol over a room's floor is sent with its plan drawing (the plan-symbol PR), never stood
+    /// in the way by its extents (merge train 8: they hide floor).</summary>
     public const double Symbol = 1.0;
 
     /// <summary>How far above the floor (ft) the lowest of a thing standing in a room may be and still stand on the floor
@@ -440,7 +442,9 @@ public static class RouteReader
             // why, in the slab check's own words, so the room's card says what is under it (a step, a ramp, no slab)
             if (plan.Unconfirmed is { Count: > 0 } && plan.SlabWhy is { } slabWhy)
                 room["floor_unconfirmed_why"] = slabWhy;
-            if (Obstructions(model, plan, out var why) is { } obstructions)
+            // a room marked a corridor, or with no use read (it may be one): its 2D plumbing fixtures are never walked over
+            var corridorMaybe = room["use"]?.GetValue<string>() is null or "corridor";
+            if (Obstructions(model, plan, out var why, corridorMaybe) is { } obstructions)
                 room["obstructions"] = obstructions;
             else
                 notes.Add(new(id, "obstructions", why! + ": its story's escape routes aren't measured"));
@@ -685,8 +689,10 @@ public static class RouteReader
     /// a flat one's outline, a curved one's points' convex hull; together they cover the piece's shadow, which the route
     /// code unites); <c>[]</c> when there is none. Null, with why, when anything else is within the headroom over the
     /// floor (a beam, a bulkhead, a low ceiling, an element of a category Gordium doesn't read), when an element's
-    /// geometry couldn't be read, or when the floor's elevation isn't known.</summary>
-    internal static JsonArray? Obstructions(RevitModel model, InteriorReader.RoomPlan plan, out string? why)
+    /// geometry couldn't be read, or when the floor's elevation isn't known. <paramref name="corridor"/>: the room is
+    /// marked a corridor or has no use read (it may be one): a small plumbing fixture drawn in plan alone is then sent
+    /// with its drawing, never walked over (RT-32).</summary>
+    internal static JsonArray? Obstructions(RevitModel model, InteriorReader.RoomPlan plan, out string? why, bool corridor = true)
     {
         why = null;
         var rec = plan.Record;
@@ -814,9 +820,13 @@ public static class RouteReader
                 }
                 if (over2d <= roomArea * 1e-9 || fb.Min.Z >= floor + Headroom)
                     continue;
-                if (e.BuiltInCategory == "OST_PlumbingFixtures" && fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
+                if (!corridor && e.BuiltInCategory == "OST_PlumbingFixtures" && fb.Max.X - fb.Min.X < Symbol && fb.Max.Y - fb.Min.Y < Symbol)
                     continue;                                // a floor drain, a cleanout: flush, walked over (any other
-                                                             // small symbol stands in the way: it narrows a corridor too)
+                                                             // small symbol stands in the way: it narrows a corridor too).
+                                                             // Never in a corridor (RT-32): a plan symbol has no height, so a
+                                                             // wall-hung eyewash 11.5 in deep can't be told from a drain, and
+                                                             // walked over it left a 44 in corridor reading 44 in clear, 32.5
+                                                             // really (BCNYS 1020.2, 1003.3.3): sent with its drawing there
                 if (model.Interior?.PlanSymbols is not { } drawings || !drawings.TryGetValue(e.UniqueId, out var drawing))
                 {
                     why = $"{InteriorReader.Named(e)} is drawn in plan alone (no 3D faces), and its plan lines weren't read, so where it stands isn't read";

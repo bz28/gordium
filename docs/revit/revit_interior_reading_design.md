@@ -1026,7 +1026,8 @@ trim isn't read, so a width can only come out short, never pass wrongly. Nothing
 them, or of them and pieces drawn in plan alone, needs review (`plan_piece_many`), and a story with 2 exits or more
 whose rooms hold any has no common path figure (`plan_piece_common_path`)); it shuts in no hole a person may
 stand in; drawn in plan alone, its plan drawing is read, never skipped as nothing (a refrigerator drawn as a box with
-its X is that box: equipment only). An open-ended category's (generic models, columns, the newer categories) is also
+its X is that box: equipment only; a plumbing fixture under 12 in both ways, a floor drain, is walked over, except in a
+room marked a corridor or with no use read, where a wall-hung eyewash can't be told from it: RT-32). An open-ended category's (generic models, columns, the newer categories) is also
 found standing by Revit's solid test and has no open tops 4 ft up or less, 24 in across both ways together (a
 platform or steps a person may stand on), nor stands wholly above 80 in (a loft); a closed category's tops are a
 furnishing's (a counter, a table, an appliance). Any other failed test refuses the room's obstructions. The category
