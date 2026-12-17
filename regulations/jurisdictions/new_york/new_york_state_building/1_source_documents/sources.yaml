@@ -1276,7 +1276,8 @@ documents:
       903.3.1.2 (the sprinkler systems the limits name); 201 (how definitions apply) and every Section 202
       definition they use, by the book's italics (201.1).
     notes: >
-      New York's own amendments: 19 NYCRR §1221.2(e) amends the book's text for New York, and nothing else in the rule does
+      New York's own amendments: 19 NYCRR §1221.2(e) amends the book's text for New York, and nothing else in the rule does (apart from
+      Part 1228's provisions for rail stations)
       (§1219.2(a)(1) adopts the book as printed, "2025 Building Code of New York State", publication date July 2025):
       (1) Chapter 16, Figure 1608.2(5) (ground snow loads): its title reads "[NY] FIGURE 1608.2(5)--MINIMUM GROUND SNOW
       LOADS FOR NEW YORK STATE (lb/ft2)", and a third note multiplies the ground snow load by an importance factor for
@@ -1289,9 +1290,12 @@ documents:
       also served at https://dos.ny.gov/rule-text-uniform-code-0, read 2026-12-17, sha256
       dcfd684456631233d983a21f8e42f6dd1a89bf6623aa7faa20b75f24b99bc9f0, the file the house code's sources.yaml records).
       None amends a brought-in egress section, nor any brought-in piece: Chapter 16 and Chapter 35 are not brought in.
+      Five brought-in definitions point to an amended part, and no rule reads them for it: EXPLOSIVE ("DOTn 49 CFR Parts
+      100-185", (2)(viii)), GYPSUM PANEL PRODUCT (Chapter 35), and NOMINAL LOADS, OTHER STRUCTURES and STRENGTH
+      (Chapter 16).
       The Existing Building Code's 1006.2 and 1006.4 send their reader to Sections 1608 and 1609, so (1) reaches them;
-      both are flags, a person's check, and their rules' notes name the amendment
-      (new_york_state_existing_building/). This copy is the adopted text, not the March 2025 proposed one: 16 of
+      both are flags, a person's check, and their rules' notes name the amendment (the Existing Building Code's
+      rules). This copy is the adopted text, not the March 2025 proposed one: 16 of
       the changes DOS lists as made to the books between the proposed and the adopted rule (its Assessment of Public
       Comments, pp.73-86: https://dos.ny.gov/assessment-public-comments-uniform-code, read 2026-12-17, sha256
       daa39218064d5ee16f3fe5b7004312889536743eea09c6671820244622bfd74f) were each checked in the posted copies of the

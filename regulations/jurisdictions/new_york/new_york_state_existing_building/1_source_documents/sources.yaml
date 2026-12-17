@@ -130,7 +130,8 @@ documents:
             New York State''s AREA, BUILDING (its Section 202), not brought in here. Part a labels 604.1 a pointer; the
             50 percent tests are later parts'' (docs/decisions/2026-11-29_ny_existing_building_code.md).'
     notes: >
-      New York's own amendments: 19 NYCRR §1227.2(e) amends the book's text for New York, and nothing else in the rule does
+      New York's own amendments: 19 NYCRR §1227.2(e) amends the book's text for New York, and nothing else in the rule does (apart from
+      Part 1228's provisions for rail stations)
       (§1219.2(a)(2) adopts the book as printed, "2025 Existing Building Code of New York State", publication date July
       2025): it amends only Chapter 16, referenced standards: (1)(i) ICC A117.1--2017 reads "ICC A117.1--2017 with
       Supplement 1: Standard for Accessible and Usable Buildings and Facilities"; (1)(ii) ACI 562-21's title is
