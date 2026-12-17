@@ -865,6 +865,10 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
             values = {k: v for k, v in values.items() if k not in split}
         given = {k: values[k] for k in code_scope.FACTS if k in values}
         stated = code_scope.building_measures({**given, **(building if isinstance(building, dict) else {})}, interior)
+        # Table 601's ratings (B4): the description's walls and floors, never a value the caller sent
+        from design_checker import element_ratings
+        values = {k: v for k, v in values.items() if k not in element_ratings.NAMES}
+        stated.update(element_ratings.measures(interior))
         # the where-provided facts and the ramps' measure only as building_measures works them out (the block over the
         # check's values, a No the model contradicts set aside): never read back from the values (review round 1)
         features = set(code_scope.WHERE_PROVIDED) | {code_scope.RAMPS}
