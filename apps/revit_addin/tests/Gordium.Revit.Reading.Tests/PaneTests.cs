@@ -127,7 +127,7 @@ public sealed class PaneTests
                      "Gordium: Unrelated people per unit", "Gordium: Owner-occupied", "Gordium: Functional family unit", "Gordium: Garage cars",
                      "Gordium: These are all the stairs", "Gordium: These are all the guards and handrails" })
             Assert.Contains(mark, note, StringComparison.Ordinal);
-        Assert.EndsWith(", then Check again.", note, StringComparison.Ordinal);
+        Assert.EndsWith(", then Update.", note, StringComparison.Ordinal);   // after the edit: the button's word then
         Assert.Equal("11 results waiting on this · 9 facts", fixes[0].Count);   // 2, the ADU card's 6, and the stream's, household's and garage's
         Assert.Equal(["Stairs: 11 things Gordium couldn't measure from the model", "Escape windows: 10 things Gordium couldn't measure from the model"],
                      fixes.Skip(1).Take(2).Select(f => f.Title));

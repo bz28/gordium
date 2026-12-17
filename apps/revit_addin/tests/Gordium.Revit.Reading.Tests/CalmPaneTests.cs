@@ -30,7 +30,7 @@ public sealed class CalmPaneTests
 
     /// <summary>An item of <paramref name="set"/>, of rule <paramref name="rule"/> (its own id when null), asking
     /// <paramref name="ask"/> ("mark" of a building fact: a question for you; "confirm": to check by hand).</summary>
-    private static JsonObject In(string? set, JsonObject item, string? ask = null, string? rule = null)
+    internal static JsonObject In(string? set, JsonObject item, string? ask = null, string? rule = null)
     {
         if (set is not null)
             item["check_set"] = set;
@@ -51,7 +51,7 @@ public sealed class CalmPaneTests
         return item;
     }
 
-    private static CheckResult Answer(string state, params JsonObject[] items)
+    internal static CheckResult Answer(string state, params JsonObject[] items)
     {
         var groups = items.GroupBy(i => (string)i["status"]! switch { "does_not_comply" => "fails", "complies" or "not_applicable" => "complies", _ => "review" })
                           .Select(g => UxAnswers.Group(g.Key, [.. g.Select(i => (string)i["id"]!)])).ToArray();
@@ -66,7 +66,7 @@ public sealed class CalmPaneTests
         });
     }
 
-    private static ResultModel Model(CheckResult r, CheckSetChoice choice) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, choice) };
+    internal static ResultModel Model(CheckResult r, CheckSetChoice choice) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, choice) };
 
     private static CheckSetChoice DesignDevelopment => CheckSetChoice.All.Pick("design_development");
 

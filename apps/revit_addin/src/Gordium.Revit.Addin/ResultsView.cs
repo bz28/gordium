@@ -610,7 +610,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         else if (content.Model?.Stale is not null)
             _checkedLine = null;
         Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
-            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null))));
+            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null))), announce: true, ifChanged: true);   // a redraw
         _summary = null;
         _missing.Children.Clear();
         // "What should Gordium check first?" before any result: never since GOD-7 (Show sets ChooseFirst false, no
@@ -1340,14 +1340,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
     /// (Checking…, Checked 14:32 · no result changed, a problem) without the focus moving; the checker's seconds ticking
-    /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).</summary>
-    private void Say(string words, bool announce)
+    /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).
+    /// <paramref name="ifChanged"/>: a redraw (Show, ShowSetup) says its line again only when the words change, since
+    /// the same line redrawn (choosing topics, a cancel) is not news; a click's answer (a refused Save, "Nothing to save
+    /// yet", a clipboard retry) is said every time, the same words included (review rounds 2 and 3 of GOD-12 PR 1).</summary>
+    private void Say(string words, bool announce, bool ifChanged = false)
     {
         if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
             _checkedLine = null;
-        // said again only when the words change: a redraw saying the same line (choosing topics, a cancel) is not news
-        // to a screen reader (review round 2 of GOD-12 PR 1)
-        var changed = !string.Equals(_status.Text, words, StringComparison.Ordinal);
+        var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
@@ -1618,7 +1619,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _title.Text = PaneWords.HeaderTitle(project);
         _sub.Text = _everShown ? "Setup" : PaneWords.NotCheckedYet;
         _checkingProject = project;
-        Say(_checkAgainState.Status(""));
+        Say(_checkAgainState.Status(""), announce: true, ifChanged: true);   // a redraw
         _setupScroll = new C.ScrollViewer
         {
             VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
@@ -2805,7 +2806,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var shown = UseReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
-            Say(shown.Count == 0 ? "" : "The model changed since this check: check again first.");
+            Say(shown.Count == 0 ? "" : "The model changed since this check: update first.");
             return;
         }
         // the end-only rooms first, then those a route may cross once confirmed, under what confirming them says
