@@ -885,7 +885,7 @@ public sealed class EntryView : C.Border
         {
             var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Left(stale)}" };   // what is left, never a pass word (the calm pane's rule 2)
 
-            bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Colour(t.Status(stale)));
+            bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Bar(t.Status(stale)));
             bars.Children.Add(bar);
         }
         if (v.On.Count > 0)
@@ -1297,7 +1297,7 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
             Margin = new W.Thickness(0, 2, 0, 0), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = e.Stale ? "Check again before ticking: the model changed since this check"
+            ToolTip = e.Stale ? "Update before ticking: the model changed since this check"
                               : "Your own check of every rule in this section: kept in this Revit project. It never makes a rule pass.",
         };
         Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
