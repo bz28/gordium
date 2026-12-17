@@ -389,7 +389,8 @@ rules:
       "IV-C", "VA"] and table_601_floors_least_hours >= (1 if construction_type in ["IIA", "IIIA", "VA"] else 2))) and not
       (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C", "VA"] and table_601_upper_floors_least_hours
       < (1 if construction_type in ["IIA", "IIIA", "VA"] else 2))
-    reason: 'Not every floor is read at the column''s rating (every story above the lowest needs a floor drawn on it), and
+    reason: 'Not every floor is read at the column''s rating (every story above the lowest, and every level above it not
+      marked Gordium: Not a story, needs a floor drawn on it), and
       no floor above the lowest story and at most the highest is read below it: a floor on the ground (a slab on grade)
       needs none, a roof drawn as a floor is a roof''s, and a floor with no Fire Rating typed on its type isn''t read, so a
       person checks.'

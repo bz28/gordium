@@ -432,8 +432,8 @@ fire_ratings:
 - `exterior`: the wall type's Function is Exterior (true), Interior (false), or anything else or not read (null: a
   foundation or retaining wall may be an exterior wall, so neither side's every-wall rating is measured).
 - `bearing`: the wall's Structural Usage is Bearing, Shear or Combined (true), Non-bearing (false), or not read (null).
-  The model rarely marks which walls bear, so a pass needs every wall of a side rated at the column, and a fail a wall
-  marked bearing read under it.
+  The model rarely marks which walls bear, so a pass needs every wall the row reads rated at the column (see
+  `on_outline` for which), and a fail a wall marked bearing read under it.
 - `on_outline`: the wall bounds the building's outer outline on a level (true), stands on a level whose outline was read
   and doesn't (false), or its level's outline wasn't read (null): the outline Revit's rooms give (the description's
   `story_outlines`' source, the add-in's `GrossAreas`). Function is the architect's label on the type, never where the
@@ -442,8 +442,9 @@ fire_ratings:
   (no column of Table 601 asks an interior bearing wall more than an exterior one) (review round 2).
 - `level`: the element's level (an `all_levels` id); a floor above the lowest story and at most the highest read under
   its column fails; a slab on the ground, or a roof drawn as a floor above the stories, never does. Every floor's rating
-  is measured only where every story above the lowest has a floor on its level (a story whose floor isn't drawn has no
-  floor read, review round 2).
+  is measured only where every level above the lowest story that may be a story (each story in `levels`, and each
+  `all_levels` level not marked `not_a_story`) has a floor on it (a story whose floor isn't drawn has no floor read,
+  review rounds 2 and 3). A wall or floor demolished, or in a design option not checked, isn't sent.
 
 Sent whole or not at all: never where a closed workset or a linked model may hold walls or floors, or an in-place or
 imported wall or floor stands (their ratings aren't read). Then `fire_ratings_not_read` says why (a list of words), and

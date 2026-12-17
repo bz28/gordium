@@ -7,19 +7,21 @@ rule shares. Plain code, no AI.
     measures(interior) -> {name: hours}   only the measures the description shows
 
 Two of each, because the model rarely marks which walls bear (Revit's Structural Usage is often left Non-bearing on a
-wall that bears): `*_walls_least_hours`, the least of every wall of that side (curtain walls aside: never one rated
-assembly), only where every one of them is read (a blank or unread rating, or a wall whose Function isn't read, leaves
-it out), so a pass holds whichever of them bear; and `*_bearing_walls_least_hours`, the least of those marked bearing
-whose ratings are read, so a fail rests on a wall the model marks bearing. Floors likewise: every floor's least, and
-the least of those read above the lowest story and at most the highest (a slab on the ground needs no rating, and a
-roof drawn as a floor above the stories is a roof's: neither is ever a fail), and every floor's least only where every
-story above the lowest has a floor on it (a story whose floor isn't drawn has no floor read: review round 2).
+wall that bears), each every-element least measured only where every one of them is read (a blank or unread rating
+leaves it out), so a pass holds whichever of them bear; and a bearing least of those marked bearing whose ratings are
+read, so a fail rests on an element the model marks bearing. Curtain walls are left out (never one rated assembly).
 
-A wall's side is its type's Function (Exterior or Interior) only where the building's outline agrees (`on_outline`: the
-wall bounds the building's outer outline Revit's rooms give a level, the same outline the stories' are): a Function
-label is the architect's, never where the wall stands, so an Exterior wall inside the building, or an Interior one on
-its outline, leaves the exterior walls' least unmeasured (review round 2). The interior walls' least is every wall's,
-whichever side: Table 601 never asks an interior bearing wall more than an exterior one, so it holds whichever bear."""
+- Exterior walls: every wall whose type's Function is Exterior, measured only where every wall's Function (Exterior
+  or Interior) agrees with whether it bounds the building's outline (`on_outline`: the outer outline Revit's rooms give
+  a level, the stories' own): a Function is the architect's label, never where the wall stands (review round 2). The
+  bearing least: the walls marked bearing that both make exterior.
+- Interior walls: every wall, whichever side, since no column of Table 601 asks an interior bearing wall more than an
+  exterior one. The bearing least: the walls marked bearing, but those both their Function and the outline make
+  exterior (a wall under the interior column is under either side's).
+- Floors: every floor's least, measured only where every level above the lowest story that may be a story (each
+  story, and each level not marked Not a story) has a floor on it (review rounds 2 and 3); the upper floors' least, of
+  those above the lowest story and at most the highest (a slab on the ground needs no rating, and a roof drawn as a
+  floor above the stories is a roof's: neither is ever a fail)."""
 
 from model_measurement.fire_rating import minutes
 
@@ -80,9 +82,12 @@ def measures(interior) -> dict:
     floors = block["floors"]
     hours = [_hours(f.get("fire_rating")) for f in floors]
     elevation, stories = _levels(interior)
-    # every floor's least only where every story above the lowest has a floor on it (review round 2)
+    # every floor's least only where every level above the lowest story that may be a story has a floor on it: each
+    # story, and each level the architect hasn't marked Not a story (a story with nothing drawn isn't among the
+    # stories; a roof level not so marked keeps the row a person's check) (review rounds 2 and 3)
     on = {elevation[f["level"]] for f in floors if f.get("level") in elevation} if elevation else set()
-    covered = bool(stories) and all(any(abs(z - e) < 1 / 192 for e in on) for z in stories if z > min(stories))
+    maybe = stories + _unmarked(interior, elevation)
+    covered = bool(stories) and all(any(abs(z - e) < 1 / 192 for e in on) for z in maybe if z > min(stories) + 1 / 192)
     if floors and covered and all(h is not None for h in hours):
         out["table_601_floors_least_hours"] = min(hours)
     if elevation and stories:
@@ -94,6 +99,13 @@ def measures(interior) -> dict:
         if upper:
             out["table_601_upper_floors_least_hours"] = min(upper)
     return out
+
+
+def _unmarked(interior, elevation) -> list:
+    """The elevations of the levels (all_levels) not marked Not a story (`not_a_story` true): each may be a story with
+    nothing drawn on it (docs/interior/interior_description_format.md, `all_levels`)."""
+    return [elevation[lv["id"]] for lv in interior.get("all_levels") or []
+            if isinstance(lv, dict) and lv.get("id") in elevation and lv.get("not_a_story") is not True]
 
 
 def _levels(interior) -> tuple:

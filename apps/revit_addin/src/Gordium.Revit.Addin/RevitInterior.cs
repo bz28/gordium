@@ -2331,7 +2331,8 @@ internal static class RevitInterior
                 bool? bearing;
                 try { bearing = w.StructuralUsage != Autodesk.Revit.DB.Structure.StructuralWallUsage.NonBearing; }
                 catch (Autodesk.Revit.Exceptions.ApplicationException) { bearing = null; }
-                out_[w.UniqueId] = new WallElement(exterior, bearing, doc.GetElement(w.LevelId)?.UniqueId);
+                out_[w.UniqueId] = new WallElement(exterior, bearing, doc.GetElement(w.LevelId)?.UniqueId,
+                                                   Id(w.DemolishedPhaseId), Id(w.DesignOption?.Id));
             }
             return out_;
         }
@@ -2370,7 +2371,8 @@ internal static class RevitInterior
         {
             return new FilteredElementCollector(doc).OfClass(typeof(Floor)).Cast<Floor>()
                 .Select(f => new FloorElement(f.UniqueId, Typed(f.FloorType?.get_Parameter(BuiltInParameter.FIRE_RATING)),
-                                              doc.GetElement(f.LevelId)?.UniqueId))
+                                              doc.GetElement(f.LevelId)?.UniqueId, Id(f.DemolishedPhaseId),
+                                              Id(f.DesignOption?.Id)))
                 .ToList();
         }
         catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)

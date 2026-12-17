@@ -85,4 +85,30 @@ public class FireRatingsTests
         Assert.False(walls["w-a"]);          // on L1, whose outline was read, and not on it
         Assert.Null(walls["w-c"]);           // L2's outline wasn't read: where it stands isn't known
     }
+
+    [Fact]
+    public void A_wall_or_floor_demolished_or_in_an_option_not_checked_is_left_out()
+    {
+        // review round 3 of B4: never a fail on what isn't in the design, nor a story's floor that was taken out
+        var records = Records() with
+        {
+            WallElements = new Dictionary<string, WallElement>(StringComparer.Ordinal)
+            {
+                ["w-a"] = new(Exterior: false, Bearing: true, LevelId: "L1", PhaseDemolished: "new"),
+                ["w-b"] = new(Exterior: true, Bearing: null, LevelId: "L1", DesignOption: "w2"),
+                ["w-c"] = new(Exterior: true, Bearing: false, LevelId: "L2", DesignOption: "w1"),
+            },
+            FloorElements = [new("f-2", "1 hr", "L2", PhaseDemolished: "new"), new("f-1", null, "L1")],
+        };
+        var model = Model(records) with
+        {
+            Phases = ["existing", "new"],
+            OptionSets = [new("wing", "Wing", [new("w1", "Narrow", true), new("w2", "Wide", false)])],
+        };
+        var got = FireRatings.Of(model)!;
+        Assert.Equal(["w-c"], got["walls"]!.AsArray().Select(w => w!["id"]!.GetValue<string>()));
+        Assert.Equal(["f-1"], got["floors"]!.AsArray().Select(f => f!["id"]!.GetValue<string>()));
+        // without the model (the records alone), nothing is left out
+        Assert.Equal(3, FireRatings.OfRecords(records)!["walls"]!.AsArray().Count);
+    }
 }

@@ -36,15 +36,19 @@ public static class FireRatings
     {
         if (NotRead(model).Count > 0)
             return null;
-        return OfRecords(model.Interior);
+        return OfRecords(model.Interior, model);
     }
 
     /// <summary>The <c>fire_ratings</c> object from the records alone (no check of what may be missing: <see
-    /// cref="Of(RevitModel)"/> is the description's), or null where any of the three lists wasn't read.</summary>
-    public static JsonObject? OfRecords(InteriorRecords? records)
+    /// cref="Of(RevitModel)"/> is the description's), or null where any of the three lists wasn't read. With the model,
+    /// a wall or floor demolished, or in a design option not checked, is left out (review round 3 of B4: as stairs and
+    /// ramps, <c>SiteReader.InDesignChecked</c>), never a fail it isn't in the design for, nor a story's floor.</summary>
+    public static JsonObject? OfRecords(InteriorRecords? records, RevitModel? model = null)
     {
         if (records is not { WallRatings: { } ratings, WallElements: { } elements, FloorElements: { } floors })
             return null;
+        bool InDesign(string? demolished, string? option) =>
+            model is null || SiteReader.InDesignChecked(model, demolished, option);
         // where each wall stands (review round 2 of B4): on the building's outer outline of a level (Revit's rooms', the
         // stories' own outline, GrossAreas) or not; null where its level's outline wasn't read, so a Function label is
         // trusted only where the outline agrees with it
@@ -60,6 +64,8 @@ public static class FireRatings
         {
             ratings.TryGetValue(id, out var r);
             elements.TryGetValue(id, out var e);
+            if (e is not null && !InDesign(e.PhaseDemolished, e.DesignOption))
+                continue;
             walls.Add(new JsonObject
             {
                 ["id"] = id,
@@ -72,7 +78,7 @@ public static class FireRatings
             });
         }
         var floorList = new JsonArray();
-        foreach (var f in floors.OrderBy(f => f.UniqueId, StringComparer.Ordinal))
+        foreach (var f in floors.Where(f => InDesign(f.PhaseDemolished, f.DesignOption)).OrderBy(f => f.UniqueId, StringComparer.Ordinal))
             floorList.Add(new JsonObject { ["id"] = f.UniqueId, ["fire_rating"] = f.FireRating, ["level"] = f.LevelId });
         return new JsonObject { ["walls"] = walls, ["floors"] = floorList };
     }

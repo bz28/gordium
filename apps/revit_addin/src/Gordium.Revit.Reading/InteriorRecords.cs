@@ -161,14 +161,19 @@ public sealed record WallRating(string? FireRating, bool Curtain, double? Top = 
 
 /// <summary>What Table 601 asks of a wall beside its rating (B4): whether its type's Function is Exterior
 /// (<c>WallType.Function</c>: <c>WallFunction.Exterior</c>), whether it is bearing (<c>Wall.StructuralUsage</c> other than
-/// <c>NonBearing</c>: Bearing, Shear or Combined), each null where Revit gave none, and its level's <c>UniqueId</c>.</summary>
-public sealed record WallElement(bool? Exterior, bool? Bearing, string? LevelId);
+/// <c>NonBearing</c>: Bearing, Shear or Combined), each null where Revit gave none, and its level's <c>UniqueId</c>; the
+/// phase it is demolished in and its design option, so a wall not in the design checked is never one of Table 601's
+/// (review round 3 of B4, as stairs and ramps: <c>SiteReader.InDesignChecked</c>).</summary>
+public sealed record WallElement(bool? Exterior, bool? Bearing, string? LevelId, string? PhaseDemolished = null,
+                                 string? DesignOption = null);
 // Exterior: true only for Function Exterior, false only for Interior; any other Function (Foundation, Retaining, Soffit,
 // CoreShaft) is null, a wall that may be either (review round 1 of B4: a basement's perimeter wall is exterior)
 
 /// <summary>A floor (<c>Floor</c>), for Table 601's floor construction (B4): its <c>UniqueId</c>, its type's Fire Rating as
-/// typed (<c>FIRE_RATING</c>, <c>AsString()</c>: null when blank) and its level's <c>UniqueId</c>.</summary>
-public sealed record FloorElement(string UniqueId, string? FireRating, string? LevelId);
+/// typed (<c>FIRE_RATING</c>, <c>AsString()</c>: null when blank) and its level's <c>UniqueId</c>; the phase it is
+/// demolished in and its design option (review round 3 of B4: a floor not in the design checked is never read).</summary>
+public sealed record FloorElement(string UniqueId, string? FireRating, string? LevelId, string? PhaseDemolished = null,
+                                  string? DesignOption = null);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
 public sealed record LevelRecord(string UniqueId, string Name, double Elevation);

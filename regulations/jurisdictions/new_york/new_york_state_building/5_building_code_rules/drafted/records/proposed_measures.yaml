@@ -2646,7 +2646,7 @@ table_601_interior_bearing_walls_least_hours:
   - general.bc_table_601_interior_bearing_walls
 table_601_floors_least_hours:
   meaning: 'The least fire-resistance rating, in hours, of every floor of the model (each Revit floor type''s Fire Rating as
-    typed, read as a duration), only where every floor''s is read and every story above the lowest has a floor drawn on it (measured, design_checker/element_ratings.py; 2025
+    typed, read as a duration), only where every floor''s is read and every level above the lowest story that may be a story (each story, and each level not marked Not a story) has a floor drawn on it (measured, design_checker/element_ratings.py; 2025
     BCNYS Table 601: floor construction)'
   unit: count
   needed_by:

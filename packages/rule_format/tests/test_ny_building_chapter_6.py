@@ -1,7 +1,7 @@
 """Chapter 6 of the 2025 Building Code of New York State, Table 601's ratings of building elements (Chapters 5 and 6's
 B4, docs/decisions/2026-12-15_ny_building_chapters_5_6.md): every cell walked against its rule, and the measures read
 from the description's walls and floors (design_checker/element_ratings.py). Never a pass the table doesn't allow;
-a fail only on an element the model marks bearing (or a floor above the lowest level) read under the cell."""
+a fail only on an element the model marks bearing (or a floor above the lowest story) read under the cell."""
 import pytest
 
 from rule_format import parts
@@ -238,3 +238,22 @@ def test_the_add_ins_reasons_the_ratings_werent_read_are_the_rows_words(rules, c
     values, _ = egress._law_values(law, {"_table_601_not_read": {"x": "y"}}, ctx.allowed(), interior["building"],
                                    {**interior, "fire_ratings_not_read": None})
     assert "_table_601_not_read" not in values
+
+
+def test_a_level_with_nothing_drawn_may_be_a_story_whose_floor_isnt_read(rules, ctx):
+    """Review round 3: a story with nothing drawn on it isn't among the description's stories (`levels`), only its
+    `all_levels`: a level not marked Not a story with no floor on it leaves every floor's least unmeasured."""
+    from design_checker import element_ratings as er
+    levels = (("L1", 0), ("L2", 10), ("L3", 20))
+    floors = [{"id": "a", "fire_rating": "2 hr", "level": "L1"}, {"id": "c", "fire_rating": "2 hr", "level": "L3"}]
+    got = er.measures(_description([], floors, levels, stories=("L1", "L3")))
+    assert "table_601_floors_least_hours" not in got
+    assert _row(rules["general.bc_table_601_floor_construction"], {"construction_type": "IIA", **got}, ctx) \
+        == "needs_review"
+    # the architect marks it no story (a datum): the stories' floors alone
+    marked = _description([], floors, levels, stories=("L1", "L3"))
+    marked["all_levels"][1]["not_a_story"] = True
+    assert er.measures(marked)["table_601_floors_least_hours"] == 2.0
+    # a level below the lowest story (a footing) never needs a floor
+    assert er.measures(_description([], floors, (("FTG", -4),) + levels[:1] + levels[2:], stories=("L1", "L3")))[
+        "table_601_floors_least_hours"] == 2.0
