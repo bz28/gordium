@@ -326,7 +326,7 @@ def test_a_closet_behind_a_closet_beside_the_unread_room_needs_review_never_a_co
     assert spaces["a"]["measures"]["space_common_path"] == spaces0["a"]["measures"]["space_common_path"]
     # the story says so in plain words (review round 2 of #498)
     label = _parts(layout(True))[0]["more"][SOLID]["label"]
-    assert "a room reached only through such a closet" in label and "reaches no exit among the rooms read" in label
+    assert "a room reached only through such a closet" in label and "a room with a door or opening that reaches no exit among the rooms read" in label
     assert "occupant load is its own only" in label
 
 
@@ -341,6 +341,8 @@ def test_a_room_with_no_door_at_all_keeps_its_true_count_of_none():
     z = spaces["z"]
     assert z["measures"].get("space_exit_count") == z0["measures"].get("space_exit_count")
     assert "u" not in (z["not_measured"].get("space_exit_count") or "")
+    label = _parts(desc)[0]["more"][SOLID]["label"]           # and the story's label says so (review round 3)
+    assert "a room with a door or opening that reaches no exit among the rooms read" in label
 
 
 def test_a_room_that_reaches_no_exit_round_the_unread_room_is_never_given_a_count_of_none():

@@ -693,8 +693,8 @@ SOLID_LABEL = ("the rooms read, measured with the rooms and spaces left out take
                "doors kept closed, so every door's 12-in clearance stands): {how}")
 SOLID_EXACT = ("each one is stated end-only, so no route of anyone's crosses it: a room's own figures are exact (a "
                "pass and a fail alike), but the exits and paths of a closet, storeroom or toilet with a door onto one, "
-               "of a room reached only through such a closet, and of a room that reaches no exit among the rooms read "
-               "(its way out may be through one), and the story's own figures (its farthest point may lie in one), "
+               "of a room reached only through such a closet, and of a room with a door or opening that reaches no exit "
+               "among the rooms read (its way out may be through one), and the story's own figures (its farthest point may lie in one), "
                "aren't known; each room's occupant load is its own only")
 SOLID_CEILING = ("a route may cross one, so a room's common path is only the most it can be (a pass on an at-most limit "
                  "holds; a fail needs review), its exits counted only where every door of it reaches one; the story's "
@@ -730,10 +730,11 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
       own_only);
     - where every part left out is stated end-only (`exact`): a closet, storeroom or toilet with a door onto one (its
       way out may be through it, decision 1a), a room whose every opening is a door into a part left out or such a
-      closet (`behind`: a closet off it), and a room that reaches no exit among the rooms read (its way out may be through the part, never
-      a count of 0, a fail: review round 1 of #498), every route figure; the other rooms' figures stand, exact (the
-      rooms a room with a door onto one passes through: not known, as intervening.passed says, its reason naming the
-      part);
+      closet (`behind`: a closet off it), and a room with a door or opening that reaches no exit among the rooms
+      read (its way out may be through the part, never a count of 0, a fail: review round 1 of #498; a room with no
+      door or opening at all keeps its true 0, as on a story read whole: round 2), every route figure; the other
+      rooms' figures stand, exact (the rooms a room with a door onto one passes through: not known, as
+      intervening.passed says, its reason naming the part);
     - and the occupant load of every room on the story: its own only, never the space's (ROUTES_NOT_MEASURED, which
       design_checker.occupant_load reads), as on a story not measured. A part left out has no routes, so whose
       egress passes through which room (1004.2: a room others egress through carries their load) isn't known on the
