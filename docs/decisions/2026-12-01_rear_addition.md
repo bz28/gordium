@@ -23,7 +23,7 @@ Each job of section 3 of [the research note](2026-11-30_existing_houses_which_la
 - **Kitchen or bath:** none of its law is in the guard (smoke and carbon monoxide alarms are flags already).
 - **Attic:** no guard row, and the most new law: whether the attic is a story (R316.3), sprinklers (BO105.13, BO106.7, R309.2) and an open question on BO105.13 (section 3.3 of the research note).
 - **One-family to two-family:** no guard row lifted. BO107.2.1 and BO107.2.2 relax existing escape openings and stairs (fails only), BO107.2.3 adds a ceiling height for every habitable room, and the fire separation (R302.3) isn't brought in.
-- **Stairs:** the 22 stair rows, but every one turns on what the stair was before the work (its headroom and landings before, which risers are added), which the model can't show until Revit's phases are read. Two questions are open on it (4.10 and 4.13 of `docs/questions_for_architects.md`).
+- **Stairs:** the 22 stair rows, but every one turns on what the stair was before the work (its headroom and landings before, which risers are added), which the model can't show until Revit's phases are read. Two questions are open on it (4.15 and 4.13 of `docs/questions_for_architects.md`).
 - **Rear addition:** an addition is new construction (BO106.1), so a stair the addition builds is no existing stair, and none of BO105.10.2 to BO105.10.4 can reach it. That takes the 14 of the 22 stair rules that measure a flight (`for_each: stair`) out of review for every flight built in the addition, with one new mark (Gordium: Addition) and two small pieces of law (BO106.6, BO106.7.1). The other 8 are exterior door landings, alternating tread devices and ship's ladders, which the model doesn't place in a room yet (the add-in doesn't read them: their rows need review whatever the guard does).
 
 So the rear addition. It also lets Gordium check something it couldn't: R313.1's ceiling height in the addition's rooms.
@@ -62,7 +62,7 @@ One edge, Gordium's reading: an attic made habitable by raising the roof is an a
 Answered by the law.
 - BO105.10.2 and BO105.10.3 (p.970, lines 33-38) are about "existing basement stairs being altered or modified"; BO105.10.4 (lines 39-41) about "An existing stairway" and "risers ... added to an existing stair".
 - A stair built in an addition is new construction (BO106.1): it is held to R318.7 in full, which Gordium checks, and to nothing in BO105.10 beyond it.
-- Question 4.10 (whether incidental work alters an existing stair outside the work area) doesn't arise: it asks whether an existing stair is altered; a stair the addition builds isn't an existing stair.
+- Question 4.15 (whether incidental work alters an existing stair outside the work area) doesn't arise: it asks whether an existing stair is altered; a stair the addition builds isn't an existing stair.
 - What the marks carry: that the stair is new. An existing stair can't have all its rooms in the addition unless the addition encloses it (old back steps inside a new mudroom). The mark's words make that room No, and a kept pass says it rests on the marks. A new flight that continues an existing one has the existing stair's rooms at its foot or head, so the guard holds.
 
 Reviewed by two skeptics in the review loop on whether it can pass something Appendix BO governs (the PR's test plan).
