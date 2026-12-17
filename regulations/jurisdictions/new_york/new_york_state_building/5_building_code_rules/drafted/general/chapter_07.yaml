@@ -125,7 +125,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'No type of construction stated (Gordium: Construction type): projections from its walls are of noncombustible materials, or of combustible materials as 705.2.3.1 and 705.2.4 allow; the projections aren''t in the model, a person''s check.'
+    note: 'Projections from walls of Type I or II construction: projections from its walls are of noncombustible materials, or of combustible materials as 705.2.3.1 and 705.2.4 allow; the projections aren''t in the model, a person''s check.'
   - given:
       construction_type: IIB
     expect: needs_review
@@ -159,7 +159,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'No type of construction stated (Gordium: Construction type): projections from its walls are of any approved material; the projections aren''t in the model, a person''s check.'
+    note: 'Projections from walls of Type III, IV or V construction: projections from its walls are of any approved material; the projections aren''t in the model, a person''s check.'
   - given:
       construction_type: VB
     expect: needs_review
@@ -452,7 +452,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'No type of construction stated (Gordium: Construction type): where a floor assembly carries gravity loads from an exterior wall, the part supporting the wall is rated at least as Table 601 requires for the exterior wall, and the floor''s elements within the wall''s plane meet Type III''s requirements for interior building elements; the floors and their ratings aren''t in the model, a person''s check.'
+    note: 'In Type III construction: where a floor assembly carries gravity loads from an exterior wall, the part supporting the wall is rated at least as Table 601 requires for the exterior wall, and the floor''s elements within the wall''s plane meet Type III''s requirements for interior building elements; the floors and their ratings aren''t in the model, a person''s check.'
   - given:
       construction_type: IIIB
     expect: needs_review

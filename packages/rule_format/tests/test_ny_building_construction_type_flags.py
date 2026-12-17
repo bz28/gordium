@@ -53,3 +53,18 @@ def test_a_flag_set_aside_by_the_type_says_the_type_in_the_architects_words():
     values = {"construction_type": "VB", set_aside.GIVEN: {"construction_type": "VB"}}
     got = set_aside.words(when, values, _kinds(ctx.allowed()))
     assert got and "Construction type: Type VB" in got, got
+
+
+def test_a_flag_needing_review_with_a_type_stated_never_says_none_is_stated():
+    """Review round 1: a flag that needs review shows its first needs-review example's note; with a type stated, it
+    never says "No type of construction stated"."""
+    from design_checker import egress
+    found = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
+    law = next(x for x in found["laws"] if x["key"].endswith("new_york_state_building"))
+    by_id = {r["id"]: (n, r) for n, r in enumerate(law["rules"], 1) if isinstance(r, dict)}
+    for rid, kind in (("general.bc_705_2_1_type_i_ii_projections", "IIB"),
+                      ("general.bc_705_2_2_type_iii_iv_v_projections", "VB"),
+                      ("general.bc_705_7_1_type_iii_floor_assemblies", "IIIB")):
+        n, rule = by_id[rid]
+        item = egress._flag_item(law, rule, f"k{n}", {"construction_type": kind}, {}, {})
+        assert item["status"] != "complies" and "No type of construction stated" not in item["reason"], (rid, item["reason"])
