@@ -1412,6 +1412,10 @@ def test_a_low_slope_shed_roof_near_the_limit_needs_review():
     facts = {k: v for k, v in FLAT_FACTS.items() if k not in ("ground_assumed", "ground_fall")}   # stated flat
     rows = {i["name"]: i for i in check_site(site, facts)["view"]["items"]}
     assert rows["Building height"]["status"] == present.REVIEW
+    # it turns on the low-slope question alone: the eave, which changes nothing here, isn't named (round 2, N1)
+    why = rows["Building height"]["reason"]
+    assert "answered a low-slope roof as flat, to its top; complies if a low-slope roof as pitched" in why
+    assert "drip edge, a low-slope roof" not in why
     # another district and limit: R-3a, its yards large enough for the §325-16C bonus up to 44 ft: a shed
     # 42.4 -> 45.6 ft is 44.0 ft at its midpoint (complies) and 45.6 ft to its top (doesn't)
     tall = _flat_site(45.6)

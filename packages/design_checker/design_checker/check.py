@@ -256,7 +256,7 @@ def _eave_text(found: dict, measured: dict) -> str | None:
     """For a row that needs review only because something might be an eave: what to confirm, in plain words
     ("confirm the part reaching 1'-6" past the walls toward the front yard is an eave (§325-18B allows up to 2 ft
     into a required yard)"), or None when the eave question isn't what decides it."""
-    tags = found["tags"]
+    tags = found.get("relevant", found["tags"])          # only a question that changes a value can decide it
     if not any(t == "model#eave" or t.startswith("model#eave:") for t in tags) or found["result"] != "mixed":
         return None
     if any(MODEL_WORDS["model#eave"]["eave"] in w for w in found["fails_under"]):
@@ -309,7 +309,7 @@ def readings_of(rule: dict, measured: dict, allowed: dict) -> dict | None:
     if math.prod(len(i) for i in ids) > MAX_COMBINATIONS:
         return None
     values = {k: m["value"] for k, m in measured.items()}
-    named, combos, fails, passes, got, total = bool(tags), [], [], [], set(), 0
+    named, combos, fails, passes, got, total, seen = bool(tags), [], [], [], set(), 0, []
     for picked in itertools.product(*ids):
         answer = dict(zip(tags, picked))
         choices = []
@@ -331,14 +331,20 @@ def readings_of(rule: dict, measured: dict, allowed: dict) -> dict | None:
             here.add(outcome(rule, trial, allowed))
             combos.append(trial)
         got |= here
-        words = ", ".join(_reading_words(t, v) for t, v in answer.items())
-        if "fail" in here or "needs_review" in here:
+        seen.append((answer, tuple(map(tuple, choices)), here))
+    # a question whose answer never changes a value, whatever the others are answered, isn't said (a low-slope
+    # roof read as flat is the same whichever eave: review round 2, N1); with none that matters, all are said
+    relevant = [t for t in tags if any(a[t] != b[t] and c != d and all(a[k] == b[k] for k in tags if k != t)
+                                       for a, c, _ in seen for b, d, _ in seen)] or tags
+    for answer, _, here in seen:
+        words = ", ".join(_reading_words(t, v) for t, v in answer.items() if t in relevant)
+        if ("fail" in here or "needs_review" in here) and words not in fails:
             fails.append(words)
-        if here == {"pass"}:
+        if here == {"pass"} and words not in passes:
             passes.append(words)
     result = "pass" if got == {"pass"} else "fail" if got == {"fail"} else "mixed"
-    return {"result": result, "named": named, "tags": tags, "fails_under": fails, "passes_under": passes,
-            "combos": combos, "open": open_}
+    return {"result": result, "named": named, "tags": tags, "relevant": relevant, "fails_under": fails,
+            "passes_under": passes, "combos": combos, "open": open_}
 
 
 def every_reading(rule: dict, measured: dict, allowed: dict, facts: dict | None = None) -> tuple[str, str] | None:
