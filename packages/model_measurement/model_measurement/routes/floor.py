@@ -716,8 +716,14 @@ def _room(item, reader, level) -> Room:
                 plan_pieces.extend((f"{label}{DRAWN}", p) for p in pieces)
             elif ob.get("hung") is not None:                   # a piece of something standing off the floor over
                 label = ob["name"] if isinstance(ob.get("name"), str) and ob["name"].strip() else f"obstruction #{n}"
-                hung.setdefault(str(ob["hung"]), (label, []))[1].append(    # bare floor: joined below
-                    reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
+                shape = reader.outline(ob.get("outline"), f"obstruction #{n}'s outline")
+                cut = ob.get("holes")                          # where what reaches the floor stands inside it
+                if cut is not None:
+                    if not isinstance(cut, list):
+                        raise InteriorStop("not_a_list", key=f"obstruction #{n}'s holes")
+                    for k, h in enumerate(cut, 1):
+                        shape = shape.difference(reader.outline(h, f"obstruction #{n}'s hole #{k}"))
+                hung.setdefault(str(ob["hung"]), (label, []))[1].append(shape)   # bare floor: joined below
             else:
                 obstructions.append(reader.outline(ob.get("outline"), f"obstruction #{n}'s outline"))
             choice(ob.get("kind"), OBSTRUCTION_KINDS, f"obstruction #{n}'s kind")
@@ -849,8 +855,8 @@ def _symbol(ob, n, reader, room) -> list:
 
 
 def _joined(parts) -> list:
-    """An element's pieces standing off the floor over bare floor (`hung`: convex pieces, cut where what reaches the
-    floor stands under it) as the polygons they make together, gaps under 1/16 in between them closed (more taken
+    """An element's pieces standing off the floor over bare floor (`hung`: its regions, each less its holes, where what
+    reaches the floor stands under it) as the polygons they make together, gaps under 1/16 in between them closed (more taken
     out: each is measured solid and as floor alike, so never a shorter route)."""
     got = unary_union([p.buffer(SAME / 2, join_style=2) for p in parts]).buffer(-SAME / 2, join_style=2)
     return [orient(Polygon(p.exterior, p.interiors)) for p in getattr(got, "geoms", [got])

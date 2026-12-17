@@ -1116,8 +1116,19 @@ public static class RouteReader
         // that floor's already. Only a strip under 1/16 in wide along an edge (the drawing's noise) over bare floor: its
         // footprints sent solid, as before (review round 1 of GOD-14: refusing the room hid most bathrooms and kitchens)
         var under = reach.Concat(stairPieces).Concat(plan.Voids ?? []).Select(r => PlanGeometry.Local(r, origin)).ToList();
+        // a wall edge of the room (its outline's and its holes': a wall, a column it goes round)
+        var wallEdges = new[] { outer }.Concat(holes)
+            .SelectMany(r => r.Select((a, i) => (A: a, B: r[(i + 1) % r.Count]))).ToList();
         foreach (var (e, footprints, hungKind) in hung)
         {
+            // GOD-14 eval, P2: a thing on a wall standing out of it 4 in or less (a switch, an outlet, a panel, a sconce:
+            // every corner of it within 4 in of one wall edge, so all of it is) is no piece of the floor: Gordium's reading
+            // of ICC A117.1 307.2, which lets an object stand out of a wall up to 4 in into a circulation path, so a path
+            // is measured past it as past the wall itself (the live eval: a room's switches and outlets, each 1/4 in
+            // deep, were sent as pieces, more than the route code measures again)
+            if (footprints.Count > 0 && footprints.All(shape => wallEdges.Any(w => PlanGeometry.Local(shape, origin)
+                    .All(q => Distance(q, [w.A, w.B]) <= WallMounted + 1e-9))))
+                continue;
             var bare = new List<List<P2>>();
             // each footprint once (a top and a bottom face give the same one: sent twice, its pieces overlapped)
             foreach (var shape in footprints.DistinctBy(Key))
@@ -1132,26 +1143,48 @@ public static class RouteReader
                 }
                 bare.AddRange(on);
             }
+            // each piece cut only by what stands under it near it (a piece clear of a shape's box is whole, as Subtract
+            // leaves it, never split into slivers round it: the live eval, a bench's bare floor sent as 100,449 pieces)
             foreach (var r in under)
-                if (PlanGeometry.Subtract(bare, r) is { } left)
-                    bare = left;
+            {
+                var (rx0, rx1, ry0, ry1) = (r.Min(q => q.X), r.Max(q => q.X), r.Min(q => q.Y), r.Max(q => q.Y));
+                bool Near(List<P2> p) => p.Max(q => q.X) > rx0 && p.Min(q => q.X) < rx1 && p.Max(q => q.Y) > ry0 && p.Min(q => q.Y) < ry1;
+                var near = bare.Where(Near).ToList();
+                if (near.Count == 0)
+                    continue;
+                if (PlanGeometry.Subtract(near, r) is { } left)
+                    bare = [.. bare.Where(p => !Near(p)), .. left];
                 else
                 {
                     why = $"what stands under {InteriorReader.Named(e)} couldn't be read in plan";
                     return null;
                 }
+            }
             if (!bare.Any(p => PlanGeometry.Area(p) > 1e-4 && 2 * PlanGeometry.Area(p) / Perimeter(p) >= InteriorReader.Sixteenth))
             {
                 Send(e, footprints, hungKind);
                 continue;
             }
-            // each convex piece of it over bare floor, back in survey coordinates, its element named (the route code
-            // joins an element's pieces into one before measuring it both ways)
-            foreach (var piece in bare.Where(p => PlanGeometry.Area(p) > 1e-10))
+            // its pieces over bare floor joined into the regions they make (Overlay: their union exactly, corners a hair
+            // apart taken as one), each sent once with its holes (where what reaches the floor stands inside it), back
+            // in survey coordinates, its element named: one record per region, never one per piece (the live eval: a
+            // bench's 100,449 pieces made a 98 MB request and Revit's read 141 s). The union is the pieces' area, never
+            // less but slivers under 1e-5 ft across (the route code closes gaps under 1/16 in between them anyway)
+            var tris = bare.Where(p => PlanGeometry.Area(p) > 1e-10)
+                           .SelectMany(p => (PlanGeometry.SignedArea(p) > 0 ? p : Enumerable.Reverse(p).ToList()) is var q
+                                            ? Enumerable.Range(1, q.Count - 2).Select(i => new[] { q[0], q[i], q[i + 1] }) : [])
+                           .Where(t => PlanGeometry.SignedArea(t) > 0).ToList();
+            if (Overlay(tris) is not { } joined)
+            {
+                why = $"what of {InteriorReader.Named(e)} is over bare floor couldn't be read in plan";
+                return null;
+            }
+            foreach (var (o, hs) in PlanGeometry.Regions([.. joined.Outers, .. joined.Holes]))
                 list.Add(new JsonObject
                 {
-                    ["outline"] = Outline(piece.Select(q => q + origin).ToList()), ["kind"] = hungKind.Kind, ["fixed"] = hungKind.Fixed,
+                    ["outline"] = Outline(o.Select(q => q + origin).ToList()), ["kind"] = hungKind.Kind, ["fixed"] = hungKind.Fixed,
                     ["name"] = InteriorReader.Named(e), ["hung"] = e.UniqueId,
+                    ["holes"] = new JsonArray(hs.Select(h => (JsonNode)Outline(h.Select(q => q + origin).ToList())).ToArray()),
                 });
         }
         // what the solid test found standing in the room must have been looked at above: never skipped unseen
@@ -1663,6 +1696,10 @@ public static class RouteReader
         }
         return null;
     }
+
+    /// <summary>How far out of a wall a thing on it may stand and be no piece of the floor (ft): 4 in, ICC A117.1 307.2's
+    /// protruding objects (Gordium's reading: a path is measured past it as past the wall).</summary>
+    internal const double WallMounted = 4.0 / 12;
 
     /// <summary>A point's distance to a loop's edges (ft).</summary>
     private static double Distance(P2 p, List<P2> ring)

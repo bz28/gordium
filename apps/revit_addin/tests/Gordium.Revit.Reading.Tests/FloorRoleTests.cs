@@ -204,6 +204,22 @@ public sealed class FloorRoleTests
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["floor"]);
         Assert.Contains("something stands inside its outline", FakeFloor.Note(read, "A", "floor"));
+        Assert.Contains("Range", FakeFloor.Note(read, "A", "floor"));      // in a sleeping room, all of it is named
+    }
+
+    [Fact]
+    public void Only_what_leaves_the_floor_out_is_named()
+    {
+        // the live eval of GOD-14 (P3): a kitchen's floor was left out for a door standing in it, and the note named the
+        // range beside it too, which is walked round. Only what leaves the floor out is named. Fails if all that stands
+        // in it is named again
+        var floor = With(new NearbyElement("range", "OST_MechanicalEquipment", "Range", Faces: new FakeFloor().Prism([(14, 1), (16.5, 1), (16.5, 3.17), (14, 3.17)], 0, 3)));
+        With(new NearbyElement("door-x", "OST_Doors", "Door", Faces: floor.Prism([(8, 5), (11, 5), (11, 5.2), (8, 5.2)], 0, 7)), floor);
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(Room(read, "A")["floor"]);
+        var note = FakeFloor.Note(read, "A", "floor");
+        Assert.Contains("something stands inside its outline without bounding it (Doors \"Door\")", note);
+        Assert.DoesNotContain("Range", note);
     }
 
     [Fact]
@@ -323,12 +339,13 @@ public sealed class FloorRoleTests
         return floor;
     }
 
-    /// <summary>The obstructions of a room sent for one hung element (its id), and their area in plan.</summary>
+    /// <summary>The obstructions of a room sent for one hung element (its id), and their area in plan (each outline's
+    /// less its holes').</summary>
     private static (int Count, double Area) Hung(JsonObject room, string id)
     {
-        var got = room["obstructions"]!.AsArray().Where(o => o!["hung"]?.GetValue<string>() == id)
-            .Select(o => o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
-        return (got.Count, got.Sum(PlanGeometry.Area));
+        static List<P2> Ring(JsonNode? r) => r!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList();
+        var got = room["obstructions"]!.AsArray().Where(o => o!["hung"]?.GetValue<string>() == id).ToList();
+        return (got.Count, got.Sum(o => PlanGeometry.Area(Ring(o!["outline"])) - (o["holes"]?.AsArray().Sum(h => PlanGeometry.Area(Ring(h))) ?? 0)));
     }
 
     private static List<string> Stops(InteriorReadResult read) =>
@@ -418,7 +435,9 @@ public sealed class FloorRoleTests
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
         Assert.Equal(10, Hung(Room(read, "A"), "lav").Area, 9);
-        Assert.Equal(2.5 / 8, Hung(Room(read, "A"), "bar").Area, 9);
+        // the grab bar, 1.5 in out of the wall, is no piece (the live eval's P2: a thing on a wall standing out of it
+        // 4 in or less, Gordium's reading of ICC A117.1 307.2)
+        Assert.Equal(0, Hung(Room(read, "A"), "bar").Count);
         const string code = """
             import json, sys
             from model_measurement.routes import floor, paths, remote
@@ -449,10 +468,9 @@ public sealed class FloorRoleTests
         }
         Assert.Null(story["stop"]);
         var pieces = story["pieces"]!.AsArray().Select(x => x!.GetValue<string>()).ToList();
-        Assert.Equal(2, pieces.Count);                  // one piece an element, measured taken as floor
-        Assert.All(pieces, x => Assert.EndsWith(" hung over its floor", x, StringComparison.Ordinal));
-        Assert.Contains(pieces, x => x.Contains("Grab bar", StringComparison.Ordinal));
-        Assert.Contains(pieces, x => x.Contains("Wall-hung lavatory", StringComparison.Ordinal));
+        var piece = Assert.Single(pieces);              // one piece an element, measured taken as floor (the bar: none)
+        Assert.EndsWith(" hung over its floor", piece, StringComparison.Ordinal);
+        Assert.Contains("Wall-hung lavatory", piece, StringComparison.Ordinal);
         // the route from a point under the lavatory, with the lavatory taken as floor (the room with nothing hung)
         var plain = InteriorReader.Read(new FakeFloor().Model());
         var under = RouteTests.Routes(plain, new() { ["under"] = (19.5, 0.5) })["routes"]!["under"]!["length"]!.GetValue<double>();
@@ -497,5 +515,52 @@ public sealed class FloorRoleTests
         var after = RouteTests.Routes(blocked, from)["routes"]!["far corner"]!["length"]!.GetValue<double>();
         Assert.True(after >= before - 1e-9, $"{after} < {before}");
         Assert.True(after > before + 1, $"the range should lengthen the route: {after} vs {before}");
+    }
+
+    [Fact]
+    public void A_hung_elements_bare_floor_is_sent_as_one_region_with_holes_never_one_piece_a_triangle()
+    {
+        // the live eval of GOD-14 (P1): an element's floor over bare floor went out one record per convex piece cut round
+        // whatever reaches the floor under it (a restaurant bench: 100,449 pieces, a 98 MB request, Revit's read 141 s).
+        // Its pieces are joined and sent one record a region, with holes where what reaches the floor stands inside
+        // it: a counter 8 by 2 ft, 3 ft up, over two pedestals standing clear inside its footprint, is one record with
+        // two holes, its area exactly the bare floor. Fails if the pieces go out one by one again (Subtract cuts round
+        // each pedestal: 7 pieces)
+        var floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("counter", "OST_Casework", "Counter", Faces: floor.Prism([(10, 3), (18, 3), (18, 5), (10, 5)], 3, 3.2)));
+        foreach (var (id, x) in new[] { ("ped-1", 11.0), ("ped-2", 16.0) })
+            floor.AddOver("A", new NearbyElement(id, "OST_Casework", "Pedestal", Faces: floor.Prism([(x, 3.5), (x + 1, 3.5), (x + 1, 4.5), (x, 4.5)], 0, 3)));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        var (count, area) = Hung(Room(read, "A"), "counter");
+        Assert.Equal(1, count);
+        Assert.Equal(16 - 2, area, 9);
+        var sent = Room(read, "A")["obstructions"]!.AsArray().Single(o => o!["hung"]?.GetValue<string>() == "counter")!;
+        Assert.Equal(2, sent["holes"]!.AsArray().Count);
+        Assert.Equal([], Stops(read));
+    }
+
+    [Fact]
+    public void A_thing_on_a_wall_standing_out_4_in_or_less_is_no_piece_of_the_floor()
+    {
+        // the live eval of GOD-14 (P2): switches, outlets and panels (about 1/4 in deep) were each sent as a hung piece,
+        // and a room with many of them stopped (plan_piece_many). A thing on a wall standing out of it 4 in or less (every
+        // corner within 4 in of one wall edge) above the floor is no piece: Gordium's reading of ICC A117.1 307.2, which
+        // lets an object stand out of a wall 4 in into a circulation path. Fails if they are sent again
+        var floor = new FakeFloor();
+        for (var i = 0; i < 8; i++)
+            floor.AddOver("A", new NearbyElement($"outlet-{i}", "OST_ElectricalFixtures", "Outlet", Faces: floor.Prism([(1 + 2 * i, 0), (1.3 + 2 * i, 0), (1.3 + 2 * i, 0.25 / 12), (1 + 2 * i, 0.25 / 12)], 1.5, 1.75)));
+        floor.AddOver("A", new NearbyElement("panel", "OST_ElectricalEquipment", "Panel", Faces: floor.Prism([(0, 4), (4.0 / 12, 4), (4.0 / 12, 6), (0, 6)], 3, 6)));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.DoesNotContain(Room(read, "A")["obstructions"]!.AsArray(), o => o!["hung"] is not null);
+        Assert.Equal([], Stops(read));
+        // the controls: 5 in out of the wall, or 1/4 in deep standing clear of any wall, it is a piece as before
+        floor = new FakeFloor();
+        floor.AddOver("A", new NearbyElement("shelf", "OST_GenericModel", "Shelf", Faces: floor.Prism([(0, 4), (5.0 / 12, 4), (5.0 / 12, 6), (0, 6)], 3, 3.1)));
+        floor.AddOver("A", new NearbyElement("sign", "OST_ElectricalFixtures", "Sign", Faces: floor.Prism([(8, 4), (10, 4), (10, 4 + 0.25 / 12), (8, 4 + 0.25 / 12)], 6, 6.5)));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(1, Hung(Room(read, "A"), "shelf").Count);
+        Assert.Equal(1, Hung(Room(read, "A"), "sign").Count);
     }
 }
