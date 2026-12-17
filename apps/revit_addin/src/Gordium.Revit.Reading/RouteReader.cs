@@ -1186,10 +1186,20 @@ public static class RouteReader
                            .SelectMany(p => (PlanGeometry.SignedArea(p) > 0 ? p : Enumerable.Reverse(p).ToList()) is var q
                                             ? Enumerable.Range(1, q.Count - 2).Select(i => new[] { q[0], q[i], q[i + 1] }) : [])
                            .Where(t => PlanGeometry.SignedArea(t) > 0).ToList();
-            if (Overlay(tris) is not { } joined)
+            if ((JoinOverride.Value ?? Overlay)(tris) is not { } joined)
             {
-                why = $"what of {InteriorReader.Named(e)} is over bare floor couldn't be read in plan";
-                return null;
+                // its pieces couldn't be joined (the live eval of #497: a grab bar's in a restaurant's men's room, the
+                // whole room refused, its 141 obstructions and the story's routes lost): its footprints sent solid, as
+                // a thing on a wall and a strip under 1/16 in are. Solid is always the cautious side: nobody walks
+                // under it, so a route comes out as long or longer and a width as narrow or narrower, never a false
+                // pass. Refused only if even its solid footprint can't be read
+                if (footprints.Count == 0 || footprints.Any(s => s.Count < 3 || s.Any(q => !double.IsFinite(q.X) || !double.IsFinite(q.Y))))
+                {
+                    why = $"what of {InteriorReader.Named(e)} is over open floor couldn't be read in plan";
+                    return null;
+                }
+                Send(e, footprints, hungKind);
+                continue;
             }
             foreach (var (o, hs) in PlanGeometry.Regions([.. joined.Outers, .. joined.Holes]))
                 list.Add(new JsonObject
@@ -1345,6 +1355,10 @@ public static class RouteReader
     /// <see cref="Tolerance"/> taken as one), each piece kept where the triangles cover one side of it and not the
     /// other, the pieces joined into loops turning right where several leave a corner and cut where one passes a corner
     /// twice; its outlines and holes, each anticlockwise, or null.</summary>
+    /// <summary>Tests only: stands in for <see cref="Overlay"/> where a hung element's pieces are joined (null: Overlay),
+    /// so a union that can't be told can be pinned. Async-local, so tests running side by side never see another's.</summary>
+    internal static readonly AsyncLocal<Func<List<P2[]>, (List<List<P2>> Outers, List<List<P2>> Holes)?>?> JoinOverride = new();
+
     internal static (List<List<P2>> Outers, List<List<P2>> Holes)? Overlay(List<P2[]> triangles)
     {
         // a sliver under Tolerance across (twice its area over its perimeter) dropped: a tube's side seen edge on
