@@ -99,6 +99,22 @@ public static class Blockers
              : waiting;
     }
 
+    /// <summary>A blocker's headline under its owner's label, never saying the label again: a Gordium limit's
+    /// "Gordium can't measure this yet (door occupant load): check it by hand" under "Gordium can't measure this yet" is
+    /// "door occupant load: check it by hand" (review round 2); any other headline as it is.</summary>
+    public static string LineWords(Blocker b)
+    {
+        ArgumentNullException.ThrowIfNull(b);
+        var h = b.Card.Headline;
+        if (b.Owner is not { } o || !h.StartsWith(Words(o), StringComparison.Ordinal))
+            return h;
+        var rest = h[Words(o).Length..].Trim();
+        if (rest.StartsWith('(') && rest.IndexOf(')', StringComparison.Ordinal) is var close and > 0)
+            rest = rest[1..close] + rest[(close + 1)..];
+        rest = rest.TrimStart(':', ' ');
+        return rest.Length == 0 ? h : char.ToUpperInvariant(rest[0]) + rest[1..];
+    }
+
     /// <summary>"Open in Fixes".</summary>
     public static string OpenWords(Blocker b) => "Open in " + PaneTree.JobWord((b ?? throw new ArgumentNullException(nameof(b))).Job);
 
@@ -107,7 +123,7 @@ public static class Blockers
     {
         ArgumentNullException.ThrowIfNull(e);
         var b = e.Blocker;
-        return string.Join(", ", new[] { b.Owner is { } o ? Words(o) : null, b.Card.Headline, b.ElementWords, ReachWords(b), OpenWords(b) }.OfType<string>());
+        return string.Join(", ", new[] { b.Owner is { } o ? Words(o) : null, LineWords(b), b.ElementWords, ReachWords(b), OpenWords(b) }.OfType<string>());
     }
 
     /// <summary>

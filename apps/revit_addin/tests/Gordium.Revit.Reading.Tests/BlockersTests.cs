@@ -83,7 +83,11 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.All(doors.Waiting.Where(r => PaneTree.AskOf(jobs, r.Id) == Job.Fix), r => Assert.Contains(r.Id, jobs.GordiumFix));
         Assert.Equal(Blockers.GordiumLimit, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix, Limit = true }));
         Assert.Equal(Blockers.YourFix, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Fix }));
-        Assert.Contains("Gordium can't measure this yet", Blockers.Spoken(lines.First(l => l.Blocker.Owner == BlockerOwner.Gordium)), StringComparison.Ordinal);
+        var gordium = lines.First(l => l.Blocker.Owner == BlockerOwner.Gordium);
+        var spoken = Blockers.Spoken(gordium);
+        // said once: the label, then the headline without it (review round 2)
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(spoken, "Gordium can't measure this yet"));
+        Assert.Equal("Door occupant load: check it by hand", Blockers.LineWords(new BlockerEntry(doors, false).Blocker));
     }
 
     [Fact]

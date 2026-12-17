@@ -1388,7 +1388,7 @@ public sealed class EntryView : C.Border
             Ink(chip, stale || owner == BlockerOwner.Gordium ? PanelTokens.TextMuted : PaneTree.Ink(RowStatus.NeedsYou));
             text.Children.Add(chip);
         }
-        text.Children.Add(Typed(new C.TextBlock { Text = b.Card.Headline, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap,
+        text.Children.Add(Typed(new C.TextBlock { Text = Blockers.LineWords(b), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap,
                                                    Margin = new W.Thickness(0, 2, 0, 0) }, Body));
         text.Children.Add(Muted((b.ElementWords is { } el ? el + " · " : "") + Blockers.ReachWords(b), top: 1));
         var open = new C.Button
