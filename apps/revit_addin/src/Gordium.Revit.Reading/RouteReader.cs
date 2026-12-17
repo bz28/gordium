@@ -444,8 +444,13 @@ public static class RouteReader
                 room["floor_unconfirmed_why"] = slabWhy;
             // a room marked a corridor, or with no use read (it may be one): its 2D plumbing fixtures are never walked over
             var corridorMaybe = room["use"]?.GetValue<string>() is null or "corridor";
-            if (Obstructions(model, plan, out var why, corridorMaybe) is { } obstructions)
+            var highTops = new List<string>();
+            if (Obstructions(model, plan, out var why, corridorMaybe, highTops) is { } obstructions)
+            {
                 room["obstructions"] = obstructions;
+                if (highTops.Count > 0)                      // RT-28: Gordium's reading, said on the story's figures
+                    room["high_top_reading"] = string.Join("; ", highTops.Distinct());
+            }
             else
                 notes.Add(new(id, "obstructions", why! + ": its story's escape routes aren't measured"));
         }
@@ -692,10 +697,17 @@ public static class RouteReader
     /// geometry couldn't be read, or when the floor's elevation isn't known. <paramref name="corridor"/>: the room is
     /// marked a corridor or has no use read (it may be one): a small plumbing fixture drawn in plan alone is then sent
     /// with its drawing, never walked over (RT-32).</summary>
-    internal static JsonArray? Obstructions(RevitModel model, InteriorReader.RoomPlan plan, out string? why, bool corridor = true)
+    internal static JsonArray? Obstructions(RevitModel model, InteriorReader.RoomPlan plan, out string? why, bool corridor = true,
+                                            List<string>? highTops = null)
     {
         why = null;
         var rec = plan.Record;
+        // the next level above the room's, in shared coordinates (a top within Stand of it has no room above for a
+        // person: RT-28's reading looks only below that; none above, the top story: every top looked at)
+        var ceiling = rec.LevelElevation is { } atLevel && model.Interior?.Levels is { } allLevels
+            && allLevels.Select(l => l.Elevation).Where(z => z > atLevel + 1e-6).DefaultIfEmpty(double.PositiveInfinity).Min() is var nextLevel
+            && !double.IsPositiveInfinity(nextLevel)
+            ? model.InternalToShared.Apply(new Xyz(0, 0, nextLevel)).Z : double.PositiveInfinity;
         if (plan.Floor is not { } floor)
         {
             why = "its floor's elevation couldn't be read, so what stands on it can't be told from what is over it";
@@ -1024,6 +1036,10 @@ public static class RouteReader
                 why = thingWhy;
                 return null;
             }
+            // walked round, but a flat top of it higher than the platform height with room above it (RT-28: a solid box
+            // loft reached by a stair): its top is never floor here, so the story's figures stand on Gordium's reading
+            if (open && thing && highTops is not null && HighTop(model, e, floor, ceiling, outer, origin) is { } topWords)
+                highTops.Add(topWords);
             if (open && !thing)
             {
                 why = $"{InteriorReader.Named(e)} is lower than {Headroom * 12:0} in over its floor, but Revit's solid test didn't " +
@@ -2208,6 +2224,55 @@ public static class RouteReader
                 && h.Max(p => p.X) - h.Min(p => p.X) >= Stand - 1e-9 && h.Max(p => p.Y) - h.Min(p => p.Y) >= Stand - 1e-9)
                 return $"{InteriorReader.Named(e)} has a curved top, part of it {PlatformTop * 12:0} in or less over its floor, 24 in or more across, " +
                        "so whether a person may stand on it isn't read";
+        }
+        return null;
+    }
+
+    /// <summary>RT-28: words where a thing of an open-ended category walked round has a flat top facing up higher than
+    /// <see cref="PlatformTop"/> over its floor and more than <see cref="Stand"/> below <paramref name="ceiling"/> (the next
+    /// level, shared; room above it for a person, as <see cref="StandingProblem"/>'s 24 in clear), with what of it no
+    /// more of the thing covers 24 in or more across both ways together within the room (<see cref="Stand"/>, judged by
+    /// the plan box of the pieces left: the cautious side). <see cref="StandingProblem"/> refuses such a top only over
+    /// floor the thing doesn't stand on (a deck on posts); a solid box of any height (a loft drawn as one generic model,
+    /// reached by a stair) is walked round, so its top, where the story's most remote point may lie, is never measured
+    /// (BCNYS 1017.3, 1006.2.1). Not refused (a tall cabinet's top is no floor either), but never a plain pass: the room
+    /// is sent with <c>high_top_reading</c>, and every figure on its story says it, to confirm. A top not read exactly is
+    /// taken by its hull (larger: the cautious side); a top whose outline can't be cut is said too. Null: none.</summary>
+    internal static string? HighTop(RevitModel model, NearbyElement e, double floor, double ceiling, List<P2> room, P2 origin)
+    {
+        if (e.Faces is null)
+            return null;                                     // (StandingProblem refused it already: its geometry not read)
+        var faces = e.Faces.Select(f => (Face: f, Points: InteriorReader.Shared(model, f.Points))).Where(x => x.Points.Count > 0).ToList();
+        List<List<P2>> Outline(SurfaceRecord f) =>
+            f.Planar && Exact(f) ? PlanLoops(model, f).Select(l => PlanGeometry.Local(l, origin)).ToList()
+            : Hull(HullPoints(model, f).Select(p => new P2(p.X - origin.X, p.Y - origin.Y))) is { } h ? [h] : [];
+        foreach (var (f, pts) in faces)
+        {
+            var top = pts.Max(p => p.Z);
+            if (!f.Planar || InteriorReader.Turned(model, f.Normal).Z <= 1e-9 || pts.Min(p => p.Z) <= floor + PlatformTop
+                || top >= ceiling - Stand)
+                continue;                                    // a side, an underside, low (StandingProblem's), or no room above
+            var said = $"{InteriorReader.Named(e)} has a flat top {ClearStamp.Inches(top - floor)} above its floor, 24 in or more across, walked round";
+            var outline = Outline(f);
+            if (outline.Count == 0)
+                continue;
+            if (PlanGeometry.Over(room, outline) is not { } left)
+                return said;                                 // its outline can't be cut: the cautious side
+            foreach (var (g, over) in faces)
+            {
+                if (g == f || over.Min(p => p.Z) <= top + InteriorReader.Sixteenth || g.Planar && Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9)
+                    continue;                                // only more of the thing above it covers it (never its sides)
+                foreach (var cover in Outline(g))
+                {
+                    var next = new List<List<P2>>();
+                    foreach (var piece in left)
+                        next.AddRange(PlanGeometry.Subtract([piece], cover) ?? [piece]);
+                    left = next;
+                }
+            }
+            var open = left.Where(p => p.Count >= 3 && PlanGeometry.Area(p) > 1e-4).SelectMany(p => p).ToList();
+            if (open.Count > 0 && open.Max(p => p.X) - open.Min(p => p.X) >= Stand - 1e-9 && open.Max(p => p.Y) - open.Min(p => p.Y) >= Stand - 1e-9)
+                return said;
         }
         return null;
     }

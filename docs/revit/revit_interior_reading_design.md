@@ -1029,8 +1029,11 @@ stand in; drawn in plan alone, its plan drawing is read, never skipped as nothin
 its X is that box: equipment only; a plumbing fixture under 12 in both ways, a floor drain, is walked over, except in a
 room marked a corridor or with no use read, where a wall-hung eyewash can't be told from it: RT-32). An open-ended category's (generic models, columns, the newer categories) is also
 found standing by Revit's solid test and has no open tops 4 ft up or less, 24 in across both ways together (a
-platform or steps a person may stand on), nor stands wholly above 80 in (a loft); a closed category's tops are a
-furnishing's (a counter, a table, an appliance). Any other failed test refuses the room's obstructions. The category
+platform or steps a person may stand on), nor stands wholly above 80 in (a loft); one walked round whose flat top is
+higher than 4 ft, 24 in or more across both ways with nothing of it over it, and more than 24 in below the next level
+up (a loft drawn as one solid box, RT-28) sends the room's `high_top_reading`, so every figure on its story is
+Gordium's reading, to confirm (`RouteReader.HighTop`); a closed category's tops are a furnishing's (a counter, a
+table, an appliance). Any other failed test refuses the room's obstructions. The category
 decides, never the family's name. A low built-in drawn as a Floor (a shower seat, a plant shelf: GOD-14 B) stands in
 the room as shelving does where nothing of it is a surface a person may stand on: every top of it over the room flat
 and, together by their plan box, under 24 in across one way at least, at any height, something of it within 80 in of

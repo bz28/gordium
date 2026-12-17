@@ -830,6 +830,12 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
 LEVEL_READING = ("Gordium's reading, to confirm: a change in level of 1/4 in or less is walked as the same floor "
                  "(ICC A117.1 303.2 lets it be vertical; BCNYS 1003.5): {where}")
 LEVEL_READINGS = "level_change_readings"   # the building's `more`: each room's change in level walked, by name
+# RT-28: a solid standing in a room with a flat top higher than 4 ft, 24 in or more across, is walked round (a loft drawn
+# as a generic-model box, reached by a stair): its top is never floor, so the story's most remote point may lie on it
+# unmeasured (BCNYS 1017.3, 1006.2.1). Gordium's reading, said beside every figure on the story like the level change's
+HIGH_TOP_READING = ("Gordium's reading, to confirm: a thing standing in the room with a flat top higher than 4 ft is "
+                    "walked round, its top never measured as floor a person may stand on (a loft or a storage deck on "
+                    "it would hold the story's most remote point; BCNYS 1017.3, 1006.2.1): {where}")
 
 
 # a story's figures a change in level of 1/4 in or less walked never changes: the floor area (its outline's) and what
@@ -848,14 +854,20 @@ def _confirm_level_changes(parts, floor, out) -> None:
     1003.5's flag; only stories whose routes are traced (elsewhere nothing is walked)."""
     said, where = {}, []
     for lv, st in sorted(floor.stories.items()):
-        levels = _level_readings(st)
-        if levels and (not st.stops or getattr(st, "solid", None) is not None):   # (floor.solid: measured too)
-            said[lv] = LEVEL_READING.format(where="; ".join(levels))
-            where += levels
+        if st.stops and getattr(st, "solid", None) is None:   # (floor.solid: measured too)
+            continue
+        levels, tops = _level_readings(st), _high_top_readings(st)
+        words = ([LEVEL_READING.format(where="; ".join(levels))] if levels else []) + (
+            [HIGH_TOP_READING.format(where="; ".join(tops))] if tops else [])
+        if words:
+            said[lv] = "; ".join(words)
+            where += levels                              # (BCNYS 1003.5's flag: the level changes alone)
     if not said:
         return
     more = out["building"].setdefault("more", {})
-    more[LEVEL_READINGS], more[LEVEL_SAID] = where, said
+    more[LEVEL_SAID] = said
+    if where:
+        more[LEVEL_READINGS] = where
     confirm_level_changes(parts, out["building"])
 
 
@@ -878,6 +890,13 @@ def confirm_level_changes(parts, building) -> None:
             for m in sorted({*part["measures"], *(part.get("readings") or {})}):
                 if m not in LEVEL_UNTOUCHED:
                     _say_confirm(part, m, words)
+
+
+def _high_top_readings(story) -> list:
+    """Each room of the story with a thing standing in it whose flat top higher than 4 ft is walked round (RT-28), in the
+    reader's words: ["Room (1): words"]."""
+    return [f"{r.name}: {r.high_top_reading}" for _, r in sorted(story.rooms.items())
+            if r is not None and getattr(r, "high_top_reading", None)]
 
 
 def _level_readings(story) -> list:
