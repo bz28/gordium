@@ -37,7 +37,10 @@ GROUP = "occupancy_group"
 VALUE_WORDS = {"sprinkler": {"none": "none", "nfpa_13": "NFPA 13", "nfpa_13r": "NFPA 13R", "nfpa_13d": "NFPA 13D"},
                "standpipe": {"none": "none", "class_i": "Class I", "class_ii": "Class II", "class_iii": "Class III"},
                "method": {"prescriptive": "Prescriptive", "work_area": "Work area", "performance": "Performance"},
-               "level": {"level_1": "Level 1", "level_2": "Level 2", "level_3": "Level 3"}}
+               "level": {"level_1": "Level 1", "level_2": "Level 2", "level_3": "Level 3"},
+               # Chapters 5 and 6's B5: the type as 602 names it ("Construction type: Type VB")
+               "construction_type": {**{t: f"Type {t}" for t in code_scope.CONSTRUCTION_TYPES},
+                                     code_scope.CONSTRUCTION_MIXED: "more than one type"}}
 # a system stated, as a sentence says it: (where it is none, where it is one)
 SYSTEM_SAID = {"sprinkler_system": ("the building has no sprinkler system", "the building's sprinkler system is {word}"),
                "standpipe_system": ("the building has no standpipe system", "the building's standpipe system is {word}")}
