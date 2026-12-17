@@ -1289,7 +1289,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
     /// (Checking…, Checked 14:32 · no result changed, a problem) without the focus moving; the checker's seconds ticking
     /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).
-    /// <paramref name="ifChanged"/>: a redraw (Show, ShowSetup) says its line again only when the words change, since
+    /// <paramref name="ifChanged"/>: a redraw (Show, ShowSetup, EndProgress) says its line again only when the words change, since
     /// the same line redrawn (choosing topics, a cancel) is not news; a click's answer (a refused Save, "Nothing to save
     /// yet", a clipboard retry) is said every time, the same words included (review rounds 2 and 3 of GOD-12 PR 1).</summary>
     private void Say(string words, bool announce, bool ifChanged = false)
@@ -1418,7 +1418,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _ticks?.Stop();
         _ticks = null;
         _ended = _checkAgainState.Busy;                         // a check ended: the results shown next say "Checked 14:32 · …"
-        Say(_checkAgainState.Stop(_status.Text));        // what the check's redraw had to say, or a failure's words
+        Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
         _again.Content = CheckWords.Idle(_everShown);          // "Check" until a check's results were shown
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;

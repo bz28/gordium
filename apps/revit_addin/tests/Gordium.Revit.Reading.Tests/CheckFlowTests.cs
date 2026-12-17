@@ -602,7 +602,10 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // every time, the same words again included (round 3: a refused Save, Copy details' clipboard retry)
         Assert.Contains("var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
         Assert.Contains("internal void Say(string words) => Say(words, announce: true);", view, StringComparison.Ordinal);
-        Assert.Equal(2, view.Split("ifChanged: true").Length - 1);                         // only the two redraws compare
+        Assert.Equal(3, view.Split("ifChanged: true").Length - 1);                         // only the three redraws compare
+        // the idle redraw after a check (review round 4): the line it keeps is said again only when it is new
+        Assert.Contains("Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);",
+                        Between(view, "    internal void EndProgress()", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void ShowSetup(", "\n    }\n"), StringComparison.Ordinal);
         var save = Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");
