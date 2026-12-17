@@ -17,7 +17,7 @@ FOLDERS = [NY / "new_york_state", NY / "new_york_state_building", NY / "new_york
 # The Building Code's Chapter 35 entries §1221.2(e)(2) amends, by the names a quote would use (review round 1: matching
 # "Chapter 35" alone let a quote naming a standard through). Entry (x), the Energy Code, is left out: a quote naming
 # that code (the Existing Building Code's 302.2) points to the code itself, not to the Building Code's Chapter 35 entry.
-BC_STANDARDS = (r"ACI 318|AISI S230|ALI ALCTV|APA PDS Supplement [24]|A17\.7|15 USC 8003|49 CFR Parts? 100|FEMA TB-11"
+BC_STANDARDS = (r"ACI 318|AISI S230|ALI ALCTV|APA PDS Supplement [24]|A17\.7|15 USC 8003|49 CFR Parts? 100|FEMA[- ]TB[- ]11"
                 r"|NFPA 655|MH16\.3|TMS 216|AITC 200|ASHRAE 90\.1")
 
 
@@ -62,6 +62,7 @@ def _rule(file, quote, notes=""):
     (EBC, "the standards listed in Chapter 16", "1227.2(e)"),
     (BC, "designed in accordance with ACI 318", "1221.2(e)"),
     (BC, "comply with NFPA 655", "1221.2(e)"),
+    (BC, "Group R-3 buildings that meet the requirements of FEMA TB 11.", "1221.2(e)"),   # 1805.1.2.1's spelling
     (EBC, "Sections 1607 and 1608 of the Building Code of New York State", "1221.2(e)"),
 ])
 def test_a_quote_reaching_an_amended_part_needs_the_amendment_in_its_notes(file, quote, sub):
