@@ -787,6 +787,20 @@ def test_the_frontage_band_says_how_far_over_the_table_and_the_frontage_it_needs
     item = _story_item(rule, values, ctx, (6000.0,))
     assert (item["status"], item["how_far"]) == \
         ("does_not_comply", "750 sq ft over the most a frontage increase allows (5,250 sq ft)")
+    # the same over a special provision not stated: a person's check, the limit still named (review of #495's fixes)
+    item = _story_item(rule, {**values, "special_height_area_provisions": None}, ctx, (6000.0,))
+    assert (item["status"], item["how_far"]) ==         ("needs_review", "750 sq ft over the most a frontage increase allows (5,250 sq ft); see why")
+
+
+def test_over_the_most_under_several_readings_names_the_limit_then_the_readings():
+    """Review of #495's fixes: two readings both over the most a frontage increase allows, the nearer by less than a
+    hundredth, say the direction, the limit and "under every reading", in that order."""
+    from design_checker import panel_data, present
+    got = panel_data._frontage_figures(present.FAILS, [5250.004, 5260.0], (3000.0, 3000.0, 0.75))
+    assert got["how_far"] == "over the most a frontage increase allows (5,250 sq ft) under every reading"
+    got = panel_data._frontage_figures(present.FAILS, [5300.0, 5360.0], (3000.0, 3000.0, 0.75))
+    assert got["how_far"] == ("at least 50 sq ft over the most a frontage increase allows (5,250 sq ft) under every "
+                              "reading")
 
 
 def test_an_np_area_cells_fail_says_not_permitted(rules, ctx):

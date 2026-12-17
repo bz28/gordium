@@ -1,5 +1,6 @@
 """What the results panel needs beyond a row's words (docs/revit/ui_design_pass.md section 4, PR 5): each
-needs-review row's causes as data, how far off as words, a ratio rule's limit as a length, and each quote's source.
+needs-review row's causes as data, how far off as words, a limit beside its figure (a ratio's as a length, a
+story area's A_t), and each quote's source.
 
 Presentation only, plain code, no AI: nothing here reads or changes a status (a row's verdict is parts.rows' or the
 checker's), and every figure is one the measuring or the rule gave, worked one way only and rounded so it is never
@@ -26,8 +27,10 @@ New fields on an item (each optional; a host that doesn't know them ignores them
               what is true whichever is right ("at least …", "up to …").
   (The rebuilt pane reads each row's `asks` instead: one per clause, each with its kind and a headline, the
   causes' words as its why; ui_data.py, docs/revit/checker_ui_data.md. These fields stay as they are.)
-  limit_length  for a rule whose limit is a ratio of two lengths (IBC 1015.2.1's 1/3 of the diagonal): the two
-              lengths and the limit as a length, {measure, measured, limit, of, unit, words}.
+  limit_length  the measured figure against its limit, for the panel's bar: for a rule whose limit is a ratio of
+              two lengths (IBC 1015.2.1's 1/3 of the diagonal), the two lengths and the limit as a length,
+              {measure, measured, limit, of, ratio, unit: "ft", words}; for a story's area under Equation 5-1 (Table
+              506.2), the largest reading against the table's A_t, {measure, measured, limit, unit: "sq ft", words}.
 """
 
 import ast
@@ -244,7 +247,8 @@ def _deciding(node, values: dict, kinds: dict) -> ast.Compare | None:
     terms = node.values if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And) else [node]
     found, rest = [], []
     for t in terms:
-        if isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.left, ast.Name)                 and type(t.ops[0]) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt):
+        if (isinstance(t, ast.Compare) and len(t.ops) == 1 and isinstance(t.left, ast.Name)
+                and type(t.ops[0]) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt)):
             found.append(t)
         elif isinstance(t, ast.BoolOp) and (inner := _deciding(t, values, kinds)) is not None:
             found.append(inner)
@@ -307,10 +311,15 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
         frontage = need(high) if low == high else f"{need(low)} to {need(high)}, by reading"
         said = (f"{over} over the table's {_amount(at, 'sf')}; complies only with a frontage increase (I_f) of at "
                 f"least {frontage}")
-    elif low > most:
-        said = how_far_words(status, [most - v for v in values], "sf", True)
-        if said and status == present.FAILS:
-            said += f" the most a frontage increase allows ({_amount(most, 'sf')})"
+    elif low > most:                 # over the most a frontage increase allows: said against that, named
+        if low == high:
+            over = _amount(max(_ceil(high - most), STEP), "sf") + " over"
+        elif _floor(low - most) <= 0:
+            over = "over"
+        else:
+            over = "at least " + _amount(_floor(low - most), "sf") + " over"
+        said = (f"{over} the most a frontage increase allows ({_amount(most, 'sf')})"
+                + ("" if low == high else " under every reading") + ("" if status == present.FAILS else "; see why"))
     else:
         said = how_far_words(status, [at - v for v in values], "sf", True)
     if said:
@@ -347,7 +356,8 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
     splits = {g[3] for g in got}
     if len(splits) == 1 and None not in splits:
         return _frontage_figures(OUTCOME_STATUS[row["outcome"]], values, splits.pop())
-    unit = (parts.registry().get(kind, {}).get("measures", {}).get(name) or {}).get("unit") or         BUILDING_COUNTS.get(name, "")
+    unit = ((parts.registry().get(kind, {}).get("measures", {}).get(name) or {}).get("unit")
+            or BUILDING_COUNTS.get(name, ""))
     maximum = op in (ast.LtE, ast.Lt)
     out = {}
     lengths = _ratio_lengths(name, values, [g[2] for g in got], (more or {}).get(name))
