@@ -256,3 +256,18 @@ def test_a_rows_reason_says_why_the_height_isnt_measured():
                                 Context.for_jurisdiction(ny).allowed())
     [item] = [i for i in out["items"] if i["rule"] == rule["id"]]
     assert "no roof is drawn" in item["reason"], item["reason"]
+
+
+def test_a_supports_object_is_passed_over_and_the_held_ones_are_counted_by_kind():
+    """The Stack B eval (P3): the five-story's reason named a railing's Supports, the first object sent, though a
+    support can never be its roof; the reason names each kind that may hide a higher part, with its count."""
+    support = {"id": "s", "layer": "Supports", "could_be_building": True, "touching": True, "ground_like": False,
+               "context": False}
+    assert bh.bounds({**HOUSE, "left_out": [support]}, _interior(0, 10), {"flat": 0})["measures"][bh.MOST] == 31.5
+    generic = [{"id": f"g{n}", "layer": "Generic Models", "name": f"Box {n}", "could_be_building": True,
+                "touching": True, "ground_like": False, "context": False} for n in range(3)]
+    mass = {"id": "m", "layer": "Mass", "could_be_building": True, "touching": None, "ground_like": False,
+            "context": False}
+    got = bh.bounds({**HOUSE, "left_out": [support, *generic, mass]}, _interior(0, 10), {"flat": 0})
+    assert got["not_measured"][bh.MOST] == ("objects touching the building were left out (Generic Models (3), "
+                                            "Mass (1)), so a higher part may be missing")
