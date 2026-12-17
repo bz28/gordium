@@ -1741,9 +1741,6 @@ public static class RouteReader
         static bool Standable(List<P2> piece) => piece.Count >= 3 && PlanGeometry.Area(piece) > 1e-4;
         var faces = (e.Banded ?? []).Select(f => (Face: f, Points: InteriorReader.Shared(model, f.Points))).Where(x => x.Points.Count > 0).ToList();
         List<List<P2>> Local(IEnumerable<List<P2>> loops) => loops.Select(l => PlanGeometry.Local(l, origin)).ToList();
-        // what covers a top: a flat face of straight edges only (an arc's outline stands up to 1/16 in out of it, which
-        // would cover a hair more than it does)
-        static bool Straight(SurfaceRecord f) => f.Planar && f.Loops.All(l => l.All(c => c.IsLine));
         static bool Read(SurfaceRecord f) => f.Planar && Exact(f);
         List<P2>? Hulled(SurfaceRecord f) => Hull(HullPoints(model, f).Select(p => new P2(p.X - origin.X, p.Y - origin.Y)));
         var open = new List<P2>();
@@ -1768,27 +1765,10 @@ public static class RouteReader
             // its lowest point all of it (a shelf in a cabinet; a raked stage's low end too, its skeptic; the train 8 to-do, round 4's skeptic T2: a stage under a canopy on a
             // post was covered however much clearance was between them; the coordinator, 2026-12-02: with 24 in or more
             // clear a person stands or sits upright on it, a platform), by its own region
-            var left = region;
-            foreach (var (g, gp) in faces)
+            if (Uncovered(model, faces, f, top, pts.Min(p => p.Z), region, origin) is not { } left)
             {
-                if (ReferenceEquals(g, f) || !Straight(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
-                    || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth || gp.Max(p => p.Z) >= pts.Min(p => p.Z) + Stand - 1e-9)
-                    continue;
-                var loops = Local(PlanLoops(model, g));
-                var next = new List<List<P2>>();
-                foreach (var piece in left)
-                {
-                    if (PlanGeometry.Over(piece, loops) is not { } covered)
-                    {
-                        why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
-                        return null;
-                    }
-                    var rest = new List<List<P2>> { piece };
-                    foreach (var c in covered)
-                        rest = PlanGeometry.Subtract(rest, c) ?? rest;
-                    next.AddRange(rest);
-                }
-                left = next;
+                why = $"a face of {InteriorReader.Named(e)} in it isn't a simple outline in plan, so whether a person may stand on it isn't read";
+                return null;
             }
             if (left.Count == 0)
                 continue;
@@ -1810,21 +1790,61 @@ public static class RouteReader
 
     /// <summary>The plan points of an element's low curved tops in the band (<see cref="LowCurved"/>), each by the hull of
     /// its points (larger than it), clipped to the room (local plan from <paramref name="origin"/>; where the clip isn't
-    /// read, the whole hull: larger still). A curved top is never an open top (<see cref="OpenTops"/>, flat tops alone);
+    /// read, the whole hull: larger still), less what a flat face of the element covers, as for a flat top
+    /// (<see cref="Uncovered"/>: a round rod under a board is no top). A curved top is never an open top (<see cref="OpenTops"/>, flat tops alone);
     /// the platform test judges each alone by its hull, and the interior reader's joined test
     /// (<see cref="InteriorReader.BuiltIns"/>) joins these with its pieces' open tops (#505 review round 4: a Floor strip
     /// beside a curved-top generic model, 20 in each, was walked round piece by piece).</summary>
     internal static List<P2> CurvedTops(RevitModel model, NearbyElement e, double floor, List<P2> room, P2 origin)
     {
+        static bool Standable(List<P2> piece) => piece.Count >= 3 && PlanGeometry.Area(piece) > 1e-4;
+        var faces = (e.Banded ?? []).Select(f => (Face: f, Points: InteriorReader.Shared(model, f.Points))).Where(x => x.Points.Count > 0).ToList();
         var got = new List<P2>();
-        foreach (var f in e.Banded ?? [])
+        foreach (var (f, pts) in faces)
         {
-            var pts = InteriorReader.Shared(model, f.Points);
             if (!LowCurved(f, pts, floor) || Hull(HullPoints(model, f).Select(p => new P2(p.X - origin.X, p.Y - origin.Y))) is not { } h)
                 continue;
-            got.AddRange(PlanGeometry.Overlap(room, h) is { } over ? over.SelectMany(x => x) : h);
+            var region = PlanGeometry.Overlap(room, h) ?? [h];
+            // less what of it a flat face of the element covers, as for a flat top (#505 review round 5: wire shelving's
+            // round rods under its boards were joined as tops); where that isn't read, all of it (larger)
+            var left = Uncovered(model, faces, f, pts.Max(p => p.Z), pts.Min(p => p.Z), region, origin) ?? region;
+            got.AddRange(left.Where(Standable).SelectMany(p => p));
         }
         return got;
+    }
+
+    /// <summary>What of a top's region in plan (local from <paramref name="origin"/>) nothing of the same element covers:
+    /// less every flat face of straight edges of it (an arc's outline stands up to 1/16 in out of it, which would cover a
+    /// hair more than it does) higher than the top (<paramref name="top"/>, its highest point) but under 24 in above its
+    /// lowest point (<paramref name="lowest"/>) all of it, by its own outline: a shelf in a cabinet, a rod under a board;
+    /// a raked stage's low end too (its skeptic); with 24 in or more clear a person stands or sits upright on it, a
+    /// platform (the coordinator, 2026-12-02; the train 8 to-do, round 4's skeptic T2: a stage under a canopy on a post
+    /// was covered however much clearance was between them). Null where a face's outline isn't simple. The flat tops'
+    /// reading (<see cref="OpenTops"/>) and the curved tops' (<see cref="CurvedTops"/>) share it.</summary>
+    private static List<List<P2>>? Uncovered(RevitModel model, List<(SurfaceRecord Face, List<Xyz> Points)> faces, SurfaceRecord self,
+                                             double top, double lowest, List<List<P2>> region, P2 origin)
+    {
+        static bool Straight(SurfaceRecord f) => f.Planar && f.Loops.All(l => l.All(c => c.IsLine));
+        var left = region;
+        foreach (var (g, gp) in faces)
+        {
+            if (ReferenceEquals(g, self) || !Straight(g) || Math.Abs(InteriorReader.Turned(model, g.Normal).Z) <= 1e-9
+                || gp.Min(p => p.Z) <= top + InteriorReader.Sixteenth || gp.Max(p => p.Z) >= lowest + Stand - 1e-9)
+                continue;
+            var loops = PlanLoops(model, g).Select(l => PlanGeometry.Local(l, origin)).ToList();
+            var next = new List<List<P2>>();
+            foreach (var piece in left)
+            {
+                if (PlanGeometry.Over(piece, loops) is not { } covered)
+                    return null;
+                var rest = new List<List<P2>> { piece };
+                foreach (var c in covered)
+                    rest = PlanGeometry.Subtract(rest, c) ?? rest;
+                next.AddRange(rest);
+            }
+            left = next;
+        }
+        return left;
     }
 
     /// <summary>Why a thing of an open-ended category standing in a room (<see cref="CategoryRole.Open"/>: shelving, a

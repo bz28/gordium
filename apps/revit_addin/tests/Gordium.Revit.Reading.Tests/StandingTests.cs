@@ -908,4 +908,65 @@ public sealed class StandingTests
                 Assert.Contains(outlines, o => Math.Abs(PlanGeometry.Area(o) - (x1 - x0) * (y1 - y0)) < 1e-9);
         }
     }
+
+    /// <summary>A round rod 1 in across along x from <paramref name="x0"/> to <paramref name="x1"/>, its axis at
+    /// (<paramref name="y"/>, <paramref name="z"/>): one curved face (a tube of 8 sides, as Revit's triangles give it).</summary>
+    private static SurfaceRecord Rod(FakeFloor floor, double x0, double x1, double y, double z)
+    {
+        const double r = 0.5 / 12;
+        var ring = Enumerable.Range(0, 8).Select(k => (Y: y + r * Math.Cos(k * Math.PI / 4), Z: z + r * Math.Sin(k * Math.PI / 4))).ToList();
+        var tris = new List<Xyz[]>();
+        for (var k = 0; k < 8; k++)
+        {
+            var (a, b) = (ring[k], ring[(k + 1) % 8]);
+            tris.Add([floor.Fake.Place(x0, a.Y, a.Z), floor.Fake.Place(x1, a.Y, a.Z), floor.Fake.Place(x1, b.Y, b.Z)]);
+            tris.Add([floor.Fake.Place(x0, a.Y, a.Z), floor.Fake.Place(x1, b.Y, b.Z), floor.Fake.Place(x0, b.Y, b.Z)]);
+        }
+        return new SurfaceRecord(false, floor.Fake.Place(0, 0, 0) - floor.Fake.Place(0, 0, 0), [], tris.SelectMany(t => t).Distinct().ToList(), tris);
+    }
+
+    /// <summary>A wire-shelving unit as a generic model over this plan rectangle: four posts from the floor to 6.5 ft, flat
+    /// boards (an inch thick) at these heights, and at those, shelves of four round rods along its length.</summary>
+    private static NearbyElement WireShelving(FakeFloor floor, string id, double x0, double y0, double x1, double y1, double[] boards, double[] rods)
+    {
+        List<SurfaceRecord> banded = [];
+        foreach (var z in boards)
+            banded.AddRange(floor.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z, z + 1.0 / 12));
+        foreach (var z in rods)
+            foreach (var y in new[] { y0 + 0.1, y0 + (y1 - y0) / 3, y0 + 2 * (y1 - y0) / 3, y1 - 0.1 })
+                banded.Add(Rod(floor, x0, x1, y, z));
+        foreach (var (x, y) in new[] { (x0, y0), (x1 - 0.1, y0), (x1 - 0.1, y1 - 0.1), (x0, y1 - 0.1) })
+            banded.AddRange(floor.Prism([(x, y), (x + 0.1, y), (x + 0.1, y + 0.1), (x, y + 0.1)], InteriorReader.Sixteenth, 6.5));
+        return new NearbyElement(id, "OST_GenericModel", "Wire shelving", Faces: banded) { Banded = banded };
+    }
+
+    [Fact]
+    public void Round_rods_under_shelvings_own_boards_are_no_tops_and_bare_rods_read_as_boards_would()
+    {
+        // #505 review round 5: the joined test read every low curved face's whole hull (RouteReader.CurvedTops), with no
+        // cover rule, so two wire-shelving units 18 by 48 in, 12 in apart, whose round-rod shelves (1 and 3 ft) each sit
+        // under a board of the unit (2 and 4 ft) joined into "a surface a person may stand on" and the room's floor was
+        // left out. A curved top is now less what a flat face of the element covers, as a flat top is (Uncovered): the
+        // floor is kept. Fails if curved tops are joined uncovered again
+        var floor = new FakeFloor();
+        With(WireShelving(floor, "wire-1", 12, 1, 16, 2.5, [2, 4, 6], [1, 3]), floor);
+        With(WireShelving(floor, "wire-2", 12, 3.5, 16, 5, [2, 4, 6], [1, 3]), floor);
+        var read = InteriorReader.Read(floor.Model());
+        Assert.NotNull(Room(read, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(read, "A", "floor"));
+
+        // and rods with nothing of the unit within 24 in over them (rods at 1 and 2.5 ft, its top at 6 ft) are read as
+        // boards there would be: a shelf 2.5 ft up with 3.5 ft clear over it, 12 in from the next unit's, joins into
+        // 48 by 48 in (the flat rule since round 2), so the floor is left out for both. Fails if rods are skipped
+        // wholesale (a deck of round slats would then be walked round)
+        foreach (var (boards, rods) in new[] { (new double[] { 6 }, new double[] { 1, 2.5 }), (new double[] { 1, 2.5, 6 }, new double[0]) })
+        {
+            floor = new FakeFloor();
+            With(WireShelving(floor, "wire-1", 12, 1, 16, 2.5, boards, rods), floor);
+            With(WireShelving(floor, "wire-2", 12, 3.5, 16, 5, boards, rods), floor);
+            read = InteriorReader.Read(floor.Model());
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains("a surface a person may stand on", FakeFloor.Note(read, "A", "floor"));
+        }
+    }
 }
