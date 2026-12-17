@@ -1388,8 +1388,10 @@ public sealed class EntryView : C.Border
             q.ToolTip = quote;
             text.Children.Add(q);
         }
-        var buttons = new C.StackPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right,
-                                         Margin = new W.Thickness(0, 4, 0, 0) };
+        // its buttons wrap onto a second line in a narrow pane, never cut (Show, Select all and Edit type side by side
+        // ran past a 340 px pane's edge: the pane renders of PR 516)
+        var buttons = new C.WrapPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right,
+                                        Margin = new W.Thickness(0, 2, 0, 0) };
         var show = new C.Button
         {
             Content = (e.Open ? "▾ " : "▸ ") + IssueGroups.ShowWords(g, e.Open), Padding = new W.Thickness(8, 0, 8, 0),

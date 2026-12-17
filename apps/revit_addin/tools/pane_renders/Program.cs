@@ -1850,6 +1850,11 @@ internal static class Program
                             var words = box is null ? [] : FindAll<TextBlock>(box).Select(TextOf).ToList();
                             Check(words.Contains(IssueGroups.TypeWords(g)!) && (IssueGroups.ReachWords(g) is not { } reach || words.Contains(reach)),
                                   $"41b {tag}: the type and how far an edit reaches drawn ({IssueGroups.TypeWords(g)}; {IssueGroups.ReachWords(g)})");
+                            // every button whole, inside the pane (a 340 px pane wraps them; never cut at its edge)
+                            Check(box is not null && FindAll<Button>(box).Where(b => b.IsVisible).All(b =>
+                                      b.TranslatePoint(new Point(0, 0), p.View).X >= 0
+                                      && b.TranslatePoint(new Point(b.ActualWidth, 0), p.View).X <= p.View.ActualWidth + 0.5),
+                                  $"41b {tag}: the group's buttons are whole, inside the pane");
                             var edit = box is null ? null : FindAll<Button>(box).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueEditTypeTag));
                             Check(edit is not null && Equals(edit.Content, IssueGroups.EditTypeWords), $"41b {tag}: Edit type drawn");
                             edit?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, edit));
