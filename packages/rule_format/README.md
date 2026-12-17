@@ -94,8 +94,9 @@ Architect approval is deferred for now (decided 2026-10-19): rules stay `status:
 Every rule is in one **check set**, a topic an architect recognises (Zoning, Travel distance, Stairs, ramps and doors,
 Door hardware and labels...), and each set is in one **phase preset** (schematic design, design development,
 construction documents), so the results pane could show what matters in the phase a project is in (since GOD-7,
-2026-12-07, the pane no longer filters by phase or set: every set is always listed). A set only sorts
-what the pane shows: it never reads or changes a status, and the checker runs every rule whatever is on.
+2026-12-07, the architect can no longer turn a phase or set off: every set is listed, except in "Check zoning
+only", which shows Zoning alone and is stamped partial). A set never reads or changes a status, and the checker
+runs every rule.
 
 The set is worked out, never written on the rule: [`check_sets.yaml`](rule_format/check_sets.yaml) maps each book's
 chapters and sections to sets, with a few explicit exceptions, and `check_sets.py` places every rule by where its

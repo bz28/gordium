@@ -10,7 +10,7 @@ Read the [step-by-step walkthrough](https://claude.ai/artifact/5LAxAN2qpWFUMDBBD
 
 An architect edits a design in Rhino, and Gordium says, for every zoning rule: **complies**, **does not comply** or **needs review**, with the exact page of the City's law behind each answer. In Revit, Gordium also checks a building's egress (how people get out: exits, stairs, doors, escape windows) against New York State's building codes ([Part 3](#part-3-checking-a-building-in-revit-against-new-yorks-building-codes)).
 
-## The two halves
+## The two halves (zoning in Rhino; Revit and New York's building codes are Part 3)
 
 ```
  Part 1, once per version of the law (our computers)          Part 2, every edit (the architect's computer, no AI)
@@ -71,7 +71,8 @@ The Revit add-in does what the Rhino plugin does, for a whole building and its i
 | Which books, which code | The address decides the books in force ([decision](decisions/2026-12-07_address_decides_codes.md)); the law decides whether the Residential or the Building Code governs the building ([decision](decisions/2026-11-22_which_ny_code.md)) | `design_checker` (`code_books.py`, `code_scope.py`) |
 | Measure | A house's sleeping rooms, escape windows, stairs and doors; a larger building's escape routes (travel distance, common path, dead ends, exit remoteness) and occupant loads | `model_measurement` (`interior/`, `routes/`), `design_checker/occupant_load.py` |
 | Check | Every rule of every book chosen, same three answers, never a false pass | `design_checker` (`egress.py`, `existing_work.py`) |
-| Show | The Revit pane: one verdict line, then one tree by code book ([decision](decisions/2026-12-07_calm_pane.md)); Export to Excel and the permit sheets | `apps/revit_addin`, `excel_export`, `permit_sheets` |
+| Show | The Revit pane: one verdict line, then one tree by code book ([decision](decisions/2026-12-07_calm_pane.md)); Export to Excel from the pane | `apps/revit_addin`, `excel_export` |
+| Permit sheets | The egress code analysis and life-safety sheets, printed from the command line (`python -m permit_sheets`), not from the add-in | `permit_sheets` |
 
 ## The tools that keep it honest
 
