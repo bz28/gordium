@@ -206,6 +206,11 @@ def test_the_use_conflict_building_is_the_four_units_request_stated_as_a_house_o
     assert sent[0]["interior"]["building"]["occupancy_groups"] == ["A-1"]
     assert sent[0]["interior"]["rooms"] == json.loads(before)["interior"]["rooms"]
     assert request.read_text(encoding="utf-8") == before
+    # a checker error names the building made, never only the four units' request it was made from (review round 2)
+    with pytest.raises(tool.CheckerFailed, match=r"four_unit_apartment/revit_check_site_request\.json \(changed: four_unit_use_conflict\)"):
+        tool.write(tmp_path / "b.json", request, answer=lambda r: {"ok": False}, publish=lambda: [],
+                   change=tool.CHANGES["four_unit_use_conflict"])
+    assert not (tmp_path / "b.json").exists()
 
 
 def test_a_checker_error_names_which_buildings_request_it_was(tmp_path):

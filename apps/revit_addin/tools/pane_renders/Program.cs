@@ -1017,6 +1017,41 @@ internal static class Program
                             p.OpenResult(byHand.Id);
                             Settle(p.View);
                         });
+                        // review round 2 of GOD-12 PR 6: a ticked result opened from elsewhere (the selection strip) under the
+                        // Check by hand filter opens its folded "Checked by you" there: the filter is kept, never reset to All
+                        Step(new Pane(theme, [], (_, _, _) => { }), "17f_detail_ticked_opened_under_by_hand_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions);
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                            if (FindAll<CheckBox>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.DoneTag)) is { } box)
+                            {
+                                box.IsChecked = true;
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                            }
+                            p.BackToList();
+                            Settle(p.View);
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
+                            Settle(p.View);
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: the Check by hand filter chosen");
+                            CheckedByYouEntry? Holding() => FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<CheckedByYouItem>()
+                                .Select(y => y.Entry).FirstOrDefault(y => y.Holds.Contains(byHand.Id));
+                            if (Holding() is { Open: true } opened)                  // opened from its page: folded again
+                            {
+                                p.Toggle(opened.Key);
+                                Settle(p.View);
+                            }
+                            Check(Holding() is { Open: false }, "17f: the ticked result is in a folded Checked by you under the filter");
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: opening it kept the Check by hand filter (never reset to All)");
+                            Check(FindAll<CheckBox>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.DoneTag)) is { IsChecked: true },
+                                  "17f: its page is open, ticked");
+                            p.BackToList();
+                            Settle(p.View);
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: back on the list, still under Check by hand");
+                        });
                     }
                     Step(make(theme, []), "18_detail_answer_goes_to_questions_apartment", 900, dark, p =>
                     {

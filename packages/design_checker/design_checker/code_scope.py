@@ -1347,6 +1347,8 @@ USE_GROUP_CONFLICT = "Correct the use or the occupancy group: they disagree"
 USE_UNITS_CONFLICT = "Correct the use or the units in the building: they disagree"
 USE_DWELLING_UNITS_CONFLICT = "Correct the use or the dwelling units: they disagree"
 USE_TOWNHOUSE_CONFLICT = "Correct the use or the townhouse units: they disagree"
+# an ADU stated with none on the parcel (review round 2 of GOD-12 PR 5: it asked "Set …" over the two facts set)
+ADU_COUNT_CONFLICT = "Correct the ADU or the ADUs on the parcel: they disagree"
 
 
 def _answer(code, why, cites, used, ask=None, assumes=(), headline=None):
@@ -1554,7 +1556,7 @@ def decide(values: dict, building: dict | None, uses=None, place=None, interior=
     if adu is True and many is not None and many < 1:
         return _answer(None, "an accessory dwelling unit is stated, and so is that none is on the parcel",
                        ["R202 DWELLING"], used, f"correct the ADU facts ({MARK['accessory_dwelling_unit']}, "
-                                                f"{MARK['adus_on_parcel']})")
+                                                f"{MARK['adus_on_parcel']})", headline=ADU_COUNT_CONFLICT)
     if adu is True and detached is None:
         return _answer(None, "an accessory dwelling unit is on the lot and whether it is detached isn't stated: in or "
                        "on the building it is one more of its dwelling units (R202 DWELLING: one or two)",
