@@ -12,6 +12,17 @@ repository in `~/Documents/gordium` with its `.venv`, then `install.py` run once
 `GordiumStart`, `GordiumCheck`, `GordiumLive`, `GordiumFacts` and `GordiumOff`). After `git pull`, quit and reopen
 Rhino: it keeps the old code loaded until then.
 
+## The files
+
+- `install.py`: run once in Rhino 8; sets up the commands below.
+- `gordium_start.py` (GordiumStart), `gordium_check.py` (GordiumCheck), `gordium_live.py` (GordiumLive: Check after
+  every edit on or off), `gordium_facts.py` (GordiumFacts: change a lot fact), `gordium_off.py` (GordiumOff),
+  `gordium_panel.py` (registers the panel at Rhino's start): one command each.
+- `gordium_rhino.py`: the code the commands call: finding the lot and buildings, sending them to the worker, drawing the
+  answer.
+- `gordium_ui.py`: the panel, the start box and the drawing in the viewport.
+- `_gordium_load.py`: loads this copy's Gordium into Rhino's Python for a command.
+
 ## What happens
 
 1. **Find:** the lot is the closed outline on the `Site` layer or a sublayer (the largest, if there are
