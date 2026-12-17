@@ -256,8 +256,11 @@ def _eave_text(found: dict, measured: dict) -> str | None:
     """For a row that needs review only because something might be an eave: what to confirm, in plain words
     ("confirm the part reaching 1'-6" past the walls toward the front yard is an eave (§325-18B allows up to 2 ft
     into a required yard)"), or None when the eave question isn't what decides it."""
-    tags = found.get("relevant", found["tags"])          # only a question that changes a value can decide it
-    if not any(t == "model#eave" or t.startswith("model#eave:") for t in tags) or found["result"] != "mixed":
+    # only a question that changes a value can decide it: readings_of names only those, so an eave question that
+    # changes nothing has no words in either list (review round 2, N1)
+    said = found["fails_under"] + found["passes_under"]
+    if (not any(t == "model#eave" or t.startswith("model#eave:") for t in found["tags"])
+            or not any(v in w for v in MODEL_WORDS["model#eave"].values() for w in said) or found["result"] != "mixed"):
         return None
     if any(MODEL_WORDS["model#eave"]["eave"] in w for w in found["fails_under"]):
         return None                         # it fails even with the overhang an eave: not just a confirmation
@@ -343,8 +346,8 @@ def readings_of(rule: dict, measured: dict, allowed: dict) -> dict | None:
         if here == {"pass"} and words not in passes:
             passes.append(words)
     result = "pass" if got == {"pass"} else "fail" if got == {"fail"} else "mixed"
-    return {"result": result, "named": named, "tags": tags, "relevant": relevant, "fails_under": fails,
-            "passes_under": passes, "combos": combos, "open": open_}
+    return {"result": result, "named": named, "tags": tags, "fails_under": fails, "passes_under": passes,
+            "combos": combos, "open": open_}
 
 
 def every_reading(rule: dict, measured: dict, allowed: dict, facts: dict | None = None) -> tuple[str, str] | None:
