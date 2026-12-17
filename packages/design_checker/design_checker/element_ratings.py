@@ -22,9 +22,12 @@ read, so a fail rests on an element the model marks bearing. Curtain walls are l
 - Either side's every-wall least is never measured while a Generic Model or Mass 6 ft tall or more stands, or they
   weren't counted (`generic_or_mass`): one may be a bearing wall whose rating isn't read (the Stack B eval's probe).
 - Floors: every floor's least, measured only where on every level that may be a story (each story, and each level not
-  marked Not a story) but the lowest of them, the rated floors' areas cover the story's gross area (COVER_SHARE of its
-  `story_outlines` inner outline), and no roof sits on a level below the top story (the Stack B eval's P0: a rated
-  landing alone passed a story whose floor wasn't a rated Floor; review rounds 2 to 4: an open parking story with
+  marked Not a story) but the lowest of them, the rated floors' plan outlines (their top faces, openings taken out),
+  joined and cut to the story's inside outline (`story_outlines`' inner, exactly one for the level), cover COVER_SHARE
+  of it, and no roof sits on a level below the top story (the Stack B eval's P0: a rated landing alone passed a story
+  whose floor wasn't a rated Floor; review round 1 of its fixes: a balcony, or floors drawn into the walls or over one
+  another, never pad out a story partly missing; a floor with no outline sent never passes; review rounds 2 to 4: an
+  open parking story with
   nothing drawn below the lowest drawn story is a story under its floor); the upper floors' least, of
   those above the lowest story and at most the highest (a slab on the ground needs no rating, and a roof drawn as a
   floor above the stories is a roof's: neither is ever a fail)."""
@@ -56,7 +59,7 @@ def _hours(text):
     return None if got is None else got / 60
 
 
-# a story's floors pass only where the rated Floor elements on its level cover its gross floor area, within this share
+# a story's floors pass only where the rated Floor elements on its level, joined, cover this share of its inside outline
 # (the Stack B eval's P0: a rated landing or balcony alone passed a story whose floor wasn't a rated Floor); a story
 # whose floor openings (stairs, shafts) take more than the rest leaves the row a person's check, never a guess at them
 COVER_SHARE = 0.95
@@ -64,8 +67,29 @@ COVER_SHARE = 0.95
 # the building's values (egress._law_values): for a row's words and its card's objects only, never a formula's
 REASONS = "_table_601_reasons"
 ELEMENTS = "_table_601_elements"
+FIXES = "_table_601_fixes"            # {measure: [what to do in the model, one per reason]}, for the row's card
+# what the architect does for each reason (review round 1 of the Stack B eval fixes: the Fire Rating's place only where
+# a rating is blank or unread; every other reason its own fix)
+FIX_WORDS = {
+    "rating": "set each type's Fire Rating in Revit: select the wall or floor, Edit Type, Identity Data, Fire Rating, "
+              "e.g. \"1 hr\"",
+    "function": "set each wall type's Function (Edit Type, Construction, Function) to Exterior or Interior as the wall "
+                "stands",
+    "outline": "make the level's rooms close all round the building, so its outline is read",
+    "redraw": "re-draw each as a Wall or a Floor with its rated type (a Generic Model or Mass's rating isn't read), or "
+              "keep it out of the design checked",
+    "not_counted": "the add-in couldn't list them: re-run the check, and if it stays, check this row by hand",
+    "roof_low": "a lower roof (a porch, a wing) is fine once its story's floors are drawn: draw that story's floor as "
+                "Floor elements with a Fire Rating, or mark the roof's level Not a story if no story is under it",
+    "floors_drawn": "draw each story's whole floor as Floor elements with a rated type (a landing or balcony alone "
+                    "doesn't cover it)",
+    "outlines_sent": "update the Gordium add-in: this one doesn't send the floors' outlines",
+    "level": "the add-in sent a level Gordium can't read: re-run the check with the current add-in",
+    "nothing": "draw them as Revit Walls and Floors",
+    "not_read": "open the closed worksets, or check the linked model's walls and floors by hand",
+}
 SAY_TYPES = 3                        # a reason names this many types at most
-SAID = (NOT_READ, REASONS, ELEMENTS)  # never a value a caller sends
+SAID = (NOT_READ, REASONS, ELEMENTS, FIXES)  # never a value a caller sends
 
 
 def measures(interior) -> dict:
@@ -73,12 +97,13 @@ def measures(interior) -> dict:
     return _read(interior)[0]
 
 
-def reasons(interior) -> tuple[dict, dict]:
-    """({measure: why it isn't measured}, {measure: [the ids of the walls or floors the reason names]}) for each
-    Table 601 measure the description's `fire_ratings` leaves out (the Stack B eval's P2: a row asked with no word of
-    why); ({}, {}) where it sends none (not_read gives the add-in's reasons then)."""
-    _, why, ids = _read(interior)
-    return why, ids
+def reasons(interior) -> tuple[dict, dict, dict]:
+    """({measure: why it isn't measured}, {measure: [the ids of the walls or floors the reason names]}, {measure: [what
+    to do, FIX_WORDS', one per reason]}) for each Table 601 measure the description's `fire_ratings` leaves out (the
+    Stack B eval's P2: a row asked with no word of why); empty where it sends none (not_read gives the add-in's
+    reasons then)."""
+    _, why, ids, fixes = _read(interior)
+    return why, ids, fixes
 
 
 def _types(items) -> str:
@@ -98,53 +123,65 @@ def _count(n: int, one: str, many: str) -> str:
     return f"{n} {one if n == 1 else many}"
 
 
-def _read(interior) -> tuple[dict, dict, dict]:
+def _read(interior) -> tuple[dict, dict, dict, dict]:
     block = interior.get("fire_ratings") if isinstance(interior, dict) else None
     if not isinstance(block, dict) or not isinstance(block.get("walls"), list) or not isinstance(block.get("floors"), list):
-        return {}, {}, {}
+        return {}, {}, {}, {}
     if any(not isinstance(w, dict) for w in block["walls"]) or any(not isinstance(f, dict) for f in block["floors"]):
-        return {}, {}, {}                                # what isn't read whole says nothing of the building
+        return {}, {}, {}, {}                            # what isn't read whole says nothing of the building
     if any(f.get("level") is not None and not isinstance(f.get("level"), str) for f in block["floors"]) or \
             any(w.get("level") is not None and not isinstance(w.get("level"), str) for w in block["walls"]):
         why = "a wall's or floor's level isn't read"     # (the eval's P3: a level sent as a list crashed the measure)
-        return {}, {n: why for n in NAMES}, {}
-    out, why, ids = {}, {}, {}
+        return {}, {n: why for n in NAMES}, {}, {n: [FIX_WORDS["level"]] for n in NAMES}
+    out, why, ids, fixes = {}, {}, {}, {}
 
-    def say(names, words, items=()):
+    def say(names, words, items=(), fix="rating"):
         for n in names:
             why[n] = f"{why[n]}; {words}" if n in why else words
             ids.setdefault(n, [])
-            ids[n] += [i["id"] for i in items if isinstance(i.get("id"), str) and i["id"] not in ids[n]]
+            ids[n] += [i if isinstance(i, str) else i.get("id") for i in items
+                       if (i if isinstance(i, str) else i.get("id")) not in ids[n]
+                       and isinstance(i if isinstance(i, str) else i.get("id"), str)]
+            fixes.setdefault(n, [])
+            if FIX_WORDS[fix] not in fixes[n]:
+                fixes[n].append(FIX_WORDS[fix])
 
     walls = [w for w in block["walls"] if w.get("curtain") is not True]
     hours = [_hours(w.get("fire_rating")) for w in walls]
     every_wall = ("table_601_exterior_walls_least_hours", "table_601_interior_walls_least_hours")
     # a bearing element drawn as a Generic Model or a Mass isn't a wall whose rating is read (the eval's probe): while
-    # any stands, or they weren't counted, no every-wall least, so no wall row passes on the walls alone
+    # any stands, or they weren't counted, no every-wall least, so no wall row passes on the walls alone. Their ids
+    # (review round 1 of the fixes), or a count (an add-in before it)
     other = block.get("generic_or_mass")
-    if type(other) is not int or other != 0:
-        say(every_wall, "bearing elements not drawn as walls: " + (
-            f"{_count(other, 'Generic Model or Mass element', 'Generic Model or Mass elements')} may bear, and "
-            "their ratings aren't read" if type(other) is int and other > 0 else
-            "the Generic Models and Masses weren't counted"))
+    if isinstance(other, list) and all(isinstance(i, str) for i in other):
+        other_ids, other = other, len(other)
+    else:
+        other_ids = []
+    if type(other) is int and other > 0:
+        say(every_wall, "bearing elements not drawn as walls: "
+            f"{_count(other, 'Generic Model or Mass element', 'Generic Model or Mass elements')} 6 ft tall or more "
+            "may bear, and their ratings aren't read", other_ids, fix="redraw")
+    elif type(other) is not int or other != 0:
+        say(every_wall, "bearing elements not drawn as walls: the Generic Models and Masses weren't counted",
+            fix="not_counted")
     # exterior: Function Exterior where the outline agrees; any wall whose Function or place isn't read, or where the
     # two disagree, leaves the every-wall least out (review rounds 1 and 2)
     agreed = all(w.get("exterior") in (True, False) and w.get("on_outline") is w.get("exterior") for w in walls)
     outer = [h for w, h in zip(walls, hours) if w.get("exterior") is True]
     if outer and agreed and all(h is not None for h in outer) and "table_601_exterior_walls_least_hours" not in why:
         out["table_601_exterior_walls_least_hours"] = min(outer)
-    for test, (one, many), where in (
+    for test, (one, many), where, fix in (
             (lambda w: w.get("exterior") not in (True, False), ("wall's type has", "walls' types have"),
-             "a Function other than Exterior or Interior"),
+             "a Function other than Exterior or Interior", "function"),
             (lambda w: w.get("exterior") is True and w.get("on_outline") is False,
-             ("wall typed Exterior stands", "walls typed Exterior stand"), "inside the building's outline"),
+             ("wall typed Exterior stands", "walls typed Exterior stand"), "inside the building's outline", "function"),
             (lambda w: w.get("exterior") is False and w.get("on_outline") is True,
-             ("wall typed Interior stands", "walls typed Interior stand"), "on the building's outline"),
+             ("wall typed Interior stands", "walls typed Interior stand"), "on the building's outline", "function"),
             (lambda w: w.get("exterior") in (True, False) and w.get("on_outline") is None,
-             ("wall stands", "walls stand"), "on a level whose outline isn't read")):
+             ("wall stands", "walls stand"), "on a level whose outline isn't read", "outline")):
         found = [w for w in walls if test(w)]
         if found:
-            say(every_wall[:1], f"{_count(len(found), one, many)} {where}{_types(found)}", found)
+            say(every_wall[:1], f"{_count(len(found), one, many)} {where}{_types(found)}", found, fix=fix)
     blank_outer = [w for w, h in zip(walls, hours) if w.get("exterior") is True and h is None]
     if blank_outer:
         say(every_wall[:1], f"{_count(len(blank_outer), 'exterior wall has', 'exterior walls have')} no Fire Rating "
@@ -161,7 +198,7 @@ def _read(interior) -> tuple[dict, dict, dict]:
         say(every_wall[1:], f"{_count(len(blank), 'wall has', 'walls have')} no Fire Rating read on "
             f"{_its(blank)}{_types(blank)}", blank)
     if not walls:
-        say(every_wall, "no wall is read")
+        say(every_wall, "no wall is read", fix="nothing")
     # a fail: a wall marked bearing other than one the outline and its Function both make exterior (any wall under the
     # interior column is under the exterior one too, so a wall that may be either fails whichever it is)
     bearing = [h for w, h in zip(walls, hours) if w.get("bearing") is True and h is not None
@@ -172,37 +209,50 @@ def _read(interior) -> tuple[dict, dict, dict]:
     hours = [_hours(f.get("fire_rating")) for f in floors]
     elevation, stories = _levels(interior)
     names = _level_names(interior)
-    # every floor's least only where each level that may be a story but the lowest (each story, and each level the
-    # architect hasn't marked Not a story: review rounds 2 to 4) has its gross floor area covered by rated Floor
-    # elements (the Stack B eval's P0), and no Roof element sits on a level below the top story (a story's floor may
-    # be drawn as a roof); measured from the lowest level that may be a story (an open parking story with nothing drawn
-    # under the lowest drawn story puts a story under that story's floor: review round 4)
+    # every floor's least only where on each level that may be a story but the lowest (each story, and each level the
+    # architect hasn't marked Not a story: review rounds 2 to 4) the rated Floor elements' outlines, joined, cover
+    # COVER_SHARE of the story's inside outline (the part inside it only: a balcony, or a floor drawn into the walls or
+    # over another, adds nothing; the Stack B eval's P0 and review round 1 of its fixes), and no Roof element sits on a
+    # level below the top story (a story's floor may be drawn as a roof); measured from the lowest level that may be a
+    # story (an open parking story with nothing drawn under the lowest drawn story puts a story under that story's
+    # floor: review round 4)
     floors_least = ("table_601_floors_least_hours",)
     blank = [f for f, h in zip(floors, hours) if h is None]
     if blank:
         say(floors_least, f"{_count(len(blank), 'floor has', 'floors have')} no Fire Rating read on "
             f"{_its(blank)}{_types(blank)}", blank)
     if not elevation or not stories:
-        say(floors_least, "the levels aren't read")
+        say(floors_least, "the levels aren't read", fix="level")
     else:
         maybe = stories + _unmarked(interior, elevation)
         lowest = min(maybe)
-        gross = _gross(interior, elevation)
+        inside = _inside(interior, elevation)
+        shapes = [_shape(f, interior) for f in floors]
+        unshaped = [f for f, g in zip(floors, shapes) if g is None]
+        if unshaped:
+            say(floors_least, _count(len(unshaped), "floor's outline wasn't", "floors' outlines weren't")
+                + f" sent or can't be read{_types(unshaped)}", unshaped, fix="outlines_sent")
         short = []
         for z in sorted({round(z, 6) for z in maybe if z > lowest + 1 / 16}):
-            rated = sum(f.get("area_sq_ft") for f, h in zip(floors, hours)
-                        if h is not None and f.get("level") in elevation and abs(elevation[f["level"]] - z) < 1 / 16
-                        and type(f.get("area_sq_ft")) in (int, float) and f["area_sq_ft"] > 0)
-            need = gross.get(z)
-            if need is None or rated < COVER_SHARE * need:
+            outline = inside.get(z)
+            if outline is None:
+                short.append(z)
+                continue
+            from shapely.ops import unary_union
+            rated = [g for f, h, g in zip(floors, hours, shapes) if h is not None and g is not None
+                     and f.get("level") in elevation and abs(elevation[f["level"]] - z) < 1 / 16]
+            covered = unary_union(rated).intersection(outline).area if rated else 0.0
+            if covered < COVER_SHARE * outline.area:
                 short.append(z)
         if short:
             said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in short)
-            say(floors_least, f"the floors of {said} aren't all drawn as Floor elements with a Fire Rating")
+            say(floors_least, f"the floors of {said} aren't all drawn as Floor elements with a Fire Rating",
+                fix="floors_drawn")
         roofs = block.get("roofs")
         top = max(stories)
         if not isinstance(roofs, list) or any(not isinstance(r, dict) for r in roofs):
-            say(floors_least, "the roofs' levels weren't read, so a story's floor drawn as a roof can't be told")
+            say(floors_least, "the roofs' levels weren't read, so a story's floor drawn as a roof can't be told",
+                fix="not_counted")
         else:
             low = [r for r in roofs if not isinstance(r.get("level"), str) or r["level"] not in elevation
                    or elevation[r["level"]] < top - 1 / 16]
@@ -211,11 +261,12 @@ def _read(interior) -> tuple[dict, dict, dict]:
                                 if isinstance(r.get("level"), str) and r["level"] in elevation
                                 else "a level not read" for r in low})
                 say(floors_least, f"{_count(len(low), 'Roof element sits', 'Roof elements sit')} on "
-                    f"{', '.join(where)}, below the top story: part of a story's floor may be drawn as a roof", low)
+                    f"{', '.join(where)}, below the top story: part of a story's floor may be drawn as a roof", low,
+                    fix="roof_low")
     if floors and "table_601_floors_least_hours" not in why and all(h is not None for h in hours):
         out["table_601_floors_least_hours"] = min(hours)
     elif not floors:
-        say(floors_least, "no floor is read")
+        say(floors_least, "no floor is read", fix="nothing")
     if elevation and stories:
         # above the lowest story and at most the highest: never a slab on the ground (or under a footing level drawn
         # below it), never a roof drawn with the floor tool on a roof level above the stories (review round 1)
@@ -224,7 +275,8 @@ def _read(interior) -> tuple[dict, dict, dict]:
                  and lowest < elevation[f["level"]] <= highest]
         if upper:
             out["table_601_upper_floors_least_hours"] = min(upper)
-    return out, {n: w for n, w in why.items() if n not in out}, {n: v for n, v in ids.items() if n not in out and v}
+    return (out, {n: w for n, w in why.items() if n not in out}, {n: v for n, v in ids.items() if n not in out and v},
+            {n: v for n, v in fixes.items() if n not in out and v})
 
 
 def _level_names(interior) -> dict:
@@ -242,27 +294,54 @@ def _level_names(interior) -> dict:
     return out
 
 
-def _gross(interior, elevation) -> dict:
-    """{elevation (6 places, inches as Reader reads it): the story's gross floor area, sq ft}: the inside of its
-    exterior walls (`story_outlines`' inner outline, 202 FLOOR AREA, GROSS), for each story whose outline is read."""
+def _inside(interior, elevation) -> dict:
+    """{elevation (6 places, inches as Reader reads it): the story's inside outline (a shapely polygon, inches)}: the
+    inside of its exterior walls (`story_outlines`' inner outline, 202 FLOOR AREA, GROSS), for each level with exactly
+    one outline read (a level with two or more has none: which is the story's isn't known, as the routes' outlines)."""
     from model_measurement.interior.read import Reader
-    out = {}
     items = interior.get("story_outlines") if isinstance(interior, dict) else None
     if not isinstance(items, list):
-        return out
+        return {}
     try:
         reader = Reader(interior.get("units"))
     except Exception:
-        return out
+        return {}
+    found, many = {}, set()
     for item in items:
         if not isinstance(item, dict) or not isinstance(item.get("level"), str) or item["level"] not in elevation:
             continue
-        try:
-            area = reader.outline(item.get("inner"), "the story's inner outline").area
-        except Exception:
+        z = round(elevation[item["level"]], 6)
+        if z in found or z in many:
+            many.add(z)
+            found.pop(z, None)
             continue
-        out[round(elevation[item["level"]], 6)] = area / 144     # (Reader reads inches)
-    return out
+        try:
+            found[z] = reader.outline(item.get("inner"), "the story's inner outline")
+        except Exception:
+            many.add(z)                  # an outline that can't be read: none for the level
+    return found
+
+
+def _shape(floor, interior):
+    """A floor's plan (a shapely shape, inches): each of its top faces' outer loop less its other loops (its openings),
+    joined; None where it sends no faces or any can't be read (an add-in before them: never a story's pass)."""
+    from model_measurement.interior.read import Reader
+    from shapely.ops import unary_union
+    faces = floor.get("faces")
+    if not isinstance(faces, list) or not faces:
+        return None
+    try:
+        reader = Reader(interior.get("units"))
+        parts = []
+        for face in faces:
+            if not isinstance(face, list) or not face:
+                return None
+            loops = sorted((reader.outline(loop, "a floor's outline") for loop in face), key=lambda g: -g.area)
+            parts.append(loops[0].difference(unary_union(loops[1:])) if len(loops) > 1 else loops[0])
+        shape = unary_union(parts)
+    except Exception:
+        return None
+    return shape if shape.is_valid and shape.area > 0 else None
 
 
 def _unmarked(interior, elevation) -> list:

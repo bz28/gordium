@@ -132,8 +132,6 @@ NO_MARK_STATES = "no mark in the model or Setup answer states this yet: check it
 NOT_A_PROJECT_FACT = ("stair_nosings_under_floor_opening",)
 # Table 601's ratings (the Stack B eval's P2): read from each wall's and floor's type, so the card says where to set them
 TABLE_601_NOT_SENT = "the walls' and floors' Fire Ratings weren't sent"
-TABLE_601_WHERE = (" (set each type's Fire Rating in Revit: select the wall or floor, Edit Type, Identity Data, Fire "
-                   "Rating, e.g. \"1 hr\")")
 
 
 def host_states(measure: str) -> bool:
@@ -1063,11 +1061,19 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # Table 601's ratings: the model's to fix (each type's Fire Rating, the walls' and floors' own elements),
             # never a project fact with no field (the Stack B eval's P2): the reason the measure gives, and the walls
             # or floors it names
-            said = (building.get(element_ratings.REASONS) or {}).get(m) if isinstance(building, dict) else None
-            told = (building.get(element_ratings.NOT_READ) or {}).get(m) if isinstance(building, dict) else None
-            ids = (building.get(element_ratings.ELEMENTS) or {}).get(m) if isinstance(building, dict) else None
+            # each reason's own fix (review round 1 of the fixes: the Fire Rating's place only for a blank or unread
+            # rating)
+            def got(key):
+                return (building.get(key) or {}).get(m) if isinstance(building, dict) and                     isinstance(building.get(key), dict) else None
+            said, told, ids, fixes = (got(element_ratings.REASONS), got(element_ratings.NOT_READ),
+                                      got(element_ratings.ELEMENTS), got(element_ratings.FIXES))
+            if said:
+                fixes = [f for f in fixes if isinstance(f, str)] if isinstance(fixes, list) else []
+            else:
+                fixes = [element_ratings.FIX_WORDS["not_read"]] if told else []
             add({"kind": FIX_MODEL, "key": f"ratings:{m}",
-                 "words": f"{_words(rule, m)}: {said or told or TABLE_601_NOT_SENT}{TABLE_601_WHERE}",
+                 "words": f"{_words(rule, m)}: {said or told or TABLE_601_NOT_SENT}"
+                          + (f" ({'; '.join(fixes)})" if fixes else ""),
                  "elements": [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else [], "measure": m})
         elif m not in own and not host_states(m):
             # the building's, but no host's mark or Setup question states it (R318.7.2's nosings under a floor

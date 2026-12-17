@@ -84,11 +84,11 @@ SQUARE = [[0, 0], [10, 0], [10, 10], [0, 10]]           # each story's inside ou
 
 
 def _description(walls, floors, levels=(("L1", 0), ("L2", 10)), stories=None, roofs=(), generic_or_mass=0):
-    """A description of these walls and floors: each floor covering its story's 100 sq ft unless it says its own
-    area, no roof below the top story and no tall Generic Model or Mass unless given (the Stack B eval's P0 and probe:
-    left out where the add-in didn't read them)."""
+    """A description of these walls and floors: each floor's face covering its story's 100 sq ft unless it gives its
+    own faces, no roof below the top story and no tall Generic Model or Mass unless given (the Stack B eval's P0 and
+    probe: left out where the add-in didn't read them)."""
     every = [{"id": i, "name": i, "elevation": z} for i, z in levels]
-    block = {"walls": walls, "floors": [{"area_sq_ft": 100, **f} for f in floors]}
+    block = {"walls": walls, "floors": [{"faces": [[SQUARE]], **f} for f in floors]}
     if roofs is not None:
         block["roofs"] = list(roofs)
     if generic_or_mass is not None:
@@ -298,37 +298,62 @@ def _rows_and_line(rule, interior, ctx, construction_type="IB"):
     return row["outcome"], each_part.line(row, rule, values, allowed), cards
 
 
-def test_a_story_passes_only_where_its_rated_floors_cover_its_gross_area(rules, ctx):
+def _rect(x0, y0, x1, y1):
+    return [[x0, y0], [x1, y0], [x1, y1], [x0, y1]]
+
+
+def test_a_story_passes_only_where_its_rated_floors_cover_its_inside_outline(rules, ctx):
     """The Stack B eval's P0: a rated landing on the upper story (the story's floor not a rated Floor element) passed
-    the floor row at Type IB on base; now a story passes only where its rated Floor elements cover its gross area
-    (95%), and no Roof element sits on a level below the top story."""
+    the floor row at Type IB on base. Review round 1 of the fixes: an area sum let a balcony outside the walls pad out
+    a story 15% missing. A story now passes only where its rated Floors' outlines, joined and cut to its inside outline,
+    cover 95% of it, and no Roof element sits on a level below the top story."""
     from design_checker import element_ratings as er
     rule = rules["general.bc_table_601_floor_construction"]
     slab = {"id": "slab", "fire_rating": "2 hr", "level": "L1"}
-    landing = {"id": "landing", "fire_rating": "2 hr", "level": "L2", "area_sq_ft": 20, "type": "Landing 2hr"}
+    landing = {"id": "landing", "fire_rating": "2 hr", "level": "L2", "faces": [[_rect(0, 0, 4, 5)]], "type": "Landing"}
     repro = _description([], [slab, landing])
     assert "table_601_floors_least_hours" not in er.measures(repro)
     outcome, line, _ = _rows_and_line(rule, repro, ctx)
     assert outcome == "needs_review"
     assert "the floors of L2 aren't all drawn as Floor elements with a Fire Rating" in line
-    # the whole story: a pass, with the hours
-    full = _description([], [slab, dict(landing, area_sq_ft=99)])
+    # the reviewer's case: inside 100 sq ft; rated floors 85 sq ft inside and a 12 sq ft balcony outside the walls
+    # (97 sq ft by area): never a pass
+    padded = _description([], [slab, {"id": "f2", "fire_rating": "2 hr", "level": "L2", "faces": [[_rect(0, 0, 10, 8.5)]]},
+                                {"id": "balcony", "fire_rating": "2 hr", "level": "L2",
+                                 "faces": [[_rect(10, 0, 13, 4)]]}])
+    assert "table_601_floors_least_hours" not in er.measures(padded)
+    assert _rows_and_line(rule, padded, ctx)[0] == "needs_review"
+    # two floors drawn over the same half, or one drawn out into the walls: the same
+    overlap = _description([], [slab] + [{"id": f"h{n}", "fire_rating": "2 hr", "level": "L2",
+                                          "faces": [[_rect(-1, -1, 10, 5)]]} for n in range(2)])
+    assert "table_601_floors_least_hours" not in er.measures(overlap)
+    # the whole story, in two floors, one with a 2 sq ft opening: a pass, with the hours
+    full = _description([], [slab, {"id": "a", "fire_rating": "2 hr", "level": "L2", "faces": [[_rect(-0.5, -0.5, 5, 10.5),
+                                                                                                 _rect(1, 1, 2, 3)]]},
+                             {"id": "b", "fire_rating": "2 hr", "level": "L2", "faces": [[_rect(5, -0.5, 10.5, 10.5)]]}])
     assert er.measures(full)["table_601_floors_least_hours"] == 2.0
     assert _rows_and_line(rule, full, ctx)[0] == "pass"
     # a roof on a level below the top story: part of a story's floor may be a roof
-    roofed = _description([], [slab, dict(landing, area_sq_ft=99)], roofs=[{"id": "r", "level": "L1"}])
+    roofed = _description([], [slab, dict(landing, faces=[[SQUARE]])], roofs=[{"id": "r", "level": "L1"}])
     outcome, line, _ = _rows_and_line(rule, roofed, ctx)
     assert outcome == "needs_review" and "Roof element sits on L1, below the top story" in line
-    # a roof on the top story is the roof's; the roofs not read, or a story's outline not read: never a pass
-    assert "table_601_floors_least_hours" in er.measures(
-        _description([], [slab, dict(landing, area_sq_ft=99)], roofs=[{"id": "r", "level": "L2"}]))
-    assert "table_601_floors_least_hours" not in er.measures(
-        _description([], [slab, dict(landing, area_sq_ft=99)], roofs=None))
-    unoutlined = _description([], [slab, dict(landing, area_sq_ft=99)])
+    # a roof on the top story is the roof's; the roofs not read, a story's outline not read, two outlines for one
+    # level, or a floor with no faces (an add-in before them): never a pass
+    whole = [slab, dict(landing, faces=[[SQUARE]])]
+    assert "table_601_floors_least_hours" in er.measures(_description([], whole, roofs=[{"id": "r", "level": "L2"}]))
+    assert "table_601_floors_least_hours" not in er.measures(_description([], whole, roofs=None))
+    unoutlined = _description([], whole)
     unoutlined["story_outlines"] = unoutlined["story_outlines"][:1]
     assert "table_601_floors_least_hours" not in er.measures(unoutlined)
-    no_area = _description([], [slab, {"id": "f2", "fire_rating": "2 hr", "level": "L2", "area_sq_ft": None}])
-    assert "table_601_floors_least_hours" not in er.measures(no_area)
+    twice = _description([], whole)
+    twice["story_outlines"].append({"level": "L2", "outer": _rect(0, 0, 5, 5), "inner": _rect(0, 0, 5, 5)})
+    assert "table_601_floors_least_hours" not in er.measures(twice)
+    old = _description([], [slab, {"id": "f2", "fire_rating": "2 hr", "level": "L2", "faces": None, "area_sq_ft": 100}])
+    assert "table_601_floors_least_hours" not in er.measures(old)
+    outcome, line, cards = _rows_and_line(rule, old, ctx)
+    assert outcome == "needs_review" and "1 floor's outline wasn't sent or can't be read" in line
+    card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
+    assert "update the Gordium add-in" in card["words"] and card["elements"] == ["f2"]
 
 
 def test_a_row_left_out_says_why_names_the_types_and_lists_the_walls(rules, ctx):
@@ -343,11 +368,15 @@ def test_a_row_left_out_says_why_names_the_types_and_lists_the_walls(rules, ctx)
     [card] = [c for c in cards if c["key"] == "ratings:table_601_exterior_walls_least_hours"]
     assert card["kind"] == "fix_model" and card["elements"] == [f"e{n}" for n in range(5)]
     assert "Edit Type, Identity Data, Fire Rating" in card["words"] and "no field" not in card["words"]
+    assert "Function" not in card["words"]
     # a wall typed Exterior inside the outline: said, and listed
     inside = [_wall("x", "2 hr", True, on_outline=False), _wall("ok", "2 hr", True)]
     outcome, line, cards = _rows_and_line(rule, _description(inside, []), ctx)
     assert outcome == "needs_review" and "1 wall typed Exterior stands inside the building's outline" in line
-    assert next(c for c in cards if c["key"] == "ratings:table_601_exterior_walls_least_hours")["elements"] == ["x"]
+    card = next(c for c in cards if c["key"] == "ratings:table_601_exterior_walls_least_hours")
+    assert card["elements"] == ["x"]
+    # its own fix: the type's Function, never the Fire Rating's place (review round 1 of the fixes)
+    assert "Function" in card["words"] and "Identity Data, Fire Rating" not in card["words"]
 
 
 def test_a_pass_says_the_hours_its_column_asks(rules, ctx):
@@ -382,9 +411,14 @@ def test_a_bearing_wall_drawn_as_a_generic_model_or_mass_never_lets_a_wall_row_p
     from design_checker import element_ratings as er
     walls = [_wall("e", "3 hr", True, True), _wall("i", "3 hr", False, True)]
     assert er.measures(_description(walls, []))["table_601_exterior_walls_least_hours"] == 3.0
-    for other in (2, None):
+    for other in (["g-1", "g-2"], 2, None):     # their ids, a count (an add-in before the ids), or not counted
         got = er.measures(_description(walls, [], generic_or_mass=other))
         assert "table_601_exterior_walls_least_hours" not in got and "table_601_interior_walls_least_hours" not in got
         for rid in ("general.bc_table_601_exterior_bearing_walls", "general.bc_table_601_interior_bearing_walls"):
-            outcome, line, _ = _rows_and_line(rules[rid], _description(walls, [], generic_or_mass=other), ctx)
+            outcome, line, cards = _rows_and_line(rules[rid], _description(walls, [], generic_or_mass=other), ctx)
             assert outcome == "needs_review" and "bearing elements not drawn as walls" in line, (rid, other)
+            card = next(c for c in cards if c["key"].startswith("ratings:"))
+            assert "Identity Data, Fire Rating" not in card["words"], card["words"]
+            if other == ["g-1", "g-2"]:       # the card lists them, and says to re-draw them (review round 1)
+                assert card["elements"] == ["g-1", "g-2"] and "re-draw each as a Wall or a Floor" in card["words"]
+    assert "table_601_exterior_walls_least_hours" in er.measures(_description(walls, [], generic_or_mass=[]))

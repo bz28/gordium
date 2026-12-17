@@ -873,11 +873,13 @@ def _law_values(law: dict, values: dict, allowed: dict, building, interior=None,
             stated[element_ratings.NOT_READ] = why           # the add-in's reasons, for the rows' words (review round 2)
         # why each measure the ratings sent leave out isn't measured, and the walls or floors it names (the Stack B
         # eval's P2): for the rows' words and their cards' objects, never a formula's
-        why, ids = element_ratings.reasons(interior)
+        why, ids, fixes = element_ratings.reasons(interior)
         if why:
             stated[element_ratings.REASONS] = why
         if ids:
             stated[element_ratings.ELEMENTS] = ids
+        if fixes:
+            stated[element_ratings.FIXES] = fixes
         # the where-provided facts and the ramps' measure only as building_measures works them out (the block over the
         # check's values, a No the model contradicts set aside): never read back from the values (review round 1)
         features = set(code_scope.WHERE_PROVIDED) | {code_scope.RAMPS}
