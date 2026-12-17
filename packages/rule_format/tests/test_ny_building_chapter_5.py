@@ -607,3 +607,80 @@ def test_a_13r_or_13d_system_outside_group_r_is_a_check_only_within_the_sprinkle
         story = lambda a: {"story": [{"id": "p1", "measures": {"story_building_area": a}}]}
         assert parts.rows(rule, story(42750), given, ctx.allowed())[0]["outcome"] == "needs_review", system
         assert parts.rows(rule, story(42751), given, ctx.allowed())[0]["outcome"] == "fail", system
+
+
+def _story_item(rule, values, ctx, areas=(4205.0, 4336.5)):
+    """The panel item of one story whose area is given as the measuring gives it: two readings, inside the exterior
+    walls and to their outer faces (model_measurement.routes._story_areas)."""
+    from design_checker import each_part
+    story = {"id": "L1", "name": "Level 1", "measures": {}, "not_measured": {"story_building_area": "two readings"},
+             "readings": {"story_building_area": [{"value": areas[0], "named": {"story_area_face": "inside"}},
+                                                  {"value": areas[-1], "named": {"story_area_face": "outer_faces"}}]}}
+    [item] = each_part.check_parts([rule], {"story": [story]}, values, ctx.allowed())["items"]
+    return item
+
+
+def test_an_area_row_shows_the_storys_area_against_the_tables(rules, ctx):
+    """#495's eval (1): a Table 506.2 pass shows the story's area against the cell (A_t), never only "complies": its
+    check is `construction_type in [...] or (...)`, followed into the branch that decides it. The twelve-unit's
+    4,205 / 4,336.5 sq ft stories, R-2 with NFPA 13R, Type VB: 7,000 sq ft, so at least 2,663.5 to spare."""
+    values = {**_given("R-2", "S13R", "VB", 3), "unwalled_covered_areas": False}
+    item = _story_item(_area_rule(rules, "R-2", "S13R"), values, ctx)
+    assert item["status"] == "complies"
+    assert item["how_far"] == "at least 2,663.5 sq ft to spare"
+    bar = item["limit_length"]
+    assert (bar["measured"], bar["limit"], bar["unit"]) == (4336.5, 7000.0, "sq ft")
+    assert bar["words"] == ("building area 4,205 to 4,336.5 sq ft, needs ≤ 7,000 sq ft (Table 506.2's A_t), or "
+                            "≤ 12,250 sq ft with the most frontage increase (506.3)")
+    # Table 504.4's stories, the same `or`: its stated count against its cell (R-2 13R Type VB: 3)
+    item = _story_item(_rule(rules, "R-2"), values, ctx)
+    assert (item["status"], item["how_far"]) == ("complies", "at the limit")
+
+
+def test_the_frontage_band_says_how_far_over_the_table_and_the_frontage_it_needs(rules, ctx):
+    """#495's eval (3): over A_t but within the most a frontage increase can add is a person's check, and its figure is
+    how far over A_t with the least I_f that covers it, never the room left to A_t + 0.75 × NS ("913.5 sq ft to spare
+    if confirmed"). H-2, NFPA 13, Type VB: A_t 3,000, NS 3,000."""
+    values = {**_given("H-2", "NS", "VB", 3), "sprinklered_903_3_1_1": True, "unwalled_covered_areas": False}
+    rule = _area_rule(rules, "H-2", "SM")
+    item = _story_item(rule, values, ctx, (4336.5,))
+    assert item["status"] == "needs_review"
+    assert item["how_far"] == ("1,336.5 sq ft over the table's 3,000 sq ft; complies only with a frontage increase "
+                               "(I_f) of at least 0.45")
+    item = _story_item(rule, values, ctx)
+    assert item["how_far"] == ("1,205 to 1,336.5 sq ft over the table's 3,000 sq ft; complies only with a frontage "
+                               "increase (I_f) of at least 0.41 to 0.45, by reading")
+    # over the most a frontage increase allows (5,250): a fail, how far over that
+    item = _story_item(rule, values, ctx, (6000.0,))
+    assert (item["status"], item["how_far"]) == \
+        ("does_not_comply", "750 sq ft over the most a frontage increase allows (5,250 sq ft)")
+
+
+def test_an_np_area_cells_fail_says_not_permitted(rules, ctx):
+    """#495's eval (2): a Table 506.2 fail on an NP cell says the type isn't permitted, as Table 504.4's does, never
+    the title alone. I-2 with NFPA 13, Type VB."""
+    values = {**_given("I-2", "NS", "VB", 3), "sprinklered_903_3_1_1": True, "unwalled_covered_areas": False}
+    item = _story_item(_area_rule(rules, "I-2", "SM"), values, ctx)
+    assert (item["status"], item["reason"]) == \
+        ("does_not_comply", "Level 1: Type of construction VB: not permitted (NP) in Group I-2")
+    assert "how_far" not in item
+    # a numbered cell over the most a frontage increase allows still says how far over
+    values["construction_type"] = "VA"
+    item = _story_item(_area_rule(rules, "I-2", "SM"), values, ctx, (10 ** 6,))
+    assert item["status"] == "does_not_comply" and "not permitted" not in item["reason"]
+
+
+def test_a_stated_13r_waiting_on_the_stories_says_so_in_the_line(rules, ctx):
+    """#495's eval (4): NFPA 13R stated with the stories not stated: the row's line says what the 13R system waits on,
+    as its card does, never "sprinkler system (NFPA 13R) not measured"."""
+    from design_checker import code_scope
+    values = code_scope.building_measures({"occupancy_groups": ["R-2"], "sprinkler_system": "nfpa_13r",
+                                           "nfpa_13r_heights_within": True, "construction_type": "VB",
+                                           "special_height_area_provisions": False, "unwalled_covered_areas": False})
+    assert values.get("nfpa_13r_stated") is True and "sprinklered_903_3_1_2" not in values
+    words = ("sprinkler system (NFPA 13R): stated, and counted only where 903.3.1.2's limits are known to hold; not "
+             "stated yet: the stories above grade plane")
+    item = _story_item(_area_rule(rules, "R-2", "S13R"), values, ctx)
+    assert item["status"] == "needs_review"
+    assert item["reason"] == f"Level 1: {words}"
+    assert words in [c["words"] for c in item.get("causes") or []]
