@@ -14,11 +14,24 @@ NY = REPO / "regulations/jurisdictions/new_york"
 BC, EBC = "gov.ny.building.2025.pdf", "gov.ny.existing.2025.pdf"
 FOLDERS = [NY / "new_york_state", NY / "new_york_state_building", NY / "new_york_state_existing_building"]
 
-# (the subdivision a rule must name, does a quote from this book reach what it amends)
+# The Building Code's Chapter 35 entries §1221.2(e)(2) amends, by the names a quote would use (review round 1: matching
+# "Chapter 35" alone let a quote naming a standard through). Entry (x), the Energy Code, is left out: a quote naming
+# that code (the Existing Building Code's 302.2) points to the code itself, not to the Building Code's Chapter 35 entry.
+BC_STANDARDS = (r"ACI 318|AISI S230|ALI ALCTV|APA PDS Supplement [24]|A17\.7|15 USC 8003|49 CFR Parts? 100|FEMA TB-11"
+                r"|NFPA 655|MH16\.3|TMS 216|AITC 200|ASHRAE 90\.1")
+
+
+def _building_code(file, q):
+    """Does the quote speak of the Building Code: quoted from it, or naming it (the Existing Building Code's 1006.2)."""
+    return file == BC or "Building Code of New York State" in q or "of the Building Code" in q
+
+
+# (the subdivision a rule must name, does a quote from this book reach what it amends). The Residential Code has its own
+# Chapter 35 (not amended), so the Building Code's chapters count only where the quote speaks of the Building Code.
 REACHES = [
-    ("1221.2(e)", lambda file, q: bool(re.search(r"\b(?:Sections?|Figure) 1608\b|\bChapter 35\b"
-                                                 r"|\bChapter 16 of the Building Code\b", q)
-                                       or (file == BC and re.search(r"\bChapter 16\b", q)))),
+    ("1221.2(e)", lambda file, q: _building_code(file, q) and bool(
+        re.search(rf"\b1608\b|\bChapter 35\b|\bChapter 16 of the Building Code\b|\b(?:{BC_STANDARDS})", q)
+        or (file == BC and re.search(r"\bChapter 16\b", q)))),
     ("1227.2(e)", lambda file, q: file == EBC and bool(re.search(r"\bICC A117\.1\b|\bACI 562\b"
                                                                  r"|\bChapter 16\b(?! of the Building Code)", q))),
 ]
@@ -47,6 +60,9 @@ def _rule(file, quote, notes=""):
     (EBC, "shall comply with ICC A117.1", "1227.2(e)"),
     (EBC, "in accordance with ACI 562", "1227.2(e)"),
     (EBC, "the standards listed in Chapter 16", "1227.2(e)"),
+    (BC, "designed in accordance with ACI 318", "1221.2(e)"),
+    (BC, "comply with NFPA 655", "1221.2(e)"),
+    (EBC, "Sections 1607 and 1608 of the Building Code of New York State", "1221.2(e)"),
 ])
 def test_a_quote_reaching_an_amended_part_needs_the_amendment_in_its_notes(file, quote, sub):
     assert unnoted([_rule(file, quote)]) == [("x", sub)]
@@ -57,6 +73,8 @@ def test_a_quote_reaching_an_amended_part_needs_the_amendment_in_its_notes(file,
     (BC, "comply with ICC A117.1"),            # §1221.2(e) leaves the Building Code's ICC A117.1 entry as printed
     (BC, "Section 1607.9"),
     (EBC, "Section 304.3.1 of this code"),
+    ("gov.ny.residential.2025.pdf", "as specified in Chapter 35"),   # the house code's own Chapter 35, not amended
+    (EBC, "comply with ACI 318"),              # §1227.2(e) amends only the Existing Building Code's A117.1 and ACI 562
 ])
 def test_a_quote_reaching_nothing_amended_needs_no_note(file, quote):
     assert unnoted([_rule(file, quote)]) == []

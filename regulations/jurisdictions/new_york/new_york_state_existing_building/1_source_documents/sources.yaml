@@ -130,12 +130,13 @@ documents:
             New York State''s AREA, BUILDING (its Section 202), not brought in here. Part a labels 604.1 a pointer; the
             50 percent tests are later parts'' (docs/decisions/2026-11-29_ny_existing_building_code.md).'
     notes: >
-      New York's own amendments: 19 NYCRR §1227.2(e) amends the book for New York, and nothing else in the rule does
+      New York's own amendments: 19 NYCRR §1227.2(e) amends the book's text for New York, and nothing else in the rule does
       (§1219.2(a)(2) adopts the book as printed, "2025 Existing Building Code of New York State", publication date July
       2025): it amends only Chapter 16, referenced standards: (1)(i) ICC A117.1--2017 reads "ICC A117.1--2017 with
       Supplement 1: Standard for Accessible and Usable Buildings and Facilities"; (1)(ii) ACI 562-21's title is
       amended (the rule text's new title breaks off at "- Code", where Part 1228 begins). DOS rule text of
-      the Amended Notice of Adoption (dated 2025-12-02; adopted 2025-12-05, State Register 2025-12-24), p.29
+      the Amended Notice of Adoption (dated 2025-12-02; adopted 2025-12-05 and in the State Register of 2025-12-24, as
+      https://dos.ny.gov/notice-adoption says, read 2026-12-17), p.29
       (https://dos.ny.gov/system/files/documents/2025/12/rule-text_uniform-code_amended-notice-of-adoption_12-2-25_0.pdf,
       also served at https://dos.ny.gov/rule-text-uniform-code-0, read 2026-12-17, sha256
       dcfd684456631233d983a21f8e42f6dd1a89bf6623aa7faa20b75f24b99bc9f0). The July 2025 rule text first read
