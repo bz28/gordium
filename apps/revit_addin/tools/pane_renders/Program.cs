@@ -1858,6 +1858,8 @@ internal static class Program
                                                                                        W: b.ActualWidth, H: b.ActualHeight)).ToList();
                             Check(shown.Count > 0 && shown.All(b => b.L.X >= left - 0.5 && b.L.X + b.W <= right + 0.5),
                                   $"41b {tag}: the group's buttons are whole, inside the list");
+                            // they do wrap at 340 px there (else the spacing below measures nothing)
+                            Check(tag != "twelve_unit" || shown.Select(b => b.L.Y).Distinct().Count() > 1, $"41b {tag}: the group's three buttons wrap at 340 px");
                             Check(shown.All(a => shown.All(b => a == b || a.L.Y == b.L.Y || a.L.Y + a.H + 3.5 <= b.L.Y || b.L.Y + b.H + 3.5 <= a.L.Y)),
                                   $"41b {tag}: a wrapped line of buttons stands apart from the one above it");
                             var edit = box is null ? null : FindAll<Button>(box).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueEditTypeTag));
