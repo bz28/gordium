@@ -8,7 +8,7 @@ Read the [step-by-step walkthrough](https://claude.ai/artifact/5LAxAN2qpWFUMDBBD
 
 ## The goal in one line
 
-An architect edits a design in Rhino, and Gordium says, for every zoning rule: **complies**, **does not comply** or **needs review**, with the exact page of the City's law behind each answer.
+An architect edits a design in Rhino, and Gordium says, for every zoning rule: **complies**, **does not comply** or **needs review**, with the exact page of the City's law behind each answer. In Revit, Gordium also checks a building's egress (how people get out: exits, stairs, doors, escape windows) against New York State's building codes ([Part 3](#part-3-checking-a-building-in-revit-against-new-yorks-building-codes)).
 
 ## The two halves
 
@@ -58,6 +58,20 @@ Rhino only draws. Measuring and checking happen in a background Python process, 
 | Every edit: check | Each rule's result; missing data or an unclear rule → needs review, unless the rule provably fails at every value the missing number could take (`check.fails_whatever`) → does not comply; a missing number never causes a pass: a rule complies with one missing only when the known numbers already settle it, whatever the missing one is (three-valued logic, `formula.evaluate`) ([decision](decisions/2026-10-21_fails_whatever_the_missing_number.md)); an open question with named readings is checked under every reading (complies only if all pass); an overhang in a yard needs review until the architect marks it as eaves ([eaves decision](decisions/2026-10-21_eaves_need_confirmation.md)) | `design_checker` (`check.py`, worker in `__main__.py`), through `project_report` to `rule_format.rulebook.outcome()` |
 | Every edit: show | The status box, the panel, red only on the part that is over, the shortfall as a dimension | words and numbers from `design_checker/present.py`; drawn by `apps/rhino_plugin/gordium_ui.py` |
 | Zoning report… | The architects' spreadsheet format, opened, with where it was saved | `project_report` |
+
+## Part 3: checking a building in Revit against New York's building codes
+
+The Revit add-in does what the Rhino plugin does, for a whole building and its inside: it reads the model and sends it to the same Python worker, which measures and checks it. No AI. The state's law is turned into rules the same way as the City's (Part 1), one law folder per code book, and every number in it is read twice ([the decision](decisions/2026-11-12_building_code_text.md)).
+
+| Step | What the code does | Where |
+|---|---|---|
+| The code books | The 2025 Residential Code (houses), Building Code (every other building) and Existing Building Code (work on existing buildings) of New York State, each a state law folder every New York place inherits | `regulations/jurisdictions/new_york/new_york_state/`, `new_york_state_building/`, `new_york_state_existing_building/` |
+| Setup | The architect's project facts (address, use, occupancy groups, stories, sprinklers, new or existing) and the code books to check | `apps/revit_addin` (`Gordium.Revit.Addin`) |
+| Read the model | Rooms, doors, stairs, windows, walls and levels become the interior description, beside the site description | `apps/revit_addin` (`Gordium.Revit.Reading`); the format: [interior description](interior/interior_description_format.md) |
+| Which books, which code | The address decides the books in force ([decision](decisions/2026-12-07_address_decides_codes.md)); the law decides whether the Residential or the Building Code governs the building ([decision](decisions/2026-11-22_which_ny_code.md)) | `design_checker` (`code_books.py`, `code_scope.py`) |
+| Measure | A house's sleeping rooms, escape windows, stairs and doors; a larger building's escape routes (travel distance, common path, dead ends, exit remoteness) and occupant loads | `model_measurement` (`interior/`, `routes/`), `design_checker/occupant_load.py` |
+| Check | Every rule of every book chosen, same three answers, never a false pass | `design_checker` (`egress.py`, `existing_work.py`) |
+| Show | The Revit pane: one verdict line, then one tree by code book ([decision](decisions/2026-12-07_calm_pane.md)); Export to Excel and the permit sheets | `apps/revit_addin`, `excel_export`, `permit_sheets` |
 
 ## The tools that keep it honest
 
