@@ -21,7 +21,7 @@ Two parts, the figure the greater:
 
 - **The pieces drawn in plan alone** (a fixture with no 3D body, its outline worked out from its plan lines: walked
   round, but maybe floor a person stands on, a rug or a curbless shower: round 4 of the plan-symbol PR), and so too
-  what stands off the floor over floor nothing reaching the floor is under (a wall-hung sink, a grab bar: the reader
+  what stands off the floor over open floor, with nothing reaching the floor under it (a wall-hung sink: the reader
   sends that part of it `hung`, GOD-14): a person may stand under it, and may not walk through it. Where they
   are cut into faces by each other's edges (every ring's, a hole's too; a piece over a face where it holds most of it;
   any part of a piece wider than 1/16 in that no face it is over holds stops the figure, `plan_piece_faces`), each set

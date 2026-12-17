@@ -138,12 +138,12 @@ STOPS = {
                     "opening too narrow for NFPA 7.6.1's 12-in clearance from both sides)",
     "nothing_to_sample": "the story has no clear floor to sample (every room's floor is under obstructions or "
                          "within 12 in of a corner): its travel figure isn't measured",
-    # {what} and {advice} from plan_piece_words: each piece said as what it is (drawn in plan alone, or hung over
-    # floor nothing standing on the floor is under), with what the architect can do about it
+    # {what} and {advice} from plan_piece_words: the pieces named, each said as what it is (drawn in plan alone, or
+    # hung off the floor over open floor), with what the architect can do about it
     "plan_piece_common_path": "a room sampled holds {what}: taken as floor, two ways out may part later, so the "
                               "common path isn't bounded with it either way ({advice})",
-    "plan_piece_many": "{name} holds {what} in {n} sets over one another, more than the {most} it is measured again "
-                       "with, taken as floor: its travel figure isn't measured ({advice})",
+    "plan_piece_many": "{name} holds {what}: measured again with each taken as floor, they make {n} cases, more "
+                       "than the {most} measured, so its travel figure isn't measured ({advice})",
     "plan_piece_pocket": "part of the floor is reached only through a gap too narrow for the 12-in clearance, and this "
                          "story holds {what}: taken as floor it may open that part onto a longer route, so the travel "
                          "figure isn't measured ({advice})",
@@ -562,25 +562,30 @@ HUNG = " hung over its floor"
 
 def plan_piece_words(rooms, ids=None, plural=False) -> dict:
     """The blanks {what} and {advice} of a plan_piece stop, from the pieces of these rooms (only those whose id() is in
-    `ids`, when given): a piece drawn in plan alone may be a rug (draw it in 3D); one hung over floor nothing standing
-    on the floor is under (a wall-hung sink) has floor a person may stand on under it, and nothing needs redrawing."""
+    `ids`, when given), each named (the first three, then how many more: the live eval, a fixed example named things
+    the room didn't hold): a piece drawn in plan alone may be a rug (draw it in 3D); one hung off the floor over open
+    floor (floor with nothing reaching the floor under it) has floor a person may stand on under it, which the model
+    shows, so nothing needs redrawing."""
     names = [n for r in rooms if r is not None for n, p in (getattr(r, "plan_pieces", None) or [])
              if ids is None or id(p) in ids]
-    hung = any(n.endswith(HUNG) for n in names)
-    drawn = any(not n.endswith(HUNG) for n in names) or not names
-    if plural:
-        d = "fixtures drawn in plan alone that may be floor a person stands on (a rug, a curbless shower)"
-        h = ("fixtures hung off the floor over floor nothing standing on the floor is under (a wall-hung sink, a grab "
-             "bar), floor a person may stand on under them")
-    else:
-        d = "a fixture drawn in plan alone, which may be floor a person stands on (a rug, a curbless shower)"
-        h = ("a fixture hung off the floor over floor nothing standing on the floor is under (a wall-hung sink, a grab "
-             "bar), floor a person may stand on under it")
-    them = "them" if plural or (hung and drawn) else "it"
-    hung_advice = (f"nothing needs redrawing: a person checks the floor under {them}, or, where one does reach the "
-                   "floor, model it reaching the floor")
+
+    def listed(suffix_is_hung):
+        got = list(dict.fromkeys(n[: -len(HUNG)] if n.endswith(HUNG) else n[: -len(DRAWN)] if n.endswith(DRAWN) else n
+                                 for n in names if n.endswith(HUNG) == suffix_is_hung))
+        if len(got) > 3:
+            return ", ".join(got[:3]) + f" and {len(got) - 3} more"
+        return " and ".join([", ".join(got[:-1]), got[-1]]) if len(got) > 1 else (got[0] if got else "")
+
+    hung_names, drawn_names = listed(True), listed(False)
+    hung, drawn = bool(hung_names), bool(drawn_names) or not names
+    many_d = plural or len({n for n in names if not n.endswith(HUNG)}) > 1
+    d = (f"{drawn_names or 'a fixture'}, drawn in plan alone, which may be floor a person stands on (a rug, a curbless "
+         "shower)")
+    h = (f"{hung_names}, hung off the floor over open floor, which a person may stand under")
+    them = "them" if many_d else "it"
+    hung_advice = "nothing needs redrawing; where one does reach the floor, model it reaching the floor"
     if hung and drawn:
-        return {"what": f"{d} and {h}", "advice": f"draw those drawn in plan alone in 3D; for those hung, {hung_advice}"}
+        return {"what": f"{d}, and {h}", "advice": f"draw those drawn in plan alone in 3D; for those hung, {hung_advice}"}
     if hung:
         return {"what": h, "advice": hung_advice}
     return {"what": d, "advice": f"draw {them} in 3D"}

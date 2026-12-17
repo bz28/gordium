@@ -884,7 +884,10 @@ public static class InteriorReader
                         : sleptOn.Count > 0
                         ? "something a person may sleep on stands in this sleeping room: " + string.Join("; ", sleptOn) +
                           " (a bunk, a loft bed or a sleeping platform isn't walked round)"
-                        : "something stands inside its outline without bounding it (" + string.Join(", ", standing.Select(Named).Distinct()) +
+                        // only what leaves the floor out is named (the live eval: a kitchen named its range, walked round,
+                        // beside the door that left it out)
+                        : "something stands inside its outline without bounding it (" +
+                          string.Join(", ", standing.Where(e => !Allowed(e)).Select(Named).Distinct()) +
                           "): it may be two rooms, or smaller than its outline");
                     plan = null;
                 }
