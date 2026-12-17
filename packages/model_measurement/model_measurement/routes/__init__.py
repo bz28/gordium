@@ -435,7 +435,12 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
     # outside: a basement below it is no story above grade plane), never every level listed (review round 2)
     entrance = _entrance_elevation(floor, elev)
     counted = [x for x in listed if entrance is not None and elev.get(x) is not None and elev[x] >= entrance - TOUCH_LEVEL]
-    if stated is not None and stated[0] > len(counted) and UNLISTED_LEVEL not in unlisted:
+    n = stated[0] if stated is not None else None
+    if isinstance(n, (list, tuple)) and n:                   # a count sent as [n, words] (a list, not a tuple)
+        n = n[0]
+    if stated is not None and not (isinstance(n, (int, float)) and not isinstance(n, bool)):
+        n = math.inf                                         # a count not read: never taken as met
+    if n is not None and n > len(counted) and UNLISTED_LEVEL not in unlisted:
         unlisted.append(UNLISTED_LEVEL)
     out = {}
     for lv in listed:
