@@ -421,6 +421,34 @@ def test_a_sleeping_room_with_holes_is_never_given_its_outlines_area():
     assert stopped["sleeping_room_floor_area"].endswith(": 2 columns or chases inside it aren't taken off its floor area yet")
 
 
+def test_a_built_in_wardrobe_gives_the_same_answer_however_it_is_drawn():
+    # B-03 (question 4.15): whether a built-in's footprint counts toward R312.1's 70 sq ft is open. A wardrobe drawn as
+    # a generic model comes with floor_area_not_read (the host's words); the same wardrobe drawn as casework, or any
+    # piece sent fixed, standing on the floor, now leaves the floor area unread too: never the outline's 100 sq ft.
+    # Fails on revert (casework read as nothing: 100.0)
+    wardrobe = {"outline": [[0, 0], [24, 0], [24, 36], [0, 36]], "kind": "casework", "fixed": False, "name": "Wardrobe"}
+    m, stopped, more = room(changed(("rooms", 0, "obstructions"), [wardrobe]))
+    assert m == {} and stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(
+        why="a built-in standing on its floor (Wardrobe): whether its footprint counts toward the floor area is an "
+            "open question for the architects")
+    assert more["floor_area_drawn"] == 100.0
+    # a fixed piece of another kind (a built-in bench sent as a fixed fixture), unnamed: the same
+    bench = {"outline": [[0, 0], [48, 0], [48, 18], [0, 18]], "kind": "fixture", "fixed": True}
+    m, stopped, _ = room(changed(("rooms", 0, "obstructions"), [bench]))
+    assert m == {} and "a built-in standing on its floor (fixture)" in stopped["sleeping_room_floor_area"]
+    # unlike them: a loose bed and dresser stand on floor area, and a cabinet hung off the floor leaves the floor
+    loose = [{"outline": [[0, 0], [60, 0], [60, 80], [0, 80]], "kind": "furniture", "fixed": False},
+             {"outline": [[90, 0], [110, 0], [110, 18], [90, 18]], "kind": "casework", "fixed": True, "hung": "c1"}]
+    m, _, _ = room(changed(("rooms", 0, "obstructions"), loose))
+    assert m == {"sleeping_room_floor_area": 100.0}
+    # what stands on the floor can't be read: may be a built-in, never read as nothing; an empty list is nothing
+    for odd in ("wardrobe", [3], {"kind": "casework"}):
+        m, stopped, _ = room(changed(("rooms", 0, "obstructions"), odd))
+        assert m == {} and "what stands on its floor can't be read" in stopped["sleeping_room_floor_area"], odd
+    m, _, _ = room(changed(("rooms", 0, "obstructions"), []))
+    assert m == {"sleeping_room_floor_area": 100.0}
+
+
 def ceilings(*pieces):
     d = changed(("rooms", 0, "ceiling_height"), _DELETE)
     d["rooms"][0]["ceilings"] = list(pieces)
