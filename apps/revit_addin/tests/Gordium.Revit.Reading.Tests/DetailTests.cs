@@ -236,7 +236,7 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.EndsWith($"and {top}.", StreetEdges.SwitchToIt, StringComparison.Ordinal);
     }
 
-    /// <summary>Reviews rounds 4 and 5 of GOD-12 PR 5: no words in the pane name the header button ("click Check again",
+    /// <summary>Review rounds 4 and 5 of GOD-12 PR 5: no words in the pane name the header button ("click Check again",
     /// "then Update", "click Check", "stale: update"...): they say CheckWords.RunAgain ("run the check again"). Only the
     /// button's own label (CheckWords' constants, CheckAgainState, the header's and the page's buttons, its
     /// screen-reader name), the Save button's ("Save and check again"), the ribbon's command ("Check project") and the
