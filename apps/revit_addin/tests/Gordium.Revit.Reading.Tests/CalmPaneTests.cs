@@ -418,6 +418,33 @@ public sealed class CalmPaneTests
         Assert.Null(CalmPane.AnswerWay(m.Views!, "x1", null, null));
     }
 
+    /// <summary>Review round 2 of GOD-12 PR 7: a result whose only ask is on the building checklist (the "no ramps" tick,
+    /// Marks.NoRamps) is never under the Questions filter, so its "Answer N questions" opens the Checklist filter's tree
+    /// instead, down to its row with its question drawn under it, and the keyboard lands on that question.</summary>
+    [Fact]
+    public void A_checklist_only_result_opens_the_checklist_filter_on_its_question()
+    {
+        var item = In("stairs_ramps_and_doors", UxAnswers.Item("r1", "needs_review"));
+        item["asks"] = new JsonArray(new JsonObject
+        {
+            ["kind"] = "mark", ["key"] = "field:" + Marks.NoRamps.Feeds, ["field"] = Marks.NoRamps.Feeds,
+            ["headline"] = "Tick This building has no ramps if it has none", ["why"] = "ramps: not stated", ["elements"] = new JsonArray(),
+        });
+        var m = Model(Answer("needs_review", item), CheckSetChoice.All);
+        Assert.Equal(Job.Checklist, PaneJobs.JobOf(CalmPane.Asks(m.Views!, null, null).Single().Card));
+        var way = CalmPane.AnswerWay(m.Views!, "r1", null, null)!.Value;
+        Assert.Equal(PaneTree.FilterKey(PaneFilter.Checklist), way.Keys[0]);
+        Assert.Equal([PaneTree.FilterKey(PaneFilter.Checklist), .. CalmPane.PathTo(m.Views!, "r1")], way.Keys);
+        Assert.Equal("r1", way.Focus);
+        var there = Layout(m, way.Keys.ToHashSet());
+        Assert.Equal(PaneFilter.Checklist, PaneTree.FilterOf(way.Keys.ToHashSet()));
+        var row = there.ToList().FindIndex(e => e is ListRowEntry { Row.Row.Id: "r1" });
+        var question = there.ToList().FindIndex(e => e is QuestionEntry { Key: var k } && k.StartsWith(CalmPane.OnRowPrefix("r1"), StringComparison.Ordinal));
+        Assert.True(row >= 0, "the row is in the Checklist filter's tree");
+        Assert.True(question > row, "its question is drawn under it");
+        Assert.Equal(question, CalmPane.AnswerFocus(there, "r1"));
+    }
+
     /// <summary>The client-model eval of 2026-12-08: the verdict said "1 not checked yet" for the local zoning of a place
     /// Gordium has no rulebook for. A whole code book not checked is said by its name, never counted as a rule.</summary>
     [Fact]
