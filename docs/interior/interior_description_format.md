@@ -420,9 +420,13 @@ asks of the building's elements, sent whole or not at all.
 ```yaml
 fire_ratings:
   walls:                     # every wall of the model, by id
-  - {id: w-1, fire_rating: "2 hr", curtain: false, exterior: true, bearing: true, on_outline: true, level: L1}
+  - {id: w-1, fire_rating: "2 hr", curtain: false, exterior: true, bearing: true, on_outline: true, level: L1,
+     type: "Exterior 8in CMU"}
   floors:                    # every floor, by id
-  - {id: f-1, fire_rating: null, level: L1}
+  - {id: f-1, fire_rating: null, level: L1, area_sq_ft: 812.5, type: "Slab 6in"}
+  roofs:                     # every roof, by id (optional: not read, no story's floors pass)
+  - {id: r-1, level: ROOF}
+  generic_or_mass: 0         # Generic Models and Masses 6 ft tall or more (optional: not read, no every-wall rating)
 ```
 
 - `fire_rating`: the element type's Fire Rating as the architect typed it, or null (blank). Read as a duration
@@ -445,6 +449,17 @@ fire_ratings:
   is measured only where every level that may be a story but the lowest of them (each story in `levels`, and each
   `all_levels` level not marked `not_a_story`) has a floor on it (a story whose floor isn't drawn has no floor read,
   review rounds 2 and 3). A wall or floor demolished, or in a design option not checked, isn't sent.
+- `area_sq_ft` (floors): the floor's area in square feet, its openings taken out (Revit's Area). Every floor's rating is
+  measured only where, on each such level, the rated floors' areas add up to at least 95% of the story's gross area
+  (its `story_outlines` `inner` outline): a rated landing or balcony alone never passes a story whose floor isn't a
+  rated floor (the Stack B eval's P0). A level with no outline read, or a floor with no area, leaves it unmeasured.
+- `roofs`: a roof on a level below the top story may be part of a story's floor, so every floor's rating isn't measured
+  while one stands, or while the roofs aren't sent.
+- `generic_or_mass`: how many Generic Models and Masses at least 6 ft tall are in the design. One may be a bearing wall
+  whose rating isn't read, so neither every-wall rating is measured while any stands, or while it isn't sent (the
+  eval's probe: "bearing elements not drawn as walls").
+- `type` (walls and floors): the type's name, for the row's words only: a row in review names up to 3 types to fix and
+  lists the walls or floors as its objects (the Stack B eval's P2).
 
 Sent whole or not at all: never where a closed workset or a linked model may hold walls or floors, or an in-place or
 imported wall or floor stands (their ratings aren't read). Then `fire_ratings_not_read` says why (a list of words), and

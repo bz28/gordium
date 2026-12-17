@@ -11,6 +11,10 @@ namespace Gordium.Revit.Reading;
 /// sends the same description.</summary>
 public static class FireRatings
 {
+    /// <summary>A Generic Model or Mass this tall (ft) or taller may stand for a story's bearing wall (the Stack B
+    /// eval's probe).</summary>
+    public const double TallFeet = 6.0;
+
     /// <summary>Why no <c>fire_ratings</c> can stand for every wall and floor of the building (review round 1 of B4): a
     /// closed workset or a linked model may hold walls or floors (a structural link's bearing walls), and an in-place
     /// or imported wall or floor isn't a Revit wall or floor; empty where nothing stops them.</summary>
@@ -75,11 +79,28 @@ public static class FireRatings
                 ["bearing"] = e?.Bearing,
                 ["on_outline"] = OnOutline(id, e?.LevelId),
                 ["level"] = e?.LevelId,
+                ["type"] = e?.TypeName,
             });
         }
         var floorList = new JsonArray();
         foreach (var f in floors.Where(f => InDesign(f.PhaseDemolished, f.DesignOption)).OrderBy(f => f.UniqueId, StringComparer.Ordinal))
-            floorList.Add(new JsonObject { ["id"] = f.UniqueId, ["fire_rating"] = f.FireRating, ["level"] = f.LevelId });
-        return new JsonObject { ["walls"] = walls, ["floors"] = floorList };
+            floorList.Add(new JsonObject
+            {
+                ["id"] = f.UniqueId, ["fire_rating"] = f.FireRating, ["level"] = f.LevelId,
+                ["area_sq_ft"] = f.Area, ["type"] = f.TypeName,
+            });
+        var out_ = new JsonObject { ["walls"] = walls, ["floors"] = floorList };
+        // the roofs' levels and the tall Generic Models and Masses (the Stack B eval): left out where they weren't
+        // read, so the checker passes no story's floors, or no row on every wall, on what it can't see
+        if (records.RoofElements is { } roofs)
+        {
+            var roofList = new JsonArray();
+            foreach (var r in roofs.Where(r => InDesign(r.PhaseDemolished, r.DesignOption)).OrderBy(r => r.UniqueId, StringComparer.Ordinal))
+                roofList.Add(new JsonObject { ["id"] = r.UniqueId, ["level"] = r.LevelId });
+            out_["roofs"] = roofList;
+        }
+        if (records.TallGenericOrMass is { } tall)
+            out_["generic_or_mass"] = tall.Count(t => InDesign(t.PhaseDemolished, t.DesignOption));
+        return out_;
     }
 }

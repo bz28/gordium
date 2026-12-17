@@ -75,6 +75,15 @@ public sealed record InteriorRecords
     /// DirectShape), whose ratings aren't read (B4, review round 1); null when they couldn't be counted.</summary>
     public int? OtherWallsAndFloors { get; init; }
 
+    /// <summary>Every roof (<c>RoofBase</c>) with its level (the Stack B eval's P0: a roof below the top story may be
+    /// part of a story's floor); null when they couldn't be listed (then no story's floors pass).</summary>
+    public IReadOnlyList<OtherElement>? RoofElements { get; init; }
+
+    /// <summary>Every Generic Model and Mass at least <see cref="FireRatings.TallFeet"/> tall (the Stack B eval's probe:
+    /// one may be a bearing wall, whose rating isn't read); null when they couldn't be listed (then no wall row
+    /// passes on every wall).</summary>
+    public IReadOnlyList<OtherElement>? TallGenericOrMass { get; init; }
+
     /// <summary>Every Shaft Opening (an <c>Opening</c> with no host: it cuts floors, roofs and ceilings through its
     /// height), by its box; null when they couldn't be listed. An enclosure under one is never shown capped, whatever
     /// the floor's faces show (PR E: refused explicitly, never left to geometry).</summary>
@@ -165,7 +174,8 @@ public sealed record WallRating(string? FireRating, bool Curtain, double? Top = 
 /// phase it is demolished in and its design option, so a wall not in the design checked is never one of Table 601's
 /// (review round 3 of B4, as stairs and ramps: <c>SiteReader.InDesignChecked</c>).</summary>
 public sealed record WallElement(bool? Exterior, bool? Bearing, string? LevelId, string? PhaseDemolished = null,
-                                 string? DesignOption = null);
+                                 string? DesignOption = null, string? TypeName = null);
+// TypeName: the wall's type's name, for a row's words (the Stack B eval's P2: a reason names the types to fix)
 // Exterior: true only for Function Exterior, false only for Interior; any other Function (Foundation, Retaining, Soffit,
 // CoreShaft) is null, a wall that may be either (review round 1 of B4: a basement's perimeter wall is exterior)
 
@@ -173,6 +183,15 @@ public sealed record WallElement(bool? Exterior, bool? Bearing, string? LevelId,
 /// typed (<c>FIRE_RATING</c>, <c>AsString()</c>: null when blank) and its level's <c>UniqueId</c>; the phase it is
 /// demolished in and its design option (review round 3 of B4: a floor not in the design checked is never read).</summary>
 public sealed record FloorElement(string UniqueId, string? FireRating, string? LevelId, string? PhaseDemolished = null,
+                                  string? DesignOption = null, double? Area = null, string? TypeName = null);
+// Area: the floor's Area (HOST_AREA_COMPUTED, sq ft, its openings taken out), so a story passes only where its rated
+// floors cover its gross area (the Stack B eval's P0); TypeName: its type's name, for a row's words
+
+/// <summary>A roof (<c>RoofBase</c>) or a Generic Model or Mass at least a story tall, for Table 601 (the Stack B
+/// eval): a roof on a level below the top story may be part of a story's floor, and a tall Generic Model or Mass may be
+/// a bearing wall whose rating isn't read. Its <c>UniqueId</c>, its level's, its phase demolished and design option
+/// (never one not in the design checked).</summary>
+public sealed record OtherElement(string UniqueId, string? LevelId, string? PhaseDemolished = null,
                                   string? DesignOption = null);
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
