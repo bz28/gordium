@@ -328,7 +328,8 @@ def test_a_closet_behind_a_closet_beside_the_unread_room_needs_review_never_a_co
     _, spaces, _ = _parts(layout(True))
     s2 = spaces["s2"]
     assert "space_exit_count" not in s2["measures"] and "space_common_path" not in s2["measures"]
-    assert s2["not_measured"]["space_exit_count"].startswith("s2 reaches no exit among the rooms read but by way of u")
+    assert s2["not_measured"]["space_exit_count"].startswith("s2 reaches no exit among the rooms read but by way of u (which isn't read) "
+                                                         "or a room beside it")
     assert _outcome(_rule("space_exit_count >= 1"), s2) == "needs_review"
     assert spaces["a"]["measures"]["space_common_path"] == spaces0["a"]["measures"]["space_common_path"]
     # the story says so in plain words (review round 2 of #498)
@@ -431,3 +432,25 @@ def test_a_room_whose_way_out_is_through_the_room_left_out_never_says_it_has_no_
             why = p["not_measured"].get(m) or ""
             assert "no route" not in why and "u" in why and "which isn't read" in why, (rid, m, why)
     assert spaces["d"]["not_measured"]["space_common_path"].startswith("d has a door onto u")
+
+
+def test_a_reason_about_rooms_read_alone_is_never_put_on_the_room_left_out():
+    # review round 4 of #498: office a reaches exit B, and has a door into d, an office that can be locked. Its
+    # egress-through-other-rooms reason is about d ("ad of a opens into d"), read whole or round u alike: never "a
+    # reaches no exit ... by way of u", on an exact story (u can't be crossed) or a ceiling one (its bounds say why)
+    def layout(marks, unread):
+        desc = _corridor(u_marks=marks, unread=unread,
+                         extra_rooms=[room("d", rect(0, -14, 10, -0.5), use="other", lockable=True)],
+                         extra_doors=[door("ad", (5, -0.25), (1, 0), ("a", "d"))])
+        for r in desc["rooms"]:
+            if r["id"] in ("a", "b"):
+                r["function"] = "business"
+        return desc
+    m = "space_egress_through_locked_room"
+    whole = _parts(layout(None, False))[1]["a"]["not_measured"][m]
+    assert whole.startswith("ad of a opens into d")
+    a = _parts(layout(None, True))[1]["a"]
+    assert a["not_measured"][m] == whole and "reaches no exit" not in a["not_measured"][m]
+    a = _parts(layout({"use": "corridor", "lockable": False}, True))[1]["a"]
+    assert "may cross u" in a["bounds"]["space_common_path"]["why"]
+    assert "reaches no exit" not in a["not_measured"].get(m, "")
