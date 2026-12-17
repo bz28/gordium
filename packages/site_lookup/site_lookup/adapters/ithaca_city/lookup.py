@@ -404,6 +404,12 @@ def _zoning(f: Fetcher, ring, address_street: str, facts: dict, asks: list, toda
     inner = _shape(ring).buffer(-MAP_EDGE_FT)
     strange = sorted({z["zone"] for z in polys if z["zone"] not in OVERLAYS and district(z["zone"])[1] == "unknown"
                       and z["rings"] and _shape_of(z["rings"]).intersects(inner)}, key=str)
+    # a district under the 2% share that still reaches more than the edge noise into the lot (a corner of another
+    # district, Z-26, 2026-12-17: a 28 x 28 ft triangle on a 200 x 200 ft lot is 1%, and was dropped unsaid) is a lot in
+    # two districts: kept, so the architect is asked which applies (the same test as an unknown code, above)
+    zones += sorted({district(z["zone"])[0] for z in polys if z["zone"] not in OVERLAYS and z["rings"]
+                     and district(z["zone"])[1] != "unknown" and _shape_of(z["rings"]).intersects(inner)} - set(zones),
+                    key=str)
     if strange:
         map_overlays.append(f"Overlays on the City's zoning map: couldn't check ({', '.join(map(str, strange))} drawn on "
                             "this lot isn't a district or overlay Gordium knows)")

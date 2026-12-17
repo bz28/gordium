@@ -281,6 +281,35 @@ def test_a_county_point_close_by_but_on_another_lot_needs_review():
 
 # ---- zoning ------------------------------------------------------------------------------------------------
 
+def test_a_corner_of_another_district_under_two_percent_still_asks():
+    """Z-26 (2026-12-17): a district under 2% of the lot's sample points was dropped unsaid. A 28 x 28 ft triangle of
+    R-1a in a corner of a 200 x 200 ft R-1b lot is 1% of it, yet reaches 19.8 ft in: more than the 5 ft the zoning map
+    and the tax map can disagree by (MAP_EDGE_FT), so it is kept and the architect picks the zone. A sliver only along
+    a lot line (2 ft wide, edge noise) is still dropped."""
+    x0, y0 = 700000.0, 860000.0                   # away from any rezoning on file
+    ring = [(x0, y0), (x0 + 200, y0), (x0 + 200, y0 + 200), (x0, y0 + 200)]
+
+    class Map:
+        def __init__(self, polys):
+            self.polys = polys
+
+        def zoning_near(self, ring, pad=0.0):
+            return self.polys
+
+        def zoning_last_edited(self):
+            return dt.date(2026, 6, 1)
+    whole = {"zone": "R-1b", "rings": [[(x0 - 50, y0 - 50), (x0 + 250, y0 - 50), (x0 + 250, y0 + 250), (x0 - 50, y0 + 250)]]}
+    corner = {"zone": "R-1a", "rings": [[(x0, y0), (x0 + 28, y0), (x0, y0 + 28)]]}
+    facts, asks = {}, []
+    lookup_module._zoning(Map([whole, corner]), ring, "TEST ST", facts, asks, "2026-12-17", None)
+    assert facts["zone"]["status"] == "ask" and set(facts["zone"]["value"]) == {"R-1a", "R-1b"}
+    assert any("R-1b and R-1a" in a for a in asks)
+    strip = {"zone": "R-1a", "rings": [[(x0, y0), (x0 + 200, y0), (x0 + 200, y0 + 2), (x0, y0 + 2)]]}
+    facts, asks = {}, []
+    lookup_module._zoning(Map([whole, strip]), ring, "TEST ST", facts, asks, "2026-12-17", None)
+    assert facts["zone"]["value"] == "R-1b" and facts["zone"]["status"] == "suggested"
+
+
 def test_a_lot_in_two_zones_asks_which_applies():
     fx = load("106_ithaca_rd")
     ring = g.open_ring(next(a for a in fx["answers"] if a["source"] == "state_parcels")["body"]["features"][0]["geometry"]["rings"][0])
