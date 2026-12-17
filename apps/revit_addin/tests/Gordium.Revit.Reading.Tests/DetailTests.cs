@@ -191,6 +191,78 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         }
     }
 
+    /// <summary>Review round 4 of GOD-12 PR 5: a word that tells the architect to press the header button names it by
+    /// the pane's state, through CheckWords.ButtonName: "Check again" while the results are fresh, "Update" once stale.
+    /// Each the same words both ways, but the button's name.</summary>
+    [Fact]
+    public void A_step_that_presses_the_header_button_names_it_by_the_panes_state()
+    {
+        Assert.Equal((CheckWords.CheckAgain, CheckWords.Update), (CheckWords.ButtonName(stale: false), CheckWords.ButtonName(stale: true)));
+        var state = new CheckAgainState();
+        Assert.Equal(CheckWords.ButtonName(stale: true), state.Button(everShownResults: true, stale: true));
+        Assert.Equal(CheckWords.ButtonName(stale: false), state.Button(everShownResults: true, stale: false));
+        // Show's refusal for elements no longer in the model (a deletion makes the results stale)
+        Assert.EndsWith("read from the walls): click Check again.", PaneWords.NotInModelNow(stale: false), StringComparison.Ordinal);
+        Assert.EndsWith("read from the walls): click Update.", PaneWords.NotInModelNow(stale: true), StringComparison.Ordinal);
+        Assert.Equal(PaneWords.NotInModelNow(false).Replace("Check again", "Update", StringComparison.Ordinal), PaneWords.NotInModelNow(true));
+        var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsPane.cs"));
+        Assert.Contains("Say(PaneWords.NotInModelNow(Stale));", pane, StringComparison.Ordinal);
+        Assert.Contains("Say(CauseCards.AfterProperties(request.Card, selected, Stale));", pane, StringComparison.Ordinal);
+        // a fix card's note: "then Check again" fresh, "then Update" stale
+        var fix = new Fix("show", "Fix the stairs", CardAction.Show, [], 0, 0);
+        Assert.Equal("Fix the model where Show takes you, then Check again.", Fixes.Note(fix, stale: false));
+        Assert.Equal("Fix the model where Show takes you, then Update.", Fixes.Note(fix, stale: true));
+        // an answer whose model changed while the checker worked is stale: it names Update
+        var at = new DateTime(2026, 11, 22, 14, 32, 0);
+        Assert.EndsWith("these results may not hold: click Update", CheckWords.ChangedWhileChecking(at), StringComparison.Ordinal);
+        Assert.EndsWith("the model may have changed since: click Update", CheckWords.CancelledStale(at), StringComparison.Ordinal);
+        Assert.EndsWith("nothing was checked. Click Check again.", CheckWords.CheckerStopped("x"), StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 4 of GOD-12 PR 5: no string in the add-in names the header button by hand ("click Check
+    /// again", "then Update", "stale: update"...): each builds it with CheckWords.ButtonName. Only the button's own
+    /// words (CheckWords' constants and its screen-reader name), the Save button's ("Save and check again") and the
+    /// ribbon's (its badge and its plan, outside the pane) say it themselves.</summary>
+    [Fact]
+    public void No_string_names_the_header_button_by_hand()
+    {
+        var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src");
+        var said = new Regex(@"\b(check again|update)\b", RegexOptions.IgnoreCase);
+        string[] allowed = ["public const string CheckAgain = \"Check again\";", "public const string Update = \"Update\";",
+                            "Update results: ", "and check again", "Click to check again"];
+        var found = new List<string>();
+        foreach (var file in Directory.GetFiles(Path.Combine(src, "Gordium.Revit.Reading"), "*.cs")
+                     .Concat(Directory.GetFiles(Path.Combine(src, "Gordium.Revit.Addin"), "*.cs")))
+        {
+            if (Path.GetFileName(file) is "RibbonBadge.cs" or "RibbonPlan.cs")
+                continue;
+            var lines = File.ReadAllLines(file);
+            for (var i = 0; i < lines.Length; i++)
+            {
+                var line = Code(lines[i]);
+                var parts = line.Replace("\\\"", "", StringComparison.Ordinal).Split('"');
+                for (var k = 1; k < parts.Length; k += 2)                 // inside the quotes
+                    if (said.IsMatch(parts[k]) && !allowed.Any(a => lines[i].Contains(a, StringComparison.Ordinal)))
+                        found.Add($"{Path.GetFileName(file)}:{i + 1}: {lines[i].Trim()}");
+            }
+        }
+        Assert.True(found.Count == 0, "name the header button with CheckWords.ButtonName(stale):\n" + string.Join("\n", found));
+
+        // a line without its comment: from a // outside the quotes
+        static string Code(string line)
+        {
+            var quotes = 0;
+            for (var j = 0; j < line.Length - 1; j++)
+            {
+                if (line[j] == '\\') { j++; continue; }
+                if (line[j] == '"') quotes++;
+                else if (line[j] == '/' && line[j + 1] == '/' && quotes % 2 == 0)
+                    return line[..j];
+            }
+            return line;
+        }
+    }
+
     /// <summary>GOD-12 item 5, review round 2: while the results are out of date the header button says Update, so every
     /// word that sends the architect to it says Update too (the detail, its step and button, a tick's tooltip, the
     /// banner, the topics); and nothing says the results "stay greyed", which they no longer are.</summary>
@@ -214,19 +286,18 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         }
         Assert.EndsWith("Update before acting on it.", PaneWords.StaleDetail(at, why), StringComparison.Ordinal);
         Assert.StartsWith("Update: ", PaneWords.StaleStep(why), StringComparison.Ordinal);
-        Assert.EndsWith("They stay marked out of date until you update.", PaneWords.StaleWords(why, at), StringComparison.Ordinal);
-        Assert.Equal(why == StaleReason.Cancelled ? "A later check was cancelled (14:32): update." : "The model changed since this check (14:32): update.",
+        Assert.EndsWith("They stay marked out of date until you click Update.", PaneWords.StaleWords(why, at), StringComparison.Ordinal);
+        Assert.Equal(why == StaleReason.Cancelled ? "A later check was cancelled (14:32): click Update." : "The model changed since this check (14:32): click Update.",
                      verdict.Line);
         // the room-use readings' confirm, refused while stale (review round 3)
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
-        Assert.Contains("\"The model changed since this check: update first.\"", view, StringComparison.Ordinal);
+        Assert.Contains("$\"The model changed since this check: click {CheckWords.ButtonName(stale: true)} first.\"", view, StringComparison.Ordinal);
         Assert.DoesNotContain("check again first", view, StringComparison.OrdinalIgnoreCase);
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
         Assert.DoesNotContain("Check again before ticking", list, StringComparison.Ordinal);
-        Assert.Contains("\"Update before ticking: the model changed since this check\"", list, StringComparison.Ordinal);
-        Assert.Contains("DetailAction.CheckAgain when d.Stale is not null", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
-        Assert.Contains("Button(CheckWords.Update, ", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
+        Assert.Contains("$\"{CheckWords.ButtonName(stale: true)} before ticking: the model changed since this check\"", list, StringComparison.Ordinal);
+        Assert.Contains("DetailAction.CheckAgain => Button(CheckWords.ButtonName(d.Stale is not null), ", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
     }
 
     [Theory]

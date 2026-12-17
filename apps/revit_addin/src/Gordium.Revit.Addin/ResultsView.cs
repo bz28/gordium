@@ -2797,7 +2797,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var shown = UseReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
-            Say(shown.Count == 0 ? "" : "The model changed since this check: update first.");
+            Say(shown.Count == 0 ? "" : $"The model changed since this check: click {CheckWords.ButtonName(stale: true)} first.");
             return;
         }
         // the end-only rooms first, then those a route may cross once confirmed, under what confirming them says
@@ -3059,7 +3059,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 break;
             case CardAction.ProjectInformation:
                 _projectInformation();
-                Say(Fixes.Note(group) ?? "");
+                Say(Fixes.Note(group, Stale) ?? "");
                 break;
             case CardAction.ByHand or CardAction.Decide:
                 if (!IsOpen(group))

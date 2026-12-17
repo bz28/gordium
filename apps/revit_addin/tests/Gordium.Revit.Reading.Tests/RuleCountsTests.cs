@@ -146,7 +146,7 @@ public sealed class RuleCountsTests
                                      .OfType<TopicMoreEntry>().Single();
             Assert.Equal(words, more.Words);
             // stale: no verdict, the same split (review round 3)
-            Assert.Equal("+ 1 more, and 1 place of rules above, stale: update",
+            Assert.Equal("+ 1 more, and 1 place of rules above, stale: click Update",
                          ResultViewList.Layout(all, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, true)
                                        .OfType<TopicMoreEntry>().Single().Words);
             // every rule of the topic counted once: its fails, its rules in review and its rules settled everywhere
@@ -178,7 +178,7 @@ public sealed class RuleCountsTests
         string Words(bool stale) => ResultViewList.Layout(m, [], ResultsViewKind.Topics, new HashSet<string> { box.Key }, null, null, stale)
                                                   .OfType<TopicMoreEntry>().Single().Words;
         Assert.Equal("+ 1 place of rules above", Words(false));
-        Assert.Equal("+ 1 place of rules above, stale: update", Words(true));
+        Assert.Equal("+ 1 place of rules above, stale: click Update", Words(true));
         // what is settled says the same, never "no rule" (review round 3)
         var done = m.Fix.Single(g => g.Kind == FixKind.Done);
         Assert.Equal("Complies or doesn't apply · 1 place of rules listed above", done.Title);
