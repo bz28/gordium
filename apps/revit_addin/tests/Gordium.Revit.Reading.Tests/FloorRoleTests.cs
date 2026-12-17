@@ -327,10 +327,9 @@ public sealed class FloorRoleTests
     public void A_bunk_bed_drawn_as_one_element_leaves_a_bedrooms_floor_out_its_lower_bunk_covered_or_not()
     {
         // #508 review round 3: a bunk bed drawn as one generic model, two decks 38 by 75 in on four posts, the lower deck's
-        // top 15 in up and the upper one's underside 30 in (or 20 in) over it. The lower bunk is covered by the upper (at 20
-        // in, within 24 in: what the route reader's open-tops reading drops), yet a person sleeps on it: a bedroom reads
-        // every top, covered or not, at any height. The floor is left out either way. Fails if a bedroom reads only open
-        // tops, or walks round a bunk
+        // top 15 in up and the upper one's underside 30 in (or 20 in) over it. One element alone is judged by its own tops
+        // (SleepingTopProblem): they span 24 in or more both ways, so the floor is left out either way. Fails if a bedroom
+        // walks round a bunk drawn as one element (the bunk drawn as two elements: the next test)
         const double w = 38.0 / 12, l = 75.0 / 12, lower = 15.0 / 12, deck = 2.0 / 12;
         foreach (var clear in new[] { 30.0 / 12, 20.0 / 12 })
         {
@@ -351,6 +350,66 @@ public sealed class FloorRoleTests
             Assert.True(Room(read, "A")["floor"] is null, $"{clear * 12} in: {FakeFloor.Note(read, "A", "floor")}");
             Assert.Contains("something a person may sleep on stands in this sleeping room", FakeFloor.Note(read, "A", "floor"));
         }
+    }
+
+    [Fact]
+    public void A_bunk_bed_drawn_as_two_halves_is_judged_as_one_top_its_lower_bunk_covered()
+    {
+        // #508 review round 4 (P3): a bunk bed 38 by 75 in drawn as two generic models, each a 19 in wide half of both
+        // decks, the lower deck's top 28 in up and the upper's 50 in (its underside 20 in over the lower deck). Each half
+        // is under 24 in one way, so each alone is walked round; the route reader's open tops drop the lower deck (the
+        // upper covers it within 24 in) and the upper (over 4 ft). Judged together in a bedroom (every top, covered or
+        // not, at any height), each deck is a top a person may lie on: the floor left out. Fails if a bedroom reads only
+        // the open tops
+        const double w = 19.0 / 12, l = 75.0 / 12, deck = 2.0 / 12, lower = 28.0 / 12, upper = 50.0 / 12;
+        var floor = new FakeFloor();
+        foreach (var (id, x) in new[] { ("bunk-left", 12.0), ("bunk-right", 12 + w) })
+        {
+            List<(double X, double Y)> half = [(x, 1), (x + w, 1), (x + w, 1 + l), (x, 1 + l)];
+            floor = With(new NearbyElement(id, "OST_GenericModel", "Bunk bed half",
+                                           Faces: [.. floor.Prism(half, lower - deck, lower), .. floor.Prism(half, upper - deck, upper)]), floor);
+        }
+        floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.True(Room(read, "A")["floor"] is null, FakeFloor.Note(read, "A", "floor"));
+        Assert.Contains("makes together a top a person may lie on (GenericModel \"Bunk bed half\"", FakeFloor.Note(read, "A", "floor"));
+    }
+
+    [Fact]
+    public void Tops_at_other_heights_or_too_narrow_together_keep_a_bedrooms_floor()
+    {
+        // #508 review round 4 (P2): the bedroom's joined test took any tops under 24 in apart, at any heights, by their
+        // plan box, so ordinary bedrooms lost their floor ("a top a person may lie on"): a wardrobe drawn as a generic
+        // model, 22 in deep and 7 ft tall, with a column 14 in from it (the column's top at the ceiling); two such
+        // wardrobes in an L. Tops join only within 3 in of one height, and are a top a person may lie on only where a 24
+        // in square fits in them: the wardrobe and the column are at other heights, and the L's arms are 22 in each. The
+        // floor is kept and walked round. Fails if the joined test reads heights or the box again
+        const double d = 22.0 / 12;
+        var cases = new (string Name, NearbyElement A, NearbyElement B)[]
+        {
+            ("a wardrobe and a column",
+             new("wardrobe", "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism([(12, 0), (16, 0), (16, d), (12, d)], 0, 7)),
+             new("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism([(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)], 0, 10))),
+            ("two wardrobes in an L",
+             new("wardrobe-1", "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism([(12, 0), (12 + d, 0), (12 + d, 5), (12, 5)], 0, 7)),
+             new("wardrobe-2", "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism([(12 + d, 0), (17, 0), (17, d), (12 + d, d)], 0, 7))),
+        };
+        foreach (var (name, a, b) in cases)
+        {
+            var floor = With(b, With(a));
+            floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+            var read = InteriorReader.Read(floor.Model());
+            Assert.True(Room(read, "A")["floor"] is not null, name + ": " + FakeFloor.Note(read, "A", "floor"));
+            Assert.Null(FakeFloor.Note(read, "A", "floor"));
+        }
+        // the control: the same column 7 ft 1 in tall, its top within 3 in of the wardrobe's, is one level with it, the
+        // 14 in gap bridged: a 24 in square fits, the floor left out
+        var level = With(cases[0].B with { Faces = new FakeFloor().Prism([(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)], 0, 7 + 1.0 / 12) },
+                         With(cases[0].A));
+        level.SetMark("A", Marks.SleepingRoom, new(true, 1));
+        var refused = InteriorReader.Read(level.Model());
+        Assert.True(Room(refused, "A")["floor"] is null, FakeFloor.Note(refused, "A", "floor"));
+        Assert.Contains("makes together a top a person may lie on", FakeFloor.Note(refused, "A", "floor"));
     }
 
     [Fact]
