@@ -47,13 +47,22 @@ public static class NotAStairReadings
     /// <summary>The card's button: "Is this a stair?…", or "Are these stairs? (14)…".</summary>
     public static string ButtonWords(int n) => n == 1 ? "Is this a stair?…" : $"Are these stairs? ({n})…";
 
-    /// <summary>One line of the list: "6\" Wide (family Trench_Drain_3936): named a drain".</summary>
+    /// <summary>One line of the list: "6\" Wide (family Trench_Drain_3936): named a drain; Revit id 374732", the id
+    /// telling apart the many alike (Auburn's 14 trench drains) and finding each with Select by ID (review round 1).</summary>
     public static string Line(NotAStairSuggestion s)
     {
         ArgumentNullException.ThrowIfNull(s);
         var family = s.Family is { Length: > 0 } f && !string.Equals(f, s.Name, StringComparison.Ordinal) ? $" (family {f})" : "";
-        return $"{s.Name}{family}: {s.Says}";
+        var id = RevitId(s.Id) is { } n ? "; Revit id " + n.ToString(System.Globalization.CultureInfo.InvariantCulture) : "";
+        return $"{s.Name}{family}: {s.Says}{id}";
     }
+
+    /// <summary>Revit's element id from its UniqueId (an episode GUID, then the id as 8 hex digits:
+    /// "462e4f8b-65b0-401f-9d57-049536f7f2dc-0005b7cc" is 374732), or null when it isn't one.</summary>
+    public static long? RevitId(string uniqueId) =>
+        uniqueId is { Length: 45 } u && u[36] == '-' && Guid.TryParse(u[..36], out _)
+        && long.TryParse(u[37..], System.Globalization.NumberStyles.AllowHexSpecifier, System.Globalization.CultureInfo.InvariantCulture, out var n)
+            ? n : null;
 
     /// <summary>The confirm's own button: "Not a stair: 12" (the elements ticked).</summary>
     public static string ConfirmWords(int ticked) => ticked == 1 ? "Confirm 1 is not a stair" : $"Confirm {ticked} are not stairs";

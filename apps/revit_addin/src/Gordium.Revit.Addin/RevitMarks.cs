@@ -633,7 +633,8 @@ public sealed class MarkForEgressCommand : IExternalCommand
             log["stair_candidates"] = (model.Interior?.StairCandidates ?? [])
                 .Select(c => $"{c.UniqueId} {c.BuiltInCategory.Replace("OST_", "")} \"{c.Name}\": {c.Kind}" +
                              (StairReader.InsideWindowOrDoor(c) ? " (inside its window or door: not a stair)" : "") +
-                             (StairReader.ClearedByArchitect(c) ? $" (marked {Marks.NotAStair.Name} Yes: cleared by the architect)" : "")).ToList();
+                             (StairReader.ClearedByArchitect(c) ? $" (marked {Marks.NotAStair.Name} Yes: cleared by the architect)" : "") +
+                (StairReader.Suggested(c) is { } says ? $" ({says}: only suggested no stair, asked in the pane, not cleared)" : "")).ToList();
             log["unknown_area_each"] = InteriorReader.UnknownAreaWords(model);
             log["headline"] = list.Headline;
             log["has_none_conflicts"] = list.HasNoneConflicts;

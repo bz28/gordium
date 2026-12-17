@@ -41,6 +41,13 @@ public sealed class NotAStairReadingsTests
         Assert.Equal("6\" Wide (family Trench_Drain_3936): named a drain", NotAStairReadings.Line(Drain));
         Assert.Equal("Canopy_Range_Hood_2309: named a hood", NotAStairReadings.Line(Hood));
         Assert.Equal("Cased: classed a door (OmniClass 23.30.10.00)", NotAStairReadings.Line(Cased));
+        // review round 1: the many alike told apart and found by Revit's id (from the UniqueId's last 8 hex digits)
+        var drain = Drain with { Id = "462e4f8b-65b0-401f-9d57-049536f7f2dc-0005b7cc" };
+        Assert.Equal("6\" Wide (family Trench_Drain_3936): named a drain; Revit id 374732", NotAStairReadings.Line(drain));
+        Assert.Equal(374732L, NotAStairReadings.RevitId(drain.Id));
+        Assert.Null(NotAStairReadings.RevitId("gm-drain"));
+        Assert.Null(NotAStairReadings.RevitId("462e4f8b-65b0-401f-9d57-049536f7f2dc-0005b7cZ"));
+        Assert.Null(NotAStairReadings.RevitId("not-a-guid-at-all-but-thirty-six-chars-0005b7cc"));
         Assert.Equal("Is this a stair?…", NotAStairReadings.ButtonWords(1));
         Assert.Equal("Are these stairs? (3)…", NotAStairReadings.ButtonWords(3));
         Assert.Equal("Confirm 2 are not stairs", NotAStairReadings.ConfirmWords(2));

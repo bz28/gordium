@@ -223,6 +223,32 @@ public sealed class StairsFoundTests
     }
 
     [Fact]
+    public void An_element_the_architect_marked_no_is_never_suggested_no_stair_again()
+    {
+        // review round 1: Gordium: Not a stair No is the architect's "it may be a stair": never pre-ticked "not a stair"
+        // to be overwritten by one click, still a blocker (the plain kind), its stairs found only
+        foreach (var name in new[] { "Canopy_Range_Hood_2309", "Trench_Drain_3936" })
+        {
+            var c = Generic(name, Fam(name, 36, 19.25, 31.5)) with
+            {
+                InstanceMarks = new Dictionary<Guid, MarkValue> { [Marks.NotAStair.Guid] = new(true, 0) },
+            };
+            Assert.NotNull(StairReader.NameSays(c));                             // its name still says so
+            Assert.Null(StairReader.Suggested(c));                               // but it isn't asked again
+            var house = FakeHouse.Draw(Two);
+            house.StairCandidates.Add(c);
+            var read = InteriorReader.Read(house.Model());
+            Assert.Empty(read.NotAStairSuggested);
+            Assert.Null(read.Interior["stairs"]);
+            var line = Assert.Single(StairReader.Blockers(house.Model()));
+            Assert.Contains("is a loadable family: a stair or its railing drawn this way isn't read", line, StringComparison.Ordinal);
+            // blank: asked
+            house.StairCandidates[^1] = c with { InstanceMarks = null };
+            Assert.Single(InteriorReader.Read(house.Model()).NotAStairSuggested);
+        }
+    }
+
+    [Fact]
     public void Fixtures_named_so_keep_the_stairs_from_being_all_until_the_architect_confirms()
     {
         // the live eval's Rhode Island pattern: the stairs ticked, only fixtures in Generic Models beside them. Before ST-16

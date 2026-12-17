@@ -162,7 +162,7 @@ public static class StairReader
         // element still listed by id in the Revit layer's log
         foreach (var g in records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
                                                              && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker
-                                                             && NotAStairByItsFamily(c) is null && NameSays(c) is null)
+                                                             && NotAStairByItsFamily(c) is null && Suggested(c) is null)
                      .GroupBy(c => (c.BuiltInCategory, c.Kind)))
         {
             var cat = g.Key.BuiltInCategory.Replace("OST_", "");
@@ -329,6 +329,12 @@ public static class StairReader
         return null;
     }
 
+    /// <summary>What <see cref="NameSays"/> suggests of an element the architect hasn't answered: one they marked
+    /// <c>Gordium: Not a stair</c> No (it may be a stair) is never suggested no stair again, nor pre-ticked to be
+    /// overwritten (review round 1): it stays a blocker of its own, as any element nothing clears.</summary>
+    public static string? Suggested(StairCandidate c) =>
+        Marks.YesNo(c.InstanceMarks is { } m && m.TryGetValue(Marks.NotAStair.Guid, out var v) ? v : null) is false ? null : NameSays(c);
+
     /// <summary>A Generic Model loadable family's family and type names (those given), or null for anything else.</summary>
     private static List<string>? Names(StairCandidate c) =>
         c.BuiltInCategory == "OST_GenericModel" && c.Kind == "a loadable family" && c.Family is { } f
@@ -343,7 +349,7 @@ public static class StairReader
         model.Interior is not { } records ? []
         : records.StairCandidates.Where(c => SiteReader.InDesignChecked(model, c.PhaseDemolished, c.DesignOption)
                                              && !InsideWindowOrDoor(c) && !ClearedByArchitect(c) && !c.GradeMarker)
-            .Select(c => (c, Says: NameSays(c))).Where(x => x.Says is not null)
+            .Select(c => (c, Says: Suggested(c))).Where(x => x.Says is not null)
             .Select(x => new NotAStairSuggestion(x.c.UniqueId, x.c.BuiltInCategory, x.c.Name ?? x.c.Family?.FamilyName ?? x.c.UniqueId,
                                                  x.c.Family?.FamilyName, x.Says!))
             .ToList();
