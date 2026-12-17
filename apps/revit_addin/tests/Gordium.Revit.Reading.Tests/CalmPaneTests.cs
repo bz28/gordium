@@ -418,25 +418,37 @@ public sealed class CalmPaneTests
         Assert.Null(CalmPane.AnswerWay(m.Views!, "x1", null, null));
     }
 
-    /// <summary>Review round 2 of GOD-12 PR 7: a result whose only ask is on the building checklist (the "no ramps" tick,
-    /// Marks.NoRamps) is never under the Questions filter, so its "Answer N questions" opens the Checklist filter's tree
-    /// instead, down to its row with its question drawn under it, and the keyboard lands on that question.</summary>
+    /// <summary>Review round 2 of GOD-12 PR 7: a result whose only question is on the building checklist ("Elevators or
+    /// lifts", Marks.ElevatorsOrLifts, a building.* fact: a question) is never under the Questions filter, so its "Answer
+    /// N questions" opens the Checklist filter's tree instead, down to its row with its question drawn under it, and the
+    /// keyboard lands on that question. The checklist's "no ramps" tick (Marks.NoRamps, a has_none mark) asks no question:
+    /// it is set on Project Information, so it has no Answer way at all.</summary>
     [Fact]
     public void A_checklist_only_result_opens_the_checklist_filter_on_its_question()
     {
-        var item = In("stairs_ramps_and_doors", UxAnswers.Item("r1", "needs_review"));
-        item["asks"] = new JsonArray(new JsonObject
+        JsonObject Asking(string id, MarkDefinition mark)
         {
-            ["kind"] = "mark", ["key"] = "field:" + Marks.NoRamps.Feeds, ["field"] = Marks.NoRamps.Feeds,
-            ["headline"] = "Tick This building has no ramps if it has none", ["why"] = "ramps: not stated", ["elements"] = new JsonArray(),
-        });
-        var m = Model(Answer("needs_review", item), CheckSetChoice.All);
-        Assert.Equal(Job.Checklist, PaneJobs.JobOf(CalmPane.Asks(m.Views!, null, null).Single().Card));
-        var way = CalmPane.AnswerWay(m.Views!, "r1", null, null)!.Value;
+            var item = In("stairs_ramps_and_doors", UxAnswers.Item(id, "needs_review"));
+            item["asks"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "mark", ["key"] = "field:" + mark.Feeds, ["field"] = mark.Feeds,
+                ["headline"] = "Say whether it has " + mark.Name, ["why"] = "not stated", ["elements"] = new JsonArray(),
+            });
+            return item;
+        }
+        var m = Model(Answer("needs_review", Asking("r1", Marks.ElevatorsOrLifts), Asking("r2", Marks.NoRamps)), CheckSetChoice.All);
+        var ask = CalmPane.Asks(m.Views!, null, null).Single(a => a.Card.Rows.Any(r => r.Id == "r1"));
+        Assert.Equal(Job.Checklist, PaneJobs.JobOf(ask.Card));
+        Assert.NotNull(ask.Question);
+        Assert.Equal(Job.Checklist, PaneJobs.JobOf(CalmPane.Asks(m.Views!, null, null).Single(a => a.Card.Rows.Any(r => r.Id == "r2")).Card));
+        Assert.Null(CalmPane.AnswerWay(m.Views!, "r2", null, null));          // a has_none tick: a mark, no question to answer
+        // the pane's own fields (a question is drawn on its row only with them, as in Revit)
+        var fields = SetupScreen.Build(new RevitModel { Document = "apartment.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
+        var way = CalmPane.AnswerWay(m.Views!, "r1", fields, null)!.Value;
         Assert.Equal(PaneTree.FilterKey(PaneFilter.Checklist), way.Keys[0]);
-        Assert.Equal([PaneTree.FilterKey(PaneFilter.Checklist), .. CalmPane.PathTo(m.Views!, "r1")], way.Keys);
+        Assert.Equal([PaneTree.FilterKey(PaneFilter.Checklist), .. CalmPane.PathTo(m.Views!, "r1", fields, null)], way.Keys);
         Assert.Equal("r1", way.Focus);
-        var there = Layout(m, way.Keys.ToHashSet());
+        var there = CalmPane.Layout(m.Views!, ResultList.Place(m), way.Keys.ToHashSet(), null, null, false, fields, null)!;
         Assert.Equal(PaneFilter.Checklist, PaneTree.FilterOf(way.Keys.ToHashSet()));
         var row = there.ToList().FindIndex(e => e is ListRowEntry { Row.Row.Id: "r1" });
         var question = there.ToList().FindIndex(e => e is QuestionEntry { Key: var k } && k.StartsWith(CalmPane.OnRowPrefix("r1"), StringComparison.Ordinal));
