@@ -399,7 +399,7 @@ public sealed class FloorRoleTests
         // 3 in of one height, a slot under 24 in between them bridged only where they face each other (a column's width,
         // an L's slit, never its corner), and a top a person may lie on only where a 24 in square fits. The floor is kept
         // and walked round. Fails if the lie-on test joins tops at any height or by their plan box, or bridges a gap by
-        // the hull of the whole pieces again
+        // the hull of the whole pieces again, or across a whole band where only two corners are nearest
         const double d = 22.0 / 12;
         List<(double X, double Y)> column = [(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)];
         NearbyElement Wardrobe(string id, List<(double X, double Y)> at) => new(id, "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism(at, 0, 7));
@@ -411,6 +411,12 @@ public sealed class FloorRoleTests
             ("a wardrobe and a column at its height", wardrobe, new("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism(column, 0, 7))),
             ("two wardrobes in an L, touching", arm, Wardrobe("wardrobe-2", [(12 + d, 0), (17, 0), (17, d), (12 + d, d)])),
             ("two wardrobes in an L, 1/8 in apart", arm, Wardrobe("wardrobe-2", [(12 + d + 1.0 / 96, 0), (17, 0), (17, d), (12 + d + 1.0 / 96, d)])),
+            // #508 review round 6: on two walls with the corner between them open, their inner corners 2.8 in apart (each
+            // 2 ft from the room's corner) or 11 in apart (each 30 in from it): bridged the slot between the corners only
+            ("two wardrobes, the corner open, 2.8 in", Wardrobe("wardrobe-1", [(12, 2), (12 + d, 2), (12 + d, 7), (12, 7)]),
+             Wardrobe("wardrobe-2", [(14, 0), (19, 0), (19, d), (14, d)])),
+            ("two wardrobes, the corner open, 30 in", Wardrobe("wardrobe-1", [(12, 2.5), (12 + d, 2.5), (12 + d, 7.5), (12, 7.5)]),
+             Wardrobe("wardrobe-2", [(14.5, 0), (19.5, 0), (19.5, d), (14.5, d)])),
         };
         foreach (var (name, a, b) in cases)
         {
