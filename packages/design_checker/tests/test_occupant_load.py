@@ -1591,7 +1591,8 @@ def test_stories_above_and_below_converging_add_and_stories_above_take_the_large
 
     def door(above, rooms=("s",)):
         return {"id": "x", "name": "x", "measures": {}, "not_measured": {}, "more": {"egress_through": {
-            "other_levels": {"above": above, "below": [["C"]], "rooms": list(rooms), "unplaced": []}}}}
+            "other_levels": {"above": above, "below": [["C"]], "rooms": list(rooms), "unplaced": [],
+                             "one_way": len(rooms) == 1}}}}
     for above, rooms, want in (([["A"], ["B"]], ("s",), 52), ([["A"], ["B"]], ("s", "t"), 72), ([["A", "B"]], ("s",), 72)):
         d = door(above, rooms)
         occupant_load._other_stories([(d, 5.0, 10.0)], stories, {}, {"occupied_outdoor_areas": False})

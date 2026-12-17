@@ -693,7 +693,8 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
       stories above and below converge, "the sum of the required capacities"). Adding the discharge story's own
       occupants on the same path is 1004.2.1's cumulative load "to that point along the path of egress travel" (BCNYS
       1028.2 exception 1 lets a stair egress through areas on the level of discharge): the upper reading. Where they
-      may arrive by more than one way (two stairs' rooms, or a way that may stand anywhere), each story may come by
+      may arrive by more than one way (two stairs' rooms, two flights side by side in one, or a way that may stand
+      anywhere: anything but the routes' `one_way`), each story may come by
       its own, so the stories' loads are added (1028.3: the discharge's capacity not less than "the exits being
       served"), never the largest alone (review round 1). Levels near enough to be one story (routes._close: a
       split level) are always added together, as the building's greatest story load reads them.
@@ -724,7 +725,7 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         # where they may come by more than one way (two stairs, a way that may stand anywhere), each story may come by
         # its own: the stories' loads added (1028.3, "the exits being served"; review round 1, finding 5); by one way,
         # the largest (1005.3.1). Levels near enough to be one story (a group) are always added (finding 4)
-        one_way = len(other.get("rooms") or []) == 1 and not other.get("unplaced")
+        one_way = other.get("one_way") is True     # the routes': one room, its flights one above another (round 2)
         sums = [[sum(most[x] for x in g) for g in side] for side in (above, below)]
         up, down = ((max(v, default=0.0) if one_way else sum(v)) for v in sums)
         came = ", ".join(level_names.get(lv, lv) for lv in flat)
