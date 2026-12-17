@@ -28,7 +28,7 @@ public sealed class PanelSupportTests
     }
 
     /// <summary>Review round 2 (P3): an edit while Check again waited redrew the panel greyed, re-enabled the button
-    /// and erased "Checking...". The waiting survives every redraw until the check ends.</summary>
+    /// and erased "Checking…". The waiting survives every redraw until the check ends.</summary>
     [Fact]
     public void A_redraw_while_a_check_waits_keeps_check_again_greyed_and_checking_said()
     {
@@ -37,15 +37,15 @@ public sealed class PanelSupportTests
         Assert.Equal("", state.Status(""));
         state.Start();
         Assert.False(state.Enabled);                       // the redraw (MarkStale's Show) reads this
-        Assert.Equal("Checking...", state.Status(""));
-        Assert.Equal("Checking...", state.Status("Added 3 Gordium marks to this project."));
-        Assert.Equal("Checking...", state.Status(""));           // a later greyed redraw: nothing to say
+        Assert.Equal("Checking…", state.Status(""));
+        Assert.Equal("Checking…", state.Status("Added 3 Gordium marks to this project."));
+        Assert.Equal("Checking…", state.Status(""));           // a later greyed redraw: nothing to say
         // review round 3: said once it ends, while the panel still says Checking...
-        Assert.Equal("Added 3 Gordium marks to this project.", state.Stop("Checking..."));
+        Assert.Equal("Added 3 Gordium marks to this project.", state.Stop("Checking…"));
         Assert.True(state.Enabled);
         Assert.Equal("Added 3 Gordium marks to this project.", state.Status("Added 3 Gordium marks to this project."));
         state.Start();
-        Assert.Equal("", state.Stop("Checking..."));             // nothing held from before
+        Assert.Equal("", state.Stop("Checking…"));             // nothing held from before
         state.Start();
         state.Status("Added 3 Gordium marks to this project.");
         // a failure said meanwhile (Failed, a refusal) is kept as it is

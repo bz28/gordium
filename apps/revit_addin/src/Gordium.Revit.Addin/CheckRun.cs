@@ -18,7 +18,7 @@ namespace Gordium.Revit.Addin;
 /// only on Revit's thread, so the model is copied there, in short slices through the panel's ExternalEvent with
 /// Revit's own work (a redraw, a click on Cancel) between them, and the request is made from the copy on a pool
 /// thread: Revit stays free, and an edit during the read starts it again.</item>
-/// <item><see cref="Send"/>: the request sent and waited for on a pool thread; the panel says "Checking..." and Revit
+/// <item><see cref="Send"/>: the request sent and waited for on a pool thread; the panel says "Checking…" and Revit
 /// is free. Cancel cancels the wait's token: the worker is stopped (WorkerClient stops it on a cancel) and the next
 /// check starts a new one.</item>
 /// <item>The answer back on Revit's thread (<see cref="CheckProjectCommand.Answered"/>, the ExternalEvent again):
