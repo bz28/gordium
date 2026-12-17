@@ -197,7 +197,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private bool _changesAll;                                 // What changed's "Show all" opened
     private (string Project, DateTime When)? _shownCheck;     // the check shown (a stale redraw is the same check)
     // GOD-12 item 1: a check just ended (its results shown next say so), and the line that says it ("Checked 14:32 ·
-    // nothing changed"), kept under the header until the next action
+    // no result changed"), kept under the header until the next action
     private bool _ended;
     private string? _checkedLine;
     // per project: the last check that arrived current (what the next is compared with), and the last check's ticks
@@ -244,7 +244,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _status.TextWrapping = W.TextWrapping.Wrap;
         _status.TextTrimming = W.TextTrimming.CharacterEllipsis;
         _status.MaxHeight = 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
-        // a live region (GOD-12 item 1): a screen reader says "Checking…" and "Checked 14:32 · nothing changed" as they come
+        // a live region (GOD-12 item 1): a screen reader says "Checking…" and "Checked 14:32 · no result changed" as they come
         W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);
         head.Children.Add(_status);
 
@@ -1287,16 +1287,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void Say(string words) => Say(words, announce: true);
 
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
-    /// (Checking…, Checked 14:32 · nothing changed, a problem) without the focus moving; the checker's seconds ticking
+    /// (Checking…, Checked 14:32 · no result changed, a problem) without the focus moving; the checker's seconds ticking
     /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).</summary>
     private void Say(string words, bool announce)
     {
         if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
             _checkedLine = null;
+        // said again only when the words change: a redraw saying the same line (choosing topics, a cancel) is not news
+        // to a screen reader (review round 2 of GOD-12 PR 1)
+        var changed = !string.Equals(_status.Text, words, StringComparison.Ordinal);
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
-        if (announce && words.Length > 0
+        if (announce && changed && words.Length > 0
             && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
                 ?? W.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(_status)) is { } peer)
             peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);

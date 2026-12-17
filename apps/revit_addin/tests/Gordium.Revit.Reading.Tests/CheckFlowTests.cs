@@ -598,6 +598,10 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);", view, StringComparison.Ordinal);
         var say = Between(view, "    private void Say(string words, bool announce)", "\n    }\n");
         Assert.Contains("peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);", say, StringComparison.Ordinal);
+        // only when the words change: a redraw saying the same line again is not announced again (review round 2)
+        Assert.Contains("var changed = !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
+        Assert.Contains("if (announce && changed && words.Length > 0", say, StringComparison.Ordinal);
+        Assert.True(say.IndexOf("var changed =", StringComparison.Ordinal) < say.IndexOf("_status.Text = words;", StringComparison.Ordinal));
         Assert.Contains("if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))\n            _checkedLine = null;", say, StringComparison.Ordinal);
         Assert.Contains("Say(_checkAgainState.Line, announce: false);", view, StringComparison.Ordinal);
         var styles = Addin("PanelStyles.xaml");
