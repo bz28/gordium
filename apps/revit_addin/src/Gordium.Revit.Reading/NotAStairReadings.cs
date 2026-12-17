@@ -41,6 +41,16 @@ public static class NotAStairReadings
                                                         && key.Contains("stairs", StringComparison.Ordinal));
     }
 
+    /// <summary>How many elements a result's page asks "Is this a stair?" of: all the check's suggestions where one of
+    /// the result's own asks is the stairs card's (<see cref="Offered"/>), else 0. The calm pane (an answer with check
+    /// sets) lists no cards, so its results' pages carry the button (review round 2).</summary>
+    public static int AskedOn(ResultViewsModel views, string rowId, IReadOnlyList<NotAStairSuggestion> readings)
+    {
+        ArgumentNullException.ThrowIfNull(views);
+        ArgumentNullException.ThrowIfNull(readings);
+        return readings.Count > 0 && ResultViews.CardsOf(views, rowId).Any(c => Offered(c.Key, c.Field, readings)) ? readings.Count : 0;
+    }
+
     /// <summary>The button's tag (the renders find it by it).</summary>
     public const string ButtonTag = "pane.not_a_stair";
 

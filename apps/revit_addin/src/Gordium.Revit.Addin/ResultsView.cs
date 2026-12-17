@@ -2888,6 +2888,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public IReadOnlyList<NotAStairSuggestion> NotAStairReadings => _content?.Model?.NotAStairReadings ?? [];
 
+    public int NotAStairAsked(string resultId) =>
+        _content?.Model is { Views: { } views } model ? Reading.NotAStairReadings.AskedOn(views, resultId, model.NotAStairReadings) : 0;
+
     /// <summary>The list (each element and what its name says), each ticked "not a stair", then "Confirm N are not
     /// stairs": Gordium: Not a stair Yes written on the ticked ones (one transaction) and the project checked again.
     /// Cancel writes nothing; an element unticked is left blank (never a No), so it still keeps the stairs in review.</summary>

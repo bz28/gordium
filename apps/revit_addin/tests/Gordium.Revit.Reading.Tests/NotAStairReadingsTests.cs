@@ -47,7 +47,8 @@ public sealed class NotAStairReadingsTests
         Assert.Equal(374732L, NotAStairReadings.RevitId(drain.Id));
         Assert.Null(NotAStairReadings.RevitId("gm-drain"));
         Assert.Null(NotAStairReadings.RevitId("462e4f8b-65b0-401f-9d57-049536f7f2dc-0005b7cZ"));
-        Assert.Null(NotAStairReadings.RevitId("not-a-guid-at-all-but-thirty-six-chars-0005b7cc"));
+        Assert.Null(NotAStairReadings.RevitId("zzzzzzzz-65b0-401f-9d57-049536f7f2dc-0005b7cc"));   // 45 long, no GUID (round 2)
+        Assert.Null(NotAStairReadings.RevitId("462e4f8b-65b0-401f-9d57-049536f7f2dc_0005b7cc"));
         Assert.Equal("Is this a stair?…", NotAStairReadings.ButtonWords(1));
         Assert.Equal("Are these stairs? (3)…", NotAStairReadings.ButtonWords(3));
         Assert.Equal("Confirm 2 are not stairs", NotAStairReadings.ConfirmWords(2));
@@ -86,6 +87,15 @@ public sealed class NotAStairReadingsTests
         Assert.Contains(cards, c => c.Key == "drawing:the stairs weren't sent from the model");
         Assert.All(cards, c => Assert.Contains("stairs", c.Key, StringComparison.Ordinal));
         Assert.DoesNotContain(cards, c => c.Key.StartsWith("model:", StringComparison.Ordinal));
+        // the calm pane's way (review round 2): a result waiting on the stairs card asks it on its page; one that doesn't, not
+        var views = model.Views!;
+        var all = model.Groups.SelectMany(g => g.AllRows).ToList();
+        var stair = all.Where(r => NotAStairReadings.AskedOn(views, r.Id, model.NotAStairReadings) > 0).ToList();
+        Assert.NotEmpty(stair);
+        Assert.All(stair, r => Assert.Contains(ResultViews.CardsOf(views, r.Id), c => cards.Contains(c)));
+        Assert.Equal(1, NotAStairReadings.AskedOn(views, stair[0].Id, model.NotAStairReadings));
+        Assert.Contains(all, r => NotAStairReadings.AskedOn(views, r.Id, model.NotAStairReadings) == 0);
+        Assert.Equal(0, NotAStairReadings.AskedOn(views, stair[0].Id, []));
         // without the read (a model made without one): nothing offered
         Assert.Empty(ResultRows.Build(result, "New Construction", [], null).NotAStairReadings);
     }

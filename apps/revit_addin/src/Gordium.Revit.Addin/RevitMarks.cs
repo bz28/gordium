@@ -630,11 +630,12 @@ public sealed class MarkForEgressCommand : IExternalCommand
             var list = MarkingList.Build(model, plan, clearWriteFailed: failed);
             log["clear_lines"] = list.ClearLines;
             // every element the list counts by type, by id
+            var asked = StairReader.NotAStairSuggestions(model).DistinctBy(x => x.Id).ToDictionary(x => x.Id, x => x.Says, StringComparer.Ordinal);
             log["stair_candidates"] = (model.Interior?.StairCandidates ?? [])
                 .Select(c => $"{c.UniqueId} {c.BuiltInCategory.Replace("OST_", "")} \"{c.Name}\": {c.Kind}" +
                              (StairReader.InsideWindowOrDoor(c) ? " (inside its window or door: not a stair)" : "") +
                              (StairReader.ClearedByArchitect(c) ? $" (marked {Marks.NotAStair.Name} Yes: cleared by the architect)" : "") +
-                (StairReader.Suggested(c) is { } says ? $" ({says}: only suggested no stair, asked in the pane, not cleared)" : "")).ToList();
+                             (asked.TryGetValue(c.UniqueId, out var says) ? $" ({says}: only suggested no stair, asked in the pane, not cleared)" : "")).ToList();
             log["unknown_area_each"] = InteriorReader.UnknownAreaWords(model);
             log["headline"] = list.Headline;
             log["has_none_conflicts"] = list.HasNoneConflicts;
