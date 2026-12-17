@@ -376,23 +376,25 @@ public sealed class FloorRoleTests
     }
 
     [Fact]
-    public void Tops_at_other_heights_or_too_narrow_together_keep_a_bedrooms_floor()
+    public void Tops_at_other_heights_or_not_edge_to_edge_keep_a_bedrooms_floor()
     {
-        // #508 review round 4 (P2): the bedroom's joined test took any tops under 24 in apart, at any heights, by their
-        // plan box, so ordinary bedrooms lost their floor ("a top a person may lie on"): a wardrobe drawn as a generic
-        // model, 22 in deep and 7 ft tall, with a column 14 in from it (the column's top at the ceiling); two such
-        // wardrobes in an L. Tops join only within 3 in of one height, and are a top a person may lie on only where a 24
-        // in square fits in them: the wardrobe and the column are at other heights, and the L's arms are 22 in each. The
-        // floor is kept and walked round. Fails if the joined test reads heights or the box again
+        // #508 review rounds 3 and 4 (P2): ordinary bedrooms lost their floor ("a top a person may lie on"): a wardrobe
+        // drawn as a generic model, 22 in deep and 7 ft tall, with a column 14 in from it (its top at the ceiling, or at
+        // the wardrobe's own 7 ft); two such wardrobes in an L, touching or 1/8 in apart. Tops are one deck only within
+        // 3 in of one height and drawn edge to edge (within 1 in), and a top a person may lie on only where a 24 in square
+        // fits in them; nothing bridges a gap. The floor is kept and walked round. Fails if the lie-on test joins tops at
+        // any height or by their plan box, or bridges a gap again
         const double d = 22.0 / 12;
+        List<(double X, double Y)> column = [(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)];
+        NearbyElement Wardrobe(string id, List<(double X, double Y)> at) => new(id, "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism(at, 0, 7));
+        var wardrobe = Wardrobe("wardrobe", [(12, 0), (16, 0), (16, d), (12, d)]);
+        var arm = Wardrobe("wardrobe-1", [(12, 0), (12 + d, 0), (12 + d, 5), (12, 5)]);
         var cases = new (string Name, NearbyElement A, NearbyElement B)[]
         {
-            ("a wardrobe and a column",
-             new("wardrobe", "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism([(12, 0), (16, 0), (16, d), (12, d)], 0, 7)),
-             new("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism([(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)], 0, 10))),
-            ("two wardrobes in an L",
-             new("wardrobe-1", "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism([(12, 0), (12 + d, 0), (12 + d, 5), (12, 5)], 0, 7)),
-             new("wardrobe-2", "OST_GenericModel", "Wardrobe", Faces: new FakeFloor().Prism([(12 + d, 0), (17, 0), (17, d), (12 + d, d)], 0, 7))),
+            ("a wardrobe and a column to the ceiling", wardrobe, new("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism(column, 0, 10))),
+            ("a wardrobe and a column at its height", wardrobe, new("col-x", "OST_Columns", "Column", Faces: new FakeFloor().Prism(column, 0, 7))),
+            ("two wardrobes in an L, touching", arm, Wardrobe("wardrobe-2", [(12 + d, 0), (17, 0), (17, d), (12 + d, d)])),
+            ("two wardrobes in an L, 1/8 in apart", arm, Wardrobe("wardrobe-2", [(12 + d + 1.0 / 96, 0), (17, 0), (17, d), (12 + d + 1.0 / 96, d)])),
         };
         foreach (var (name, a, b) in cases)
         {
@@ -402,14 +404,39 @@ public sealed class FloorRoleTests
             Assert.True(Room(read, "A")["floor"] is not null, name + ": " + FakeFloor.Note(read, "A", "floor"));
             Assert.Null(FakeFloor.Note(read, "A", "floor"));
         }
-        // the control: the same column 7 ft 1 in tall, its top within 3 in of the wardrobe's, is one level with it, the
-        // 14 in gap bridged: a 24 in square fits, the floor left out
-        var level = With(cases[0].B with { Faces = new FakeFloor().Prism([(12, d + 14.0 / 12), (13, d + 14.0 / 12), (13, d + 26.0 / 12), (12, d + 26.0 / 12)], 0, 7 + 1.0 / 12) },
-                         With(cases[0].A));
-        level.SetMark("A", Marks.SleepingRoom, new(true, 1));
-        var refused = InteriorReader.Read(level.Model());
-        Assert.True(Room(refused, "A")["floor"] is null, FakeFloor.Note(refused, "A", "floor"));
-        Assert.Contains("makes together a top a person may lie on", FakeFloor.Note(refused, "A", "floor"));
+    }
+
+    /// <summary>Bedroom A with these elements standing in it, each a prism of its plan from 0 up to its height.</summary>
+    private static InteriorReadResult BedroomWith(params (string Id, string Category, List<(double X, double Y)> At, double High)[] all)
+    {
+        var floor = new FakeFloor();
+        foreach (var (id, category, at, high) in all)
+            With(new NearbyElement(id, category, id, Faces: floor.Prism(at, 0, high)), floor);
+        floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
+        return InteriorReader.Read(floor.Model());
+    }
+
+    [Fact]
+    public void A_bedroom_runs_the_joined_standing_test_as_any_room_does()
+    {
+        // #508 review round 4 (P0, a false pass): the bedroom's own lie-on test replaced the joined standing test every
+        // room runs, so riser tiers (Floors 22 in deep, tops at 16, 32 and 48 in), generic-model tiers (20 in deep, tops
+        // at 12 and 24 in) or an L of Floor strips 22 in deep, 12 in up, were walked round in a bedroom and refused in an
+        // office. A bedroom runs the same test, the lie-on test on top: the floor left out. Fails if a bedroom skips it
+        const double d = 22.0 / 12, g = 20.0 / 12;
+        var tiers = BedroomWith(("tier-1", "OST_Floors", [(10, 1), (16, 1), (16, 1 + d), (10, 1 + d)], 16.0 / 12),
+                                ("tier-2", "OST_Floors", [(10, 1 + d), (16, 1 + d), (16, 1 + 2 * d), (10, 1 + 2 * d)], 32.0 / 12),
+                                ("tier-3", "OST_Floors", [(10, 1 + 2 * d), (16, 1 + 2 * d), (16, 1 + 3 * d), (10, 1 + 3 * d)], 4.0));
+        Assert.Null(Room(tiers, "A")["floor"]);
+        Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(tiers, "A", "floor"));
+        var steps = BedroomWith(("step-1", "OST_GenericModel", [(10, 1), (16, 1), (16, 1 + g), (10, 1 + g)], 1.0),
+                                ("step-2", "OST_GenericModel", [(10, 1 + g), (16, 1 + g), (16, 1 + 2 * g), (10, 1 + 2 * g)], 2.0));
+        Assert.Null(Room(steps, "A")["floor"]);
+        Assert.Contains("makes together a surface a person may stand on", FakeFloor.Note(steps, "A", "floor"));
+        var l = BedroomWith(("strip-1", "OST_Floors", [(12, 0), (12 + d, 0), (12 + d, 5), (12, 5)], 1.0),
+                            ("strip-2", "OST_Floors", [(12 + d, 0), (17, 0), (17, d), (12 + d, d)], 1.0));
+        Assert.Null(Room(l, "A")["floor"]);
+        Assert.Contains("something people may stand on stands inside it", FakeFloor.Note(l, "A", "floor"));
     }
 
     [Fact]
