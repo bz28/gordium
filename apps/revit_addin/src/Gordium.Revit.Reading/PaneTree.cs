@@ -322,17 +322,33 @@ public static class PaneTree
     /// All one click away; the verdict and the counts are the same either way.</summary>
     public static PaneFilter OpensOn(ResultViewsModel model) => OpensOn(model, null);
 
-    /// <summary>The few grey words a tree line keeps beside its counts (the compact lines, review round 1, finding 1):
-    /// a greyed line's own words ("Not checked by Gordium yet", "Nothing to check here"), so the two never look alike;
-    /// the grey "not checked" mark (–) where something inside isn't checked yet, one mark so the line's name keeps its room
-    /// (the render of 2026-12-14 cut "2025 Building Code" to "2025 Bu…" beside "part not checked"); else none.</summary>
+    /// <summary>The few grey words or the mark a tree line keeps beside its counts (the compact lines, review round 1,
+    /// finding 1): a line Gordium doesn't check yet ("Chapters 1–2") the tree's grey "not checked" mark (–), its words
+    /// "Not checked by Gordium yet" on hover (<see cref="AsideTip"/>), in its screen-reader name and in Details' coverage
+    /// lines (GOD-12 item 6: the words beside every such group crowded the tree); a line with nothing to check keeps its
+    /// words "Nothing to check here", so the two never look alike; the same mark (–) where something inside isn't checked
+    /// yet, one mark so the line's name keeps its room (the render of 2026-12-14 cut "2025 Building Code" to "2025 Bu…"
+    /// beside "part not checked"); else none.</summary>
     public static string? Aside(CodeNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
         if (node.Greyed)
-            return node.Line;
+            return node.State == CodeState.NotCheckedYet ? NotCheckedMark : node.Line;
         return node.Line.Contains("not checked yet", StringComparison.Ordinal) ? PartNotChecked : null;
     }
+
+    /// <summary>What a tree line's mark means, on hover: "Not checked by Gordium yet" for a line not checked, what
+    /// <see cref="PartNotChecked"/> means for a part; null where the line's words are shown (nothing to hover for).</summary>
+    public static string? AsideTip(CodeNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (node.Greyed)
+            return node.State == CodeState.NotCheckedYet ? node.Line : null;
+        return Aside(node) == PartNotChecked ? PartNotCheckedWords : null;
+    }
+
+    /// <summary>Beside a line Gordium doesn't check yet: Not checked's grey mark, the tree's own (<see cref="Icon"/>).</summary>
+    public const string NotCheckedMark = "–";
 
     /// <summary>Shown beside a line's counts when something inside it isn't checked yet: Not checked's grey mark.</summary>
     public const string PartNotChecked = "–";

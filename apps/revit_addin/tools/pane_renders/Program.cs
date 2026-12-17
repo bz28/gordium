@@ -1233,6 +1233,30 @@ internal static class Program
                             Check(PaneTree.FilterOf(new HashSet<string>(PaneTree.Filters.Select(PaneTree.FilterKey).Where(p.IsOpen))) == PaneFilter.All,
                                   $"40d {tag}: pressed again, it lets go");
                         });
+                        // GOD-12 item 6: under All with every book open, a line Gordium doesn't check yet ("Chapters 1–2") shows the
+                        // tree's grey mark (–), its words on hover and in its screen-reader name, never beside it; a line with
+                        // nothing to check keeps its words, so the two never look alike
+                        Step(make(theme, []), $"40h_not_checked_marks_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels);
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            foreach (var book in list.Items.OfType<CodeNodeItem>().Where(n => n.Entry.Depth == 0 && n.Entry.CanOpen && !n.Entry.Open).Select(n => n.Entry.Key).ToList())
+                                p.Toggle(book);
+                            Settle(p.View);
+                            var greyed = list.Items.OfType<CodeNodeItem>().Where(n => n.Entry.Node is { Greyed: true, State: CodeState.NotCheckedYet }).ToList();
+                            Check(greyed.Count > 0, $"40h {tag}: some lines not checked by Gordium yet are listed ({greyed.Count})");
+                            var asides = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, EntryView.TreeAsideTag)).ToList();
+                            Check(!asides.Any(t => TextOf(t).Contains("Not checked by Gordium yet", StringComparison.Ordinal)),
+                                  $"40h {tag}: no \"Not checked by Gordium yet\" beside a line");
+                            Check(asides.Any(t => TextOf(t) == PaneTree.NotCheckedMark && Equals(t.ToolTip, "Not checked by Gordium yet")),
+                                  $"40h {tag}: the grey mark, its words on hover");
+                            Check(asides.Where(t => TextOf(t) != PaneTree.NotCheckedMark).All(t => TextOf(t) == "Nothing to check here"),
+                                  $"40h {tag}: any other words beside a line are \"Nothing to check here\" ({string.Join(" | ", asides.Select(TextOf).Distinct())})");
+                            Check(greyed.All(n => ResultViewList.Spoken(n.Entry)!.Contains("Not checked by Gordium yet", StringComparison.Ordinal)),
+                                  $"40h {tag}: a screen reader still says \"Not checked by Gordium yet\"");
+                        });
                         // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): a section opened and two rules of one place
                         // each ticked by a click on their box: the rows stay "Check by hand", the lines say the rules left and
                         // done, and the verdict never says Complies (since plan A5 under All: Check by hand is no button)

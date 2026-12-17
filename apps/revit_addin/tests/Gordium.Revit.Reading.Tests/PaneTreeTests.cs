@@ -481,13 +481,25 @@ public sealed class PaneTreeTests
         // nothing to check, and a line with a part not checked says so beside its counts
         var notChecked = new CodeNode(CodeLevel.Chapter, "11", "ACCESSIBILITY", null, CodeState.NotCheckedYet, "Not checked by Gordium yet", true, [], []);
         var nothing = notChecked with { State = CodeState.NothingToCheck, Line = "Nothing to check here" };
-        Assert.Equal("Not checked by Gordium yet", PaneTree.Aside(notChecked));
+        // GOD-12 item 6: a line not checked yet shows the tree's grey mark (–), its words on hover, never beside it; one
+        // with nothing to check keeps its words, so the two never look alike
+        Assert.Equal("–", PaneTree.Aside(notChecked));
+        Assert.Equal(PaneTree.NotCheckedMark, PaneTree.Icon(RowStatus.NotChecked));              // the tree's own not-checked mark
+        Assert.Equal("Not checked by Gordium yet", PaneTree.AsideTip(notChecked));
         Assert.Equal("Nothing to check here", PaneTree.Aside(nothing));
+        Assert.Null(PaneTree.AsideTip(nothing));
+        Assert.NotEqual(PaneTree.Aside(notChecked), PaneTree.Aside(nothing));
+        // the full words stay in the screen-reader name (the line's own words)
+        var spoken = ResultViewList.Spoken(new CodeNodeEntry(notChecked, "/0/1", 1, false, false, PanelStatus.NotChecked) { Counts = StatusCounts.Zero });
+        Assert.Contains("Not checked by Gordium yet", spoken, StringComparison.Ordinal);
         var partly = notChecked with { Greyed = false, State = CodeState.Review, Line = "3 rules need review · 2 sections not checked yet" };
         Assert.Equal(PaneTree.PartNotChecked, PaneTree.Aside(partly));
+        Assert.Equal(PaneTree.PartNotCheckedWords, PaneTree.AsideTip(partly));
         Assert.Null(PaneTree.Aside(partly with { Line = "3 rules need review" }));
+        Assert.Null(PaneTree.AsideTip(partly with { Line = "3 rules need review" }));
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("if (PaneTree.Aside(n) is { } aside)", view, StringComparison.Ordinal);
+        Assert.Contains("ToolTip = PaneTree.AsideTip(n),", view, StringComparison.Ordinal);
         // findings 2 and 4: the full title first in the tooltip, on the line and on its list item (the keyboard's) alike
         var e = new CodeNodeEntry(partly with { Title = "NUMBER OF EXITS AND EXIT ACCESS DOORWAYS AND MORE WORDS" }, "/0/0", 1, false, true, PanelStatus.Review) { Counts = new StatusCounts(0, 3, 0, 0) };
         var tip = ResultViewList.TreeTip(e);
