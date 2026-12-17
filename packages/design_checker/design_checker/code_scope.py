@@ -142,7 +142,7 @@ FACTS = {
     # reads the type is a person's check, never one type's limits for the whole building (B3)
     "construction_type": "construction_type",
     # B3: the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (note a: 503.1.1,
-    # 406.5.4.1's open garages, 402's malls, 412.2.1.1's towers, 426.1.1's grain elevators, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs
+    # 406.5.4.1's open garages, 402's malls, 412.2.1.1's towers, 426.1.1's grain elevators, note i's greenhouse and Appendix C's farm buildings, 507's unlimited areas, Section 510): Yes or blank, a row over the tables needs
     # review; No lets it fail
     "special_height_area_provisions": "yes_no",
     # B3 part 2: 202 AREA, BUILDING counts areas with no surrounding walls under the roof or floor above (a canopy, a
