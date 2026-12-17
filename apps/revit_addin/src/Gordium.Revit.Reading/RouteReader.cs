@@ -1116,19 +1116,29 @@ public static class RouteReader
         // that floor's already. Only a strip under 1/16 in wide along an edge (the drawing's noise) over bare floor: its
         // footprints sent solid, as before (review round 1 of GOD-14: refusing the room hid most bathrooms and kitchens)
         var under = reach.Concat(stairPieces).Concat(plan.Voids ?? []).Select(r => PlanGeometry.Local(r, origin)).ToList();
-        // a wall edge of the room (its outline's and its holes': a wall, a column it goes round)
-        var wallEdges = new[] { outer }.Concat(holes)
-            .SelectMany(r => r.Select((a, i) => (A: a, B: r[(i + 1) % r.Count]))).ToList();
+        // a wall edge of the room: each segment of its boundary drawn by an element of this model that isn't a room
+        // separation line (a wall, a column it goes round; #497 round 5, P1: a thing on an open boundary between two
+        // rooms isn't on a wall)
+        var separations = model.Interior?.SeparationLines?.ToHashSet(StringComparer.Ordinal) ?? [];
+        P2 Here(Xyz q) { var t = model.InternalToShared.Apply(q); return new P2(t.X - origin.X, t.Y - origin.Y); }
+        var wallEdges = (plan.Record.Boundary ?? []).SelectMany(l => l)
+            .Where(s => s.Element is { } by && !separations.Contains(by))
+            .Select(s => (A: Here(s.Start), B: Here(s.End))).ToList();
         foreach (var (e, footprints, hungKind) in hung)
         {
             // GOD-14 eval, P2: a thing on a wall standing out of it 4 in or less (a switch, an outlet, a panel, a sconce:
-            // every corner of it within 4 in of one wall edge, so all of it is) is no piece of the floor: Gordium's reading
-            // of ICC A117.1 307.2, which lets an object stand out of a wall up to 4 in into a circulation path, so a path
-            // is measured past it as past the wall itself (the live eval: a room's switches and outlets, each 1/4 in
-            // deep, were sent as pieces, more than the route code measures again)
+            // every corner of it within 4 in of one wall edge, so all of it is) is sent solid, never a piece of the floor
+            // measured again taken as floor (the live eval: a room's switches and outlets, each 1/4 in deep, were sent as
+            // pieces, more than the route code measures again). Never dropped (#497 round 5, P0: dropped, a 4 in panel
+            // no longer narrowed a corridor's measured width): BCNYS 1003.3.4 lets no protruding object reduce the
+            // minimum clear width, and 1005.7.2 allows a non-structural projection 1 1/2 in, so it narrows the measured
+            // width as the code says; nothing walks under it that a route needs
             if (footprints.Count > 0 && footprints.All(shape => wallEdges.Any(w => PlanGeometry.Local(shape, origin)
                     .All(q => Distance(q, [w.A, w.B]) <= WallMounted + 1e-9))))
+            {
+                Send(e, footprints, hungKind);
                 continue;
+            }
             var bare = new List<List<P2>>();
             // each footprint once (a top and a bottom face give the same one: sent twice, its pieces overlapped)
             foreach (var shape in footprints.DistinctBy(Key))
@@ -1699,8 +1709,9 @@ public static class RouteReader
         return null;
     }
 
-    /// <summary>How far out of a wall a thing on it may stand and be no piece of the floor (ft): 4 in, ICC A117.1 307.2's
-    /// protruding objects (Gordium's reading: a path is measured past it as past the wall).</summary>
+    /// <summary>How far out of a wall a thing on it may stand and be sent solid, never a piece of the floor measured
+    /// again taken as floor (ft): 4 in (a switch, an outlet, a panel). Solid, it still narrows the measured width
+    /// (BCNYS 1003.3.4, 1005.7.2).</summary>
     internal const double WallMounted = 4.0 / 12;
 
     /// <summary>A point's distance to a loop's edges (ft).</summary>

@@ -1009,8 +1009,10 @@ route through it comes out shorter than with it solid (GOD-14 review round 1: re
 bathrooms and many kitchens unmeasured; its pieces over open floor are joined into regions and sent one per region,
 with holes where what reaches the floor stands inside, never one per triangle: the live eval, a bench sent as 100,449
 pieces, a 98 MB request; a thing on a wall standing out of it 4 in or less, every corner within 4 in of one wall
-edge (a switch, an outlet, a panel, a sconce), is no piece at all, Gordium's reading of ICC A117.1 307.2, which lets an
-object stand out of a wall 4 in into a circulation path, so a path is measured past it as past the wall; each such piece is one more world measured, a room with more than 6 sets of
+edge drawn by a wall or a column (never a room separation line), such as a switch, an outlet, a panel or a sconce, is
+sent solid, never a piece measured again taken as floor: it narrows the measured width as BCNYS 1003.3.4 (no protruding
+object reduces the minimum clear width) and 1005.7.2 (a non-structural projection 1 1/2 in at most) say, and nothing
+walks under it that a route needs; each such piece is one more world measured, a room with more than 6 sets of
 them, or of them and pieces drawn in plan alone, needs review (`plan_piece_many`), and a story with 2 exits or more
 whose rooms hold any has no common path figure (`plan_piece_common_path`)); it shuts in no hole a person may
 stand in; drawn in plan alone, its plan drawing is read, never skipped as nothing (a refrigerator drawn as a box with
