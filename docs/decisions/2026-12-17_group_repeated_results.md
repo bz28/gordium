@@ -39,7 +39,6 @@ A problem is fixed one of two ways in Revit, and the split follows it:
 - **No tag**: either fix works (a window kept from falls by a device on its type, or by raising its sill), the rule
   limits no part measure, or it limits a room's or corridor's rating, set by the types of the walls around it (the
   table's `neither`: nothing to move, and no type of its own to split by): no split.
-  limits no part measure: no split.
 
 Each per-part rule carries its tag as rule data (`fixed_on: type`), the reviewed table's reading
 (`packages/rule_format/rule_format/fixed_on.yaml`): `type` when every part measure its `check` and `met_when` read is a type's,

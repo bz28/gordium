@@ -3,7 +3,8 @@
 A rule's `fixed_on:` (rule data) is `type` or `placement`; the results pane groups a rule's repeated results by cause
 and splits a group by Revit type (`type`) or by level (`placement`). It is display only: no check, verdict or approval
 reads it (it is not in the approval fingerprint, rulebook.APPROVED_FIELDS). Each rule's tag is the reviewed table's
-(fixed_on.yaml) reading of the part measures its `check` and `met_when` read (derive), held there by
+(fixed_on.yaml) reading of the part measures its `check` and `met_when` read, or the table's per-rule override where
+it gives one (derive), held there by
 tests/test_fixed_on.py. Why: docs/decisions/2026-12-17_group_repeated_results.md.
 """
 
@@ -21,7 +22,8 @@ _TABLE = None
 
 
 def table() -> dict:
-    """The reviewed table (fixed_on.yaml): {kinds, type, qualifiers, neither}, each a set, read once."""
+    """The reviewed table (fixed_on.yaml): {kinds, type, qualifiers, neither} (sets) and overrides ({rule id: type,
+    placement or none}), read once."""
     global _TABLE
     if _TABLE is None:
         raw = yaml.safe_load(TABLE_FILE.read_text(encoding="utf-8"))
@@ -47,7 +49,7 @@ def part_measures(rule: dict) -> set[str]:
 def derive(rule: dict) -> str | None:
     """The table's tag for a rule: `type` when every part measure it limits is a type's, `placement` when none is,
     None when they mix, it limits none (but qualifiers) or a room's rating its walls set (neither), or its parts aren't
-    drawn elements (fixed_on.yaml kinds)."""
+    drawn elements (fixed_on.yaml kinds); a rule the table overrides by hand, its override (none: no tag)."""
     t = table()
     if rule.get("id") in t["overrides"]:                     # read by hand (the table's overrides, each with why)
         said = t["overrides"][rule["id"]]
