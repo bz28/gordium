@@ -1125,8 +1125,9 @@ public static class InteriorReader
     /// come nearer each other in plan than 24 in (<see cref="RouteReader.Stand"/>), through any chain. A group of two
     /// elements or more whose pieces span 24 in or more both ways together, by their plan box, may be a bed or a loft
     /// drawn in parts (strips touching, apart or splayed, a bunk drawn as halves); Gordium can't tell from the model, so
-    /// the floor is left out and a person checks it. Never a pass for a split deck: every arrangement a person may lie
-    /// on spans 24 in both ways. The cost, accepted: generic-model wardrobes at one height in an L (or a column as tall as
+    /// the floor is left out and a person checks it. Never a pass for a deck split into parts at one level (within 3 in):
+    /// every arrangement a person may lie on spans 24 in both ways. The 3 in level tolerance is Gordium's reading: a bed's
+    /// top is flat, so parts more than 3 in apart in height aren't one surface a person lies on. The cost, accepted: generic-model wardrobes at one height in an L (or a column as tall as
     /// a wardrobe in front of it) need review too; tops at other heights (a wardrobe beside a column to the ceiling)
     /// aren't grouped, and furniture and casework, the usual wardrobes, aren't read here at all (a furnishing's top, as
     /// #497 reads it). None of such a group's Floors is kept, and <paramref name="together"/> says so where an open-ended
