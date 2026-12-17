@@ -1527,9 +1527,9 @@ def tax_map_lot_area(polygon) -> dict:
 # NYS Residential Code R401.3 asks finished ground to fall at least 6 in in the first 10 ft from a house, so real
 # grading at the walls can move the grade plane by that much on a lot the lookup reads level.) A fall of
 # FLAT_FALL_FT or more, or no whole reading of the ground, and height and stories need review.
-# What it leaves (said in the PR, for Ben): under 0.5 ft the flat assumption still decides, so a house drawn at the
-# limit on a lot falling 0.4 ft could be up to that much over, the same residual as assuming any lot flat; and the
-# fall is read at the lot's corners and middle only (a dip between them isn't seen).
+# Under 0.5 ft the flat assumption decides only clear of a limit: within FLAT_FALL_FT of one, height and stories need
+# review too (Z-01, flat_margin below). What it leaves: the fall is read at the lot's corners and middle only (a dip
+# between them isn't seen).
 FLAT_FALL_FT = 0.5
 
 
