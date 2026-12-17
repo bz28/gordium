@@ -63,7 +63,9 @@ STOPS = {
                      "optionally, a reading (also {keys}): it isn't taken, so their rules need review",
     "has_none_below_ground": "the model says the house has no basements, yet {what}: which is right is "
                              "unclear, so their rules need review",
-    "has_none_room_within": "the model says the house has no sleeping lofts, yet {what}: which is right is "
+    "has_none_below_entrance": "the model says the house has no basements, yet {what}: it may stand below the ground, "
+                               "so the claim isn't taken and their rules need review",
+    "has_none_room_within":"the model says the house has no sleeping lofts, yet {what}: which is right is "
                             "unclear, so their rules need review",
     "has_none_unknown_space": "the model says the house has no {words}, yet it gives {count} enclosed "
                               "space(s) whose use isn't known (no room drawn in them), any of which could be one: it isn't "

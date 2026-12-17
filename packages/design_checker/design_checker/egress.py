@@ -337,6 +337,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
     routes_memo = {}                    # the routes measured once per check for every law asking the same (_routes_once)
     settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all
     settle_sets = None                  # each of them with the check sets (topics) of the rows it can settle
+    settle_rules = None                 # each of them with the rules it can settle (their ids; setup_facts.ANY: any)
     for law in run:
         measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured, found.get("folder"))
@@ -362,9 +363,18 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         if (law.get("scope") == code_scope.BUILDING or law.get("runs_for")) and not waiting and not law["problems"]:
             decide = (lambda facts: code_scope.decide(values, facts, (allowed or {}).get("use"),
                                                       found.get("folder"))["code"]) if scope is not None else None
-            where = setup_facts.settling_where(law, measured, law_values, law_allowed, block, interior, decide)
+            detail = setup_facts.settling_detail(law, measured, law_values, law_allowed, block, interior, decide)
+            where = {f: d["alone"] | set(d["together"]) | ({setup_facts.ANY} if d["any"] else set())
+                     for f, d in detail.items()}
             settle = (settle or set()) | set(where)
             settle_sets = _fact_sets(law, where, settle_sets)
+            settle_rules = settle_rules or {}
+            for fact, d in detail.items():
+                mine_ = settle_rules.setdefault(fact, {"alone": set(), "together": {}, "any": False})
+                mine_["alone"] |= d["alone"]
+                mine_["any"] = mine_["any"] or d["any"]
+                for rule, others in d["together"].items():
+                    mine_["together"].setdefault(rule, set()).update(others)
         mine.sort(key=lambda i: ORDER[i["status"]])          # what fails first, then needs review (stable)
         for i in mine:                                       # one id per item, across laws too (hosts refuse twins)
             if i["id"] in ids:
@@ -391,7 +401,79 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
                 k.startswith(ROUTES) for k in readings) and isinstance(interior, dict) else [],
             # each Setup fact's topics: the check sets of the rows it can settle, or "all" (words only: the pane asks
             # a fact under its topics, docs/decisions/2026-12-04_check_first_topics.md; never part of a verdict)
-            "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())}}
+            "setup_fact_sets": None if settle_sets is None else {f: sorted(s) for f, s in sorted(settle_sets.items())},
+            # the building facts nothing here reads, said only where the Residential Code alone would run (words only:
+            # the Revit form leaves those of its building checklist out; None, or an older worker: every one shown)
+            "setup_facts_unread": _facts_unread(would, scope, values, building, allowed, found.get("folder"), interior),
+            # a floor of rooms that may stand below the ground (has_none.below_entrance): the Revit checklist then
+            # shows its Basements line as the model shows one, never stated none by "None of the others" (Revit eval
+            # 2026-12-15, U2); and each "has none" claim the measuring refuses, with why, for the pane to say beside the
+            # tick ("stated, but not used"). Words only: the rows read the claims as the measuring takes them
+            **({"basement_shown": shown} if isinstance(interior, dict)
+               and (shown := has_none.below_entrance(interior)) else {}),
+            **({"has_none_not_used": refused} if isinstance(interior, dict)
+               and (refused := has_none.not_taken(interior)) else {}),
+            # how each Setup fact settles rules (setup_facts.settling_detail; eval 2026-12-15, C6): the Revit Setup
+            # form asks the building checklist's biggest first (plan A3) by the rules an answer settles on its own;
+            # words only: an order, never part of a verdict (_fact_rules)
+            **_fact_rules(settle_rules)}
+
+
+def _fact_rules(kept: dict | None) -> dict:
+    """The answer's three parts saying how each Setup fact settles rules (setup_facts.settling_detail across the laws
+    run), each None where no Building Code law said:
+    `setup_fact_rules`: {fact: the rules its answer settles on its own (other blank facts left blank), 0 or more},
+    for each fact but those moving the whole check;
+    `setup_fact_rules_with`: {fact: {"rules": how many more it settles only beside other answers, "with": the other
+    facts those rules read, the most shared first}}, where any;
+    `setup_fact_whole`: the facts whose answer moves the governing code, an occupant load or the routes' own measuring
+    (any rule may move: never a number, as every rule of the laws run would say far more than ever moves: the eval
+    saw Assembly spaces said 907 rules where answering all 25 lines moved 200)."""
+    if kept is None:
+        return {"setup_fact_rules": None, "setup_fact_rules_with": None, "setup_fact_whole": None}
+    alone, with_, whole = {}, {}, []
+    for fact, d in sorted(kept.items()):
+        if d["any"]:
+            whole.append(fact)
+            continue
+        alone[fact] = len(d["alone"])
+        more = {r: o for r, o in d["together"].items() if r not in d["alone"]}
+        if more:
+            shared = {}
+            for others in more.values():
+                for o in others:
+                    shared[o] = shared.get(o, 0) + 1
+            with_[fact] = {"rules": len(more), "with": sorted(shared, key=lambda o: (-shared[o], o))}
+    return {"setup_fact_rules": alone, "setup_fact_rules_with": with_, "setup_fact_whole": whole}
+
+
+def _facts_unread(would: list, scope: dict | None, values: dict, building, allowed: dict, folder, interior) -> list | None:
+    """The yes/no building facts (code_scope.FACTS) no rule of a law that would run here reads and no answer to which
+    moves the code choice off the Residential Code, where the code choice says the Residential Code and every law that
+    would run is the Residential Code's (Revit eval 2026-12-15: a house's Setup listed every Building Code feature
+    fact, though none can settle a row of the Residential Code). Each fact is tried both ways in code_scope.decide,
+    as setup_facts tries one against the code choice. A fact stated, a core fact (setup_facts.CORE), and every fact
+    where the Building Code, a law run for existing work, or a law no code choice scopes would run (each may read
+    them; setup_facts says which settle there): never listed. None: nothing is said (every fact shown). Words only:
+    never read as answered."""
+    if scope is None or scope.get("code") != code_scope.RESIDENTIAL or not would:
+        return None
+    if any(law.get("scope") != code_scope.RESIDENTIAL or law.get("runs_for") for law in would):
+        return None
+    read = set()
+    for law in would:
+        for _rule, _text, names in setup_facts._formulas(law.get("rules")):
+            read |= names
+    block = building if isinstance(building, dict) else {}
+    unread = []
+    for fact, kind in code_scope.FACTS.items():
+        if kind not in ("yes_no", "smokeproof") or fact in read or fact in setup_facts.CORE or block.get(fact) is not None:
+            continue
+        if any(code_scope.decide(values, {**block, fact: answer}, (allowed or {}).get("use"), folder,
+                                 interior)["code"] != code_scope.RESIDENTIAL for answer in (True, False)):
+            continue                                  # it can move the code choice: the Building Code may then read it
+        unread.append(fact)
+    return sorted(unread)
 
 
 ALL_SETS = "all"          # a fact whose answer can move rows of any topic (setup_facts.ANY), or one not placed

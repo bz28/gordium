@@ -96,8 +96,9 @@ Each is one row or a reading, not worth a question yet.
   read, left blank, is never asked (no answer would settle it): its rows ask to fix the model. A lot use that may be a
   special use (a parking garage, a restaurant, a dormitory or fraternity house, motor vehicle sales), like a room's
   function, is a person's check: a No beside it isn't read, and the question isn't asked (review round 2).
-- Still to do (the next PR, the Revit reader): the reader sends `features_drawn` (drawn elevators, shaft openings
-  that aren't an exit stair's), and a door's exit or hardware mark it can't read (today dropped with a note, so read as
+- Done (GOD-11, the checklist-from-model PR, eval 2026-12-15 C1): the Revit reader sends `features_drawn` (drawn
+  elevators, shaft and floor openings none a stair stands in, from the Setup checklist's own read, links included).
+  Still to do: a door's exit or hardware mark it can't read (today dropped with a note, so read as
   no mark) goes to the worker as typed, so a No beside it isn't read; a room function outside Table 1004.5's list is
   read as one that may be a special use.
 - Every rule reading a feature fact has a Yes and a No worked example (the rule checks run them), and

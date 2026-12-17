@@ -106,10 +106,11 @@ public sealed class BuildingFactsMarksTests
     }
 
     [Fact]
-    public void The_smokeproof_mark_sends_all_and_none_and_never_some()
+    public void The_smokeproof_mark_sends_all_none_and_some_and_a_blank_as_nothing()
     {
         // the building facts' marks, PR C: a word, so it can go back to not stated (a Revit Yes/No can't be cleared),
-        // and Some, a real answer, states nothing (review round 1 of PR C)
+        // and Some, a real answer, is sent as itself: stated, so the checker never asks it again, while a blank is
+        // unanswered and asked where an answer settles a row (GOD-11's eval of 2026-12-15: 909.20's sixteen rows)
         var m = Marks.SmokeproofEnclosures;
         Assert.Contains(m, Marks.All);
         Assert.Equal((MarkValueKind.Text, MarkBinding.Instance, "building.smokeproof_enclosures"), (m.Kind, m.Binding, m.Feeds));
@@ -117,13 +118,19 @@ public sealed class BuildingFactsMarksTests
             Assert.Equal("{\"smokeproof_enclosures\":true}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: all) })).Building!.ToJsonString());
         foreach (var none in new[] { "None", " none " })
             Assert.Equal("{\"smokeproof_enclosures\":false}", BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: none) })).Building!.ToJsonString());
-        foreach (var blank in new MarkValue?[] { null, new(false), new(true, Text: "Some") })
+        foreach (var some in new[] { "Some", " some " })
+        {
+            var read = BuildingFacts.Read(Model(new() { [m.Guid] = new(true, Text: some) }));
+            Assert.Equal("{\"smokeproof_enclosures\":\"some\"}", read.Building!.ToJsonString());   // Some: stated as itself
+            Assert.Empty(read.NotRead);
+        }
+        foreach (var blank in new MarkValue?[] { null, new(false), new(true, Text: "") })
         {
             var marks = new Dictionary<Guid, MarkValue>();
             if (blank is { } b)
                 marks[m.Guid] = b;
             var read = BuildingFacts.Read(Model(marks));
-            Assert.Null(read.Building);                                       // Some or blank: not stated
+            Assert.Null(read.Building);                                       // blank: not stated
             Assert.Empty(read.NotRead);
         }
         foreach (var other in new[] { "Yes", "true", "Al" })

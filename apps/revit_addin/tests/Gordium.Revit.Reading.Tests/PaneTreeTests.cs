@@ -181,9 +181,12 @@ public sealed class PaneTreeTests
         Assert.Equal(new StatusCounts(2, 1, 1, 1), tally.Counts[bc.Children.Single(c => c.Number == "10")]);
         Assert.Equal(new StatusCounts(0, 1, 0, 1), tally.Counts[bc.Children.Single(c => c.Number == "11")]);
         // the buttons say the verdict line's counts
-        Assert.Equal(new FilterBarEntry(new StatusCounts(2, 3, 1, 2), PaneFilter.All), Layout(m)[0]);
-        Assert.Equal(["✕ Fail 2", "? Needs you 3", "✎ Check by hand 1", "✓ Pass 2", "All"],
-                     PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total)));
+        // (the rules' counts; since plan A4 the job buttons count jobs: the one question asked by 3 rules is 1)
+        var bar = Assert.IsType<FilterBarEntry>(Layout(m)[0]);
+        Assert.Equal((new StatusCounts(2, 3, 1, 2), PaneFilter.All), (bar.Counts, bar.Filter));
+        Assert.Equal(new JobCounts(2, 0, 1, 0, 0, 2), bar.Jobs);
+        Assert.Equal(["✕ Fail 2", "Checklist 0", "Questions 1", "Fixes 0", "Your call 0", "✓ Pass 2", "All"],
+                     PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total, bar.Jobs)));
         // each book's and chapter's line carries its counts, its edge its worst row
         var lines = Layout(m, AllOpen(m)).OfType<CodeNodeEntry>().ToList();
         Assert.Equal(RowStatus.Fail, lines.Single(l => l.Node.Title == Bc).Edge);
@@ -231,16 +234,16 @@ public sealed class PaneTreeTests
     {
         var m = Model(Tree());
         NoFilterHidesAFail(m);
-        foreach (var f in PaneTree.Filters.Where(f => f is not (PaneFilter.All or PaneFilter.NeedsYou)))
+        // each status's filter (a job's: PaneJobsTests)
+        foreach (var f in PaneTree.Filters.Where(f => f is not (PaneFilter.All or PaneFilter.NeedsYou) && PaneTree.JobOf(f) is null))
         {
             var rows = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().ToList();
             Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
             Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
         }
-        // Check by hand: the lock, and the fails; never the books holding neither
-        var hand = Layout(m, AllOpen(m, PaneFilter.ByHand));
-        Assert.Equal(["d1", "d4", "f1"], hand.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
-        Assert.DoesNotContain(hand, e => e is CodeNodeEntry n && n.Node.Title == Ebc);
+        // Check by hand: no button since plan A5; the lock is in "For you to check against the code's words", at the foot
+        var hand = Layout(m, new HashSet<string> { NotCheckedYet.Key });
+        Assert.Equal(["L"], hand.OfType<HandSectionEntry>().SelectMany(e => e.Section.Rules));
         // a fail's book opens down to it at first; a book without one starts folded
         var first = Layout(m);
         Assert.True(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Bc).Open);
@@ -576,7 +579,8 @@ public sealed class PaneTreeTests
         Assert.Equal("✓ Pass 140, chosen", PaneTree.ChipName(PaneFilter.Pass, c, stale: false, chosen: true));
         Assert.StartsWith("Last check: ", ResultViewList.Spoken(new FilterBarEntry(c, PaneFilter.All, Stale: true)), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));", view, StringComparison.Ordinal);
+        Assert.Contains("SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen, e.Jobs));", view, StringComparison.Ordinal);
+        Assert.Equal("Last check: Fixes 4", PaneTree.ChipName(PaneFilter.Fixes, c, stale: true, chosen: false, new JobCounts(1, 0, 0, 4, 0, 140)));
     }
 
     [Fact]
