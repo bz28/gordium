@@ -186,7 +186,8 @@ public static class Details
                           DetailAction.ShowElements));
         if (r.Links.Count > 0)
             steps.Add(new($"Open the law at {r.Links[0].Citation}.", DetailAction.OpenLaw));
-        steps.Add(new("Check again once it's changed: only the check changes a verdict.", DetailAction.CheckAgain));
+        steps.Add(new(stale ? "Update once it's changed: only the check changes a verdict."      // the header says Update then
+                            : "Check again once it's changed: only the check changes a verdict.", DetailAction.CheckAgain));
         return steps;
     }
 
