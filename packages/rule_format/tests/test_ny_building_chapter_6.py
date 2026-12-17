@@ -86,8 +86,9 @@ def _description(walls, floors, levels=(("L1", 0), ("L2", 10)), stories=None):
             [lv for lv in every if lv["id"] in stories], "fire_ratings": {"walls": walls, "floors": floors}}
 
 
-def _wall(id, rating, exterior, bearing=False, curtain=False):
-    return {"id": id, "fire_rating": rating, "curtain": curtain, "exterior": exterior, "bearing": bearing, "level": "L1"}
+def _wall(id, rating, exterior, bearing=False, curtain=False, on_outline="same"):
+    return {"id": id, "fire_rating": rating, "curtain": curtain, "exterior": exterior, "bearing": bearing,
+            "on_outline": exterior if on_outline == "same" else on_outline, "level": "L1"}
 
 
 def test_the_measures_read_every_wall_and_floor_or_none():
@@ -98,7 +99,8 @@ def test_the_measures_read_every_wall_and_floor_or_none():
     got = er.measures(_description(walls, floors))
     assert got == {"table_601_exterior_walls_least_hours": 1.0,          # every exterior wall but the curtain wall
                    "table_601_exterior_bearing_walls_least_hours": 2.0,
-                   "table_601_interior_bearing_walls_least_hours": 1.0,  # i2 blank: no interior least
+                   "table_601_interior_bearing_walls_least_hours": 1.0,  # i1 alone: e1 is exterior by its type and the
+                   # outline; i2 blank: no every-wall least
                    "table_601_upper_floors_least_hours": 1.5}            # f1 blank, on the lowest level: no floors least
     # a wall whose Function isn't read may be either: neither side's every-wall least
     unknown = er.measures(_description(walls + [_wall("u", "3 hr", None)], floors))
@@ -166,3 +168,73 @@ def test_a_foundation_or_retaining_wall_leaves_both_sides_unmeasured():
     walls = [_wall("e1", "2 hr", True), _wall("f1", None, None, True)]
     got = er.measures(_description(walls, []))
     assert "table_601_exterior_walls_least_hours" not in got and "table_601_interior_walls_least_hours" not in got
+
+
+def test_a_story_with_no_floor_drawn_leaves_the_floors_unmeasured(rules, ctx):
+    """Review round 2: a rated slab on the ground alone never passes the floor rule for a story above it whose floor
+    isn't drawn: every floor's least is measured only where every story above the lowest has a floor on it."""
+    from design_checker import element_ratings as er
+    slab = [{"id": "slab", "fire_rating": "2 hr", "level": "L1"}]
+    assert "table_601_floors_least_hours" not in er.measures(_description([], slab))
+    both = slab + [{"id": "f2", "fire_rating": "2 hr", "level": "L2"}]
+    assert er.measures(_description([], both))["table_601_floors_least_hours"] == 2.0
+    # one story: no story above the lowest, so its floors alone
+    assert er.measures(_description([], slab, levels=(("L1", 0),)))["table_601_floors_least_hours"] == 2.0
+    rule = rules["general.bc_table_601_floor_construction"]
+    assert _row(rule, {"construction_type": "IIA", **er.measures(_description([], slab))}, ctx) == "needs_review"
+
+
+def test_a_walls_side_is_its_function_only_where_the_outline_agrees(rules, ctx):
+    """Review round 2: Function is the architect's label on the type, never where the wall stands. An interior bearing
+    wall drawn with an Exterior type (blank) beside rated interior walls never lets the interior rule pass: the
+    interior walls' least is every wall's. An exterior wall drawn with an Interior type, or an Exterior one inside the
+    building, leaves the exterior walls' least out, and where the outline isn't read neither is it."""
+    from design_checker import element_ratings as er
+    inside = [_wall("x", None, True, True, on_outline=False), _wall("i", "1 hr", False), _wall("e", "1 hr", True)]
+    got = er.measures(_description(inside, []))
+    assert "table_601_interior_walls_least_hours" not in got and "table_601_exterior_walls_least_hours" not in got
+    assert _row(rules["general.bc_table_601_interior_bearing_walls"], {"construction_type": "IIA", **got}, ctx) \
+        == "needs_review"
+    outside = [_wall("x", None, False, True, on_outline=True), _wall("e", "1 hr", True)]
+    got = er.measures(_description(outside, []))
+    assert "table_601_exterior_walls_least_hours" not in got
+    assert _row(rules["general.bc_table_601_exterior_bearing_walls"], {"construction_type": "IIA", **got}, ctx) \
+        == "needs_review"
+    unread = [_wall("e1", "1 hr", True, on_outline=None), _wall("e2", "1 hr", True)]
+    assert "table_601_exterior_walls_least_hours" not in er.measures(_description(unread, []))
+    # a wall marked Exterior and bearing but inside the building is never an exterior bearing wall's fail
+    assert "table_601_exterior_bearing_walls_least_hours" not in er.measures(_description(inside, []))
+    # an exterior bearing wall (its type and the outline agree) is never the interior rule's fail; one inside isn't
+    # the exterior rule's, and fails the interior column (a wall under it is under either side's)
+    assert "table_601_interior_bearing_walls_least_hours" not in er.measures(_description([_wall("e", "0 hr", True, True)], []))
+    assert "table_601_interior_bearing_walls_least_hours" not in er.measures(_description([_wall("e", "30 min", True, True)], []))
+    assert er.measures(_description(inside[:1] + [_wall("y", "30 min", True, True, on_outline=False)], []))[
+        "table_601_interior_bearing_walls_least_hours"] == 0.5
+    # the interior rule's pass needs every wall, exterior ones too, at the interior column
+    rated = [_wall("e", "1 hr", True), _wall("i", "1 hr", False)]
+    assert er.measures(_description(rated, []))["table_601_interior_walls_least_hours"] == 1.0
+
+
+def test_the_add_ins_reasons_the_ratings_werent_read_are_the_rows_words(rules, ctx):
+    """Review round 2: where the add-in sends no ratings because a linked model, a closed workset or an in-place wall
+    may hold another wall, a Table 601 row says so, never only that a Fire Rating isn't typed."""
+    import copy
+    import json
+    from design_checker import each_part, egress
+    request = json.loads((REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/"
+                                 "revit_check_site_request.json").read_text(encoding="utf-8"))
+    found = egress.laws(request["facts"]["jurisdiction"])
+    law = next(x for x in found["laws"] if x["key"].endswith("new_york_state_building"))
+    interior = copy.deepcopy(request["interior"])
+    interior["building"]["construction_type"] = "IIA"
+    interior.pop("fire_ratings", None)
+    interior["fire_ratings_not_read"] = ['Linked model "Structure": walls and floors in a linked model aren\'t read']
+    values, allowed = egress._law_values(law, {}, ctx.allowed(), interior["building"], interior)
+    for rid in ("general.bc_table_601_exterior_bearing_walls", "general.bc_table_601_floor_construction"):
+        [row] = parts.rows(rules[rid], {"story": [{"id": "L1", "measures": {}}]}, values, allowed)
+        assert row["outcome"] == "needs_review"
+        assert 'Linked model "Structure"' in each_part.line(row, rules[rid], values, allowed), rid
+    # a caller never sends the reasons
+    values, _ = egress._law_values(law, {"_table_601_not_read": {"x": "y"}}, ctx.allowed(), interior["building"],
+                                   {**interior, "fire_ratings_not_read": None})
+    assert "_table_601_not_read" not in values

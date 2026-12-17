@@ -35,9 +35,9 @@ public class FireRatingsTests
     {
         var got = FireRatings.OfRecords(Records())!;
         Assert.Equal(
-            """{"walls":[{"id":"w-a","fire_rating":null,"curtain":false,"exterior":false,"bearing":true,"level":"L1"},""" +
-            """{"id":"w-b","fire_rating":"2 hr","curtain":false,"exterior":true,"bearing":null,"level":"L1"},""" +
-            """{"id":"w-c","fire_rating":null,"curtain":true,"exterior":true,"bearing":false,"level":"L2"}],""" +
+            """{"walls":[{"id":"w-a","fire_rating":null,"curtain":false,"exterior":false,"bearing":true,"on_outline":null,"level":"L1"},""" +
+            """{"id":"w-b","fire_rating":"2 hr","curtain":false,"exterior":true,"bearing":null,"on_outline":null,"level":"L1"},""" +
+            """{"id":"w-c","fire_rating":null,"curtain":true,"exterior":true,"bearing":false,"on_outline":null,"level":"L2"}],""" +
             "\"floors\":[{\"id\":\"f-1\",\"fire_rating\":null,\"level\":\"L1\"},{\"id\":\"f-2\",\"fire_rating\":\"1 hr\",\"level\":\"L2\"}]}",
             got.ToJsonString());
         // the same text the doors' host-wall rating reads (InteriorReader: records.WallRatings[host].FireRating)
@@ -66,5 +66,23 @@ public class FireRatingsTests
         Assert.Contains("in-place", FireRatings.NotRead(Model(Records() with { OtherWallsAndFloors = 2 }))[0], StringComparison.Ordinal);
         Assert.Null(FireRatings.Of(Model(Records(), [new WorksetRecord("1", "Structure", IsOpen: false)])));
         Assert.NotNull(FireRatings.Of(Model(Records(), [new WorksetRecord("1", "Structure", IsOpen: true)])));
+    }
+
+    [Fact]
+    public void Each_wall_says_whether_it_bounds_the_buildings_outline_where_its_levels_outline_was_read()
+    {
+        // review round 2 of B4: a Function label is trusted only where the outline Revit's rooms give agrees with it
+        var o = new Xyz(0, 0, 0);
+        var gross = new Dictionary<string, GrossArea>(StringComparer.Ordinal)
+        {
+            ["L1"] = new([[new BoundarySegmentRecord(o, o, true, "w-b"), new BoundarySegmentRecord(o, o, true, null)]],
+                         new Dictionary<string, double>()),
+            ["L2"] = new(null, new Dictionary<string, double>(), Why: "the ring Room isn't enclosed"),
+        };
+        var walls = FireRatings.OfRecords(Records() with { GrossAreas = gross })!["walls"]!.AsArray()
+            .ToDictionary(w => w!["id"]!.GetValue<string>(), w => w!["on_outline"]?.GetValue<bool>());
+        Assert.True(walls["w-b"]);           // on L1's outline
+        Assert.False(walls["w-a"]);          // on L1, whose outline was read, and not on it
+        Assert.Null(walls["w-c"]);           // L2's outline wasn't read: where it stands isn't known
     }
 }

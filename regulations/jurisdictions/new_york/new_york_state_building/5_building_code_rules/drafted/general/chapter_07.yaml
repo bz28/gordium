@@ -243,7 +243,7 @@ rules:
       sprinkler protection is extended to these areas; and where sprinkler protection is extended to the balcony areas, the
       aggregate length of balconies on each floor is not limited: the balconies, the type of construction and the sprinklers''
       extent aren''t in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 2304.11, 2612 and ASTM D7032 aren''t brought in (Table 601 came in with Chapter 6, not checked yet). Shown for every building: a required exit''s exterior stairway never takes exception 1, and exceptions 3 and
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 2304.11, 2612 and ASTM D7032 aren''t brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked). Shown for every building: a required exit''s exterior stairway never takes exception 1, and exceptions 3 and
     4 turn on sprinkler protection extended to the balconies, not a stated fact.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -375,7 +375,7 @@ rules:
       where the fire separation distance is 5 feet or more. Note i: a Group R-3 building of Type II-B or V-B construction
       needs no rating where the fire separation distance is 5 feet or more. The walls, their distances and the type of construction
       aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.1.1, 415.6 and 412.3.1 aren't brought in (Table 601 came in with Chapter 6, not checked yet); of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.1.1, 415.6 and 412.3.1 aren't brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked); of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
     the walls' ratings are a person's check, so the table is used by no rule. Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -465,8 +465,7 @@ rules:
       construction_type: VA
     expect: not_applicable
     note: 'Type VA stated: not a type this section covers, so not applicable (B5: the stated type sets it aside).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601''s bearing walls and floors are checked by Chapter 6''s rules (B4), not this section''s
-    yet. Reads the stated type of construction (Chapters 5 and 6''s B5, 2026-12-16), shown for Type III, more than one type,
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601''s bearing walls and floors are checked by Chapter 6''s rules (B4), not this section''s. Reads the stated type of construction (Chapters 5 and 6''s B5, 2026-12-16), shown for Type III, more than one type,
     or none stated; not applicable for any other type.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -1780,7 +1779,7 @@ rules:
     note: 'A shaft enclosure reaches the underside of the roof (the roof built for its type of construction, Table 601), or
       ends below it with a top of the topmost floor''s rating (at least the shaft''s), or rises through the roof per 1511:
       a person''s check. An interior exit stairway''s or exit access stairway''s enclosure may end at such a top (707.5).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 1511 isn''t brought in (Table 601 came in with Chapter 6, not checked yet); 707.5
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 1511 isn''t brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked); 707.5
     is (its own flag). Brought in alone: 713.12.1 (penthouse mechanical rooms) isn''t egress. Shown for every building.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -5655,7 +5654,7 @@ rules:
     note: 'A horizontal assembly is rated as 711.2.4.1 to 711.2.4.6 ask, and at least as the building''s type of construction
       asks (Table 601): the floors'' ratings and the type of construction aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part d. 711.2.4.1, 711.2.4.2, 711.2.4.3 and 711.2.4.5
-    (mixed occupancies, fire areas, unit separations, incidental uses) aren't brought in, and Table 601 came in with Chapter 6, not checked yet; 711.2.4.4 and 711.2.4.6
+    (mixed occupancies, fire areas, unit separations, incidental uses) aren't brought in, and Table 601 came in with Chapter 6, its bearing walls and floors alone checked; 711.2.4.4 and 711.2.4.6
     are (their own flags). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft

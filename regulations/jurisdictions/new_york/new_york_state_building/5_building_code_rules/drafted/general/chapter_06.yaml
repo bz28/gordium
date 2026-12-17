@@ -19,8 +19,9 @@ rules:
       "IV-B", "IV-C", "IV-HT", "VA"] and table_601_exterior_bearing_walls_least_hours < (1 if construction_type in ["IIA",
       "VA"] else 3 if construction_type in ["IA", "IV-A"] else 2))
     reason: 'Not every exterior wall is read at the column''s rating, and no exterior wall marked bearing (its Structural
-      Usage) is read below it: which walls bear isn''t known where the model doesn''t mark them, and a wall with no Fire Rating
-      typed on its type isn''t read, so a person checks.'
+      Usage) is read below it: which walls bear isn''t known where the model doesn''t mark them, a wall with no Fire Rating
+      typed on its type isn''t read, and a wall is taken as exterior only where its type''s Function (Exterior or
+      Interior) agrees with whether it bounds the building''s outline, so a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -165,8 +166,9 @@ rules:
     note: 'No story drawn: needs review.'
   notes: Each element's rating is its Revit type's Fire Rating as typed (the walls' from the one read the doors' host walls
     use), read as a duration in hours as every rating is; blank or not a duration is not read. A pass needs every exterior
-    wall, bearing or not (the model rarely marks which bear) read at the column's hours; a fail needs an exterior wall marked
-    bearing read under it; anything else is a person's check. Hand-drafted in a Claude Code session (2026-12-16), Chapters
+    wall, bearing or not (the model rarely marks which bear) read at the column's hours, every wall's Function agreeing with
+    whether it bounds the building's outline (review round 2); a fail needs an exterior wall marked bearing, on the outline,
+    read under it; anything else is a person's check. Hand-drafted in a Claude Code session (2026-12-16), Chapters
     5 and 6's B4 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -186,9 +188,10 @@ rules:
       in ["IIA", "IIIA", "VA"] else 2))) and not (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C",
       "VA"] and table_601_interior_bearing_walls_least_hours < (3 if construction_type in ["IV-A"] else 2 if construction_type
       in ["IA", "IV-B", "IV-C"] else 1))
-    reason: 'Not every interior wall is read at the column''s rating, and no interior wall marked bearing (its Structural
-      Usage) is read below it: which walls bear isn''t known where the model doesn''t mark them, and a wall with no Fire Rating
-      typed on its type isn''t read, so a person checks.'
+    reason: 'Not every wall is read at the column''s rating (every wall, exterior ones too: which are interior is taken
+      from no label alone, and no column asks an interior bearing wall more than an exterior one), and no wall marked
+      bearing (its Structural Usage) other than an exterior one is read below it: which walls bear isn''t known where the
+      model doesn''t mark them, and a wall with no Fire Rating typed on its type isn''t read, so a person checks.'
   - when: construction_type in ["IV-HT"]
     reason: 'Type IV-HT: the column asks heavy timber (HT, 2304.11) or 1 hour (note g: heavy timber bearing walls supporting
       more than two floors, or a floor and a roof), which the ratings don''t show: a person checks.'
@@ -365,9 +368,10 @@ rules:
     expect: needs_review
     note: 'No story drawn: needs review.'
   notes: Each element's rating is its Revit type's Fire Rating as typed (the walls' from the one read the doors' host walls
-    use), read as a duration in hours as every rating is; blank or not a duration is not read. A pass needs every interior
-    wall, bearing or not (the model rarely marks which bear) read at the column's hours; a fail needs an interior wall marked
-    bearing read under it (an hour less under note a for Types IA and IB); anything else is a person's check. Hand-drafted
+    use), read as a duration in hours as every rating is; blank or not a duration is not read. A pass needs every
+    wall, exterior ones too, bearing or not (the model rarely marks which bear, and a type's Function is a label, never where
+    the wall stands, review round 2) read at the column's hours; a fail needs a wall marked bearing, not an exterior one,
+    read under it (an hour less under note a for Types IA and IB); anything else is a person's check. Hand-drafted
     in a Claude Code session (2026-12-16), Chapters 5 and 6's B4 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -385,9 +389,10 @@ rules:
       "IV-C", "VA"] and table_601_floors_least_hours >= (1 if construction_type in ["IIA", "IIIA", "VA"] else 2))) and not
       (construction_type in ["IA", "IB", "IIA", "IIIA", "IV-A", "IV-B", "IV-C", "VA"] and table_601_upper_floors_least_hours
       < (1 if construction_type in ["IIA", "IIIA", "VA"] else 2))
-    reason: 'Not every floor is read at the column''s rating, and no floor above the lowest level is read below it: a floor
-      on the ground (a slab on grade) needs none, and a floor with no Fire Rating typed on its type isn''t read, so a person
-      checks.'
+    reason: 'Not every floor is read at the column''s rating (every story above the lowest needs a floor drawn on it), and
+      no floor above the lowest story and at most the highest is read below it: a floor on the ground (a slab on grade)
+      needs none, a roof drawn as a floor is a roof''s, and a floor with no Fire Rating typed on its type isn''t read, so a
+      person checks.'
   - when: construction_type in ["IV-HT"]
     reason: 'Type IV-HT: the column asks heavy timber (HT, 2304.11), which the ratings don''t show: a person checks.'
   for_each: story
@@ -438,7 +443,7 @@ rules:
     - part: p1
       outcome: fail
     expect: fail
-    note: 'Type IIA: a floor above the lowest level read at 0.5 hours, under 1: fails.'
+    note: 'Type IIA: a floor above the lowest story read at 0.5 hours, under 1: fails.'
   - given:
       construction_type: IIA
       table_601_floors_least_hours: 0
@@ -529,7 +534,7 @@ rules:
     note: 'No story drawn: needs review.'
   notes: Each element's rating is its Revit type's Fire Rating as typed (the walls' from the one read the doors' host walls
     use), read as a duration in hours as every rating is; blank or not a duration is not read. A pass needs every floor read
-    at the column's hours; a fail needs a floor above the lowest level read under it; anything else is a person's check. Hand-drafted
+    at the column's hours; a fail needs a floor above the lowest story (at most the highest, never a slab on the ground or a roof drawn as a floor) read under it; anything else is a person's check. Hand-drafted
     in a Claude Code session (2026-12-16), Chapters 5 and 6's B4 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).
   drafted_by: claude_code/claude-opus-5-5
   status: draft

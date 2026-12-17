@@ -790,11 +790,17 @@ def _height_said(rule: dict, values) -> str:
 
 def _measures_why(values) -> dict:
     """{building measure: why the check couldn't measure it}, for a row's words only (the height's bounds, review round
-    4 of B3 part 3: code_scope.HEIGHT_BOUNDS's not_measured), never a part's own reason: a row that needs review says
+    4 of B3 part 3: code_scope.HEIGHT_BOUNDS's not_measured; Table 601's ratings, element_ratings.NOT_READ), never a part's own reason: a row that needs review says
     the measure's reason, never only "not measured"."""
     from design_checker import code_scope
-    held = ((values or {}).get(code_scope.HEIGHT_BOUNDS) or {}).get("not_measured") if isinstance(values, dict) else None
-    return {m: str(w) for m, w in held.items()} if isinstance(held, dict) else {}
+    from design_checker import element_ratings
+    if not isinstance(values, dict):
+        return {}
+    held = (values.get(code_scope.HEIGHT_BOUNDS) or {}).get("not_measured")
+    out = {m: str(w) for m, w in held.items()} if isinstance(held, dict) else {}
+    # Table 601's: the add-in's reasons the ratings weren't sent (a link, a closed workset: review round 2 of B4)
+    ratings = values.get(element_ratings.NOT_READ)
+    return {**out, **({m: str(w) for m, w in ratings.items()} if isinstance(ratings, dict) else {})}
 
 
 def _missing_words(rule: dict, missing: list, why_not: dict, told: dict | None = None) -> str:
@@ -863,10 +869,10 @@ MEASURE_NAMES = {
     "construction_type": "construction type (602: IA to VB, or more than one type, as the drawings state it)",
     "table_601_exterior_walls_least_hours": "exterior walls' fire ratings (every one's Revit type Fire Rating, in hours)",
     "table_601_exterior_bearing_walls_least_hours": "exterior bearing walls' fire ratings (the walls marked bearing, in hours)",
-    "table_601_interior_walls_least_hours": "interior walls' fire ratings (every one's Revit type Fire Rating, in hours)",
-    "table_601_interior_bearing_walls_least_hours": "interior bearing walls' fire ratings (the walls marked bearing, in hours)",
+    "table_601_interior_walls_least_hours": "walls' fire ratings (every wall's Revit type Fire Rating, either side, in hours)",
+    "table_601_interior_bearing_walls_least_hours": "interior bearing walls' fire ratings (the walls marked bearing, but those both their type and the building's outline make exterior, in hours)",
     "table_601_floors_least_hours": "floors' fire ratings (every floor's Revit type Fire Rating, in hours)",
-    "table_601_upper_floors_least_hours": "upper floors' fire ratings (the floors above the lowest level, in hours)",
+    "table_601_upper_floors_least_hours": "upper floors' fire ratings (the floors above the lowest story, in hours)",
     "building_height_most_ft": "building height, the most the model shows (its highest point above the grade plane: needs finished ground stated, flat or as spot grades around the building 6 ft out, and the roof drawn)",
     "building_height_least_ft": "building height, the least the model shows (its lowest roof above the grade plane)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",

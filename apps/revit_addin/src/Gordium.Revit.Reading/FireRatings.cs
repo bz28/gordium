@@ -45,6 +45,16 @@ public static class FireRatings
     {
         if (records is not { WallRatings: { } ratings, WallElements: { } elements, FloorElements: { } floors })
             return null;
+        // where each wall stands (review round 2 of B4): on the building's outer outline of a level (Revit's rooms', the
+        // stories' own outline, GrossAreas) or not; null where its level's outline wasn't read, so a Function label is
+        // trusted only where the outline agrees with it
+        var outlined = (records.GrossAreas ?? new Dictionary<string, GrossArea>())
+            .Where(g => g.Value.Loops is not null)
+            .ToDictionary(g => g.Key, g => g.Value.Loops!.SelectMany(l => l).Select(b => b.Element)
+                .OfType<string>().ToHashSet(StringComparer.Ordinal), StringComparer.Ordinal);
+        bool? OnOutline(string id, string? level) =>
+            outlined.Values.Any(o => o.Contains(id)) ? true
+            : level is not null && outlined.ContainsKey(level) ? false : null;
         var walls = new JsonArray();
         foreach (var id in ratings.Keys.Union(elements.Keys, StringComparer.Ordinal).Order(StringComparer.Ordinal))
         {
@@ -57,6 +67,7 @@ public static class FireRatings
                 ["curtain"] = r?.Curtain,
                 ["exterior"] = e?.Exterior,
                 ["bearing"] = e?.Bearing,
+                ["on_outline"] = OnOutline(id, e?.LevelId),
                 ["level"] = e?.LevelId,
             });
         }
