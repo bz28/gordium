@@ -2690,19 +2690,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_content?.Model?.Views is not { } views || _detailId is not { } id)
             return;
-        // the calm pane: the result's question among the top asks, else under "More questions, by code book"
+        // the calm pane: the Questions filter's tree opened down to the result, the keyboard on its question (GOD-12 item 7)
         if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
         {
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
-            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the "Needs you" filter
+            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Questions filter
             _openView.UnionWith(calm.Keys);
             ShowSearch(false);
             Chips(Stale);
             Relayout();
             if (calm.Focus is { } at)
-                FocusEntry(_items.FindIndex(i => i is QuestionItem q && q.Entry.Key == at || i is FixCardItem c && c.Entry.Key == at));
+                FocusEntry(CalmPane.AnswerFocus(_entries, at));  // its first question on its row, else the row itself
             return;
         }
         // with check sets the calm list is the only view: a result whose question the top asks don't hold opens where

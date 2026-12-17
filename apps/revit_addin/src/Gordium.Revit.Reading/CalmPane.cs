@@ -6,8 +6,9 @@ namespace Gordium.Revit.Reading;
 // day GOD-7: no phase and no topics view, the results by code book only), as one tree since 2026-12-14 (Ben approved
 // "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then five filter
 // buttons (Fail, Needs you, Check by hand, Pass, All) pruning one tree, code book → chapter → section → rule rows, in
-// the code's own order; then Details (folded): the full counts and the facts. The "Needs you" button lists each question
-// once, the most rules first, then what to fix in the model or measure, by code book. Every topic is always on (GOD-7: no
+// the code's own order; then Details (folded): the full counts and the facts. Since plan A4 the buttons are the jobs;
+// GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view (no control opened it): "Answer N
+// questions" opens the Questions filter's tree. Every topic is always on (GOD-7: no
 // phase or preset turns one off), but for "Check zoning only" (some of the five facts left blank): stamped partial, its
 // verdict never Complies, saying how to finish (PartWords). Revit-free and tested (CalmPaneTests, PaneTreeTests); the pane
 // only draws these entries. Its safety rules, each pinned by a test:
@@ -57,12 +58,9 @@ public static class CalmPane
     }
 
     /// <summary>Whether an ask is a question for the architect (a fact about the project, or how the law reads here): what
-    /// the "Needs you" filter lists first, each once. Marks, fixes in the model and what to measure or survey by hand
-    /// follow, by code book.</summary>
+    /// the Questions filter keeps (marks, fixes in the model and what to measure or survey by hand are the others).</summary>
     public static bool IsQuestion(FixKind kind) => kind is FixKind.Answer or FixKind.OpenQuestion;
 
-    /// <summary>The key of an ask in the "Needs you" filter's list.</summary>
-    public static string AskKey(FixCard card) => "you|" + ResultViewList.CardKey(card);
 
     /// <summary>The key of a code book's line in the calm list (the code tree's own key for its top node).</summary>
     public static string BookKey(int index) => "/" + index.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -222,18 +220,8 @@ public static class CalmPane
 
     // ---- the list ---------------------------------------------------------------------------------------------
 
-    /// <summary>The key of the "Needs you" list's heads.</summary>
-    public const string NeedsFailsKey = "needs:fails";
-    public const string NeedsQuestionsKey = "needs:questions";
-    public const string NeedsFixKey = "needs:fix";
-
-    /// <summary>The "Needs you" list's heads.</summary>
-    public const string NeedsFailsWords = "Fails · never hidden";
-    public const string NeedsQuestionsWords = "Questions · each asked once · most rules first";
-    public const string NeedsFixWords = "Fix in the model and measure · by code book";
-
-    /// <summary>The calm list: the filter buttons, then the one tree (pruned by the filter chosen; a fail never pruned),
-    /// or, under "Needs you", each question once and what to fix in the model or measure by code book; then Details
+    /// <summary>The calm list: the filter buttons, then the one tree (pruned by the filter chosen, by chapter; a fail never
+    /// pruned; GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view); then Details
     /// (folded: the counts and the facts). A search shows the plain list's matching rows, as every view does. Null when
     /// the answer sends no check sets (an older worker: the pane lists What to fix as before).</summary>
     public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
@@ -258,12 +246,8 @@ public static class CalmPane
         // per rule), filtering the same tree
         var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
-        // an answer that tells nothing apart (no asks: RuleWork.Told) has no asks to list: its rules in review are the
-        // tree's, pruned to them (review round 1: the list was empty under "Needs you 300")
-        if (filter == PaneFilter.NeedsYou && model.Work.Told)
-            NeedsYou(entries, model, tally, open, byId, stale, fields, draft);
-        else
-            PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
+        // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
+        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
         // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
         NotCheckedYet.Entries(entries, model, open, checks, stale);
         var detailsOpen = open.Contains(DetailsKey);
@@ -271,66 +255,6 @@ public static class CalmPane
         if (detailsOpen)
             entries.Add(new DetailsTopEntry());
         return entries;
-    }
-
-    /// <summary>The "Needs you" filter's list: every fail first (never hidden by a filter), then each question once, the
-    /// questions asked by the most rules first, each saying how many rules ask it and in how many code books, with Save;
-    /// then the marks, fixes in the model and things to measure or survey, under the code book their results are in.</summary>
-    private static void NeedsYou(List<ListEntry> entries, ResultViewsModel model, PaneTree.Tally tally, IReadOnlySet<string> open,
-                                 IReadOnlyDictionary<string, ListRow> byId, bool stale, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
-    {
-        void Rows(IEnumerable<ResultRow> rows)
-        {
-            foreach (var r in rows)
-                if (byId.TryGetValue(r.Id, out var p))
-                    entries.Add(new ListRowEntry(p) { Mark = tally.Marks.TryGetValue(r.Id, out var m) ? m : null });
-        }
-        var review = stale ? PanelStatus.Stale : PanelStatus.Review;
-        var fails = model.Code.SelectMany(RowsUnder).Where(r => r.Verdict == Gordium.Worker.Verdict.DoesNotComply).ToList();
-        if (fails.Count > 0)
-        {
-            entries.Add(new ListSubheading(NeedsFailsKey, NeedsFailsWords, stale ? PanelStatus.Stale : PanelStatus.Fails));
-            Rows(fails);
-        }
-        var bookOf = BookOf(model);
-        var all = Asks(model, fields, draft);
-        var asks = all.Where(a => IsQuestion(a.Card.Kind)).ToList();
-        if (asks.Count > 0)
-        {
-            entries.Add(new ListSubheading(NeedsQuestionsKey, NeedsQuestionsWords, review));
-            foreach (var a in asks)
-            {
-                var key = AskKey(a.Card);
-                var aOpen = open.Contains(key);
-                var status = ResultViewList.StatusOf(a.Card.Kind, a.Card.Rows, stale);
-                if (a.Question is { } q && fields is not null)
-                    entries.Add(new QuestionEntry(q, key, aOpen, status) { Books = PaneTree.BooksOf(model, bookOf, a.Card.Rows).Count });
-                else
-                    entries.Add(new FixCardEntry(a.Card, key, aOpen, status));
-                if (aOpen)
-                    Rows(a.Card.Rows);
-            }
-            var questions = fields is null ? [] : asks.Select(a => a.Question).OfType<ProjectQuestion>().Where(q => q.Field is not null).ToList();
-            if (questions.Count > 0 && AnswersGroup(model) is { } group)
-                entries.Add(new AnswerFootEntry(group, questions, null) { Elsewhere = ResultViewList.Elsewhere(model, group, questions, fields, draft) });
-        }
-        var rest = all.Where(a => !IsQuestion(a.Card.Kind)).ToList();
-        if (rest.Count > 0)
-        {
-            entries.Add(new ListSubheading(NeedsFixKey, NeedsFixWords, review));
-            foreach (var (book, mine) in ByBook(model, rest, a => a.Card.Rows))
-            {
-                entries.Add(new ListSubheading("needs:book:" + book, book, review));
-                foreach (var a in mine)
-                {
-                    var key = AskKey(a.Card);
-                    var aOpen = open.Contains(key);
-                    entries.Add(new FixCardEntry(a.Card, key, aOpen, ResultViewList.StatusOf(a.Card.Kind, a.Card.Rows, stale)));
-                    if (aOpen)
-                        Rows(a.Card.Rows);
-                }
-            }
-        }
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
@@ -442,20 +366,50 @@ public static class CalmPane
         return ResultViewList.PathTo(model, ResultsViewKind.ByCode, rowId, fields, draft);
     }
 
-    /// <summary>Where a result's page's "Answer N questions" goes in the calm list: the "Needs you" filter, on the
-    /// result's question (the keyboard on it); null when the result asks no question.</summary>
+    /// <summary>Where a result's page's "Answer N questions" goes in the calm list (GOD-12 item 7): the filter of its
+    /// questions' job (Questions, else the Checklist where every question it asks is a checklist fact: review round 1),
+    /// opened down to the result (its book, chapter and section), the keyboard on the result's <see cref="AnswerFocus"/>;
+    /// null when the result asks no question there.</summary>
     public static (IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
                                                                         IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var asks = Asks(model, fields, draft).Where(a => IsQuestion(a.Card.Kind)).ToList();
-        var at = asks.FindIndex(a => a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId));
-        if (at < 0)
+        ArgumentNullException.ThrowIfNull(rowId);
+        if (!Asks(model, fields, draft).Any(a => IsQuestion(a.Card.Kind) && a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId)))
             return null;
-        return ([PaneTree.FilterKey(PaneFilter.NeedsYou)], AskKey(asks[at].Card));
+        var jobs = PaneJobs.Of(model);
+        PaneFilter? filter = jobs.Asks(rowId, Job.Question) ? PaneFilter.Questions : jobs.Asks(rowId, Job.Checklist) ? PaneFilter.Checklist : null;
+        if (filter is not { } f)
+            return null;
+        var path = PathTo(model, rowId, fields, draft);
+        if (path.Count == 0)
+            return null;
+        return ([PaneTree.FilterKey(f), .. path], rowId);
     }
 
-    /// <summary>An ask of the "Needs you" list: its card (every rule waiting on it), the question where it is one, and
+    /// <summary>The key of question <paramref name="cardKey"/> asked on result <paramref name="rowId"/>'s own row in the
+    /// tree (PaneTree.Entries): each question a result asks its own line (review round 1 of GOD-12 PR 7).</summary>
+    public static string OnRowKey(string rowId, string cardKey) => OnRowPrefix(rowId) + cardKey;
+
+    /// <summary>What every <see cref="OnRowKey"/> of result <paramref name="rowId"/> starts with.</summary>
+    public static string OnRowPrefix(string rowId) => "onrow|" + rowId + "|";
+
+    /// <summary>The line the keyboard goes to for <see cref="AnswerWay"/>'s result: its first question, where it is asked
+    /// on the result's own row (<see cref="OnRowKey"/>), else the result's row (its section asks the question on an
+    /// earlier row).</summary>
+    public static int AnswerFocus(IReadOnlyList<ListEntry> entries, string rowId)
+    {
+        ArgumentNullException.ThrowIfNull(entries);
+        for (var i = 0; i < entries.Count; i++)
+            if (entries[i] is QuestionEntry { Key: var k } && k.StartsWith(OnRowPrefix(rowId), StringComparison.Ordinal))
+                return i;
+        for (var i = 0; i < entries.Count; i++)
+            if (entries[i] is ListRowEntry r && r.Row.Row.Id == rowId)
+                return i;
+        return -1;
+    }
+
+    /// <summary>An ask the architect can act on: its card (every rule waiting on it), the question where it is one, and
     /// how many rules ask it (what is said beside it and what it is ranked by: never what answering it alone settles).</summary>
     public sealed record TopAsk(FixCard Card, ProjectQuestion? Question, int Rules);
 
