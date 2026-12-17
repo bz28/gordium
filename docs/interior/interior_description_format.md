@@ -442,7 +442,7 @@ fire_ratings:
   (no column of Table 601 asks an interior bearing wall more than an exterior one) (review round 2).
 - `level`: the element's level (an `all_levels` id); a floor above the lowest story and at most the highest read under
   its column fails; a slab on the ground, or a roof drawn as a floor above the stories, never does. Every floor's rating
-  is measured only where every level above the lowest story that may be a story (each story in `levels`, and each
+  is measured only where every level that may be a story but the lowest of them (each story in `levels`, and each
   `all_levels` level not marked `not_a_story`) has a floor on it (a story whose floor isn't drawn has no floor read,
   review rounds 2 and 3). A wall or floor demolished, or in a design option not checked, isn't sent.
 

@@ -18,8 +18,9 @@ read, so a fail rests on an element the model marks bearing. Curtain walls are l
 - Interior walls: every wall, whichever side, since no column of Table 601 asks an interior bearing wall more than an
   exterior one. The bearing least: the walls marked bearing, but those both their Function and the outline make
   exterior (a wall under the interior column is under either side's).
-- Floors: every floor's least, measured only where every level above the lowest story that may be a story (each
-  story, and each level not marked Not a story) has a floor on it (review rounds 2 and 3); the upper floors' least, of
+- Floors: every floor's least, measured only where every level that may be a story (each story, and each level not
+  marked Not a story) has a floor on it, but the lowest of them (review rounds 2 to 4: an open parking story with
+  nothing drawn below the lowest drawn story is a story under its floor); the upper floors' least, of
   those above the lowest story and at most the highest (a slab on the ground needs no rating, and a roof drawn as a
   floor above the stories is a roof's: neither is ever a fail)."""
 
@@ -82,12 +83,15 @@ def measures(interior) -> dict:
     floors = block["floors"]
     hours = [_hours(f.get("fire_rating")) for f in floors]
     elevation, stories = _levels(interior)
-    # every floor's least only where every level above the lowest story that may be a story has a floor on it: each
+    # every floor's least only where every level that may be a story but the lowest has a floor on it: each
     # story, and each level the architect hasn't marked Not a story (a story with nothing drawn isn't among the
     # stories; a roof level not so marked keeps the row a person's check) (review rounds 2 and 3)
     on = {elevation[f["level"]] for f in floors if f.get("level") in elevation} if elevation else set()
+    # measured from the lowest level that may be a story: an open parking story with nothing drawn under the lowest
+    # drawn story puts a story under that story's floor (review round 4)
     maybe = stories + _unmarked(interior, elevation)
-    covered = bool(stories) and all(any(abs(z - e) < 1 / 192 for e in on) for z in maybe if z > min(stories) + 1 / 192)
+    lowest = min(maybe) if stories else 0
+    covered = bool(stories) and all(any(abs(z - e) < 1 / 192 for e in on) for z in maybe if z > lowest + 1 / 192)
     if floors and covered and all(h is not None for h in hours):
         out["table_601_floors_least_hours"] = min(hours)
     if elevation and stories:

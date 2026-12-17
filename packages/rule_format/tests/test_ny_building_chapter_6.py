@@ -254,6 +254,21 @@ def test_a_level_with_nothing_drawn_may_be_a_story_whose_floor_isnt_read(rules, 
     marked = _description([], floors, levels, stories=("L1", "L3"))
     marked["all_levels"][1]["not_a_story"] = True
     assert er.measures(marked)["table_601_floors_least_hours"] == 2.0
-    # a level below the lowest story (a footing) never needs a floor
+    # a level below the lowest story (a footing) not marked: the lowest story's floor is over it, and drawn here
     assert er.measures(_description([], floors, (("FTG", -4),) + levels[:1] + levels[2:], stories=("L1", "L3")))[
         "table_601_floors_least_hours"] == 2.0
+
+
+def test_a_level_with_nothing_drawn_below_the_lowest_story_needs_the_floor_over_it(rules, ctx):
+    """Review round 4: an open parking story (nothing drawn, not marked Not a story) below the lowest drawn story is a
+    story under that story's floor, which isn't drawn: every floor's least unmeasured, a person's check."""
+    from design_checker import element_ratings as er
+    levels = (("P", -10), ("L1", 0), ("L2", 10))
+    floors = [{"id": "f2", "fire_rating": "2 hr", "level": "L2"}]
+    got = er.measures(_description([], floors, levels, stories=("L1", "L2")))
+    assert "table_601_floors_least_hours" not in got
+    assert _row(rules["general.bc_table_601_floor_construction"], {"construction_type": "IIA", **got}, ctx) \
+        == "needs_review"
+    marked = _description([], floors, levels, stories=("L1", "L2"))
+    marked["all_levels"][0]["not_a_story"] = True                  # a datum: L1 is the lowest, its floor not needed
+    assert er.measures(marked)["table_601_floors_least_hours"] == 2.0
