@@ -46,7 +46,7 @@ from model_measurement.interior.stops import STOPS as INTERIOR_STOPS
 from model_measurement.routes import discharge_level, room_use
 from model_measurement.routes.work_area import PERSON_CHECK_MARK, UNMARKED
 
-from design_checker import present
+from design_checker import element_ratings, present
 
 MARK, FIX_MODEL, BY_HAND, DECIDE, CONFIRM = "mark", "fix_model", "measure_by_hand", "decide", "confirm"
 # the one card for every enclosed area with no Room drawn in it (causes): what the architect does, in the marks' words
@@ -130,6 +130,10 @@ NO_MARK_STATES = "no mark in the model or Setup answer states this yet: check it
 # question or facts file is meant to answer; listed by name, so a fact a facts file states (Maine's NFPA 101 facts,
 # answered in the project's facts) keeps its card
 NOT_A_PROJECT_FACT = ("stair_nosings_under_floor_opening",)
+# Table 601's ratings (the Stack B eval's P2): read from each wall's and floor's type, so the card says where to set them
+TABLE_601_NOT_SENT = "the walls' and floors' Fire Ratings weren't sent"
+TABLE_601_WHERE = (" (set each type's Fire Rating in Revit: select the wall or floor, Edit Type, Identity Data, Fire "
+                   "Rating, e.g. \"1 hr\")")
 
 
 def host_states(measure: str) -> bool:
@@ -1055,6 +1059,16 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
             # area's line, review round 2 of 804.8): a person's check, never a card to mark rooms already marked
             add({"kind": DECIDE, "key": f"decide:{kind}:{m}", "words": f"{_words(rule, m)}: {why}",
                  "elements": own_id})
+        elif m in element_ratings.NAMES:
+            # Table 601's ratings: the model's to fix (each type's Fire Rating, the walls' and floors' own elements),
+            # never a project fact with no field (the Stack B eval's P2): the reason the measure gives, and the walls
+            # or floors it names
+            said = (building.get(element_ratings.REASONS) or {}).get(m) if isinstance(building, dict) else None
+            told = (building.get(element_ratings.NOT_READ) or {}).get(m) if isinstance(building, dict) else None
+            ids = (building.get(element_ratings.ELEMENTS) or {}).get(m) if isinstance(building, dict) else None
+            add({"kind": FIX_MODEL, "key": f"ratings:{m}",
+                 "words": f"{_words(rule, m)}: {said or told or TABLE_601_NOT_SENT}{TABLE_601_WHERE}",
+                 "elements": [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else [], "measure": m})
         elif m not in own and not host_states(m):
             # the building's, but no host's mark or Setup question states it (R318.7.2's nosings under a floor
             # opening): a person checks it by hand, never a card for a field no pane has (Europa, #409)
