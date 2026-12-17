@@ -261,6 +261,24 @@ def test_the_county_point_far_from_the_state_point_needs_review():
     assert both(r)["address"]["status"] == "needs_review" and "200 ft apart" in both(r)["address"]["reason"]
 
 
+def test_a_county_point_close_by_but_on_another_lot_needs_review():
+    """Z-25 (2026-12-17): the County point was only compared by distance (more than 50 ft apart), so one 35 ft away
+    on the neighbouring lot passed, and the lot (and its zone) was taken from the State point alone. Now the County
+    point must fall on the parcel chosen; one on the parcel itself, close by, leaves the address as it was."""
+    fx = load("106_ithaca_rd")
+    p = next(a for a in fx["answers"] if a["source"] == "geocoder")["body"]["candidates"][0]["location"]
+    ring = g.open_ring(next(a for a in fx["answers"] if a["source"] == "state_parcels")["body"]["features"][0]
+                       ["geometry"]["rings"][0])
+    off = next((p["x"] + dx, p["y"] + dy) for dx, dy in ((35, 0), (-35, 0), (0, 35), (0, -35))
+               if not g.inside((p["x"] + dx, p["y"] + dy), ring))
+    r = lookup(fx["address"], Fake(fx, county=off), NOW)
+    a = both(r)["address"]
+    assert a["status"] == "needs_review" and "another lot" in a["reason"]
+    assert both(r)["lot"]["status"] == "needs_review" and r.get("place") is None     # the lot may be the wrong one
+    on = lookup(fx["address"], Fake(fx, county=(p["x"], p["y"])), NOW)
+    assert both(on)["address"]["status"] == "suggested"
+
+
 # ---- zoning ------------------------------------------------------------------------------------------------
 
 def test_a_lot_in_two_zones_asks_which_applies():

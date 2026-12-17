@@ -161,7 +161,7 @@ def _lookup(address: str, f: Fetcher, today: str, result: dict, say=lambda text:
                                            f"{math.dist(cp, c['point']):.0f} ft apart: check the lot.",
                      key="address_points")
     except (Offline, ServiceError):
-        pass                                                   # a cross-check only; the State point stands
+        cp = None                                              # a cross-check only; the State point stands
     # ---- 2. point -> parcel (the State copy is the stored outline; the City's adds City-only flags) ---------
     say(STEPS["parcel"])
     try:
@@ -195,6 +195,12 @@ def _lookup(address: str, f: Fetcher, today: str, result: dict, say=lambda text:
                       matches=sorted({p["id"] for p in in_city}))
         return
     parcel = in_city[0]
+    # the County's point for the address must fall on the parcel the State's point picked, however close the two
+    # points are (Z-25, 2026-12-17: 35 ft apart, under the 50 ft above, they can sit on two neighbouring lots, and the
+    # lot, its zone and every fact after it would be the neighbour's)
+    if cp and not g.inside_any(cp, parcel["rings"]):
+        escalate(addr, "needs_review", "The County places this address on another lot than the State does: check the "
+                                       "lot.", key="address_points")
     # the one fact that places the lot in the City (Ben, 2026-12-08: never the address's words): its own parcel, by
     # its SWIS code. The Revit add-in saves it with the project for this address, and its zoning is checked. Only
     # with the address point sure: a point the lookup doubts (along the street, another match unplaced, the State and
