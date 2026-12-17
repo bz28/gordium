@@ -104,13 +104,25 @@ public sealed class DetailPageTests
         var marked = DetailPages.Of(one.Detail, one.Row, [Card("a"), new("m", FixKind.Mark, "Give the corridor walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
         Assert.Equal(DetailPages.CheckAgainStep, marked.Steps[^1]);
         Assert.DoesNotContain(DetailPages.LookedStep, marked.Steps);
+        // review round 4 of GOD-12 PR 5: "Start with these N things, then …" by what is asked. Every ask a question: the
+        // questions card's Save checks again itself, so "then save your answers"; any ask fixed in the model: the header
+        // button, by the page's state ("Check again" fresh, "Update" stale)
+        FixCard Asked(string key) => new(key, FixKind.Answer, "Say " + key, null, "building." + key, [], [one.Row.Row]);
+        var answers = DetailPages.Of(one.Detail, one.Row, [Asked("x"), Asked("y")]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then save your answers.", answers.Headline);
+        var mixed = DetailPages.Of(one.Detail, one.Row, [Asked("x"), new("m", FixKind.Mark, "Give the walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then Check again.", mixed.Headline);
+        var mixedStale = DetailPages.Of(one.Detail with { Stale = "changed" }, one.Row, [Asked("x"), new("m", FixKind.Mark, "Give the walls' fire rating", null, "rooms[].fire_rating_hours", [], [one.Row.Row])]);
+        Assert.Equal("Gordium can't decide this result yet. Start with these 2 things, then Update.", mixedStale.Headline);
         var partitions = pages.Where(p => p.Row.Row.Id.Contains("bc_1020_2_fire_partitions", StringComparison.Ordinal)).ToList();
         Assert.NotEmpty(partitions);
         Assert.All(partitions, p => Assert.Equal(DetailPages.CheckAgainStep, p.Page.Steps[^1]));
         Assert.Contains(pages, p => p.Page.Steps[^1] == DetailPages.CheckAgainStep);              // and the rest still do
         var stale = Pages(Apartment(), new DateTime(2026, 11, 23, 14, 32, 0));
         var after = stale.Single(p => p.Row.Row.Id == hand[0].Row.Row.Id);
-        Assert.Equal([DetailPages.CheckAgainStep, DetailPages.LookedStep], after.Page.Steps.TakeLast(2));
+        Assert.Equal([DetailPages.AgainStep(stale: true), DetailPages.LookedStep], after.Page.Steps.TakeLast(2));   // "Update." then
+        Assert.StartsWith("Update. ", DetailPages.AgainStep(stale: true), StringComparison.Ordinal);
+        Assert.StartsWith("Check again. ", DetailPages.CheckAgainStep, StringComparison.Ordinal);
         Assert.DoesNotContain(DetailPages.CheckAfterChangeStep, after.Page.Steps);
         // the step names the tick by its own label, which the page draws (confirm round)
         Assert.Contains(DetailPages.LookedLabel, DetailPages.LookedStep, StringComparison.Ordinal);
@@ -132,7 +144,7 @@ public sealed class DetailPageTests
     {
         var stale = Pages(Apartment(), new DateTime(2026, 11, 23, 14, 32, 0));
         var complies = stale.First(p => p.Row.Section == ListSection.Complies);
-        Assert.Equal([DetailPages.CheckAgainStep], complies.Page.Steps);
+        Assert.Equal([DetailPages.AgainStep(stale: true)], complies.Page.Steps);   // the header's "Update" (review round 4)
         Assert.Null(complies.Page.Headline);
         Assert.NotNull(complies.Detail.Stale);
     }
@@ -180,7 +192,7 @@ public sealed class DetailPageTests
             if (asks.Count == 1)
                 Assert.Equal(DetailPages.Sentence(asks[0].Headline), page.Headline);
             else if (asks.Count > 1)
-                Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count), page.Headline);
+                Assert.Equal(asks.All(a => DetailPages.ByHand(a.Kind)) ? DetailPages.SeveralByHand(asks.Count) : DetailPages.Several(asks.Count, asks.All(a => a.Kind == FixKind.Answer), stale: false), page.Headline);
             // every ask is a step, in its order
             Assert.Equal(asks.Select(a => DetailPages.Sentence(a.Headline)), page.Steps.Where(s => asks.Any(a => DetailPages.Sentence(a.Headline) == s)));
             var questions = asks.Count(a => a.Kind == FixKind.Answer);

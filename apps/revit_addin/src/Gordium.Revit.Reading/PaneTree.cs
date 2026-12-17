@@ -289,7 +289,7 @@ public static class PaneTree
     public const string NotApplicableWhy = "Doesn't apply to this building";
 
     /// <summary>Said under a row of a law whose rules didn't run on this check.</summary>
-    public const string LawDownWhy = "This law's rules didn't run on this check: check again";
+    public const string LawDownWhy = "This law's rules didn't run on this check: the next check runs them";
 
     // ---- the filter, kept among the pane's open keys ----------------------------------------------------------------
 

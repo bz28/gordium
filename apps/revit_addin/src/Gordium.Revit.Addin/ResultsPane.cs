@@ -268,6 +268,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>A line in the panel (a click's result, a problem), when the panel exists. From any thread.</summary>
     internal static void Say(string words) => Ui(() => _view?.Say(words));
 
+    /// <summary>Whether the results shown are out of date: the header button then says Update (CheckWords.ButtonName).</summary>
+    private static bool Stale => _view?.Stale ?? false;
+
     /// <summary>While Revit waits for the street edge's click: the pane says so, with Cancel (UI polish change 9: the
     /// status bar alone is easy to miss, and the pane looked frozen); drawn at once (the pick runs on Revit's thread).</summary>
     internal static void Picking(bool on)
@@ -428,7 +431,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             return;
         }
         View().Busy(true);
-        Post("Check again", ui =>
+        Post(CheckWords.ButtonName(Stale), ui =>
         {
             try
             {
@@ -520,7 +523,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             if (request.Action != CardAction.ShowAndProperties || selected == 0)
                 return;
             ui.GetDockablePane(DockablePanes.BuiltInDockablePanes.PropertiesPalette).Show();
-            Say(CauseCards.AfterProperties(request.Card, selected));
+            Say(CauseCards.AfterProperties(request.Card, selected, Stale));
         });
 
     /// <summary>A row selected in the list (a click, Up or Down): its elements selected in Revit, the view not moved
@@ -541,7 +544,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         var doc = _checked;
         if (doc is null || !doc.IsValidObject)
         {
-            Say("The project checked is closed: open it and click Check again.");
+            Say($"The project checked is closed: open it and click {CheckWords.ButtonName(Stale)}.");
             return 0;
         }
         var uidoc = ui.ActiveUIDocument;
@@ -567,8 +570,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         var gone = asked.Count - found.Count;
         if (found.Count == 0)
         {
-            Say("Its elements aren't in this model now (deleted since the check, in a linked model, or an area Gordium " +
-                "read from the walls): click Check again.");
+            Say(PaneWords.NotInModelNow(Stale));
             return 0;
         }
         PaneExtras.OwnSelection(found);                    // the pane's own selection: the selection strip leaves it be
