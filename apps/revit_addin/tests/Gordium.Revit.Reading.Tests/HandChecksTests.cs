@@ -103,7 +103,8 @@ public sealed class HandChecksTests
         PaneTree.Choose(open, filter);
         for (var i = 0; i < 8; i++)
             foreach (var e in CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!)
-                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                // and each section's "Checked by you" (GOD-12 item 2b), where the ticked rows are listed
+                if (e is CodeNodeEntry or RuleLineEntry or CheckedByYouEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
                     open.Add(k);
         return CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
     }
@@ -499,5 +500,140 @@ public sealed class HandChecksTests
             Assert.DoesNotContain("HandChecks", File.ReadAllText(Path.Combine(reading, f), Encoding.UTF8), StringComparison.Ordinal);
         foreach (var f in Directory.GetFiles(addin, "*.cs").Where(f => Path.GetFileName(f).Contains("Excel", StringComparison.Ordinal) || Path.GetFileName(f).Contains("Summary", StringComparison.Ordinal)))
             Assert.DoesNotContain("Ticks", File.ReadAllText(f, Encoding.UTF8), StringComparison.Ordinal);
+    }
+
+    // ---- GOD-12 item 2b: what is ticked done gathers in its section's "Checked by you (N)" -------------------------
+
+    /// <summary>The tree with every book, chapter, section and rule line opened, and the groups named in
+    /// <paramref name="groups"/> (a section's "Checked by you" starts folded).</summary>
+    private static List<ListEntry> Opened(ResultModel m, HandChecks? checks, params string[] groups)
+    {
+        var open = new HashSet<string>();
+        PaneTree.Choose(open, PaneFilter.All);
+        for (var i = 0; i < 8; i++)
+            foreach (var e in CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!)
+                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                    open.Add(k);
+        open.UnionWith(groups);
+        return [.. CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!];
+    }
+
+    private static (string Key, int Fail, int NeedsYou, int ByHand, int Pass) Statuses(CodeNodeEntry n) =>
+        (n.Key, n.Counts!.Fail, n.Counts.NeedsYou, n.Counts.ByHand, n.Counts.Pass);
+
+    /// <summary>A row ticked "Done, I checked it" leaves its section's list for the section's "Checked by you (1)", folded,
+    /// at the section's end; opened, it is listed under it, still Check by hand. Only where it is listed changes: every
+    /// count, status and the verdict are as before, it is never under Pass, and unticked it is back in place.</summary>
+    [Fact]
+    public void A_ticked_row_gathers_folded_at_its_sections_end_and_nothing_else_moves()
+    {
+        var m = Small();
+        var h = Row(m, "general.h@-/s1");
+        var checks = HandChecks.None.With(h, true);
+        var before = Opened(m, HandChecks.None);
+        var after = Opened(m, checks);
+        Assert.Contains(before.OfType<ListRowEntry>(), e => e.Row.Row.Id == h.Id);
+        Assert.Empty(before.OfType<CheckedByYouEntry>());
+        Assert.DoesNotContain(after.OfType<ListRowEntry>(), e => e.Row.Row.Id == h.Id);
+        var group = Assert.Single(after.OfType<CheckedByYouEntry>());
+        Assert.Equal((1, false, "result"), (group.Lines, group.Open, group.Noun));
+        Assert.Equal([h.Id], group.Holds);
+        Assert.Equal(CheckedByYou.KeyOf(group.Key[..^CheckedByYou.Suffix.Length]), group.Key);
+        Assert.Equal("Checked by you (1)", CheckedByYou.Words(group));
+        Assert.Equal("Checked by you, 1 result (still to check by hand, never a pass), folded", ResultViewList.Spoken(group));
+        // at its section's end: its section's line above it, nothing of the section after it
+        var at = after.IndexOf(group);
+        var section = after.Take(at).OfType<CodeNodeEntry>().Last(n => n.Depth < group.Depth);
+        Assert.Equal((group.Depth - 1, CheckedByYou.KeyOf(section.Key)), (section.Depth, group.Key));
+        var next = after.Skip(at + 1).FirstOrDefault(e => e is ListRowEntry or RuleLineEntry or CodeNodeEntry);
+        Assert.True(next is null || next is CodeNodeEntry n && n.Depth <= section.Depth, $"{next}");
+        // every status count as before the tick, the group open or folded; the verdict the same
+        Assert.Equal(before.OfType<CodeNodeEntry>().Select(Statuses), after.OfType<CodeNodeEntry>().Select(Statuses));
+        var opened = Opened(m, checks, group.Key);
+        Assert.Equal(after.OfType<CodeNodeEntry>().Select(e => (e.Key, e.Counts)), opened.OfType<CodeNodeEntry>().Select(e => (e.Key, e.Counts)));
+        Assert.Equal(Assert.IsType<FilterBarEntry>(before[0]).Counts with { Done = 0 }, Assert.IsType<FilterBarEntry>(after[0]).Counts with { Done = 0 });
+        Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status), (CalmPane.Verdict(m, At, checks).Title, CalmPane.Verdict(m, At, checks).Status));
+        // opened: the row right under it, ticked, still Check by hand
+        var og = Assert.Single(opened.OfType<CheckedByYouEntry>());
+        Assert.True(og.Open);
+        var row = opened.OfType<ListRowEntry>().Single(e => e.Row.Row.Id == h.Id);
+        Assert.Equal(opened.IndexOf(og) + 1, opened.IndexOf(row));
+        Assert.Equal((RowStatus.ByHand, (bool?)true), (row.Mark!.Status, row.Mark.Done));
+        // never under Pass; unticked, the row back in its place and no group
+        Assert.Empty(Layout(m, checks, PaneFilter.Pass).OfType<CheckedByYouEntry>());
+        var undone = Opened(m, checks.With(h, false));
+        Assert.Empty(undone.OfType<CheckedByYouEntry>());
+        Assert.Equal(before.Select(e => e.GetType().Name + ":" + (e as ListRowEntry)?.Row.Row.Id), undone.Select(e => e.GetType().Name + ":" + (e as ListRowEntry)?.Row.Row.Id));
+    }
+
+    /// <summary>A rule of two places goes with its line only when both are ticked; one ticked, its line stays (the place
+    /// ticked under it). Its "Checked by you (2)" counts the two results.</summary>
+    [Fact]
+    public void A_rule_of_two_places_gathers_with_its_line_only_when_both_are_ticked()
+    {
+        var m = Small();
+        var (d1, d2) = (Row(m, "general.l@-/d1"), Row(m, "general.l@-/d2"));
+        var half = Opened(m, HandChecks.None.With(d1, true));
+        Assert.Empty(half.OfType<CheckedByYouEntry>());
+        var line = Assert.Single(half.OfType<RuleLineEntry>(), e => e.Places.Any(r => r.Id == d1.Id));
+        Assert.True(half.IndexOf(half.OfType<ListRowEntry>().Single(e => e.Row.Row.Id == d1.Id)) > half.IndexOf(line));
+        var both = HandChecks.None.With(d1, true).With(d2, true);
+        var folded = Opened(m, both);
+        var group = Assert.Single(folded.OfType<CheckedByYouEntry>());
+        // review round 2: it counts the results it holds, as its noun says ("2 results"), never the one rule line
+        Assert.Equal((2, "result"), (group.Lines, group.Noun));
+        Assert.Equal(group.Holds.Count, group.Lines);
+        Assert.Equal("Checked by you (2)", CheckedByYou.Words(group));
+        Assert.StartsWith("Checked by you, 2 results (still", CheckedByYou.Spoken(group), StringComparison.Ordinal);
+        Assert.Equal([d1.Id, d2.Id], group.Holds.Order(StringComparer.Ordinal));
+        Assert.DoesNotContain(folded.OfType<RuleLineEntry>(), e => e.Places.Any(r => r.Id == d1.Id));
+        var opened = Opened(m, both, group.Key);
+        var og = opened.OfType<CheckedByYouEntry>().Single();
+        Assert.Equal(opened.IndexOf(og) + 1, opened.IndexOf(opened.OfType<RuleLineEntry>().Single(e => e.Places.Any(r => r.Id == d1.Id))));
+    }
+
+    /// <summary>Drawn in the by-hand blue with a tick, never "done by you" after "Checked by you" (the Revit spot-check of
+    /// GOD-12), never a pass's green, no pass token; opened by
+    /// the keyboard, and the keyboard follows a line ticked into a folded group onto the group's line.</summary>
+    [Fact]
+    public void Checked_by_you_is_drawn_in_the_by_hand_blue_and_never_green()
+    {
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var from = list.IndexOf("    private static W.UIElement CheckedByYouView(", StringComparison.Ordinal);
+        Assert.True(from >= 0);
+        var view = list[from..list.IndexOf("\n    }\n", from, StringComparison.Ordinal)];
+        Assert.Contains("PanelTokens.TreeByHandInk", view, StringComparison.Ordinal);
+        Assert.Contains("return Edged(line, RowStatus.ByHand, e.Stale);", view, StringComparison.Ordinal);
+        Assert.Contains("CheckedByYou.Mark", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("CheckedByYou.Done", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("done by you", CheckedByYou.Spoken(new CheckedByYouEntry("k|byyou", 1, new HashSet<string>(), false, 1, false, "result")), StringComparison.Ordinal);
+        Assert.DoesNotContain("Pass", view, StringComparison.Ordinal);
+        Assert.Contains("CheckedByYouItem y => CheckedByYouView(y),", list, StringComparison.Ordinal);
+        Assert.Equal(PanelTokens.TreeByHand, PaneTree.Colour(RowStatus.ByHand));
+        Assert.Equal(PanelTokens.TreeByHandInk, PaneTree.Ink(RowStatus.ByHand));
+        Assert.True(ResultList.Stops(new CheckedByYouEntry("k|byyou", 1, new HashSet<string>(), false, 1, false, "result")));
+        Assert.Equal("k|byyou", ResultViewList.KeyToggles(new CheckedByYouEntry("k|byyou", 1, new HashSet<string>(), false, 1, false, "result"), "Right"));
+        var results = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));", results, StringComparison.Ordinal);
+        Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));", results, StringComparison.Ordinal);
+        // a result opened from elsewhere (the selection strip) while ticked, or ticked on its open page: its group opened
+        // to it (review round 1 of PR 6: ticked on the page, the row left the list and the page lost it)
+        var flat = results.Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("&& entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou", flat, StringComparison.Ordinal);
+        Assert.Contains("if (OpenByYouHolding(id, _entries) is { } byYou)\n        {\n            _openView.Add(byYou);", flat, StringComparison.Ordinal);
+        // review round 2: opened first, before a fallback resets the filter or clears the search it is shown under
+        var open = flat[flat.IndexOf("    internal void OpenResult(string id)", StringComparison.Ordinal)..];
+        open = open[..open.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        var first = open.IndexOf("if (OpenByYouHolding(id, _entries) is { } byYou)", StringComparison.Ordinal);
+        Assert.True(first > 0 && first < open.IndexOf("PaneTree.Choose(_openView, PaneFilter.All);", StringComparison.Ordinal)
+                    && first < open.IndexOf("_search.Text = \"\";", StringComparison.Ordinal)
+                    && first < open.IndexOf("_filter = ListFilter.All;", StringComparison.Ordinal), "OpenByYouHolding runs first in OpenResult");
+        // and the helper sits above LayoutNow's doc comment, not between it and LayoutNow
+        Assert.Contains("/// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>\n    private IReadOnlyList<ListEntry> LayoutNow()",
+                        flat, StringComparison.Ordinal);
+        var relayout = flat[flat.IndexOf("    private void Relayout()", StringComparison.Ordinal)..];
+        Assert.Contains("if (OpenByYouHolding(_detailId, layout) is { } byYou)\n        {\n            _openView.Add(byYou);\n            layout = LayoutNow();",
+                        relayout[..relayout.IndexOf("_entries = ", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 }

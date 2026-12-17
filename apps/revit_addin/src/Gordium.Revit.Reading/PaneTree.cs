@@ -703,21 +703,30 @@ public static class PaneTree
                                       : want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);
         var filtered = want is not null || job is not null;
         HashSet<string>? asked = null;                     // the questions asked in the section being drawn
+        // the section's lines ticked "Done, I checked it", gathered for its "Checked by you (N)" at its end (GOD-12 item
+        // 2b): where they are listed alone, never their status, counts or filter
+        List<ListEntry>? byYou = null;
+        HashSet<string>? byYouHolds = null;               // its results: what "Checked by you (N)" counts (review round 2:
+                                                           // it counted rule lines, a line of 3 places as 1, and called them results)
 
-        void Row(ResultRow r, int depth)
+        // a row's line, into the section's "Checked by you" when ticked done (a place under a rule's line stays under it)
+        void Row(ResultRow r, int depth, List<ListEntry>? into = null)
         {
             if (!byId.TryGetValue(r.Id, out var p) || !tally.Marks.TryGetValue(r.Id, out var mark))
                 return;
-            entries.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id) } });
+            var to = into ?? (byYou is not null && mark.Done == true ? byYou : entries);
+            if (into is null && ReferenceEquals(to, byYou))
+                byYouHolds!.Add(r.Id);
+            to.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id) } });
             if (mark.Status != RowStatus.NeedsYou || !questions.TryGetValue(r.Id, out var q) || asked is null || !asked.Add(q.Card.Key))
                 return;
             var books = BooksOf(model, bookOf, q.Card.Rows);
             var status = stale ? PanelStatus.Stale : PanelStatus.Review;
-            entries.Add(new QuestionEntry(q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
+            to.Add(new QuestionEntry(q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
             // what an answer applies to and Save, always under it (never brought in by the first key typed: a list drawn
             // again under the typing took the keyboard from the box, review round 1)
             if (q.Field is not null && answers is not null)
-                entries.Add(new AnswerFootEntry(answers, [q], null)
+                to.Add(new AnswerFootEntry(answers, [q], null)
                 {
                     Note = AppliesWords(RuleCounts.Rules(q.Card.Rows), books),
                     Elsewhere = ResultViewList.Elsewhere(model, answers, [q], fields, draft),
@@ -747,11 +756,15 @@ public static class PaneTree
                 var lineOpen = open.Contains(key);
                 var placed = rows.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var pp) ? pp.Status : (PanelStatus?)null)
                                  .OfType<PanelStatus>().DefaultIfEmpty(stale ? PanelStatus.Stale : PanelStatus.Review).First();
-                entries.Add(new RuleLineEntry(key, rows[0].RuleKey, ResultViewList.RuleLineName(rows), worst, placed, rows, lineOpen)
+                // a rule whose every place is ticked done: its line (and its places) in "Checked by you"
+                var lineTo = byYou is not null && rows.All(r => tally.Marks[r.Id].Done == true) ? byYou : entries;
+                if (ReferenceEquals(lineTo, byYou))
+                    byYouHolds!.UnionWith(rows.Select(r => r.Id));
+                lineTo.Add(new RuleLineEntry(key, rows[0].RuleKey, ResultViewList.RuleLineName(rows), worst, placed, rows, lineOpen)
                 { Mark = new TreeMark(lineStatus, null, depth) { Ask = AskOf(jobs, rows.Select(r => r.Id)) } });
                 if (lineOpen)
                     foreach (var r in rows)
-                        Row(r, depth + 1);
+                        Row(r, depth + 1, lineTo);
                 return;
             }
             var canOpen = n.Children.Count > 0 || n.Rows.Count > 0;
@@ -762,13 +775,30 @@ public static class PaneTree
             if (!isOpen)
                 return;
             var outer = asked;
-            if (n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule))       // a section (or a book of rules)
+            var (outerYou, outerHolds) = (byYou, byYouHolds);
+            var section = n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule);    // a section (or a book of rules)
+            if (section)
+            {
                 asked = new HashSet<string>(StringComparer.Ordinal);
+                (byYou, byYouHolds) = (new List<ListEntry>(), new HashSet<string>(StringComparer.Ordinal));
+            }
+            else
+                (byYou, byYouHolds) = (null, null);
             for (var i = 0; i < n.Children.Count; i++)
                 Node(n.Children[i], NodeKey(key, i), depth + 1);
             foreach (var r in n.Rows.Where(r => tally.Marks.TryGetValue(r.Id, out var m) && Shows(r, m.Status)))
                 Row(r, depth + 1);
+            // what was ticked done, folded at the section's end (GOD-12 item 2b)
+            if (byYou is { Count: > 0 } done)
+            {
+                var groupKey = CheckedByYou.KeyOf(key);
+                var groupOpen = open.Contains(groupKey);
+                entries.Add(new CheckedByYouEntry(groupKey, byYouHolds!.Count, byYouHolds, groupOpen, depth + 1, stale, "result"));
+                if (groupOpen)
+                    entries.AddRange(done);
+            }
             asked = outer;
+            (byYou, byYouHolds) = (outerYou, outerHolds);
         }
 
         for (var i = 0; i < model.Code.Count; i++)

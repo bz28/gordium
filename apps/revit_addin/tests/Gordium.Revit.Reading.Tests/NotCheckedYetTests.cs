@@ -102,7 +102,9 @@ public sealed class NotCheckedYetTests
             Assert.True(s.Rules.All(HandChecks.DoneRules(v.Work, checks).Contains), name);
             var fold = Layout(m, new HashSet<string> { NotCheckedYet.Key }, checks).OfType<NotCheckedYetEntry>().Single();
             Assert.Equal(s.Rules.Count, fold.Done);
-            Assert.True(Assert.Single(Layout(m, new HashSet<string> { NotCheckedYet.Key }, checks).OfType<HandSectionEntry>(), e => e.Section.Key == s.Key).Done);
+            // the line ticked done, in the fold's "Checked by you" (GOD-12 item 2b): listed there once it is opened
+            Assert.True(Assert.Single(Layout(m, new HashSet<string> { NotCheckedYet.Key, CheckedByYou.KeyOf(NotCheckedYet.Key) }, checks)
+                                      .OfType<HandSectionEntry>(), e => e.Section.Key == s.Key).Done);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status), (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
             Assert.False(NotCheckedYet.Done(s, HandChecks.None.WithAll(s.Places.Skip(1), true)));      // one place left: not done
@@ -178,4 +180,36 @@ public sealed class NotCheckedYetTests
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
+
+    /// <summary>GOD-12 item 2b: a section's line ticked done leaves the fold's list for its "Checked by you (1)", folded, at
+    /// the fold's end (before Details); opened, the line is listed there, ticked. The fold's counts never move.</summary>
+    [Fact]
+    public void A_section_ticked_done_gathers_folded_at_the_folds_end()
+    {
+        Assert.NotEmpty(Real());
+        foreach (var (name, m) in Real())
+        {
+            var v = m.Views!;
+            var sections = NotCheckedYet.Sections(v);
+            var s = sections.First();
+            var checks = HandChecks.None.WithAll(s.Places, true);
+            var plain = Layout(m, new HashSet<string> { NotCheckedYet.Key }).ToList();
+            var folded = Layout(m, new HashSet<string> { NotCheckedYet.Key }, checks).ToList();
+            Assert.Empty(plain.OfType<CheckedByYouEntry>());
+            Assert.DoesNotContain(folded.OfType<HandSectionEntry>(), e => e.Section.Key == s.Key);
+            var group = Assert.Single(folded.OfType<CheckedByYouEntry>());
+            Assert.Equal((CheckedByYou.KeyOf(NotCheckedYet.Key), 1, false, "section"), (group.Key, group.Lines, group.Open, group.Noun));
+            Assert.Equal([s.Key], group.Holds);
+            Assert.IsType<DetailsEntry>(folded[folded.IndexOf(group) + 1]);
+            Assert.Equal(sections.Skip(1).Select(x => x.Key), folded.OfType<HandSectionEntry>().Select(e => e.Section.Key));
+            var (a, b) = (plain.OfType<NotCheckedYetEntry>().Single(), folded.OfType<NotCheckedYetEntry>().Single());
+            Assert.Equal((a.Sections, a.Rules), (b.Sections, b.Rules));
+            var opened = Layout(m, new HashSet<string> { NotCheckedYet.Key, group.Key }, checks).ToList();
+            var og = opened.OfType<CheckedByYouEntry>().Single();
+            var line = opened.OfType<HandSectionEntry>().Single(e => e.Section.Key == s.Key);
+            Assert.True(line.Done, name);
+            Assert.True(opened.IndexOf(line) > opened.IndexOf(og));
+            Assert.All(opened.OfType<HandSectionEntry>().Where(e => e.Section.Key != s.Key), e => Assert.True(opened.IndexOf(e) < opened.IndexOf(og) && !e.Done));
+        }
+    }
 }

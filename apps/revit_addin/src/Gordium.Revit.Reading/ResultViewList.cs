@@ -791,6 +791,7 @@ public static class ResultViewList
             TopicMoreEntry m => (m.Key, m.Open, true),
             DetailsEntry d => (d.Key, d.Open, true),
             NotCheckedYetEntry n => (n.Key, n.Open, true),
+            CheckedByYouEntry y => (y.Key, y.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -1073,6 +1074,7 @@ public static class ResultViewList
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         NotCheckedYetEntry n => NotCheckedYet.Words(n) + (n.Open ? ", open" : ", folded"),
         HandSectionEntry h => NotCheckedYet.LineWords(h.Section) + (h.Done ? ", done: you checked it" : ""),
+        CheckedByYouEntry y => CheckedByYou.Spoken(y),
         DetailsTopEntry => DetailsTopEntry.Spoken,
 
         _ => null,

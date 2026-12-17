@@ -684,6 +684,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// the one view offered with check sets (ResultViewList.Switch); it lists the results by code book (GOD-7).</summary>
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
 
+    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b) holding result <paramref name="id"/> when
+    /// <paramref name="entries"/> don't show its row, else null (the calm pane only).</summary>
+    private string? OpenByYouHolding(string? id, IReadOnlyList<ListEntry> entries) =>
+        id is not null && Calm && !entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
+        && entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou
+            ? byYou.Key : null;
+
     /// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>
     private IReadOnlyList<ListEntry> LayoutNow()
     {
@@ -1967,6 +1974,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void FocusSectionTick(string key)
     {
         var at = _items.FindIndex(i => i is HandSectionItem h && h.Entry.Section.Key == key);
+        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
+        {
+            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));
+            return;
+        }
         FocusEntry(at);
         if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
             Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
@@ -1976,6 +1988,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void FocusTick(string id)
     {
         var at = _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == id);
+        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
+        {
+            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));
+            return;
+        }
         FocusEntry(at);
         if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
             Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
@@ -2087,6 +2104,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         ExportFoot();                                            // the foot follows what is shown (partial, stale)
         var layout = LayoutNow();
+        // the result whose page is open, ticked done (from its page or anywhere), gathered into its section's folded
+        // "Checked by you" (GOD-12 item 2b): that group opened, so the open page keeps its row (review round 1: the row
+        // left the entries, and the page's untick, Copy, Show in model, Alt+Up/Down and Back found nothing)
+        if (OpenByYouHolding(_detailId, layout) is { } byYou)
+        {
+            _openView.Add(byYou);
+            layout = LayoutNow();
+        }
         _entries = _summary is null ? layout : ResultList.WithSummary(layout);
         var items = new List<ListItem>(_entries.Count + 2);
         RowItem? selected = null;
@@ -2201,6 +2226,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
                 case HandSectionEntry he:
                     items.Add(new HandSectionItem(this, he));
+                    break;
+                case CheckedByYouEntry ye:
+                    items.Add(new CheckedByYouItem(this, ye));
                     break;
                 case DetailsTopEntry:
                     items.Add(new DetailsTopItem(this, DetailsTop));
@@ -3080,6 +3108,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
         if (ShowsFirstCard)
             return;
+        // ticked done, it is in its section's "Checked by you", folded (GOD-12 item 2b): that opened first, so the filter
+        // and the search it is shown under are kept (review round 2: the fallbacks below reset them before this ran)
+        if (OpenByYouHolding(id, _entries) is { } byYou)
+        {
+            _openView.Add(byYou);
+            Relayout();
+        }
         // the calm pane: a fail opens in its code book, the way to it opened (the one tree: a fail is never folded away)
         if (Calm && _content?.Model?.Views is { } calmViews && _search.Text.Length == 0
             && _placed.FirstOrDefault(p => p.Row.Id == id)?.Row.Verdict == Gordium.Worker.Verdict.DoesNotComply
@@ -3111,6 +3146,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
             _search.Text = "";
             Chips(_content?.Model?.Stale is not null);
+            Relayout();
+        }
+        // still folded once the way to it opened (it was under another filter, or the search hid it): that opened too
+        if (OpenByYouHolding(id, _entries) is { } held)
+        {
+            _openView.Add(held);
             Relayout();
         }
         OpenDetail(id);

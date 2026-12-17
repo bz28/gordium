@@ -980,6 +980,79 @@ internal static class Program
                                 Check(Tick() is { IsChecked: false }, $"17d ({how}): the save {how}, the page's tick back to not done (as saved)");
                             });
                         }
+                    // review round 1 of GOD-12 PR 6: ticked on its open page, the result goes into its section's "Checked by
+                    // you"; the page keeps it, so unticking there is saved and the page still steps and goes back
+                    if (byHand is not null)
+                    {
+                        var asked = new List<string>();
+                        var saves = new List<(string Key, bool Done)>();
+                        Step(new Pane(theme, asked, (key, done, _) => saves.Add((key, done))), "17e_detail_tick_untick_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions);
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                            CheckBox? Tick() => FindAll<CheckBox>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.DoneTag));
+                            void Click(bool on)
+                            {
+                                if (Tick() is not { } box)
+                                    return;
+                                box.IsChecked = on;
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                            }
+                            Click(true);
+                            Check(Tick() is { IsChecked: true } && saves is [(_, true)], $"17e: ticked on the page, saved ({saves.Count} saves)");
+                            Click(false);
+                            Check(Tick() is { IsChecked: false } && saves.Count == 2 && !saves[1].Done && saves[1].Key == saves[0].Key,
+                                  $"17e: unticked on the same page, that saved too ({string.Join(", ", saves.Select(s => s.Done))})");
+                            asked.Clear();
+                            p.StepDetail(1);
+                            p.StepDetail(-1);
+                            Settle(p.View);
+                            Check(asked.Any(a => a.StartsWith("select ", StringComparison.Ordinal)), $"17e: the page still steps to another result ({string.Join(", ", asked)})");
+                            p.BackToList();
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            Check(!list.Items.OfType<CheckedByYouItem>().Any(), "17e: back on the list, nothing in Checked by you (unticked)");
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                        });
+                        // review round 2 of GOD-12 PR 6: a ticked result opened from elsewhere (the selection strip) under the
+                        // Check by hand filter opens its folded "Checked by you" there: the filter is kept, never reset to All
+                        Step(new Pane(theme, [], (_, _, _) => { }), "17f_detail_ticked_opened_under_by_hand_apartment", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions);
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                            if (FindAll<CheckBox>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.DoneTag)) is { } box)
+                            {
+                                box.IsChecked = true;
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                            }
+                            p.BackToList();
+                            Settle(p.View);
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.ByHand));
+                            Settle(p.View);
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: the Check by hand filter chosen");
+                            CheckedByYouEntry? Holding() => FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<CheckedByYouItem>()
+                                .Select(y => y.Entry).FirstOrDefault(y => y.Holds.Contains(byHand.Id));
+                            if (Holding() is { Open: true } opened)                  // opened from its page: folded again
+                            {
+                                p.Toggle(opened.Key);
+                                Settle(p.View);
+                            }
+                            Check(Holding() is { Open: false }, "17f: the ticked result is in a folded Checked by you under the filter");
+                            p.OpenResult(byHand.Id);
+                            Settle(p.View);
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: opening it kept the Check by hand filter (never reset to All)");
+                            Check(FindAll<CheckBox>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.DoneTag)) is { IsChecked: true },
+                                  "17f: its page is open, ticked");
+                            p.BackToList();
+                            Settle(p.View);
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: back on the list, still under Check by hand");
+                        });
+                    }
                     Step(make(theme, []), "18_detail_answer_goes_to_questions_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment), questions);
@@ -1345,6 +1418,130 @@ internal static class Program
                             Check(greyed.All(n => ResultViewList.Spoken(n.Entry)!.Contains("Not checked by Gordium yet", StringComparison.Ordinal)),
                                   $"40h {tag}: a screen reader still says \"Not checked by Gordium yet\"");
                         });
+                        // GOD-12 item 2b: a rule of one place ticked "Done, I checked it" by a click on its box leaves its section
+                        // for the section's "Checked by you (1)", folded at the section's end: a tick and the words (no "done by you"),
+                        // in the by-hand blue, never green; opened, the row is there, still Check by hand; the counts the same
+                        if (views.Work.ByHandPlaces.Any(x => x.Value.Count == 1))
+                            Step(make(theme, []), $"40k_checked_by_you_{tag}", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, labels);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                bool Single(RowItem r) => r.Mark?.Done is not null && views.Work.ByHandPlaces.TryGetValue(r.Row.Row.RuleKey, out var at) && at.Count == 1;
+                                for (var i = 0; i < 40 && !list.Items.OfType<RowItem>().Any(Single); i++)
+                                {
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open && n.Entry.Counts is { ByHand: > 0 });
+                                    if (shut is null)
+                                        break;
+                                    p.Toggle(shut.Entry.Key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                }
+                                var one = list.Items.OfType<RowItem>().FirstOrDefault(Single);
+                                Check(one is not null, $"40k {tag}: a row of one place offers the tick");
+                                if (one is null)
+                                    return;
+                                // the filter bar's counts (every status; the by-hand rules done said apart, so left out here)
+                                StatusCounts? Bar() => FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<FilterBarItem>().FirstOrDefault()?.Entry.Counts is { } bc ? bc with { Done = 0 } : null;
+                                var chipsBefore = Bar();
+                                list.ScrollIntoView(one);
+                                Settle(p.View);
+                                var box = list.ItemContainerGenerator.ContainerFromItem(one) is DependencyObject oc
+                                    ? FindAll<CheckBox>(oc).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
+                                if (box is null)
+                                {
+                                    Check(false, $"40k {tag}: the row's tick drawn");
+                                    return;
+                                }
+                                box.IsChecked = true;                                   // as a click toggles it
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                Check(!list.Items.OfType<RowItem>().Any(r => r.Row.Row.Id == one.Row.Row.Id), $"40k {tag}: the ticked row left its section's list");
+                                var group = list.Items.OfType<CheckedByYouItem>().SingleOrDefault(g => g.Entry.Holds.Contains(one.Row.Row.Id));
+                                Check(group is { Entry: { Open: false, Lines: 1, Noun: "result" } }, $"40k {tag}: one \"Checked by you (1)\", folded, holds it");
+                                if (group is null)
+                                    return;
+                                // at its section's end: the lines after it are never deeper in the tree than it sits
+                                var at = list.Items.IndexOf(group);
+                                var next = list.Items.Cast<object>().Skip(at + 1).FirstOrDefault(x => x is RowItem or RuleLineItem or CodeNodeItem or CheckedByYouItem);
+                                var nextDepth = next switch { RowItem r => r.Mark?.Depth, RuleLineItem l => l.Entry.Mark?.Depth, CodeNodeItem n => n.Entry.Depth, _ => null };
+                                Check(nextDepth is null || nextDepth < group.Entry.Depth, $"40k {tag}: at its section's end ({nextDepth} after depth {group.Entry.Depth})");
+                                Check(chipsBefore is not null && Bar() == chipsBefore, $"40k {tag}: the filter counts never move ({chipsBefore} → {Bar()})");
+                                list.ScrollIntoView(group);
+                                Settle(p.View);
+                                if (list.ItemContainerGenerator.ContainerFromItem(group) is FrameworkElement gc)
+                                {
+                                    var texts = FindAll<TextBlock>(gc).Where(t => t.IsVisible).ToList();
+                                    Check(texts.Any(t => TextOf(t) == CheckedByYou.Mark) && texts.Any(t => TextOf(t) == "Checked by you (1)") && !texts.Any(t => TextOf(t).Contains("done by you", StringComparison.Ordinal)),
+                                          $"40k {tag}: a tick and \"Checked by you (1)\", never \"done by you\" again ({string.Join(" | ", texts.Select(TextOf))})");
+                                    var blue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHandInk)).Color;
+                                    var edgeBlue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHand)).Color;
+                                    Check(texts.All(t => t.Foreground is SolidColorBrush b && b.Color == blue), $"40k {tag}: its words in the by-hand blue");
+                                    Check(FindAll<System.Windows.Shapes.Rectangle>(gc).Any(r => r.IsVisible && r.Fill is SolidColorBrush f && f.Color == edgeBlue), $"40k {tag}: its edge the by-hand blue");
+                                    NoComplies(gc, $"40k {tag}: Checked by you");
+                                    Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Checked by you, 1 result (still to check by hand", StringComparison.Ordinal),
+                                          $"40k {tag}: a screen reader hears it ({System.Windows.Automation.AutomationProperties.GetName(gc)})");
+                                }
+                                else
+                                    Check(false, $"40k {tag}: the group drawn");
+                                // opened: the row is there, still Check by hand, ticked
+                                p.Toggle(group.Entry.Key);
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var back = list.Items.OfType<RowItem>().SingleOrDefault(r => r.Row.Row.Id == one.Row.Row.Id);
+                                Check(back is { Mark: { Status: RowStatus.ByHand, Done: true } } && list.Items.IndexOf(back) > list.Items.IndexOf(list.Items.OfType<CheckedByYouItem>().First(g => g.Entry.Key == group.Entry.Key)),
+                                      $"40k {tag}: opened, the row listed under it, still Check by hand, ticked");
+                                list.ScrollIntoView(list.Items.OfType<CheckedByYouItem>().First(g => g.Entry.Key == group.Entry.Key));
+                            });
+                        // and "For you to check against the code's words": a section's line ticked gathers in its own
+                        // "Checked by you (1)" at the fold's end
+                        if (NotCheckedYet.Sections(views).Count >= 2)
+                            Step(make(theme, []), $"40l_checked_by_you_foot_{tag}", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, labels);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                p.Toggle(NotCheckedYet.Key);
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var first = list.Items.OfType<HandSectionItem>().First();
+                                var foldBefore = list.Items.OfType<NotCheckedYetItem>().Single().Entry;
+                                list.ScrollIntoView(first);
+                                Settle(p.View);
+                                var box = list.ItemContainerGenerator.ContainerFromItem(first) is DependencyObject fc
+                                    ? FindAll<CheckBox>(fc).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
+                                if (box is null)
+                                {
+                                    Check(false, $"40l {tag}: the section's tick drawn");
+                                    return;
+                                }
+                                box.IsChecked = true;
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                Check(!list.Items.OfType<HandSectionItem>().Any(h => h.Entry.Section.Key == first.Entry.Section.Key), $"40l {tag}: the ticked section left the list");
+                                var group = list.Items.OfType<CheckedByYouItem>().SingleOrDefault(g => g.Entry.Holds.Contains(first.Entry.Section.Key));
+                                Check(group is { Entry: { Open: false, Lines: 1, Noun: "section" } }, $"40l {tag}: one \"Checked by you (1)\", folded, holds it");
+                                var foldAfter = list.Items.OfType<NotCheckedYetItem>().Single().Entry;
+                                Check((foldAfter.Sections, foldAfter.Rules) == (foldBefore.Sections, foldBefore.Rules) && foldAfter.Done == first.Entry.Section.Rules.Count,
+                                      $"40l {tag}: the fold's counts the same, its rules done said ({NotCheckedYet.Words(foldAfter)})");
+                                if (group is null)
+                                    return;
+                                var at = list.Items.IndexOf(group);
+                                Check(at + 1 < list.Items.Count && list.Items[at + 1] is DetailsItem,
+                                      $"40l {tag}: at the fold's end, right before Details ({(at + 1 < list.Items.Count ? list.Items[at + 1]?.GetType().Name : "nothing")})");
+                                list.ScrollIntoView(group);
+                                Settle(p.View);
+                                if (list.ItemContainerGenerator.ContainerFromItem(group) is FrameworkElement gc)
+                                    NoComplies(gc, $"40l {tag}: Checked by you");
+                                p.Toggle(group.Entry.Key);
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                Check(list.Items.OfType<HandSectionItem>().SingleOrDefault(h => h.Entry.Section.Key == first.Entry.Section.Key) is { Entry.Done: true },
+                                      $"40l {tag}: opened, the section listed under it, ticked");
+                                list.ScrollIntoView(list.Items[^1]);
+                            });
                         // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): a section opened and two rules of one place
                         // each ticked by a click on their box: the rows stay "Check by hand", the lines say the rules left and
                         // done, and the verdict never says Complies (since plan A5 under All: Check by hand is no button)
@@ -1393,6 +1590,18 @@ internal static class Program
                                 list.ScrollIntoView(list.Items[0]);                      // the verdict and the buttons, at the top
                                 Settle(p.View);
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                // GOD-12 item 2b: the ticked rows left their sections for each one's "Checked by you", folded;
+                                // opened, they are listed there as before
+                                var gathered = list.Items.OfType<CheckedByYouItem>().ToList();
+                                Check(!list.Items.OfType<RowItem>().Any(r => r.Mark?.Done == true) && gathered.Count > 0 && gathered.All(g => !g.Entry.Open)
+                                      && gathered.SelectMany(g => g.Entry.Holds).Order().SequenceEqual(pick.Select(r => r.Row.Row.Id).Order()),
+                                      $"40g {tag}: the two ticked rows gathered, folded, in \"Checked by you\" ({gathered.Count} groups)");
+                                foreach (var g in gathered)
+                                    p.Toggle(g.Entry.Key);
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                list.ScrollIntoView(list.Items[0]);
+                                Settle(p.View);
                                 var ticked = list.Items.OfType<RowItem>().Where(r => r.Mark?.Done == true).ToList();
                                 Check(ticked.Select(r => r.Row.Row.Id).Order().SequenceEqual(pick.Select(r => r.Row.Row.Id).Order()),
                                       $"40g {tag}: the two rows ticked, no other ({ticked.Count})");
@@ -1526,6 +1735,9 @@ internal static class Program
                                 var passBefore = PaneTree.Count(views).Total.Pass;
                                 box.IsChecked = true;
                                 box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                                // ticked, the line is in the fold's "Checked by you" (GOD-12 item 2b): opened to read it
+                                p.Toggle(CheckedByYou.KeyOf(NotCheckedYet.Key));
                                 Settle(p.View);
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 var now = list.Items.OfType<HandSectionItem>().First(l => l.Entry.Section.Key == first.Entry.Section.Key);
