@@ -22,6 +22,14 @@ place are a plain error, never Ithaca's law). Shared code that reads a place's n
 checker's display, the envelope builder) imports them from `plugin_measuring`, the plugin's place's module. Everything
 below describes the City of Ithaca's.
 
+**The Building Code's height (`building_height.py`).** The 2025 Building Code of New York State measures a building's
+height from the grade plane to the average height of its highest roof surface (202 HEIGHT, BUILDING; GRADE PLANE), not
+as Ithaca's zoning does. `bounds(site, interior, ground)` gives the two bounds Table 504.3's rules read: at most the
+highest point of every building part the site description sends, less the lowest the grade plane can be; at least the
+lowest point of any roof drawn as one, less the highest it can be. Each only where the model can show it (the roof drawn as a roof,
+nothing that may be it unsent or left out, finished ground stated: flat, or finished spot grades, read as the story
+places read them); otherwise not measured, with why.
+
 ## What goes in
 
 - **The model.** The lot is the closed outline on the `Site` layer; buildings are the solids or closed meshes

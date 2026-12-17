@@ -4446,9 +4446,9 @@
     {
      "book_page": 116,
      "counts": {
-      "not_checked_yet": 4,
+      "not_checked_yet": 1,
       "not_for_checking": 3,
-      "rules": 2
+      "rules": 5
      },
      "coverage": "rules",
      "number": "504",
@@ -4460,21 +4460,37 @@
        "title": "General"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "504.2",
-       "rules": [],
+       "rules": [
+        "general.bc_504_2_mixed_height"
+       ],
        "title": "Mixed occupancy"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "504.3",
-       "rules": [],
+       "rules": [
+        "general.bc_504_3_note_d_not_sprinklered"
+       ],
        "title": "Height in feet"
       },
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "Table 504.3",
-       "rules": [],
+       "rules": [
+        "general.bc_table_504_3_a_b_e_f_m_s_u_s",
+        "general.bc_table_504_3_a_b_e_f_m_s_u_ns",
+        "general.bc_table_504_3_h1_h2_h3_h5_s",
+        "general.bc_table_504_3_h4_s",
+        "general.bc_table_504_3_i3_s",
+        "general.bc_table_504_3_i2_s",
+        "general.bc_table_504_3_i4_s",
+        "general.bc_table_504_3_r_s",
+        "general.bc_table_504_3_r_s13r",
+        "general.bc_table_504_3_r_s13d",
+        "general.bc_table_504_3_i1_s"
+       ],
        "title": "ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE"
       },
       {
