@@ -793,7 +793,10 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         else:
             why = Stop("solid_ceiling", **_solid_words(held, named, held.gone)).reason
         for m in refused:
-            p["not_measured"][m] = why if near or behind else                 Stop("solid_read_only", reason=p["not_measured"][m], **_solid_words(held, named, held.gone)).reason
+            said = (why if near or behind
+                    else Stop("solid_read_only", reason=p["not_measured"][m],
+                              **_solid_words(held, named, held.gone)).reason)
+            p["not_measured"][m] = said
         if held.exact and not near and not behind:
             continue                                     # (no way out of it runs through a part left out)
         if held.exact and room.use not in SERVING_USES and not behind:
