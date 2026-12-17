@@ -34,7 +34,7 @@ public sealed class HandChecks
     public const string TickTip = "Your own check: kept in this Revit project. It never makes the rule pass.";
 
     /// <summary>The tick's hover while the results are out of date (it can't be ticked then).</summary>
-    public static readonly string TickStaleTip = $"{CheckWords.ButtonName(stale: true)} before ticking: the model changed since this check";   // shown only while stale
+    public const string TickStaleTip = CheckWords.RunAgainStart + " before ticking: the model changed since this check";   // never the button's name (round 5)
 
     /// <summary>The fingerprints kept, each once.</summary>
     public IReadOnlyCollection<string> Keys => _keys;

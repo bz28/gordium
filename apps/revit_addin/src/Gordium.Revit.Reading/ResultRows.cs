@@ -319,7 +319,7 @@ public static class ResultRows
         static ResultRow Grey(ResultRow r) => r with { Tone = Tone.Neutral };
         return model with
         {
-            Stale = why ?? $"The model changed since this check ({checkedAt:HH:mm}): click {CheckWords.ButtonName(stale: true)}",
+            Stale = why ?? $"The model changed since this check ({checkedAt:HH:mm}): {CheckWords.RunAgain}",
             StaleKind = reason,
             Counts = model.Counts.Select(c => c with { Chips = c.Chips.Select(x => x with { Tone = Tone.Neutral }).ToList() }).ToList(),
             Groups = model.Groups.Select(g => g with

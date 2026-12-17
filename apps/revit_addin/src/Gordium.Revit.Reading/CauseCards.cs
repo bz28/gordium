@@ -209,12 +209,12 @@ public static class CauseCards
     }
 
     /// <summary>What the panel says once Properties is open on the card's elements (Revit selected <paramref name="selected"/>).</summary>
-    public static string AfterProperties(CauseCard card, int selected, bool stale)
+    public static string AfterProperties(CauseCard card, int selected)
     {
         ArgumentNullException.ThrowIfNull(card);
         var marks = MarksOf(card);
         var names = string.Join(" and ", marks.Select(m => m.Name));
-        return $"Selected {selected} element{(selected == 1 ? "" : "s")}; Properties is open: set {names} there{OnType(marks)}, then {CheckWords.ButtonName(stale)}.";
+        return $"Selected {selected} element{(selected == 1 ? "" : "s")}; Properties is open: set {names} there{OnType(marks)}, then {CheckWords.RunAgain}{CheckWords.AtTop}.";
     }
 
     /// <summary>Where a type's mark is set: the instance Properties palette doesn't show it, Edit Type does, once for each
