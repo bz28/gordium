@@ -62,6 +62,10 @@ internal interface IListHost
     /// <summary>A section's "Done, I checked it" in "For you to check against the code's words" (plan A5): every open place of its
     /// rules ticked or not, together.</summary>
     void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done);
+
+    /// <summary>An issue group's "Select all N in model" (GOD-17): every element its results name, selected together in
+    /// Revit and zoomed to.</summary>
+    void SelectAll(IssueGroup group);
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -313,6 +317,16 @@ internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>A rule's repeated results with one cause, as one row (GOD-17: IssueGroupEntry).</summary>
+internal sealed class IssueGroupItem(IListHost host, IssueGroupEntry entry) : ListItem(host)
+{
+    internal IssueGroupEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => IssueGroups.Tip;
+}
+
 /// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
@@ -384,6 +398,7 @@ internal sealed class EntryStyles : C.StyleSelector
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
             NotCheckedYetItem or HandSectionItem => "list.opener",                 // "For you to check against the code's words" (plan A5)
             CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
+            IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -444,6 +459,7 @@ public sealed class EntryView : C.Border
             NotCheckedYetItem n => Folded(n.Host, n.Entry.Key, n.Entry.Open, NotCheckedYet.Words(n.Entry), NotCheckedYet.Sub, NotCheckedYetTag),
             HandSectionItem h => HandSectionView(h),
             CheckedByYouItem y => CheckedByYouView(y),
+            IssueGroupItem g => IssueGroupView(g),
             DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
@@ -1318,6 +1334,88 @@ public sealed class EntryView : C.Border
         return Edged(line, RowStatus.ByHand, e.Stale);
     }
 
+    /// <summary>The tags of an issue group's line and its two buttons (the renders find them by them).</summary>
+    internal const string IssueGroupTag = "pane.issue_group";
+    internal const string IssueShowTag = "pane.issue_show";
+    internal const string IssueSelectTag = "pane.issue_select_all";
+
+    /// <summary>A rule's repeated results with one cause, as one row (GOD-17, the mockup "GOD-17 · Group repeats"): its
+    /// status and count ("✕ Fail · 2 stair runs") in its colour, the rule once, the cause once (a fail's worst case), the
+    /// code's words once, then "▸ Show N" (its results listed under it, each with its own Show in model) and "Select all N
+    /// in model". Its edge is its status's colour: a group never mixes statuses, so a red edge always holds fails only.</summary>
+    private static W.UIElement IssueGroupView(IssueGroupItem item)
+    {
+        var e = item.Entry;
+        var g = e.Group;
+        var stale = e.Status == PanelStatus.Stale;
+        var text = new C.StackPanel { Margin = new W.Thickness(8 + 14 * e.Mark.Depth, 6, 8, 6), Tag = IssueGroupTag };
+        var head = Typed(new C.TextBlock { Text = IssueGroups.Head(g, stale), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Caption);
+        Ink(head, stale ? PanelTokens.TextMuted : PaneTree.Ink(g.Status));
+        text.Children.Add(head);
+        text.Children.Add(Typed(new C.TextBlock { Text = g.RuleName, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap,
+                                                   Margin = new W.Thickness(0, 2, 0, 0) }, Body));
+        if (g.Cause is { Length: > 0 } cause)
+        {
+            var c = Typed(new C.TextBlock { Text = cause, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 0) },
+                          g.Status == RowStatus.Fail ? "type.figure" : Caption);
+            if (g.Status != RowStatus.Fail)
+            {
+                Ink(c, PanelTokens.TextMuted);
+                c.TextTrimming = W.TextTrimming.CharacterEllipsis;
+                c.MaxHeight = 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
+                c.ToolTip = cause;
+            }
+            text.Children.Add(c);
+        }
+        // the code's own words, once for the group (a fail's, as its row shows them)
+        if (g.Status == RowStatus.Fail && g.Rows[0].Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
+        {
+            var q = Muted("“" + (quote.Length > QuoteLength ? quote[..QuoteLength].TrimEnd() + "…" : quote) + "”", top: 2);
+            q.FontStyle = W.FontStyles.Italic;
+            q.ToolTip = quote;
+            text.Children.Add(q);
+        }
+        var buttons = new C.StackPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right,
+                                         Margin = new W.Thickness(0, 4, 0, 0) };
+        var show = new C.Button
+        {
+            Content = (e.Open ? "▾ " : "▸ ") + IssueGroups.ShowWords(g, e.Open), Padding = new W.Thickness(8, 0, 8, 0),
+            Focusable = false, Tag = IssueShowTag,
+            ToolTip = e.Open ? "Fold the list (Left)" : $"List the {g.CountWords}, each with its own Show in model (Right)",
+        };
+        show.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(e.Key);
+        };
+        buttons.Children.Add(show);
+        if (g.Elements.Count > 0)
+        {
+            var all = new C.Button
+            {
+                Content = IssueGroups.SelectWords(g), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0),
+                Focusable = false, Tag = IssueSelectTag, ToolTip = "Select them together in Revit and zoom to them",
+            };
+            all.Click += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.SelectAll(g);
+            };
+            buttons.Children.Add(all);
+        }
+        text.Children.Add(buttons);
+        var line = Edged(text, g.Status, stale);
+        line.SetResourceReference(C.Panel.BackgroundProperty, PanelTokens.BgPane);   // the whole line takes the click
+        line.Cursor = I.Cursors.Hand;
+        line.MouseLeftButtonDown += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(e.Key);
+        };
+        W.Automation.AutomationProperties.SetName(line, IssueGroups.Spoken(e));
+        return line;
+    }
+
     /// <summary>A section's line in "For you to check against the code's words": its title and rules' count, then its "Done, I
     /// checked it", which ticks every open place of its rules together (plan A5). Never a pass: the tick is the
     /// architect's own check.</summary>
@@ -1462,7 +1560,9 @@ public sealed class EntryView : C.Border
         first.Children.Add(glyph);
         if (mark is not null)
             glyph.Visibility = W.Visibility.Collapsed;          // the status words above say it
-        first.Children.Add(Typed(new C.TextBlock { Text = r.Name, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Body));
+        // a result under its issue group (GOD-17): its place alone ("Level 1 › Door D47"), the rule said once above
+        var named = mark is { InGroup: true } && IssueGroups.PlaceOf(r) is { Length: > 0 } place ? place : r.Name;
+        first.Children.Add(Typed(new C.TextBlock { Text = named, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Body));
         text.Children.Add(first);
 
         // line 2: what the heading doesn't say, then the figures in full (never cut: the limit and how far off are a
@@ -1483,7 +1583,7 @@ public sealed class EntryView : C.Border
             text.Children.Add(cause);
         }
         // a fail's short quote of the code's own words; a row not checked says why where its own words don't
-        if (mark is { Status: RowStatus.Fail } && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
+        if (mark is { Status: RowStatus.Fail, InGroup: false } && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
         {
             var q = Muted("“" + (quote.Length > QuoteLength ? quote[..QuoteLength].TrimEnd() + "…" : quote) + "”", top: 2);
             q.FontStyle = W.FontStyles.Italic;

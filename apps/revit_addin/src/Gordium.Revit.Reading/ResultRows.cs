@@ -64,6 +64,14 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// its own rule (<see cref="RuleKey"/>). A rule checked in 3 places is 3 results of one rule (RuleCounts).</summary>
     public string? Rule { get; init; }
 
+    /// <summary>The part kind the result is of (the worker's <c>part</c>, its rule's for_each: "means_of_egress_door",
+    /// "stair"), or null for a rule of no part: what a group of results counts ("2 stair runs": <see cref="IssueGroups"/>).</summary>
+    public string? Part { get; init; }
+
+    /// <summary>How the result is fixed in the model (the worker's <c>fixed_on</c>): "type" (edit the element's type) or
+    /// "placement" (move or re-place this one), or null where the rule says neither. Display only (GOD-17).</summary>
+    public string? FixedOn { get; init; }
+
     /// <summary>The rule counted for this result: its <see cref="Rule"/>, else its own id.</summary>
     public string RuleKey => Rule ?? Id;
 
@@ -395,7 +403,7 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Part = Text(raw, "part"), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
         };
     }
 

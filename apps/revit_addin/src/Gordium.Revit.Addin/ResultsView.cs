@@ -684,12 +684,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// the one view offered with check sets (ResultViewList.Switch); it lists the results by code book (GOD-7).</summary>
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
 
-    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b) holding result <paramref name="id"/> when
-    /// <paramref name="entries"/> don't show its row, else null (the calm pane only).</summary>
+    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b), or the folded issue group (GOD-17), holding
+    /// result <paramref name="id"/> when <paramref name="entries"/> don't show its row, else null (the calm pane only):
+    /// opened, so every way to a result (its page, the selection strip, Show) finds its row.</summary>
     private string? OpenByYouHolding(string? id, IReadOnlyList<ListEntry> entries) =>
-        id is not null && Calm && !entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
-        && entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou
-            ? byYou.Key : null;
+        id is null || !Calm || entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id) ? null
+        : entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id))?.Key
+          ?? entries.OfType<IssueGroupEntry>().FirstOrDefault(g => !g.Open && g.Group.Holds.Contains(id))?.Key;
 
     /// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>
     private IReadOnlyList<ListEntry> LayoutNow()
@@ -2230,6 +2231,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case CheckedByYouEntry ye:
                     items.Add(new CheckedByYouItem(this, ye));
                     break;
+                case IssueGroupEntry ge:
+                    items.Add(new IssueGroupItem(this, ge));
+                    break;
                 case DetailsTopEntry:
                     items.Add(new DetailsTopItem(this, DetailsTop));
                     break;
@@ -2276,7 +2280,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
                 && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
                 && _list.SelectedItem is not (NotCheckedYetItem or HandSectionItem)
-                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
+                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem or IssueGroupItem))
 
                 _list.SelectedItem = null;
             return;
@@ -2360,7 +2364,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
-                                            or OffTopicsItem or RuleLineItem or FilterBarItem or DetailsItem or DetailsTopItem,
+                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or FilterBarItem or DetailsItem or DetailsTopItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2525,6 +2529,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>Show (or Space): the row selected and its elements zoomed to.</summary>
+    /// <summary>An issue group's "Select all N in model" (GOD-17): its results' elements, each once, selected together in
+    /// Revit and zoomed to, as one row's Show does.</summary>
+    public void SelectAll(IssueGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        if (group.Elements.Count == 0)
+        {
+            Say($"{group.RuleName}: these name no element in the model to select.");
+            return;
+        }
+        _zoom(group.Rows[0] with { Name = $"{group.CountWords} · {group.RuleName}", Elements = group.Elements });
+    }
+
     public void ShowRow(RowItem row)
     {
         _quiet = true;                                            // the zoom selects them too: one request, not two

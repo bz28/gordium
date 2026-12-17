@@ -792,6 +792,7 @@ public static class ResultViewList
             DetailsEntry d => (d.Key, d.Open, true),
             NotCheckedYetEntry n => (n.Key, n.Open, true),
             CheckedByYouEntry y => (y.Key, y.Open, true),
+            IssueGroupEntry g => (g.Key, g.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -1075,6 +1076,7 @@ public static class ResultViewList
         NotCheckedYetEntry n => NotCheckedYet.Words(n) + (n.Open ? ", open" : ", folded"),
         HandSectionEntry h => NotCheckedYet.LineWords(h.Section) + (h.Done ? ", done: you checked it" : ""),
         CheckedByYouEntry y => CheckedByYou.Spoken(y),
+        IssueGroupEntry g => IssueGroups.Spoken(g),
         DetailsTopEntry => DetailsTopEntry.Spoken,
 
         _ => null,
@@ -1118,6 +1120,7 @@ public static class ResultViewList
         SetToggleEntry t => t.Count.Set.Covers,
         CheckSetsEntry => SetsTip,
         ClauseEntry c => c.Clause.About.Count == 0 ? null : string.Join("\n", c.Clause.About),
+        IssueGroupEntry => IssueGroups.Tip,
         _ => null,
     };
 
