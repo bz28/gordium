@@ -678,7 +678,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
     public void The_cancel_and_stale_words_never_say_the_earlier_results_are_the_new_ones()
     {
         var at = new DateTime(2026, 11, 22, 14, 32, 0);
-        Assert.Equal("These results are from 14:32, before the check you cancelled; the model may have changed since: click Check again",
+        Assert.Equal("These results are from 14:32, before the check you cancelled; the model may have changed since: click Update",
                      CheckWords.CancelledStale(at));
         Assert.Contains("earlier check's", CheckWords.Cancelled(PanelHad.Results), StringComparison.Ordinal);
         Assert.Equal("Check cancelled: nothing was checked.", CheckWords.Cancelled(PanelHad.Nothing));
@@ -706,7 +706,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
             Assert.All(stale.Groups.SelectMany(g => g.AllRows), r => Assert.Equal(Tone.Neutral, r.Tone));
             Assert.Equal(PanelPart.Stale, ResultRows.Layout(stale)[0]);
         }
-        Assert.Equal("The model changed since this check (14:32): click Check again", ResultRows.Stale(model, at).Stale);
+        Assert.Equal("The model changed since this check (14:32): click Update", ResultRows.Stale(model, at).Stale);
     }
 
     /// <summary>A redraw while a check runs (an edit greys the earlier results) keeps Cancel usable and the stage's
