@@ -435,9 +435,10 @@ public sealed class FloorRoleTests
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
         Assert.Equal(10, Hung(Room(read, "A"), "lav").Area, 9);
-        // the grab bar, 1.5 in out of the wall, is no piece (the live eval's P2: a thing on a wall standing out of it
-        // 4 in or less, Gordium's reading of ICC A117.1 307.2)
+        // the grab bar, 1.5 in out of the wall, is sent solid, no piece measured again (the live eval's P2: a thing on a
+        // wall standing out of it 4 in or less; it still narrows the measured width, BCNYS 1003.3.4)
         Assert.Equal(0, Hung(Room(read, "A"), "bar").Count);
+        Assert.Contains(Room(read, "A")["obstructions"]!.AsArray(), o => o!["hung"] is null && o["outline"]!.AsArray().Any(q => Math.Abs(q![0]!.GetValue<double>() - 13) < 1e-9));
         const string code = """
             import json, sys
             from model_measurement.routes import floor, paths, remote
@@ -770,19 +771,23 @@ public sealed class FloorRoleTests
     }
 
     [Fact]
-    public void A_thing_on_a_wall_standing_out_4_in_or_less_is_no_piece_of_the_floor()
+    public void A_thing_on_a_wall_standing_out_4_in_or_less_is_sent_solid_never_a_piece_measured_again()
     {
         // the live eval of GOD-14 (P2): switches, outlets and panels (about 1/4 in deep) were each sent as a hung piece,
         // and a room with many of them stopped (plan_piece_many). A thing on a wall standing out of it 4 in or less (every
-        // corner within 4 in of one wall edge) above the floor is no piece: Gordium's reading of ICC A117.1 307.2, which
-        // lets an object stand out of a wall 4 in into a circulation path. Fails if they are sent again
+        // corner within 4 in of one wall edge) is sent solid: walked round, never a piece measured again taken as floor.
+        // Never dropped (#497 round 5, P0): it narrows the measured width (BCNYS 1003.3.4, 1005.7.2). Fails if they are
+        // sent hung again (8 outlets: more sets than the 6 measured) or dropped (the panel gone)
         var floor = new FakeFloor();
         for (var i = 0; i < 8; i++)
             floor.AddOver("A", new NearbyElement($"outlet-{i}", "OST_ElectricalFixtures", "Outlet", Faces: floor.Prism([(1 + 2 * i, 0), (1.3 + 2 * i, 0), (1.3 + 2 * i, 0.25 / 12), (1 + 2 * i, 0.25 / 12)], 1.5, 1.75)));
         floor.AddOver("A", new NearbyElement("panel", "OST_ElectricalEquipment", "Panel", Faces: floor.Prism([(0, 4), (4.0 / 12, 4), (4.0 / 12, 6), (0, 6)], 3, 6)));
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
-        Assert.DoesNotContain(Room(read, "A")["obstructions"]!.AsArray(), o => o!["hung"] is not null);
+        var obstructions = Room(read, "A")["obstructions"]!.AsArray();
+        Assert.DoesNotContain(obstructions, o => o!["hung"] is not null);
+        Assert.Contains(obstructions, o => Math.Abs(PlanGeometry.Area(o!["outline"]!.AsArray().Select(q => new P2(q![0]!.GetValue<double>(), q[1]!.GetValue<double>())).ToList()) - 2 * 4.0 / 12) < 1e-9);
+        Assert.Equal(1 + 8 + 1, obstructions.Count);                 // the desk, the outlets and the panel
         Assert.Equal([], Stops(read));
         // the controls: 5 in out of the wall, or 1/4 in deep standing clear of any wall, it is a piece as before
         floor = new FakeFloor();
@@ -791,5 +796,49 @@ public sealed class FloorRoleTests
         read = InteriorReader.Read(floor.Model());
         Assert.Equal(1, Hung(Room(read, "A"), "shelf").Count);
         Assert.Equal(1, Hung(Room(read, "A"), "sign").Count);
+        // across a room separation line (the corridor and the lobby, sep-1 at y 16), 4 in from it each way: no wall, so
+        // a piece of both rooms (#497 round 5, P1: it was dropped from both). Fails if a separation line counts as a wall
+        floor = new FakeFloor();
+        floor.AddOver("C", new NearbyElement("sign", "OST_ElectricalFixtures", "Hanging sign", Faces: floor.Prism([(20, 15.8), (22, 15.8), (22, 16.2), (20, 16.2)], 6, 6.5)));
+        floor.AddOver("L", new NearbyElement("sign", "OST_ElectricalFixtures", "Hanging sign", Faces: floor.Prism([(20, 15.8), (22, 15.8), (22, 16.2), (20, 16.2)], 6, 6.5)));
+        read = InteriorReader.Read(floor.Model());
+        Assert.Equal(1, Hung(Room(read, "C"), "sign").Count);
+        Assert.Equal(1, Hung(Room(read, "L"), "sign").Count);
+    }
+
+    [Fact]
+    public void A_panel_on_a_corridor_wall_narrows_its_measured_width()
+    {
+        // #497 round 5, P0: a panel 4 in out of a corridor's wall, 3 to 6 ft up, was dropped, so the corridor measured its
+        // full width and could pass where it fails (BCNYS 1003.3.4: no protruding object reduces the minimum clear width).
+        // Sent solid, through the Python bridge the corridor's width is wall to wall less 4 in. Fails if it is dropped
+        const string code = """
+            import json, sys
+            from model_measurement.routes import measure
+            with open(sys.argv[1], encoding="utf-8") as f:
+                d = json.load(f)
+            out = measure(d)
+            print(json.dumps([p["measures"]["corridor_width"] for ps in out["parts"].values() for p in ps
+                              if "corridor_width" in p.get("measures", {})]))
+            """;
+        double Width(InteriorReadResult r)
+        {
+            var path = Path.Combine(Path.GetTempPath(), $"gordium_panel_{Guid.NewGuid():N}.json");
+            File.WriteAllText(path, r.Interior.ToJsonString());
+            try
+            {
+                return JsonNode.Parse(Env.RunCode(code, path))!.AsArray().Select(x => x!.GetValue<double>()).Min();
+            }
+            finally
+            {
+                File.Delete(path);
+            }
+        }
+        var floor = new FakeFloor();
+        floor.AddOver("C", new NearbyElement("panel", "OST_ElectricalEquipment", "Panel", Faces: floor.Prism([(14, 10), (16, 10), (16, 10 + 4.0 / 12), (14, 10 + 4.0 / 12)], 3, 6)));
+        var read = InteriorReader.Read(floor.Model());
+        Assert.Contains(Room(read, "C")["obstructions"]!.AsArray(), o => o!["hung"] is null && o["outline"]!.AsArray().Any(q => Math.Abs(q![0]!.GetValue<double>() - 14) < 1e-9));
+        var plain = Width(InteriorReader.Read(new FakeFloor().Model()));
+        Assert.Equal(plain - 4, Width(read), 6);
     }
 }
