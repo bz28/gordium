@@ -268,11 +268,13 @@ public sealed class ReadInteriorCommand : IExternalCommand
             log["routes"] = RouteReader.Summary(read);       // the escape routes' fields, counted (section 10)
             log["revit_layer"] = model.Interior!.Diagnostics;
             // every element that could be a stair, by id (the dialog and the marking list count them by type)
+            var asked = StairReader.NotAStairSuggestions(model).DistinctBy(x => x.Id).ToDictionary(x => x.Id, x => x.Says, StringComparer.Ordinal);
             log["stair_candidates"] = model.Interior.StairCandidates.Select(c =>
                 $"{c.UniqueId} {c.BuiltInCategory.Replace("OST_", "")} \"{c.Name}\": {c.Kind}" +
                 (c.NestedIn is { Count: > 0 } up ? " nested in " + string.Join(" in ", up.Select(h => $"{h.BuiltInCategory.Replace("OST_", "")} {h.UniqueId}")) : "") +
                 (StairReader.InsideWindowOrDoor(c) ? " (inside its window or door: not a stair)" : "") +
-                (StairReader.ClearedByArchitect(c) ? $" (marked {Marks.NotAStair.Name} Yes: cleared by the architect)" : "")).ToList();
+                (StairReader.ClearedByArchitect(c) ? $" (marked {Marks.NotAStair.Name} Yes: cleared by the architect)" : "") +
+                (asked.TryGetValue(c.UniqueId, out var says) ? $" ({says}: only suggested no stair, asked in the pane, not cleared)" : "")).ToList();
             log["interior"] = read.Interior.ToJsonString();
             // the trial's own look at every stair's flights, read whatever stops them being sent (the tick, a blocker):
             // what each would read, with its notes and evidence, for the log only (never sent to the checker)
