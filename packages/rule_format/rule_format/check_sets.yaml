@@ -99,6 +99,7 @@ books:
       "3": occupancy_and_special_uses          # use and occupancy classification
       "4": occupancy_and_special_uses          # special detailed requirements based on occupancy and use
       "5": occupancy_and_special_uses          # general building heights and areas (accessory occupancies)
+      "6": rated_walls_and_shafts              # types of construction: Table 601's ratings of walls and floors
       "7": rated_walls_and_shafts              # fire and smoke protection features
       "8": interior_finishes
       "9": alarms_and_standpipes               # fire protection and life safety systems (903 aside)

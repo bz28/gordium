@@ -39,9 +39,13 @@ documents:
       The code for existing buildings of the Uniform Code: 19 NYCRR Section 1227.2(a), "the repair, alteration, change of
       occupancy, addition to, and relocation of existing buildings shall comply with the requirements of the 2025
       EBCNYS", but the buildings Section 1220.2 sends to the 2025 Residential Code (1227.2(d)(1)); Section 1219.2(a)(2),
-      "The 2025 EBCNYS is incorporated by reference in Part 1227 of this Title" (DOS's rule text,
-      https://dos.ny.gov/rule-text-uniform-code, read 2026-11-29). In force since 2025-12-31, the same date and
-      transition as the Building Code (https://dos.ny.gov/notice-adoption, read 2026-11-29). Not in New York City, which
+      "The 2025 EBCNYS is incorporated by reference in Part 1227 of this Title" (DOS's rule text of the Amended Notice
+      of Adoption, pp.2 and 27:
+      https://dos.ny.gov/system/files/documents/2025/12/rule-text_uniform-code_amended-notice-of-adoption_12-2-25_0.pdf,
+      read 2026-12-17, sha256 dcfd684456631233d983a21f8e42f6dd1a89bf6623aa7faa20b75f24b99bc9f0; first read 2026-11-29 in
+      the superseded July 2025 rule text, https://dos.ny.gov/rule-text-uniform-code, sha256
+      55ac0ab97f4f3a97e925634017a9f92ca90a1643257cd98db37e83fe9c6ae4d7, with the same words). In force since
+      2025-12-31, the same date and transition as the Building Code (https://dos.ny.gov/notice-adoption, read 2026-11-29). Not in New York City, which
       keeps its own construction codes (Executive Law Section 383(1)(c); the plan).
     layout: icc          # ICC's own PDF, read line by line (document_extraction/icc.py)
     style: ebcnys_2025   # cut at the book's own headings, as the Building Code's (document_extraction/icc_sections.py)
@@ -125,3 +129,25 @@ documents:
             in) but not BUILDING AREA, which 201.3 gives the meaning another New York code gives it: the Building Code of
             New York State''s AREA, BUILDING (its Section 202), not brought in here. Part a labels 604.1 a pointer; the
             50 percent tests are later parts'' (docs/decisions/2026-11-29_ny_existing_building_code.md).'
+    notes: >
+      New York's own amendments: 19 NYCRR §1227.2(e) amends the book's text for New York, and nothing else in the rule does (apart from
+      Part 1228's provisions for rail stations)
+      (§1219.2(a)(2) adopts the book as printed, "2025 Existing Building Code of New York State", publication date July
+      2025): it amends only Chapter 16, referenced standards: (1)(i) ICC A117.1--2017 reads "ICC A117.1--2017 with
+      Supplement 1: Standard for Accessible and Usable Buildings and Facilities"; (1)(ii) ACI 562-21's title is
+      amended (the rule text's new title breaks off at "- Code", where Part 1228 begins). DOS rule text of
+      the Amended Notice of Adoption (dated 2025-12-02; adopted 2025-12-05 and in the State Register of 2025-12-24, as
+      https://dos.ny.gov/notice-adoption says, read 2026-12-17), p.29
+      (https://dos.ny.gov/system/files/documents/2025/12/rule-text_uniform-code_amended-notice-of-adoption_12-2-25_0.pdf,
+      also served at https://dos.ny.gov/rule-text-uniform-code-0, read 2026-12-17, sha256
+      dcfd684456631233d983a21f8e42f6dd1a89bf6623aa7faa20b75f24b99bc9f0). The July 2025 rule text first read
+      (https://dos.ny.gov/rule-text-uniform-code, sha256 55ac0ab97f4f3a97e925634017a9f92ca90a1643257cd98db37e83fe9c6ae4d7)
+      has no subdivision (e); the amended rule replaced it. None amends a brought-in egress section, nor any brought-in
+      piece: Chapter 16 is not brought in. The Building Code's own amendment, §1221.2(e)(1) (Figure 1608.2(5), ground
+      snow loads: a note giving importance factors for Risk Categories other than II), reaches 1006.2 and 1006.4, which
+      send their reader to that code's Sections 1608 and 1609; both are flags, a person's check, and their rules' notes
+      name it. This copy is the adopted text, not the March 2025 proposed one: 16 of the changes DOS lists as made to the
+      books between the proposed and the adopted rule (its Assessment of Public Comments, pp.73-86:
+      https://dos.ny.gov/assessment-public-comments-uniform-code, read 2026-12-17, sha256
+      daa39218064d5ee16f3fe5b7004312889536743eea09c6671820244622bfd74f) were each checked in the posted copies of the
+      books, and every one is there.
