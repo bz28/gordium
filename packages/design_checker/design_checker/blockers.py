@@ -32,9 +32,9 @@ def table() -> dict:
     return _TABLE
 
 
-def _patterns() -> list[tuple[str, str, int, re.Pattern]]:
-    """Each route reason as a pattern of its words (each blank any words), with its longest fixed piece (a quick test
-    before the pattern) and how many fixed characters it has (the most specific reason wins), most specific first."""
+def _patterns() -> list[tuple[str, list[str], int, re.Pattern]]:
+    """Each route reason as a pattern of its words (each blank any words), with its non-empty fixed pieces in order (a
+    plain search before the pattern) and how many fixed characters it has (the most specific reason wins), most specific first."""
     global _PATTERNS
     if _PATTERNS is None:
         from model_measurement.routes.stops import STOPS
