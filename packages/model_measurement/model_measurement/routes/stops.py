@@ -223,6 +223,9 @@ STOPS = {
     "not_measured_yet": "Gordium doesn't measure this yet",
     "readings": "given as two readings for open question {question} of the route note ({words}): a rule reading it "
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
+    "readings_both": "given as four readings, for open questions 7 and 13 of the route note ({words}): a rule reading "
+                     "it complies only if it complies under every one, fails only if it fails under every one, else "
+                     "needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
     # a room's floor area (_floor_area: the occupant load's area, BCNYS 1004.5), measured whether or not its story's
     # routes are; the host's outline at the finished wall faces, never a guess
