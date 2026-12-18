@@ -387,7 +387,9 @@ def test_a_story_with_rooms_whose_outline_isnt_read_is_a_persons_check_never_not
             d["story_outlines"].append({"level": "L2", "outer": _rect(0, 0, 5, 5), "inner": _rect(0, 0, 5, 5)})
         outcome, line, cards = _rows_and_line(rule, d, ctx)
         assert outcome == "needs_review"
-        assert "the inside outline of L2 isn't read (the add-in's note says why)" in line, line
+        assert "the inside outline of L2 isn't read" in line, line
+        # never points to a note the pane doesn't show (route notes go only to the trial log: review round 4)
+        assert "note" not in line, line
         # never a list of guessed causes (review round 3 of the fixes)
         assert "curved" not in line and "in pieces" not in line and "two outlines" not in line
         card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")

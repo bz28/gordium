@@ -258,7 +258,7 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
             say(floors_least, f"the floors of {said} aren't all drawn as Floor elements with a Fire Rating",
                 fix="floors_drawn")
         # a level with nothing drawn (only _unmarked's) may be a roof or datum level: Not a story is its fix; a story
-        # with rooms whose one inside outline isn't read (a curved side, pieces, two outlines) is a person's check,
+        # with rooms whose one inside outline isn't read is a person's check,
         # never "mark it Not a story" (review round 2 of the fixes)
         drawn = {round(z, 6) for z in stories}
         bare = [z for z in unoutlined if z not in drawn]
@@ -269,7 +269,7 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
                 "counts as a story, so its floor can't be checked", fix="not_a_story")
         if unread:
             said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unread)
-            say(floors_least, f"the inside outline of {said} isn't read (the add-in's note says why)",
+            say(floors_least, f"the inside outline of {said} isn't read",
                 fix="story_by_hand")          # never a guessed cause (review round 3 of the fixes)
         roofs = block.get("roofs")
         top = max(stories)
