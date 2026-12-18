@@ -84,7 +84,9 @@ def test_its_height_is_from_its_own_ground():
     m = _m(HOUSE, adu, **DETACHED, grade_points=spots, ground_is_flat=None, grade_elevation=None)
     # (the house alone, from its own walls' ground: 30 ft; read with every other solid as part of it, as any
     # building standing apart is, it has a reading of its own: unchanged by the pick)
-    assert ("the main building only", 30.0) in [(r["reading"], r["value"]) for r in m["building_height"]["readings"]]
+    # (S-12: the grade plane read both ways, each reading may carry the averaging's words after its own)
+    alone = [r["value"] for r in m["building_height"]["readings"] if r["reading"].startswith("the main building only")]
+    assert alone and set(alone) == {30.0}
     assert m["adu_height"]["value"] == 18.0
 
 

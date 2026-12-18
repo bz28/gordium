@@ -121,14 +121,26 @@ rules:
     - 46
     quote: 705.2.1 Types I and II construction. Projections from walls of Type I or II construction shall be of noncombustible
       materials or combustible materials as allowed by Sections 705.2.3.1 and 705.2.4.
+  applies_when: construction_type in ["IA", "IB", "IIA", "IIB", "mixed"]
   examples:
   - given: {}
     expect: needs_review
-    note: 'Projections from walls of Type I or II construction are of noncombustible materials, or of combustible materials
-      as 705.2.3.1 (balconies and similar projections) and 705.2.4 (bay and oriel windows) allow: the type of construction
-      and the projections aren''t in the model, so a person''s check.'
+    note: 'Projections from walls of Type I or II construction: projections from its walls are of noncombustible materials, or of combustible materials as 705.2.3.1 and 705.2.4 allow; the projections aren''t in the model, a person''s check.'
+  - given:
+      construction_type: IIB
+    expect: needs_review
+    note: 'Type IIB stated: projections from its walls are of noncombustible materials, or of combustible materials as 705.2.3.1 and 705.2.4 allow; the projections aren''t in the model, a person''s check.'
+  - given:
+      construction_type: mixed
+    expect: needs_review
+    note: 'More than one type stated: some portion may be of these types, a person''s check.'
+  - given:
+      construction_type: VB
+    expect: not_applicable
+    note: 'Type VB stated: not a type this section covers, so not applicable (B5: the stated type sets it aside).'
   notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 705.2.4 isn't brought in (bay and oriel windows
-    aren't means of egress); 705.2.3.1 is. Shown for every building.
+    aren't means of egress); 705.2.3.1 is. Reads the stated type of construction (Chapters 5 and 6's B5, 2026-12-16), shown
+    for Types I and II, more than one type, or none stated; not applicable for a type of III, IV or V.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_705_2_2_type_iii_iv_v_projections
@@ -143,11 +155,26 @@ rules:
     - 47
     quote: 705.2.2 Type III, IV or V construction. Projections from walls of Type III, IV or V construction shall be of any
       approved material.
+  applies_when: construction_type in ["IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB", "mixed"]
   examples:
   - given: {}
     expect: needs_review
-    note: 'Projections from walls of Type III, IV or V construction are of any approved material: a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Shown for every building.
+    note: 'Projections from walls of Type III, IV or V construction: projections from its walls are of any approved material; the projections aren''t in the model, a person''s check.'
+  - given:
+      construction_type: VB
+    expect: needs_review
+    note: 'Type VB stated: projections from its walls are of any approved material; the projections aren''t in the model, a person''s check.'
+  - given:
+      construction_type: mixed
+    expect: needs_review
+    note: 'More than one type stated: some portion may be of these types, a person''s check.'
+  - given:
+      construction_type: IIA
+    expect: not_applicable
+    note: 'Type IIA stated: not a type this section covers, so not applicable (B5: the stated type sets it aside).'
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Reads the stated type of construction
+    (Chapters 5 and 6's B5, 2026-12-16), shown for Types III, IV and V, more than one type, or none stated; not applicable
+    for Types I and II.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_705_2_3_projection_protection
@@ -216,7 +243,7 @@ rules:
       sprinkler protection is extended to these areas; and where sprinkler protection is extended to the balcony areas, the
       aggregate length of balconies on each floor is not limited: the balconies, the type of construction and the sprinklers''
       extent aren''t in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 2304.11, 2612 and ASTM D7032 aren''t brought in (Table 601 came in with Chapter 6, not checked yet). Shown for every building: a required exit''s exterior stairway never takes exception 1, and exceptions 3 and
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 2304.11, 2612 and ASTM D7032 aren''t brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked). Shown for every building: a required exit''s exterior stairway never takes exception 1, and exceptions 3 and
     4 turn on sprinkler protection extended to the balconies, not a stated fact.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -303,7 +330,7 @@ rules:
       a wall with a fire separation distance of more than 10 feet is rated for exposure to fire from the inside, one of 10
       feet or less for exposure to fire from both sides: the walls'' ratings, the type of construction and the distances aren''t
       in the model, so a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn''t checked yet; Table 705.5
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601''s bearing walls and floors are checked by Chapter 6''s rules (B4), not this section''s; Table 705.5
     is (its own flag). Shown for every building: an exit stairway''s or exit passageway''s exterior walls meet 705 (1023.7,
     1024.8).'
   drafted_by: claude_code/claude-opus-5-5
@@ -348,7 +375,7 @@ rules:
       where the fire separation distance is 5 feet or more. Note i: a Group R-3 building of Type II-B or V-B construction
       needs no rating where the fire separation distance is 5 feet or more. The walls, their distances and the type of construction
       aren''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.1.1, 415.6 and 412.3.1 aren't brought in (Table 601 came in with Chapter 6, not checked yet); of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. 706.1.1, 415.6 and 412.3.1 aren't brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked); of Section 406 only 406.4.3 and 406.5.7 are (Chapter 4 part f). Typed row by row from the page image (p.165);
     the walls' ratings are a person's check, so the table is used by no rule. Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -399,7 +426,7 @@ rules:
     note: 'Interior structural elements that brace an exterior wall but are not within its plane have the rating Table 601
       requires for that element; structural elements that brace it from outside the wall or within its plane have the rating
       Table 601 and Table 705.5 require for the exterior wall: the structure isn''t in the model, so a person''s check.'
-  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn't checked yet; Table 705.5 is
+  notes: Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601's bearing walls and floors are checked by Chapter 6's rules (B4), not this section's; Table 705.5 is
     (its own flag). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -421,16 +448,25 @@ rules:
       assembly supports gravity loads from an exterior wall, the building elements of the floor construction within the plane
       of the exterior wall, including but not limited to rim joists, rim boards and blocking, shall be in accordance with
       the requirements for interior building elements of Type III construction.
+  applies_when: construction_type in ["IIIA", "IIIB", "mixed"]
   examples:
   - given: {}
     expect: needs_review
-    note: 'In Type III construction, where a floor assembly carries gravity loads from an exterior wall, the part of the floor
-      assembly supporting the wall is rated at least as Table 601 requires for the exterior wall (the part supporting it and
-      within its plane may count the ceiling membrane for exposure to fire from the inside), and the building elements of
-      the floor within the wall''s plane, rim joists, rim boards and blocking among them, meet the requirements for interior
-      building elements of Type III construction: a person''s check.'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601 came in with Chapter 6 but isn''t checked yet. Shown for every
-    building: the type of construction is stated in Setup (Construction type) but no rule reads it yet.'
+    note: 'In Type III construction: where a floor assembly carries gravity loads from an exterior wall, the part supporting the wall is rated at least as Table 601 requires for the exterior wall, and the floor''s elements within the wall''s plane meet Type III''s requirements for interior building elements; the floors and their ratings aren''t in the model, a person''s check.'
+  - given:
+      construction_type: IIIB
+    expect: needs_review
+    note: 'Type IIIB stated: where a floor assembly carries gravity loads from an exterior wall, the part supporting the wall is rated at least as Table 601 requires for the exterior wall, and the floor''s elements within the wall''s plane meet Type III''s requirements for interior building elements; the floors and their ratings aren''t in the model, a person''s check.'
+  - given:
+      construction_type: mixed
+    expect: needs_review
+    note: 'More than one type stated: some portion may be of these types, a person''s check.'
+  - given:
+      construction_type: VA
+    expect: not_applicable
+    note: 'Type VA stated: not a type this section covers, so not applicable (B5: the stated type sets it aside).'
+  notes: 'Hand-drafted in a Claude Code session (2026-11-28), Chapter 7 part e1. Table 601''s bearing walls and floors are checked by Chapter 6''s rules (B4), not this section''s. Reads the stated type of construction (Chapters 5 and 6''s B5, 2026-12-16), shown for Type III, more than one type,
+    or none stated; not applicable for any other type.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_705_8_unexposed_surface_temperature
@@ -1743,7 +1779,7 @@ rules:
     note: 'A shaft enclosure reaches the underside of the roof (the roof built for its type of construction, Table 601), or
       ends below it with a top of the topmost floor''s rating (at least the shaft''s), or rises through the roof per 1511:
       a person''s check. An interior exit stairway''s or exit access stairway''s enclosure may end at such a top (707.5).'
-  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 1511 isn''t brought in (Table 601 came in with Chapter 6, not checked yet); 707.5
+  notes: 'Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part a. 1511 isn''t brought in (Table 601 came in with Chapter 6, its bearing walls and floors alone checked); 707.5
     is (its own flag). Brought in alone: 713.12.1 (penthouse mechanical rooms) isn''t egress. Shown for every building.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -5620,7 +5656,7 @@ rules:
     note: 'A horizontal assembly is rated as 711.2.4.1 to 711.2.4.6 ask, and at least as the building''s type of construction
       asks (Table 601): the floors'' ratings and the type of construction aren''t in the model, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-26), Chapter 7 part d. 711.2.4.1, 711.2.4.2, 711.2.4.3 and 711.2.4.5
-    (mixed occupancies, fire areas, unit separations, incidental uses) aren't brought in, and Table 601 came in with Chapter 6, not checked yet; 711.2.4.4 and 711.2.4.6
+    (mixed occupancies, fire areas, unit separations, incidental uses) aren't brought in, and Table 601 came in with Chapter 6, its bearing walls and floors alone checked; 711.2.4.4 and 711.2.4.6
     are (their own flags). Shown for every building.
   drafted_by: claude_code/claude-opus-5-5
   status: draft

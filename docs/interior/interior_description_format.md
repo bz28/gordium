@@ -175,7 +175,7 @@ is in the last column. Coordinates are plan points in `units`, like everything e
 | `area_outline` | a room | the room's outline at its finished wall faces, its outer loop (plan points, at least 3, not crossing itself), for its floor area alone: `space_floor_area`, the area its occupant load is worked out from (BCNYS 1004.5), measured whether or not its story's routes are. The Revit reader sends it wherever Revit gives the room a boundary of straight segments, each loop simple and every other loop (a column, a chase) within the outer one, even where it leaves `floor` out (something stands in the room without bounding it, a linked model reaches over it). The area is the outline's: a column or a wall standing in it isn't taken off, so it never counts less floor than the room has. Read only for `space_floor_area` (`routes._floor_area`), and only where `floor` isn't given; never for routes or a minimum floor area (a habitable or sleeping room's, which read `floor` alone) | where `floor` isn't given either, the room's floor area isn't measured: its occupant load, and its story's, aren't worked out |
 | `floor_unconfirmed` | a room | the outlines of the parts of its floor no slab top was found under (an opening in the floor, a floor not read; the whole outline where the slab under it can't be read); `[]` when the slab covers it all. Never walked as floor: any of it left where a route may walk (less its holes and obstructions, slivers under 1/16 in dropped, and a piece lying wholly within 1 in of the room's own boundary: a slab's edge short of the wall's finish face) leaves the room out of its story's routes, every route figure of the story needing review (any part of it may be floor and the rest an opening, so no route over it is ever worked out); the story's other rooms are traced without it, shown with no verdict ([decision](../decisions/2026-12-02_rooms_left_out_of_routes.md)) | the room isn't read: its story's routes need review |
 | `floor_slope` | a room | its floor's slope, rise over run (a slab top sloped 1:20 or less, a walking surface; steeper is a ramp, BCNYS 1012.1, and the room's whole floor is then `floor_unconfirmed`); left out where level. The route code measures in plan, so every length on its story is lengthened by √(1 + s²) ([decision](../decisions/2026-12-02_what_is_under_a_rooms_floor.md)) | level |
-| `floor_area_not_read` | a room marked `sleeping: true` sent with a `floor` | why its floor area isn't the area of its `floor` outline, in the host's words: a column or chase inside it (`holes`), or something standing on its floor that isn't furniture or casework (a column, a wardrobe drawn as a generic model, a shower seat drawn as a Floor). The floor is sent so the room's routes are walked round it, as any room's are; its floor area (`sleeping_room_floor_area`, R312.1) isn't measured, with these words (any value counts: given with no words, it is said the model doesn't say why) (GOD-14 C) | the floor area is the outline's |
+| `floor_area_not_read` | a room marked `sleeping: true` sent with a `floor` | why its floor area isn't the area of its `floor` outline, in the host's words: a column or chase inside it (`holes`), or something standing on its floor that isn't furniture or casework (a column, a wardrobe drawn as a generic model, a shower seat drawn as a Floor). Casework or a piece sent `fixed` among the room's `obstructions` (a built-in wardrobe drawn as casework) leaves the floor area unread too, without this field: whether a built-in's footprint is floor area is an open question (questions_for_architects.md 4.16). The floor is sent so the room's routes are walked round it, as any room's are; its floor area (`sleeping_room_floor_area`, R312.1) isn't measured, with these words (any value counts: given with no words, it is said the model doesn't say why) (GOD-14 C) | the floor area is the outline's |
 | `floor_not_read` | a room sent with no `floor` | why its floor outline isn't sent, in the host's words (for example: something people may stand on stands inside it above its floor; its boundary has a curved segment; it isn't a simple outline; something stands inside it without bounding it; a linked model reaches over it); the room's routes stop says it | the stop says the model gives no floor outline and doesn't say why |
 | `level_change_reading` | a room whose floor has a change in level of 1/4 in or less | where, in the reader's words: a slab standing in it at most 1/4 in above its floor (a floor or foundation slab), or slab tops under it at most 1/4 in apart (each top's own 1/16 in counted in), one of them its floor's. Walked as one floor: ICC A117.1 303.2 lets a change in level of 1/4 in or less be vertical (BCNYS 1003.5 is read with it; the quotes, why and what was searched: [decisions/2026-12-06_quarter_inch_change_in_level.md](../decisions/2026-12-06_quarter_inch_change_in_level.md)). Gordium's reading, never a plain pass: every figure measured on its story (its own, each space's, corridor's and door's there; the floor area and what the architect states aside) says it, to confirm (a pass on it needs review until it is confirmed), and BCNYS 1003.5's row says where. The room's one floor elevation isn't confirmed (`floor_elevation` left out), so no ceiling height or sill height is measured from it. More than 1/4 in is a step: the floor isn't walked (a seam between sloped slab tops up to 1/8 in is drawing noise, no change in level) | no change in level is walked |
 | `floor_unconfirmed_why` | a room | why some of its floor isn't walked (`floor_unconfirmed` not empty), in the reader's words: no floor slab drawn, a step between slab tops, a ramp, part of it on no slab; shown on the room's card | the route code's own words (part of its floor on no slab) |
@@ -355,7 +355,7 @@ building:
                                        # 504.4 and 506.2 (503.1.1, 406.5.4.1 and 406.5.5's open garages, 402's malls,
                                        # 412.2.1.1's control towers, 426.1.1's grain elevators,
                                        # Table 506.2 note i's greenhouse and Appendix C's farm buildings,
-                                       # 507's unlimited areas, Section 510): true or left out, a building over the tables
+                                       # 504.1's aircraft hangars, 507's unlimited areas, Section 510): true or left out, a building over the tables
                                        # needs review; false lets it fail (Chapters 5 and 6, B3)
   standpipe_system: class_iii          # the standpipe system by its NFPA 14 class (none: no standpipe anywhere;
                                        # class_i, class_ii, class_iii: that class throughout; part of the building or
@@ -413,6 +413,64 @@ building:
 ```
 
 `facts_not_sent` names lot facts whose value the host holds but couldn't send. An example is a count below its least (Gordium: Dwelling units 0), sent with the Revit add-in's Check now anyway. The code decision reads each one as stated but unread, so it needs review and names the fact. It never reads one as not stated. A fact the architect simply left blank is not listed: it is not stated.
+
+## The walls' and floors' ratings (Table 601)
+
+`fire_ratings` (optional; Chapters 5 and 6's B4, docs/decisions/2026-12-15_ny_building_chapters_5_6.md): what Table 601
+asks of the building's elements, sent whole or not at all.
+
+```yaml
+fire_ratings:
+  walls:                     # every wall of the model, by id
+  - {id: w-1, fire_rating: "2 hr", curtain: false, exterior: true, bearing: true, on_outline: true, level: L1,
+     type: "Exterior 8in CMU"}
+  floors:                    # every floor, by id
+  - {id: f-1, fire_rating: null, level: L1, faces: [[[[0, 0], [30, 0], [30, 27], [0, 27]]]], type: "Slab 6in"}
+  roofs:                     # every roof, by id (optional: not read, no story's floors pass)
+  - {id: r-1, level: ROOF}
+  generic_or_mass: [g-1]     # Generic Models and Masses 6 ft tall or more, by id (optional: not read, no every-wall
+                             # rating; a count is read as before)
+```
+
+- `fire_rating`: the element type's Fire Rating as the architect typed it, or null (blank). Read as a duration
+  (model_measurement/fire_rating.py, the one reading every rating shares): "60 min", "1 HR", "1-1/2 hr"; anything else
+  ("60", "B", "None") isn't read. A wall's is the one the doors' host walls read (the Revit add-in's `WallRatings`).
+- `curtain`: a curtain wall, never one rated assembly (left out of Table 601's walls).
+- `exterior`: the wall type's Function is Exterior (true), Interior (false), or anything else or not read (null: a
+  foundation or retaining wall may be an exterior wall, so neither side's every-wall rating is measured).
+- `bearing`: the wall's Structural Usage is Bearing, Shear or Combined (true), Non-bearing (false), or not read (null).
+  The model rarely marks which walls bear, so a pass needs every wall the row reads rated at the column (see
+  `on_outline` for which), and a fail a wall marked bearing read under it.
+- `on_outline`: the wall bounds the building's outer outline on a level (true), stands on a level whose outline was read
+  and doesn't (false), or its level's outline wasn't read (null): the outline Revit's rooms give (the description's
+  `story_outlines`' source, the add-in's `GrossAreas`). Function is the architect's label on the type, never where the
+  wall stands, so a wall is exterior only where `exterior` and `on_outline` agree; where any wall's disagree, or either
+  is null, the exterior walls' every-wall rating isn't measured, and the interior walls' is every wall's, either side
+  (no column of Table 601 asks an interior bearing wall more than an exterior one) (review round 2).
+- `level`: the element's level (an `all_levels` id); a floor above the lowest story and at most the highest read under
+  its column fails; a slab on the ground, or a roof drawn as a floor above the stories, never does. Every floor's rating
+  is measured only where every level that may be a story but the lowest of them (each story in `levels`, and each
+  `all_levels` level not marked `not_a_story`) has a floor on it (a story whose floor isn't drawn has no floor read,
+  review rounds 2 and 3). A wall or floor demolished, or in a design option not checked, isn't sent.
+- `faces` (floors): the floor's top faces in plan (shared coordinates, the description's units), each a list of loops:
+  its outline and its openings (the largest loop is the outline, the others are taken out). Every floor's rating is
+  measured only where, on each such level, the rated floors' faces joined and cut to the story's `story_outlines`
+  `inner` outline cover at least 95% of it: a rated landing alone, a balcony outside the walls, or floors drawn into
+  the walls or over one another never pass a story partly missing (the Stack B eval's P0, review round 1 of its
+  fixes). A level with no inner outline, or more than one, or any floor with no faces (an add-in before them) leaves
+  it unmeasured.
+- `roofs`: a roof on a level below the top story may be part of a story's floor, so every floor's rating isn't measured
+  while one stands, or while the roofs aren't sent.
+- `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;
+  an add-in before them sent how many). One may be a bearing wall
+  whose rating isn't read, so neither every-wall rating is measured while any stands, or while it isn't sent (the
+  eval's probe: "bearing elements not drawn as walls").
+- `type` (walls and floors): the type's name, for the row's words only: a row in review names up to 3 types to fix and
+  lists the walls or floors as its objects (the Stack B eval's P2).
+
+Sent whole or not at all: never where a closed workset or a linked model may hold walls or floors, or an in-place or
+imported wall or floor stands (their ratings aren't read). Then `fire_ratings_not_read` says why (a list of words), and
+every Table 601 row needs review, saying it (`element_ratings.not_read`, the row's words).
 
 ## What comes back
 

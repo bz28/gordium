@@ -127,7 +127,7 @@ FIELD_HEADLINES = {
     # the work area, each room's own mark (Revit's Gordium: Work area; panel_data.MEASURE_FIELDS)
     "rooms[].in_work_area": "Mark each room in the work area Yes, and every other room No (Gordium: Work area)",
     "building.unwalled_covered_areas": "Say whether any story has covered areas with no walls (canopies, covered porches, balconies under a floor)",
-    "building.special_height_area_provisions": "Say whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (402, 406.5, 412.2.1.1, 426.1.1, 503.1.1, 507, 510, Appendix C)",
+    "building.special_height_area_provisions": "Say whether the building uses an exception Chapters 4 and 5 give beyond the height, story and area tables (402, 406.5, 412.2.1.1, 426.1.1, 503.1.1, 504.1, 507, 510, Appendix C)",
     "building.construction_type": "Set the type of construction (IA to VB as 602 classifies it, or more than one type)",
     "building.standpipe_system": "Set the standpipe: None if none anywhere, else its class throughout; blank if partial or mixed (905)",
     "building.smokeproof_enclosures": "Say whether all of the interior exit stairways and ramps are smokeproof enclosures, none is, or some are (909.20, 1023.12)",

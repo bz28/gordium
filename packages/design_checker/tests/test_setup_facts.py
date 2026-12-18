@@ -313,3 +313,17 @@ def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, fact):
             now.setdefault(i["rule"], set()).add(i["status"])
         moved |= {r for r in base.keys() | now.keys() if base.get(r) != now.get(r)}
     assert len(moved) == counts[fact], (fact, counts[fact], sorted(moved)[:10])
+
+
+def test_the_memo_never_hands_a_yes_no_answer_to_a_count():
+    """The worked-answer memo (_SEEN) keys each value with its type: True == 1 == 1.0 as Python keys, but a formula
+    reads a yes/no and a number apart, so a remembered answer is always the one worked out afresh (focused review of
+    #496's speedup)."""
+    cases = [("x", "boolean", (True, 1, 1.0)), ("x >= 1", "number", (1, True, 1.0))]
+    for text, kind, vals in cases:
+        setup_facts._SEEN.clear()
+        for v in vals:
+            fresh = setup_facts._value_worked(text, {"x": v}, {"x": kind})
+            assert setup_facts._value(text, {"x": v}, {"x": kind}) == fresh, (text, v)
+            assert type(setup_facts._value(text, {"x": v}, {"x": kind})) is type(fresh), (text, v)
+    setup_facts._SEEN.clear()
