@@ -532,12 +532,25 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         if (ShowElements(ui, [uid], type, zoom: false) == 0)
             return;
+        // Revit keeps no selection of an element the active view doesn't show, and Type Properties then opens on the
+        // view's own type (live eval of #518: "Floor Plan" for a stair on another level): never posted unless the
+        // element is what is selected now
+        if (_checked?.GetElement(uid)?.Id is not { } wanted || ui.ActiveUIDocument?.Selection.GetElementIds().Contains(wanted) != true)
+        {
+            Say(EditTypeNotInView(type));
+            return;
+        }
         var id = RevitCommandId.LookupPostableCommandId(PostableCommand.TypeProperties);
         if (id is null || !ui.CanPostCommand(id))
             Say("Open Type Properties (Modify › Type Properties) for the selected element to edit its type.");
         else
             ui.PostCommand(id);
     });
+
+    /// <summary>What Edit type says when the active view doesn't show the element: its type isn't opened (the view's would
+    /// be), and how to get there.</summary>
+    internal static string EditTypeNotInView(string type) =>
+        $"{type}: the active view doesn't show it, so Revit can't select it and Type Properties would open the view's own type. Open a view that shows it (Show in model), then Edit type.";
 
     /// <summary>A row selected in the list (a click, Up or Down): its elements selected in Revit, the view not moved
     /// (design pass section 2.7: zoom is only an explicit Show), so Properties follows the panel.</summary>

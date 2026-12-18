@@ -172,6 +172,12 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         var check = Source("CheckProject.cs");
         Assert.Contains("one not in the model.</summary>\n    internal static string? Label(Document doc, string uid)", check, StringComparison.Ordinal);
         Assert.Contains("foreach (var uid in uids.Select(ElementFacts.UidOf).Distinct(StringComparer.Ordinal))", check, StringComparison.Ordinal);
+        // Edit type never posts Type Properties unless the element is what Revit holds selected (live eval of #518:
+        // with the element off the active view it opened the view's own type)
+        var pane = Source("ResultsPane.cs");
+        var edit = pane[pane.IndexOf("private static void EditType(", StringComparison.Ordinal)..];
+        var held = edit.IndexOf("ui.ActiveUIDocument?.Selection.GetElementIds().Contains(wanted) != true", StringComparison.Ordinal);
+        Assert.True(held > 0 && held < edit.IndexOf("ui.PostCommand(id);", StringComparison.Ordinal), "the selection checked before Type Properties is posted");
         Assert.Contains("x is Autodesk.Revit.DB.Architecture.Stairs st ? Math.Max(1, st.GetStairsRuns().Count) : 1", check, StringComparison.Ordinal);
         // a type holding a stair sketched the old way is left uncounted, so no reach is said (review rounds 2 and 3)
         Assert.Contains(".ToDictionary(g => g.Key, g => g.Any(IsSketchedStair) ? 0 : g.Sum(RunsOf));", check, StringComparison.Ordinal);
