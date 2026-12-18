@@ -517,8 +517,10 @@ def test_the_panel_never_asks_for_a_mark_revit_does_not_have():
         assert not any(closet in (a.get("elements") or []) for i in json.loads(got)["result"]["view"]["items"]
                        for a in i.get("asks") or [] if a.get("field") == occupant_load.FUNCTION_FIELD), use   # round 14
     text += got
-    marks = set(re.findall(r'"(Gordium: [^"]+)"',
-                           (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")))
+    cs = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")
+    marks = set(re.findall(r'"(Gordium: [^"]+)"', cs))
+    # the "has none" ticks, named "Gordium: This house has no " + their name (Marks.cs NoneTick: GOD-19's ramp tick)
+    marks |= {"Gordium: This house has no " + n for n in re.findall(r'NoneTick\(\s*"([^"]+)"', cs)}
     words = " ".join([text, *(v for v in vars(occupant_load).values() if isinstance(v, str)),
                       load(NY / "state.yaml")["waiting_why"]])
     # ("Not checked yet by Gordium: General building height ..." names a section, never a mark: Chapters 5 and 6, B1)

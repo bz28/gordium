@@ -574,8 +574,8 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: di
     why_of = why_of or {}
     for d in doors:
         got = (d.get("more") or {}).get("egress_through")
-        if not isinstance(got, dict):                  # the routes' reason why not stands
-            continue
+        if not isinstance(got, dict) or got.get("other_levels"):
+            continue        # the routes' reason why not stands (another story's occupants may pass it: theirs too)
         d["measures"].pop(name, None)
         (d.get("readings") or {}).pop(name, None)
         may, must = got.get("may") or [], got.get("must") or []
