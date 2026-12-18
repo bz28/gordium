@@ -633,12 +633,12 @@ public static class PaneTree
     /// <summary>The clock said before a stale row's last status.</summary>
     public const string StaleIcon = "◷";
 
-    /// <summary>A row's name for a screen reader: its status (once stale, the stale words first), its tag, its rule.</summary>
     /// <summary>The "Needs you" tag a row shows beside its word: none for a fix that is Gordium's limit (live eval of #518:
     /// "Gordium can't measure this yet [Fix model]"), its tag otherwise.</summary>
     public static NeedsTag? ShownTag(TreeMark mark) =>
         (mark ?? throw new ArgumentNullException(nameof(mark))).Limit && mark.Tag is NeedsTag.FixModel or NeedsTag.Measure ? null : mark.Tag;
 
+    /// <summary>A row's name for a screen reader: its status (once stale, the stale words first), its tag, its rule.</summary>
     public static string RowName(TreeMark mark, bool stale, string name)
     {
         ArgumentNullException.ThrowIfNull(mark);

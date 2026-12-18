@@ -109,6 +109,8 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.DoesNotContain("doesn't measure", said, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("if (PaneTree.ShownTag(mark) is { } tag)", view, StringComparison.Ordinal);
+        var tree = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "PaneTree.cs"), Encoding.UTF8).ReplaceLineEndings("\n");
+        Assert.Contains("its tag, its rule.</summary>\n    public static string RowName(", tree, StringComparison.Ordinal);
     }
 
     [Fact]
