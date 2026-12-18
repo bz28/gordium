@@ -427,8 +427,8 @@ UNLISTED_LEVEL = "(a level the stairs reach or the stated story count shows that
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
-WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given: where every stair is drawn, Gordium: These are "
-                      "all the stairs says so)",
+WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given or one can't be read; where every stair is "
+                      "drawn, Gordium: These are all the stairs says so)",
              "ramp": "a ramp (Gordium: This house has no ramps)",
              "alternating_tread_device": "an alternating tread device (Gordium: This house has no alternating tread "
                                          "devices)",

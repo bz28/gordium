@@ -626,7 +626,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
                  "CORRIDOR_READINGS", "FUNCTIONS_ONLY",     # the readings' own words: a load given, never asked
                  "DOOR_QUESTION", "DOOR_MUST", "DOOR_MAY", "DOOR_READINGS",     # a door's two readings' (the same)
-                 "DOOR_READINGS_OTHER", "DOOR_READINGS_OTHER_WAYS", "EXIT_STAIR_BELOW",
+                 "DOOR_READINGS_OTHER", "DOOR_READINGS_OTHER_WAYS", "EXIT_STAIR_BELOW",   # GOD-19: words; a `more` key
                  "DOOR_QUESTION_OTHER", "DOOR_OWN_LEAST", "DOOR_WITH_OTHERS",   # its readings' names  # and with other stories' (GOD-19); a `more` key
                  # the ceiling's (a load bounded, never a reason a load isn't given; BOUND_FACT_WHY is a fact's ask)
                  "NOT_BY_AREA", "OUTDOOR", "MEZZANINES", "BOUND", "IF_STATED",

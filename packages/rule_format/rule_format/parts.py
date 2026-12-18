@@ -657,13 +657,13 @@ READING_QUESTIONS = {
     "door_occupants_served": {
         "question": "how many of the rooms whose way out may pass the door use it",
         "answers": {"rooms_that_must_pass": "only the rooms whose every way out passes the door use it, at their least",
-                    "rooms_that_may_pass": "every room whose way out may pass the door uses it, at its most"}},
+                    "rooms_that_may_pass": "every room whose way out may pass the door uses it, at their most"}},
     "door_occupants_with_other_stories": {
         "question": "how many people, of the door's own story and of the stories above or below that may come down "
                     "or up to it, use the door",
         "answers": {"own_story_least": "only the rooms of its own story whose every way out passes it use it, at "
                                        "their least, and no one from another story",
-                    "with_other_stories_most": "every room of its story that may pass it uses it, at its most, with "
+                    "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
                                                "the people of the other stories that may come to it"}},
     "accessory_area_face": {
         "question": "whether a storage room's area is measured inside its walls or to their outer faces",

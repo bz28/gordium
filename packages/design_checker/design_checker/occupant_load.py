@@ -137,14 +137,16 @@ DOOR_READINGS = ("given as two readings ({low}, the rooms whose every way out pa
 DOOR_READINGS_OTHER = ("given as two readings ({low}, the rooms of its own story whose every way out passes through "
                        "it, at their least, since another story's occupants may all leave by another way; {high}, "
                        "every room of its story whose way out may, at their most, with the largest load of the stories "
-                       "above that may come ({up}) and of those below ({down}), from {levels}: 1004.2.1, 1004.2.3, "
+                       "above that may come ({up}) and of those below ({down}), plus {side} for levels near enough to be one story with its own "
+                       "(split levels), from {levels}: 1004.2.1, 1004.2.3, "
                        "1005.3.1, 1005.6): a rule reading it complies only if it complies at the most, fails only if it "
                        "fails at the least")
 DOOR_READINGS_OTHER_WAYS = (
     "given as two readings ({low}, the rooms of its own story whose every way out passes through it, at their least, "
     "since another story's occupants may all leave by another way; {high}, every room of its story whose way out may, "
     "at their most, with the loads of the stories above that may come ({up}) and of those below ({down}) added, since "
-    "they may come by more than one way, each story by its own, from {levels}: 1004.2.1, 1005.6, 1028.3): a rule "
+    "they may come by more than one way, each story by its own, plus {side} for levels near enough to be one "
+    "story with its own (split levels), from {levels}: 1004.2.1, 1005.6, 1028.3): a rule "
     "reading it complies only if it complies at the most, fails only if it fails at the least")
 DOOR_OTHER_OUTDOOR = ("; the building doesn't say none of its outdoor areas is occupied, whose occupants add to the "
                       "egress they come in through on another story (1004.7), so the door's isn't worked out: say on "
@@ -152,7 +154,7 @@ DOOR_OTHER_OUTDOOR = ("; the building doesn't say none of its outdoor areas is o
                       "Occupied outdoor areas), or " +
                       STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
 DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out (a level with no rooms "
-                   "read among them: where it holds none, a roof, Gordium: No rooms on this level says so), so the "
+                   "read among them: where it is no story at all, a roof, Gordium: Not a story says so), so the "
                    "door's isn't either")
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
@@ -737,10 +739,10 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         side = sum(most[x] for x in beside)        # its own story's too: always added (review of #520)
         high += side
         came = ", ".join(level_names.get(lv, lv) for lv in flat)
-        other["loads"] = {"own_least": low, "own_most": high, "above_most": up, "below_most": down,
+        other["loads"] = {"own_least": low, "own_most": high - side, "above_most": up, "below_most": down,
                           "one_way": one_way, "beside_most": side}
         _door_value(d, low, high + up + down, DOOR_READINGS_OTHER if one_way else DOOR_READINGS_OTHER_WAYS, True,
-                    levels=came, up=_tenth(up, "up"), down=_tenth(down, "up"))
+                    levels=came, up=_tenth(up, "up"), down=_tenth(down, "up"), side=_tenth(side, "up"))
 
 
 def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:
