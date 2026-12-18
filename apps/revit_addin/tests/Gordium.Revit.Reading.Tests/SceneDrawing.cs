@@ -58,8 +58,11 @@ public sealed record SceneDrawing(string Name, JsonObject Data)
         }
     }
 
-    public IReadOnlyDictionary<string, string> Verdicts(string step) =>
-        Data["steps"]![step]!["verdicts"]!.AsObject().ToDictionary(p => p.Key, p => p.Value!.GetValue<string>());
+    /// <summary>The scene's hand-worked verdicts at <paramref name="step"/>; <paramref name="placed"/>: for a description
+    /// that says where each left-out object stands (<c>left_out[].outline</c>), with the rows that then change.</summary>
+    public IReadOnlyDictionary<string, string> Verdicts(string step, bool placed = false) =>
+        Data["steps"]![step]![placed ? "verdicts_placed" : "verdicts"]!.AsObject()
+            .ToDictionary(p => p.Key, p => p.Value!.GetValue<string>());
 
     /// <summary>The Revit UniqueId each of the scene's objects is drawn with ({Revit id: scene id}).</summary>
     public Dictionary<string, string> Ids()

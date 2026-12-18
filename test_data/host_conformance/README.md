@@ -47,7 +47,11 @@ For each scene (and its step after the edit), a host's description must:
    object that couldn't be sent counts by its problem code, not by its id or how many (Rhino's reader sends every
    block on the Building layer as one building named "a block", with no faces and `not_a_solid`, which has no
    object id; a host may instead send each as an `unsent` object);
-3. **give exactly the expected verdicts** through `check_site`: every row, no row more or less.
+3. **give exactly the expected verdicts** through `check_site`: every row, no row more or less. A host that says
+   where each left-out object stands (`left_out[].outline`, protocol 1.4) gets the scene's verdicts with its
+   `placed` rows (a yard the object stands clear of no longer waits on it), and each outline must cover where its
+   object stands (`conformance.outline_differences`: a smaller one could clear a yard the object is in, a false pass);
+   one that sends none gets the cautious verdicts.
 
 **A host that sends fewer problems than expected fails**, even when the verdicts happen to come out the same. That
 is the false-pass guard: a host that doesn't report a curved wall, here, would measure a curved wall as straight

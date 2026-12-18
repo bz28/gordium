@@ -2544,6 +2544,7 @@ ASSUMED_MAIN = "Main building: the starting house (assumed) · change it with Ma
 BUILDING_MEASURES = ("front_yard", "side_yard_smaller", "side_yard_larger", "rear_yard", "building_height", "stories")
 # (model_measurement's own lists: a yard added there is never left out here)
 from model_measurement.plugin_measuring import ACCESSORY_YARDS, EAVE_YARDS  # noqa: E402
+from model_measurement.plugin_measuring import LEFT_OUT_CLEARANCE, WITH_LEFT_OUT  # noqa: E402
 LEFT_OUT_ACCESSORY = ACCESSORY_YARDS + ("accessory_buildings", "accessory_distances_apply")
 
 
@@ -2601,7 +2602,90 @@ def _apart_names(apart) -> str:
     return ", ".join(said) + (f" and {more} more" if more else "")
 
 
-def _cautious_for_left_out(items, left_out, touching, rules_by_id=None, apart=None):
+def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict | None = None):
+    """Whether a left-out object stands clearly outside every required yard an item checks, as `clear(item, id)`: its
+    outline was sent (site_description left_out[].outline), and with it read as part of the building (§325-18A: a
+    freestanding deck, porch, landing or ramp is "a part of the building in ... the determination of required yards"),
+    its outline grown by LEFT_OUT_CLEARANCE (the measuring's WITH_LEFT_OUT yards), the item's own expression still
+    holds under every reading of THE reading set (_worst_case: the open questions, and on the tax map each lot line
+    off by up to TOLERANCE). A required yard is the open space from its lot line to the least distance a row asks
+    (§325-3B YARD); the yards measured to the building and the object together comply exactly when the object is
+    outside every such space the row asks for, since the row complies for the building alone. Not clear (needs
+    review) whenever any of it can't be told: no outline, a yard not measured with it, an item with no expression.
+
+    Each side yard is measured to the building's own side lot line for it (measure._yards_to's sides_by), so a row
+    named for one side is held only by an object in that side's yard. That is the §325-18A reading (the object as
+    part of the building, the narrower side re-found) whenever the narrower side's minimum is at most the wider's, as
+    in every rulebook; were it ever more, an object could clear each side's yard by the building's pairing yet leave
+    the narrower side too narrow. So where a rule reading both sides holds with the object placed by the building's
+    pairing, it must also hold re-paired (in each reading, the nearer side the narrower), or the object isn't clear.
+    (Where it doesn't hold so, a row of that rule is held already, by the object or by the building: no pass.)"""
+    def placed_at(oid: str, names: set):
+        placed, vals = dict(measured), dict(values)
+        for n in names & set(SLAB_YARDS):
+            rec = ((measured.get(n) or {}).get(WITH_LEFT_OUT) or {}).get(oid)
+            if rec is None:
+                return None
+            placed[n], vals[n] = rec, rec.get("value")
+        return placed, vals
+
+    def holds(expr: str, oid: str, repaired: bool = False) -> bool:
+        names = formula.names(expr)
+        got = placed_at(oid, names)
+        if got is None:
+            return False
+        placed, vals = got
+        if not repaired:
+            return _worst_case(expr, vals, names, placed, facts) is None
+        every = reading_set.combos(names, vals, placed, facts)     # THE reading set, as _worst_case's
+        if not every:
+            return False                        # a value unknown, or too many readings: never clear
+        pairs = [("side_yard_smaller" + x, "side_yard_larger" + x) for x in ("", "_eaves")
+                 if {"side_yard_smaller" + x, "side_yard_larger" + x} <= names]
+        for trial, _ in every:                  # each reading re-paired on its own (its pairing, its lot lines)
+            for small, large in pairs:
+                trial[small], trial[large] = min(trial[small], trial[large]), max(trial[small], trial[large])
+            if _evaluate(expr, trial) is not True:
+                return False
+        return True
+
+    def clear(item: dict, oid: str) -> bool:
+        expr = item.get("_expr")
+        if not expr or not formula.names(expr) & set(SLAB_YARDS) or not holds(expr, oid):
+            return False
+        check = ((rules_by_id or {}).get(item.get("rule")) or {}).get("check")
+        sides = formula.names(check) if check else set()
+        if any({"side_yard_smaller" + x, "side_yard_larger" + x} <= sides for x in ("", "_eaves"))                 and holds(check, oid) and not holds(check, oid, repaired=True):
+            return False
+        return True
+    return clear
+
+
+def _never_clear(item: dict, oid: str) -> bool:
+    return False
+
+
+def _placed_words(inside, unknown, facts=None, measured=None) -> str:
+    """The objects keeping a yard row waiting, in words: those not clearly outside its required yards (their outline
+    sent), then those whose place isn't known (none sent)."""
+    said = []
+    if inside:
+        one = len(inside) == 1
+        tax = reading_set.tax_map(measured or {}, facts)
+        said.append(f"{_apart_names(inside)} on the lot {'is' if one else 'are'}n't measured and "
+                    f"{'is' if one else 'are'} not clearly outside the required yards checked here (in one, or within "
+                    f"{feet_inches(LEFT_OUT_CLEARANCE)} of one" +
+                    (f", or of where the tax map's lot lines may really be (±{feet_inches(TOLERANCE)})" if tax else "")
+                    + ")")
+    if unknown:
+        one = len(unknown) == 1
+        said.append(f"{_apart_names(unknown)} on the lot {'stands' if one else 'stand'} apart from the building and "
+                    f"{'isn' if one else 'aren'}'t measured")
+    return " and ".join(said)
+
+
+def _cautious_for_left_out(items, left_out, touching, rules_by_id=None, apart=None, clear=_never_clear,
+                           facts=None, measured=None):
     """Solids on the lot that aren't measured can change a result that looks like it complies (never a false
     pass): lot coverage counts every building on the lot, principal and accessory (§325-8A), so it needs review
     whenever one is left out; one touching the building may be part of it (a porch or deck counts in the yards,
@@ -2609,12 +2693,15 @@ def _cautious_for_left_out(items, left_out, touching, rules_by_id=None, apart=No
     may itself be an accessory building (§325-25), so the accessory buildings' count and distances need review
     whenever one is left out. One standing apart from the building that could be a structure may be a freestanding
     deck, porch, landing or ramp, "part of the building in both the determination of required yards and lot
-    coverage" (§325-18A), and no other building or structure may occupy a yard (§325-3B YARD): every required yard
-    (to the walls and to the eaves) needs review, naming it, wherever it stands (the check isn't sent where it is).
+    coverage" (§325-18A), and no other building or structure may occupy a yard (§325-3B YARD): each required yard row
+    (to the walls and to the eaves) needs review, naming it, unless its outline was sent and it stands clearly outside
+    that row's required yards (`clear`); with no outline sent, every one, wherever it stands.
     An item counts by every measurement its rule's formula reads, not only its own.
     `touching` is the ids of the left-out solids that touch the measured buildings; not given, any of them might.
     `apart` is the ones standing apart that could be a structure, each {id, name} (site_json.STANDING_APART); not
-    given, every one not touching is."""
+    given, every one not touching is. `clear(item, id)`: whether one standing apart is clearly outside every required
+    yard the item checks (_clear_of_yards, from the outline the tool sent): then it keeps that yard row waiting no
+    more; one inside or touching a yard, or whose place isn't sent, still does, named."""
     if not left_out:
         return
     n = len(left_out)
@@ -2633,10 +2720,10 @@ def _cautious_for_left_out(items, left_out, touching, rules_by_id=None, apart=No
         elif reads & set(BUILDING_MEASURES + EAVE_YARDS) and near:
             why = (f"Complies for the buildings measured; {len(near)} object{'s' if len(near) != 1 else ''} "
                    "touching the building isn't measured (a porch or deck is part of the building, §325-18A)")
-        elif reads & set(SLAB_YARDS) and apart:
-            one = len(apart) == 1
-            why = (f"Complies for the buildings measured; {_apart_names(apart)} on the lot "
-                   f"{'stands' if one else 'stand'} apart from the building and {'isn' if one else 'aren'}'t measured: "
+        elif reads & set(SLAB_YARDS) and (held := [o for o in apart if not clear(i, o["id"])]):
+            inside = [o for o in held if _has_place(measured, o["id"])]
+            unknown = [o for o in held if o not in inside]
+            why = (f"Complies for the buildings measured; {_placed_words(inside, unknown, facts, measured)}: "
                    "a freestanding deck, porch, landing or ramp is part of the building in the yards (§325-18A), and "
                    "no other structure may stand in a required yard (§325-3B YARD)")
         else:
@@ -2655,7 +2742,12 @@ def _slab_names(slabs) -> str:
     return ("the slab " if len(said) == 1 else "the slabs ") + ", ".join(said)
 
 
-def _cautious_for_site_slabs(items, slabs, rules_by_id=None):
+def _has_place(measured, oid) -> bool:
+    """Whether the left-out object's outline was sent and measured against the yards (WITH_LEFT_OUT)."""
+    return any(oid in ((measured or {}).get(n) or {}).get(WITH_LEFT_OUT, {}) for n in SLAB_YARDS)
+
+
+def _cautious_for_site_slabs(items, slabs, rules_by_id=None, clear=_never_clear, facts=None, measured=None):
     """Slabs on the ground outside the building (the site description's left_out[].slab; site_json.SLAB_KINDS) can
     change a result that looks like it complies, and only by what they are, which the tool can't tell (never a false
     pass; never a failure either, since a slab isn't measured):
@@ -2668,6 +2760,9 @@ def _cautious_for_site_slabs(items, slabs, rules_by_id=None):
       needs review, naming it;
     - a parking area, parking space or driveway changes nothing ("shall not include parking areas and parking
       spaces", §325-3B BUILDING AREA).
+    With the slab's outline sent, `clear(item, id)` (_clear_of_yards) says whether it is clearly outside every required
+    yard a yard row checks: then it keeps that row waiting no more (lot coverage still waits on an unmarked one: it may
+    be a porch or deck wherever it stands); one inside or touching a yard still does, named.
     Run before _cautious_for_left_out, so a row an unmarked slab changes names the slab (it is left out too)."""
     unmarked = [s for s in slabs or [] if s["slab"] == "unmarked"]
     patios = [s for s in slabs or [] if s["slab"] == "patio"]
@@ -2675,14 +2770,23 @@ def _cautious_for_site_slabs(items, slabs, rules_by_id=None):
         if i["status"] != COMPLIES:
             continue
         reads = _formula_names(i, rules_by_id) | ({i.get("measure")} - {None})
-        if unmarked and reads & ({"building_area"} | set(SLAB_YARDS)):
-            why = (f"Complies for the buildings measured; {_slab_names(unmarked)} on the lot "
-                   f"{'isn' if len(unmarked) == 1 else 'aren'}'t marked, and a porch, deck, landing or ramp counts in "
-                   "lot coverage and the yards (§325-18A) · mark what each is (" + SLAB_KIND_WORDS + ")")
-        elif patios and reads & set(SLAB_YARDS):
-            why = (f"Complies for the buildings measured; {_slab_names(patios)} (patio, terrace or walk) may not be in "
+        yards = bool(reads & set(SLAB_YARDS))
+        held_unmarked = unmarked if "building_area" in reads else \
+            [s for s in unmarked if not clear(i, s["id"])] if yards else []
+        held_patios = [s for s in patios if not clear(i, s["id"])] if yards else []
+        placed = "building_area" not in reads and any(_has_place(measured, s["id"]) for s in held_unmarked + held_patios)
+        where = (" · where it stands it isn't clearly outside the required yards checked here (in one, or within "
+                 f"{feet_inches(LEFT_OUT_CLEARANCE)} of one" +
+                 (f", or of where the tax map's lot lines may really be (±{feet_inches(TOLERANCE)})"
+                  if reading_set.tax_map(measured or {}, facts) else "") + ")") if placed else ""
+        if held_unmarked:
+            why = (f"Complies for the buildings measured; {_slab_names(held_unmarked)} on the lot "
+                   f"{'isn' if len(held_unmarked) == 1 else 'aren'}'t marked, and a porch, deck, landing or ramp counts in "
+                   "lot coverage and the yards (§325-18A) · mark what each is (" + SLAB_KIND_WORDS + ")" + where)
+        elif held_patios:
+            why = (f"Complies for the buildings measured; {_slab_names(held_patios)} (patio, terrace or walk) may not be in "
                    "a required yard if above grade (§325-3B, TERRACE OR PATIO), and its height above the ground isn't "
-                   "measured yet")
+                   "measured yet" + where)
         else:
             continue
         i.update(status=REVIEW, mark=MARK[REVIEW], hint=None, reason=reason_part("scope", why))
@@ -2777,8 +2881,10 @@ def view(rows, interior, rules_by_id, measured, facts, extras=None, jurisdiction
                             use_names)
     left_out = extras.get("not_included") or []
     _raise_yards(items, measured, values, facts)
-    _cautious_for_site_slabs(items, extras.get(site_json.SITE_SLABS), rules_by_id)
-    _cautious_for_left_out(items, left_out, extras.get("touching"), rules_by_id, extras.get(site_json.STANDING_APART))
+    clear = _clear_of_yards(measured, values, facts, rules_by_id)   # where each left-out object stands, when sent
+    _cautious_for_site_slabs(items, extras.get(site_json.SITE_SLABS), rules_by_id, clear, facts, measured)
+    _cautious_for_left_out(items, left_out, extras.get("touching"), rules_by_id, extras.get(site_json.STANDING_APART),
+                           clear, facts, measured)
     _cautious_for_unsettled(items, facts.get("unsettled"), rules_by_id)
     for i in items:                                  # THE guard: never above the checker's verdict (round 3)
         checker = i.pop("_checker", None)

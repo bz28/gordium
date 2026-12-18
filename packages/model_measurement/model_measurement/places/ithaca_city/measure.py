@@ -93,6 +93,16 @@ ADU_STORIES = 2           # §325-28C(7)(c)[2]: a new detached ADU's "maximum he
 LOT_LINE_MEASURES = ("lot_width", "lot_depth") + YARDS + EAVE_YARDS + ACCESSORY_YARDS + ADU_YARDS + (ADU_FRONT,)
 STREAM_SETBACK = 20       # ft: §325-26, the only distance stream_near_lot is asked about ("within 20 ft of the lot")
 TOUCH = 0.1               # ft: a solid this close to the main building (in plan) is part of it (a porch, steps)
+# An object on the lot the design tool left out of the check (the site description's left_out[].outline: its plan
+# outline, read as the convex hull of its points) is placed against the required yards grown by this much in plan, so
+# one that reaches into a required yard, or comes within this of one, is never read as clear of it ("inside or
+# touching a yard": needs review). The same 0.1 ft as TOUCH (a solid this close to the main building is part of it)
+# and as the worker's host_core.left_out.ON_LOT_REACH (how far into the lot an object must reach to be on it): one
+# meaning of "touching" for every placement Gordium makes.
+LEFT_OUT_CLEARANCE = TOUCH
+LEFT_OUT_OUTLINES = "left_out_outlines"   # the measuring site's {left-out object id: [[x, y], ...]} (site_json)
+WITH_LEFT_OUT = "with_left_out"           # a yard record's {left-out object id: the same yard with it read as part
+                                          # of the building} (_yards; the checker's present._clear_of_yards)
 
 
 def _r(x: float) -> float:
@@ -2249,7 +2259,7 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
             # only the main building is off the lot: an accessory building on it is still measured on its own
             _accessory_yards(out, lot, lines, facts, detached, views)
         return out
-    _yards(out, lot, lines, facts, main, parts_of, detached, views)
+    _yards(out, lot, lines, facts, main, parts_of, detached, views, site.get(LEFT_OUT_OUTLINES))
     if why_acc_off:                              # an accessory building wholly off the lot: its own rule waits
         for name in ACCESSORY_YARDS:
             out[name] = dict(_missing(name, why_acc_off), objects=unplaced_ids(detached))
@@ -2874,7 +2884,8 @@ def _width(lot: Lot, facts: dict, lines) -> dict:
     return _decide("lot_width", width, "the length of the lot line(s) on the street (frontage)", [lot.id], question)
 
 
-def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: list, detached: list, views: dict):
+def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: list, detached: list, views: dict,
+           left_out: dict | None = None):
     """The front, side and rear yards, the same yards to the eaves, and the accessory buildings' distances.
 
     Each yard is measured to the nearest part of the building, its eaves left out: the law (yards_to_nearest_part,
@@ -2941,6 +2952,36 @@ def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: 
                          "a freestanding deck (part of the building, §325-18A): list the accessory buildings "
                          "(accessory_buildings)")
     objects = [lot.id, *_parts(main), *[i for b in parts_of for i in _parts(b)]]
+    _yards_to(out, lot, lines, shapes, eave_shapes, walls_of, objects, questions, basis)
+    for name in YARDS + ("building_height",):
+        if name in out:
+            out[name]["eave_candidates"] = eave_candidates
+    # each object left out that the check may need placed against the yards (site_json.for_measuring hands their
+    # outlines): the same yards, measured the same way, with it read as part of the building (§325-18A), its outline
+    # grown by LEFT_OUT_CLEARANCE; each side yard to the very side lot line the building's own is measured to (the
+    # building's walls say which side is the narrower, as for its eaves), so a row named for one side is held only by
+    # an object in that side's required yard. The checker reads them to tell whether it is clear of every required
+    # yard a row checks (present._clear_of_yards); never a value of its own, never a change to the yards above
+    for oid, outline in (left_out or {}).items():
+        grown = shapely.MultiPoint([tuple(p) for p in outline]).convex_hull.buffer(LEFT_OUT_CLEARANCE)
+
+        def plus(group, grown=grown):
+            return [(w, s.union(grown), n) for w, s, n in group]
+        got = {}
+        _yards_to(got, lot, lines, plus(shapes), plus(eave_shapes), walls_of, [*objects, oid], questions, basis,
+                  sides_by=shapes)
+        for name in YARDS + EAVE_YARDS:
+            out[name].setdefault(WITH_LEFT_OUT, {})[oid] = got[name]
+    _accessory_yards(out, lot, lines, facts, detached, views)
+
+
+def _yards_to(out: dict, lot: Lot, lines: dict, shapes: list, eave_shapes: list, walls_of: list, objects: list,
+              questions: list, basis: dict, sides_by: list | None = None):
+    """The front, side and rear yards to `shapes` (each reading: its words, its shape, its named readings) and the
+    same yards to the eaves to `eave_shapes`, into `out` (_yards' own measuring, once for the building and once for
+    each object left out read as part of it). `walls_of`: for each eave shape, the wall readings that say which
+    side is the narrower. `sides_by`: for each of `shapes`, the shape whose side yards say which side lot line is
+    the narrower side's (the building's own, when an object is read with it); None, each shape's own."""
     streets = lot.line(lot.street)
     lot_question = lines["question"]
     for suffix, group in (("", shapes), ("_eaves", eave_shapes)):
@@ -2966,8 +3007,10 @@ def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: 
                 else:
                     # each side yard keeps the lot line it was measured to, so one reading (an eave) can be set
                     # against another (not an eave) to the same line, never to the other side's (review round 15)
-                    found = [(*_distance(lot.line(g), s), list(g)) for g in r["sides"]]
+                    found = [(*_distance(lot.line(g), sides_by[k][1] if sides_by else s), list(g)) for g in r["sides"]]
                     (a, pa, la), (b, pb, lb) = _two_sides(found)
+                    if sides_by:            # to the building's own narrower and wider side lot lines
+                        (a, pa), (b, pb) = _distance(lot.line(la), s), _distance(lot.line(lb), s)
                     small.append((_both(words, w), a, {"points": pa, "named": n, "line": la}))
                     large.append((_both(words, w), b, {"points": pb, "named": n, "line": lb}))
                 d, p = _distance(lot.line(r["rear"]), s)
@@ -2985,10 +3028,6 @@ def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: 
         out["rear_yard" + suffix] = _decide("rear_yard" + suffix, rear,
                                             "the least distance from the rear lot line to the main building" + eaves,
                                             objects, q, basis["rear"])
-    for name in YARDS + ("building_height",):
-        if name in out:
-            out[name]["eave_candidates"] = eave_candidates
-    _accessory_yards(out, lot, lines, facts, detached, views)
 
 
 def _accessory_yards(out: dict, lot: Lot, lines: dict, facts: dict, detached: list, views: dict):
