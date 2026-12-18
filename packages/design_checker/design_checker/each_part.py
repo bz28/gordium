@@ -772,8 +772,48 @@ def _line(row: dict, rule: dict, values: dict, allowed: dict, why_not: dict | No
         if held:                         # the law's own review, holding whatever the measures not asked are
             return f"{head}: " + "; ".join(dict.fromkeys(held))
         return f"{head}: {_title(rule)}: needs review"
-    return f"{head}: {_title(rule)}" + (": complies" + _height_said(rule, values) if row["outcome"] == "pass"
-                                        else ": not applicable")
+    return f"{head}: {_title(rule)}" + (": complies" + _height_said(rule, values) + _ratings_said(rule, values, allowed)
+                                        if row["outcome"] == "pass" else ": not applicable")
+
+
+TABLE_601 = "bc_table_601_"
+TABLE_705_5_NOTE = "; Table 705.5's rating by fire separation distance is its own row"
+
+
+def _ratings_said(rule: dict, values, allowed) -> str:
+    """A Table 601 row's pass says the hours its column asks for the building's type, and the least rating read where
+    it asks more than none; an exterior wall's, that Table 705.5's rating by fire separation distance is its own row
+    (the Stack B eval's P3); "" for any other rule, or where the hours can't be worked out."""
+    from design_checker import element_ratings
+    rid = str(rule.get("id") or "")
+    if TABLE_601 not in rid or not isinstance(rule.get("check"), str) or not isinstance(values, dict):
+        return ""
+    try:
+        names = parts.formula_names(rule)
+    except formula.FormulaError:
+        return ""
+    measure = next((n for n in element_ratings.NAMES if n in names), None)
+    kind = values.get("construction_type")
+    if measure is None or not isinstance(kind, str):
+        return ""
+    from rule_format.rulebook import _kinds
+    kinds = _kinds(allowed, parts.measure_kinds(rule.get("for_each")))
+    need = None
+    for hours in (0, 0.5, 1, 1.5, 2, 2.5, 3, 4):         # the least the column's formula passes
+        try:
+            if formula.evaluate(rule["check"], {**values, measure: hours}, kinds) is True:
+                need = hours
+                break
+        except Exception:
+            return ""
+    if need is None:
+        return ""
+    element = rid.split(TABLE_601, 1)[1].replace("_", " ")
+    least = values.get(measure)
+    said = f": {_n(need)} h required for Type {kind}, {element}"
+    if need > 0 and isinstance(least, (int, float)) and not isinstance(least, bool):
+        said += f" (the least rating read is {_n(least)} h)"
+    return said + (TABLE_705_5_NOTE if element.startswith("exterior") else "")
 
 
 def _height_said(rule: dict, values) -> str:
@@ -790,11 +830,20 @@ def _height_said(rule: dict, values) -> str:
 
 def _measures_why(values) -> dict:
     """{building measure: why the check couldn't measure it}, for a row's words only (the height's bounds, review round
-    4 of B3 part 3: code_scope.HEIGHT_BOUNDS's not_measured), never a part's own reason: a row that needs review says
+    4 of B3 part 3: code_scope.HEIGHT_BOUNDS's not_measured; Table 601's ratings, element_ratings.NOT_READ), never a part's own reason: a row that needs review says
     the measure's reason, never only "not measured"."""
     from design_checker import code_scope
-    held = ((values or {}).get(code_scope.HEIGHT_BOUNDS) or {}).get("not_measured") if isinstance(values, dict) else None
-    return {m: str(w) for m, w in held.items()} if isinstance(held, dict) else {}
+    from design_checker import element_ratings
+    if not isinstance(values, dict):
+        return {}
+    held = (values.get(code_scope.HEIGHT_BOUNDS) or {}).get("not_measured")
+    out = {m: str(w) for m, w in held.items()} if isinstance(held, dict) else {}
+    # Table 601's: the add-in's reasons the ratings weren't sent (a link, a closed workset: review round 2 of B4), and
+    # why each measure the ratings it sent leave out isn't measured (the Stack B eval's P2)
+    for key in (element_ratings.REASONS, element_ratings.NOT_READ):
+        ratings = values.get(key)
+        out.update({m: str(w) for m, w in ratings.items()} if isinstance(ratings, dict) else {})
+    return out
 
 
 def _missing_words(rule: dict, missing: list, why_not: dict, told: dict | None = None) -> str:
@@ -861,6 +910,12 @@ MEASURE_NAMES = {
     "unwalled_covered_areas": "covered areas without walls (202 AREA, BUILDING: under the roof or floor above, counted in a story's area)",
     "special_height_area_provisions": "special height and area provisions (an exception Chapters 4 and 5 give beyond the tables: 402, 406.5.4, 406.5.5, 412.2.1.1, 426.1.1, 503.1.1, 504.1, 507, 510, Appendix C)",
     "construction_type": "construction type (602: IA to VB, or more than one type, as the drawings state it)",
+    "table_601_exterior_walls_least_hours": "exterior walls' fire ratings (every one's Revit type Fire Rating, in hours)",
+    "table_601_exterior_bearing_walls_least_hours": "exterior bearing walls' fire ratings (the walls marked bearing, in hours)",
+    "table_601_interior_walls_least_hours": "walls' fire ratings (every wall's Revit type Fire Rating, either side, in hours)",
+    "table_601_interior_bearing_walls_least_hours": "interior bearing walls' fire ratings (the walls marked bearing, but those both their type and the building's outline make exterior, in hours)",
+    "table_601_floors_least_hours": "floors' fire ratings (every floor's Revit type Fire Rating, in hours)",
+    "table_601_upper_floors_least_hours": "upper floors' fire ratings (the floors above the lowest story, in hours)",
     "building_height_most_ft": "building height, the most the model shows (its highest point above the grade plane: needs finished spot grades placed around the building 6 ft out, and the roof drawn)",
     "building_height_least_ft": "building height, the least the model shows (its lowest roof above the grade plane)",
     "sprinklered_903_3_1_3": "sprinkler system (NFPA 13D)",

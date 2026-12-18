@@ -208,6 +208,25 @@ public sealed class UnderFloorTests
         floor.AddOver("A", new NearbyElement("fd", "OST_PlumbingFixtures", "Floor Drain-2D", Faces: [],
                                              Box: new RevitBox(floor.Fake.Place(12, 1, 0), floor.Fake.Place(12.5, 1.5, 0))));
         Assert.Single(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray());
+        // RT-32: in a corridor the same small 2D plumbing fixture (11 by 11 in: a wall-hung eyewash can't be told from
+        // a drain, a plan symbol has no height) is never walked over: sent with its drawing, it narrows the corridor
+        // (BCNYS 1020.2, 1003.3.3)
+        floor = new FakeFloor();
+        double e0 = 20, e1 = 20 + 11.0 / 12, n0 = 10, n1 = 10 + 11.0 / 12;
+        floor.AddOver("C", new NearbyElement("eye", "OST_PlumbingFixtures", "Eyewash-2D", Faces: [],
+                                             Box: new RevitBox(floor.Fake.Place(e0, n0, 0), floor.Fake.Place(e1, n1, 0))));
+        List<(double X, double Y)> eye = [(e0, n0), (e1, n0), (e1, n1), (e0, n1)];
+        floor.PlanSymbols = new()
+        {
+            ["eye"] = new PlanSymbol(eye.Select((p, k) => new PlanLine([floor.Fake.Place(p.X, p.Y, 0), floor.Fake.Place(eye[(k + 1) % 4].X, eye[(k + 1) % 4].Y, 0)],
+                                                                       "Plumbing Fixtures", true)).ToList(), []),
+        };
+        var eyewash = Assert.Single(Room(InteriorReader.Read(floor.Model()), "C")["obstructions"]!.AsArray(), o => o!["plan_lines"] is not null)!;
+        Assert.Contains("Eyewash-2D", eyewash["name"]!.GetValue<string>());
+        Assert.Equal(4, eyewash["plan_lines"]!.AsArray().Count);
+        // a corridor with no use read (it may be one): the same
+        floor.SetMark("C", Marks.Use, null);
+        Assert.Single(Room(InteriorReader.Read(floor.Model()), "C")["obstructions"]!.AsArray(), o => o!["plan_lines"] is not null);
         // a small symbol of any other category (an extinguisher cabinet, 6 by 6 in) narrows a corridor: never walked
         // over (here its drawing isn't read: refused)
         floor = new FakeFloor();
