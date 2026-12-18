@@ -387,7 +387,9 @@ public static class ResultList
                                              // the calm pane's: the filter buttons (the one tree, 2026-12-14) and Details
                                              or FilterBarEntry or DetailsEntry or DetailsTopEntry
                                              // and "For you to check against the code's words" (plan A5): its fold and its lines' ticks
-                                             or NotCheckedYetEntry or HandSectionEntry;
+                                             or NotCheckedYetEntry or HandSectionEntry
+                                             // and a section's "Checked by you (N)" (GOD-12 item 2b): opened by the keyboard
+                                             or CheckedByYouEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's

@@ -57,6 +57,55 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
         Assert.Contains(PanelTokens.TextOn, p => p.Text == PanelTokens.TextMuted && p.On.Contains(PanelTokens.BgSelected));
     }
 
+    /// <summary>GOD-12 item 5, review round 1: with the hatching gone, a bar filled once out of date (a measured bar, a
+    /// cause card's edge, a row's edge with no tree mark, a summary segment) is the stale bar grey, at least 1.5:1 from
+    /// the pass slate in both themes (the stale text ink was 1.06:1 light, 1.04:1 dark: it read as a pass), and every
+    /// such bar takes it through StatusLook.Bar, none the stale text ink.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void A_stale_bar_is_clearly_apart_from_the_pass_colour(PanelTheme theme)
+    {
+        var c = PanelTokens.Colours(theme);
+        var ratio = PanelTokens.Contrast(c[PanelTokens.StatusStaleBar], c[PanelTokens.StatusPass]);
+        output.WriteLine($"{theme} stale bar {c[PanelTokens.StatusStaleBar]} vs pass {c[PanelTokens.StatusPass]}: {ratio:0.00}:1");
+        Assert.True(ratio >= PanelTokens.StaleBarFromPass, $"{ratio:0.00}:1");
+        Assert.Equal(PanelTokens.StatusStaleBar, StatusLook.Bar(PanelStatus.Stale));
+        Assert.Equal(PanelTokens.StatusPass, StatusLook.Bar(PanelStatus.Complies));
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.Pass));      // a tree edge too (review round 2)
+        var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        foreach (var file in Directory.GetFiles(addin, "*.cs"))
+            Assert.DoesNotMatch(@"PanelStatus\.Stale\s*\?\s*PanelTokens\.StatusStale\b", File.ReadAllText(file));
+        foreach (var (file, call) in new[] { ("DetailView.cs", "StatusLook.Bar(status)"), ("CauseCardsView.cs", "StatusLook.Bar(status)"),
+                                              ("ResultsList.cs", "StatusLook.Bar(p.Status)"), ("ResultsView.cs", "StatusLook.Bar(segments[i].Status)"),
+                                              ("ResultsList.cs", "StatusLook.Bar(t.Status(stale))") })   // the topics strip's bars (round 2)
+            Assert.Contains(call, File.ReadAllText(Path.Combine(addin, file)), StringComparison.Ordinal);
+        foreach (var file in Directory.GetFiles(addin, "*.cs"))      // no bar filled with a status that can be stale through Colour
+            Assert.DoesNotMatch(@"BackgroundProperty,\s*StatusLook\.Colour\(\w+\.Status\(stale\)\)", File.ReadAllText(file));
+    }
+
+    /// <summary>GOD-12 item 5: an out-of-date edge (a fail, needs-you or by-hand edge dimmed) keeps at least 2:1 on the
+    /// pane and a card, and stays apart from its current colour; its row's "◷ … last check:" words carry the meaning.</summary>
+    [Theory]
+    [MemberData(nameof(Themes))]
+    public void Every_out_of_date_edge_keeps_2_to_1_and_is_dimmer_than_its_current_edge(PanelTheme theme)
+    {
+        var c = PanelTokens.Colours(theme);
+        Assert.Equal(4, PanelTokens.StaleMarks.Count);
+        var failed = new List<string>();
+        foreach (var (mark, on) in PanelTokens.StaleMarks)
+            foreach (var bg in on)
+            {
+                var ratio = PanelTokens.Contrast(c[mark], c[bg]);
+                output.WriteLine($"{theme} {mark} {c[mark]} on {bg} {c[bg]}: {ratio:0.00}:1");
+                if (ratio < PanelTokens.StaleMarkContrast)
+                    failed.Add($"{mark} on {bg} {ratio:0.00}");
+            }
+        Assert.Empty(failed);
+        foreach (var (stale, current) in new[] { (PanelTokens.TreeFailStale, PanelTokens.TreeFail), (PanelTokens.TreeNeedsStale, PanelTokens.TreeNeeds),
+                                                 (PanelTokens.TreeByHandStale, PanelTokens.TreeByHand) })
+            Assert.True(PanelTokens.Contrast(c[stale], c[PanelTokens.BgPane]) < PanelTokens.Contrast(c[current], c[PanelTokens.BgPane]), $"{stale} is dimmer than {current}");
+    }
+
     [Theory]
     [MemberData(nameof(Themes))]
     public void Every_status_mark_is_at_least_3_to_1_on_every_background_it_sits_on(PanelTheme theme)

@@ -99,7 +99,11 @@ public sealed class PaneReviewTests
         Assert.Equal("The model changed after this check", PaneWords.StaleTitle(StaleReason.ModelChanged, at));
         Assert.StartsWith("These results are from 14:32 and may be out of date.", PaneWords.StaleWords(StaleReason.ModelChanged, at), StringComparison.Ordinal);
         var view = Read("ResultsView.cs");
-        Assert.Contains("PaneWords.StaleTitle(why,", view, StringComparison.Ordinal);
+        // the one stale notice is the strip under the header, its longer words on hover (the Revit spot-check of GOD-12:
+        // a banner under it said it again)
+        Assert.DoesNotContain("PaneWords.StaleTitle(", view, StringComparison.Ordinal);
+        Assert.Contains("_staleWords.Text = PaneWords.StaleStrip(why, c.When);", view, StringComparison.Ordinal);
+        Assert.Contains("_staleStrip.ToolTip = PaneWords.StaleWords(why, c.When);", view, StringComparison.Ordinal);
         Assert.Contains("CheckWords.CancelledStale(content.When), StaleReason.Cancelled)", view, StringComparison.Ordinal);
     }
 

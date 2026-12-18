@@ -508,9 +508,159 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Equal("Check again", CheckWords.Idle(everShownResults: true));
         var view = Addin("ResultsView.cs");
         Assert.Contains("_again = new C.Button { Content = CheckWords.Check,", view, StringComparison.Ordinal);
-        Assert.Contains("_again.Content = CheckWords.Idle(_everShown);          // \"Check\" until a check's results were shown", view, StringComparison.Ordinal);
-        Assert.Contains("if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel\n            _again.Content = CheckWords.Idle(_everShown);", view, StringComparison.Ordinal);
+        Assert.Contains("HeaderButton();                                         // \"Check\" until a check's results were shown; \"Update\" once out of date", view, StringComparison.Ordinal);
+        Assert.Contains("if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, \"Checking…\"\n            HeaderButton();", view, StringComparison.Ordinal);
+        Assert.Contains("_again.Content = _checkAgainState.Button(_everShown, stale);", Between(view, "    private void HeaderButton()", "\n    }\n"), StringComparison.Ordinal);
         Assert.DoesNotContain("_again.Content = CheckWords.CheckAgain;", view, StringComparison.Ordinal);
+    }
+
+    // ---- GOD-12 item 1: Check again says it was clicked, and what the check came to ------------------------------
+
+    /// <summary>The button says "Checking…" from the click until Revit takes it (it kept saying "Check again", so a
+    /// click looked like nothing), Cancel while the check runs, then Check again.</summary>
+    [Fact]
+    public void The_button_says_checking_at_once_on_a_click_then_cancel_then_check_again()
+    {
+        var state = new CheckAgainState();
+        Assert.Equal("Check again", state.Button(everShownResults: true));
+        Assert.Equal("Check", state.Button(everShownResults: false));
+        state.Start();                                                         // the click, queued for Revit
+        Assert.Equal("Checking…", state.Button(everShownResults: true));
+        Assert.Equal(CheckWords.Waiting, state.Button(everShownResults: false));
+        state.Running(CheckWords.Reading);
+        Assert.Equal("Cancel", state.Button(everShownResults: true));
+        state.Stop(CheckWords.Reading);
+        Assert.Equal("Check again", state.Button(everShownResults: true));
+        // the view: the click sets the words at once, and every redraw while the click waits keeps them
+        var view = Addin("ResultsView.cs");
+        var busy = Between(view, "    internal void Busy(bool busy)", "\n    }\n");
+        Assert.Contains("HeaderButton();", busy, StringComparison.Ordinal);
+    }
+
+    /// <summary>GOD-12 item 5: once the results are out of date the button says "Update", and a screen reader hears why;
+    /// a click waiting or a check running still says "Checking…" or Cancel; a strip pinned under the header says it.</summary>
+    [Fact]
+    public void Out_of_date_results_make_the_button_update_with_its_reason_and_a_pinned_strip()
+    {
+        var state = new CheckAgainState();
+        Assert.Equal("Update", state.Button(everShownResults: true, stale: true));
+        Assert.Equal("Check again", state.Button(everShownResults: true, stale: false));
+        state.Start();
+        Assert.Equal("Checking…", state.Button(everShownResults: true, stale: true));
+        state.Running(CheckWords.Reading);
+        Assert.Equal("Cancel", state.Button(everShownResults: true, stale: true));
+        var at = new DateTime(2026, 12, 16, 14, 32, 0);
+        Assert.Equal("Update results: the model changed after the 14:32 check", CheckWords.UpdateName(StaleReason.ModelChanged, at));
+        Assert.Equal("Update results: these are from the 14:32 check, before the check you cancelled", CheckWords.UpdateName(StaleReason.Cancelled, at));
+        Assert.Equal("Model changed after 14:32", PaneWords.StaleStrip(StaleReason.ModelChanged, at));
+        Assert.Equal("Results from 14:32, before the check you cancelled", PaneWords.StaleStrip(StaleReason.Cancelled, at));
+        // the view: the button's words and name from one place, Cancel never named "Update results…", the strip pinned in
+        // the header (never in the list, which scrolls) and shown exactly while the results are out of date
+        var view = Addin("ResultsView.cs");
+        var button = Between(view, "    private void HeaderButton()", "\n    }\n");
+        Assert.Contains("var stale = _content is { Model.Stale: not null };", button, StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetName(_again, CheckWords.UpdateName(m.StaleKind ?? StaleReason.ModelChanged, c.When));", button, StringComparison.Ordinal);
+        Assert.Contains("_again.ClearValue(W.Automation.AutomationProperties.NameProperty);", button, StringComparison.Ordinal);
+        Assert.Equal(2, view.Split("_again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel").Length - 1);
+        Assert.Contains("head.Children.Add(_staleStrip);", view, StringComparison.Ordinal);
+        var strip = Between(view, "    private void StaleStrip()", "\n    }\n");
+        Assert.Contains("if (_content is { Model: { Stale: not null } m } c)", strip, StringComparison.Ordinal);
+        Assert.Contains("_staleWords.Text = PaneWords.StaleStrip(why, c.When);", strip, StringComparison.Ordinal);
+        var show = Between(view, "    internal void Show(PanelContent content)", "\n    }\n");
+        Assert.Contains("StaleStrip();", show, StringComparison.Ordinal);
+        foreach (var other in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void ShowSetup(" })
+            Assert.Contains("StaleStrip();", Between(view, other, "\n    }\n"), StringComparison.Ordinal);
+    }
+
+    /// <summary>When a check ends, the line under the header says it ended and what changed ("Check done · no result
+    /// changed", "Check done · 3 rules changed · 1 rule left the check"), by rule with the rules gone apart, the
+    /// very count of What changed's heading; never "nothing changed" (facts changed are not results) and never "no
+    /// result changed" for an answer not compared. Never the time, which the header's line above says (the Revit
+    /// spot-check of GOD-12); and when no verdict changed, how many results say something new.</summary>
+    [Fact]
+    public void The_line_under_the_header_says_the_check_ended_and_what_changed()
+    {
+        var at = new DateTime(2026, 12, 16, 14, 32, 0);
+        ResultRow Row(string id, Verdict v, string words, string? figures = null) =>
+            new(id, id, v, words, Tone.Neutral, figures, null, null, "325-8", [], []);
+        ResultModel Model(params ResultRow[] rows) =>
+            new(Verdict.NeedsReview, "Needs review", "c", [], [new ResultGroup("g", "G", rows.Length, false, Tone.Neutral, rows, [])], "");
+        var before = Model(Row("a", Verdict.Complies, "complies"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.DoesNotComply, "does not comply"));
+        Assert.Equal("Check done", CheckWords.Checked(null));          // a project's first check here
+        Assert.Equal("Check done · no result changed", CheckWords.Checked(CheckChanges.Between(before, at.AddMinutes(-9), before)));
+        var after = Model(Row("a", Verdict.DoesNotComply, "does not comply"), Row("b", Verdict.Complies, "complies"), Row("d", Verdict.Complies, "complies"));
+        var mixed = CheckChanges.Between(before, at.AddMinutes(-9), after)!;
+        // a, b changed and d new (3 rules); c's rule left the check, said apart, as the heading of What changed says it
+        Assert.Equal("Check done · 3 rules changed · 1 rule left the check", CheckWords.Checked(mixed));
+        Assert.Equal("Since 14:23 · 3 rules changed · 1 rule left the check", PaneWords.ChangeHeading(mixed));
+        Assert.Equal("Check done · 1 rule changed",
+                     CheckWords.Checked(CheckChanges.Between(before, at, Model(Row("a", Verdict.Complies, "complies"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.Complies, "complies")))));
+        // no verdict changed, but a's figures did (an answered question moves a result's words, not its verdict)
+        Assert.Equal("Check done · no verdict changed · 1 result says something new",
+                     CheckWords.Checked(CheckChanges.Between(before, at, Model(Row("a", Verdict.Complies, "complies", "6,100 sf"), Row("b", Verdict.NeedsReview, "needs review"), Row("c", Verdict.DoesNotComply, "does not comply")))));
+        var stale = ResultRows.Stale(after, at, CheckWords.ChangedWhileChecking(at));
+        Assert.Equal("Check done · the model changed while it ran", CheckWords.Checked(CheckChanges.Between(before, at, stale)));
+        // a line the check's redraw had to say comes after it, never in place of it
+        Assert.Equal("Check done · no result changed. Added 3 Gordium marks to this project.",
+                     CheckWords.WithChecked("Check done · no result changed", "Added 3 Gordium marks to this project."));
+        // places: two places of one rule changed are one rule, its places in brackets (the heading's own words)
+        var two = Model(Row("p1", Verdict.NeedsReview, "needs review") with { Rule = "r" }, Row("p2", Verdict.NeedsReview, "needs review") with { Rule = "r" });
+        var twoAfter = Model(Row("p1", Verdict.Complies, "complies") with { Rule = "r" }, Row("p2", Verdict.DoesNotComply, "does not comply") with { Rule = "r" });
+        var places = CheckChanges.Between(two, at, twoAfter)!;
+        Assert.Equal("Check done · 1 rule changed (2 places)", CheckWords.Checked(places));
+        Assert.EndsWith(" · " + PaneWords.ChangeTally(places), PaneWords.ChangeHeading(places), StringComparison.Ordinal);
+        // one spelling of "Checking…": the button's and the line's while a click waits
+        Assert.Equal(CheckWords.Waiting, CheckAgainState.Checking);
+        Assert.Equal("Check done", CheckWords.WithChecked("Check done", ""));
+        Assert.Equal("x", CheckWords.WithChecked(null, "x"));
+    }
+
+    /// <summary>The view's wiring of item 1 (source text: it builds only with Revit): a check that ended marks the results
+    /// shown next, which say <see cref="CheckWords.Checked"/> until the next action; the line is a polite live region,
+    /// announced on each new line but not on the checker's ticking seconds; the primary button has a pressed look.</summary>
+    [Fact]
+    public void The_view_says_the_check_ended_in_a_live_region_and_the_button_presses()
+    {
+        var view = Addin("ResultsView.cs");
+        var end = Between(view, "    internal void EndProgress()", "\n    }\n");
+        Assert.Contains("_ended = _checkAgainState.Busy;", end[..end.IndexOf("_checkAgainState.Stop(", StringComparison.Ordinal)], StringComparison.Ordinal);
+        var show = Between(view, "    internal void Show(PanelContent content)", "\n    }\n");
+        // read before NewCheck takes the check as shown (the pinned "ChooseFirst = false" then NewCheck pair kept whole)
+        var freshAt = show.IndexOf("var fresh = _shownCheck != (content.Key ?? content.Project, content.When);", StringComparison.Ordinal);
+        Assert.InRange(freshAt, 0, show.IndexOf("content = content with { ChooseFirst = false };\n        NewCheck(content);", StringComparison.Ordinal));
+        Assert.Contains("_checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;", show, StringComparison.Ordinal);
+        Assert.Contains("else if (content.Model?.Stale is not null)\n            _checkedLine = null;", show, StringComparison.Ordinal);
+        Assert.Contains("Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", show, StringComparison.Ordinal);
+        foreach (var reset in new[] { "    internal void Failed(CheckFailure? failure)", "    internal void Restore(PanelHad had, string? why)" })
+            Assert.Contains("_ended = false;", Between(view, reset, "\n    }\n"), StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);", view, StringComparison.Ordinal);
+        var say = Between(view, "    private void Say(string words, bool announce, bool ifChanged = false)", "\n    }\n");
+        Assert.Contains("peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);", say, StringComparison.Ordinal);
+        // a redraw (ifChanged) says its line only when the words change (review round 2); a click's answer is said
+        // every time, the same words again included (round 3: a refused Save, Copy details' clipboard retry)
+        Assert.Contains("var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
+        Assert.Contains("internal void Say(string words) => Say(words, announce: true);", view, StringComparison.Ordinal);
+        Assert.Equal(3, view.Split("ifChanged: true").Length - 1);                         // only the three redraws compare
+        // the idle redraw after a check (review round 4): the line it keeps is said again only when it is new
+        Assert.Contains("Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);",
+                        Between(view, "    internal void EndProgress()", "\n    }\n"), StringComparison.Ordinal);
+        Assert.Contains("ifChanged: true", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
+        Assert.Contains("ifChanged: true", Between(view, "    internal void ShowSetup(", "\n    }\n"), StringComparison.Ordinal);
+        var save = Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");
+        Assert.Contains("Say(\"Nothing to save yet: choose an answer first.\");", save, StringComparison.Ordinal);
+        Assert.Contains("Say(string.Join(\" \", problems));", save, StringComparison.Ordinal);
+        Assert.Contains("Say(\"The clipboard is in use by another program: try Copy details again.\");", view, StringComparison.Ordinal);
+        Assert.Contains("if (announce && changed && words.Length > 0", say, StringComparison.Ordinal);
+        Assert.True(say.IndexOf("var changed =", StringComparison.Ordinal) < say.IndexOf("_status.Text = words;", StringComparison.Ordinal));
+        Assert.Contains("if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))\n            _checkedLine = null;", say, StringComparison.Ordinal);
+        Assert.Contains("Say(_checkAgainState.Line, announce: false);", view, StringComparison.Ordinal);
+        var styles = Addin("PanelStyles.xaml");
+        var primary = styles[styles.IndexOf("x:Key=\"button.primary\"", StringComparison.Ordinal)..];
+        primary = primary[..primary.IndexOf("</Style>", StringComparison.Ordinal)];
+        Assert.Contains("<Trigger Property=\"IsPressed\" Value=\"True\">\n              <Setter Property=\"Foreground\" Value=\"{DynamicResource text}\" />\n" +
+                        "              <Setter TargetName=\"Frame\" Property=\"Background\" Value=\"{DynamicResource bg.selected}\" />", primary, StringComparison.Ordinal);
+        // greyed wins over pressed: the disabled trigger comes after it
+        Assert.True(primary.IndexOf("Property=\"IsPressed\"", StringComparison.Ordinal) < primary.IndexOf("Property=\"IsEnabled\"", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -533,7 +683,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
     public void The_cancel_and_stale_words_never_say_the_earlier_results_are_the_new_ones()
     {
         var at = new DateTime(2026, 11, 22, 14, 32, 0);
-        Assert.Equal("These results are from 14:32, before the check you cancelled; the model may have changed since: click Check again",
+        Assert.Equal("These results are from 14:32, before the check you cancelled; the model may have changed since: run the check again",
                      CheckWords.CancelledStale(at));
         Assert.Contains("earlier check's", CheckWords.Cancelled(PanelHad.Results), StringComparison.Ordinal);
         Assert.Equal("Check cancelled: nothing was checked.", CheckWords.Cancelled(PanelHad.Nothing));
@@ -561,7 +711,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
             Assert.All(stale.Groups.SelectMany(g => g.AllRows), r => Assert.Equal(Tone.Neutral, r.Tone));
             Assert.Equal(PanelPart.Stale, ResultRows.Layout(stale)[0]);
         }
-        Assert.Equal("The model changed since this check (14:32): click Check again", ResultRows.Stale(model, at).Stale);
+        Assert.Equal("The model changed since this check (14:32): run the check again", ResultRows.Stale(model, at).Stale);
     }
 
     /// <summary>A redraw while a check runs (an edit greys the earlier results) keeps Cancel usable and the stage's

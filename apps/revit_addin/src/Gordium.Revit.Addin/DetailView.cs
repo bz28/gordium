@@ -25,10 +25,9 @@ internal interface IDetailHost
     /// <summary>Go to the questions card ("Answer N questions about the project") in What to fix.</summary>
     void Answer();
 
-    /// <summary>Whether the row is ticked "looked at" (the architect's note, never a verdict), and the tick changed.</summary>
-    bool DetailLooked { get; }
-
-    void TickDetail(bool ticked);
+    /// <summary>The open result's saved "Done, I checked it" ticked or not (HandChecks, as its row's tick in the tree:
+    /// kept in the project, never a pass). GOD-12 item 2a: the in-memory looked-at tick is gone.</summary>
+    void TickDetailDone(bool done);
 }
 
 /// <summary>
@@ -52,9 +51,10 @@ internal static class DetailView
     /// <summary>
     /// The page as the UI polish lays it out (changes 28 to 32, Ben approved 2026-11-23): Back and the result's place;
     /// the verdict, the name and one cite; a callout with a one-line headline, its one button and "Why?" (the checker's
-    /// own words, folded); "What to do" as plain numbered steps; "Measured against the limit" only when something was
-    /// measured; "What the code says" with the first quote, "Open the code at p.N" and the rest folded; the elements;
-    /// "Mark as looked at" at the foot. Every word is <see cref="DetailPages"/>' (tested there).
+    /// own words, folded), and in it the asks when there are several and the saved "Done, I checked it" tick where the
+    /// result offers it (GOD-12 items 3 and 2a: no box of steps, no looked-at tick); "Measured against the
+    /// limit" only when something was measured; "What the code says" with the first quote, "Open the code at p.N" and
+    /// the rest folded; the elements. Every word is <see cref="DetailPages"/>' (tested there).
     /// </summary>
     private static W.FrameworkElement BuildPage(ResultDetail d, DetailPage p, IDetailHost host, bool canStepBack, bool canStepOn)
     {
@@ -74,6 +74,28 @@ internal static class DetailView
         {
             var inside = new C.StackPanel();
             inside.Children.Add(Body(p.Headline));
+            // the checker's hint, a plain line apart: never a bullet, so the bullets are the N things the headline counts
+            if (p.Hint is { } hint)
+            {
+                var line = Body(hint);
+                line.Margin = new W.Thickness(0, 4, 0, 0);
+                line.Tag = HintTag;
+                inside.Children.Add(line);
+            }
+            // the asks, each on its line, inside the box (GOD-12 item 3: with the box of steps gone, none is lost)
+            foreach (var ask in p.Asks)
+            {
+                var line = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = AskTag };
+                var dot = EntryView.Muted("•");
+                dot.Width = 12;
+                C.DockPanel.SetDock(dot, C.Dock.Left);
+                line.Children.Add(dot);
+                line.Children.Add(Body(ask));
+                inside.Children.Add(line);
+            }
+            // the saved "Done, I checked it" (GOD-12 item 2a): the row's own tick in the tree, never a pass
+            if (p.Done is { } done)
+                inside.Children.Add(DoneTick(done, d.Stale is not null, d.Name, host));
             var buttons = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0) };
             if (p.ActionWords is { } words)
             {
@@ -85,7 +107,7 @@ internal static class DetailView
                 buttons.Children.Add(act);
             }
             C.StackPanel? why = null;
-            if (d.Why is not null)
+            if (d.Why is not null && !DetailPages.SaysWhy(p, d.Why))   // the box says them already: no Why? to say them again
             {
                 why = new C.StackPanel { Visibility = W.Visibility.Collapsed, Tag = WhyTag, Margin = new W.Thickness(0, 6, 0, 0) };
                 why.Children.Add(Heading(DetailPages.WhyHeading, top: 2));
@@ -119,23 +141,6 @@ internal static class DetailView
             callout.SetResourceReference(C.Border.BackgroundProperty, status.Item1);
             callout.SetResourceReference(C.Border.BorderBrushProperty, status.Item2);
             page.Children.Add(callout);
-        }
-
-        // what to do, plain numbered steps (change 29: the one button is the callout's)
-        if (p.Steps.Count > 0)
-        {
-            page.Children.Add(Heading("What to do"));
-            for (var i = 0; i < p.Steps.Count; i++)
-            {
-                var line = new C.DockPanel { Margin = new W.Thickness(0, 0, 0, 4) };
-                var num = EntryView.Muted($"{i + 1}.");
-                num.Width = 16;
-                num.TextWrapping = W.TextWrapping.NoWrap;
-                C.DockPanel.SetDock(num, C.Dock.Left);
-                line.Children.Add(num);
-                line.Children.Add(Body(p.Steps[i]));
-                page.Children.Add(line);
-            }
         }
 
         // measured against the limit, only when something was measured (change 31)
@@ -182,21 +187,41 @@ internal static class DetailView
 
         Elements(page, d, host);
 
-        // the foot: the architect's own note (never a verdict), and the one key worth saying
+        // the foot: the one key worth saying
         var foot = new C.DockPanel { Margin = new W.Thickness(0, 14, 0, 0) };
         var keys = EntryView.Muted("Ctrl+C copies");
         keys.ToolTip = "Backspace or Esc: back to the results. Alt+Up / Alt+Down: the previous or next result. Space: show it in the model.";
         keys.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(keys, C.Dock.Right);
         foot.Children.Add(keys);
-        if (d.Tickable)
-        {
-            var tick = CauseCardsView.Tick(new CauseCardsView.TickTag(false, d.Id), host.DetailLooked, host.TickDetail, DetailPages.LookedLabel);
-            tick.HorizontalAlignment = W.HorizontalAlignment.Left;
-            foot.Children.Add(tick);
-        }
+        foot.Children.Add(new C.Border());                      // the dock's last child fills: the keys stay at the right
         page.Children.Add(foot);
         return Scroll(page, d);
+    }
+
+    /// <summary>An ask's line in the headline box (the renders find it by it).</summary>
+    internal const string AskTag = "detail.ask";
+
+    /// <summary>The hint line in the headline box (apart from the asks).</summary>
+    internal const string HintTag = "detail.hint";
+
+    /// <summary>The headline box's "Done, I checked it" tick (the renders find it by it).</summary>
+    internal const string DoneTag = "detail.done";
+
+    /// <summary>The saved "Done, I checked it" in the headline box: the row's own tick (HandChecks), its hover that it
+    /// never makes the rule pass; not while the results are out of date (it says why).</summary>
+    private static C.CheckBox DoneTick(bool done, bool stale, string name, IDetailHost host)
+    {
+        var box = new C.CheckBox
+        {
+            Content = EntryView.Typed(new C.TextBlock { Text = HandChecks.TickWords }, "type.caption"), IsChecked = done, IsEnabled = !stale,
+            Margin = new W.Thickness(0, 8, 0, 0), Tag = DoneTag, HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = stale ? HandChecks.TickStaleTip : HandChecks.TickTip,
+        };
+        C.ToolTipService.SetShowOnDisabled(box, true);
+        W.Automation.AutomationProperties.SetName(box, $"{HandChecks.TickWords}: {name}");
+        box.Click += (_, _) => host.TickDetailDone(box.IsChecked == true);
+        return box;
     }
 
     private static C.DockPanel TopBar(ResultDetail d, IDetailHost host, bool canStepBack, bool canStepOn)
@@ -340,14 +365,7 @@ internal static class DetailView
         page.Children.Add(EntryView.Typed(new C.TextBlock { Text = d.Name, TextWrapping = W.TextWrapping.Wrap }, "type.title"));
         if (d.Section is not null)
             page.Children.Add(EntryView.Muted(d.Section, top: 2));
-        if (d.Tickable)
-        {
-            // the architect's own "looked at" (LookedAt): never a verdict, and it says so on hover
-            var tick = CauseCardsView.Tick(new CauseCardsView.TickTag(false, d.Id), host.DetailLooked, host.TickDetail);
-            tick.HorizontalAlignment = W.HorizontalAlignment.Left;
-            tick.Margin = new W.Thickness(0, 6, 0, 0);
-            page.Children.Add(tick);
-        }
+        // (no "looked at" tick since GOD-12 item 2a: the in-memory note is gone; the saved tick is the new page's)
 
         if (d.Why is not null)
         {
@@ -486,13 +504,14 @@ internal static class DetailView
         DetailAction.ShowElements => Button(d.Elements.Count(e => e.InModel) == 1 ? "Show" : "Show all", "Zoom to them in the model (Space)",
                                             () => host.ShowElements(null)),
         DetailAction.OpenLaw when d.Links.Count > 0 => Button("Open the law", d.Links[0].Url, () => host.OpenLaw(d.Links[0])),
-        DetailAction.CheckAgain => Button("Check again", "Check this project again: only the check changes a verdict", host.CheckAgain),   // one primary per screen: the header's (the intuitive pane, change 5)
+        // the header's own name for it, by the page's state (GOD-12 item 5: "Update" once out of date)
+        DetailAction.CheckAgain => Button(d.Stale is not null ? CheckWords.Update : CheckWords.CheckAgain, "Only a check changes a verdict", host.CheckAgain),   // one primary per screen: the header's (the intuitive pane, change 5)
         _ => null,
     };
 
     /// <summary>The measured-vs-limit bar (MeasureBar): a track the longer of the two lengths spans, filled to the length
-    /// found, a mark at the limit, in the row's status colour (amber for a row in review; the clock's hatching once
-    /// stale: never green unless the worker said it complies); the worker's words for both under it. The numbers only
+    /// found, a mark at the limit, in the row's status colour (amber for a row in review; the stale bar grey once
+    /// out of date: never green unless the worker said it complies); the worker's words for both under it. The numbers only
     /// place the marks: no figure is shown that isn't the worker's.</summary>
     private static W.UIElement Bar(MeasureBar bar, PanelStatus status)
     {
@@ -506,7 +525,7 @@ internal static class DetailView
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(bar.MeasuredAt, W.GridUnitType.Star) });
         fill.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(Math.Max(0, 1 - bar.MeasuredAt), W.GridUnitType.Star) });
         var found = new System.Windows.Shapes.Rectangle();
-        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(status));
+        found.SetResourceReference(System.Windows.Shapes.Shape.FillProperty, StatusLook.Bar(status));
         fill.Children.Add(found);
         track.Children.Add(fill);
         var limit = new C.Grid();

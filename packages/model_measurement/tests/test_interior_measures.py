@@ -382,6 +382,73 @@ def test_a_room_with_a_ceiling_under_7_ft():
     assert m == {} and "R312.3" in stopped["sleeping_room_floor_area"] and more["floor_area_drawn"] == 100.0
 
 
+def test_a_room_whose_floor_area_the_host_says_isnt_its_outline_is_never_measured():
+    # GOD-14 C: a bedroom with a column or a wardrobe standing in it is sent with its floor, so its routes are walked
+    # round it, and `floor_area_not_read` says why its floor area isn't the outline's (which would count the column's
+    # floor: a false pass of R312.1's 70 sq ft). Never measured then, whatever the ceiling; fails if the field is ignored
+    why = "what stands on its floor (Column) may not count as floor area, and how much of its floor does isn't measured yet"
+    m, stopped, more = room(changed(("rooms", 0, "floor_area_not_read"), "  " + why + "\n"))
+    assert m == {} and stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(why=why)
+    assert more == {"floor_area_drawn": 100.0, "least_ceiling_height": 96.0}
+    # said before a ceiling that isn't read, which also leaves the area out
+    d = changed(("rooms", 0, "floor_area_not_read"), why)
+    d["rooms"][0].pop("ceiling_height")
+    _, stopped, _ = room(d)
+    assert stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(why=why)
+    assert "ceiling isn't given" in stopped["least_ceiling_height"]
+    # any value counts, never read as nothing
+    for odd in ("", " ", True, 0, []):
+        m, stopped, _ = room(changed(("rooms", 0, "floor_area_not_read"), odd))
+        assert m == {} and "the model doesn't say why" in stopped["sleeping_room_floor_area"], odd
+
+
+def test_a_sleeping_room_with_holes_is_never_given_its_outlines_area():
+    # #508 review round 1: holes (a column, a chase) given without the host's words still aren't floor area, so the
+    # outline's area is never given; an empty list is no hole. Fails if measure_room reads holes as nothing
+    m, _, _ = room(changed(("rooms", 0, "holes"), []))
+    assert m == {"sleeping_room_floor_area": 100.0}
+    col = [[[60, 60], [72, 60], [72, 72], [60, 72]]]
+    m, stopped, _ = room(changed(("rooms", 0, "holes"), col))
+    assert m == {} and stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(
+        why="a column or a chase inside it (a hole in its outline) isn't taken off its floor area yet")
+    for unreadable in ("a column", {"x": 1}, 0):
+        m, stopped, _ = room(changed(("rooms", 0, "holes"), unreadable))
+        assert m == {} and "the holes in its outline can't be read" in stopped["sleeping_room_floor_area"], unreadable
+    # the host's own words, when given, are the ones said
+    d = changed(("rooms", 0, "holes"), col)
+    d["rooms"][0]["floor_area_not_read"] = "2 columns or chases inside it aren't taken off its floor area yet"
+    _, stopped, _ = room(d)
+    assert stopped["sleeping_room_floor_area"].endswith(": 2 columns or chases inside it aren't taken off its floor area yet")
+
+
+def test_a_built_in_wardrobe_gives_the_same_answer_however_it_is_drawn():
+    # B-03 (question 4.16): whether a built-in's footprint counts toward R312.1's 70 sq ft is open. A wardrobe drawn as
+    # a generic model comes with floor_area_not_read (the host's words); the same wardrobe drawn as casework, or any
+    # piece sent fixed, standing on the floor, now leaves the floor area unread too: never the outline's 100 sq ft.
+    # Fails on revert (casework read as nothing: 100.0)
+    wardrobe = {"outline": [[0, 0], [24, 0], [24, 36], [0, 36]], "kind": "casework", "fixed": False, "name": "Wardrobe"}
+    m, stopped, more = room(changed(("rooms", 0, "obstructions"), [wardrobe]))
+    assert m == {} and stopped["sleeping_room_floor_area"] == STOPS["floor_area_not_read"].format(
+        why="a built-in standing on its floor (Wardrobe): whether its footprint counts toward the floor area is an "
+            "open question for the architects")
+    assert more["floor_area_drawn"] == 100.0
+    # a fixed piece of another kind (a built-in bench sent as a fixed fixture), unnamed: the same
+    bench = {"outline": [[0, 0], [48, 0], [48, 18], [0, 18]], "kind": "fixture", "fixed": True}
+    m, stopped, _ = room(changed(("rooms", 0, "obstructions"), [bench]))
+    assert m == {} and "a built-in standing on its floor (fixture)" in stopped["sleeping_room_floor_area"]
+    # unlike them: a loose bed and dresser stand on floor area, and a cabinet hung off the floor leaves the floor
+    loose = [{"outline": [[0, 0], [60, 0], [60, 80], [0, 80]], "kind": "furniture", "fixed": False},
+             {"outline": [[90, 0], [110, 0], [110, 18], [90, 18]], "kind": "casework", "fixed": True, "hung": "c1"}]
+    m, _, _ = room(changed(("rooms", 0, "obstructions"), loose))
+    assert m == {"sleeping_room_floor_area": 100.0}
+    # what stands on the floor can't be read: may be a built-in, never read as nothing; an empty list is nothing
+    for odd in ("wardrobe", [3], {"kind": "casework"}):
+        m, stopped, _ = room(changed(("rooms", 0, "obstructions"), odd))
+        assert m == {} and "what stands on its floor can't be read" in stopped["sleeping_room_floor_area"], odd
+    m, _, _ = room(changed(("rooms", 0, "obstructions"), []))
+    assert m == {"sleeping_room_floor_area": 100.0}
+
+
 def ceilings(*pieces):
     d = changed(("rooms", 0, "ceiling_height"), _DELETE)
     d["rooms"][0]["ceilings"] = list(pieces)
@@ -2000,6 +2067,7 @@ STOP_CASES = {
     "two_ceilings": _with(base, lambda d: d["rooms"][0].update(ceilings=[[[0, 0, 96], [120, 0, 96], [0, 120, 96]]])),
     "no_ceiling": _set(("rooms", 0, "ceiling_height"), _DELETE),
     "low_ceiling": _set(("rooms", 0, "ceiling_height"), 80),
+    "floor_area_not_read": _set(("rooms", 0, "floor_area_not_read"), "a column inside it isn't taken off its floor area yet"),
     "surface_vertical": _stair(overhead=[[[0, 0, 96], [30, 0, 96], [30, 0, 50]]]),
     "surface_out_of_range": _stair(overhead=[[[-5, -5, 60], [1e200, -5, 60], [1e200, 1e200, 60], [-5, 1e200, 60]]]),
     "surface_not_flat": _stair(overhead=[[[-5, -5, 120], [40, -5, 120], [40, 41, 130], [-5, 41, 120]]]),

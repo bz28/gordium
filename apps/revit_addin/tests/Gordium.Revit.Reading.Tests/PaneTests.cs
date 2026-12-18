@@ -127,7 +127,7 @@ public sealed class PaneTests
                      "Gordium: Unrelated people per unit", "Gordium: Owner-occupied", "Gordium: Functional family unit", "Gordium: Garage cars",
                      "Gordium: These are all the stairs", "Gordium: These are all the guards and handrails" })
             Assert.Contains(mark, note, StringComparison.Ordinal);
-        Assert.EndsWith(", then Check again.", note, StringComparison.Ordinal);
+        Assert.EndsWith(", then run the check again (the button at the top of the pane).", note, StringComparison.Ordinal);   // never the button's name (round 5)
         Assert.Equal("11 results waiting on this · 9 facts", fixes[0].Count);   // 2, the ADU card's 6, and the stream's, household's and garage's
         Assert.Equal(["Stairs: 11 things Gordium couldn't measure from the model", "Escape windows: 10 things Gordium couldn't measure from the model"],
                      fixes.Skip(1).Take(2).Select(f => f.Title));
@@ -498,7 +498,7 @@ public sealed class PaneTests
         Assert.DoesNotContain("Text = words", failed, StringComparison.Ordinal);
         Assert.Contains("Text = failure.Title", failed, StringComparison.Ordinal);
         var stale = Between(view, "                case PanelPart.Stale:", "break;");
-        Assert.Contains("PaneWords.StaleTitle(", stale, StringComparison.Ordinal);
+        Assert.DoesNotContain("PaneWords.StaleTitle(", stale, StringComparison.Ordinal);   // the strip is the one notice (spot-check)
         Assert.DoesNotContain("Check again", stale, StringComparison.Ordinal);                 // change 39
         Assert.DoesNotContain("ToolTip", stale, StringComparison.Ordinal);
     }

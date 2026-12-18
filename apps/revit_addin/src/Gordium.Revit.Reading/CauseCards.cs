@@ -214,7 +214,7 @@ public static class CauseCards
         ArgumentNullException.ThrowIfNull(card);
         var marks = MarksOf(card);
         var names = string.Join(" and ", marks.Select(m => m.Name));
-        return $"Selected {selected} element{(selected == 1 ? "" : "s")}; Properties is open: set {names} there{OnType(marks)}, then Check again.";
+        return $"Selected {selected} element{(selected == 1 ? "" : "s")}; Properties is open: set {names} there{OnType(marks)}, then {CheckWords.RunAgain}{CheckWords.AtTop}.";
     }
 
     /// <summary>Where a type's mark is set: the instance Properties palette doesn't show it, Edit Type does, once for each

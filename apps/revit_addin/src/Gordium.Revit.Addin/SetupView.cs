@@ -853,7 +853,7 @@ internal sealed class SetupView : C.StackPanel
                 _do.Edition("earlier:" + y);
             else
                 problem.Text = g.Editions.Count == 0
-                    ? "Gordium couldn't list the editions it checks here, so an earlier one can't be set: check again once the codes list loads."
+                    ? "Gordium couldn't list the editions it checks here, so an earlier one can't be set until a check loads the codes list."
                     : $"Type the year of an edition before {g.Editions[^1]} (four digits).";
         }
         combo.SelectionChanged += (_, _) =>

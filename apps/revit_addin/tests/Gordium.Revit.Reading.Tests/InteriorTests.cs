@@ -256,7 +256,7 @@ public sealed class InteriorTests
         var i = house.RoomIndex("bed1");
         var loop = house.Rooms[i].Boundary![0];
         house.Rooms[i] = house.Rooms[i] with { Boundary = [loop, loop.Take(3).ToList()] };     // a column inside it
-        Assert.Contains("2 boundary loops", Note(InteriorReader.Read(house.Model()), "bed1", "floor"));
+        Assert.Contains("an inner boundary loop isn't wholly inside its outline", Note(InteriorReader.Read(house.Model()), "bed1", "floor"));
 
         house = FakeHouse.Draw("1_ranch_compliant");
         house.Rooms[i] = house.Rooms[i] with { Boundary = [loop.Select((s, k) => k == 1 ? s with { IsLine = false } : s).ToList()] };

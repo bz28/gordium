@@ -129,7 +129,7 @@ public sealed class StairRoomTests
     public void Only_a_revit_stair_and_its_own_railings_are_read_so()
     {
         // the same shape as a generic model (a stair drawn as something else), its run a stair part Gordium doesn't read as
-        // a stair's: the generic model is walked round as a thing standing on the floor (RouteReader.StandingKinds), but
+        // a stair's: the generic model is walked round as a thing standing on the floor (CategoryRoles: it stands on floors), but
         // its run refuses the room's obstructions, so the room is never walked (it needs review)
         var (model, _) = WithStair(railing: false, category: "OST_GenericModel");
         model = model with { Interior = model.Interior! with { Stairs = [] } };
@@ -147,7 +147,7 @@ public sealed class StairRoomTests
                 Stairs = [model.Interior.Stairs![0] with { Railings = [] }],
             },
         };
-        // walked round as a barrier (RouteReader.StandingKinds): the room's floor read, the railing's footprint in the way
+        // walked round as a barrier (CategoryRoles: it stands on floors): the room's floor read, the railing's footprint in the way
         var guarded = Room(InteriorReader.Read(model), "S");
         Assert.NotNull(guarded["floor"]);
         Assert.Contains(Outlines(guarded), o => Math.Abs(PlanGeometry.Area(o) - 0.2 * 6) < 1e-9);
@@ -332,5 +332,28 @@ public sealed class StairRoomTests
             f.Rooms[i] = f.Rooms[i] with { Under = [SlabWithOpening(f)], Inside = [new NearbyElement("rail-1", "OST_StairsRailing", "Handrail")] };
         }, runFrom: -10, runTo: -2);
         Assert.Null(Room(InteriorReader.Read(model), "S")["floor_elevation"]);
+    }
+
+    [Fact]
+    public void A_stairs_own_railing_is_never_joined_with_what_stands_beside_it()
+    {
+        // #505 review round 2's joined test took a Revit stair's own railings as open-ended pieces, though the route reader
+        // walks round them with the stair (StandingStair, never the platform test). A 3 ft handrail along the flight and
+        // a bench 22.8 in deep beside it, 1.2 in apart: joined, 26 in by 6 ft, a surface, and the room's floor was left
+        // out; the bench alone is under 24 in one way, walked round. Fails if a stair's railings are joined again
+        var (model, _) = WithStair(f =>
+        {
+            var i = f.RoomIndex("S");
+            f.Rooms[i] = f.Rooms[i] with
+            {
+                Over = f.Rooms[i].Over!.Where(x => x.UniqueId != "rail-1").ToList(),
+                Inside = [.. f.Rooms[i].Inside!, new NearbyElement("bench", "OST_GenericModel", "Bench")],
+            };
+            f.AddOver("S", new NearbyElement("rail-1", "OST_StairsRailing", "Handrail", Faces: f.Prism([(3, 18), (3.2, 18), (3.2, 24), (3, 24)], 0, 3)));
+            f.AddOver("S", new NearbyElement("bench", "OST_GenericModel", "Bench", Faces: f.Prism([(1, 18), (2.9, 18), (2.9, 24), (1, 24)], 0, 1.5)));
+        });
+        var read = InteriorReader.Read(model);
+        Assert.NotNull(Room(read, "S")["floor"]);
+        Assert.Null(FakeFloor.Note(read, "S", "floor"));
     }
 }

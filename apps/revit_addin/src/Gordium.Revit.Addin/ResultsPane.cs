@@ -427,8 +427,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
             CheckRun.Cancel();
             return;
         }
+        var words = View().AgainWords;                                     // as clicked, before Busy greys it
         View().Busy(true);
-        Post("Check again", ui =>
+        Post(words, ui =>
         {
             try
             {
@@ -541,7 +542,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         var doc = _checked;
         if (doc is null || !doc.IsValidObject)
         {
-            Say("The project checked is closed: open it and click Check again.");
+            Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return 0;
         }
         var uidoc = ui.ActiveUIDocument;
@@ -567,8 +568,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         var gone = asked.Count - found.Count;
         if (found.Count == 0)
         {
-            Say("Its elements aren't in this model now (deleted since the check, in a linked model, or an area Gordium " +
-                "read from the walls): click Check again.");
+            Say(PaneWords.NotInModelNow());
             return 0;
         }
         PaneExtras.OwnSelection(found);                    // the pane's own selection: the selection strip leaves it be

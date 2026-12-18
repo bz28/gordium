@@ -285,7 +285,7 @@ public sealed class ResultRowsTests(RealWorker worker) : IClassFixture<RealWorke
 
         var stale = ResultRows.Stale(model, new DateTime(2026, 11, 20, 14, 32, 0));
         Assert.DoesNotContain(Tone.Complies, Tones(stale));
-        Assert.Equal("The model changed since this check (14:32): click Check again", stale.Stale);
+        Assert.Equal("The model changed since this check (14:32): run the check again", stale.Stale);
         Assert.Equal(model.Headline, stale.Headline);                           // the words kept
         Assert.Equal(model.Groups.SelectMany(g => g.AllRows).Select(r => r.Line()), stale.Groups.SelectMany(g => g.AllRows).Select(r => r.Line()));
         Assert.Equal(PanelPart.Stale, ResultRows.Layout(stale)[0]);

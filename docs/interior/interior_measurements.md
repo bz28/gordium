@@ -23,11 +23,13 @@ The input is the [interior description](interior_description_format.md); the che
 
 | Measure | How | Serves |
 |---|---|---|
-| `sleeping_room_floor_area` (sf) | The area of the finished floor outline, **only when no part of the ceiling is under 7 ft** above the finished floor. Otherwise no value | R312.1 "a floor area of not less than 70 square feet" (p.73) |
+| `sleeping_room_floor_area` (sf) | The area of the finished floor outline, **only when no part of the ceiling is under 7 ft** above the finished floor and the host doesn't say the outline holds what isn't floor area (`floor_area_not_read`: a column or chase inside it, or something standing on its floor, GOD-14 C) and gives no `holes` (a column or chase inside it, or holes that can't be read; `[]` is none), and nothing built in stands on its floor (`obstructions`: casework, or any piece sent `fixed`, not hung off the floor; obstructions that can't be read count too). Otherwise no value | R312.1 "a floor area of not less than 70 square feet" (p.73) |
 | `floor_area_drawn` (sf, in `more`) | The floor outline's whole area, whatever the ceiling | (context) |
 | `least_ceiling_height` (in, in `more`) | The least height from the finished floor to the finished ceiling over the whole room (a flat `ceiling_height`, or the ceiling pieces, which must cover the room) | R312.3, R313.1 |
 
 Why no area under a low ceiling: R312.3 leaves out "Portions of a room with a sloping ceiling measuring less than 5 feet (1524 mm) or a furred ceiling measuring less than 7 feet (2134 mm)" (p.74). Which parts those are (sloping or furred, and where the 5 ft line falls) isn't measured yet; giving the whole drawn area would overstate it. A sleeping loft counts its area differently again (R315.3, under 3 ft), so a loft with a low ceiling also gets no value.
+
+Why no area with a column, or something standing, in it (GOD-14 C): the floor outline is the room's whole outline, so a column, a chase or a wardrobe drawn as a generic model inside it would be counted as floor area; whether such a footprint is floor area isn't decided, so the area is never given then (needs review, never a pass). The Revit reader still sends the floor, so the room's escape routes are walked round what stands in it, as any room's are. A built-in drawn as casework, or anything sent `fixed`, standing on the floor (a built-in wardrobe, a closet's shelving) gives the same answer as one drawn as a generic model: whether its footprint counts toward R312.1's 70 sq ft the code doesn't say (R202 says closets and storage spaces aren't habitable space; commentary is split), so the floor area isn't given (`rooms.py` BUILT_IN; [question 4.16](../questions_for_architects.md)). Loose furniture (a bed, a dresser: kind `furniture`, not fixed) is never taken off: it stands on floor area.
 
 ## Rooms in the work area of an existing house (`work_area_room`)
 
@@ -219,6 +221,7 @@ From `interior/stops.py`, word for word (a blank in braces is filled in with the
 | `two_ceilings` | both a ceiling height and ceiling surfaces are given: give one |
 | `no_ceiling` | the room's ceiling isn't given (a ceiling height, or the ceiling surfaces) |
 | `low_ceiling` | part of the room's ceiling is {height} in above the floor, under 7 ft: which part of the floor counts (R312.3) isn't measured yet |
+| `floor_area_not_read` | the room's floor area isn't measured from its floor outline: {why} |
 | `surface_vertical` | {what} is vertical: give the underside of what is overhead |
 | `surface_not_flat` | {what} isn't flat (a point is {off} in off its plane): give it as flat pieces |
 | `surface_out_of_range` | {what} has coordinates too large to measure |

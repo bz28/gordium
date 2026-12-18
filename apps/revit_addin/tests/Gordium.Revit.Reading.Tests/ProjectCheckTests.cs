@@ -69,6 +69,40 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         return (prepared, await ProjectCheck.SendAsync(client, prepared.Request!));
     }
 
+    /// <summary>GOD-12 item 4: a house use with Group A-1 (the two disagree, so no book is decided) is asked again on
+    /// every check; the checker's headline says to correct one ("Correct the use or the occupancy group: they disagree"),
+    /// and with the field already set the question shows the checker's reason under it. Asking again is right: it is
+    /// never hidden or taken as answered.</summary>
+    [Fact]
+    public async Task A_house_use_with_group_a1_asks_to_correct_one_and_says_why_under_the_question()
+    {
+        var (house, outside) = Project("1_ranch_compliant");
+        Mark(house, Marks.OccupancyGroups, new(true, Text: "A-1"));
+        var (_, result) = await Check(house, outside);
+        var m = ResultRows.Build(result, "New Construction", [], null);
+        var cards = m.Groups.SelectMany(g => g.AllRows).SelectMany(r => ResultViews.CardsOf(m.Views!, r.Id))
+                     .Where(c => c.Field is { } f && (f.EndsWith(".use", StringComparison.Ordinal) || f.EndsWith(".occupancy_groups", StringComparison.Ordinal)))
+                     .ToList();
+        Assert.NotEmpty(cards);
+        Assert.Contains(cards, c => c.Field!.EndsWith(".use", StringComparison.Ordinal));
+        Assert.All(cards, c => Assert.Equal("Correct the use or the occupancy group: they disagree", c.Headline));
+        Assert.All(cards, c => Assert.Contains("occupancy groups stated (A-1)", c.Why, StringComparison.Ordinal));
+        // the field holds the use: the question says why it is still asked, the checker's own words
+        var card = cards.First(c => c.Field!.EndsWith(".use", StringComparison.Ordinal));
+        var use = new SetupField(Marks.Use, "Use", FieldKind.Choice, SetupFacts.NeededGroup, true, [], "one_family_detached", "law", null);
+        var q = new ProjectQuestion(card, use);
+        Assert.Equal(ProjectQuestions.StillAskedLead + card.Why!.Trim(), ProjectQuestions.StillAsked(q, changed: false, stale: false));
+        Assert.StartsWith("Asked again because ", ProjectQuestions.StillAsked(q, changed: false, stale: false), StringComparison.Ordinal);
+        Assert.Null(ProjectQuestions.StillAsked(q, changed: true, stale: false));                    // a new choice in the card
+        Assert.Null(ProjectQuestions.StillAsked(q, changed: false, stale: true));                    // out of date: the last check's reason
+        Assert.Null(ProjectQuestions.StillAsked(q with { Field = use with { Current = null } }, changed: false, stale: false));   // blank: just asked
+        Assert.Null(ProjectQuestions.StillAsked(q with { Field = use with { Problem = "not a use" } }, changed: false, stale: false));  // its problem says why
+        Assert.Null(ProjectQuestions.StillAsked(q with { Field = null }, changed: false, stale: false));
+        // the pane draws it under the question's control, never in place of the question
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"));
+        Assert.Contains("if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)", view, StringComparison.Ordinal);
+    }
+
     /// <summary>The read's timings (the log's <c>read_steps</c>) never reach the worker: the same project prepared with
     /// the steps kept, as Check project keeps them (begun on this thread, the prepare waited for on it), and without,
     /// gives the same request, byte for byte, and no step's name is in it.</summary>

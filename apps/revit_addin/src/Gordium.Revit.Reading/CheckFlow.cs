@@ -300,6 +300,68 @@ public static class CheckWords
     /// <summary>The header button when no check runs: "Check" until a check's results were shown, then "Check again".</summary>
     public static string Idle(bool everShownResults) => everShownResults ? CheckAgain : Check;
 
+    /// <summary>The header button from the click until Revit takes it (GOD-12 item 1: it kept saying "Check again"
+    /// while it waited, so a click looked like nothing happened).</summary>
+    public const string Waiting = "Checking…";
+
+    /// <summary>The header button once the results are out of date (GOD-12 item 5: it said "Check again" while every
+    /// edge was greyed in stripes, and Ben asked for "Update").</summary>
+    public const string Update = "Update";
+
+    /// <summary>What any words outside the header button say to send the architect to it (GOD-12 PR 5, review round 5).
+    /// The button has three names (Check, Check again, Update) and an edit in the model changes it under any words that
+    /// name it, so no words but its own label name it: they say this, which is true whatever it shows. A source scan
+    /// (DetailTests.No_words_name_the_header_button) holds every other string to it.</summary>
+    public const string RunAgain = "run the check again";
+
+    /// <summary><see cref="RunAgain"/> at the start of a sentence.</summary>
+    public const string RunAgainStart = "Run the check again";
+
+    /// <summary>Where <see cref="RunAgain"/> is done, said after it where the words sit away from the pane's header (a fix
+    /// card's note, a refusal, the Setup list).</summary>
+    public const string AtTop = " (the button at the top of the pane)";
+
+    /// <summary>What a screen reader says for <see cref="Update"/>: "Update results: the model changed after the 14:32
+    /// check", or for the earlier results after a cancel, "Update results: these are from the 14:32 check, before the
+    /// check you cancelled".</summary>
+    public static string UpdateName(StaleReason reason, DateTime checkedAt)
+    {
+        var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        return reason == StaleReason.Cancelled
+            ? $"Update results: these are from the {at} check, {PaneWords.StaleBefore(reason)}"
+            : $"Update results: the model changed after the {at} check";
+    }
+
+    /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:
+    /// before, the line was cleared and nothing said the check had ended): "Check done · no result changed",
+    /// "Check done · 3 rules changed · 1 rule left the check" (by rule, as What changed's heading counts them:
+    /// <see cref="PaneWords.ChangeTally"/>), "Check done" on a project's first check here, and never "no result
+    /// changed" for an answer not compared (the model changed while it ran: its rows may not be the model's). Never
+    /// "nothing changed": the facts the architect changed are not results (review round 1, beside "You changed: …").
+    /// No time: the header's line above says "Checked 14:32" (the Revit spot-check of GOD-12 saw it twice). When no
+    /// verdict changed but some results say something new (an answered question, a figure), it says how many: the counts
+    /// above moved, so "no verdict changed" alone read as nothing happening (the same spot-check).</summary>
+    public static string Checked(CheckChange? change)
+    {
+        const string at = "Check done";
+        if (change is null)
+            return at;
+        if (!change.Compared)
+            return $"{at} · the model changed while it ran";
+        if (PaneWords.ChangeTally(change) is { Length: > 0 } tally)
+            return $"{at} · {tally}";
+        return change.Said == 0 ? $"{at} · no result changed"
+            : $"{at} · no verdict changed · {(change.Said == 1 ? "1 result says" : $"{change.Said} results say")} something new";
+    }
+
+    /// <summary>The line under the header after a check: <see cref="Checked"/>'s words first, then any line the
+    /// check's redraw had to say ("Added 3 Gordium marks to this project.").</summary>
+    public static string WithChecked(string? checkedWords, string said)
+    {
+        ArgumentNullException.ThrowIfNull(said);
+        return checkedWords is null ? said : said.Length == 0 ? checkedWords : $"{checkedWords}. {said}";
+    }
+
     /// <summary>The button's word for a stage.</summary>
     public static string Button(CheckStage stage) =>
         stage is CheckStage.Reading or CheckStage.Checking ? Cancel : CheckAgain;
@@ -334,17 +396,17 @@ public static class CheckWords
 
     /// <summary>The stale notice on the earlier results after Cancel (made at <paramref name="checkedAt"/>).</summary>
     public static string CancelledStale(DateTime checkedAt) =>
-        $"These results are from {checkedAt:HH:mm}, {PaneWords.StaleBefore(StaleReason.Cancelled)}; the model may have changed since: click Check again";
+        $"These results are from {checkedAt:HH:mm}, {PaneWords.StaleBefore(StaleReason.Cancelled)}; the model may have changed since: {CheckWords.RunAgain}";
 
     /// <summary>The stale notice on an answer whose model was edited while the checker worked (read at
     /// <paramref name="readAt"/>).</summary>
     public static string ChangedWhileChecking(DateTime readAt) =>
-        $"The model changed while this check ran (read at {readAt:HH:mm}): these results may not hold: click Check again";
+        $"The model changed while this check ran (read at {readAt:HH:mm}): these results may not hold: {CheckWords.RunAgain}";
 
     /// <summary>The error state's line: the checker stopped (crashed, timed out, or answered something unreadable);
     /// no row of this check is shown.</summary>
     public static string CheckerStopped(string why) =>
-        $"Gordium's checker stopped before answering ({why}): nothing was checked. Click Check again.";
+        $"Gordium's checker stopped before answering ({why}): nothing was checked. {RunAgainStart}{AtTop}.";
 
     /// <summary>The project being checked was closed before the answer.</summary>
     public const string Closed = "The project being checked was closed: nothing was checked. Open it and click Check project.";

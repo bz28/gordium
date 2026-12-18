@@ -250,8 +250,8 @@ public sealed record TopicMoreEntry(string Key, int Count, bool Open, bool MetAs
                 return "Fewer";
             // stale: no verdict, but what the fold holds counted as its words say it (review round 2: never "+ 0 more")
             if (Stale)
-                return Count == 0 ? $"+ {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above, stale: check again"
-                    : AlsoPlaces == 0 ? PaneWords.StaleMore(Count) : $"+ {Count} more{Also}, stale: check again";
+                return Count == 0 ? $"+ {(AlsoPlaces == 1 ? "1 place" : $"{AlsoPlaces} places")} of rules above, stale: {CheckWords.RunAgain}"
+                    : AlsoPlaces == 0 ? PaneWords.StaleMore(Count) : $"+ {Count} more{Also}, stale: {CheckWords.RunAgain}";
             var one = Count == 1;
             var said = new List<string>();
             if (Complies)
@@ -791,6 +791,7 @@ public static class ResultViewList
             TopicMoreEntry m => (m.Key, m.Open, true),
             DetailsEntry d => (d.Key, d.Open, true),
             NotCheckedYetEntry n => (n.Key, n.Open, true),
+            CheckedByYouEntry y => (y.Key, y.Open, true),
             _ => ((string?)null, false, false),
         };
         if (k is null || !canOpen)
@@ -1073,6 +1074,7 @@ public static class ResultViewList
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         NotCheckedYetEntry n => NotCheckedYet.Words(n) + (n.Open ? ", open" : ", folded"),
         HandSectionEntry h => NotCheckedYet.LineWords(h.Section) + (h.Done ? ", done: you checked it" : ""),
+        CheckedByYouEntry y => CheckedByYou.Spoken(y),
         DetailsTopEntry => DetailsTopEntry.Spoken,
 
         _ => null,

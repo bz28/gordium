@@ -305,6 +305,14 @@ internal sealed class HandSectionItem(IListHost host, HandSectionEntry entry) : 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>A section's "Checked by you (N)", folded (GOD-12 item 2b).</summary>
+internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) : ListItem(host)
+{
+    internal CheckedByYouEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
@@ -375,6 +383,7 @@ internal sealed class EntryStyles : C.StyleSelector
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
             NotCheckedYetItem or HandSectionItem => "list.opener",                 // "For you to check against the code's words" (plan A5)
+            CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -434,6 +443,7 @@ public sealed class EntryView : C.Border
             DetailsItem d => DetailsView(d),
             NotCheckedYetItem n => Folded(n.Host, n.Entry.Key, n.Entry.Open, NotCheckedYet.Words(n.Entry), NotCheckedYet.Sub, NotCheckedYetTag),
             HandSectionItem h => HandSectionView(h),
+            CheckedByYouItem y => CheckedByYouView(y),
             DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
@@ -583,7 +593,7 @@ public sealed class EntryView : C.Border
                 counts.Children.Add(Ink(Typed(new C.TextBlock
                 {
                     Text = aside, Tag = TreeAsideTag, Margin = new W.Thickness(counts.Children.Count == 0 ? 0 : 8, 0, 0, 0),
-                    ToolTip = aside == PaneTree.PartNotChecked ? PaneTree.PartNotCheckedWords : null,
+                    ToolTip = PaneTree.AsideTip(n),                     // the mark's words on hover (GOD-12 item 6)
                 }, Caption), PanelTokens.TextMuted));
             C.DockPanel.SetDock(counts, C.Dock.Right);
             line.Children.Add(counts);
@@ -634,6 +644,9 @@ public sealed class EntryView : C.Border
             box.Children.Add(AnswerControl(item, f, chosen ?? f.CurrentChoice?.Value ?? f.Current));
             if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))
                 box.Children.Add(Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview));
+            // the field already holds a value and the checker still asks: its reason, under the question (GOD-12 item 4)
+            if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)
+                box.Children.Add(Ink(Typed(new C.TextBlock { Text = still, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0), Tag = StillAskedTag }, Caption), PanelTokens.TextMuted));
         }
         else
             box.Children.Add(Muted(ProjectQuestions.NoField, top: 2));
@@ -882,7 +895,7 @@ public sealed class EntryView : C.Border
         {
             var bar = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(0, 0, 3, 0), ToolTip = $"{t.Title}: {t.Left(stale)}" };   // what is left, never a pass word (the calm pane's rule 2)
 
-            bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Colour(t.Status(stale)));
+            bar.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Bar(t.Status(stale)));
             bars.Children.Add(bar);
         }
         if (v.On.Count > 0)
@@ -1118,6 +1131,8 @@ public sealed class EntryView : C.Border
     internal const string TreeCountsTag = "pane.tree_counts";
     internal const string RowStatusTag = "pane.row_status";
     internal const string AnswerNoteTag = "pane.answer_note";
+    /// <summary>Why the checker still asks a question already answered (GOD-12 item 4; render 16c finds it).</summary>
+    internal const string StillAskedTag = "pane.still_asked";
     internal const string DetailsTag = "pane.details";
     internal const string DetailsTopTag = "pane.details_top";
 
@@ -1230,8 +1245,7 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = done, IsEnabled = !stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = stale ? "Check again before ticking: the model changed since this check"
-                            : "Your own check: kept in this Revit project. It never makes the rule pass.",
+            ToolTip = stale ? HandChecks.TickStaleTip : HandChecks.TickTip,
         };
         Ink((C.TextBlock)box.Content, stale ? PanelTokens.TextMuted : PanelTokens.Text);
         C.ToolTipService.SetShowOnDisabled(box, true);              // why it can't be ticked, said while stale too
@@ -1251,7 +1265,8 @@ public sealed class EntryView : C.Border
     private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)
     {
         var bar = new S.Rectangle { Width = 3 };
-        bar.SetResourceReference(S.Shape.FillProperty, stale ? PanelLook.StaleHatch : PaneTree.Colour(edge));
+        // out of date (GOD-12 item 5): a fail, needs-you or by-hand edge dimmed, a pass grey (never green), no stripes
+        bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(edge) : PaneTree.Colour(edge));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);
@@ -1278,6 +1293,31 @@ public sealed class EntryView : C.Border
         return frame;
     }
 
+    /// <summary>The tag of a section's "Checked by you (N)" line (render 40i finds it).</summary>
+    internal const string CheckedByYouTag = "pane.checked_by_you";
+
+    /// <summary>A section's "Checked by you (N)" (GOD-12 item 2b): a fold at the section's end, in the by-hand blue, with a
+    /// tick: never green, never a pass (the tick is the architect's own check). No "done by you" after it: "Checked by
+    /// you" says so (the Revit spot-check of GOD-12).</summary>
+    private static W.UIElement CheckedByYouView(CheckedByYouItem item)
+    {
+        var e = item.Entry;
+        var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(8 + 14 * e.Depth, 6, 8, 6));
+        line.Children[1].Visibility = W.Visibility.Collapsed;              // its own tick mark below, in the by-hand blue
+        line.Tag = CheckedByYouTag;
+        line.ToolTip = CheckedByYou.Tip;
+        var ink = e.Stale ? PanelTokens.TextMuted : PanelTokens.TreeByHandInk;
+        var words = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        var mark = Typed(new C.TextBlock { Text = CheckedByYou.Mark, FontWeight = W.FontWeights.SemiBold, Margin = new W.Thickness(0, 0, 6, 0) }, Body);
+        Ink(mark, ink);
+        words.Children.Add(mark);
+        var name = Typed(new C.TextBlock { Text = CheckedByYou.Words(e), FontWeight = W.FontWeights.SemiBold }, Body);
+        Ink(name, ink);
+        words.Children.Add(name);
+        line.Children.Add(words);
+        return Edged(line, RowStatus.ByHand, e.Stale);
+    }
+
     /// <summary>A section's line in "For you to check against the code's words": its title and rules' count, then its "Done, I
     /// checked it", which ticks every open place of its rules together (plan A5). Never a pass: the tick is the
     /// architect's own check.</summary>
@@ -1292,7 +1332,7 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
             Margin = new W.Thickness(0, 2, 0, 0), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = e.Stale ? "Check again before ticking: the model changed since this check"
+            ToolTip = e.Stale ? $"{CheckWords.RunAgainStart} before ticking: the model changed since this check"
                               : "Your own check of every rule in this section: kept in this Revit project. It never makes a rule pass.",
         };
         Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
@@ -1495,12 +1535,13 @@ public sealed class EntryView : C.Border
             text.Children.Add(third);
         }
 
-        // the bar: the status colour, or muted stripes once stale (never a verdict's colour on a stale row)
+        // the bar: the status colour, or the stale grey once stale (never a verdict's colour on a stale row)
         var bar = new S.Rectangle { Width = 4 };
-        bar.SetResourceReference(S.Shape.FillProperty, p.Status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(p.Status));
-        // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale
-        if (mark is not null && !stale)
-            bar.SetResourceReference(S.Shape.FillProperty, PaneTree.Colour(mark.Status));
+        bar.SetResourceReference(S.Shape.FillProperty, StatusLook.Bar(p.Status));
+        // in the one tree, its status's colour: green only for a pass (the checker's "complies", measured), never stale;
+        // once stale (GOD-12 item 5) a fail, needs-you or by-hand edge dimmed and a pass grey, the row's words saying so
+        if (mark is not null)
+            bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(mark.Status) : PaneTree.Colour(mark.Status));
         var dock = new C.DockPanel();
         C.DockPanel.SetDock(bar, C.Dock.Left);
         dock.Children.Add(bar);

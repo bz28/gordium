@@ -64,12 +64,14 @@ public sealed class StandingTests
     [Fact]
     public void A_sleeping_room_or_one_holding_something_people_stand_on_keeps_its_floor_out()
     {
-        // a sleeping room: its floor area would count the shelving's (the house's reading, as before)
+        // a sleeping room (GOD-14 C): shelving 24 in deep, its top 6 ft up, may be a loft bed's deck (a top a person may
+        // lie on, 24 in or more across both ways), so it isn't walked round in a bedroom (FloorRoleTests: a 22 in deep
+        // wardrobe is)
         var floor = With(Shelving(new FakeFloor()));
         floor.SetMark("A", Marks.SleepingRoom, new(true, 1));
         var read = InteriorReader.Read(floor.Model());
         Assert.Null(Room(read, "A")["floor"]);
-        Assert.Contains("something stands inside its outline", FakeFloor.Note(read, "A", "floor"));
+        Assert.Contains("something a person may sleep on stands in this sleeping room", FakeFloor.Note(read, "A", "floor"));
 
         // a slab standing in the room (a raised floor, a landing, a stage drawn as a floor): people stand on it, so its
         // floor is never walked round as an obstruction; the room isn't read, and why says so
@@ -90,8 +92,8 @@ public sealed class StandingTests
         // Europa round 7, New Dining (11): a foundation slab standing 1/4 in above the room's floor. A change in level of
         // 1/4 in or less may be vertical (ICC A117.1 303.2): the floor is read, the slab walked as it (never in a route's
         // way), and the room says so (`level_change_reading`), Gordium's reading to confirm. 0.26 in up is a step: the
-        // floor isn't read, as before; nor is a sleeping room's, whatever the height
-        foreach (var (top, walked, sleeping) in new[] { (0.25, true, false), (0.26, false, false), (0.25, false, true) })
+        // floor isn't read, as before. A sleeping room's too (GOD-14 C: the slab is floor, and floor area)
+        foreach (var (top, walked, sleeping) in new[] { (0.25, true, false), (0.26, false, false), (0.25, true, true), (0.26, false, true) })
         {
             var floor = new FakeFloor();
             With(new NearbyElement("slab-x", "OST_StructuralFoundation", "Foundation Slab",
@@ -232,13 +234,13 @@ public sealed class StandingTests
         With(new NearbyElement("bin", "OST_GenericModel", "Bin", Faces: floor.Prism([(12, 1), (13, 1), (13, 2.5), (12, 2.5)], 0, 3)), floor);
         Assert.NotNull(Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]);
 
-        // hung off the floor (3 to 5 ft up, a wall-hung shelf drawn as a generic model): a person may be under it, so
-        // where it stands isn't read (an unknown height blocks)
+        // hung off the floor (3 to 5 ft up, a wall-hung shelf drawn as a generic model): a person may be under it, and
+        // may not pass it: sent hung, the route code measuring it solid and taken as floor (GOD-14 review round 1)
         floor = new FakeFloor();
         With(new NearbyElement("hung", "OST_GenericModel", "Wall shelf", Faces: floor.Prism([(12, 1), (16, 1), (16, 3), (12, 3)], 3, 5)), floor);
         read = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(read, "A")["obstructions"]);
-        Assert.Contains("stands off its floor", FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+        Assert.Contains(Room(read, "A")["obstructions"]!.AsArray(), o => o!["hung"]?.GetValue<string>() == "hung");
 
         // a generic model over the floor that Revit's solid test didn't find standing in it: an unknown height, refused
         floor = new FakeFloor();
@@ -864,6 +866,107 @@ public sealed class StandingTests
             List<SurfaceRecord> notchedBand = [Notched(InteriorReader.Sixteenth, false), Notched(RouteReader.Headroom, true)];
             var e = new NearbyElement("notched", "OST_GenericModel", "Notched", Faces: notched) { Banded = notchedBand };
             Assert.Contains("a loft or a mezzanine", RouteReader.StandingProblem(floor.Model(), e, 0, [new(0, 0), new(20, 0), new(20, 9.5), new(0, 9.5)], new P2(ox, oy)));
+        }
+    }
+
+    /// <summary>A shelving unit over this plan rectangle: four posts from the floor to 6.5 ft and shelves at 3 in, 2 ft, 4 ft
+    /// and 6 ft (each an inch thick), as Revit's cut to the band gives it.</summary>
+    private static NearbyElement ShelvingAt(FakeFloor floor, string id, double x0, double y0, double x1, double y1)
+    {
+        List<SurfaceRecord> banded = [];
+        foreach (var z in new[] { 0.25, 2.0, 4.0, 6.0 })
+            banded.AddRange(floor.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z, z + 1.0 / 12));
+        foreach (var (x, y) in new[] { (x0, y0), (x1 - 0.1, y0), (x1 - 0.1, y1 - 0.1), (x0, y1 - 0.1) })
+            banded.AddRange(floor.Prism([(x, y), (x + 0.1, y), (x + 0.1, y + 0.1), (x, y + 0.1)], InteriorReader.Sixteenth, 6.5));
+        return new NearbyElement(id, "OST_GenericModel", "Global Industrial-Shelving", Faces: banded) { Banded = banded };
+    }
+
+    [Fact]
+    public void Shelving_units_side_by_side_are_walked_round_never_joined_as_a_surface()
+    {
+        // #505 review round 3: the joined test counted shelving's shelves as tops, though each is covered by the shelf
+        // over it (the platform test's covering rule): two 18 in deep units back to back, or in an L, joined into "a
+        // surface a person may stand on" and the room's floor was left out (Europa's cold rooms, again). Shelves under
+        // shelving's own shelves are no tops in either reader. Fails if the joined test counts covered tops again
+        foreach (var (name, a, b) in new[]
+                 {
+                     ("end to end", (8.0, 1.0, 12.0, 2.5), (12.0, 1.0, 16.0, 2.5)),
+                     ("back to back", (12.0, 1.0, 16.0, 2.5), (12.0, 2.5, 16.0, 4.0)),
+                     ("in an L", (12.0, 1.0, 16.0, 2.5), (16.0, 1.0, 17.5, 5.0)),
+                 })
+        {
+            var floor = new FakeFloor();
+            With(ShelvingAt(floor, "shelf-1", a.Item1, a.Item2, a.Item3, a.Item4), floor);
+            With(ShelvingAt(floor, "shelf-2", b.Item1, b.Item2, b.Item3, b.Item4), floor);
+            var read = InteriorReader.Read(floor.Model());
+            Assert.NotNull(Room(read, "A")["floor"]);
+            Assert.Null(FakeFloor.Note(read, "A", "floor"));
+            Assert.Null(FakeFloor.Note(read, "A", "obstructions"));
+            var outlines = Room(read, "A")["obstructions"]!.AsArray()
+                .Select(o => o!["outline"]!.AsArray().Select(q => new P2(q![0]!.GetValue<double>(), q[1]!.GetValue<double>())).ToList()).ToList();
+            foreach (var (x0, y0, x1, y1) in new[] { a, b })
+                Assert.Contains(outlines, o => Math.Abs(PlanGeometry.Area(o) - (x1 - x0) * (y1 - y0)) < 1e-9);
+        }
+    }
+
+    /// <summary>A round rod 1 in across along x from <paramref name="x0"/> to <paramref name="x1"/>, its axis at
+    /// (<paramref name="y"/>, <paramref name="z"/>): one curved face (a tube of 8 sides, as Revit's triangles give it).</summary>
+    private static SurfaceRecord Rod(FakeFloor floor, double x0, double x1, double y, double z)
+    {
+        const double r = 0.5 / 12;
+        var ring = Enumerable.Range(0, 8).Select(k => (Y: y + r * Math.Cos(k * Math.PI / 4), Z: z + r * Math.Sin(k * Math.PI / 4))).ToList();
+        var tris = new List<Xyz[]>();
+        for (var k = 0; k < 8; k++)
+        {
+            var (a, b) = (ring[k], ring[(k + 1) % 8]);
+            tris.Add([floor.Fake.Place(x0, a.Y, a.Z), floor.Fake.Place(x1, a.Y, a.Z), floor.Fake.Place(x1, b.Y, b.Z)]);
+            tris.Add([floor.Fake.Place(x0, a.Y, a.Z), floor.Fake.Place(x1, b.Y, b.Z), floor.Fake.Place(x0, b.Y, b.Z)]);
+        }
+        return new SurfaceRecord(false, floor.Fake.Place(0, 0, 0) - floor.Fake.Place(0, 0, 0), [], tris.SelectMany(t => t).Distinct().ToList(), tris);
+    }
+
+    /// <summary>A wire-shelving unit as a generic model over this plan rectangle: four posts from the floor to 6.5 ft, flat
+    /// boards (an inch thick) at these heights, and at those, shelves of four round rods along its length.</summary>
+    private static NearbyElement WireShelving(FakeFloor floor, string id, double x0, double y0, double x1, double y1, double[] boards, double[] rods)
+    {
+        List<SurfaceRecord> banded = [];
+        foreach (var z in boards)
+            banded.AddRange(floor.Prism([(x0, y0), (x1, y0), (x1, y1), (x0, y1)], z, z + 1.0 / 12));
+        foreach (var z in rods)
+            foreach (var y in new[] { y0 + 0.1, y0 + (y1 - y0) / 3, y0 + 2 * (y1 - y0) / 3, y1 - 0.1 })
+                banded.Add(Rod(floor, x0, x1, y, z));
+        foreach (var (x, y) in new[] { (x0, y0), (x1 - 0.1, y0), (x1 - 0.1, y1 - 0.1), (x0, y1 - 0.1) })
+            banded.AddRange(floor.Prism([(x, y), (x + 0.1, y), (x + 0.1, y + 0.1), (x, y + 0.1)], InteriorReader.Sixteenth, 6.5));
+        return new NearbyElement(id, "OST_GenericModel", "Wire shelving", Faces: banded) { Banded = banded };
+    }
+
+    [Fact]
+    public void Round_rods_under_shelvings_own_boards_are_no_tops_and_bare_rods_read_as_boards_would()
+    {
+        // #505 review round 5: the joined test read every low curved face's whole hull (RouteReader.CurvedTops), with no
+        // cover rule, so two wire-shelving units 18 by 48 in, 12 in apart, whose round-rod shelves (1 and 3 ft) each sit
+        // under a board of the unit (2 and 4 ft) joined into "a surface a person may stand on" and the room's floor was
+        // left out. A curved top is now less what a flat face of the element covers, as a flat top is (Uncovered): the
+        // floor is kept. Fails if curved tops are joined uncovered again
+        var floor = new FakeFloor();
+        With(WireShelving(floor, "wire-1", 12, 1, 16, 2.5, [2, 4, 6], [1, 3]), floor);
+        With(WireShelving(floor, "wire-2", 12, 3.5, 16, 5, [2, 4, 6], [1, 3]), floor);
+        var read = InteriorReader.Read(floor.Model());
+        Assert.NotNull(Room(read, "A")["floor"]);
+        Assert.Null(FakeFloor.Note(read, "A", "floor"));
+
+        // and rods with nothing of the unit within 24 in over them (rods at 1 and 2.5 ft, its top at 6 ft) are read as
+        // boards there would be: a shelf 2.5 ft up with 3.5 ft clear over it, 12 in from the next unit's, joins into
+        // 48 by 48 in (the flat rule since round 2), so the floor is left out for both. Fails if rods are skipped
+        // wholesale (a deck of round slats would then be walked round)
+        foreach (var (boards, rods) in new[] { (new double[] { 6 }, new double[] { 1, 2.5 }), (new double[] { 1, 2.5, 6 }, new double[0]) })
+        {
+            floor = new FakeFloor();
+            With(WireShelving(floor, "wire-1", 12, 1, 16, 2.5, boards, rods), floor);
+            With(WireShelving(floor, "wire-2", 12, 3.5, 16, 5, boards, rods), floor);
+            read = InteriorReader.Read(floor.Model());
+            Assert.Null(Room(read, "A")["floor"]);
+            Assert.Contains("a surface a person may stand on", FakeFloor.Note(read, "A", "floor"));
         }
     }
 }

@@ -92,7 +92,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly C.TextBlock _sub = Small("");
     private readonly C.TextBlock _title;
     private readonly C.Button _again;
+
+    /// <summary>The header button's words as shown now (Check, Check again, Update): what a refused click names.</summary>
+    public string AgainWords => _again.Content as string ?? CheckWords.Check;
+
     private readonly C.TextBlock _status = Small("");
+    // GOD-12 item 5: "Model changed after 14:32" pinned under the header while the results are out of date (the banner in
+    // the list scrolls away with it)
+    private readonly C.Border _staleStrip = new() { Visibility = W.Visibility.Collapsed, Tag = StaleStripTag };
+    private readonly C.TextBlock _staleWords = Small("");
     private readonly C.Border _bodyHost = new();
     private readonly C.StackPanel _missing = new() { Margin = new W.Thickness(12, 4, 12, 12) };
     private readonly C.ScrollViewer _missingScroll;
@@ -196,6 +204,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private string? _factsChanged;                            // "You changed: …" since the check before (change 40)
     private bool _changesAll;                                 // What changed's "Show all" opened
     private (string Project, DateTime When)? _shownCheck;     // the check shown (a stale redraw is the same check)
+    // GOD-12 item 1: a check just ended (its results shown next say so), and the line that says it ("Checked 14:32 ·
+    // no result changed"), kept under the header until the next action
+    private bool _ended;
+    private string? _checkedLine;
     // per project: the last check that arrived current (what the next is compared with), and the last check's ticks
     private readonly Dictionary<string, (DateTime When, ResultModel Model, IReadOnlyList<SetupField>? Fields)> _compared = new(StringComparer.Ordinal);
     private readonly Dictionary<string, (ResultModel Model, LookedAt Looked, IReadOnlyDictionary<string, string> Labels)> _ticked = new(StringComparer.Ordinal);
@@ -240,7 +252,21 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _status.TextWrapping = W.TextWrapping.Wrap;
         _status.TextTrimming = W.TextTrimming.CharacterEllipsis;
         _status.MaxHeight = 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
+        // a live region (GOD-12 item 1): a screen reader says "Checking…" and "Checked 14:32 · no result changed" as they come
+        W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);
         head.Children.Add(_status);
+        // out of date (GOD-12 item 5): one line pinned here, the clock and "Model changed after 14:32", never scrolled away
+        _staleWords.TextWrapping = W.TextWrapping.NoWrap;
+        _staleWords.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        _staleWords.FontWeight = W.FontWeights.SemiBold;
+        _staleStrip.Child = WithGlyph(PanelStatus.Stale, _staleWords, size: 12);
+        _staleStrip.BorderThickness = new W.Thickness(1);
+        _staleStrip.CornerRadius = new W.CornerRadius(4);
+        _staleStrip.Padding = new W.Thickness(8, 3, 8, 3);
+        _staleStrip.Margin = new W.Thickness(0, 4, 0, 2);
+        _staleStrip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        _staleStrip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        head.Children.Add(_staleStrip);
 
         // what to fill in first (nothing checked): one scrolling column
         _missingScroll = new C.ScrollViewer
@@ -548,6 +574,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // that project's only, and never over a zoning-only check's forced Zoning (decision 1: review round 1)
         if (_preview.OpensOn(content.Key ?? content.Project, content.Model?.Views?.Sets is not null, content.ZoningOnly) is { } picked)
             content = content with { ChooseFirst = false, Sets = picked };
+        var ended = _ended;                                      // a check just ended: these are its results (GOD-12 item 1)
+        _ended = false;
+        var fresh = _shownCheck != (content.Key ?? content.Project, content.When);
         // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is never asked, whatever the caller says: the results at once
         content = content with { ChooseFirst = false };
         NewCheck(content);
@@ -573,11 +602,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
         _everShown |= content.Model is not null;
-        if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel
-            _again.Content = CheckWords.Idle(_everShown);
+        if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, "Checking…"
+            HeaderButton();                                     // out of date: "Update" (GOD-12 item 5)
+        StaleStrip();
         _title.Text = PaneWords.HeaderTitle(content.Project);
         _sub.Text = SubWords(content);
-        Say(_checkAgainState.Status(ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null)));
+        // the check that just ended says so, and what changed, until the next action (GOD-12 item 1: before, the line was
+        // cleared and a fast check looked like nothing happened); a stale redraw of it drops the words (the model changed)
+        if (fresh)
+            _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;
+        else if (content.Model?.Stale is not null)
+            _checkedLine = null;
+        Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
+            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null))), announce: true, ifChanged: true);   // a redraw
         _summary = null;
         _missing.Children.Clear();
         // "What should Gordium check first?" before any result: never since GOD-7 (Show sets ChooseFirst false, no
@@ -646,6 +683,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>Whether the list is the calm pane's (an answer with check sets: CalmPane). Its view keeps the kind Topics,
     /// the one view offered with check sets (ResultViewList.Switch); it lists the results by code book (GOD-7).</summary>
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
+
+    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b) holding result <paramref name="id"/> when
+    /// <paramref name="entries"/> don't show its row, else null (the calm pane only).</summary>
+    private string? OpenByYouHolding(string? id, IReadOnlyList<ListEntry> entries) =>
+        id is not null && Calm && !entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
+        && entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou
+            ? byYou.Key : null;
 
     /// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>
     private IReadOnlyList<ListEntry> LayoutNow()
@@ -812,15 +856,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             switch (part)
             {
                 case PanelPart.Stale:
-                    // one slim banner without a button (UI polish change 39): the header's button is the one action
-                    var sw = new C.StackPanel { Tag = StaleTag };
-                    var why = model.StaleKind ?? StaleReason.ModelChanged;
-                    var at = _content?.When ?? DateTime.Now;
-                    sw.Children.Add(Typed(new C.TextBlock { Text = PaneWords.StaleTitle(why, at), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Caption));
-                    sw.Children.Add(Small(PaneWords.StaleWords(why, at), top: 1));
-                    var slim = Banner(PanelStatus.Stale, PanelTokens.BgSurface, PanelTokens.Line, sw, bottom: 6);
-                    slim.Padding = new W.Thickness(8, 4, 8, 4);
-                    summary.Children.Add(slim);
+                    // no banner: the strip pinned under the header is the one stale notice, its longer words on hover
+                    // (StaleStrip; the Revit spot-check of GOD-12 saw the banner say it again under the strip)
                     if (model.Views is not null && _change is { } afterStale)
                         summary.Children.Add(ChangeLine(afterStale, stale));
                     break;
@@ -914,8 +951,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private W.UIElement CalmSummary(ResultModel model, IReadOnlyList<PanelPart> parts, bool stale)
     {
         var summary = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 2) };
-        if (parts.Contains(PanelPart.Stale))
-            summary.Children.Add(StaleNotice(model));
+        // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
         var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
@@ -1016,19 +1052,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         return Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, words, bottom: 6);
     }
 
-    /// <summary>The stale notice: one slim banner without a button (UI polish change 39): the header's button is the one action.</summary>
-    private C.Border StaleNotice(ResultModel model)
-    {
-        var sw = new C.StackPanel { Tag = StaleTag };
-        var why = model.StaleKind ?? StaleReason.ModelChanged;
-        var at = _content?.When ?? DateTime.Now;
-        sw.Children.Add(Typed(new C.TextBlock { Text = PaneWords.StaleTitle(why, at), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Caption));
-        sw.Children.Add(Small(PaneWords.StaleWords(why, at), top: 1));
-        var slim = Banner(PanelStatus.Stale, PanelTokens.BgSurface, PanelTokens.Line, sw, bottom: 6);
-        slim.Padding = new W.Thickness(8, 4, 8, 4);
-        return slim;
-    }
-
     /// <summary>Which code and why, the worker's words: plain when decided (never green), needs review when not, the
     /// clock once stale; the law's quoted words on hover; at most two lines (the whole on hover).</summary>
     private static C.Border CodeLine(WhichCode code, bool stale)
@@ -1118,7 +1141,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(segments[i].Count, W.GridUnitType.Star) });
             var seg = new System.Windows.Shapes.Rectangle { Margin = new W.Thickness(i == 0 ? 0 : 1, 0, 0, 0), ToolTip = segments[i].Words };
             seg.SetResourceReference(System.Windows.Shapes.Shape.FillProperty,
-                                     segments[i].Status == PanelStatus.Stale ? PanelLook.StaleHatch : StatusLook.Colour(segments[i].Status));
+                                     StatusLook.Bar(segments[i].Status));
             C.Grid.SetColumn(seg, i);
             grid.Children.Add(seg);
         }
@@ -1197,9 +1220,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void Failed(CheckFailure? failure)
     {
         _preview.Forget();                                      // a pick made while it ran applies to no later check
+        _ended = false;                                         // no results of this check: nothing says "Checked"
         _failed = true;
         _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
         _content = null;
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();                                     // no results: never "Update"
+        StaleStrip();
         _detailId = null;
         _placed = [];
         _summary = null;
@@ -1254,8 +1281,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say("");
     }
 
-    /// <summary>The slim stale banner's tag (the renders find it by it).</summary>
-    internal const string StaleTag = "pane.stale";
 
     /// <summary>The error card's tag (the tests find it by it).</summary>
     internal const string ErrorTag = "pane.error";
@@ -1266,12 +1291,59 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
-    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
-    internal void Say(string words)
+    /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
+    /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
+    /// else its words are its name.</summary>
+    private void HeaderButton()
     {
+        var stale = _content is { Model.Stale: not null };
+        _again.Content = _checkAgainState.Button(_everShown, stale);
+        if (stale && !_checkAgainState.Busy && _content is { Model: { } m } c)
+            W.Automation.AutomationProperties.SetName(_again, CheckWords.UpdateName(m.StaleKind ?? StaleReason.ModelChanged, c.When));
+        else
+            _again.ClearValue(W.Automation.AutomationProperties.NameProperty);
+    }
+
+    /// <summary>The strip pinned under the header (GOD-12 item 5): shown exactly while the results shown are out of date,
+    /// "Model changed after 14:32" (PaneWords.StaleStrip), the longer words on hover.</summary>
+    private void StaleStrip()
+    {
+        if (_content is { Model: { Stale: not null } m } c)
+        {
+            var why = m.StaleKind ?? StaleReason.ModelChanged;
+            _staleWords.Text = PaneWords.StaleStrip(why, c.When);
+            _staleStrip.ToolTip = PaneWords.StaleWords(why, c.When);
+            W.Automation.AutomationProperties.SetName(_staleStrip, _staleWords.Text);
+            _staleStrip.Visibility = W.Visibility.Visible;
+        }
+        else
+            _staleStrip.Visibility = W.Visibility.Collapsed;
+    }
+
+    /// <summary>The pinned strip's tag (the renders find it by it).</summary>
+    internal const string StaleStripTag = "pane.stale_strip";
+
+    /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
+    internal void Say(string words) => Say(words, announce: true);
+
+    /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
+    /// (Checking…, Checked 14:32 · no result changed, a problem) without the focus moving; the checker's seconds ticking
+    /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).
+    /// <paramref name="ifChanged"/>: a redraw (Show, ShowSetup, EndProgress) says its line again only when the words change, since
+    /// the same line redrawn (choosing topics, a cancel) is not news; a click's answer (a refused Save, "Nothing to save
+    /// yet", a clipboard retry) is said every time, the same words included (review rounds 2 and 3 of GOD-12 PR 1).</summary>
+    private void Say(string words, bool announce, bool ifChanged = false)
+    {
+        if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
+            _checkedLine = null;
+        var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
+        if (announce && changed && words.Length > 0
+            && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
+                ?? W.Automation.Peers.UIElementAutomationPeer.CreatePeerForElement(_status)) is { } peer)
+            peer.RaiseAutomationEvent(W.Automation.Peers.AutomationEvents.LiveRegionChanged);
     }
 
     private const string Checking = CheckAgainState.Checking;
@@ -1282,7 +1354,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>Ticks the checking line's seconds while the checker works (Revit's thread is free then).</summary>
     private W.Threading.DispatcherTimer? _ticks;
 
-    /// <summary>A click on Check again, queued for Revit's thread: greyed and "Checking..." until Revit takes it
+    /// <summary>A click on Check again, queued for Revit's thread: greyed and "Checking…" until Revit takes it
     /// (a double click never queues two). The rows stay as they are (stale ones stale).</summary>
     internal void Busy(bool busy)
     {
@@ -1292,7 +1364,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         }
         _checkAgainState.Start();
+        _checkedLine = null;
         Say(Checking);
+        HeaderButton();                                         // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
         _again.IsEnabled = _checkAgainState.Enabled;
     }
 
@@ -1323,6 +1397,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
         Say(_checkAgainState.Line);
         _again.Content = CheckWords.Button(stage);
+        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
@@ -1351,7 +1426,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var showing = _status.Text == _checkAgainState.Line;
             _checkAgainState.Running(CheckWords.Checking(DateTime.Now - since));
             if (showing)
-                Say(_checkAgainState.Line);
+                Say(_checkAgainState.Line, announce: false);        // the seconds ticking: not read out each second
             DrawSteps();
         };
         _ticks.Start();
@@ -1372,6 +1447,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_setup is not null)
             _setup.ReadOnly = true;
         _again.Content = CheckWords.Button(_stage);
+        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         Say("");                                            // the card says the progress: not the line under the header too
@@ -1383,8 +1459,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         _ticks?.Stop();
         _ticks = null;
-        Say(_checkAgainState.Stop(_status.Text));        // what the check's redraw had to say, or a failure's words
-        _again.Content = CheckWords.Idle(_everShown);          // "Check" until a check's results were shown
+        _ended = _checkAgainState.Busy;                         // a check ended: the results shown next say "Checked 14:32 · …"
+        Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
+        HeaderButton();                                         // "Check" until a check's results were shown; "Update" once out of date
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
@@ -1416,6 +1493,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         // what is actually restored (CheckFlow.Restored), and its words: never "the results below" with none below
         var restored = CheckFlow.Restored(had, Had);
+        _ended = false;                                         // cancelled: the earlier results never say "Checked"
         _preview.Forget();                                      // cancelled: the pick made while it ran applies to no later check
         switch (restored)
         {
@@ -1517,6 +1595,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _setupNotice = notice;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        StaleStrip();                                           // the form: no results, no strip
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();
         _failed = false;
         _detailId = null;
         _placed = [];
@@ -1526,7 +1607,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _title.Text = PaneWords.HeaderTitle(project);
         _sub.Text = _everShown ? "Setup" : PaneWords.NotCheckedYet;
         _checkingProject = project;
-        Say(_checkAgainState.Status(""));
+        Say(_checkAgainState.Status(""), announce: true, ifChanged: true);   // a redraw
         _setupScroll = new C.ScrollViewer
         {
             VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = C.ScrollBarVisibility.Disabled,
@@ -1893,6 +1974,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void FocusSectionTick(string key)
     {
         var at = _items.FindIndex(i => i is HandSectionItem h && h.Entry.Section.Key == key);
+        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
+        {
+            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));
+            return;
+        }
         FocusEntry(at);
         if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
             Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
@@ -1902,6 +1988,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void FocusTick(string id)
     {
         var at = _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == id);
+        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
+        {
+            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));
+            return;
+        }
         FocusEntry(at);
         if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
             Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
@@ -1946,6 +2037,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -1983,6 +2075,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             _content = now with { Ticks = back };
             Relayout();
+            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
     }
 
@@ -2011,6 +2104,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         ExportFoot();                                            // the foot follows what is shown (partial, stale)
         var layout = LayoutNow();
+        // the result whose page is open, ticked done (from its page or anywhere), gathered into its section's folded
+        // "Checked by you" (GOD-12 item 2b): that group opened, so the open page keeps its row (review round 1: the row
+        // left the entries, and the page's untick, Copy, Show in model, Alt+Up/Down and Back found nothing)
+        if (OpenByYouHolding(_detailId, layout) is { } byYou)
+        {
+            _openView.Add(byYou);
+            layout = LayoutNow();
+        }
         _entries = _summary is null ? layout : ResultList.WithSummary(layout);
         var items = new List<ListItem>(_entries.Count + 2);
         RowItem? selected = null;
@@ -2125,6 +2226,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     break;
                 case HandSectionEntry he:
                     items.Add(new HandSectionItem(this, he));
+                    break;
+                case CheckedByYouEntry ye:
+                    items.Add(new CheckedByYouItem(this, ye));
                     break;
                 case DetailsTopEntry:
                     items.Add(new DetailsTopItem(this, DetailsTop));
@@ -2494,10 +2598,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // UI polish changes 28 to 32: the page laid out from the checker's asks for this result (an answer without the
         // two views keeps the page as before)
         if (_content?.Model?.Views is { } views)
-            detail = detail with { Page = DetailPages.Of(detail, rows[index], ResultViews.CardsOf(views, id, _content?.Questions, _answers)) };
+            detail = detail with { Page = DetailPages.Of(detail, rows[index], ResultViews.CardsOf(views, id, _content?.Questions, _answers), DoneOf(id)) };
         _detail = DetailView.Build(detail, this, canStepBack: index > 0, canStepOn: index < rows.Count - 1);
         _bodyHost.Child = _detail;
         _detail.Focus();
+    }
+
+    /// <summary>Result <paramref name="id"/>'s saved "Done, I checked it" where the tree offers it (its TreeMark.Done:
+    /// HandChecks.Offered), as the content's ticks say now; null where it isn't offered (GOD-12 item 2a).</summary>
+    private bool? DoneOf(string id)
+    {
+        return _content?.Model?.Views is { } views ? HandChecks.DoneOf(id, views, _content.Ticks) : null;
     }
 
     /// <summary>Back to the list, at the same row, selected and focused, and the same scroll position.</summary>
@@ -2579,19 +2690,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_content?.Model?.Views is not { } views || _detailId is not { } id)
             return;
-        // the calm pane: the result's question among the top asks, else under "More questions, by code book"
+        // the calm pane: the Questions filter's tree opened down to the result, the keyboard on its question (GOD-12 item 7)
         if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
         {
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
-            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the "Needs you" filter
+            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Questions filter
             _openView.UnionWith(calm.Keys);
             ShowSearch(false);
             Chips(Stale);
             Relayout();
             if (calm.Focus is { } at)
-                FocusEntry(_items.FindIndex(i => i is QuestionItem q && q.Entry.Key == at || i is FixCardItem c && c.Entry.Key == at));
+                FocusEntry(CalmPane.AnswerFocus(_entries, at));  // its first question on its row, else the row itself
             return;
         }
         // with check sets the calm list is the only view: a result whose question the top asks don't hold opens where
@@ -2704,7 +2815,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var shown = UseReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
-            Say(shown.Count == 0 ? "" : "The model changed since this check: check again first.");
+            Say(shown.Count == 0 ? "" : $"The model changed since this check: {CheckWords.RunAgain}{CheckWords.AtTop} first.");
             return;
         }
         // the end-only rooms first, then those a route may cross once confirmed, under what confirming them says
@@ -2997,6 +3108,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
         if (ShowsFirstCard)
             return;
+        // ticked done, it is in its section's "Checked by you", folded (GOD-12 item 2b): that opened first, so the filter
+        // and the search it is shown under are kept (review round 2: the fallbacks below reset them before this ran)
+        if (OpenByYouHolding(id, _entries) is { } byYou)
+        {
+            _openView.Add(byYou);
+            Relayout();
+        }
         // the calm pane: a fail opens in its code book, the way to it opened (the one tree: a fail is never folded away)
         if (Calm && _content?.Model?.Views is { } calmViews && _search.Text.Length == 0
             && _placed.FirstOrDefault(p => p.Row.Id == id)?.Row.Verdict == Gordium.Worker.Verdict.DoesNotComply
@@ -3030,6 +3148,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Chips(_content?.Model?.Stale is not null);
             Relayout();
         }
+        // still folded once the way to it opened (it was under another filter, or the search hid it): that opened too
+        if (OpenByYouHolding(id, _entries) is { } held)
+        {
+            _openView.Add(held);
+            Relayout();
+        }
         OpenDetail(id);
     }
 
@@ -3055,17 +3179,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public bool IsLooked(string id) => _looked.Row(id);
 
-    /// <summary>The open detail's row's tick.</summary>
-    public bool DetailLooked => DetailRow() is { } r && _looked.Row(r.Row.Id);
-
-    public void TickDetail(bool ticked)
+    /// <summary>The open result's saved "Done, I checked it" (GOD-12 item 2a): the row's own tick (TickHandCheck: kept in
+    /// the project, one Ctrl+Z, never a pass, not while stale).</summary>
+    public void TickDetailDone(bool done)
     {
         if (DetailRow() is { } r)
-            TickRow(r, ticked);
+            TickHandCheck(r.Row, done);
     }
 
     /// <summary>Every tick and progress line on screen shown as the ticks are now (a tick in a card's rows, in the list
-    /// and in the detail is one tick), without making the list again (its scroll and selection stay).</summary>
+    /// and in the detail is one tick; the result page's Done tick as the hand checks say it), without making the list again (its scroll and selection stay).</summary>
     private void RefreshTicks()
     {
         foreach (var root in new W.DependencyObject?[] { _list, _detail })
@@ -3075,6 +3198,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     {
                         case C.CheckBox { Tag: CauseCardsView.TickTag t } box:
                             box.IsChecked = t.Card ? _looked.Card(t.Key) : _looked.Row(t.Key);
+                            break;
+                        // the result page's "Done, I checked it" (GOD-12 item 2a), as the ticks say now: a save refused
+                        // puts it back as Project Information keeps it (review round 1: it stayed ticked)
+                        case C.CheckBox { Tag: DetailView.DoneTag } done:
+                            done.IsChecked = _detailId is { } id && DoneOf(id) == true;
                             break;
                         case C.TextBlock { Tag: CauseCardsView.ProgressTag } line:
                             line.Text = Fixes.Progress(_looked, Groups, _placed);        // the same words as when drawn

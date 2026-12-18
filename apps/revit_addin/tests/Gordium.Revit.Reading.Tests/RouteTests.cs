@@ -680,8 +680,8 @@ public sealed class RouteTests
         floor = new FakeFloor();
         List<(double X, double Y)> twice = [(10, 1), (12, 1), (12, 2), (10, 2)];
         List<(double X, double Y)> u = [(16, 1), (19, 1), (19, 4), (18, 4), (18, 2), (17, 2), (17, 4), (16, 4)], notch = [(17, 2), (18, 2), (18, 3), (17, 3)];
-        floor.AddOver("A", new NearbyElement("dup", "OST_Casework", "Counter", Faces: [Face(3, 1, twice, twice)]) { Banded = [Face(3, 1, twice, twice)] });
-        floor.AddOver("A", new NearbyElement("u", "OST_Casework", "U counter", Faces: [Face(3, 1, u, notch)]) { Banded = [Face(3, 1, u, notch)] });
+        floor.AddOver("A", new NearbyElement("dup", "OST_Casework", "Counter", Faces: [Face(3, 1, twice, twice)]) { Banded = [Face(3, 1, twice, twice), floor.Leg(10, 1, 3)] });
+        floor.AddOver("A", new NearbyElement("u", "OST_Casework", "U counter", Faces: [Face(3, 1, u, notch)]) { Banded = [Face(3, 1, u, notch), floor.Leg(16, 1, 3)] });
         outlines = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray()
             .Select(o => o!["outline"]!.AsArray().Select(p => (p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList()).ToList();
         Assert.Equal(4, outlines.Count);                                                    // the desk, the counter, the U, the square
@@ -695,12 +695,12 @@ public sealed class RouteTests
         floor.AddOver("A", new NearbyElement("ring", "OST_Casework", "Ring counter", Faces: [Face(3, 1, big, inside)]) { Banded = [Face(3, 1, big, inside)] });
         Assert.Contains("has a hole a person may stand in", FakeFloor.Note(InteriorReader.Read(floor.Model()), "A", "obstructions"));
         floor = new FakeFloor();
-        floor.AddOver("A", new NearbyElement("desk2", "OST_Furniture", "Desk", Faces: [Face(2.5, 1, big, grommet)]) { Banded = [Face(2.5, 1, big, grommet)] });
+        floor.AddOver("A", new NearbyElement("desk2", "OST_Furniture", "Desk", Faces: [Face(2.5, 1, big, grommet)]) { Banded = [Face(2.5, 1, big, grommet), floor.Leg(10, 4, 2.5)] });
         Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
         // a sink cutout 23 in by 3 ft, under 24 in one way: no one stands in it, filled (the line is 24 in, its skeptic)
         floor = new FakeFloor();
         List<(double X, double Y)> cutout = [(11, 4.5), (11, 7.5), (11 + 23.0 / 12, 7.5), (11 + 23.0 / 12, 4.5)];
-        floor.AddOver("A", new NearbyElement("top", "OST_Casework", "Counter top", Faces: [Face(3, 1, big, cutout)]) { Banded = [Face(3, 1, big, cutout)] });
+        floor.AddOver("A", new NearbyElement("top", "OST_Casework", "Counter top", Faces: [Face(3, 1, big, cutout)]) { Banded = [Face(3, 1, big, cutout), floor.Leg(10, 4, 3)] });
         Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
         // review round 4: a round one (its top's edges arcs, read as its points' hull) refuses the same way
         floor = new FakeFloor();
@@ -720,7 +720,7 @@ public sealed class RouteTests
         floor = new FakeFloor();
         var rim = Face(3, 1, big, inside);
         var basin = Face(2, 1, inside);
-        floor.AddOver("A", new NearbyElement("sink", "OST_Casework", "Counter with sink", Faces: [rim, basin]) { Banded = [rim, basin] });
+        floor.AddOver("A", new NearbyElement("sink", "OST_Casework", "Counter with sink", Faces: [rim, basin]) { Banded = [rim, basin, floor.Leg(10, 4, 2)] });
         Assert.Equal(3, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);   // the desk, the rim, the basin
         // the third skeptic: a square ring with a rounded C-shaped shelf over three of its sides (its hull reaching over
         // the ring's inside): the shelf covers nothing exactly, the ring still refuses; and a round hole of one closed arc
@@ -810,14 +810,14 @@ public sealed class RouteTests
         // a round grommet 3 in across in a round table 4 ft across: filled
         floor = new FakeFloor();
         var table = Top(2.5, Circle(12, 5, 2, 2.5), Circle(12, 5, 0.125, 2.5, reverse: true));
-        floor.AddOver("A", new NearbyElement("table", "OST_Furniture", "Table", Faces: [table]) { Banded = [table] });
+        floor.AddOver("A", new NearbyElement("table", "OST_Furniture", "Table", Faces: [table]) { Banded = [table, floor.Leg(12, 5, 2.5)] });
         Assert.Equal(2, Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray().Count);
 
         // half a ring's flat top (outer 2.5 ft, inner 1.5 ft): its own outline, never the half disc a hull would fill
         floor = new FakeFloor();
         List<LoopCurve> half = [.. Arc(12, 5, 2.5, 3, 0, Math.PI), new(floor.Fake.Place(9.5, 5, 3), true), .. Arc(12, 5, 1.5, 3, Math.PI, 0), new(floor.Fake.Place(13.5, 5, 3), true)];
         var halfTop = Top(3, half);
-        floor.AddOver("A", new NearbyElement("half", "OST_Casework", "Half desk", Faces: [halfTop]) { Banded = [halfTop] });
+        floor.AddOver("A", new NearbyElement("half", "OST_Casework", "Half desk", Faces: [halfTop]) { Banded = [halfTop, floor.Leg(12, 7, 3)] });
         var outline = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray()
             .Select(o => o!["outline"]!.AsArray().Select(p => new P2(p![0]!.GetValue<double>(), p[1]!.GetValue<double>())).ToList())
             .Single(o => o.Min(p => p.X) > 9);                                            // the half ring's, the desk's beside it
@@ -905,7 +905,7 @@ public sealed class RouteTests
         {
             floor = new FakeFloor();
             var list = faces();
-            floor.AddOver("A", new NearbyElement("bench", "OST_Furniture", "Ring bench", Faces: list) { Banded = list });
+            floor.AddOver("A", new NearbyElement("bench", "OST_Furniture", "Ring bench", Faces: list) { Banded = [.. list, floor.Leg(12, 7, 1.5)] });
             return InteriorReader.Read(floor.Model());
         }
         bool Covered(InteriorReadResult r, double x, double y) =>
@@ -1000,7 +1000,7 @@ public sealed class RouteTests
         {
             floor = new FakeFloor();
             var list = faces();
-            floor.AddOver("A", new NearbyElement("stool", "OST_Furniture", "Bar stool", Faces: list) { Banded = list });
+            floor.AddOver("A", new NearbyElement("stool", "OST_Furniture", "Bar stool", Faces: list) { Banded = [.. list, floor.Leg(12, 5, 0.9)] });
             return InteriorReader.Read(floor.Model());
         }
         bool Covered(InteriorReadResult r, double x, double y) =>
@@ -1108,7 +1108,7 @@ public sealed class RouteTests
         {
             floor = new FakeFloor();
             var list = faces();
-            floor.AddOver("A", new NearbyElement("cdesk", "OST_Casework", "C desk", Faces: list) { Banded = list });
+            floor.AddOver("A", new NearbyElement("cdesk", "OST_Casework", "C desk", Faces: list) { Banded = [.. list, floor.Leg(12, 6.25, 3)] });
             return InteriorReader.Read(floor.Model());
         }
 
@@ -1386,13 +1386,15 @@ public sealed class RouteTests
     public void A_low_hung_obstruction_and_a_curved_one_count_by_their_whole_footprint()
     {
         var floor = new FakeFloor();
-        // a wall cabinet from 4.5 to 7 ft (under the headroom): counts; a round table (a curved face): its hull
+        // a wall cabinet from 4.5 to 7 ft (under the headroom) over a base cabinet: counts (GOD-14: it stands over what
+        // reaches the floor; alone over bare floor it refuses, PlanOnlyAndHungTests); a round table (a curved face): its hull
         floor.AddOver("A", new NearbyElement("cab", "OST_Casework", "Wall cabinet", Faces: floor.Prism([(10, 0), (14, 0), (14, 1), (10, 1)], 4.5, 7)));
+        floor.AddOver("A", new NearbyElement("base", "OST_Casework", "Base cabinet", Faces: floor.Prism([(10, 0), (14, 0), (14, 2), (10, 2)], 0, 3)));
         var round = Enumerable.Range(0, 12).Select(k => (X: 15 + Math.Cos(k * Math.PI / 6), Y: 5 + Math.Sin(k * Math.PI / 6))).ToList();
         floor.AddOver("A", new NearbyElement("table", "OST_Furniture", "Round table",
             Faces: [new SurfaceRecord(false, new Xyz(0, 0, 0), [], round.SelectMany(p => new[] { floor.Fake.Place(p.X, p.Y, 0), floor.Fake.Place(p.X, p.Y, 2.4) }).ToList())]));
         var obstructions = Room(InteriorReader.Read(floor.Model()), "A")["obstructions"]!.AsArray();
-        Assert.Equal(3, obstructions.Count);
+        Assert.Equal(4, obstructions.Count);
         Assert.Contains(obstructions, o => o!["kind"]!.GetValue<string>() == "casework" && o["fixed"]!.GetValue<bool>());
         Assert.Contains(obstructions, o => o!["outline"]!.AsArray().Count == 12);
     }
@@ -1400,14 +1402,16 @@ public sealed class RouteTests
     // ---- a room's holes, the passages, the levels -------------------------------------------------------------
 
     [Fact]
-    public void A_column_is_a_hole_only_in_a_room_that_isnt_a_sleeping_room()
+    public void A_column_is_a_hole_in_any_room_and_a_bedrooms_floor_area_isnt_read_round_it()
     {
+        // GOD-14 C: a sleeping room is sent with its holes too, its floor area not read (the house's floor area would
+        // count the column: FloorRoleTests' bedroom tests); before, its floor was left out
         var floor = new FakeFloor();
         floor.SetMark("B", Marks.SleepingRoom, new(true, 1));
         var read = InteriorReader.Read(floor.Model());
-        Assert.Null(Room(read, "B")["floor"]);                                 // the house's floor area would count the column
-        Assert.Null(Room(read, "B")["holes"]);
-        Assert.Contains("2 boundary loops", FakeFloor.Note(read, "B", "floor"));
+        Assert.NotNull(Room(read, "B")["floor"]);
+        Assert.Single(Room(read, "B")["holes"]!.AsArray());
+        Assert.Contains("isn't taken off its floor area", Room(read, "B")["floor_area_not_read"]!.GetValue<string>());
 
         // an inner loop that crosses the outline is no hole
         floor = new FakeFloor();

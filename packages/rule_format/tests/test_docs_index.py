@@ -47,6 +47,9 @@ def test_every_link_in_the_index_exists():
     assert not broken, f"docs/README.md links files that don't exist: {broken}"
 
 
+BACKSLASH = chr(92)   # (the header's hard line break, and the start of a literal backslash-n)
+
+
 def test_every_doc_opens_with_the_standard_header():
     """The three header lines sit right under the title, before any other text."""
     missing = []
@@ -57,6 +60,18 @@ def test_every_doc_opens_with_the_standard_header():
                 and all(line.startswith(h) for line, h in zip(top, HEADER))):
             missing.append(path.relative_to(REPO).as_posix())
     assert not missing, f"these docs need the Purpose / For / Kept current by header under the title: {missing}"
+    # each header line whole (the merge of #498 left a literal backslash-n joining the For line to a second Kept
+    # current by): Purpose and For end with the hard-break backslash, and Kept current by is said once
+    broken = []
+    for path in sorted(REPO.glob("docs/**/*.md")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        top = lines[2:5]
+        joined = any(BACKSLASH + "n" in line for line in top)
+        unbroken = not all(line.endswith(BACKSLASH) for line in top[:2])
+        kept = sum(line.startswith("**Kept current by:**") for line in lines[:8])
+        if joined or unbroken or kept != 1:
+            broken.append(path.relative_to(REPO).as_posix())
+    assert not broken, f"these docs' header lines are joined or broken: {broken}"
 
 
 def test_the_checks_see_real_files():

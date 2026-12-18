@@ -21,8 +21,9 @@ namespace Gordium.Revit.Reading;
 public enum RowStatus { Fail, NeedsYou, ByHand, Pass, NotChecked }
 
 /// <summary>What the filter buttons show: everything, one status, or one kind of job (plan A4: Checklist, Questions,
-/// Fixes, Your call; fails always kept: safety rule 2). Needs you is no button since A4: it is the list a result's
-/// "Answer N questions" opens (<see cref="CalmPane.AnswerWay"/>), each question once.</summary>
+/// Fixes, Your call; fails always kept: safety rule 2). Needs you is no filter since A4 (a status the rows and counts
+/// keep; GOD-12 item 7 retired its view, which no control opened): a result's "Answer N questions" opens the Questions
+/// filter's tree at the result (<see cref="CalmPane.AnswerWay"/>).</summary>
 public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass, Checklist, Questions, Fixes, YourCall }
 
 /// <summary>What a "Needs you" row needs: the three kinds of ask the pane has (an answer, a fix in the model, a measure).</summary>
@@ -112,9 +113,9 @@ public static class PaneTree
         PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall, PaneFilter.Pass, PaneFilter.All,
     ];
 
-    /// <summary>Every filter a key can name: the buttons', and Needs you, the list a result's "Answer N questions" opens
-    /// (no button since plan A4).</summary>
-    public static IReadOnlyList<PaneFilter> Keyed { get; } = [.. Filters, PaneFilter.NeedsYou];
+    /// <summary>Every filter a key can name: the buttons' (GOD-12 item 7 retired Needs you's view: no control opened it,
+    /// and the Questions filter is where "Answer N questions" goes).</summary>
+    public static IReadOnlyList<PaneFilter> Keyed { get; } = Filters;
 
     /// <summary>The job a filter shows (null for a status's filter, and All).</summary>
     public static Job? JobOf(PaneFilter f) => f switch
@@ -211,6 +212,18 @@ public static class PaneTree
         _ => PanelTokens.StatusNa,
     };
 
+    /// <summary>A status's edge once the results are out of date (GOD-12 item 5, no more grey stripes): Fail, Needs you
+    /// and Check by hand keep their hue, dimmed (showing them can't make a false pass); Pass and Not checked are the
+    /// stale bar grey (status.stale.bar, 1.5:1 or more from the pass slate: the stale text ink read as a pass), so an out-of-date result is never green ("a stale result is never green": ui_design_pass.md). The
+    /// row's words ("◷ … last check: Fail") still say it is out of date, so colour is never the only signal.</summary>
+    public static string StaleColour(RowStatus s) => s switch
+    {
+        RowStatus.Fail => PanelTokens.TreeFailStale,
+        RowStatus.NeedsYou => PanelTokens.TreeNeedsStale,
+        RowStatus.ByHand => PanelTokens.TreeByHandStale,
+        _ => PanelTokens.StatusStaleBar,
+    };
+
     /// <summary>A status's colour as words (its icon, word and counts): the same hue, a shade that reads as text.</summary>
     public static string Ink(RowStatus s) => s switch
     {
@@ -277,7 +290,7 @@ public static class PaneTree
     public const string NotApplicableWhy = "Doesn't apply to this building";
 
     /// <summary>Said under a row of a law whose rules didn't run on this check.</summary>
-    public const string LawDownWhy = "This law's rules didn't run on this check: check again";
+    public const string LawDownWhy = "This law's rules didn't run on this check: the next check runs them";
 
     // ---- the filter, kept among the pane's open keys ----------------------------------------------------------------
 
@@ -310,17 +323,33 @@ public static class PaneTree
     /// All one click away; the verdict and the counts are the same either way.</summary>
     public static PaneFilter OpensOn(ResultViewsModel model) => OpensOn(model, null);
 
-    /// <summary>The few grey words a tree line keeps beside its counts (the compact lines, review round 1, finding 1):
-    /// a greyed line's own words ("Not checked by Gordium yet", "Nothing to check here"), so the two never look alike;
-    /// the grey "not checked" mark (–) where something inside isn't checked yet, one mark so the line's name keeps its room
-    /// (the render of 2026-12-14 cut "2025 Building Code" to "2025 Bu…" beside "part not checked"); else none.</summary>
+    /// <summary>The few grey words or the mark a tree line keeps beside its counts (the compact lines, review round 1,
+    /// finding 1): a line Gordium doesn't check yet ("Chapters 1–2") the tree's grey "not checked" mark (–), its words
+    /// "Not checked by Gordium yet" on hover (<see cref="AsideTip"/>), in its screen-reader name and in Details' coverage
+    /// lines (GOD-12 item 6: the words beside every such group crowded the tree); a line with nothing to check keeps its
+    /// words "Nothing to check here", so the two never look alike; the same mark (–) where something inside isn't checked
+    /// yet, one mark so the line's name keeps its room (the render of 2026-12-14 cut "2025 Building Code" to "2025 Bu…"
+    /// beside "part not checked"); else none.</summary>
     public static string? Aside(CodeNode node)
     {
         ArgumentNullException.ThrowIfNull(node);
         if (node.Greyed)
-            return node.Line;
+            return node.State == CodeState.NotCheckedYet ? NotCheckedMark : node.Line;
         return node.Line.Contains("not checked yet", StringComparison.Ordinal) ? PartNotChecked : null;
     }
+
+    /// <summary>What a tree line's mark means, on hover: "Not checked by Gordium yet" for a line not checked, what
+    /// <see cref="PartNotChecked"/> means for a part; null where the line's words are shown (nothing to hover for).</summary>
+    public static string? AsideTip(CodeNode node)
+    {
+        ArgumentNullException.ThrowIfNull(node);
+        if (node.Greyed)
+            return node.State == CodeState.NotCheckedYet ? node.Line : null;
+        return Aside(node) == PartNotChecked ? PartNotCheckedWords : null;
+    }
+
+    /// <summary>Beside a line Gordium doesn't check yet: Not checked's grey mark, the tree's own (<see cref="Icon"/>).</summary>
+    public const string NotCheckedMark = "–";
 
     /// <summary>Shown beside a line's counts when something inside it isn't checked yet: Not checked's grey mark.</summary>
     public const string PartNotChecked = "–";
@@ -633,16 +662,23 @@ public static class PaneTree
     }
 
     /// <summary>The questions the rows in review ask, by result id (the questions card's: a follow-up held back is asked
-    /// on its parent), each with the card holding every result that asks it.</summary>
-    public static IReadOnlyDictionary<string, ProjectQuestion> QuestionsByRow(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
+    /// on its parent): every question a result asks, in the card's order (review round 1 of GOD-12 PR 7: only its first
+    /// was drawn, and with the flat list gone a second question could be reached nowhere), each with the card holding
+    /// every result that asks it.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<ProjectQuestion>> QuestionsByRow(ResultViewsModel model, IReadOnlyList<SetupField>? fields, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(model);
-        var byRow = new Dictionary<string, ProjectQuestion>(StringComparer.Ordinal);
+        var byRow = new Dictionary<string, List<ProjectQuestion>>(StringComparer.Ordinal);
         foreach (var g in (model.WholeFix ?? model.Fix).Where(g => g.Kind == FixKind.Answer))
             foreach (var q in ProjectQuestions.Of(g, fields, draft))
                 foreach (var r in q.Card.Rows)
-                    byRow.TryAdd(r.Id, q);
-        return byRow;
+                {
+                    if (!byRow.TryGetValue(r.Id, out var mine))
+                        byRow[r.Id] = mine = [];
+                    if (!mine.Any(m => m.Card.Key == q.Card.Key))
+                        mine.Add(q);
+                }
+        return byRow.ToDictionary(kv => kv.Key, kv => (IReadOnlyList<ProjectQuestion>)kv.Value, StringComparer.Ordinal);
     }
 
     /// <summary>The tree's entries, pruned by <paramref name="filter"/> (fails always kept: safety rule 2): each book,
@@ -666,7 +702,7 @@ public static class PaneTree
             jobNodes[n] = has;
             return has;
         }
-        var questions = fields is null ? new Dictionary<string, ProjectQuestion>() : QuestionsByRow(model, fields, draft);
+        var questions = fields is null ? new Dictionary<string, IReadOnlyList<ProjectQuestion>>() : QuestionsByRow(model, fields, draft);
         var answers = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
         var bookOf = CalmPane.BookOf(model);
         bool Shows(ResultRow r, RowStatus s) => job is { } j ? s == RowStatus.Fail || tallied.Asks(r.Id, j)
@@ -675,25 +711,40 @@ public static class PaneTree
                                       : want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);
         var filtered = want is not null || job is not null;
         HashSet<string>? asked = null;                     // the questions asked in the section being drawn
+        // the section's lines ticked "Done, I checked it", gathered for its "Checked by you (N)" at its end (GOD-12 item
+        // 2b): where they are listed alone, never their status, counts or filter
+        List<ListEntry>? byYou = null;
+        HashSet<string>? byYouHolds = null;               // its results: what "Checked by you (N)" counts (review round 2:
+                                                           // it counted rule lines, a line of 3 places as 1, and called them results)
 
-        void Row(ResultRow r, int depth)
+        // a row's line, into the section's "Checked by you" when ticked done (a place under a rule's line stays under it)
+        void Row(ResultRow r, int depth, List<ListEntry>? into = null)
         {
             if (!byId.TryGetValue(r.Id, out var p) || !tally.Marks.TryGetValue(r.Id, out var mark))
                 return;
-            entries.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id) } });
-            if (mark.Status != RowStatus.NeedsYou || !questions.TryGetValue(r.Id, out var q) || asked is null || !asked.Add(q.Card.Key))
+            var to = into ?? (byYou is not null && mark.Done == true ? byYou : entries);
+            if (into is null && ReferenceEquals(to, byYou))
+                byYouHolds!.Add(r.Id);
+            to.Add(new ListRowEntry(p) { Mark = mark with { Depth = depth, Ask = AskOf(jobs, r.Id) } });
+            if (mark.Status != RowStatus.NeedsYou || !questions.TryGetValue(r.Id, out var mine) || asked is null)
                 return;
-            var books = BooksOf(model, bookOf, q.Card.Rows);
-            var status = stale ? PanelStatus.Stale : PanelStatus.Review;
-            entries.Add(new QuestionEntry(q, "onrow|" + r.Id, false, status) { Books = books.Count, OnRow = true });
-            // what an answer applies to and Save, always under it (never brought in by the first key typed: a list drawn
-            // again under the typing took the keyboard from the box, review round 1)
-            if (q.Field is not null && answers is not null)
-                entries.Add(new AnswerFootEntry(answers, [q], null)
-                {
-                    Note = AppliesWords(RuleCounts.Rules(q.Card.Rows), books),
-                    Elsewhere = ResultViewList.Elsewhere(model, answers, [q], fields, draft),
-                });
+            // every question it asks not yet asked in the section, each once, each on its own key
+            foreach (var q in mine)
+            {
+                if (!asked.Add(q.Card.Key))
+                    continue;
+                var books = BooksOf(model, bookOf, q.Card.Rows);
+                var status = stale ? PanelStatus.Stale : PanelStatus.Review;
+                to.Add(new QuestionEntry(q, CalmPane.OnRowKey(r.Id, q.Card.Key), false, status) { Books = books.Count, OnRow = true });
+                // what an answer applies to and Save, always under it (never brought in by the first key typed: a list
+                // drawn again under the typing took the keyboard from the box, review round 1)
+                if (q.Field is not null && answers is not null)
+                    to.Add(new AnswerFootEntry(answers, [q], null)
+                    {
+                        Note = AppliesWords(RuleCounts.Rules(q.Card.Rows), books),
+                        Elsewhere = ResultViewList.Elsewhere(model, answers, [q], fields, draft),
+                    });
+            }
         }
 
         void Node(CodeNode n, string key, int depth)
@@ -719,11 +770,15 @@ public static class PaneTree
                 var lineOpen = open.Contains(key);
                 var placed = rows.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var pp) ? pp.Status : (PanelStatus?)null)
                                  .OfType<PanelStatus>().DefaultIfEmpty(stale ? PanelStatus.Stale : PanelStatus.Review).First();
-                entries.Add(new RuleLineEntry(key, rows[0].RuleKey, ResultViewList.RuleLineName(rows), worst, placed, rows, lineOpen)
+                // a rule whose every place is ticked done: its line (and its places) in "Checked by you"
+                var lineTo = byYou is not null && rows.All(r => tally.Marks[r.Id].Done == true) ? byYou : entries;
+                if (ReferenceEquals(lineTo, byYou))
+                    byYouHolds!.UnionWith(rows.Select(r => r.Id));
+                lineTo.Add(new RuleLineEntry(key, rows[0].RuleKey, ResultViewList.RuleLineName(rows), worst, placed, rows, lineOpen)
                 { Mark = new TreeMark(lineStatus, null, depth) { Ask = AskOf(jobs, rows.Select(r => r.Id)) } });
                 if (lineOpen)
                     foreach (var r in rows)
-                        Row(r, depth + 1);
+                        Row(r, depth + 1, lineTo);
                 return;
             }
             var canOpen = n.Children.Count > 0 || n.Rows.Count > 0;
@@ -734,13 +789,30 @@ public static class PaneTree
             if (!isOpen)
                 return;
             var outer = asked;
-            if (n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule))       // a section (or a book of rules)
+            var (outerYou, outerHolds) = (byYou, byYouHolds);
+            var section = n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule);    // a section (or a book of rules)
+            if (section)
+            {
                 asked = new HashSet<string>(StringComparer.Ordinal);
+                (byYou, byYouHolds) = (new List<ListEntry>(), new HashSet<string>(StringComparer.Ordinal));
+            }
+            else
+                (byYou, byYouHolds) = (null, null);
             for (var i = 0; i < n.Children.Count; i++)
                 Node(n.Children[i], NodeKey(key, i), depth + 1);
             foreach (var r in n.Rows.Where(r => tally.Marks.TryGetValue(r.Id, out var m) && Shows(r, m.Status)))
                 Row(r, depth + 1);
+            // what was ticked done, folded at the section's end (GOD-12 item 2b)
+            if (byYou is { Count: > 0 } done)
+            {
+                var groupKey = CheckedByYou.KeyOf(key);
+                var groupOpen = open.Contains(groupKey);
+                entries.Add(new CheckedByYouEntry(groupKey, byYouHolds!.Count, byYouHolds, groupOpen, depth + 1, stale, "result"));
+                if (groupOpen)
+                    entries.AddRange(done);
+            }
             asked = outer;
+            (byYou, byYouHolds) = (outerYou, outerHolds);
         }
 
         for (var i = 0; i < model.Code.Count; i++)

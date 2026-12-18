@@ -44,6 +44,11 @@ public static class StatusLook
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 
+    /// <summary>A filled bar's colour token (a measured bar, a cause card's edge, a row's edge, a summary segment): the
+    /// status's colour, and once out of date the stale bar grey, clearly apart from the pass slate (GOD-12 item 5:
+    /// no hatching; the "◷ … last check:" words beside it say it is out of date).</summary>
+    public static string Bar(PanelStatus s) => s == PanelStatus.Stale ? PanelTokens.StatusStaleBar : Colour(s);
+
     /// <summary>The status's colour token.</summary>
     public static string Colour(PanelStatus s) => s switch
     {

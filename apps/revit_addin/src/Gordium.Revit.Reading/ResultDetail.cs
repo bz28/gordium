@@ -82,9 +82,19 @@ public sealed record ResultDetail(string Position, PanelStatus Status, string Ve
             s.Add("STALE: " + Stale);
         if (Why is not null)
             s.Add("WHY: " + Why);
-        if (Steps.Count > 0)
-            s.Add("WHAT TO DO:");
-        s.AddRange(Steps.Select((x, i) => $"  {i + 1}. {x.Words}" + (x.Action == DetailAction.None ? "" : $" [{x.Action}]")));
+        if (Page is { } page)
+        {
+            // the page as drawn (GOD-12 item 3): its headline box, the asks listed in it and the saved tick; no "What to do"
+            if (page.Headline is not null)
+                s.Add("TO DO: " + page.Headline + (page.ActionWords is null ? "" : $" [{page.ActionWords}]"));
+            s.AddRange(page.BoxLines().Select(x => "  " + x));
+        }
+        else
+        {
+            if (Steps.Count > 0)
+                s.Add("WHAT TO DO:");
+            s.AddRange(Steps.Select((x, i) => $"  {i + 1}. {x.Words}" + (x.Action == DetailAction.None ? "" : $" [{x.Action}]")));
+        }
         if (Figures.Count > 0)
             s.Add("MEASURED VS LIMIT:");
         s.AddRange(Figures.Select(f => $"  {f.What ?? "figure"}: {f.Measured ?? "—"} ({f.How}) | limit {f.Limit}"));
@@ -176,7 +186,7 @@ public static class Details
                           DetailAction.ShowElements));
         if (r.Links.Count > 0)
             steps.Add(new($"Open the law at {r.Links[0].Citation}.", DetailAction.OpenLaw));
-        steps.Add(new("Check again once it's changed: only the check changes a verdict.", DetailAction.CheckAgain));
+        steps.Add(new($"{CheckWords.RunAgainStart} once it's changed: only the check changes a verdict.", DetailAction.CheckAgain));
         return steps;
     }
 

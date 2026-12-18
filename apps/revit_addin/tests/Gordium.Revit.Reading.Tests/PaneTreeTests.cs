@@ -235,7 +235,7 @@ public sealed class PaneTreeTests
         var m = Model(Tree());
         NoFilterHidesAFail(m);
         // each status's filter (a job's: PaneJobsTests)
-        foreach (var f in PaneTree.Filters.Where(f => f is not (PaneFilter.All or PaneFilter.NeedsYou) && PaneTree.JobOf(f) is null))
+        foreach (var f in PaneTree.Filters.Where(f => f is not PaneFilter.All && PaneTree.JobOf(f) is null))
         {
             var rows = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().ToList();
             Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
@@ -249,13 +249,19 @@ public sealed class PaneTreeTests
         Assert.True(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Bc).Open);
         Assert.False(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Ebc).Open);
         Assert.Equal(["d1", "f1"], first.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.Fail).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
-        // the "Needs you" list: every fail first, then the question once (asked by 3 rules, in 2 books)
-        var needs = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) });
-        Assert.Equal(CalmPane.NeedsFailsKey, Assert.IsType<ListSubheading>(needs[1]).Key);
-        Assert.Equal(["d1", "f1"], needs.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        // GOD-12 item 7: no "Needs you" view (no control opened it; no key names it now), never a flat list of asks: the
+        // Questions filter is the tree by book and chapter, every fail and every result the question asks (3 rules, in 2
+        // books) in it
+        Assert.Null(PaneTree.FilterFromKey(PaneTree.FilterKey(PaneFilter.NeedsYou)));
+        Assert.Equal(PaneFilter.All, PaneTree.FilterOf(new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) }));
+        Assert.DoesNotContain(PaneFilter.NeedsYou, PaneTree.Keyed);
+        var questions = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.Questions) });
+        Assert.DoesNotContain(questions, e => e is ListSubheading or FixCardEntry);
+        Assert.IsType<CodeNodeEntry>(questions[1]);
         var asks = CalmPane.Asks(m.Views!, null, null);
         Assert.Equal(3, asks.Single(a => a.Card.Field == "building.q").Rules);
-        Assert.Single(needs.OfType<FixCardEntry>(), c => c.Card.Field == "building.q");
+        var questionsOpen = Layout(m, AllOpen(m, PaneFilter.Questions)).OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
+        Assert.Superset(asks.Single(a => a.Card.Field == "building.q").Card.Rows.Select(r => r.Id).Append("d1").Append("f1").ToHashSet(), questionsOpen);
         // a button pressed again lets go; one filter at a time
         Assert.Equal(PaneFilter.All, PaneTree.Pressed(PaneFilter.Fail, PaneFilter.Fail));
         Assert.Equal(PaneFilter.Pass, PaneTree.Pressed(PaneFilter.Fail, PaneFilter.Pass));
@@ -303,13 +309,50 @@ public sealed class PaneTreeTests
         // a "complies" in a word the add-in doesn't know is amber in the pane: never green here
         var unknown = new ResultRow("x", "x", Verdict.Complies, "complies?", Tone.Review, null, null, null, null, [], []);
         Assert.NotEqual(RowStatus.Pass, PaneTree.MarkOf(unknown, work, new Dictionary<string, FixKind>(), 0).Status);
-        // once the model changed, no row is drawn green: its placed status is stale (the pane's hatch)
+        // once the model changed, no row is drawn green: its placed status is stale
         var stale = ResultRows.Stale(m, At);
         Assert.All(Layout(stale, AllOpen(stale)).OfType<ListRowEntry>(), e => Assert.Equal(PanelStatus.Stale, e.Row.Status));
-        // the add-in colours a row its tree status only when not stale (never the pass green on a stale row)
+        // the add-in colours a row its tree status when current, its stale colour once stale (GOD-12 item 5: never the
+        // pass green on a stale row)
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("        if (mark is not null && !stale)\n            bar.SetResourceReference(S.Shape.FillProperty, PaneTree.Colour(mark.Status));",
+        Assert.Contains("        if (mark is not null)\n            bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(mark.Status) : PaneTree.Colour(mark.Status));",
                         view.Replace("\r\n", "\n"), StringComparison.Ordinal);
+    }
+
+    /// <summary>GOD-12 item 5: once the results are out of date, a Fail, Needs you or Check-by-hand edge keeps its hue
+    /// dimmed, and a Pass (or Not checked) edge is the stale grey: never green, never a hatch.</summary>
+    [Fact]
+    public void An_out_of_date_edge_keeps_fail_needs_and_by_hand_dimmed_and_is_never_green()
+    {
+        Assert.Equal(PanelTokens.TreeFailStale, PaneTree.StaleColour(RowStatus.Fail));
+        Assert.Equal(PanelTokens.TreeNeedsStale, PaneTree.StaleColour(RowStatus.NeedsYou));
+        Assert.Equal(PanelTokens.TreeByHandStale, PaneTree.StaleColour(RowStatus.ByHand));
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.Pass));       // the bar grey, never the text ink
+        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.NotChecked)); // (review round 2)
+        foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
+        {
+            var c = PanelTokens.Colours(theme);
+            var green = new[] { PanelTokens.TreePass, PanelTokens.TreePassInk, PanelTokens.StatusPass, PanelTokens.StatusPassGlyph }.Select(t => c[t]).ToList();
+            foreach (var s in Enum.GetValues<RowStatus>())
+            {
+                var colour = c[PaneTree.StaleColour(s)];
+                Assert.DoesNotContain(colour, green);
+                Assert.NotEqual(c[PaneTree.Colour(s)], colour);                 // dimmed or grey: never the current edge
+            }
+            // each dimmed edge keeps its own hue: red stays reddest, blue bluest
+            Rgb Of(RowStatus s) => c[PaneTree.StaleColour(s)];
+            Assert.True(Of(RowStatus.Fail).R > Of(RowStatus.Fail).G && Of(RowStatus.Fail).R > Of(RowStatus.Fail).B);
+            Assert.True(Of(RowStatus.ByHand).B > Of(RowStatus.ByHand).R && Of(RowStatus.ByHand).B > Of(RowStatus.ByHand).G);
+            Assert.True(Of(RowStatus.NeedsYou).R > Of(RowStatus.NeedsYou).B && Of(RowStatus.NeedsYou).G > Of(RowStatus.NeedsYou).B);
+        }
+        // the add-in: the tree line's edge too, and no hatch left anywhere in the pane
+        string Addin(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", f), Encoding.UTF8).Replace("\r\n", "\n");
+        Assert.Contains("bar.SetResourceReference(S.Shape.FillProperty, stale ? PaneTree.StaleColour(edge) : PaneTree.Colour(edge));", Addin("ResultsList.cs"), StringComparison.Ordinal);
+        foreach (var f in new[] { "ResultsList.cs", "ResultsView.cs", "CauseCardsView.cs", "DetailView.cs", "PanelLook.cs" })
+        {
+            Assert.DoesNotContain("StaleHatch", Addin(f), StringComparison.Ordinal);
+            Assert.DoesNotContain("LinearGradientBrush", Addin(f), StringComparison.Ordinal);
+        }
     }
 
     // ---- rule 4: never "Complies" while anything is open -------------------------------------------------------------
@@ -342,6 +385,33 @@ public sealed class PaneTreeTests
 
     private static IReadOnlyList<SetupField> Fields() =>
         SetupScreen.Build(new RevitModel { Document = "apartment.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
+
+    /// <summary>Review round 1 of GOD-12 PR 7: a result asking two questions or more has each drawn in the tree
+    /// "Answer N questions" opens (the Questions filter at the result), each once on its own line, the keyboard on the
+    /// first; only its first was drawn, and with the flat list gone the second could be reached nowhere.</summary>
+    [Fact]
+    public void Every_question_a_result_asks_is_in_the_tree_answer_opens()
+    {
+        var node = JsonNode.Parse(File.ReadAllText(Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json"), Encoding.UTF8))!["result"]!.AsObject();
+        var m = Model(UxAnswers.Parse(node));
+        var fields = Fields();
+        var draft = new SetupDraft();
+        var byRow = PaneTree.QuestionsByRow(m.Views!, fields, draft);
+        var (id, mine) = byRow.Where(kv => kv.Value.Count > 1 && CalmPane.AnswerWay(m.Views!, kv.Key, fields, draft) is not null)
+                              .Select(kv => (kv.Key, kv.Value)).First();
+        Assert.Equal(mine.Count, mine.Select(q => q.Card.Key).Distinct(StringComparer.Ordinal).Count());
+        var way = CalmPane.AnswerWay(m.Views!, id, fields, draft)!.Value;
+        var there = Layout(m, way.Keys.ToHashSet(), fields, draft);
+        var drawn = there.OfType<QuestionEntry>().Where(q => q.Question.Card.Rows.Any(r => r.Id == id)).Select(q => q.Question.Card.Key).ToList();
+        Assert.Superset(mine.Select(q => q.Card.Key).ToHashSet(StringComparer.Ordinal), drawn.ToHashSet(StringComparer.Ordinal));
+        // each question its own line: no two lines share a key
+        var keys = there.OfType<QuestionEntry>().Select(q => q.Key).ToList();
+        Assert.Equal(keys.Count, keys.Distinct(StringComparer.Ordinal).Count());
+        // the keyboard on its first question when the result's own row asks it, else on its row
+        var at = CalmPane.AnswerFocus(there, id);
+        Assert.True(at >= 0 && (there[at] is QuestionEntry q0 && q0.Key.StartsWith(CalmPane.OnRowPrefix(id), StringComparison.Ordinal)
+                                || there[at] is ListRowEntry { Row.Row.Id: var rid } && rid == id));
+    }
 
     [Fact]
     public void A_question_answered_on_one_row_is_answered_for_every_row_that_asks_it()
@@ -444,13 +514,25 @@ public sealed class PaneTreeTests
         // nothing to check, and a line with a part not checked says so beside its counts
         var notChecked = new CodeNode(CodeLevel.Chapter, "11", "ACCESSIBILITY", null, CodeState.NotCheckedYet, "Not checked by Gordium yet", true, [], []);
         var nothing = notChecked with { State = CodeState.NothingToCheck, Line = "Nothing to check here" };
-        Assert.Equal("Not checked by Gordium yet", PaneTree.Aside(notChecked));
+        // GOD-12 item 6: a line not checked yet shows the tree's grey mark (–), its words on hover, never beside it; one
+        // with nothing to check keeps its words, so the two never look alike
+        Assert.Equal("–", PaneTree.Aside(notChecked));
+        Assert.Equal(PaneTree.NotCheckedMark, PaneTree.Icon(RowStatus.NotChecked));              // the tree's own not-checked mark
+        Assert.Equal("Not checked by Gordium yet", PaneTree.AsideTip(notChecked));
         Assert.Equal("Nothing to check here", PaneTree.Aside(nothing));
+        Assert.Null(PaneTree.AsideTip(nothing));
+        Assert.NotEqual(PaneTree.Aside(notChecked), PaneTree.Aside(nothing));
+        // the full words stay in the screen-reader name (the line's own words)
+        var spoken = ResultViewList.Spoken(new CodeNodeEntry(notChecked, "/0/1", 1, false, false, PanelStatus.NotChecked) { Counts = StatusCounts.Zero });
+        Assert.Contains("Not checked by Gordium yet", spoken, StringComparison.Ordinal);
         var partly = notChecked with { Greyed = false, State = CodeState.Review, Line = "3 rules need review · 2 sections not checked yet" };
         Assert.Equal(PaneTree.PartNotChecked, PaneTree.Aside(partly));
+        Assert.Equal(PaneTree.PartNotCheckedWords, PaneTree.AsideTip(partly));
         Assert.Null(PaneTree.Aside(partly with { Line = "3 rules need review" }));
+        Assert.Null(PaneTree.AsideTip(partly with { Line = "3 rules need review" }));
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("if (PaneTree.Aside(n) is { } aside)", view, StringComparison.Ordinal);
+        Assert.Contains("ToolTip = PaneTree.AsideTip(n),", view, StringComparison.Ordinal);
         // findings 2 and 4: the full title first in the tooltip, on the line and on its list item (the keyboard's) alike
         var e = new CodeNodeEntry(partly with { Title = "NUMBER OF EXITS AND EXIT ACCESS DOORWAYS AND MORE WORDS" }, "/0/0", 1, false, true, PanelStatus.Review) { Counts = new StatusCounts(0, 3, 0, 0) };
         var tip = ResultViewList.TreeTip(e);
@@ -496,7 +578,7 @@ public sealed class PaneTreeTests
                              In(Bc, "11", "C", UxAnswers.Item("c1", "does_not_comply"))));
         Assert.False(m.Views!.Work.Told);
         Assert.Equal(2, PaneTree.Buttons(m.Views.Work).NeedsYou);
-        var needs = Layout(m, AllOpen(m, PaneFilter.NeedsYou));
+        var needs = Layout(m, AllOpen(m));                      // under All: no Needs you view since GOD-12 item 7
         Assert.Equal(["a1", "b1"], needs.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
         Assert.Contains(needs, e => e is ListRowEntry { Mark.Status: RowStatus.Fail });
         AssertAddsUp(m);
@@ -635,7 +717,7 @@ public sealed class PaneTreeTests
         Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!));
         // a check again keeps the architect's filter (Save and check again never takes them off their questions), but
         // Fail with nothing failing any more is All
-        Assert.Equal(PaneFilter.NeedsYou, PaneTree.OpensOn(failing.Views!, PaneFilter.NeedsYou));
+        Assert.Equal(PaneFilter.Questions, PaneTree.OpensOn(failing.Views!, PaneFilter.Questions));
         Assert.Equal(PaneFilter.All, PaneTree.OpensOn(failing.Views!, PaneFilter.All));
         Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!, PaneFilter.Fail));
         Assert.Equal(PaneFilter.Fail, PaneTree.OpensOn(failing.Views!, null));
