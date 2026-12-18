@@ -336,10 +336,13 @@ def _failing(site: dict, facts: dict, floors: list[dict], rules: list[dict], use
 
     def fails(buildings):
         measured = measuring(facts.get("jurisdiction")).measure({**site, "buildings": buildings}, facts)
-        values = {k: v["value"] for k, v in measured.items()}
-        return [r["id"] for r in rules if judged(r, measured) == "fail"], values
+        return [r["id"] for r in rules if judged(r, measured) == "fail"], measured
 
     lot_own = set(fails([])[0])
-    failing, values = fails(floor_solids(floors))
-    unread = [k for k in ("building_area", "building_height") if not values.get(k)]
+    failing, measured = fails(floor_solids(floors))
+    # not measurable: no value and no readings. Readings (the grade plane read two ways on a slope, S-12) are
+    # measured: the verdict counts a rule failing under every one of them, and the envelope's height plane is drawn
+    # from the lower grade plane (measure._grade_under), the strictest reading
+    unread = [k for k in ("building_area", "building_height")
+              if not (measured.get(k) or {}).get("value") and not (measured.get(k) or {}).get("readings")]
     return [f"{k} (not measurable)" for k in unread] + [i for i in failing if i not in lot_own]
