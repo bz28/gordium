@@ -127,8 +127,9 @@ def below_ground(description: dict) -> str | None:
 # is on, with a room on it, and no ground given at any opening): a floor holding rooms more than 4 ft below a door to
 # the outside may stand below the ground there, so a "no basements" claim isn't taken beside it. 4 ft: about half a
 # story, more than any step down within one floor (Europa's mercantile, 10 3/4 in down) and less than any story below
-# another (7 ft at the least, RCNYS R305.1's ceiling height); the outside landing may be up to 7 3/4 in below a door
-# (R318.3.1), so such a floor's top is still feet below the ground at the door. RCNYS R202 BASEMENT: "A story that is
+# another (7 ft at the least, RCNYS R305.1's ceiling height); the outside landing may be up to 8 1/4 in below a door
+# (RCNYS R318.3.1 exception, R318.3.2; 7 3/4 in is the Building Code's 1010.1.4 exception 3), so such a floor's top is
+# still feet below the ground at the door. RCNYS R202 BASEMENT: "A story that is
 # not a story above grade plane"; with no ground given the model can't show which; refuse-only, never "there is one".
 BELOW_ENTRANCE_FT = 4.0
 

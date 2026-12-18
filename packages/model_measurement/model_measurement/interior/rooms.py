@@ -54,7 +54,36 @@ def area_not_read(room: dict) -> str | None:
     if not said and holes is not None and holes != []:         # the host's own words already say why
         said.append("a column or a chase inside it (a hole in its outline) isn't taken off its floor area yet"
                     if isinstance(holes, list) else "the holes in its outline can't be read")
+    built_in = _built_in(room.get("obstructions"))
+    if not said and built_in:
+        said.append(built_in)
     return Stop("floor_area_not_read", why=said[0]).reason if said else None
+
+
+# A built-in standing on the floor (casework: a built-in wardrobe or closet; anything sent `fixed`) in a sleeping room:
+# whether its footprint counts toward R312.1's "floor area of not less than 70 square feet" the Residential Code
+# doesn't say, and commentary is split (docs/questions_for_architects.md 4.16). The Revit reader already sends a
+# wardrobe drawn as a generic model with floor_area_not_read; the same wardrobe drawn as casework gives the same answer
+# here: never a plain floor area until the architects decide. Loose furniture (a bed, a dresser: kind furniture, not
+# fixed) stands on floor area; a piece hung off the floor (`hung`, open floor under it) leaves the floor under it.
+BUILT_IN = ("a built-in standing on its floor ({name}): whether its footprint counts toward the floor area is an open "
+            "question for the architects")
+
+
+def _built_in(obstructions) -> str | None:
+    """Why the room's floor area isn't read because of what stands on its floor (BUILT_IN), or None. What can't be
+    read (not a list, a piece that isn't a mapping) may be a built-in: said so, never read as nothing."""
+    if obstructions is None or obstructions == []:
+        return None
+    if not isinstance(obstructions, list):
+        return "what stands on its floor can't be read"
+    for ob in obstructions:
+        if not isinstance(ob, dict):
+            return "what stands on its floor can't be read"
+        if ob.get("hung") is None and (ob.get("kind") == "casework" or ob.get("fixed") is True):
+            name = ob.get("name") if isinstance(ob.get("name"), str) and ob["name"].strip() else ob.get("kind") or "a fixed piece"
+            return BUILT_IN.format(name=name)
+    return None
 
 
 def measure_room(room: dict, reader) -> tuple[dict, dict, dict]:

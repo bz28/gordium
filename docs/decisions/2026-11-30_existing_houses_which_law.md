@@ -281,20 +281,21 @@ Each is Gordium's reading, with its evidence, to be shown to the architect as a 
 
 ## 5. What Gordium does today for a house that is existing work, and the gap
 
-- **The Setup question "New building, or work on an existing building?"** is asked of every project. For a house, the answer changes nothing: the existing-work guard (`design_checker/existing_work.py`) applies only to the Building Code's law ("a house's code is a later plan").
-- **The Residential Code's egress result never reads as complying while a brought-in piece is not checked yet.** R102.6, R102.6.1, R102.6.2 and Appendix BO's egress parts are among them, so a renovated house's egress always carries one needs-review line naming them.
-- **But single rows can pass where Appendix BO is stricter than a new house.** With the work stated existing these are false passes in the row, though not in the whole result:
-  - in a Level 2 alteration, an altered basement stair's headroom or landing reduced below the existing one, yet still at the new-house minimum (BO105.10.2, BO105.10.3);
-  - in a Level 2 alteration, risers added to an existing stair that meet R318.7.5 but don't match the existing stair (BO105.10.4);
-  - anything the work makes "less compliant than it was" (BO102.1, BO105.3), which a model of one state can't show;
-  - the Property Maintenance Code's Section 702 (BO105.8), not read.
-- **Not brought in, so not checked and not listed by name:** ceiling height (R313), smoke alarms (R310), carbon monoxide alarms (R311, the Fire Code's 915), sprinkler systems (R309) and the dwelling-unit separation (R302.3).
-  - Only a habitable attic's ceiling is listed, indirectly, through R316.2.
-  - These are the gaps for the jobs above, ceiling height and smoke alarms most of all.
-- **False fails** (never unsafe, but wrong):
-  - an existing basement with no escape window, in a house whose basement isn't being reconfigured, fails R319.1;
-  - an existing stair in a two-family conversion is held to R318.7 instead of BO107.2.2;
-  - a replacement window is held to R319.2.
+*Brought up to date 2026-12-17: this section first described the state before the guard below was built.*
+
+- **The Setup question "New building, or work on an existing building?"** is asked of every project, and for a house it now matters. The Residential Code's law has its own guard (`_apply_house` in `design_checker/existing_work.py`):
+  - **stated a new house:** the Residential Code's answers stand, and Appendix BO's own rules don't apply;
+  - **stated existing:** one line says Appendix BO governs the work, and every pass of a rule Appendix BO can make stricter (the walk's records) needs review, saying so (`HOUSE_EXISTING_PASS`: "The Residential Code's limit is met, but this is an existing house: Appendix BO governs this work and can be stricter here (…). Gordium doesn't check it yet: a person checks"). Fails stand;
+  - **not stated:** one line asks, and the same passes need review (`HOUSE_UNSTATED_PASS`).
+- **So the row-level false passes this section used to list are closed:** an altered basement stair's headroom or landings reduced to the new-house minimum (BO105.10.2, BO105.10.3) and risers added that meet R318.7.5 but don't match the existing stair (BO105.10.4) pass R318.7 and then need review, on a house stated existing or not stated.
+- **The lifts, which keep a pass only where the marks show Appendix BO can't reach it:**
+  - a stair whose rooms are all marked out of the work area: built and tested, but **off** (`STAIR_LIFT = False`), since BO105.10.2 to BO105.10.4 turn on the stair being altered, not on the work area (question 4.15 of `docs/questions_for_architects.md`);
+  - a stair every room of which is marked in an addition: on (`ADDITION_KEPT`, the rear addition), as new construction (BO106.1); **except** a flight that meets a flight of the existing house (or one that does) at one level in one room: it may carry on an existing stair, whose added risers BO105.10.4 asks to match, which R318.7.5.1 (within one flight) doesn't check, so its passes need review like the existing stair's (`work_area.stairs_meeting_existing`, 2026-12-17; question 4.17);
+  - a sleeping room on a story wholly out of the work area: R319.1's fail needs review (BO105.11);
+  - window replacement, change of occupancy and bed and breakfast: their own lifts (the module's docstring and their decision notes).
+- **Still not shown by a model of one state:** anything the work makes "less compliant than it was" (BO102.1, BO105.3), and the Property Maintenance Code's Section 702 (BO105.8). The guard's needs-review lines cover them for the rules Appendix BO can tighten.
+- **Not brought in, so not checked and not listed by name:** smoke alarms (R310), carbon monoxide alarms (R311, the Fire Code's 915), sprinkler systems (R309) and the dwelling-unit separation (R302.3). Ceiling height is brought in for the rooms Appendix BO and an addition reach (R313.1.2 and BO105.9 for work-area rooms, R313.1 for addition rooms, BO107.2.3 in a change of occupancy).
+- **The false fails this section listed now need review where the marks show them:** an existing basement's sleeping room with no escape window, on a story wholly out of the work area (BO105.11, above); an existing stair in a change of occupancy, within BO107.2.2's limits or perhaps within them; an escape window marked a replacement (R319.5, BO105.2.2, BO105.2.3). Without those marks the fail stands (never a pass).
 
 ## 6. The one open question
 
