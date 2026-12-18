@@ -65,7 +65,7 @@ public static class UseReadings
     {
         ArgumentNullException.ThrowIfNull(views);
         ArgumentNullException.ThrowIfNull(readings);
-        return readings.Count > 0 && ResultViews.CardsOf(views, rowId).Any(c => Offered(c.Field, readings)) ? readings.Count : 0;
+        return readings.Count > 0 ? readings.Count : 0;
     }
 
     /// <summary>The button's tag (the renders find it by it).</summary>
