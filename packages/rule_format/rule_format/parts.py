@@ -640,7 +640,7 @@ def _combinations(rule: dict, part: dict, own: set, mine: dict):
 
 
 # The open questions a part's named readings answer (the tags the route measuring names them by:
-# model_measurement/model_measurement/routes/dead_ends.py QUESTION, routes/areas.py STORY_AREA_QUESTION and
+# model_measurement/model_measurement/routes/dead_ends.py QUESTION and GAPS_QUESTION, routes/areas.py STORY_AREA_QUESTION and
 # ACCESSORY_AREA_QUESTION), in an architect's words: the question as its own list names it (the open questions of
 # docs/decisions/2026-11-20_route_measurement.md, by number) and what each answer means. A test checks every tag the
 # measuring gives is here; a tag that isn't is still said in words, never as "tag = answer".
@@ -648,6 +648,11 @@ READING_QUESTIONS = {
     "door_ends_dead_end": {
         "question": "whether a door into a room with another way out ends a dead end", "number": 7,
         "answers": {"with_door": "the door ends the dead end", "without_door": "the door doesn't end it"}},
+    "dead_end_gaps_width": {
+        "question": "whether a dead end's least width, where something stands off its walls with a gap on each side, "
+                    "is the gaps added or the narrowest gap", "number": 13,
+        "answers": {"gaps_added": "the gaps across the dead end are added",
+                    "narrower_gap": "the narrowest gap across the dead end counts"}},
     "story_area_face": {
         "question": "whether a story's area is measured inside its exterior walls or to their outer faces",
         "number": 3,

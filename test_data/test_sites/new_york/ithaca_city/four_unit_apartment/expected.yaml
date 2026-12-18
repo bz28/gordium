@@ -1070,6 +1070,13 @@ results:
   general.bc_308_5_2_religious_worship: needs_review
   general.bc_308_5_3_five_or_fewer: needs_review
   general.bc_308_5_4_dwelling_unit: needs_review
+  # Table 601 (B4, worked by hand): no type of construction stated, so every element's column is unknown: each rule
+  # and flag needs review
+  general.bc_602_1_primary_structural_frame: needs_review
+  general.bc_table_601_exterior_bearing_walls: needs_review
+  general.bc_table_601_floor_construction: needs_review
+  general.bc_table_601_interior_bearing_walls: needs_review
+  general.bc_table_601_roof_construction: needs_review
   # Table 504.3 (B3 part 3, worked by hand): Group R-2 stated not sprinklered, so note d's flag needs review (the NS
   # value is for existing buildings; a new Group R is to be sprinklered, 903.2.8); every column rule (sprinklered
   # columns, other rows) and 504.2's height flag (one group) not applicable
