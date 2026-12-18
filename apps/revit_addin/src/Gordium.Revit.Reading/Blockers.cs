@@ -106,6 +106,10 @@ public static class Blockers
     {
         ArgumentNullException.ThrowIfNull(b);
         var h = b.Card.Headline;
+        // a measure by hand says it too: "Measure the serves sleeping loft by hand: Gordium doesn't measure it yet"
+        // (live eval of #518) is "Serves sleeping loft: measure it by hand"
+        if (b.Owner == BlockerOwner.Gordium && MeasureByHand.Match(h) is { Success: true } m)
+            return char.ToUpperInvariant(m.Groups["what"].Value[0]) + m.Groups["what"].Value[1..] + ": measure it by hand";
         if (b.Owner is not { } o || !h.StartsWith(Words(o), StringComparison.Ordinal))
             return h;
         var rest = h[Words(o).Length..].Trim();
@@ -114,6 +118,11 @@ public static class Blockers
         rest = rest.TrimStart(':', ' ');
         return rest.Length == 0 ? h : char.ToUpperInvariant(rest[0]) + rest[1..];
     }
+
+    // the checker's headline for a measure Gordium doesn't take (design_checker/ui_data.py _from_cause)
+    private static readonly System.Text.RegularExpressions.Regex MeasureByHand =
+        new(@"^Measure the (?<what>.+) by hand: Gordium doesn't measure it yet$", System.Text.RegularExpressions.RegexOptions.CultureInvariant,
+            TimeSpan.FromSeconds(1));
 
     /// <summary>"Open in Fixes".</summary>
     public static string OpenWords(Blocker b) => "Open in " + PaneTree.JobWord((b ?? throw new ArgumentNullException(nameof(b))).Job);

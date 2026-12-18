@@ -634,10 +634,15 @@ public static class PaneTree
     public const string StaleIcon = "◷";
 
     /// <summary>A row's name for a screen reader: its status (once stale, the stale words first), its tag, its rule.</summary>
+    /// <summary>The "Needs you" tag a row shows beside its word: none for a fix that is Gordium's limit (live eval of #518:
+    /// "Gordium can't measure this yet [Fix model]"), its tag otherwise.</summary>
+    public static NeedsTag? ShownTag(TreeMark mark) =>
+        (mark ?? throw new ArgumentNullException(nameof(mark))).Limit && mark.Tag is NeedsTag.FixModel or NeedsTag.Measure ? null : mark.Tag;
+
     public static string RowName(TreeMark mark, bool stale, string name)
     {
         ArgumentNullException.ThrowIfNull(mark);
-        var said = $"{RowWord(mark)}{(mark.Tag is { } t ? " (" + TagWord(t) + ")" : "")}{(mark.Done == true ? ", " + DoneSpoken : "")}";
+        var said = $"{RowWord(mark)}{(ShownTag(mark) is { } t ? " (" + TagWord(t) + ")" : "")}{(mark.Done == true ? ", " + DoneSpoken : "")}";
         return stale ? $"{StatusLook.Word(PanelStatus.Stale)}. Last check: {said}: {name}" : $"{said}: {name}";
     }
 

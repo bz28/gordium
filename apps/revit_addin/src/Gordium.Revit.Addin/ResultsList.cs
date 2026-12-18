@@ -1248,7 +1248,7 @@ public sealed class EntryView : C.Border
         var word = Typed(new C.TextBlock { Text = PaneTree.StatusText(mark, stale), FontWeight = W.FontWeights.SemiBold }, Caption);
         Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
         line.Children.Add(word);
-        if (mark.Tag is { } tag)
+        if (PaneTree.ShownTag(mark) is { } tag)
         {
             var t = Typed(new C.TextBlock { Text = PaneTree.TagWord(tag), Padding = new W.Thickness(4, 0, 4, 0) }, Caption);
             Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));

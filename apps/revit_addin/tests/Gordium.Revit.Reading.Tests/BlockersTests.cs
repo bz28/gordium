@@ -90,6 +90,27 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal("Door occupant load: check it by hand", Blockers.LineWords(new BlockerEntry(doors, false).Blocker));
     }
 
+    /// <summary>The live eval of #518: a row of a Gordium limit carries no "Fix model" tag; a measure-by-hand blocker's
+    /// line never says the limit twice.</summary>
+    [Fact]
+    public void A_gordium_limit_carries_no_fix_tag_and_its_measure_line_says_the_limit_once()
+    {
+        var limit = new TreeMark(RowStatus.NeedsYou, NeedsTag.FixModel, 0) { Ask = Job.Fix, Limit = true };
+        Assert.Null(PaneTree.ShownTag(limit));
+        Assert.DoesNotContain("Fix model", PaneTree.RowName(limit, false, "D01"), StringComparison.Ordinal);
+        Assert.Equal(NeedsTag.FixModel, PaneTree.ShownTag(limit with { Limit = false }));
+        Assert.Contains("(Fix model)", PaneTree.RowName(limit with { Limit = false }, false, "D01"), StringComparison.Ordinal);
+        var rows = Enumerable.Range(0, 6).Select(i => new ResultRow($"r{i}", "n", Verdict.NeedsReview, "", Tone.Review, null, null, null, null, [], [])).ToList();
+        var card = new FixCard("k", FixKind.Measure, "Measure the serves sleeping loft by hand: Gordium doesn't measure it yet", null, null, [], rows);
+        var b = new Blocker("k", Job.Fix, card, BlockerOwner.Gordium, rows, 0, []);
+        Assert.Equal("Serves sleeping loft: measure it by hand", Blockers.LineWords(b));
+        var said = Blockers.Spoken(new BlockerEntry(b, false));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(said, "can't measure"));
+        Assert.DoesNotContain("doesn't measure", said, StringComparison.Ordinal);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("if (PaneTree.ShownTag(mark) is { } tag)", view, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_reach_says_how_many_wait_and_how_many_it_alone_holds_back()
     {
