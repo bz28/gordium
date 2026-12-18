@@ -1,6 +1,3834 @@
 # Chapter 5 (general building heights and areas): its rules, in the rulebook's order. One of general.yaml's
 # rule_files (the rulebook is them, read in that order: docs/decisions/2026-11-28_rulebook_by_chapter.md).
 rules:
+- id: general.bc_table_504_3_a_b_e_f_m_s_u_s
+  kind: rule
+  topic: dimensions
+  title: Building height, A, B, E, F, M, S, U, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "M", "S-1", "S-2", "U"] and
+    sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type in
+    ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+    in ["IB", "IV-B"] else 85))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-B"] else 85))) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
+      "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <= (60 if construction_type in ["VB"]
+      else 70 if construction_type in ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB",
+      "IIIB"] else 180 if construction_type in ["IB", "IV-B"] else 85)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-B"] else 85))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (60 if construction_type in ["VB"] else 70 if construction_type in ["VA"] else 270 if construction_type in ["IV-A"]
+      else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type in ["IB", "IV-B"] else 85)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 33
+    - 35
+    quote: NS[fnb] UL 160 65 55 65 55 65 65 65 65 50 40 A, B, E, F, M, S, U S UL 180 85 75 85 75 270 180 85 85 70 60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 8
+    - 8
+    quote: b.See Section 903.2 for the minimum thresholds for protection by an automatic sprinkler system for specific occupancies.
+  examples:
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 180 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 181 ft (its lowest roof), over the row''s 180; no special provision stated: fails.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 175
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 175 and 185 ft, either side of 180: a person checks.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_a_b_e_f_m_s_u_ns
+  kind: rule
+  topic: dimensions
+  title: Building height, A, B, E, F, M, S, U, not sprinklered (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "M", "S-1", "S-2", "U"] and
+    not sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in
+    ["VA"] else 160 if construction_type in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 160 if construction_type in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65))) and (construction_type
+      in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"]
+      and building_height_least_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 160 if
+      construction_type in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 160 if construction_type in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (60 if construction_type in ["VB"] else 70 if construction_type in ["VA"] else 270 if construction_type in ["IV-A"]
+      else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type in ["IB", "IV-B"] else 85)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 33
+    - 35
+    quote: NS[fnb] UL 160 65 55 65 55 65 65 65 65 50 40 A, B, E, F, M, S, U S UL 180 85 75 85 75 270 180 85 85 70 60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 8
+    - 8
+    quote: b.See Section 903.2 for the minimum thresholds for protection by an automatic sprinkler system for specific occupancies.
+  examples:
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 160
+      building_height_least_ft: 150
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 160 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 161 ft (its lowest roof), over the row''s 160; no special provision stated: fails.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 155
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 155 and 165 ft, either side of 160: a person checks.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: A-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 160
+      building_height_least_ft: 150
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_h1_h2_h3_h5_s
+  kind: rule
+  topic: dimensions
+  title: Building height, H-1, H-2, H-3, H-5, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["H-1", "H-2", "H-3", "H-5"] and sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in
+    ["VA"] else 90 if construction_type in ["IV-B"] else 120 if construction_type in ["IV-A"] else 160 if construction_type
+    in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 90 if construction_type in ["IV-B"] else 120 if construction_type in ["IV-A"] else 160 if construction_type
+      in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65))) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 90 if construction_type in ["IV-B"] else
+      120 if construction_type in ["IV-A"] else 160 if construction_type in ["IB"] else 55 if construction_type in ["IIB",
+      "IIIB"] else 65)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 90 if construction_type in ["IV-B"] else 120 if construction_type in ["IV-A"] else 160 if construction_type
+      in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 90 if construction_type in ["IV-B"] else
+      120 if construction_type in ["IV-A"] else 160 if construction_type in ["IB"] else 55 if construction_type in ["IIB",
+      "IIIB"] else 65)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 36
+    - 38
+    quote: NS[fnc,] [fnd] H-1, H-2, H-3, H-5 UL 160 65 55 65 55 120 90 65 65 50 40 S
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 9
+    - 9
+    quote: c. New Group H occupancies are required to be protected by an automatic sprinkler system in accordance with Section
+      903.2.5.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  examples:
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 160
+      building_height_least_ft: 150
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 160 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 161 ft (its lowest roof), over the row''s 160; no special provision stated: fails.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 155
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 155 and 165 ft, either side of 160: a person checks.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 165
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 161
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 160
+      building_height_least_ft: 150
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_h4_s
+  kind: rule
+  topic: dimensions
+  title: Building height, H-4, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["H-4"] and sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type in
+    ["VA"] else 100 if construction_type in ["IV-B"] else 140 if construction_type in ["IV-A"] else 180 if construction_type
+    in ["IB"] else 75 if construction_type in ["IIB", "IIIB"] else 85))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 100 if construction_type in ["IV-B"] else 140 if construction_type in ["IV-A"] else 180 if construction_type
+      in ["IB"] else 75 if construction_type in ["IIB", "IIIB"] else 85))) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (60 if construction_type in ["VB"] else 70 if construction_type in ["VA"] else 100 if construction_type in ["IV-B"]
+      else 140 if construction_type in ["IV-A"] else 180 if construction_type in ["IB"] else 75 if construction_type in ["IIB",
+      "IIIB"] else 85)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 100 if construction_type in ["IV-B"] else 140 if construction_type in ["IV-A"] else 180 if construction_type
+      in ["IB"] else 75 if construction_type in ["IIB", "IIIB"] else 85))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (60 if construction_type in ["VB"] else 70 if construction_type in ["VA"] else 100 if construction_type in ["IV-B"]
+      else 140 if construction_type in ["IV-A"] else 180 if construction_type in ["IB"] else 75 if construction_type in ["IIB",
+      "IIIB"] else 85)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 39
+    - 41
+    quote: NS[fnc,] [fnd] UL 160 65 55 65 55 65 65 65 65 50 40 H-4 S UL 180 85 75 85 75 140 100 85 85 70 60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 9
+    - 9
+    quote: c. New Group H occupancies are required to be protected by an automatic sprinkler system in accordance with Section
+      903.2.5.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  examples:
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 180 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 181 ft (its lowest roof), over the row''s 180; no special provision stated: fails.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 175
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 175 and 185 ft, either side of 180: a person checks.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: H-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_i3_s
+  kind: rule
+  topic: dimensions
+  title: Building height, I-1 Condition 1, I-3, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["I-3"] and sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type in
+    ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+    in ["IB", "IV-A"] else 85))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-A"] else 85))) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
+      "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <= (60 if construction_type in ["VB"]
+      else 70 if construction_type in ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB",
+      "IIIB"] else 180 if construction_type in ["IB", "IV-A"] else 85)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-A"] else 85))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (60 if construction_type in ["VB"] else 70 if construction_type in ["VA"] else 120 if construction_type in ["IV-B"]
+      else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type in ["IB", "IV-A"] else 85)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 42
+    - 44
+    quote: NS[fnd,] [fne] UL 160 65 55 65 55 65 65 65 65 50 40 I-1 Condition 1, I-3 S UL 180 85 75 85 75 180 120 85 85 70
+      60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 11
+    - 12
+    quote: e.New Group I-1 and I-3 occupancies are required to be protected by an automatic sprinkler system in accordance
+      with Section 903.2.6. For new Group I-1 occupancies Condi- tion 1, see Exception 1 of Section 903.2.6.
+  examples:
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 180 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 181 ft (its lowest roof), over the row''s 180; no special provision stated: fails.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 175
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 175 and 185 ft, either side of 180: a person checks.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_i2_s
+  kind: rule
+  topic: dimensions
+  title: Building height, I-1 Condition 2, I-2, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["I-2"] and sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in
+    ["VA"] else 85 if construction_type in ["IIA"] else 180 if construction_type in ["IB"] else 55 if construction_type in
+    ["IIB", "IIIB"] else 65))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 85 if construction_type in ["IIA"] else 180 if construction_type in ["IB"] else 55 if construction_type
+      in ["IIB", "IIIB"] else 65))) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
+      "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <= (40 if construction_type in ["VB"]
+      else 50 if construction_type in ["VA"] else 85 if construction_type in ["IIA"] else 180 if construction_type in ["IB"]
+      else 55 if construction_type in ["IIB", "IIIB"] else 65)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 85 if construction_type in ["IIA"] else 180 if construction_type in ["IB"] else 55 if construction_type
+      in ["IIB", "IIIB"] else 65))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 85 if construction_type in ["IIA"] else
+      180 if construction_type in ["IB"] else 55 if construction_type in ["IIB", "IIIB"] else 65)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 45
+    - 47
+    quote: NS[fnd,] [fne,] [fnf] UL 160 65 I-1 Condition 2, I-2 55 65 55 65 65 65 65 50 40 S UL 180 85
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 11
+    - 12
+    quote: e.New Group I-1 and I-3 occupancies are required to be protected by an automatic sprinkler system in accordance
+      with Section 903.2.6. For new Group I-1 occupancies Condi- tion 1, see Exception 1 of Section 903.2.6.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 13
+    - 14
+    quote: f. New and existing Group I-2 occupancies are required to be protected by an automatic sprinkler system in accordance
+      with Section 903.2.6 and with Section 1103.5 of the Fire Code of New York State.
+  examples:
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 180 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 181 ft (its lowest roof), over the row''s 180; no special provision stated: fails.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 175
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 175 and 185 ft, either side of 180: a person checks.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: I-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_i4_s
+  kind: rule
+  topic: dimensions
+  title: Building height, I-4, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["I-4"] and sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type in
+    ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+    in ["IB", "IV-A"] else 85))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-A"] else 85))) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
+      "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <= (60 if construction_type in ["VB"]
+      else 70 if construction_type in ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB",
+      "IIIB"] else 180 if construction_type in ["IB", "IV-A"] else 85)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-A"] else 85))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (60 if construction_type in ["VB"] else 70 if construction_type in ["VA"] else 120 if construction_type in ["IV-B"]
+      else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type in ["IB", "IV-A"] else 85)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 48
+    - 50
+    quote: NS[fnd,] [fng] UL 160 65 55 65 55 65 65 65 65 50 40 I-4 S UL 180 85 75 85 75 180 120 85 85 70 60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 15
+    - 15
+    quote: g.For new Group I-4 occupancies, see Exceptions 2 and 3 of Section 903.2.6.
+  examples:
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 180 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 181 ft (its lowest roof), over the row''s 180; no special provision stated: fails.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 175
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 175 and 185 ft, either side of 180: a person checks.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_r_s
+  kind: rule
+  topic: dimensions
+  title: Building height, R, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["R-1", "R-2", "R-3", "R-4"] and sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type in
+    ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+    in ["IB", "IV-B"] else 85))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-B"] else 85))) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
+      "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <= (60 if construction_type in ["VB"]
+      else 70 if construction_type in ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB",
+      "IIIB"] else 180 if construction_type in ["IB", "IV-B"] else 85)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (60 if construction_type in ["VB"] else 70 if construction_type
+      in ["VA"] else 270 if construction_type in ["IV-A"] else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type
+      in ["IB", "IV-B"] else 85))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 51
+    - 55
+    quote: NS[fnd] UL 160 65 55 65 55 65 65 65 65 50 40 S13D 60 60 60 60 60 60 60 60 60 60 50 40 R[fnh] S13R 60 60 60 60 60
+      60 60 60 60 60 60 60 S UL 180 85 75 85 75 270 180 85 85 70 60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 16
+    - 16
+    quote: h.New Group R occupancies are required to be protected by an automatic sprinkler system in accordance with Section
+      903.2.8.
+  examples:
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 180 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 181 ft (its lowest roof), over the row''s 180; no special provision stated: fails.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 175
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 175 and 185 ft, either side of 180: a person checks.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_r_s13r
+  kind: rule
+  topic: dimensions
+  title: Building height, R, NFPA 13R (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["R-1", "R-2", "R-3", "R-4"] and not sprinklered_903_3_1_1 and sprinklered_903_3_1_2
+  check: (construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and
+    building_height_most_ft <= (60))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"]
+      and building_height_most_ft <= (60))) and ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A",
+      "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <= (60)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"]
+      and building_height_most_ft <= (60))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 51
+    - 55
+    quote: NS[fnd] UL 160 65 55 65 55 65 65 65 65 50 40 S13D 60 60 60 60 60 60 60 60 60 60 50 40 R[fnh] S13R 60 60 60 60 60
+      60 60 60 60 60 60 60 S UL 180 85 75 85 75 270 180 85 85 70 60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 16
+    - 16
+    quote: h.New Group R occupancies are required to be protected by an automatic sprinkler system in accordance with Section
+      903.2.8.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 20
+    - 21
+    quote: 504.2 Mixed occupancy. In a building containing mixed occupancies in accordance with Section 508, no individual
+      occupancy shall exceed the height and number of story limits specified in this section for the applicable occupancies.
+  examples:
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 60
+      building_height_least_ft: 50
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: the model''s height at most 60 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IA: at least 61 ft (its lowest roof), over the row''s 60; no special provision stated: fails.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 55
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IA: between 55 and 65 ft, either side of 60: a person checks.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 60
+      building_height_least_ft: 50
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_r_s13d
+  kind: rule
+  topic: dimensions
+  title: Building height, R, NFPA 13D (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["R-1", "R-2", "R-3", "R-4"] and not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2
+    and sprinklered_903_3_1_3 and occupancy_group in ["R-3"]
+  check: (construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and
+    building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 60))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"]
+      and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 60)))
+      and ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and
+      building_height_least_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 60)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell,
+      so a person checks.'
+  - when: not ((construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"]
+      and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in ["VA"] else 60)))
+      and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 51
+    - 55
+    quote: NS[fnd] UL 160 65 55 65 55 65 65 65 65 50 40 S13D 60 60 60 60 60 60 60 60 60 60 50 40 R[fnh] S13R 60 60 60 60 60
+      60 60 60 60 60 60 60 S UL 180 85 75 85 75 270 180 85 85 70 60
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 16
+    - 16
+    quote: h.New Group R occupancies are required to be protected by an automatic sprinkler system in accordance with Section
+      903.2.8.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 20
+    - 21
+    quote: 504.2 Mixed occupancy. In a building containing mixed occupancies in accordance with Section 508, no individual
+      occupancy shall exceed the height and number of story limits specified in this section for the applicable occupancies.
+  examples:
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 60
+      building_height_least_ft: 50
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: the model''s height at most 60 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IA: at least 61 ft (its lowest roof), over the row''s 60; no special provision stated: fails.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 55
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IA: between 55 and 65 ft, either side of 60: a person checks.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IA
+      building_height_most_ft: 65
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_least_ft: 61
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 60
+      building_height_least_ft: 50
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_table_504_3_i1_s
+  kind: rule
+  topic: dimensions
+  title: Building height, I-1, NFPA 13 throughout (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["I-1"] and sprinklered_903_3_1_1
+  check: construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+    "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type in
+    ["VA"] else 85 if construction_type in ["IIA"] else 180 if construction_type in ["IB"] else 55 if construction_type in
+    ["IIB", "IIIB"] else 65))
+  review_when:
+  - when: construction_type in ["mixed"]
+    reason: 'More than one type of construction stated: each portion separated by fire walls is a separate building for its
+      height, stories and area (503.1, 706.1; 510.2), and which portion is which type isn''t marked, so a person checks each
+      portion against its own cell.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 85 if construction_type in ["IIA"] else 180 if construction_type in ["IB"] else 55 if construction_type
+      in ["IIB", "IIIB"] else 65))) and (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA",
+      "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <= (60 if construction_type in ["VB"]
+      else 70 if construction_type in ["VA"] else 120 if construction_type in ["IV-B"] else 75 if construction_type in ["IIB",
+      "IIIB"] else 180 if construction_type in ["IB", "IV-A"] else 85)))
+    reason: 'The model bounds the building''s height between the least it can be (the lowest point of any roof drawn above
+      the highest the grade plane can be) and the most (the highest point of every building part drawn above the lowest the
+      grade plane can be): 202''s height, to the average height of the highest roof surface, may be either side of the cell;
+      or it is within one of Group I-1''s two rows (Condition 1, Condition 2: 308.2.1 and 308.2.2, as the architect classifies
+      it) and not the other, and the condition isn''t stated: a person checks.'
+  - when: not (construction_type in ["IA"] or (construction_type in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C",
+      "IV-HT", "VA", "VB"] and building_height_most_ft <= (40 if construction_type in ["VB"] else 50 if construction_type
+      in ["VA"] else 85 if construction_type in ["IIA"] else 180 if construction_type in ["IB"] else 55 if construction_type
+      in ["IIB", "IIIB"] else 65))) and special_height_area_provisions
+    reason: 'Over Table 504.3''s height for the stated group, type of construction and sprinkler system, in a building stated
+      to use (or not stated not to use) an exception Chapters 4 and 5 give beyond the table (note a; 503.1): 504.1''s exception
+      for one-story aircraft hangars and aircraft manufacturing buildings, 503.1.1''s special industrial occupancies, Chapter
+      4''s (406.5.4''s open parking garages, 412.2.1.1''s airport traffic control towers, 426.1.1''s grain elevators), Section
+      507''s unlimited area buildings (504.1.1) or one of Section 510''s special provisions (504.1.2): their conditions aren''t
+      in the model, so a person checks (Gordium: Special height and area provisions No lets it fail).'
+  - when: not sprinklered_903_3_1_1 and (nfpa_13r_stated or sprinklered_903_3_1_3) and (construction_type in ["IA"] or (construction_type
+      in ["IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"] and building_height_least_ft <=
+      (60 if construction_type in ["VB"] else 70 if construction_type in ["VA"] else 120 if construction_type in ["IV-B"]
+      else 75 if construction_type in ["IIB", "IIIB"] else 180 if construction_type in ["IB", "IV-A"] else 85)))
+    reason: 'An NFPA 13R or 13D system stated: the row''s S column is a 903.3.1.1 (NFPA 13) system only, and its NS column
+      a building not sprinklered throughout, so which column applies isn''t settled, and the height may be within the S cell:
+      a person checks.'
+  for_each: story
+  when_none: needs_review
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 28
+    - 32
+    quote: TABLE 504.3—ALLOWABLE BUILDING HEIGHT IN FEET ABOVE GRADE PLANE[fna] TYPE OF CONSTRUCTION OCCUPANCY CLASSIFICATION
+      See Type I Type II Type III Type IV Type V Footnotes A B A B A B A B C HT A B
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 42
+    - 44
+    quote: NS[fnd,] [fne] UL 160 65 55 65 55 65 65 65 65 50 40 I-1 Condition 1, I-3 S UL 180 85 75 85 75 180 120 85 85 70
+      60
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 45
+    - 47
+    quote: NS[fnd,] [fne,] [fnf] UL 160 65 I-1 Condition 2, I-2 55 65 55 65 65 65 65 50 40 S UL 180 85
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 7
+    - 7
+    quote: a.See Chapters 4 and 5 for specific exceptions to the allowable height in this chapter.
+  - file: gov.ny.building.2025.pdf
+    page: 49
+    lines:
+    - 29
+    - 29
+    quote: '[BG] HEIGHT, BUILDING. The vertical distance from grade plane to the average height of the highest roof surface.'
+  - file: gov.ny.building.2025.pdf
+    page: 48
+    lines:
+    - 35
+    - 38
+    quote: '[BG] GRADE PLANE. A reference plane representing the average of finished ground level adjoining the building at
+      exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established
+      by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet
+      (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 11
+    - 12
+    quote: e.New Group I-1 and I-3 occupancies are required to be protected by an automatic sprinkler system in accordance
+      with Section 903.2.6. For new Group I-1 occupancies Condi- tion 1, see Exception 1 of Section 903.2.6.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 13
+    - 14
+    quote: f. New and existing Group I-2 occupancies are required to be protected by an automatic sprinkler system in accordance
+      with Section 903.2.6 and with Section 1103.5 of the Fire Code of New York State.
+  examples:
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IB: the model''s height at most 180 ft, the row''s cell: passes.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Type IB: at least 181 ft (its lowest roof), over the row''s 180; no special provision stated: fails.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 175
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IB: between 175 and 185 ft, either side of 180: a person checks.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, whether a special provision applies not stated: a person checks.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: true
+      construction_type: IB
+      building_height_most_ft: 185
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'As the fail above, a special provision stated: a person checks.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'No type of construction stated: needs review, never read as any type.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: mixed
+      building_height_most_ft: 10
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'More than one type stated: a person checks each portion, never one type''s cell for the whole building.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 5
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The most the height can be not measured (no flat finished ground stated, no roof drawn...): needs review.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_least_ft: 181
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Only the least measured, over the cell: needs review (the most isn''t known, so the fail isn''t shown).'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IA
+      building_height_most_ft: 500
+      building_height_least_ft: 400
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: pass
+    expect: pass
+    note: 'Type IA: UL, unlimited: passes.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IIB
+      building_height_most_ft: 75
+      building_height_least_ft: 56
+    parts:
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Type IIB: between the two conditions'' cells (55 and 75 ft): which condition isn''t stated, a person checks.'
+  - given:
+      occupancy_group: I-1
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+      nfpa_13r_stated: false
+      special_height_area_provisions: false
+      construction_type: IB
+      building_height_most_ft: 180
+      building_height_least_ft: 170
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  notes: 'The building''s height in feet above grade plane (202 HEIGHT, BUILDING: to the average height of the highest roof
+    surface; GRADE PLANE), bounded from the model: at most the most it can be passes, the least it can be over the cell fails,
+    between is a person''s check. On spot grades, Gordium''s reading (the story places'' too): the ground between spot grades
+    lies between their values, so the grade plane is between the lowest and the highest finished spot. The cell is the row''s
+    for the stated group, the stated type of construction (Gordium: Construction type) and the column the stated sprinkler
+    system picks (S: 903.3.1.1; S13R: a 13R system counted per 903.3.1.2; S13D: 903.3.1.3, Group R-3 only here). Hand-drafted
+    in a Claude Code session (2026-12-16), Chapters 5 and 6''s B3 part 3 (docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_504_3_note_d_not_sprinklered
+  kind: flag
+  topic: dimensions
+  title: Height, H, I, R not sprinklered or 13D outside R-3 (BCNYS Table 504.3)
+  applies_when: occupancy_group in ["H-1", "H-2", "H-3", "H-5", "H-4", "I-3", "I-2", "I-4", "R-1", "R-2", "R-3", "R-4", "I-1"]
+    and not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2 and (not sprinklered_903_3_1_3 or occupancy_group not in ["R-3"])
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 4
+    - 6
+    quote: UL = Unlimited; NS = Buildings not equipped throughout with an automatic sprinkler system; S = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1; S13R = Buildings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.2; S13D = Build- ings equipped
+      throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.3.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 10
+    - 10
+    quote: d.The NS value is only for use in evaluation of existing building height in accordance with the Existing Building
+      Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 9
+    - 9
+    quote: c. New Group H occupancies are required to be protected by an automatic sprinkler system in accordance with Section
+      903.2.5.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 11
+    - 12
+    quote: e.New Group I-1 and I-3 occupancies are required to be protected by an automatic sprinkler system in accordance
+      with Section 903.2.6. For new Group I-1 occupancies Condi- tion 1, see Exception 1 of Section 903.2.6.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 13
+    - 14
+    quote: f. New and existing Group I-2 occupancies are required to be protected by an automatic sprinkler system in accordance
+      with Section 903.2.6 and with Section 1103.5 of the Fire Code of New York State.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 15
+    - 15
+    quote: g.For new Group I-4 occupancies, see Exceptions 2 and 3 of Section 903.2.6.
+  - file: gov.ny.building.2025.pdf
+    page: 138
+    lines:
+    - 16
+    - 16
+    quote: h.New Group R occupancies are required to be protected by an automatic sprinkler system in accordance with Section
+      903.2.8.
+  examples:
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+    parts: &id001
+      story:
+      - id: p1
+        name: Level 1
+        measures: {}
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group R-2 not sprinklered: the NS value is only for evaluating an existing building''s height (note d), and a new
+      Group R building is required to be sprinklered (note h, 903.2.8): a person checks.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'NFPA 13 throughout: the S rule decides.'
+  - given:
+      occupancy_group: R-4
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group R-4 with NFPA 13D: 903.3.1.3 permits one in Condition 1 only (903.2.8.2), not stated: a person checks.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group R-1 with NFPA 13D: 903.3.1.3 doesn''t permit one in Group R-1, so the S13D sub-row isn''t the building''s:
+      a person checks.'
+  - given:
+      occupancy_group: I-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group I-3 with NFPA 13D only: the row has no S13D column: a person checks, never silence.'
+  - given:
+      occupancy_group: R-3
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: true
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Group R-3 with NFPA 13D: the R row''s S13D rule decides.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'Group B not sprinklered: its NS column is a rule of its own (note b, not d).'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      sprinklered_903_3_1_3: false
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  for_each: story
+  when_none: needs_review
+  notes: Hand-drafted in a Claude Code session (2026-12-16), Chapters 5 and 6's B3 part 3.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_504_2_mixed_height
+  kind: flag
+  topic: dimensions
+  title: 'Mixed occupancy: each occupancy within its height (BCNYS 504.2)'
+  applies_when: occupancy_group in ["mixed"]
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 20
+    - 21
+    quote: 504.2 Mixed occupancy. In a building containing mixed occupancies in accordance with Section 508, no individual
+      occupancy shall exceed the height and number of story limits specified in this section for the applicable occupancies.
+  - file: gov.ny.building.2025.pdf
+    page: 137
+    lines:
+    - 22
+    - 22
+    quote: 504.3 Height in feet. The maximum height, in feet, of a building shall not exceed the limits specified in Table
+      504.3.
+  examples:
+  - given:
+      occupancy_group: mixed
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Two or more groups stated: which portion is which isn''t marked, so each occupancy''s height (504.2, 508.3.2, 508.4.3)
+      is a person''s check.'
+  - given:
+      occupancy_group: B
+    parts: *id001
+    rows:
+    - part: p1
+      outcome: not_applicable
+    expect: not_applicable
+    note: 'One group stated: its row of Table 504.3 decides.'
+  - given:
+      occupancy_group: mixed
+    parts:
+      story: []
+    rows:
+    - outcome: needs_review
+    expect: needs_review
+    note: 'No story drawn: needs review.'
+  for_each: story
+  when_none: needs_review
+  notes: Hand-drafted in a Claude Code session (2026-12-16), Chapters 5 and 6's B3 part 3.
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
 - id: general.bc_504_4_mixed_stories
   kind: flag
   topic: dimensions
@@ -31501,7 +35329,7 @@ rules:
   examples:
   - given: {}
     expect: needs_review
-    note: 'Section 504 for the main occupancy: Table 504.4''s stories are its own rules (B3), but the height in feet (Table 504.3) isn''t checked yet, and which occupancy is the main one isn''t stated: a person checks.'
+    note: 'Section 504 for the main occupancy: Table 504.3''s height in feet and Table 504.4''s stories are their own rules (B3), but which occupancy is the main one isn''t stated: a person checks.'
   - given:
       accessory_occupancies: true
     expect: needs_review
