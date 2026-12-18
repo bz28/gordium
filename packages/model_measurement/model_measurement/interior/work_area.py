@@ -251,6 +251,54 @@ def stairs_in_addition(description) -> dict[str, bool]:
                                and (r.get(WORK) is None or r.get(WORK) is False))
 
 
+def _flight_ends(st, reader, rooms) -> list[tuple[float, frozenset]] | None:
+    """The flight's foot and head, each (its elevation, the ids of the rooms it stands in there), read where
+    _flight_points reads them (one tread back from the first nosing, one tread on from the top nosing); None where
+    the flight or a room can't be read."""
+    pts = _flight_points(st, reader) if isinstance(st, dict) else None
+    if not pts:
+        return None
+    ends = []
+    for pair in (pts[-4:-2], pts[-2:]):
+        ids = set()
+        for x, y, z, low in pair:
+            got = _covering(rooms, reader, x, y, z, low)
+            if got is None:
+                return None
+            ids |= {r.get("id") for r in got if isinstance(r.get("id"), (str, int))}
+        ends.append((pair[0][2], frozenset(ids)))
+    return ends
+
+
+def stairs_meeting_existing(description) -> set[str]:
+    """The flights of stairs_in_addition that may carry on a stair the addition doesn't build: a foot or head in one
+    room, at one elevation (within LEVEL), with a foot or head of a flight not in the addition, or of one that itself
+    carries on such a stair. BO105.10.4: "Where risers are added to an existing stair, the tread and riser dimension
+    of the added risers shall match the existing stair", which R318.7.5.1's limits (within any one flight) don't
+    check: an 8 in riser carrying on a 7 1/4 in existing stair passes them. Whether a new flight in an addition
+    carrying on an existing one is "risers added" is not settled by Appendix BO (BO106.1 holds an addition to new
+    construction), so its passes are not kept: the guard holds, a person checks. A flight whose ends, or any other
+    flight's, can't be read: not known, so it is listed too (never kept on a guess). Pushes only toward needs review."""
+    new = set(stairs_in_addition(description))
+    if not new:
+        return set()
+    reader, rooms = _reader(description), _rooms(description)
+    stairs = [s for s in flights_given(description) or [] if isinstance(s, dict)]
+    ends = {k: _flight_ends(s, reader, rooms) if reader is not None and rooms is not None else None
+            for k, s in enumerate(stairs)}
+    if any(e is None for e in ends.values()):
+        return new
+    met = set()
+    while True:                 # carried on from an existing flight through one of the addition's: met too
+        older = [k for k, s in enumerate(stairs) if s.get("id") not in new or s.get("id") in met]
+        more = {s["id"] for k, s in enumerate(stairs) if s.get("id") in new and s["id"] not in met
+                and any(abs(z - z2) <= LEVEL and ids & ids2 for z, ids in ends[k]
+                        for j in older if j != k for z2, ids2 in ends[j])}
+        if not more:
+            return met
+        met |= more
+
+
 def _stairs_whose_rooms(description, marked) -> dict[str, bool]:
     """{flight id: True} for each flight every room of which is found and `marked`; see stairs_out_of_work_area."""
     reader, rooms = _reader(description), _rooms(description)

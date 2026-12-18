@@ -3542,7 +3542,10 @@ rules:
     note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
   notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
     or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
-    the flag of the piece''s label.'
+    the flag of the piece''s label. Updated 2026-12-17: the Building Code''s Section 1608, where this sends its reader, is
+    amended for New York by 19 NYCRR §1221.2(e)(1): Figure 1608.2(5) gains a third note multiplying the ground snow load by
+    an importance factor for Risk Categories other than II (I 0.8, III 1.1, IV 1.2), so the person checking reads the
+    figure with that note (DOS rule text of the Amended Notice of Adoption, p.11; the Building Code''s source notes).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_1006_3_seismic_loads
@@ -3614,7 +3617,10 @@ rules:
     note: 'Stated no change of occupancy: this chapter isn''t the work''s.'
   notes: 'Chapter 10 (where a change of occupancy occurs, 1001.1): shown unless the work is stated no change of occupancy,
     or another method (prescriptive, Chapter 5; performance, Chapter 13). Hand-drafted in a Claude Code session (2026-12-01):
-    the flag of the piece''s label.'
+    the flag of the piece''s label. Updated 2026-12-17: the Building Code''s Section 1608, where this sends its reader, is
+    amended for New York by 19 NYCRR §1221.2(e)(1): Figure 1608.2(5) gains a third note multiplying the ground snow load by
+    an importance factor for Risk Categories other than II (I 0.8, III 1.1, IV 1.2), so the person checking reads the
+    figure with that note (DOS rule text of the Amended Notice of Adoption, p.11; the Building Code''s source notes).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.ebc_1007_1_special_occupancies

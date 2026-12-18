@@ -169,6 +169,11 @@ internal static class RevitInterior
             .Select(l => new LevelRecord(l.UniqueId, l.Name, l.ProjectElevation)).ToList();
         var separation = ReadSteps.Time("inside.separation_lines", () => SeparationLinesOf(doc, diagnostics));
         var ratings = ReadSteps.Time("inside.wall_ratings", () => WallRatingsOf(doc, diagnostics));
+        var elements = ReadSteps.Time("inside.table_601_elements", () => WallElementsOf(doc, diagnostics));
+        var floors = ReadSteps.Time("inside.floor_ratings", () => FloorElementsOf(doc, diagnostics));
+        var otherWallsAndFloors = ReadSteps.Time("inside.other_walls_floors", () => OtherWallsAndFloorsOf(doc, diagnostics));
+        var roofElements = ReadSteps.Time("inside.roof_levels", () => RoofElementsOf(doc, diagnostics));
+        var tallOthers = ReadSteps.Time("inside.tall_generic_mass", () => TallGenericOrMassOf(doc, diagnostics));
         var shafts = ReadSteps.Time("inside.shaft_openings", () => ShaftOpeningsOf(doc, diagnostics));
         var options = ReadSteps.Time("inside.design_options", () => DesignOptionsIn(doc, diagnostics));
         yield return "ramps, levels, walls' ratings and shafts";
@@ -188,6 +193,11 @@ internal static class RevitInterior
             Levels = levels,
             SeparationLines = separation,
             WallRatings = ratings,
+            WallElements = elements,
+            FloorElements = floors,
+            OtherWallsAndFloors = otherWallsAndFloors,
+            RoofElements = roofElements,
+            TallGenericOrMass = tallOthers,
             ShaftOpenings = shafts,
             HasDesignOptions = options,
             GrossAreas = gross,
@@ -2305,6 +2315,143 @@ internal static class RevitInterior
     /// <summary>A text parameter as typed, or null when it is missing, not text, or blank.</summary>
     private static string? Typed(Parameter? p) =>
         p is { StorageType: StorageType.String } && p.AsString() is { } s && !string.IsNullOrWhiteSpace(s) ? s.Trim() : null;
+
+    /// <summary>Every wall's Function, Structural Usage and level, for Table 601 (B4): never its rating, which is
+    /// <see cref="WallRatingsOf"/>'s alone; null when the walls couldn't be listed.</summary>
+    private static Dictionary<string, WallElement>? WallElementsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            var out_ = new Dictionary<string, WallElement>(StringComparer.Ordinal);
+            foreach (var w in new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>())
+            {
+                // only Exterior or Interior says the side: a foundation, retaining, soffit or core-shaft wall may be
+                // either (a basement's perimeter wall is exterior), so it is sent as not read (review round 1 of B4)
+                bool? exterior = w.WallType?.Function switch
+                {
+                    WallFunction.Exterior => true,
+                    WallFunction.Interior => false,
+                    _ => null,
+                };
+                bool? bearing;
+                try { bearing = w.StructuralUsage != Autodesk.Revit.DB.Structure.StructuralWallUsage.NonBearing; }
+                catch (Autodesk.Revit.Exceptions.ApplicationException) { bearing = null; }
+                out_[w.UniqueId] = new WallElement(exterior, bearing, doc.GetElement(w.LevelId)?.UniqueId,
+                                                   Id(w.DemolishedPhaseId), Id(w.DesignOption?.Id), w.WallType?.Name);
+            }
+            return out_;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the walls' functions and structural usage couldn't be read: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>How many elements in Walls or Floors aren't a <c>Wall</c> or a <c>Floor</c> (an in-place wall or floor,
+    /// a DirectShape from an import): their ratings aren't read, so no Table 601 rating is sent while any stands (review
+    /// round 1 of B4); null when they couldn't be counted.</summary>
+    private static int? OtherWallsAndFloorsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            var n = 0;
+            foreach (var category in new[] { BuiltInCategory.OST_Walls, BuiltInCategory.OST_Floors })
+                n += new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType()
+                    .Count(e => e is not Wall && e is not Floor);
+            return n;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the walls and floors that aren't Revit walls or floors couldn't be counted: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Every floor's type's Fire Rating as typed and its level, for Table 601 (B4); null when the floors
+    /// couldn't be listed.</summary>
+    private static List<FloorElement>? FloorElementsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(Floor)).Cast<Floor>()
+                .Select(f => new FloorElement(f.UniqueId, Typed(f.FloorType?.get_Parameter(BuiltInParameter.FIRE_RATING)),
+                                              doc.GetElement(f.LevelId)?.UniqueId, Id(f.DemolishedPhaseId),
+                                              Id(f.DesignOption?.Id), TopFacesOf(f), f.FloorType?.Name))
+                .ToList();
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the floors' fire ratings couldn't be read: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>A floor's top faces' edge loops (<c>HostObjectUtils.GetTopFaces</c>: its outline and its openings,
+    /// curves tessellated), in internal coordinates; null where any couldn't be read (then no story's floors pass on
+    /// it).</summary>
+    private static IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>>? TopFacesOf(Floor f)
+    {
+        try
+        {
+            var faces = new List<IReadOnlyList<IReadOnlyList<Xyz>>>();
+            foreach (var r in HostObjectUtils.GetTopFaces(f))
+            {
+                if (f.GetGeometryObjectFromReference(r) is not Face face)
+                    return null;
+                faces.Add(face.GetEdgesAsCurveLoops().Select(loop => (IReadOnlyList<Xyz>)loop
+                    .SelectMany(c => c is Line ? new[] { c.GetEndPoint(0) } : c.Tessellate().Take(Math.Max(1, c.Tessellate().Count - 1)))
+                    .Select(P).ToList()).ToList());
+            }
+            return faces.Count > 0 ? faces : null;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Every roof (<c>RoofBase</c>: footprint and extrusion roofs) with its level, for Table 601 (the Stack B
+    /// eval's P0); null when they couldn't be listed.</summary>
+    private static List<OtherElement>? RoofElementsOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            return new FilteredElementCollector(doc).OfClass(typeof(RoofBase)).Cast<RoofBase>()
+                .Select(r => new OtherElement(r.UniqueId, doc.GetElement(r.LevelId)?.UniqueId, Id(r.DemolishedPhaseId),
+                                              Id(r.DesignOption?.Id)))
+                .ToList();
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the roofs couldn't be listed: " + x.Message);
+            return null;
+        }
+    }
+
+    /// <summary>Every Generic Model and Mass at least <see cref="FireRatings.TallFeet"/> tall (its box), for Table 601
+    /// (the Stack B eval's probe: one may be a bearing wall); null when they couldn't be listed.</summary>
+    private static List<OtherElement>? TallGenericOrMassOf(Document doc, List<string> diagnostics)
+    {
+        try
+        {
+            var out_ = new List<OtherElement>();
+            foreach (var category in new[] { BuiltInCategory.OST_GenericModel, BuiltInCategory.OST_Mass })
+                foreach (var e in new FilteredElementCollector(doc).OfCategory(category).WhereElementIsNotElementType())
+                {
+                    if (e.get_BoundingBox(null) is not { } box || box.Max.Z - box.Min.Z < FireRatings.TallFeet)
+                        continue;
+                    out_.Add(new OtherElement(e.UniqueId, doc.GetElement(e.LevelId)?.UniqueId, Id(e.DemolishedPhaseId),
+                                              Id(e.DesignOption?.Id)));
+                }
+            return out_;
+        }
+        catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or Autodesk.Revit.Exceptions.InvalidOperationException)
+        {
+            diagnostics.Add("the Generic Models and Masses couldn't be listed: " + x.Message);
+            return null;
+        }
+    }
 
     /// <summary>Every Shaft Opening's box (an <c>Opening</c> with no host); null when they couldn't be listed.</summary>
     private static List<RevitBox>? ShaftOpeningsOf(Document doc, List<string> diagnostics)
