@@ -14,6 +14,7 @@ decides it, so the checker gives NEEDS REVIEW. Anything missing (no street side 
 lot, curved surfaces) also gives None with a reason.
 """
 
+import contextvars
 import copy
 import hashlib
 import itertools
@@ -31,7 +32,7 @@ from shapely.validation import explain_validity
 from rule_format.rulebook import MEASURES_FILE, load
 
 from ... import interpretations as law
-from ...stops import in_words, joined, said, stop
+from ...stops import in_words, joined, parts_of, said, stop
 from ...street_lines import _norm, matching_ids, street_verdict
 
 MEASURES = list(load(MEASURES_FILE))
@@ -1875,7 +1876,8 @@ def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -
     """GRADE PLANE: "the average of finished ground level on each side of the building at exterior walls",
     from spot grades placed in the model (or the terrain sampled at the walls). Each wall of the buildings'
     outline seen from above (any longer than 1 ft) gets the levels of the points within SPOT_REACH of it; the grade
-    plane is the average of the walls' averages. (grade, None), or (None, reason) when a point is off the walls or
+    plane averages the walls' own levels under the reading this measuring runs under (_grade_under: every wall
+    counting the same, or each weighted by its length; GRADE_READINGS). (grade, None), or (None, reason) when a point is off the walls or
     a wall has none: after the building moves, the points no longer say the ground level at its walls.
     `buildings` is the building measured (the main building); a point at the walls of one of the `others` (a
     detached garage) is that building's ground, never this one's: it is left out, not counted as off."""
@@ -1905,7 +1907,106 @@ def _grade_from_points(buildings: list[dict], points: list, others: list = ()) -
     bare = sum(1 for v in levels.values() if not v)
     if off or bare:
         return None, stop("grade_off_walls", off=off, count=len(points), bare=bare)
-    return sum(sum(v) / len(v) for v in levels.values()) / len(levels), None
+    each = [sum(levels[i]) / len(levels[i]) for i in range(len(walls))]        # each wall's own ground
+    lengths = [w.length for w in walls]
+    grade = _grade_under({"simple_average_per_side": sum(each) / len(each),
+                          "wall_length_weighted": sum(a * n for a, n in zip(each, lengths)) / sum(lengths)})
+    if grade is None:
+        return None, stop("law_missing", what="how the grade plane is averaged (grade_plane's open question)")
+    return grade, None
+
+
+# §325-3 GRADE PLANE: "the average of finished ground level on each side of the building at exterior walls". How the
+# walls' levels are averaged is an open question (definitions.yaml grade_plane#1; docs/questions_for_architects.md
+# §4.2): each wall counting the same, or each weighted by its length (Montgomery County MD and Kirkland WA weight by
+# length). The ids are the data's own readings; which are still in play is read from the data (interpretations).
+# Both are measured, so a short wall (a 2 ft bay) never counts as much as a 40 ft one unless the architects say so.
+GRADE_READINGS = ("simple_average_per_side", "wall_length_weighted")
+GRADE_WORDS = {"simple_average_per_side": "the grade plane with every wall counting the same",
+               "wall_length_weighted": "the grade plane with each wall weighted by its length"}
+GRADE_QUESTION = ("how the grade plane averages the ground at the walls (§325-3: every wall counting the same, or "
+                  "each weighted by its length) is an open question for the architects")
+# The reading of GRADE_READINGS this measuring runs under ({"reading": id or None, "split": whether any grade plane
+# found the readings apart, "missing": the data no longer has the question}), set by _measure_graded for each run.
+# A context variable: each thread its own (the Rhino command may check from more than one thread).
+_GRADE_RUN = contextvars.ContextVar("grade_run", default=None)
+
+
+def _grade_under(by: dict) -> float | None:
+    """The grade plane under the reading this measuring runs under (`by`: reading id -> grade). Readings that
+    differ by more than SAME mark the run as split, so _measure_graded measures every reading. Outside a run (the
+    envelope's grade, envelope_grade) the lowest: the strictest for both things the grade plane decides (a lower
+    grade plane gives a greater height, and a basement more likely a story). None: the data no longer has the
+    question and the readings differ (law_missing: never one picked)."""
+    run = _GRADE_RUN.get()
+    apart = max(by.values()) - min(by.values()) > SAME
+    if run is not None and apart:
+        run["split"] = True
+    if run is not None and run["missing"]:
+        return None if apart else min(by.values())
+    if run is None or run["reading"] is None:
+        return min(by.values())
+    return by[run["reading"]]
+
+
+def _measure_graded(site: dict, facts: dict) -> dict[str, dict]:
+    """_measure, under every reading of how the grade plane is averaged (GRADE_READINGS) still in play. One run
+    when there are no spot grades, the question is answered, or no grade plane found the readings apart (the same
+    walls give the same grade either way: level ground, or a square house on an even slope); otherwise one run per
+    reading, and every measurement they disagree on carries each run's readings, named (_by_grade), so the checker
+    says complies only if every reading passes, and the row stays NEEDS REVIEW. Never one reading picked."""
+    if not facts.get("grade_points"):
+        return _measure(site, facts)
+    which = law.question(facts, "grade_plane", GRADE_READINGS)
+    runs = []
+    for rid in which["readings"] or (None,):
+        run = {"reading": rid, "split": False, "missing": which["state"] == "missing"}
+        token = _GRADE_RUN.set(run)
+        try:
+            out = _measure(site, facts)
+        finally:
+            _GRADE_RUN.reset(token)
+        if not run["split"] or len(which["readings"]) < 2:
+            return out          # every grade plane the same under every reading: this run is every run
+        runs.append((rid, out))
+    first = runs[0][1]
+    return {name: (rec if not isinstance(rec, dict) or all(o[name] == rec for _, o in runs[1:])
+                   else _by_grade(name, [(rid, o[name]) for rid, o in runs], which["tag"]))
+            for name, rec in first.items()}
+
+
+def _by_grade(name: str, records: list[tuple[str, dict]], tag: str) -> dict:
+    """One measurement from its record under each grade-plane reading (rid, record). Any record with no value and
+    no readings: that record (it can't be measured under that reading, so it waits; what it measured as it is kept
+    from every run). Every value the same: that value. Otherwise no value: each record's readings (or its value),
+    named with the grade-plane reading beside its own, and the questions of both."""
+    first = records[0][1]
+    unread = next((r for _, r in records if r.get("value") is None and not r.get("readings")), None)
+    if unread is not None:
+        as_is = sorted({v for _, r in records for v in ([r["measured_as_is"]] if r.get("measured_as_is") is not None
+                                                        else []) + list(r.get("measured_as_is_readings") or [])})
+        out = {k: v for k, v in unread.items() if k not in ("measured_as_is", "measured_as_is_readings")}
+        if len(as_is) == 1:
+            out["measured_as_is"] = as_is[0]
+        elif as_is:
+            out["measured_as_is_readings"] = as_is
+        return out
+    readings, questions, basis = [], [GRADE_QUESTION], {}
+    for rid, r in records:
+        own = r.get("readings") or [{"reading": "", "value": r["value"],
+                                     **({"points": r["points"]} if r.get("points") else {})}]
+        readings += [{**x, "reading": _both(x["reading"], GRADE_WORDS[rid]),
+                      "named": {**(x.get("named") or {}), tag: rid}} for x in own]
+        questions += [b.get("question") for c, b, _ in parts_of(r.get("reason")) if c == "readings_differ"]
+        basis.update({b.get("id", repr(b)): b for b in r.get("basis") or []})
+    values = [x["value"] for x in readings]
+    numbers = all(isinstance(v, (int, float)) for v in values)
+    if numbers and max(values) - min(values) <= SAME or not numbers and len({repr(v) for v in values}) == 1:
+        return first
+    least = min(readings, key=lambda x: x["value"]).get("points") if numbers else None
+    return {**first, "value": None, "readings": readings, "points": least or first.get("points"),
+            "basis": list(basis.values()),
+            "reason": stop("readings_differ", question="; ".join(dict.fromkeys(q for q in questions if q)))}
 
 
 def measure(site: dict, facts: dict) -> dict[str, dict]:
@@ -1918,7 +2019,7 @@ def measure(site: dict, facts: dict) -> dict[str, dict]:
     _PLAN_OF.clear()
     try:
         try:
-            out = _measure(site, facts)
+            out = _measure_graded(site, facts)
             if site.get("lot") and site["lot"].get("edges"):
                 # the decision line: how the lot lines read were cleaned from the outline drawn (its own accuracy);
                 # inside the one guard, so a lot whose geometry can't be worked out stops here too (round 21)

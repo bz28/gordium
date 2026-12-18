@@ -4,6 +4,8 @@
 **For:** engineers changing the pane (apps/revit_addin); Ben; reviewers.\
 **Kept current by:** the engineer who changes the chapters view, its glyphs or colours, or the code menu, in that same PR.
 
+**Superseded by [the calm pane](2026-12-07_calm_pane.md):** since 2026-12-07 the pane opens on one verdict line, and since 2026-12-14 on filter buttons and one tree by code book (book, chapter, section, rule), with five statuses on every rule row instead of the three glyphs here; the code menu lists code books, not check sets or phases ([the address decides the codes](2026-12-07_address_decides_codes.md), decision 5). Decision 6's Gordium colours and their contrast rules still hold (`PanelTheme`).
+
 Ben's Linear tasks GOD-5 ("UI Update v1") and GOD-6 ("Fixes 11.30.26"), with the decisions agreed with him on 2026-12-01.
 
 ## Decisions

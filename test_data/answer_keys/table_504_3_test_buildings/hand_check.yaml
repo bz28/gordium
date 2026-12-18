@@ -1,0 +1,80 @@
+# Table 504.3 (allowable building height in feet above grade plane), worked by hand for the test buildings (Chapters 5
+# and 6's B3 part 3, docs/decisions/2026-12-15_ny_building_chapters_5_6.md). Each building is its Revit request with the
+# facts below stated (`building` over its building block, `drop` taken out of it, `facts` over its lot facts); where
+# a fact isn't the permit set's own, the entry says so. Worked from the page (BCNYS p.137, 202 HEIGHT, BUILDING and
+# GRADE PLANE) and each model's own geometry (the site description's faces and levels), without Gordium's rules;
+# packages/rule_format/tests/test_ny_building_chapter_5.py checks the checker gives the same answer on every story row
+# of the rule named, and never a pass where the hand answer isn't.
+buildings:
+  385_rhode_island_as_one_group_r3:
+    request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json
+    building: {occupancy_groups: [R-3], construction_type: VB, sprinkler_system: nfpa_13d, existing_building_work: false,
+               special_height_area_provisions: false}
+    drop: [change_of_occupancy, existing_building_method]
+    facts: {ground_is_flat: true, grade_elevation: -2.125, grade_is: finished}
+    hand: pass
+    rule: general.bc_table_504_3_r_s13d
+    why: >-
+      Not the permit set's facts (it is F-1 and R-3, existing work): the model taken as a new Group R-3 house of Type VB
+      with an NFPA 13D system, on flat finished ground at its own Grade level (-2.125 ft), to exercise the measure on a
+      real roof. Table 504.3's R row, S13D, Type VB: 40 ft. The model draws one roof; the highest point of every part
+      sent is the ridge at 30.37 ft (the Ridge level is 30.25 ft), so the height is at most 30.37 + 2.125 = 32.49 ft,
+      under 40: passes. (Its curved railings, stairs and a floor can't raise the roof; two walls Revit gives no
+      geometry for stand nowhere.)
+  385_rhode_island_on_finished_spot_grades:
+    request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json
+    building: {occupancy_groups: [R-3], construction_type: VB, sprinkler_system: nfpa_13d, existing_building_work: false,
+               special_height_area_provisions: false}
+    drop: [change_of_occupancy, existing_building_method]
+    grade: {source: finished_spots, points: [[5.9, -36.4, -2.5], [-13.3, -36.4, -2.0], [-24.6, -33.8, -2.25],
+                                             [-26.7, -26.6, -3.0], [-26.7, 21.9, -2.5], [-24.3, 30.2, -2.75],
+                                             [6.2, 30.2, -2.0], [8.6, 21.9, -2.25], [8.6, -30.9, -2.5]]}
+    hand: pass
+    rule: general.bc_table_504_3_r_s13d
+    why: >-
+      As above, on nine finished spot grades around the house, 7 ft out from its outline (eaves and all) so the
+      ground 6 ft from it lies between spots (-2 to -3 ft), instead of flat ground. Under Gordium's reading that the ground between spot grades lies between their
+      values, the grade plane is at least -3 ft, so the height is at most 30.37 + 3 = 33.37 ft, under 40: passes.
+  385_rhode_island_spot_grades_along_one_side:
+    request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json
+    building: {occupancy_groups: [R-3], construction_type: VB, sprinkler_system: nfpa_13d, existing_building_work: false,
+               special_height_area_provisions: false}
+    drop: [change_of_occupancy, existing_building_method]
+    grade: {source: finished_spots, points: [[-9.05, -28.88, 5.0]]}
+    hand: needs_review
+    rule: general.bc_table_504_3_r_s13d
+    why: >-
+      One finished spot grade, 5 ft, beside the front only (review round 1's hillside): the ground beside the other
+      walls may be far lower, so the grade plane's lowest end isn't known. A person checks, never a pass.
+  385_rhode_island_no_ground_stated:
+    request: test_data/permit_models/385_rhode_island/revit_request_after_setup.json
+    building: {occupancy_groups: [R-3], construction_type: VB, sprinkler_system: nfpa_13d, existing_building_work: false,
+               special_height_area_provisions: false}
+    drop: [change_of_occupancy, existing_building_method]
+    hand: needs_review
+    rule: general.bc_table_504_3_r_s13d
+    why: >-
+      As above, but no finished ground stated (as the model came): the grade plane isn't known, so neither is the
+      height. A person checks.
+  422_auburn_ave_as_group_b:
+    request: test_data/permit_models/422_auburn_ave/revit_request_after_setup.json
+    building: {occupancy_groups: [B], construction_type: IIIB, sprinkler_system: nfpa_13, existing_building_work: false,
+               special_height_area_provisions: false}
+    drop: [change_of_occupancy, existing_building_method, existing_building_work_area]
+    facts: {ground_is_flat: true, grade_elevation: 0.0, grade_is: finished}
+    hand: needs_review
+    rule: general.bc_table_504_3_a_b_e_f_m_s_u_s
+    why: >-
+      Group B (not the permit set's groups), Type IIIB as the permit set states, NFPA 13: the cell is 75 ft. The model
+      tops out at 24 ft, but generic models touching the building were left out of the site description, and a roof
+      can be drawn as one, so the highest point isn't known: a person checks (nor is the least, for the same reason,
+      so it never fails either).
+  twelve_unit_apartment_type_vb:
+    request: test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json
+    building: {construction_type: VB, special_height_area_provisions: false}
+    facts: {ground_is_flat: true, grade_elevation: 0.0, grade_is: finished}
+    hand: needs_review
+    rule: general.bc_table_504_3_r_s13r
+    why: >-
+      Group R-2, Type VB, an NFPA 13R system counted: the cell is 60 ft. The model draws no roof (its walls stop at the
+      Roof level, 30 ft), so the roof's height isn't shown: a person checks.

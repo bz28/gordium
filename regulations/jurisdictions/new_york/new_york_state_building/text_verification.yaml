@@ -7283,7 +7283,7 @@ pieces:
     - none
     flags:
     - 'Cells ''40'', ''50'', ''55'', ''60'', ''65'', ''70'', ''75'', ''85'', ''90'', ''100'', ''120'', ''140'', ''160'', ''180'',
-      ''270'' (<=): each a height in feet (the title says so, never beside the number). The table prints no comparison words
+      ''270'' (<=): each a length in feet, the building height (the title says so, never beside the number). The table prints no comparison words
       beside its cells, so each is recorded ''none''; 504.3 says ''The maximum height, in feet, of a building shall not exceed
       the limits specified in Table 504.3'', so each cell is the most a building may have. The second reading is right.'
   '504.4':

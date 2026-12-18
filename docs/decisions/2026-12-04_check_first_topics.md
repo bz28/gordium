@@ -4,6 +4,8 @@
 **For:** engineers changing the first-check card, the check sets or what the pane does with them; Ben; reviewers of the three PRs.\
 **Kept current by:** the engineer who changes the card, which topics it ticks, how a topic is said to apply, which questions are asked for the topics on, or how the topics are ordered and listed, in that same PR.
 
+**Superseded 2026-12-07 by GOD-7 (PR #453; [the calm pane](2026-12-07_calm_pane.md)):** the card is never shown (`CheckFirst.Asks` always answers no), no phase is asked, the Topics view is gone, and every topic is checked and listed, the results grouped by code book. Kept as the record of what was built; the card's code is still in `CheckFirst.cs`, unreachable.
+
 The design Ben approved on 2026-12-04 ("sg can you start building then autonomously following procedures"): the Blob page "Gordium: choose what to check, and in what order", with its mockups (the boards "In Revit: what applies", "Questions for your topics", "Results in your order", "Reorder and move on"). The problem, in the needs-review audit's numbers ([2026-11-29](../audits/2026-11-29_needs_review_audit.md)): the four-unit apartment shows 1,192 results needing review with nothing filled in, 543 with every Setup fact stated. The [check sets](2026-11-29_check_sets.md) already sort every rule into 15 topics, but the topic choice was reachable only after the first check, from the code menu, so the first thing an architect saw was the whole flood.
 
 ## Decisions

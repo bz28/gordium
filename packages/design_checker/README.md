@@ -135,3 +135,30 @@ What it adds for the Rhino command, never changing a result:
 
 The worker stays running, so a re-check after an edit doesn't pay for starting Python again. A bad request gets a
 plain error answer; the worker keeps serving.
+
+## Other modules
+
+One line each; every module's own opening comment says more.
+
+- `code_books.py`: which code books a check runs: those in force at the address, as ticked in Setup.
+- `codes_in_force.py`: every code in force at a place, and which of them Gordium checks (Setup's Codes tab).
+- `code_scope.py`: whether New York's Residential or Building Code governs a building's egress
+  ([decision](../../docs/decisions/2026-11-22_which_ny_code.md)).
+- `existing_work.py`: what the Building Code's answers mean when the work is on an existing building (renovation,
+  change of use, addition), and Appendix BO's limits for an existing house.
+- `change_of_occupancy.py`: the Existing Building Code's change-of-occupancy hazard categories (Table 1011.5).
+- `occupant_load.py`: each room's occupant load from its stated function (Building Code Table 1004.5).
+- `escape_openings.py`: the Building Code's sleeping rooms and their escape openings (1031.2).
+- `high_rise_hint.py`: a hint for the high-rise question, never a decision.
+- `set_aside.py`: why a Building Code rule doesn't apply, in the architect's own words; the per-group rules of a mixed
+  building.
+- `setup_facts.py`: which unanswered Setup facts could still change a result of this check.
+- `reading_set.py`: the one list of readings (lot lines, tax-map slack, open questions) a check is decided over.
+- `grouping.py`: how results are grouped for reading (fails first), for the panel and the permit sheets alike.
+- `contents.py`: each law's contents with Gordium's coverage, and where a result's rule sits in its book.
+- `panel_data.py`, `ui_data.py`: the extra data the results panes read (causes, limits, asks, sources); presentation
+  only, never a status.
+- `lookup_box.py`: the address lookup (the Rhino start box, and Revit Setup's Look up); `context_box.py`: the Rhino
+  start box's context map; each run as its own short process.
+- `scenarios.py`: the hand-worked scenarios, built, checked and compared with their expected results.
+- `speed.py`: how long a check takes, model by model (`python -m design_checker.speed`).

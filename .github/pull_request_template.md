@@ -33,7 +33,7 @@
 
 ## Before and after
 
-<!-- Only for a change the architect can see: the screens before and after, side by side (pr_shots.py fills this in from CI's pane renders). -->
+<!-- Only for a change the architect can see: the screens before and after, side by side (pr_shots.py, a helper kept outside the repo in gordium_handoff_tools/, fills this in from CI's pane renders). -->
 
 ## Test Plan
 

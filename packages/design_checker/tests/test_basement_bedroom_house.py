@@ -48,7 +48,7 @@ def _check(house, existing=True):
 
 @pytest.fixture
 def lift_on(monkeypatch):
-    """The stair lift turned on (it is off until question 4.10 is answered: existing_work.STAIR_LIFT), for the tests
+    """The stair lift turned on (it is off until question 4.15 is answered: existing_work.STAIR_LIFT), for the tests
     of what it would do."""
     monkeypatch.setattr(existing_work, "STAIR_LIFT", True)
 
@@ -101,7 +101,7 @@ def test_a_bedroom_between_six_foot_eight_and_seven_feet_needs_review(height):
 
 
 def test_with_the_lift_on_an_unaltered_stair_keeps_its_passes_saying_what_they_rest_on(lift_on):
-    """What the stair lift does once question 4.10 is answered: every room of both flights marked out of the work area,
+    """What the stair lift does once question 4.15 is answered: every room of both flights marked out of the work area,
     so their passes stand, each saying it rests on the marks; the house line lists none of them."""
     got = _check(_house())
     for rule in STAIR_RULES:
@@ -336,7 +336,7 @@ def test_the_house_line_never_lists_a_kept_stair_pass_as_needing_review(lift_on)
 def test_the_stair_lift_is_off_every_room_marked_out_the_guard_holds():
     """Both skeptics: BO105.10.2 to BO105.10.4 reach a stair "being altered or modified" whatever the work area, and
     BO103.1's work area leaves incidental work out (a soffit carrying the new bedroom's duct over the stair, every room
-    rightly marked out): a lowered headroom still over 6 ft 8 in would pass. So the lift is off until question 4.10."""
+    rightly marked out): a lowered headroom still over 6 ft 8 in would pass. So the lift is off until question 4.15."""
     assert existing_work.STAIR_LIFT is False
     house = _house()
     house["stairs"][0]["overhead"] = [[[10, -4, 82], [150, -4, 82], [150, 40, 82], [10, 40, 82]]]
