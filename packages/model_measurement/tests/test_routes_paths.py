@@ -397,6 +397,7 @@ LATER_KEYS = {"corridor_not_legs", "corridor_end_only", "door_off_legs", "dead_e
               "exits_by_area",                                                        # test_routes_exits_reached.py
               "exits_by_area_count",                                                  # test_routes_exits_reached.py
               "exits_end_room_unknown",                                               # test_routes_exits_reached.py
+              "readings_both",                                                        # test_routes_parts.py (RT-15: four readings)
               "dead_end_open_room",
               "corridor_width_stepped",
               "too_few_exits", "outline_needed", "outline_short", "outline_not_outer", "area_room_not_read", "area_no_use", "area_unknown_space",

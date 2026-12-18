@@ -275,9 +275,10 @@ def test_a_mixed_result_says_its_open_question_in_words_never_a_tag(maine):
     assert "_" not in parts.reading_words([{"q_x": "a_b"}, {"q_x": "c"}], [{"q_x": "a_b"}], [{"q_x": "c"}])
     # every tag the route measuring names its readings by has its words and number
     from model_measurement.routes import areas, dead_ends
-    for tag in (dead_ends.QUESTION, areas.STORY_AREA_QUESTION, areas.ACCESSORY_AREA_QUESTION):
+    for tag in (dead_ends.QUESTION, dead_ends.GAPS_QUESTION, areas.STORY_AREA_QUESTION, areas.ACCESSORY_AREA_QUESTION):
         assert {"question", "number", "answers"} <= set(parts.READING_QUESTIONS[tag])
     assert set(parts.READING_QUESTIONS[dead_ends.QUESTION]["answers"]) == {dead_ends.WITH, dead_ends.WITHOUT}
+    assert set(parts.READING_QUESTIONS[dead_ends.GAPS_QUESTION]["answers"]) == {dead_ends.ADDED, dead_ends.NARROWER}
     assert outcome(rule, dead_end(30.0, 5.0), NEW_DAY_CARE, allowed)[0] == "needs_review"
 
 
