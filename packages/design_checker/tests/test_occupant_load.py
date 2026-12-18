@@ -419,8 +419,12 @@ def test_a_walk_over_group_3s_facts_never_passes_where_a_reading_or_a_load_not_w
     routes = _routes(apartment)
     monkeypatch.setattr(egress, "measure_routes", lambda interior, **_: copy.deepcopy(routes))
     applied = occupant_load.apply
-    laws = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
     rules, rng, seen = _load_rules(), random.Random(1004), set()
+    # only the rules the walk asserts on, checked: the same rows as the whole laws' (the rules read the measured parts,
+    # never each other's rows), a sixth of the time, so the walk's 200 checks stay well inside the 15 minutes a test
+    # may take (main's Windows run, 2026-12-17: the worker was stopped mid-walk, after the Chapter 5 tables merged)
+    whole = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
+    laws = {**whole, "laws": [{**law, "rules": [r for r in law["rules"] if r["id"] in rules]} for law in whole["laws"]]}
     values = {"use": "multiple_family", "dwelling_units": 4}
 
     def run(desc, how=None):
