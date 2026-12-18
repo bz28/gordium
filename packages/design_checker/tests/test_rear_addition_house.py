@@ -241,3 +241,51 @@ def test_the_stairs_found_stand_in_their_rooms_as_the_stairs_do():
     assert work_area.stairs_in_addition(found) == {"as": True}
     assert work_area.stairs_out_of_work_area(found) == {"ms": True}
     assert work_area.stair_rooms(found) == work_area.stair_rooms(house)
+
+
+def _with_basement_flight(head_room_floor=0):
+    """The house with a basement under it (an existing room) and an existing flight from it up into the family room
+    (an addition room) at the main floor, ending where the addition's new stair starts: the new flight carries on
+    the existing stair (question 4.17). `head_room_floor`: the main floor's level there (0: the same level)."""
+    house = _house()
+    house["has_none"] = [h for h in house["has_none"] if h["kind"] != "basement"]
+    house["levels"].append({"id": "basement", "name": "Basement", "elevation": -104})
+    house["rooms"].append({"id": "bsmt", "name": "Basement", "level": "basement", "sleeping": False,
+                           "in_work_area": False, "in_addition": False,
+                           "floor": [[0, 0], [282, 0], [282, 264], [0, 264]], "floor_elevation": -104,
+                           "ceiling_height": 96})
+    top = head_room_floor
+    house["stairs"].append({
+        "id": "bs", "name": "Basement stair", "bottom_elevation": top - 104, "spiral": False,
+        "nosings": [[[20 + 10 * k, 170, top - 96 + 8 * k], [20 + 10 * k, 206, top - 96 + 8 * k]] for k in range(13)],
+        "sides": {"left": [[0, 206], [160, 206]], "right": [[0, 170], [160, 170]]},
+        "handrails": [{"side": "right", "inner_edge": [[20, 173.5], [140, 173.5]]}],
+        "overhead": [[[10, 166, 96], [160, 166, 96], [160, 210, 96], [10, 210, 96]]]})
+    return house
+
+
+def test_a_new_flight_carrying_on_an_existing_stair_keeps_no_pass():
+    """E-12 (question 4.17): an existing flight from the basement arrives in the family room (marked in the addition)
+    at the main floor, where the addition's new stair starts. The new stair's rooms are all in the addition, but its
+    risers may be "added to an existing stair" (BO105.10.4: they must match it), which R318.7.5.1 (within one flight)
+    doesn't check, so its passes need review like the existing stair's. Fails if stairs_meeting_existing is left out
+    of the addition lift."""
+    house = _with_basement_flight()
+    assert work_area.stairs_in_addition(house) == {"as": True}           # its own rooms: all in the addition
+    assert work_area.stairs_meeting_existing(house) == {"as"}
+    got = _check(house)
+    for rule in STAIR_RULES:
+        row, = _rows(got, rule, "as")
+        assert row["outcome"] == "needs_review" and existing_work.ADDITION_KEPT not in row["line"], rule
+
+
+def test_a_new_flight_meeting_no_existing_flight_keeps_its_passes():
+    """Unlike the case above: the existing main stair starts at the same level (the main floor) but in another room
+    (the hall), and the basement flight, raised to end 2 ft below the main floor, meets nothing: the addition's
+    stair meets no existing flight, so its passes stand. An existing flight whose ends can't be read: not known, so
+    nothing is kept on it."""
+    assert work_area.stairs_meeting_existing(_house()) == set()
+    assert work_area.stairs_meeting_existing(_with_basement_flight(head_room_floor=-24)) == set()
+    broken = _house()
+    broken["stairs"].append({"id": "xs", "name": "Unread stair", "bottom_elevation": 0, "nosings": "?"})
+    assert work_area.stairs_meeting_existing(broken) == {"as"}
