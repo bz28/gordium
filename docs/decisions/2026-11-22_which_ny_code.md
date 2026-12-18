@@ -4,6 +4,8 @@
 **For:** engineers wiring a check or a host to it; Ben (the open points at the end); architects (why a check says "needs review: which code").\
 **Kept current by:** the engineer who changes `packages/design_checker/design_checker/code_scope.py`, in that PR.
 
+**Amended 2026-12-07:** [the address decides the codes](2026-12-07_address_decides_codes.md). Which code books a check runs now comes from the project's address and the books ticked in Setup; this decider still picks the Residential or the Building Code for a building's egress.
+
 Follows [the BCNYS decision](2026-11-21_ny_building_code.md) ("What is next: wire it into Check project"). Quotes from Public.Resource.Org's copies (the RCNYS, sha256 36490d8c..., and the BCNYS, 729d2db7..., the same files the state folders' `sources.yaml` name), PDF pages; `test_code_scope.py` reads every quote again from its page.
 
 ## The law

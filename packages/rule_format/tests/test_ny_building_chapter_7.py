@@ -34,7 +34,8 @@ def _narrowing(r) -> set:
     return _formula.names(r["applies_when"]) - FEATURES if r.get("applies_when") else set()
 
 NARROWED_BY = {"corridor_fire_rating_hours", "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "occupancy_group",
-               "ambulatory_care_facility"}
+               "ambulatory_care_facility",
+               "construction_type"}     # B5: 705.2.1, 705.2.2 and 705.7.1 name their types of construction
 
 
 @pytest.fixture(scope="module")
@@ -189,7 +190,9 @@ def test_every_chapter_7_flag_is_a_persons_check_for_every_building(labels, book
                 assert row["outcome"] == "needs_review", r["id"]
             else:
                 assert outcome(r, {}, allowed) == "needs_review", r["id"]
-    assert sorted(narrowed) == ["general.bc_705_9_5_vertical_separation", "general.bc_709_5_1_i2_smoke_barrier_doors", "general.bc_710_5_3_i2_pass_through_openings",
+    assert sorted(narrowed) == ["general.bc_705_2_1_type_i_ii_projections", "general.bc_705_2_2_type_iii_iv_v_projections",
+                                "general.bc_705_7_1_type_iii_floor_assemblies",       # B5: the stated type
+                                "general.bc_705_9_5_vertical_separation", "general.bc_709_5_1_i2_smoke_barrier_doors", "general.bc_710_5_3_i2_pass_through_openings",
                                 "general.bc_716_2_2_3_exit_enclosure_door_temperature_rise",
                                 "general.bc_table_716_1_2__corridors"]
 
@@ -214,14 +217,15 @@ def test_chapter_7_rules_sit_in_book_order_before_chapter_10(book):
     """The convention that keeps parallel chapters' rules from colliding when merged (PR notes, 2026-11-26): one
     rulebook per law folder (rulebook.building_code_rulebook), each chapter a block in book order (since 2026-11-28 each
     in its own rule file, general/chapter_07.yaml, read in rule_files' order). Chapter 7's flags
-    sit together after 508's and before Chapter 10's first rule (1004.7), Chapter 8's and Chapter 9's blocks between
+    sit together after 508's (and Chapter 6's Table 601 rules) and before Chapter 10's first rule (1004.7), Chapter 8's and Chapter 9's blocks between
     them (test_ny_building_chapter_8.py, 2026-11-29; test_ny_building_chapter_9.py, 2026-11-27)."""
     ids = [r["id"] for r in book]
     seven = [i for i, rid in enumerate(ids) if re.match(r"general\.bc_(table_)?7\d\d_", rid)]
     assert seven == list(range(seven[0], seven[-1] + 1))
     after = ids[seven[-1] + 1]
     assert after == "general.bc_1004_7_outdoor_areas" or re.match(r"general\.bc_(table_)?[89]\d\d_", after)
-    assert ids[seven[0] - 1].startswith("general.bc_508_")
+    # Chapter 6's Table 601 rules (B4) sit between Chapter 5's last (508's) and Chapter 7's first
+    assert ids[seven[0] - 1].startswith("general.bc_508_") or re.match(r"general\.bc_(table_)?60\d_", ids[seven[0] - 1])
 
 
 def _note(book, rid):

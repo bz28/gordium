@@ -814,15 +814,28 @@ pieces:
   '504.2':
     label: rule
     heading: Building height and number of stories › Mixed occupancy
-    rules: []
+    rules:
+    - general.bc_504_2_mixed_height
   '504.3':
     label: rule
     heading: Building height and number of stories › Height in feet
-    rules: []
+    rules:
+    - general.bc_504_3_note_d_not_sprinklered
   Table 504.3:
     label: rule
     heading: Allowable building height in feet above grade plane
-    rules: []
+    rules:
+    - general.bc_table_504_3_a_b_e_f_m_s_u_s
+    - general.bc_table_504_3_a_b_e_f_m_s_u_ns
+    - general.bc_table_504_3_h1_h2_h3_h5_s
+    - general.bc_table_504_3_h4_s
+    - general.bc_table_504_3_i3_s
+    - general.bc_table_504_3_i2_s
+    - general.bc_table_504_3_i4_s
+    - general.bc_table_504_3_r_s
+    - general.bc_table_504_3_r_s13r
+    - general.bc_table_504_3_r_s13d
+    - general.bc_table_504_3_i1_s
   '504.4':
     label: rule
     heading: Building height and number of stories › Number of stories
@@ -1288,11 +1301,16 @@ pieces:
   Table 601:
     label: rule
     heading: Fire-resistance rating requirements for building elements (hours)
-    rules: []
+    rules:
+    - general.bc_table_601_exterior_bearing_walls
+    - general.bc_table_601_interior_bearing_walls
+    - general.bc_table_601_floor_construction
+    - general.bc_table_601_roof_construction
   '602.1':
     label: rule
     heading: Construction classification › General
-    rules: []
+    rules:
+    - general.bc_602_1_primary_structural_frame
   '602.2':
     label: flag
     heading: Construction classification › Types I and II
@@ -4838,9 +4856,6 @@ not_checked_yet:
 - 503.1.4
 - 503.1.4.1
 - '504.1'
-- '504.2'
-- '504.3'
-- Table 504.3
 - '505.2'
 - 505.2.1
 - 505.2.1.1
@@ -4922,8 +4937,6 @@ not_checked_yet:
 - 510.7.1
 - '510.8'
 - '510.9'
-- Table 601
-- '602.1'
 - '602.2'
 - '602.3'
 - '602.4'
