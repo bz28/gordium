@@ -131,18 +131,6 @@ internal static class DetailView
                 stair.Tag = NotAStairReadings.ButtonTag;
                 buttons.Children.Add(stair);
             }
-            // "Confirm the readings" where the result waits on the Gordium: Use card and rooms' uses were read from their
-            // Functions: the one way to the confirm, in every view, as "Is this a stair?" (the calm pane lists no cards)
-            if (host.UseReadingsAsked(d.Id) is > 0 and var uses)
-            {
-                var confirm = Button(UseReadings.ButtonWords(uses),
-                                     "See each room's use read from its Function, and write the ones you tick into Gordium: Use",
-                                     host.ConfirmUseReadings);
-                confirm.Padding = new W.Thickness(12, 3, 12, 3);
-                confirm.Margin = new W.Thickness(0, 0, 10, 0);
-                confirm.Tag = UseReadings.ButtonTag;
-                buttons.Children.Add(confirm);
-            }
             C.StackPanel? why = null;
             if (d.Why is not null && !DetailPages.SaysWhy(p, d.Why))   // the box says them already: no Why? to say them again
             {
