@@ -333,3 +333,18 @@ def test_a_building_the_measuring_code_cant_read_is_never_proven():
     facts = {**FACTS, "street_line": [[[0, 0], [73, 0]]]}
     flat = [{"outline": [[30, 30], [30, 60], [30, 60]], "base": 0, "top": 35}]      # no width: no footprint
     assert "building_area (not measurable)" in s._failing(site, facts, flat, RULES, None)
+
+
+def test_a_height_read_two_ways_on_a_slope_is_measured_not_unreadable():
+    """S-12: on sloped ground the grade plane is read two ways (every wall the same, or by length), so a starting
+    building's height has two readings and no single value. That is measured, not "not measurable": the rules are
+    judged under every reading (the checker's verdict), and the floors are never refused for it."""
+    import envelope_builder.start as s
+    site = {"units": "ft", "lot": lot(RECTANGLE), "buildings": [], "problems": []}
+    spots = [[36.5, 19, 0], [56, 35, 0], [17, 35, 0], [36.5, 51, 4]]      # the rear wall's ground 4 ft up
+    facts = {**FACTS, "street_line": [[[0, 0], [73, 0]]], "ground_is_flat": None, "grade_elevation": None,
+             "grade_points": spots}
+    floors = [{"outline": [[18, 20], [55, 20], [55, 50], [18, 50]], "base": 0, "top": 10}]
+    height = measure({**site, "buildings": s.floor_solids(floors)}, facts)["building_height"]
+    assert height["value"] is None and len(height["readings"]) == 2, height
+    assert not any("not measurable" in f for f in s._failing(site, facts, floors, RULES, None))

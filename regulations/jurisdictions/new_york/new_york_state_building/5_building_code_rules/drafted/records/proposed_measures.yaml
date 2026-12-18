@@ -1206,6 +1206,7 @@ construction_type:
   - VB
   - mixed
   needed_by:
+  - general.bc_602_1_primary_structural_frame
   - general.bc_705_2_1_type_i_ii_projections
   - general.bc_705_2_2_type_iii_iv_v_projections
   - general.bc_705_7_1_type_iii_floor_assemblies
@@ -1308,6 +1309,10 @@ construction_type:
   - general.bc_table_506_2_u_ns
   - general.bc_table_506_2_u_s1
   - general.bc_table_506_2_u_sm
+  - general.bc_table_601_exterior_bearing_walls
+  - general.bc_table_601_floor_construction
+  - general.bc_table_601_interior_bearing_walls
+  - general.bc_table_601_roof_construction
 assembly_fixed_seating:
   meaning: The building has rooms or spaces used for assembly purposes with fixed seating (2025 BCNYS Table 1006.2.1 note
     c, 1030.8; Table 1017.2 note a, 1030.7), as the architect states it, and true whatever is stated where a room states
@@ -2612,3 +2617,43 @@ building_height_least_ft:
   - general.bc_table_504_3_r_s
   - general.bc_table_504_3_r_s13d
   - general.bc_table_504_3_r_s13r
+table_601_exterior_walls_least_hours:
+  meaning: 'The least fire-resistance rating, in hours, of every exterior wall of the building (curtain walls aside), as the
+    model shows it (measured, design_checker/element_ratings.py): each Revit wall type''s Fire Rating as typed, read as
+    a duration (model_measurement/fire_rating.py), only where every exterior wall''s is read and every wall''s Function
+    is, and agrees with whether the wall bounds the building''s outline (2025 BCNYS Table 601: bearing walls, exterior)'
+  unit: count
+  needed_by:
+  - general.bc_table_601_exterior_bearing_walls
+table_601_exterior_bearing_walls_least_hours:
+  meaning: 'The least fire-resistance rating, in hours, of the exterior walls the model marks bearing (Revit''s Structural
+    Usage) and that bound the building''s outline, whose ratings are read (measured, design_checker/element_ratings.py); not measured where none is'
+  unit: count
+  needed_by:
+  - general.bc_table_601_exterior_bearing_walls
+table_601_interior_walls_least_hours:
+  meaning: 'The least fire-resistance rating, in hours, of every wall of the building, whichever side (curtain walls aside: no
+    column asks an interior bearing wall more than an exterior one), only where every one''s rating is read (measured, design_checker/element_ratings.py; 2025
+    BCNYS Table 601: bearing walls, interior)'
+  unit: count
+  needed_by:
+  - general.bc_table_601_interior_bearing_walls
+table_601_interior_bearing_walls_least_hours:
+  meaning: 'The least fire-resistance rating, in hours, of the walls the model marks bearing whose ratings are read, but those both their type''s Function and the building''s outline make exterior
+    (measured, design_checker/element_ratings.py); not measured where none is'
+  unit: count
+  needed_by:
+  - general.bc_table_601_interior_bearing_walls
+table_601_floors_least_hours:
+  meaning: 'The least fire-resistance rating, in hours, of every floor of the model (each Revit floor type''s Fire Rating as
+    typed, read as a duration), only where every floor''s is read and every level that may be a story but the lowest of them (each story, and each level not marked Not a story) has a floor drawn on it (measured, design_checker/element_ratings.py; 2025
+    BCNYS Table 601: floor construction)'
+  unit: count
+  needed_by:
+  - general.bc_table_601_floor_construction
+table_601_upper_floors_least_hours:
+  meaning: 'The least fire-resistance rating, in hours, of the floors read whose level is above the lowest story and at most
+    the highest (never a slab on the ground, nor a roof drawn as a floor) (measured, design_checker/element_ratings.py); not measured where none is'
+  unit: count
+  needed_by:
+  - general.bc_table_601_floor_construction
