@@ -41,6 +41,7 @@ NOT_BY_THE_MODEL = {
     ("design_checker.existing_work", "tightened"): "nothing (the Existing Building Code's rules, read once)",
     ("design_checker.present", "law_question_keys"): "nothing (the laws' open questions, read once)",
     ("design_checker.present", "tag_pattern"): "nothing (made from law_question_keys)",
+    ("design_checker.blockers", "stop_of"): "an ask's why text (the route reasons' table, read once)",
     ("rule_format.formula", "parse"): "a formula's text",
     ("rule_format.formula", "_names"): "a formula's text",
     ("rule_format.place", "_compiled"): "a place's settings",
