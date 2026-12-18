@@ -59,6 +59,23 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.Equal(("Show 2", "Hide", "Select all 2 in model"), (IssueGroups.ShowWords(g, false), IssueGroups.ShowWords(g, true), IssueGroups.SelectWords(g)));
     }
 
+    /// <summary>The live eval of #518: a group of a rule for each story counts the model's levels, never "stories" (a
+    /// two-story restaurant read "16 stories"); a fail with no figures whose reason is the rule's own words says it once.</summary>
+    [Fact]
+    public void A_story_rules_group_counts_levels_and_a_cause_never_repeats_the_rule()
+    {
+        Assert.Equal("16 levels", IssueGroups.Count(16, "story"));
+        var name = "Sprinkler system required: Group R (BCNYS 903.2.8)";
+        static ResultRow Level(string id, string reason) =>
+            new(id, $"{id} · Sprinkler system required: Group R (BCNYS 903.2.8)", Verdict.DoesNotComply, "Fails", Tone.Fails, null, null, reason, null, [], []) { Part = "story" };
+        var g = new IssueGroup("k", RowStatus.Fail, null, [Level("Level 1", name), Level("Level 2", name)]);
+        Assert.Equal(name, g.RuleName);
+        Assert.Null(g.Cause);
+        Assert.Equal("✕ Fail · 2 levels", IssueGroups.Head(g, false));
+        // a cause that says more is kept
+        Assert.Equal("riser height 7.5 in", IssueGroups.SaysMore("riser height 7.5 in", name));
+    }
+
     [Fact]
     public void Every_result_is_in_exactly_one_item_and_a_group_never_mixes_status_job_or_cause()
     {

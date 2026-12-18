@@ -22,7 +22,7 @@ public sealed record IssueGroup(string Key, RowStatus Status, Job? Ask, IReadOnl
 
     /// <summary>The cause, once: the first result's reason with its own place set aside (<see cref="IssueGroups.CauseWords"/>);
     /// for a fail, the worst result's figures ("worst 7.5 in, needs ≤ 7 in").</summary>
-    public string? Cause => Status == RowStatus.Fail ? IssueGroups.WorstWords(Worst) : IssueGroups.CauseWords(Rows[0]);
+    public string? Cause => IssueGroups.SaysMore(Status == RowStatus.Fail ? IssueGroups.WorstWords(Worst) : IssueGroups.CauseWords(Rows[0]), RuleName);
 
     /// <summary>The result farthest from its limit (its bar's shortfall), else the first: what a fail group says.</summary>
     public ResultRow Worst => Rows.MaxBy(IssueGroups.Shortfall) ?? Rows[0];
@@ -130,6 +130,17 @@ public static class IssueGroups
     // the checker's words for a measure it couldn't take: "<measure> not measured: <why>"
     private const string NotMeasured = " not measured:";
 
+    /// <summary>A group's cause, or null where it only says the rule again (a result with no figures whose reason is the
+    /// rule's own words: "Sprinkler system required: Group R (BCNYS 903.2.8)" drawn twice, the live eval of #518).</summary>
+    public static string? SaysMore(string? cause, string rule)
+    {
+        ArgumentNullException.ThrowIfNull(rule);
+        if (cause is null)
+            return null;
+        static string Bare(string s) => Spaces.Replace(s, " ").Trim().TrimEnd('.', ':', ' ');
+        return string.Equals(Bare(cause), Bare(rule), StringComparison.OrdinalIgnoreCase) ? null : cause;
+    }
+
     /// <summary>How far a result is from its limit: its bar's shortfall, else its first figure's against what it needs
     /// ("width 29 in, needs ≥ 32 in": 3); 0 for a result with neither, or within its limit.</summary>
     public static double Shortfall(ResultRow row)
@@ -184,7 +195,9 @@ public static class IssueGroups
         "space" => ("room", "rooms"),
         "sleeping_room" => ("bedroom", "bedrooms"),
         "corridor" => ("corridor", "corridors"),
-        "story" => ("story", "stories"),
+        // a "story" part is one of the model's levels (a slab or a patio level among them), never a count of stories
+        // (live eval of #518: "16 stories" on a two-story restaurant)
+        "story" => ("level", "levels"),
         "basement" => ("basement", "basements"),
         "sleeping_loft" => ("sleeping loft", "sleeping lofts"),
         _ => ("result", "results"),
