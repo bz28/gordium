@@ -177,7 +177,8 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         var pane = Source("ResultsPane.cs");
         var edit = pane[pane.IndexOf("private static void EditType(", StringComparison.Ordinal)..];
         var held = edit.IndexOf("!uidoc.Selection.GetElementIds().Contains(wanted) || !Shows(doc, uidoc.ActiveView, wanted)", StringComparison.Ordinal);
-        Assert.Contains("new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any()", pane, StringComparison.Ordinal);
+        Assert.Contains("view is { IsTemplate: false } && doc.GetElement(id) is { } e && !e.IsHidden(view)\n        && new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any()", pane.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("active view not showing it (EditTypeNotInView", pane, StringComparison.Ordinal);
         Assert.True(held > 0 && held < edit.IndexOf("ui.PostCommand(id);", StringComparison.Ordinal), "the selection checked before Type Properties is posted");
         Assert.Contains("x is Autodesk.Revit.DB.Architecture.Stairs st ? Math.Max(1, st.GetStairsRuns().Count) : 1", check, StringComparison.Ordinal);
         // a type holding a stair sketched the old way is left uncounted, so no reach is said (review rounds 2 and 3)

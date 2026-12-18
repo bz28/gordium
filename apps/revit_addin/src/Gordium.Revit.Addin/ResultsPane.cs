@@ -525,8 +525,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
         });
 
     /// <summary>An issue group's Edit type (GOD-17): the element selected (so Revit's Type Properties opens on its type),
-    /// then Type Properties posted; said plainly when it can't (the project closed or not active, the element gone, or
-    /// the command not available here). Editing the type is the architect's own act in Revit's dialog: nothing here
+    /// then Type Properties posted; said plainly when it can't (the project closed or not active, the element gone, the
+    /// active view not showing it (EditTypeNotInView: Type Properties would open the view's own type), or the command not
+    /// available here). Editing the type is the architect's own act in Revit's dialog: nothing here
     /// changes the model.</summary>
     private static void EditType(string uid, string type) => Post("Edit type", ui =>
     {
