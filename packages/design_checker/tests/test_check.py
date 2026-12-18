@@ -1379,6 +1379,29 @@ def test_the_flat_margin_is_tried_with_the_checkers_own_verdict():
     assert _flat_margin(low, floor_rule, {"use": set()}, FLAT_FACTS)["building_height"]["value"] is None
 
 
+def test_the_flat_margin_holds_over_both_grade_plane_readings():
+    """Z-01's margin and S-12's two grade-plane readings (#521) together: a bay on the uphill wall gives the
+    height 32.45 ft with every wall counting the same and 34.77 ft with each weighted by its length. Both pass
+    R-1b's 35 ft, so on ground the architect stated it complies under both readings; on ground only assumed flat
+    the 34.77 ft reading is within 0.5 ft of the limit, so it needs review, never a pass (merge of main into #519)."""
+    from design_checker.check import check_site
+    site = _flat_site(36.2)
+    outline = [(10, 25), (35, 25), (35, 65), (23, 65), (23, 69), (21, 69), (21, 65), (10, 65)]
+    n = len(outline)
+    site["buildings"][0]["faces"] = [{"points": [[x, y, 0.0] for x, y in outline]},
+                                     {"points": [[x, y, 36.2] for x, y in outline]}] + [
+        {"points": [[*outline[i], 0.0], [*outline[(i + 1) % n], 0.0], [*outline[(i + 1) % n], 36.2],
+                    [*outline[i], 36.2]]} for i in range(n)]
+    spots = [[22.5, 24, 0], [36, 45, 0], [9, 45, 0], [29, 66, 6], [24, 67, 6], [22, 70, 6], [20, 67, 6], [15, 66, 6]]
+
+    def row(**facts):
+        view = check_site(site, {**FLAT_FACTS, "grade_points": spots, **facts})["view"]
+        return {i["name"]: i for i in view["items"]}["Building height"]
+    assumed = row()
+    assert assumed["status"] == present.REVIEW and "within 0.5 ft of a limit" in assumed["reason"]
+    assert row(ground_assumed=None, ground_fall=None)["status"] == present.COMPLIES
+
+
 def test_the_starting_house_on_assumed_flat_ground_keeps_the_margin_under_the_height_limit(facts):
     """Drawn at the limit it would need review (Z-01): so it is drawn 6 in under it, and says so."""
     from design_checker.check import check_site, start
