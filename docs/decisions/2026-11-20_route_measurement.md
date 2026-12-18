@@ -403,6 +403,12 @@ area need review.
    obstruction never shortens it). A dead end's least width is one figure: the narrowest cross-section of the clear
    floor (the real floor less every obstruction and hole) across its legs' whole width, over its own stretches and
    any recess at its closed end, each slice's clear pieces added; a sliver under 1/16 in is no floor. **Amended
+   2026-12-17 (RT-15):** where a column or an island stands clear of both walls, which counts as "least width", the
+   pieces added or the narrower one, is open question 13 (docs/questions_for_architects.md 4.12): the least width is
+   then sent as two named readings, the gaps added (Gordium's reading) and the narrower (each cut's narrowest free
+   piece, each gap's narrowest link of floor), combined with open question 7's where both hold, so a rule passing
+   under only one needs review (a 20 ft dead end 44 ft long round a 2 ft column read 18 ft and passed exception 3 by
+   the gaps added alone). **Amended
    2026-11-29:** the floor of a corner or a crossing the dead end passes through is its own too (casework standing in
    a corner or at a junction narrowed it unseen: a false pass under exception 3), never the crossing beyond its mouth
    (point C's: the mouth is where its walk last leaves a corridor's own stretch, and there is none where point C lies
@@ -1012,3 +1018,8 @@ remoteness and areas; the reader; then the eval on the Children's Odyssey model.
     the code official accept that a sealed abandoned space has no IBC travel distance, which the 2009 words don't
     say; (c) ELEC. (21): routinely visited for maintenance, so occupied under A.3.3.21.6's line, unless they say it
     isn't.
+13. **A dead end round a column or an island** (2026-12-17, RT-15; docs/questions_for_architects.md 4.12): is its
+    least width (BCNYS 1020.5 exception 3) the two gaps beside it added, or the narrower gap? 1020.4 counts a
+    corridor's unobstructed width across, the gaps together; commentary reads "least width" as the narrowest point.
+    Gordium sends both, named (`dead_end_gaps_width`: `gaps_added`, `narrower_gap`): a rule passing under only one
+    needs review.

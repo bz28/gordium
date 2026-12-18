@@ -17,7 +17,7 @@
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 195 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, Table 504.4's 26, Table 506.2's 62 and Table 504.3's 11 since (Chapters 5 and 6's B3), none stricter) against the
+# Walk of the 198 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, Table 504.4's 26, Table 506.2's 62 and Table 504.3's 11 since (Chapters 5 and 6's B3), Table 601's 3 (B4), none stricter) against the
 # 2025 EBCNYS (all compliance methods, all work types): 42 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
@@ -1887,6 +1887,30 @@ rules:
   why: The EBCNYS sends height and area back to BCNYS Chapter 5 (Table 504.3's height), and a change to an equal or lower hazard
     deems the existing building acceptable (1011.6.2); Table 504.3's and 504.4's NS values (note d) are only for
     evaluating an existing building, looser, never stricter.
+- id: general.bc_table_601_exterior_bearing_walls
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS asks no rating of its own of these elements (Table 601's ratings); an addition complies with Chapter 5, and so with its type of construction's Table 601, as new work (502.1), and an alteration keeps the existing level of protection (701.2), never more than Table 601; work on an existing building turns every pass into needs review anyway. (The quotes are 502.1's and 1011.6.1's, which send height, area and type back to the Building Code.)
+- id: general.bc_table_601_interior_bearing_walls
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS asks no rating of its own of these elements (Table 601's ratings); an addition complies with Chapter 5, and so with its type of construction's Table 601, as new work (502.1), and an alteration keeps the existing level of protection (701.2), never more than Table 601; work on an existing building turns every pass into needs review anyway. (The quotes are 502.1's and 1011.6.1's, which send height, area and type back to the Building Code.)
+- id: general.bc_table_601_floor_construction
+  verdict: not_stricter
+  ebcnys: []
+  quote: An existing building together with its additions shall comply with the height and area provisions of Chapter
+    5 of the Building Code of New York State. (502.1) / heights and areas of buildings and structures shall comply
+    with the requirements of Chapter 5 of the Building Code of New York State for the new occupancy classification.
+    (1011.6.1)
+  why: The EBCNYS asks no rating of its own of these elements (Table 601's ratings); an addition complies with Chapter 5, and so with its type of construction's Table 601, as new work (502.1), and an alteration keeps the existing level of protection (701.2), never more than Table 601; work on an existing building turns every pass into needs review anyway. (The quotes are 502.1's and 1011.6.1's, which send height, area and type back to the Building Code.)
 ebcnys_only:
 - section: 804.7.1
   quote: Corridor doors in the work area shall not be constructed of hollow core wood and shall not contain louvers.

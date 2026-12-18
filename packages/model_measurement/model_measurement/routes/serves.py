@@ -47,6 +47,11 @@ class Serves:
     must: list                                  # room ids, sorted
     other_levels: list = field(default_factory=list)   # room ids of `may` another story's occupants may come from
     outside: list = field(default_factory=list)        # room ids of `may` with a door to outside that isn't an exit
+    placed: list = field(default_factory=list)         # room ids of `other_levels` a placed stair or exit brings them to
+    above: list = field(default_factory=list)          # groups of levels above whose occupants may arrive (routes._arrivals)
+    below: list = field(default_factory=list)          # groups of levels below
+    unplaced: list = field(default_factory=list)       # the ways between stories that may stand anywhere (their words)
+    one_way: bool = False                              # they arrive by one stairway only (routes: flights_by_room)
 
 
 def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:
@@ -90,8 +95,10 @@ class _Graph:
                 self.discharging.add(x)                 # a door of its own out of it into a room, or open to one
             elif outdoors and x not in own_out:
                 self.discharging.add(x)                 # its way out may be back through a door into it (1028.1)
-        stairs = set(rooms) if holding is None or anywhere else {r for r in rooms if r in holding}
+        placed = set(rooms) if holding is None else {r for r in rooms if r in holding}
+        stairs = set(rooms) if anywhere else placed
         self.sources = (stairs - exits) | self.discharging
+        self.placed = (placed - exits) | self.discharging  # where a stair placed (or not placed: holding None) arrives
         self.sinks = exits - self.discharging       # an exit reached: never walked on from
         self.edges = {}                             # door id (or a passage's index) -> (side, side) as nodes
         self.adj = {r: [] for r in rooms}
@@ -169,7 +176,7 @@ class _Graph:
                     may.add(x)
             must &= may
             result[d.id] = Serves(sorted(may), sorted(must), sorted(may & (self.sources | self.exits)),
-                                  sorted(may & self.outside_rooms))
+                                  sorted(may & self.outside_rooms), sorted(may & (self.placed | self.exits)))
         return result
 
 

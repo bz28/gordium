@@ -5357,25 +5357,31 @@
   {
    "book_page": 133,
    "counts": {
-    "not_checked_yet": 3
+    "not_checked_yet": 1,
+    "rules": 2
    },
-   "coverage": "not_checked_yet",
+   "coverage": "rules",
    "kind": "chapter",
    "number": "6",
    "sections": [
     {
      "book_page": 133,
      "counts": {
-      "not_checked_yet": 1,
-      "not_for_checking": 2
+      "not_for_checking": 2,
+      "rules": 1
      },
-     "coverage": "not_checked_yet",
+     "coverage": "rules",
      "number": "601",
      "pieces": [
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "Table 601",
-       "rules": [],
+       "rules": [
+        "general.bc_table_601_exterior_bearing_walls",
+        "general.bc_table_601_interior_bearing_walls",
+        "general.bc_table_601_floor_construction",
+        "general.bc_table_601_roof_construction"
+       ],
        "title": "FIRE-RESISTANCE RATING REQUIREMENTS FOR BUILDING ELEMENTS (HOURS)"
       },
       {
@@ -5397,16 +5403,19 @@
     {
      "book_page": 133,
      "counts": {
-      "not_checked_yet": 33,
-      "not_for_checking": 5
+      "not_checked_yet": 32,
+      "not_for_checking": 5,
+      "rules": 1
      },
-     "coverage": "not_checked_yet",
+     "coverage": "rules",
      "number": "602",
      "pieces": [
       {
-       "coverage": "not_checked_yet",
+       "coverage": "rules",
        "id": "602.1",
-       "rules": [],
+       "rules": [
+        "general.bc_602_1_primary_structural_frame"
+       ],
        "title": "General"
       },
       {
