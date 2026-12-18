@@ -363,9 +363,10 @@ def other_levels_reason(name, got, rooms: dict, levels: dict) -> str:
     def said(ids, names):
         return ", ".join(names.get(i, i) for i in ids)
     rooms_named = {k: name_of(v) for k, v in rooms.items()}
-    if got.placed:
+    if got.placed and not got.unplaced:
         how = Stop("door_load_other_levels", name=name, rooms=said(got.placed, rooms_named)).reason
-    else:
+    else:   # a way that may stand anywhere: its words name the tick that settles it (the live re-check of #520:
+        #     with the stairs not all given, every room is "placed" and the tick was never named)
         how = Stop("door_load_other_levels_unplaced", name=name, ways=_or(got.unplaced) or "a way between stories",
                    rooms=said(got.other_levels, rooms_named)).reason
     flat = [x for g in got.above + got.below for x in g] + list(got.beside)

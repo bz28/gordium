@@ -1174,3 +1174,14 @@ def test_a_stairs_own_door_out_carries_its_own_storys_people_who_may_enter_it():
     door, so that door's rooms are theirs too (on main the door was 'not worked out'; #520 read none of them)."""
     got = _parts(_two_stories())
     assert {"cL1", "kL1", "sL1"} <= set(got["out"]["more"]["egress_through"]["may"])
+
+
+def test_a_stair_not_placed_is_named_with_the_tick_that_settles_it_wherever_it_may_stand():
+    """The live re-check of #520, finding 3: the stairs not all given (no stairs list), every other way ruled out:
+    every door's reason names Gordium: These are all the stairs, never only "a stair stands or may stand there"."""
+    desc = _two_stories()
+    del desc["stairs"]
+    for d in _parts(desc).values():
+        why = d["not_measured"].get("moe_door_occupant_load") or ""
+        if why.startswith("another story's"):
+            assert "Gordium: These are all the stairs" in why, why

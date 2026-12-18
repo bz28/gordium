@@ -479,3 +479,16 @@ def test_a_rows_readings_are_each_said_once_and_as_given_otherwise():
     assert said_once(["B", "A", "B"]) == ["B", "A"]
     assert said_once([s]) == [s]
     assert said_once([]) == []
+
+
+def test_a_doors_readings_say_their_figures_the_least_down_the_most_up():
+    """The live re-check of #520, finding 4: the pane named a door's two readings but never their numbers. The reason
+    says each reading's load, the least rounded down and the most up (never kinder than it is)."""
+    a = {"door_occupants_with_other_stories": "own_story_least"}
+    b = {"door_occupants_with_other_stories": "with_other_stories_most"}
+    words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 0.0},
+                                                    id(b): {"moe_door_occupant_load": 63.075}})
+    assert ": 0.0 occupants" in words and ": 63.1 occupants" in words, words
+    words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 49.96},
+                                                    id(b): {"moe_door_occupant_load": 50.01}})
+    assert ": 49.9 occupants" in words and ": 50.1 occupants" in words, words
