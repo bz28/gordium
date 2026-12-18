@@ -535,7 +535,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
         // Revit keeps no selection of an element the active view doesn't show, and Type Properties then opens on the
         // view's own type (live eval of #518: "Floor Plan" for a stair on another level): never posted unless the
         // element is what is selected now
-        if (_checked?.GetElement(uid)?.Id is not { } wanted || ui.ActiveUIDocument?.Selection.GetElementIds().Contains(wanted) != true)
+        // and the active view shows it (focused review: what the selection reads back is checked as well as the view itself)
+        if (_checked is not { } doc || doc.GetElement(uid)?.Id is not { } wanted || ui.ActiveUIDocument is not { } uidoc
+            || !uidoc.Selection.GetElementIds().Contains(wanted) || !Shows(doc, uidoc.ActiveView, wanted))
         {
             Say(EditTypeNotInView(type));
             return;
@@ -546,6 +548,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
         else
             ui.PostCommand(id);
     });
+
+    /// <summary>Whether <paramref name="view"/> shows the element (a view of the model, the element drawn in it, not hidden).</summary>
+    private static bool Shows(Document doc, Autodesk.Revit.DB.View? view, ElementId id) =>
+        view is { IsTemplate: false } && doc.GetElement(id) is { } e && !e.IsHidden(view)
+        && new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any();
 
     /// <summary>What Edit type says when the active view doesn't show the element: its type isn't opened (the view's would
     /// be), and how to get there.</summary>
