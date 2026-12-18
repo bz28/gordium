@@ -2602,7 +2602,7 @@ def _apart_names(apart) -> str:
     return ", ".join(said) + (f" and {more} more" if more else "")
 
 
-def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict | None = None):
+def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict | None = None, items=()):
     """Whether a left-out object stands clearly outside every required yard an item checks, as `clear(item, id)`: its
     outline was sent (site_description left_out[].outline), and with it read as part of the building (§325-18A: a
     freestanding deck, porch, landing or ramp is "a part of the building in ... the determination of required yards"),
@@ -2614,12 +2614,26 @@ def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict
     review) whenever any of it can't be told: no outline, a yard not measured with it, an item with no expression.
 
     Each side yard is measured to the building's own side lot line for it (measure._yards_to's sides_by), so a row
-    named for one side is held only by an object in that side's yard. That is the §325-18A reading (the object as
-    part of the building, the narrower side re-found) whenever the narrower side's minimum is at most the wider's, as
-    in every rulebook; were it ever more, an object could clear each side's yard by the building's pairing yet leave
-    the narrower side too narrow. So where a rule reading both sides holds with the object placed by the building's
-    pairing, it must also hold re-paired (in each reading, the nearer side the narrower), or the object isn't clear.
-    (Where it doesn't hold so, a row of that rule is held already, by the object or by the building: no pass.)"""
+    named for one side is held only by an object in that side's yard, and the eaves are paired by the building's own
+    walls. But with the object read as part of the building, the narrower side is found again (§325-18A): an object
+    nearer its side line than the building's narrower side makes its own side the narrower, and the other side, now
+    the wider, must meet the wider side's minimum, to the walls and to the eaves (§325-18B) alike. So a row of a rule
+    reading both sides is clear only if, besides its own expression, the rule's whole check (with any §325-16C raise
+    of its rows, _raise_yards) holds in every reading with the sides paired as the object makes them
+    (`by_object_pairing`): the walls' nearer side the narrower, both pairs swapped together; within
+    LEFT_OUT_CLEARANCE of a tie, either way. A row named for one side (its expression reads one of a pair) counts
+    only the parts of the check (its top-level "and"s) that read its own side, wherever the pairing puts it, so an
+    object in the west side yard doesn't hold the east row; a part reading both sides counts for both, and a row
+    reading both (or neither, as the eaves row) counts every part. And none of the rule's review_when may hold so
+    (R-3a's eaves: which side is the 10 ft one, open when the walls with the object leave it so): it held for the
+    building alone in no reading, since the row complies."""
+    raised: dict = {}                           # rule id -> the raised comparisons of its rows (_raise_yards)
+    for t in items:
+        if isinstance(t.get("_raised"), tuple):
+            raised.setdefault(t["rule"], []).append(t["_raised"][1])
+    walls = ("side_yard_smaller", "side_yard_larger")
+    pairs = [walls, ("side_yard_smaller_eaves", "side_yard_larger_eaves")]
+
     def placed_at(oid: str, names: set):
         placed, vals = dict(measured), dict(values)
         for n in names & set(SLAB_YARDS):
@@ -2629,34 +2643,55 @@ def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict
             placed[n], vals[n] = rec, rec.get("value")
         return placed, vals
 
-    def holds(expr: str, oid: str, repaired: bool = False) -> bool:
+    def holds(expr: str, oid: str) -> bool:
         names = formula.names(expr)
+        got = placed_at(oid, names)
+        return got is not None and _worst_case(expr, got[1], names, got[0], facts) is None
+
+    def by_object_pairing(expr: str, oid: str, mine: set, whens=()) -> bool:
+        names = formula.names(expr) | set(walls) | {n for w in whens for n in formula.names(w)}
+        def ands(node):                         # the top-level "and"s, nested ones flattened
+            return ([p for v in node.values for p in ands(v)]
+                    if isinstance(node, ast.BoolOp) and isinstance(node.op, ast.And) else [ast.unparse(node)])
+        parts = [(p, formula.names(p)) for p in ands(ast.parse(expr, mode="eval").body)]
+        other = {a: b for pr in pairs for a, b in (pr, pr[::-1])}
         got = placed_at(oid, names)
         if got is None:
             return False
-        placed, vals = got
-        if not repaired:
-            return _worst_case(expr, vals, names, placed, facts) is None
-        every = reading_set.combos(names, vals, placed, facts)     # THE reading set, as _worst_case's
+        every = reading_set.combos(names, got[1], got[0], facts)     # THE reading set, as _worst_case's
         if not every:
             return False                        # a value unknown, or too many readings: never clear
-        pairs = [("side_yard_smaller" + x, "side_yard_larger" + x) for x in ("", "_eaves")
-                 if {"side_yard_smaller" + x, "side_yard_larger" + x} <= names]
-        for trial, _ in every:                  # each reading re-paired on its own (its pairing, its lot lines)
-            for small, large in pairs:
-                trial[small], trial[large] = min(trial[small], trial[large]), max(trial[small], trial[large])
-            if _evaluate(expr, trial) is not True:
+        present_pairs = [pr for pr in pairs if set(pr) <= names]
+        for trial, _ in every:                  # each reading paired on its own (its pairing, its lot lines)
+            near, far = trial[walls[0]], trial[walls[1]]
+            if not isinstance(near, (int, float)) or not isinstance(far, (int, float)):
                 return False
+            ways = [far >= near] if abs(far - near) > LEFT_OUT_CLEARANCE else [True, False]
+            for keep in ways:
+                t, side = dict(trial), set(mine)
+                if not keep:                    # the object's side is the narrower now: both pairs swap
+                    for small, large in present_pairs:
+                        t[small], t[large] = trial[large], trial[small]
+                    side = {other.get(n, n) for n in mine}      # this row's side, under its new name
+                for part, reads in parts:
+                    if (not side or reads & side) and _evaluate(part, t) is not True:
+                        return False
+                if any(_evaluate(w, t) is not False for w in whens):
+                    return False                # the rule's own needs-review (which side is the wider: open)
         return True
 
     def clear(item: dict, oid: str) -> bool:
         expr = item.get("_expr")
         if not expr or not formula.names(expr) & set(SLAB_YARDS) or not holds(expr, oid):
             return False
-        check = ((rules_by_id or {}).get(item.get("rule")) or {}).get("check")
-        sides = formula.names(check) if check else set()
-        if any({"side_yard_smaller" + x, "side_yard_larger" + x} <= sides for x in ("", "_eaves"))                 and holds(check, oid) and not holds(check, oid, repaired=True):
-            return False
+        rule = (rules_by_id or {}).get(item.get("rule")) or {}
+        check = rule.get("check")
+        if check and any(set(pr) <= formula.names(check) for pr in pairs):
+            whole = " and ".join(f"({e})" for e in [check, *raised.get(item["rule"], [])])
+            own = formula.names(expr) & {n for pr in pairs for n in pr}
+            one_side = not any(set(pr) <= own for pr in pairs) and len({n.removesuffix("_eaves") for n in own}) == 1
+            mine = own if one_side else set()       # set(): the row counts every part of the check
+            return by_object_pairing(whole, oid, mine, [r["when"] for r in rule.get("review_when") or []])
         return True
     return clear
 
@@ -2881,7 +2916,7 @@ def view(rows, interior, rules_by_id, measured, facts, extras=None, jurisdiction
                             use_names)
     left_out = extras.get("not_included") or []
     _raise_yards(items, measured, values, facts)
-    clear = _clear_of_yards(measured, values, facts, rules_by_id)   # where each left-out object stands, when sent
+    clear = _clear_of_yards(measured, values, facts, rules_by_id, items)   # where each left-out object stands, if sent
     _cautious_for_site_slabs(items, extras.get(site_json.SITE_SLABS), rules_by_id, clear, facts, measured)
     _cautious_for_left_out(items, left_out, extras.get("touching"), rules_by_id, extras.get(site_json.STANDING_APART),
                            clear, facts, measured)

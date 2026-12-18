@@ -339,14 +339,81 @@ def _record(value, placed):
         "value": placed, "unit": "ft", "points": None, "readings": []}}}
 
 
-@pytest.mark.parametrize("east, clear", [(8, False), (13, True)])
-def test_a_rule_whose_narrower_side_asks_more_than_the_wider_is_also_held_re_paired(east, clear):
+@pytest.mark.parametrize("east, west_clear, east_clear", [(8, True, False), (13, True, True)])
+def test_a_rule_whose_narrower_side_asks_more_than_the_wider_is_held_by_the_sides_the_object_pairs(
+        east, west_clear, east_clear):
     """No rulebook asks more of the narrower side than of the wider, but were one to (12 ft and 5 ft), an object 8 ft
-    from the east line clears each side by the building's pairing (west 15 >= 12, east 8 >= 5) yet leaves the
-    narrower side 8 ft: re-paired, it isn't clear (the guard in _clear_of_yards). At 13 ft it is."""
+    from the east line clears each side by the building's pairing (west 15 >= 12, east 8 >= 5) yet, read as part of
+    the building, makes east the narrower side, 8 ft against 12: the east row waits on it; the west, now the wider
+    side, has its 5 ft (review rounds 1-2: each side as the object pairs them). At 13 ft both are clear."""
     measured = {"side_yard_smaller": _record(15.0, 15.0), "side_yard_larger": _record(15.0, east)}
     values = {k: r["value"] for k, r in measured.items()}
     rules = {"r": {"check": "side_yard_smaller >= 12 and side_yard_larger >= 5"}}
     is_clear = present._clear_of_yards(measured, values, {"lot_surveyed": True}, rules)
-    assert is_clear({"rule": "r", "_expr": "side_yard_smaller >= 12"}, "o") is clear
+    assert is_clear({"rule": "r", "_expr": "side_yard_smaller >= 12"}, "o") is west_clear
+    assert is_clear({"rule": "r", "_expr": "side_yard_larger >= 5"}, "o") is east_clear
+
+
+# ---- review round 2 ----------------------------------------------------------------------------------------------
+
+def _solid(bid, x0, x1, z0, z1, floor=None):
+    """A box solid over the box house's depth (y 30..80), x0..x1 across, z0..z1 high."""
+    y0, y1 = 30, 80
+
+    def ring(z):
+        return [[x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z]]
+    faces = [{"points": ring(z0)}, {"points": ring(z1)}] + [
+        {"points": [[a[0], a[1], z0], [b[0], b[1], z0], [b[0], b[1], z1], [a[0], a[1], z1]]}
+        for a, b in zip(ring(0), ring(0)[1:] + ring(0)[:1])]
+    return {"faces": faces, "id": bid, "layer": "Building", "problems": [], "role": "building",
+            **({"floor": floor} if floor else {})}
+
+
+# an R-3a house nearer its west line (walls 9 ft from it, eaves 7 ft) than its east (14 ft): R-3a asks 5 ft of the
+# narrower side and 10 ft of the wider (§325-8), the eaves 2 ft less (§325-18B); every row complies
+NEAR_WEST = dict(SITE, buildings=[_solid("f1", 9, 46, 0, 10, 10), _solid("f2", 9, 46, 10, 20, 10),
+                                  _solid("roof", 7, 46, 20, 21)])
+R3A = dict(FACTS, zone="R-3a", lot_surveyed=True)
+R3A_SIDES = {"R-3a.side_yards#east", "R-3a.side_yards#west", "R-3a.yard_projections"}
+
+
+@pytest.mark.parametrize("x1, rows", [
+    (51.5, R3A_SIDES),          # 8.4 ft from the east line: east now the narrower side, so west (9 ft walls, 7 ft
+                                # eaves) must meet the wider side's 10 ft and 8 ft: every side row waits on it
+    (49, set()),                # 10.9 ft from it: still the wider side, and clear of its 10 ft yard
+])
+def test_an_object_that_makes_its_side_the_narrower_holds_the_other_sides_rows_too(x1, rows):
+    """Review round 2: read as part of the building (§325-18A), an object nearer its side line than the building's
+    narrower side makes its own side the narrower one. Then the other side is the wider and must meet the wider
+    side's minimum, to the walls and to the eaves: the eaves row and the far side's row showed "complies"."""
+    assert {r for r, i in check(site=NEAR_WEST, facts=R3A).items()
+            if i["status"] != present.COMPLIES and r in R3A_SIDES} == set()
+    items = check(thing(name="Deck", outline=box(48, 40, x1, 44)), site=NEAR_WEST, facts=R3A)
+    assert {r for r in R3A_SIDES if items[r]["status"] == present.REVIEW} == rows
+    assert all(items[r]["status"] == present.COMPLIES for r in R3A_SIDES - rows)
+    assert not any(i["status"] == present.FAILS for i in items.values())
+
+
+@pytest.mark.parametrize("east, clear", [(15, False), (25, True)])
+def test_a_rules_own_needs_review_that_the_object_brings_on_holds_its_rows(east, clear):
+    """A rule's review_when (R-3a's eaves: which side is the 10 ft one, open) that holds with the object read as part
+    of the building keeps the row waiting, even where its check holds: the row complied for the building alone."""
+    measured = {"side_yard_smaller": _record(12.0, 12.0), "side_yard_larger": _record(30.0, east)}
+    values = {k: r["value"] for k, r in measured.items()}
+    rules = {"r": {"check": "side_yard_smaller >= 5 and side_yard_larger >= 5",
+                   "review_when": [{"when": "side_yard_larger < 20", "reason": "open"}]}}
+    is_clear = present._clear_of_yards(measured, values, {"lot_surveyed": True}, rules)
     assert is_clear({"rule": "r", "_expr": "side_yard_larger >= 5"}, "o") is clear
+
+
+@pytest.mark.parametrize("east, clear", [(8.4, False), (12.0, True)])
+def test_the_eaves_swap_sides_with_the_walls(east, clear):
+    """The eaves pair goes with the walls (§325-18B: eaves into the yard of their own side): an object 8.4 ft from the
+    east line makes east the narrower side, so the west eaves (7 ft) must meet the wider side's 8 ft. By the
+    building's pairing, or sorted by the eaves' own sizes, they meet the narrower's 3 ft and the row looked clear."""
+    measured = {"side_yard_smaller": _record(9.0, 9.0), "side_yard_larger": _record(14.0, east),
+                "side_yard_smaller_eaves": _record(7.0, 7.0), "side_yard_larger_eaves": _record(14.0, east)}
+    values = {k: r["value"] for k, r in measured.items()}
+    rules = {"r": {"check": "side_yard_smaller_eaves >= 3 and side_yard_larger_eaves >= 8"}}
+    is_clear = present._clear_of_yards(measured, values, {"lot_surveyed": True}, rules)
+    assert is_clear({"rule": "r", "_expr": "side_yard_smaller_eaves >= 3 and side_yard_larger_eaves >= 8"}, "o") is clear
