@@ -1093,7 +1093,7 @@ def test_levels_near_enough_to_be_one_story_are_one_group_and_a_level_at_the_sam
     desc = _two_stories()
     desc["levels"][1]["elevation"] = 0
     got = _arrive(desc)
-    assert any("L2" in g for g in got["L1"][0]) and any("L2" in g for g in got["L1"][1])
+    assert got["L1"][3] == ["L2"]                          # one story with Level 1: beside it, always added
 
 
 def test_a_ramp_drawn_but_not_placed_is_never_asked_with_the_no_ramps_tick():
@@ -1152,3 +1152,25 @@ def test_a_walk_out_basement_never_meets_the_stated_story_count_and_split_levels
     spans = {"L1": (108.0, 108.0), "L2": (192.0, 200.0)}
     assert routes._close(["L1", "L2"], spans) == [["L1", "L2"]]
     assert not stair_rooms.one_stairway([(60, 60), (60, 60)])
+
+
+def test_a_split_level_near_the_doors_own_is_beside_it_never_above():
+    """The live eval of #520, finding 2: levels at 0, 5 and 13.5 ft: Lb is within 7 ft 6 in of Level 1, so it is
+    beside Level 1 (one story with it); Level 2 above."""
+    desc = _two_stories()
+    desc["levels"] = [{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "Lb", "name": "Level b", "elevation": 5},
+                      {"id": "L2", "name": "Level 2", "elevation": 13.5}]
+    for r in desc["rooms"]:
+        if r.get("level") == "L2":
+            r["floor_elevation"] = 13.5
+    desc["building"] = {"stories_above_grade_plane": 3}
+    got = routes._arrivals(desc, [routes.ANYWHERE], ["L1", "L2"], None, read(desc))
+    above, below, ways, beside = got["L1"]
+    assert beside == ["Lb"] and all("Lb" not in g for g in above + below)
+
+
+def test_a_stairs_own_door_out_carries_its_own_storys_people_who_may_enter_it():
+    """The live eval of #520, finding 1: Level 1's room and corridor may walk into the stair (an exit) and out its own
+    door, so that door's rooms are theirs too (on main the door was 'not worked out'; #520 read none of them)."""
+    got = _parts(_two_stories())
+    assert {"cL1", "kL1", "sL1"} <= set(got["out"]["more"]["egress_through"]["may"])

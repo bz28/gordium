@@ -351,7 +351,8 @@ def _serves(part, got, rooms=None, levels=None) -> None:
         if got.other_levels:
             part["more"]["egress_through"]["other_levels"] = {
                 "rooms": list(got.other_levels), "placed": list(got.placed), "above": list(got.above),
-                "below": list(got.below), "unplaced": list(got.unplaced), "one_way": got.one_way}
+                "below": list(got.below), "unplaced": list(got.unplaced), "one_way": got.one_way,
+                "beside": list(got.beside)}
             part["not_measured"]["moe_door_occupant_load"] = other_levels_reason(name, got, rooms or {}, levels or {})
 
 
@@ -367,7 +368,7 @@ def other_levels_reason(name, got, rooms: dict, levels: dict) -> str:
     else:
         how = Stop("door_load_other_levels_unplaced", name=name, ways=_or(got.unplaced) or "a way between stories",
                    rooms=said(got.other_levels, rooms_named)).reason
-    flat = [x for g in got.above + got.below for x in g]
+    flat = [x for g in got.above + got.below for x in g] + list(got.beside)
     come = list(dict.fromkeys(flat))
     return how + (Stop("door_load_from_levels", levels=said(come, levels)).reason if come else "")
 

@@ -127,6 +127,9 @@ CORRIDOR_READINGS = ("given as two readings (none, the least it can serve; {load
                      "none")
 # a door's load (1004.2, 1010.1.2.1): the rooms whose egress passes through it (model_measurement/routes/serves.py)
 DOOR_QUESTION, DOOR_MUST, DOOR_MAY = "door_occupants_served", "rooms_that_must_pass", "rooms_that_may_pass"
+# a door other stories' occupants may pass (GOD-19, the live eval of #520: the pane said only "rooms that may pass")
+DOOR_QUESTION_OTHER, DOOR_OWN_LEAST, DOOR_WITH_OTHERS = ("door_occupants_with_other_stories", "own_story_least",
+                                                         "with_other_stories_most")
 DOOR_READINGS = ("given as two readings ({low}, the rooms whose every way out passes through it, at their least; "
                  "{high}, every room whose way out may, at their most): a rule reading it complies only if it "
                  "complies at the most, fails only if it fails at the least")
@@ -149,7 +152,8 @@ DOOR_OTHER_OUTDOOR = ("; the building doesn't say none of its outdoor areas is o
                       "Occupied outdoor areas), or " +
                       STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
 DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out (a level with no rooms "
-                   "read among them), so the door's isn't either")
+                   "read among them: where it holds none, a roof, Gordium: No rooms on this level says so), so the "
+                   "door's isn't either")
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
 DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
@@ -667,15 +671,16 @@ def _door_bounds(d: dict, got: dict, own: dict, names: dict, no_share: str, buil
     return low, high
 
 
-def _door_value(d: dict, low: float, high: float, words: str, **more) -> None:
+def _door_value(d: dict, low: float, high: float, words: str, others: bool = False, **more) -> None:
     """One value where the two bounds agree, else the two named readings and `words` saying them."""
     name = "moe_door_occupant_load"
     if abs(high - low) < 1e-9:
         d["not_measured"].pop(name, None)
         d["measures"][name] = low
         return
-    d.setdefault("readings", {})[name] = [{"value": low, "named": {DOOR_QUESTION: DOOR_MUST}},
-                                          {"value": high, "named": {DOOR_QUESTION: DOOR_MAY}}]
+    q, lo, hi = (DOOR_QUESTION_OTHER, DOOR_OWN_LEAST, DOOR_WITH_OTHERS) if others else \
+        (DOOR_QUESTION, DOOR_MUST, DOOR_MAY)
+    d.setdefault("readings", {})[name] = [{"value": low, "named": {q: lo}}, {"value": high, "named": {q: hi}}]
     d["not_measured"][name] = words.format(low=_tenth(low, "down"), high=_tenth(high, "up"), **more)
 
 
@@ -711,7 +716,8 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
     for d, low, high in later:
         other = d["more"]["egress_through"]["other_levels"]
         above, below = other.get("above") or [], other.get("below") or []
-        flat = list(dict.fromkeys(x for g in above + below for x in g))
+        beside = other.get("beside") or []        # levels that may be one story with the door's own (split levels)
+        flat = list(dict.fromkeys([x for g in above + below for x in g] + list(beside)))
         most = {lv: _story_most(stories[lv])[0] if isinstance(stories.get(lv), dict) else None for lv in flat}
         open_ = [lv for lv, v in most.items() if v is None]
         said = d["not_measured"].get(name) or ""
@@ -728,10 +734,12 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
         one_way = other.get("one_way") is True     # the routes': one room, its flights one above another (round 2)
         sums = [[sum(most[x] for x in g) for g in side] for side in (above, below)]
         up, down = ((max(v, default=0.0) if one_way else sum(v)) for v in sums)
+        side = sum(most[x] for x in beside)        # its own story's too: always added (review of #520)
+        high += side
         came = ", ".join(level_names.get(lv, lv) for lv in flat)
         other["loads"] = {"own_least": low, "own_most": high, "above_most": up, "below_most": down,
-                          "one_way": one_way}
-        _door_value(d, low, high + up + down, DOOR_READINGS_OTHER if one_way else DOOR_READINGS_OTHER_WAYS,
+                          "one_way": one_way, "beside_most": side}
+        _door_value(d, low, high + up + down, DOOR_READINGS_OTHER if one_way else DOOR_READINGS_OTHER_WAYS, True,
                     levels=came, up=_tenth(up, "up"), down=_tenth(down, "up"))
 
 

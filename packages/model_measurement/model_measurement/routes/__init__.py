@@ -187,10 +187,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
         got = door_serves(story, access, holding, anywhere, _is_exit, here,
                           _may_discharge(story, _marked_below(level, marked, elevations), reached))
-        above, below, ways = arrivals[str(level)]
+        above, below, ways, beside = arrivals[str(level)]
         for v in got.values():                           # whose occupants may come: the levels, and by what
             if isinstance(v, Serves) and v.other_levels:
-                v.above, v.below, v.unplaced = list(above), list(below), list(ways)
+                v.above, v.below, v.unplaced, v.beside = list(above), list(below), list(ways), list(beside)
                 # one stairway only: one room they arrive in, every way placed, its flights one above another
                 v.one_way = not ways and holding is not None and flights is not None and \
                     len(v.other_levels) == 1 and stair_rooms.one_stairway(flights.get(v.other_levels[0]))
@@ -427,7 +427,8 @@ UNLISTED_LEVEL = "(a level the stairs reach or the stated story count shows that
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
-WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given)",
+WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given: where every stair is drawn, Gordium: These are "
+                      "all the stairs says so)",
              "ramp": "a ramp (Gordium: This house has no ramps)",
              "alternating_tread_device": "an alternating tread device (Gordium: This house has no alternating tread "
                                          "devices)",
@@ -439,7 +440,8 @@ WAY_DRAWN = {"ramp": "a ramp drawn (where it stands isn't read yet)",
 
 
 def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) -> dict:
-    """{level id: (the levels above it, the levels below it, the ways that may stand anywhere)}: whose occupants may
+    """{level id: (the levels above it, the levels below it, the ways that may stand anywhere, the levels beside it:
+    near enough to be one story with it)}: whose occupants may
     come to each level by a way between stories (BCNYS 1004.2.3, 1005.6), for the doors after where they arrive
     (serves.py). The levels the placed flights reach: from a foot of a flight to its top nosing, within a foot
     (TOUCH_LEVEL); every level listed (_levels_listed, a level with no rooms among them) wherever a stair, ramp,
@@ -493,7 +495,12 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
                 above.append(other)
             if here is None or e is None or e <= here:
                 below.append(other)
-        out[lv] = (_close(above + unlisted, spans), _close(below + unlisted, spans), ways)
+        # a level near enough to this one to be one story with it (a split level beside it, review of #520): its
+        # people are this story's, always added, never set against the stories above or below
+        mine = next((g for g in _close([lv] + list(dict.fromkeys(above + below)), spans) if lv in g), [lv])
+        beside = [x for x in mine if x != lv]
+        out[lv] = (_close([x for x in above if x not in beside] + unlisted, spans),
+                   _close([x for x in below if x not in beside] + unlisted, spans), ways, beside)
     return out
 
 
