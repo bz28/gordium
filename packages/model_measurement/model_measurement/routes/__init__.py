@@ -68,7 +68,7 @@ from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, SE
     region, solid, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
-from model_measurement.routes.serves import door_serves
+from model_measurement.routes.serves import Serves, door_serves
 from model_measurement.routes.stops import Stop, plan_piece_words
 from rule_format.parts import UNREAD
 
@@ -175,6 +175,8 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         holding = None                                # "no stairs" where there may be another story isn't taken
     if holding is not None and _flight_lands_unroomed(description):
         holding = None                                # where it arrives isn't known: it may stand anywhere there
+    arrivals = _arrivals(whole, stairs, floor.stories, stated_stories, floor)
+    flights = stair_rooms.flights_by_room(description)   # GOD-19: which flights stand in each room
     for level, story in floor.stories.items():
         uses = {rid: (items.get(rid) or {}).get("use") for rid in story.rooms}
         here = [u for u in unknown if u.get("level") == level]
@@ -184,8 +186,16 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                                     _untraced(story, discharging)))
         anywhere = any(not st.get("points") for st in stairs)
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
-        serves.update(door_serves(story, access, holding, anywhere, _is_exit, here,
-                                  _may_discharge(story, _marked_below(level, marked, elevations), reached)))
+        got = door_serves(story, access, holding, anywhere, _is_exit, here,
+                          _may_discharge(story, _marked_below(level, marked, elevations), reached))
+        above, below, ways = arrivals[str(level)]
+        for v in got.values():                           # whose occupants may come: the levels, and by what
+            if isinstance(v, Serves) and v.other_levels:
+                v.above, v.below, v.unplaced = list(above), list(below), list(ways)
+                # one stairway only: one room they arrive in, every way placed, its flights one above another
+                v.one_way = not ways and holding is not None and flights is not None and \
+                    len(v.other_levels) == 1 and stair_rooms.one_stairway(flights.get(v.other_levels[0]))
+        serves.update(got)
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -360,18 +370,168 @@ def _stair_points(description, stated_stories=None, ground=None) -> list:
         except (InteriorStop, TypeError, IndexError, AttributeError, KeyError):    # unreadable: may be anywhere
             pts = []
         out.append({"points": pts})
+    out += [ANYWHERE for _ in _ways_not_ruled_out(description)]
+    return out
+
+
+def _ways_not_ruled_out(description) -> list:
+    """The kinds of OTHER_WAYS (ramp, alternating tread device, ship's ladder) the description doesn't rule out: its
+    list given empty, or a `has_none` claim the format takes (none is said, never inferred): each may stand anywhere."""
     from model_measurement.interior.has_none import read as has_none
     try:                                                 # the format's own reading of the claims (refused: not said)
         claims, _ = has_none(description)
     except (TypeError, AttributeError, KeyError, ValueError):   # malformed beside them: nothing said
         claims = {}
     said = {kind for kind, c in claims.items() if c["reading"] is False}
-    for key, kind in OTHER_WAYS:
-        given = description.get(key)
-        if given == [] or (given is None and kind in said):
-            continue
-        out.append(ANYWHERE)
+    return [kind for key, kind in OTHER_WAYS
+            if not (description.get(key) == [] or (description.get(key) is None and kind in said))]
+
+
+CLOSE_LEVELS = 90.0                 # in: 7 ft 6 in, levels nearer than this may be one story (occupant_load.CLOSE_FT)
+UNLISTED_LEVEL = "(a level the stairs reach or the stated story count shows that isn't listed)"
+TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
+# each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
+# apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
+WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given)",
+             "ramp": "a ramp (Gordium: This house has no ramps)",
+             "alternating_tread_device": "an alternating tread device (Gordium: This house has no alternating tread "
+                                         "devices)",
+             "ships_ladder": "a ship's ladder (Gordium: This house has no ship ladders)"}
+# one drawn whose place the routes don't read yet (its list given): no tick says there is none
+WAY_DRAWN = {"ramp": "a ramp drawn (where it stands isn't read yet)",
+             "alternating_tread_device": "an alternating tread device drawn (where it stands isn't read yet)",
+             "ships_ladder": "a ship's ladder drawn (where it stands isn't read yet)"}
+
+
+def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) -> dict:
+    """{level id: (the levels above it, the levels below it, the ways that may stand anywhere)}: whose occupants may
+    come to each level by a way between stories (BCNYS 1004.2.3, 1005.6), for the doors after where they arrive
+    (serves.py). The levels the placed flights reach: from a foot of a flight to its top nosing, within a foot
+    (TOUCH_LEVEL); every level listed (_levels_listed, a level with no rooms among them) wherever a stair, ramp,
+    alternating tread device or ship's ladder may stand anywhere (_stair_points' ANYWHERE), or a flight's heights or a
+    level's elevation can't be read. A level whose elevation isn't read is said both above and below (a bound, never a
+    guess). `stories`: the levels read as stories, each one too, listed or not. Plain code."""
+    listed = list(dict.fromkeys(_levels_listed(description) + [str(k) for k in stories]))
+    read = {str(k) for k in stories}
+    elev = {**_level_elevations({**description, "levels": _listed(description, "all_levels")}),
+            **_level_elevations(description)}             # a level listed in all_levels alone (a roof) too
+    spans = _floor_spans(description, elev)
+    others = _ways_not_ruled_out(description)
+    stair = sum(s is ANYWHERE for s in stairs) > len(others) or \
+        any(s is not ANYWHERE and not s.get("points") for s in stairs)    # no stairs list, or a flight not read
+    ways = [WAY_WORDS["stair"]] if stair else []
+    for key, kind in OTHER_WAYS:                         # one drawn yet not placed by the routes: no tick to ask
+        if kind in others:
+            ways.append(WAY_DRAWN[kind] if description.get(key) else WAY_WORDS[kind])
+    reach = None if ways else _flights_reach(description)
+    unlisted = []                                        # a level the flights or the stated count show, not listed
+    known = [elev[x] for x in listed if elev.get(x) is not None]
+    if reach is not None and known and (reach[1] > max(known) + TOUCH_LEVEL or reach[0] < min(known) - TOUCH_LEVEL):
+        unlisted.append(UNLISTED_LEVEL)
+    try:
+        stated = _stories_of(description, stated_stories)
+    except (TypeError, AttributeError):
+        stated = None
+    # the stories stated above grade plane against the levels listed at or above the way in (the lowest door to
+    # outside: a basement below it is no story above grade plane), never every level listed (review round 2)
+    entrance = _entrance_elevation(floor, elev)
+    counted = [x for x in listed if entrance is not None and elev.get(x) is not None and elev[x] >= entrance - TOUCH_LEVEL]
+    n = stated[0] if stated is not None else None
+    if isinstance(n, (list, tuple)) and n:                   # a count sent as [n, words] (a list, not a tuple)
+        n = n[0]
+    if stated is not None and not (isinstance(n, (int, float)) and not isinstance(n, bool)):
+        n = math.inf                                         # a count not read: never taken as met
+    if n is not None and n > len(counted) and UNLISTED_LEVEL not in unlisted:
+        unlisted.append(UNLISTED_LEVEL)
+    out = {}
+    for lv in listed:
+        here = elev.get(lv)
+        above, below = [], []
+        for other in listed:
+            if other == lv:
+                continue
+            e = elev.get(other)
+            if reach is not None and e is not None and other not in read and \
+                    not (reach[0] - TOUCH_LEVEL <= e <= reach[1] + TOUCH_LEVEL):
+                continue          # a level with no rooms read that no flight reaches (a roof): no occupant comes from it
+            if here is None or e is None or e >= here:   # (one at the same height: either side, review round 1)
+                above.append(other)
+            if here is None or e is None or e <= here:
+                below.append(other)
+        out[lv] = (_close(above + unlisted, spans), _close(below + unlisted, spans), ways)
     return out
+
+
+def _close(levels, spans) -> list:
+    """The levels as groups whose occupants count as one story's: a level whose lowest floor is within CLOSE_LEVELS of
+    the highest floor of the one below it (split levels, read from the rooms' floors as design_checker.occupant_load's
+    greatest story load reads them, CLOSE_FT) may be one story with it, whose load is theirs added. A level whose floors
+    aren't known (no elevation, or a room's floor not read) may be any other's split level: every level is then one
+    group, all added (review round 2)."""
+    if any(x not in spans for x in levels):
+        return [list(levels)] if levels else []
+    groups, top = [], None                               # top: the highest floor of the group being built
+    for x in sorted(levels, key=lambda x: spans[x]):
+        if top is not None and spans[x][0] - top < CLOSE_LEVELS:
+            groups[-1].append(x)
+            top = max(top, spans[x][1])
+        else:
+            groups.append([x])
+            top = spans[x][1]
+    return groups
+
+
+def _entrance_elevation(floor, elev):
+    """The way in's elevation (in inches): the one story with a door to outside; None where none has one or more than
+    one has (a walk-out basement may be one of them, review round 3): then no level is counted as a story above grade
+    plane against the stated count, so the count is never met by a level that may be a basement."""
+    got = {elev[lv] for lv, st in (floor.stories.items() if floor is not None else []) if elev.get(lv) is not None
+           and any(OUTSIDE in d.sides for d in st.doors.values())}
+    return next(iter(got)) if len(got) == 1 else None
+
+
+def _floor_spans(description, elev) -> dict:
+    """{level id: (its lowest floor, its highest) in inches}: its rooms' floors (`floor_elevation`), else the level's
+    elevation; a level with a room whose floor can't be read, or no elevation at all, is left out (unknown)."""
+    reader = Reader(description["units"])
+    got, bad = {}, set()
+    for r in _listed(description, "rooms"):
+        lv = r.get("level") if isinstance(r, dict) else None
+        if not isinstance(lv, str):
+            continue
+        try:
+            z = reader.length(r["floor_elevation"], "a room's floor") if r.get("floor_elevation") is not None \
+                else elev.get(lv)
+        except Exception:
+            z = None
+        if z is None:
+            bad.add(lv)
+            continue
+        lo, hi = got.get(lv, (z, z))
+        got[lv] = (min(lo, z), max(hi, z))
+    for lv, e in elev.items():                           # the level's own elevation too, as story_place's
+        lo, hi = got.get(lv, (e, e))                     # level_floors_ft reads it (review round 3)
+        got[lv] = (min(lo, e), max(hi, e))
+    return {lv: v for lv, v in got.items() if lv not in bad}
+
+
+def _flights_reach(description):
+    """(the lowest, the highest) elevation in inches the flights given reach (their feet and nosings), or None where
+    a flight's heights can't be read: then every level may send occupants."""
+    try:
+        reader = Reader(description["units"])
+        lows, highs = [], []
+        for st in description.get("stairs") or []:
+            zs = [reader.length(e[2], "a nosing's height") for n in st.get("nosings") or [] for e in n]
+            if st.get("bottom_elevation") is not None:
+                zs.append(reader.length(st["bottom_elevation"], "a flight's foot"))
+            if not zs:
+                return None
+            lows.append(min(zs))
+            highs.append(max(zs))
+    except Exception:                                    # a height not read: no level is ruled out
+        return None
+    return (min(lows), max(highs)) if lows else (math.inf, -math.inf)
 
 
 # --- one story -------------------------------------------------------------------------------------------------------
