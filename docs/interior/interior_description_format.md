@@ -414,6 +414,64 @@ building:
 
 `facts_not_sent` names lot facts whose value the host holds but couldn't send. An example is a count below its least (Gordium: Dwelling units 0), sent with the Revit add-in's Check now anyway. The code decision reads each one as stated but unread, so it needs review and names the fact. It never reads one as not stated. A fact the architect simply left blank is not listed: it is not stated.
 
+## The walls' and floors' ratings (Table 601)
+
+`fire_ratings` (optional; Chapters 5 and 6's B4, docs/decisions/2026-12-15_ny_building_chapters_5_6.md): what Table 601
+asks of the building's elements, sent whole or not at all.
+
+```yaml
+fire_ratings:
+  walls:                     # every wall of the model, by id
+  - {id: w-1, fire_rating: "2 hr", curtain: false, exterior: true, bearing: true, on_outline: true, level: L1,
+     type: "Exterior 8in CMU"}
+  floors:                    # every floor, by id
+  - {id: f-1, fire_rating: null, level: L1, faces: [[[[0, 0], [30, 0], [30, 27], [0, 27]]]], type: "Slab 6in"}
+  roofs:                     # every roof, by id (optional: not read, no story's floors pass)
+  - {id: r-1, level: ROOF}
+  generic_or_mass: [g-1]     # Generic Models and Masses 6 ft tall or more, by id (optional: not read, no every-wall
+                             # rating; a count is read as before)
+```
+
+- `fire_rating`: the element type's Fire Rating as the architect typed it, or null (blank). Read as a duration
+  (model_measurement/fire_rating.py, the one reading every rating shares): "60 min", "1 HR", "1-1/2 hr"; anything else
+  ("60", "B", "None") isn't read. A wall's is the one the doors' host walls read (the Revit add-in's `WallRatings`).
+- `curtain`: a curtain wall, never one rated assembly (left out of Table 601's walls).
+- `exterior`: the wall type's Function is Exterior (true), Interior (false), or anything else or not read (null: a
+  foundation or retaining wall may be an exterior wall, so neither side's every-wall rating is measured).
+- `bearing`: the wall's Structural Usage is Bearing, Shear or Combined (true), Non-bearing (false), or not read (null).
+  The model rarely marks which walls bear, so a pass needs every wall the row reads rated at the column (see
+  `on_outline` for which), and a fail a wall marked bearing read under it.
+- `on_outline`: the wall bounds the building's outer outline on a level (true), stands on a level whose outline was read
+  and doesn't (false), or its level's outline wasn't read (null): the outline Revit's rooms give (the description's
+  `story_outlines`' source, the add-in's `GrossAreas`). Function is the architect's label on the type, never where the
+  wall stands, so a wall is exterior only where `exterior` and `on_outline` agree; where any wall's disagree, or either
+  is null, the exterior walls' every-wall rating isn't measured, and the interior walls' is every wall's, either side
+  (no column of Table 601 asks an interior bearing wall more than an exterior one) (review round 2).
+- `level`: the element's level (an `all_levels` id); a floor above the lowest story and at most the highest read under
+  its column fails; a slab on the ground, or a roof drawn as a floor above the stories, never does. Every floor's rating
+  is measured only where every level that may be a story but the lowest of them (each story in `levels`, and each
+  `all_levels` level not marked `not_a_story`) has a floor on it (a story whose floor isn't drawn has no floor read,
+  review rounds 2 and 3). A wall or floor demolished, or in a design option not checked, isn't sent.
+- `faces` (floors): the floor's top faces in plan (shared coordinates, the description's units), each a list of loops:
+  its outline and its openings (the largest loop is the outline, the others are taken out). Every floor's rating is
+  measured only where, on each such level, the rated floors' faces joined and cut to the story's `story_outlines`
+  `inner` outline cover at least 95% of it: a rated landing alone, a balcony outside the walls, or floors drawn into
+  the walls or over one another never pass a story partly missing (the Stack B eval's P0, review round 1 of its
+  fixes). A level with no inner outline, or more than one, or any floor with no faces (an add-in before them) leaves
+  it unmeasured.
+- `roofs`: a roof on a level below the top story may be part of a story's floor, so every floor's rating isn't measured
+  while one stands, or while the roofs aren't sent.
+- `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;
+  an add-in before them sent how many). One may be a bearing wall
+  whose rating isn't read, so neither every-wall rating is measured while any stands, or while it isn't sent (the
+  eval's probe: "bearing elements not drawn as walls").
+- `type` (walls and floors): the type's name, for the row's words only: a row in review names up to 3 types to fix and
+  lists the walls or floors as its objects (the Stack B eval's P2).
+
+Sent whole or not at all: never where a closed workset or a linked model may hold walls or floors, or an in-place or
+imported wall or floor stands (their ratings aren't read). Then `fire_ratings_not_read` says why (a list of words), and
+every Table 601 row needs review, saying it (`element_ratings.not_read`, the row's words).
+
 ## What comes back
 
 ```yaml
