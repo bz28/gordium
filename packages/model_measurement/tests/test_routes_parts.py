@@ -401,6 +401,101 @@ def test_end_to_end_a_dead_end_with_an_alcove_at_its_end_never_passes_at_20_ft(m
     assert result(maine, "general.nfpa_16_2_5_2_dead_end", got) == "fail"
 
 
+# --- RT-15: a dead end round a column (open question 13, docs/questions_for_architects.md 4.12) --------------------
+
+NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+NY_B = {"occupancy_group": "B", "sprinklered_903_3_1_1": False, "sprinklered_903_3_1_2": False,
+        "sprinklered_903_3_1_3": False, "nfpa_13r_stated": False, "special_egress_spaces": False,
+        "service_corridors": False, "aircraft_related_occupancy": False, "stages_or_platforms": False}
+
+
+def column_branch(column=None, w=20, end=54):
+    """A corridor 0 to 80 by 0 to w (w ft wide), an exit at each end, and a branch w ft wide (x 20 to 20 + w) whose end
+    wall is at y `end`: the dead end from there to the corridor's centre line at y w/2 is end - w/2 ft (44 ft by
+    default). `column`: an obstruction in the branch, clear of its walls."""
+    poly = [(0, 0), (80, 0), (80, w), (20 + w, w), (20 + w, end), (20, end), (20, w), (0, w)]
+    return outlined(description([room("c", poly, obstructions=[column] if column else [])],
+                                [door("a", (-0.25, w / 2), (0, 1), ("c", "outside"), exit_id="A"),
+                                 door("b", (80.25, w / 2), (0, 1), ("c", "outside"), exit_id="B")]), 80, end)
+
+
+@pytest.fixture(scope="module")
+def ny():
+    from rule_format.rulebook import load as load_rules
+    rules = {r["id"]: r for r in load_rules(NY / "5_building_code_rules/drafted/general.yaml")["rules"]}
+    return rules, Context.for_jurisdiction(NY).allowed()
+
+
+def _ny(ny, rid, got):
+    return part_rules.rule_result(part_rules.rows(ny[0][rid], got["parts"], NY_B, ny[1]))
+
+
+def test_rt15_a_dead_end_round_a_column_is_given_both_readings_of_its_least_width():
+    """By hand: across the branch at the column (x 29 to 31) the clear floor is 9 + 9 = 18 ft added, 9 ft by the
+    narrower gap; off-centre (x 21 to 23) 1 + 17 = 18 ft added, 1 ft by the narrower gap."""
+    for column, narrower in ((rect(29, 40, 31, 42), 9.0), (rect(21, 40, 23, 42), 1.0)):
+        c, = measure(column_branch(column))["parts"]["corridor"]
+        assert c["measures"]["corridor_dead_end_length"] == pytest.approx(44.0)
+        assert "corridor_dead_end_least_width" not in c["measures"]
+        got = {r["named"]["dead_end_gaps_width"]: r["value"] for r in c["readings"]["corridor_dead_end_least_width"]}
+        assert got == {"gaps_added": pytest.approx(18.0), "narrower_gap": pytest.approx(narrower)}
+        assert "open question 13" in c["not_measured"]["corridor_dead_end_least_width"]
+    c, = measure(column_branch())["parts"]["corridor"]                # no column: one figure, as before
+    assert c["measures"]["corridor_dead_end_least_width"] == pytest.approx(20.0) and "readings" not in c
+
+
+def test_rt15_a_gap_behind_something_set_off_a_wall_is_said_as_a_gap_never_as_an_island():
+    """Round 1 of its review: casework 1/2 in off the branch's west wall (x 20 1/24 to 21.5) leaves a 1/2 in gap. The
+    narrower-gap reading counts it (the law gives no smallest gap: question 4.12 asks the architects), and the words
+    say what it is, a gap across the dead end, never "a column or an island"."""
+    c, = measure(column_branch(rect(20 + 0.5 / 12, 40, 21.5, 41.5)))["parts"]["corridor"]
+    got = {r["named"]["dead_end_gaps_width"]: r["value"] for r in c["readings"]["corridor_dead_end_least_width"]}
+    assert got["narrower_gap"] == pytest.approx(0.5 / 12)
+    words = c["not_measured"]["corridor_dead_end_least_width"]
+    assert "its narrowest free gap" in words and "column or an island" not in words
+
+
+def test_rt15_a_dead_end_round_a_column_never_passes_1020_5_by_the_added_gaps_alone(ny):
+    """BCNYS 1020.5 exception 3 (p.344): no limit under 2.5 x the least width. 44 < 2.5 x 18 = 45 by the gaps
+    added, but not by the 9 ft narrower gap (44 > 20, Group B, no sprinklers): needs review, never a pass. Without
+    the column 44 < 50: a pass (so the review is the column's)."""
+    rid = "general.bc_1020_5_dead_end_other_groups"
+    assert _ny(ny, rid, measure(column_branch(rect(29, 40, 31, 42)))) == "needs_review"
+    assert _ny(ny, rid, measure(column_branch())) == "pass"
+
+
+def test_rt15_the_column_reading_holds_for_other_sizes_and_sprinkler_systems(ny):
+    """Not the worked example: a branch 16 ft wide, its dead end 42 - 8 = 34 ft, a 2 ft column off its centre (x 25 to
+    27: gaps 5 and 9 ft). Added, 14 ft: 34 < 2.5 x 14 = 35 passes exception 3; by the narrower 5 ft gap it doesn't (34
+    > 20): needs review. Sprinklered throughout (903.3.1.1, Group B: exception 2's 50 ft) it passes either way: a pass,
+    so the readings only hold back what turns on them."""
+    rid = "general.bc_1020_5_dead_end_other_groups"
+    got = measure(column_branch(rect(25, 30, 27, 32), w=16, end=42))
+    c, = got["parts"]["corridor"]
+    assert c["measures"]["corridor_dead_end_length"] == pytest.approx(34.0)
+    assert sorted(r["value"] for r in c["readings"]["corridor_dead_end_least_width"]) == [pytest.approx(5.0),
+                                                                                         pytest.approx(14.0)]
+    assert _ny(ny, rid, got) == "needs_review"
+    rule, allowed = ny[0][rid], ny[1]
+    assert part_rules.rule_result(part_rules.rows(rule, got["parts"], NY_B | {"sprinklered_903_3_1_1": True},
+                                                  allowed)) == "pass"
+
+
+def test_rt15_a_column_and_a_door_in_one_dead_end_give_four_readings():
+    """Both open questions on one dead end: its least width named by both (7 and 13), its length by 7 alone."""
+    d = column_branch(rect(29, 40, 31, 42))
+    d["rooms"].append(room("k", rect(40.5, 44, 60, 54), use="day_care"))
+    d["doors"] += [door("dk", (40.25, 50), (0, 1), ("c", "k")),
+                   door("kx", (60.25, 50), (0, 1), ("k", "outside"), exit_id="K")]
+    c, = measure(d)["parts"]["corridor"]
+    widths = c["readings"]["corridor_dead_end_least_width"]
+    assert {tuple(sorted(r["named"].items())) for r in widths} == {
+        (("dead_end_gaps_width", g), ("door_ends_dead_end", q)) for g in ("gaps_added", "narrower_gap")
+        for q in ("with_door", "without_door")}
+    assert {tuple(r["named"]) for r in c["readings"]["corridor_dead_end_length"]} == {("door_ends_dead_end",)}
+    assert "open questions 7 and 13" in c["not_measured"]["corridor_dead_end_least_width"]
+
+
 def h_plan_with_doors():
     """The H-plan (test 17) with the right leg starting at y 30 (its foot 44 - 30 = 14 ft by 8), and a door 3 ft
     from each closed end into a classroom with its own exterior exit: readings of 30 and 3 ft for the left dead

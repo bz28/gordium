@@ -1301,11 +1301,16 @@ pieces:
   Table 601:
     label: rule
     heading: Fire-resistance rating requirements for building elements (hours)
-    rules: []
+    rules:
+    - general.bc_table_601_exterior_bearing_walls
+    - general.bc_table_601_interior_bearing_walls
+    - general.bc_table_601_floor_construction
+    - general.bc_table_601_roof_construction
   '602.1':
     label: rule
     heading: Construction classification › General
-    rules: []
+    rules:
+    - general.bc_602_1_primary_structural_frame
   '602.2':
     label: flag
     heading: Construction classification › Types I and II
@@ -4932,8 +4937,6 @@ not_checked_yet:
 - 510.7.1
 - '510.8'
 - '510.9'
-- Table 601
-- '602.1'
 - '602.2'
 - '602.3'
 - '602.4'

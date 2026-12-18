@@ -4,7 +4,7 @@ which_code:
 summary:
   state: fail
   text: 'Zoning: 1 does not comply · 15 need review · 2 comply · 1 not checked in this release · Egress: 995 to review · 1
-    part not read yet · 127 sections not checked yet'
+    part not read yet · 125 sections not checked yet'
 egress_rows:
   general.bc_1003_2_ceiling_height:
     needs_review: 1
@@ -121,6 +121,8 @@ egress_rows:
   general.bc_506_2_note_d_not_sprinklered:
     not_applicable: 3
   general.bc_508_2_3_accessory_area:
+    needs_review: 3
+  general.bc_602_1_primary_structural_frame:
     needs_review: 3
   general.bc_903_2_1_1_group_a1_sprinklers:
     needs_review: 1
@@ -416,6 +418,14 @@ egress_rows:
     not_applicable: 3
   general.bc_table_506_2_u_sm:
     not_applicable: 3
+  general.bc_table_601_exterior_bearing_walls:
+    needs_review: 3
+  general.bc_table_601_floor_construction:
+    needs_review: 3
+  general.bc_table_601_interior_bearing_walls:
+    needs_review: 3
+  general.bc_table_601_roof_construction:
+    needs_review: 3
   general.bc_table_716_1_2__corridor_doors_rating:
     needs_review: 32
   general.bc_table_716_1_2__corridors:
@@ -930,6 +940,7 @@ egress_results:
   general.bc_508_2_3_accessory_area: needs_review
   general.bc_508_2_3_tabular_values: needs_review
   general.bc_508_2_4_separation: needs_review
+  general.bc_602_1_primary_structural_frame: needs_review
   general.bc_703_2_1_1_nonsymmetrical_walls: needs_review
   general.bc_703_5_marking: needs_review
   general.bc_705_10_1_voids: needs_review
@@ -1406,6 +1417,10 @@ egress_results:
   general.bc_table_506_2_u_ns: needs_review
   general.bc_table_506_2_u_s1: not_applicable
   general.bc_table_506_2_u_sm: not_applicable
+  general.bc_table_601_exterior_bearing_walls: needs_review
+  general.bc_table_601_floor_construction: needs_review
+  general.bc_table_601_interior_bearing_walls: needs_review
+  general.bc_table_601_roof_construction: needs_review
   general.bc_table_705_2_projection_distances: needs_review
   general.bc_table_705_5_exterior_wall_ratings: needs_review
   general.bc_table_705_9_exterior_wall_openings: needs_review
