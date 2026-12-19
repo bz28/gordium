@@ -39,6 +39,9 @@ internal sealed class MoreFactsStep : ISetupStep
 
     public bool NeedsConfirm => false;
 
+    /// <summary>The More facts card said "counts show after the next check": the checklist below doesn't say it again.</summary>
+    private bool _countsLaterSaid;
+
     W.UIElement ISetupStep.Body()
     {
         if (!_drawn)
@@ -68,7 +71,8 @@ internal sealed class MoreFactsStep : ISetupStep
         card.Children.Add(Muted(BuildingChecklist.Intro, top: 2, wrap: true));
         // no counts held (none checked yet, Revit restarted, or the use or a core fact changed since): said, never a
         // card order that looks ranked (U7)
-        if (BuildingChecklist.CountsLaterWords(_screen, items) is { } later)
+        // said once on the step: the More facts card above already said it (review round 2)
+        if (!_countsLaterSaid && BuildingChecklist.CountsLaterWords(_screen, items) is { } later)
         {
             var note = Muted(later, top: 2, wrap: true);
             note.Tag = ChecklistCountsLaterTag;
@@ -223,7 +227,10 @@ internal sealed class MoreFactsStep : ISetupStep
         note.Child = Words(MoreFacts.Note, Caption, wrap: true);
         card.Children.Add(note);
         if (MoreFacts.CountsLaterWords(_screen, items) is { } later)
+        {
             card.Children.Add(Muted(later, top: 6, wrap: true));
+            _countsLaterSaid = true;
+        }
         foreach (var i in items.Take(MoreFacts.Shown))
             card.Children.Add(FactRow(i));
         if (items.Count > MoreFacts.Shown)
@@ -307,12 +314,7 @@ internal sealed class MoreFactsStep : ISetupStep
             stack.Children.Add(_c.Control(f, shown, chosen));
             row.Children.Add(stack);
         }
-        if (f.Problem is null || (chosen is not null && _draft.Changes(f)))
-            return row;
-        var withProblem = new C.StackPanel();
-        withProblem.Children.Add(row);
-        withProblem.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 2), PanelTokens.StatusReview));
-        return withProblem;
+        return row;                                // no problem line: SetupSteps.MoreFields asks only fields without one
     }
 
     /// <summary>The screen's tags (the renders find them by them).</summary>

@@ -35,7 +35,7 @@ public sealed class MoreFactsTests
         var fold = SetupSteps.MoreFields(screen).Where(f => !(screen.Governing?.Deciding.Contains(f.Mark) ?? false)).Select(f => f.Mark).ToHashSet();
         Assert.Equal(fold, items.Select(i => i.Field.Mark).ToHashSet());
         Assert.Equal(fold.Count, items.Count);
-        // the counted first, the most first; then one that settles rules only with another; then one moving the whole check
+        // the counted first, the most first; a fact counted only with another (no count alone) is never ranked with them
         Assert.Equal(Marks.AmbulatoryCareFacility, items[0].Field.Mark);
         Assert.Equal("settles 11 rules", MoreFacts.RulesWords(items[0]));
         Assert.Equal(Marks.Mezzanines, items[1].Field.Mark);
@@ -110,6 +110,17 @@ public sealed class MoreFactsTests
         Assert.Null(Items(null, byHand, lookup).Single(i => i.Field.Mark == Marks.CornerLot).Source);
         var saved = Model(new() { [Marks.CornerLot.Guid] = new(true, 1) });
         Assert.Null(Items(null, new SetupDraft(), lookup, saved).Single(i => i.Field.Mark == Marks.CornerLot).Source);
+    }
+
+    /// <summary>Review round 2: with no counts held, "counts show after the next check" is said once on the step (the
+    /// More facts card's), never again by the checklist under it.</summary>
+    [Fact]
+    public void Counts_later_is_said_once_on_the_step()
+    {
+        var ui = Env.SetupUi;
+        Assert.Contains("_countsLaterSaid = true;", ui, StringComparison.Ordinal);
+        Assert.Contains("if (!_countsLaterSaid && BuildingChecklist.CountsLaterWords(_screen, items) is { } later)", ui, StringComparison.Ordinal);
+        Assert.True(ui.IndexOf("            More();", StringComparison.Ordinal) < ui.IndexOf("            Checklist();", StringComparison.Ordinal));
     }
 
     /// <summary>Review round 1: with nothing to ask the screen draws no card (never the note promising rules to settle

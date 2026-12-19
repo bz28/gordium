@@ -13,7 +13,7 @@ namespace Gordium.Revit.Reading;
 public sealed record MoreFact(SetupField Field, string Title)
 {
     /// <summary>The rules its answer alone settles, as the last check said, or null: no count known (no check held, a
-    /// fact the check doesn't count, such as a zoning fact, or one answered already).</summary>
+    /// fact the check doesn't count, such as a zoning fact, or one the last check took from the model).</summary>
     public int? Rules { get; init; }
 
     /// <summary>How many more rules it settles only beside other answers (0: none).</summary>

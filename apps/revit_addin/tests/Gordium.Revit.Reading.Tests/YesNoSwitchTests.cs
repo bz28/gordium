@@ -41,7 +41,10 @@ public sealed class YesNoSwitchTests
         Assert.All(fields, f =>
         {
             Assert.Null(f.Current);
-            Assert.Null(YesNoAnswer.Selected(null, f.CurrentChoice?.Value ?? f.Current));
+            Assert.Null(f.CurrentChoice);                                // nothing the switch could start from
+            // what the switch would show for a field nobody touched: what the field holds (as SetupControls.Segmented
+            // passes it), so nothing; the drawn switch itself is checked on screen by render 03m
+            Assert.Null(YesNoAnswer.Selected(new SetupDraft().Chosen(f.Mark), f.CurrentChoice?.Value ?? f.Current));
         });
     }
 
