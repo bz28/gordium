@@ -1,0 +1,163 @@
+"""Work a test session (one pytest-xdist worker) does once and hands out again: a deterministic computation the
+tests repeat with the very same inputs (a test building's routes, measured in test after test), kept by the exact
+inputs and handed out as a fresh copy each time. Tests only: no production code reads it.
+
+    from session_kept import kept
+    got = kept(measure, description)              # measure(description), worked out once per worker
+
+What it never does, each pinned in tests/test_session_kept.py:
+- **hand out a stale answer:** the key is the function's own name and the SHA-256 of its inputs pickled, so every
+  number to the bit and every type is in it (as egress._routes_kept keys the routes); different inputs are worked
+  out afresh.
+- **let one test change another's:** what is kept is the answer pickled; each caller gets its own copy.
+- **keep an answer worked out under a stand-in:** a test that may stand in for code (it asks for pytest's
+  `monkeypatch`, or its module uses MonkeyPatch, mock or patch), or while any checker module's name or class
+  attribute holds other than what the session started with (a fixture that assigned a stand-in or changed a
+  setting), works it out afresh and keeps nothing.
+- **skip a change to its inputs:** a working out that changes what it was given (as a caller could see) is never
+  kept for those inputs.
+- **hide a regression:** the first time a kept answer is handed out again, it is set against a fresh working out
+  of the same inputs and must be identical (or equal), so a kept answer is never trusted unchecked; once per
+  answer per worker.
+
+The repo-root conftest.py tells it, test by test (its setup, its module's fixtures, its run), whether the test may
+stand in for code (`starting`, `ending`), and takes the session's first look at the checker's packages once every
+test module is imported (`baseline`).
+"""
+
+import hashlib
+import inspect
+import pickle
+import re
+import sys
+
+PACKAGES = ("model_measurement", "design_checker", "rule_format", "envelope_builder", "site_lookup", "project_report",
+            "permit_sheets", "excel_export", "document_extraction", "rule_export", "section_labeling", "rule_drafting")
+# a module whose source may stand in for code where the test's fixtures don't show it: pytest's MonkeyPatch outside
+# its fixture (a context in a helper), unittest.mock (the `monkeypatch` fixture is seen per test, by its name)
+STANDS_IN = re.compile(r"MonkeyPatch|\bmock\b|\bpatch\(|patch\.object")
+
+_KEPT: dict = {}            # (function name, SHA-256 of the inputs pickled) -> the answer pickled
+_CHECKED: set = set()       # keys whose kept answer was set against a fresh one
+_CHANGES_ITS_INPUTS: set = set()    # keys whose working out changed its own inputs: never kept
+_GONE = object()
+_SEEN: dict = {}            # (module, (name,) or (class, attribute)) -> what it held when first seen
+_STATE = {"may_stand_in": True}     # until conftest says otherwise: nothing is kept
+_MODULE_STANDS_IN: dict = {}        # a test module's file -> whether its source may stand in for code
+
+
+def _watched():
+    return [(n, m) for n, m in list(sys.modules.items()) if m is not None and n.split(".")[0] in PACKAGES]
+
+
+def _names(module):
+    """A module's every name (a function, a class, a constant, a setting) and each of its own classes' every attribute,
+    with what it holds now; modules it imports aside (each is watched as itself)."""
+    try:
+        items = list(vars(module).items())
+    except TypeError:
+        return []
+    out = []
+    for k, v in items:
+        if inspect.ismodule(v):
+            continue
+        out.append(((k,), v))
+        if inspect.isclass(v) and v.__module__ == module.__name__:
+            out += [((k, a), w) for a, w in list(vars(v).items())]
+    return out
+
+
+def _held(module, path):
+    v = vars(module).get(path[0], _GONE)
+    if len(path) == 2:
+        v = vars(v).get(path[1], _GONE) if inspect.isclass(v) else _GONE
+    return v
+
+
+def _look():
+    """Each checker module's names (and its classes' attributes) not seen before, as they hold now: the object itself
+    is kept, so its id can't be reused by a stand-in made later."""
+    for name, module in _watched():
+        for path, v in _names(module):
+            _SEEN.setdefault((name, path), v)
+
+
+def baseline():
+    """The first look: each checker module's functions and classes as the session holds them (conftest calls it once
+    every test module is imported, before any fixture runs). A module first imported later is looked at when first
+    seen."""
+    _look()
+
+
+def _as_started() -> bool:
+    """Whether every checker module's every name, and its classes' every attribute, holds the very object the session
+    first saw there (none stood in for by anything: a function, a class, a mock, a setting or constant changed)."""
+    _look()
+    for (name, path), first in _SEEN.items():
+        module = sys.modules.get(name)
+        if module is None:
+            continue
+        now = _held(module, path)
+        if now is first:
+            continue
+        if first is None or first is _GONE:     # a module setting itself up when first used (a registry read once)
+            _SEEN[(name, path)] = now
+            continue
+        return False
+    return True
+
+
+def module_may_stand_in(path) -> bool:
+    if path not in _MODULE_STANDS_IN:
+        try:
+            text = open(path, encoding="utf-8").read()
+        except OSError:
+            text = "MonkeyPatch"            # can't tell: assume it may
+        _MODULE_STANDS_IN[path] = bool(STANDS_IN.search(text))
+    return _MODULE_STANDS_IN[path]
+
+
+def starting(fixturenames, module_path):
+    """conftest's per-test call: whether this test may stand in for code."""
+    _STATE["may_stand_in"] = "monkeypatch" in fixturenames or module_may_stand_in(module_path)
+
+
+def ending():
+    _STATE["may_stand_in"] = True           # between tests (module and session fixtures): nothing is kept
+
+
+def keeping() -> bool:
+    return not _STATE["may_stand_in"] and _as_started()
+
+
+def _same(a: bytes, b: bytes) -> bool:
+    return a == b or pickle.loads(a) == pickle.loads(b)
+
+
+def kept(fn, *args, **kwargs):
+    """fn(*args, **kwargs), worked out once per worker for these exact inputs (see the module's docstring)."""
+    if not keeping():
+        return fn(*args, **kwargs)
+    try:
+        inputs = _pickled(args, kwargs)
+        key = (f"{fn.__module__}.{fn.__qualname__}", hashlib.sha256(inputs).digest())
+    except (pickle.PicklingError, TypeError, AttributeError, RecursionError, ValueError):
+        return fn(*args, **kwargs)
+    if key in _CHANGES_ITS_INPUTS:
+        return fn(*args, **kwargs)
+    if key not in _KEPT or key not in _CHECKED:
+        got = fn(*args, **kwargs)
+        if _pickled(args, kwargs) != inputs:        # it changed what it was given: a kept answer would skip that
+            _CHANGES_ITS_INPUTS.add(key)
+            return got
+        fresh = pickle.dumps(got, protocol=pickle.HIGHEST_PROTOCOL)
+        if key not in _KEPT:
+            _KEPT[key] = fresh
+            return pickle.loads(fresh)
+        assert _same(fresh, _KEPT[key]), f"a kept {key[0]} differs from a fresh one for the same inputs"
+        _CHECKED.add(key)
+    return pickle.loads(_KEPT[key])
+
+
+def _pickled(args, kwargs) -> bytes:
+    return pickle.dumps((args, sorted(kwargs.items())), protocol=pickle.HIGHEST_PROTOCOL)
