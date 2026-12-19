@@ -52,8 +52,8 @@ internal interface IListHost
     /// Project Information (HandChecks). Never a pass.</summary>
     void TickHandCheck(ResultRow row, bool done);
 
-    /// <summary>A section's "Done, I checked it" in "For you to check against the code's words" (plan A5): every open place of its
-    /// rules ticked or not, together.</summary>
+    /// <summary>A section's "I checked the by-hand rules here" under Architect review (GOD-20): every open place of its rules to
+    /// check by hand ticked or not, together, kept in one save. Never a pass.</summary>
     void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done);
 
     /// <summary>An issue group's "Select all N in model" (GOD-17): every element its results name, selected together in
@@ -289,26 +289,18 @@ internal sealed class FilterBarItem(IListHost host, FilterBarEntry entry) : List
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
-/// <summary>"For you to check against the code's words", folded (plan A5).</summary>
-internal sealed class NotCheckedYetItem(IListHost host, NotCheckedYetEntry entry) : ListItem(host)
-{
-    internal NotCheckedYetEntry Entry { get; } = entry;
-
-    internal override string? Spoken => ResultViewList.Spoken(Entry);
-}
-
-/// <summary>One section's line in "For you to check against the code's words", with its tick.</summary>
-internal sealed class HandSectionItem(IListHost host, HandSectionEntry entry) : ListItem(host)
-{
-    internal HandSectionEntry Entry { get; } = entry;
-
-    internal override string? Spoken => ResultViewList.Spoken(Entry);
-}
-
 /// <summary>A section's "Checked by you (N)", folded (GOD-12 item 2b).</summary>
 internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) : ListItem(host)
 {
     internal CheckedByYouEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>A section's "I checked the by-hand rules here" under Architect review (GOD-20).</summary>
+internal sealed class HandSectionTickItem(IListHost host, HandSectionTickEntry entry) : ListItem(host)
+{
+    internal HandSectionTickEntry Entry { get; } = entry;
 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
@@ -410,8 +402,8 @@ internal sealed class EntryStyles : C.StyleSelector
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
-            NotCheckedYetItem or HandSectionItem => "list.opener",                 // "For you to check against the code's words" (plan A5)
             CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
+            HandSectionTickItem => "list.opener",                                  // a section's "I checked the by-hand rules here" (GOD-20)
             IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
             BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
@@ -471,9 +463,8 @@ public sealed class EntryView : C.Border
             OffFailsItem f => OffFailsView(f),
             FilterBarItem f => FilterBarView(f),
             DetailsItem d => DetailsView(d),
-            NotCheckedYetItem n => Folded(n.Host, n.Entry.Key, n.Entry.Open, NotCheckedYet.Words(n.Entry), NotCheckedYet.Sub, NotCheckedYetTag),
-            HandSectionItem h => HandSectionView(h),
             CheckedByYouItem y => CheckedByYouView(y),
+            HandSectionTickItem h => HandSectionTickView(h),
             IssueGroupItem g => IssueGroupView(g),
             BlockerItem b => BlockerView(b),
             BlockersHeadItem h => BlockersHeadView(h),
@@ -1185,7 +1176,7 @@ public sealed class EntryView : C.Border
             {
                 Content = face, IsChecked = chosen, Padding = new W.Thickness(1), Margin = new W.Thickness(0, 2, 6, 2),
                 Tag = FilterChipTag + f.ToString().ToLowerInvariant(), Cursor = I.Cursors.Hand,
-                ToolTip = PaneTree.JobOf(f) is { } jt ? $"Show only the results that ask this: {PaneTree.JobWord(jt)} (every fail stays shown)"
+                ToolTip = PaneTree.FilterTip(f) is { } jt ? jt
                     : status is { } s2 ? $"Show only what is {PaneTree.Word(s2)} (every fail stays shown)" : "Show everything",
             };
             if (!e.Stale && status is { } sb)
@@ -1276,6 +1267,32 @@ public sealed class EntryView : C.Border
 
     internal const string DoneTickTag = "pane.done_tick";
 
+    /// <summary>A section's "I checked the N by-hand rules here" under Architect review (GOD-20): one tick for every open
+    /// place of the section's rules to check by hand (its calls and open questions stay open), as plan A5's section line
+    /// had. Each rule keeps its own tick; never a pass; not while stale.</summary>
+    private static W.UIElement HandSectionTickView(HandSectionTickItem item)
+    {
+        var e = item.Entry;
+        var tick = new C.CheckBox
+        {
+            Content = Typed(new C.TextBlock { Text = HandSections.Words(e.Section) }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
+            Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = e.Stale ? HandChecks.TickStaleTip : HandSections.Tip(e.Section),
+        };
+        Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
+        C.ToolTipService.SetShowOnDisabled(tick, true);
+        W.Automation.AutomationProperties.SetName(tick, HandSections.Name(e.Section));   // its count too (review round 5)
+        tick.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.TickHandChecks(e.Section.Places, tick.IsChecked == true);
+        };
+        tick.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        var box = new C.Border { Padding = new W.Thickness(12 + 16 * e.Depth, 2, 0, 2), Child = tick };
+        box.MouseLeftButtonDown += (_, a) => a.Handled = true;             // a line with a tick, never selected
+        return Edged(box, RowStatus.ByHand, e.Stale);
+    }
+
     /// <summary>A line with its status's edge at its left (the one tree: a red edge always leads to a fail).</summary>
     private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)
     {
@@ -1350,7 +1367,7 @@ public sealed class EntryView : C.Border
 
     /// <summary>One blocker (GOD-18): whose fix it is ("Your fix" in the Needs you amber; "Gordium can't measure this yet"
     /// muted, never a fix asked of the architect), its headline, the elements it names and its reach ("57 results wait on
-    /// this · settles all 57"), and "Open in Fixes", which presses that filter. Said once here, not on every row.</summary>
+    /// this · settles all 57"), and "Open in Needs input", which presses that filter. Said once here, not on every row.</summary>
     private static W.UIElement BlockerView(BlockerItem item)
     {
         var b = item.Entry.Blocker;
@@ -1370,7 +1387,7 @@ public sealed class EntryView : C.Border
         {
             Content = Blockers.OpenWords(b), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(0, 4, 0, 0),
             HorizontalAlignment = W.HorizontalAlignment.Right, Focusable = false, Tag = BlockerOpenTag,
-            ToolTip = $"Show the results that wait on this under {PaneTree.JobWord(b.Job)}",
+            ToolTip = $"Show the results that wait on this under {PaneTree.FilterWord(Blockers.FilterOf(b.Job))}",
         };
         open.Click += (_, a) =>
         {
@@ -1496,40 +1513,6 @@ public sealed class EntryView : C.Border
         W.Automation.AutomationProperties.SetName(line, IssueGroups.Spoken(e));
         return line;
     }
-
-    /// <summary>A section's line in "For you to check against the code's words": its title and rules' count, then its "Done, I
-    /// checked it", which ticks every open place of its rules together (plan A5). Never a pass: the tick is the
-    /// architect's own check.</summary>
-    private static W.UIElement HandSectionView(HandSectionItem item)
-    {
-        var e = item.Entry;
-        var box = new C.StackPanel { Margin = new W.Thickness(12, 4, 0, 4), Tag = HandSectionTag };
-        var words = Typed(new C.TextBlock { Text = NotCheckedYet.LineWords(e.Section), TextWrapping = W.TextWrapping.Wrap }, Body);
-        Ink(words, PanelTokens.Text);
-        box.Children.Add(words);
-        var tick = new C.CheckBox
-        {
-            Content = Typed(new C.TextBlock { Text = HandChecks.TickWords }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
-            Margin = new W.Thickness(0, 2, 0, 0), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = e.Stale ? $"{CheckWords.RunAgainStart} before ticking: the model changed since this check"
-                              : "Your own check of every rule in this section: kept in this Revit project. It never makes a rule pass.",
-        };
-        Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
-        C.ToolTipService.SetShowOnDisabled(tick, true);
-        W.Automation.AutomationProperties.SetName(tick, $"{HandChecks.TickWords}: {e.Section.Title}");
-        tick.Click += (_, a) =>
-        {
-            a.Handled = true;
-            item.Host.TickHandChecks(e.Section.Places, tick.IsChecked == true);
-        };
-        tick.MouseLeftButtonDown += (_, a) => a.Handled = true;
-        box.Children.Add(tick);
-        box.MouseLeftButtonDown += (_, a) => a.Handled = true;             // a line with a tick, never selected
-        return box;
-    }
-
-    internal const string NotCheckedYetTag = "pane.not_checked_yet";
-    internal const string HandSectionTag = "pane.hand_section";
 
     private static W.UIElement DetailsView(DetailsItem item) =>
         Folded(item.Host, item.Entry.Key, item.Entry.Open, DetailsEntry.Words, null, DetailsTag);

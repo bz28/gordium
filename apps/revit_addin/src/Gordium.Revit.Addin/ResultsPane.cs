@@ -83,8 +83,9 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }
     }, () => refused(null));
 
-    /// <summary>A section's ticks (plan A5) kept on Project Information in one write (one Ctrl+Z), as one tick is; a save
-    /// not kept says why and hands back the section's fingerprints the project keeps (null when Revit never ran it).</summary>
+    /// <summary>A section's ticks (GOD-20's "I checked the by-hand rules here", as plan A5's) kept on Project Information in one
+    /// write (one Ctrl+Z), as one tick is; a save not kept says why and hands back the section's fingerprints the project
+    /// keeps (null when Revit never ran it).</summary>
     private static void SaveTickSet(IReadOnlyList<string> keys, bool done, Action<IReadOnlySet<string>?> refused) => Post("Save the hand checks", ui =>
     {
         if (_checked is not { IsValidObject: true } doc)

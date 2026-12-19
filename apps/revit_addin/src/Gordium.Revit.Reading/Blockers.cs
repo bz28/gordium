@@ -16,7 +16,8 @@ public enum BlockerOwner
 /// cause, a checklist line, a question), how many results in review wait on it, how many it alone holds back, and whose
 /// fix it is.</summary>
 /// <param name="Key">Its key: the job and its cause (<see cref="PaneJobs.CauseOf"/> for a fix).</param>
-/// <param name="Job">The job it is (Fixes, Checklist, Questions): the filter that lists it.</param>
+/// <param name="Job">The job it is (a fix, a checklist line, a question; an open question about the law): the filter that
+/// lists it (Needs input; Architect review for an open question).</param>
 /// <param name="Card">Its first card (its headline and elements).</param>
 /// <param name="Owner">Whose fix: Gordium's only where every card of the cause says so; null where the checker says neither.</param>
 /// <param name="Waiting">The results in review waiting on it, each once.</param>
@@ -43,8 +44,8 @@ public sealed record BlockersHeadEntry(int Shown, int More) : ListEntry;
 /// The real blockers (GOD-18; docs/decisions/2026-12-17_blockers.md): when many results wait on one thing, the tree says
 /// it once at its top, with its reach ("Fix the model so the door occupant load can be measured · 57 doors · 57 results
 /// wait on this · settles 57"), whose fix it is ("Your fix" or "Gordium can't measure this yet": never "Fix the model"
-/// for a Gordium limit, the checker's reviewed table), and a press opens the filter that lists it (Fixes, Checklist,
-/// Questions). Only what the checker asks counts; nothing here makes or changes a verdict, a count or a job.
+/// for a Gordium limit, the checker's reviewed table), and a press opens the filter that lists it (Needs input, or
+/// Architect review for an open question about the law: GOD-20). Only what the checker asks counts; nothing here makes or changes a verdict, a count or a job.
 /// </summary>
 public static class Blockers
 {
@@ -79,14 +80,8 @@ public static class Blockers
         ? "A limit of Gordium's own: the model may be fine. Gordium can't measure this yet, so a person checks these results by hand."
         : "Yours to fix: something in the model to fix, or a fact to state. Once it is, run the check again.";
 
-    /// <summary>The filter that lists a job's results.</summary>
-    public static PaneFilter FilterOf(Job job) => job switch
-    {
-        Job.Checklist => PaneFilter.Checklist,
-        Job.Question => PaneFilter.Questions,
-        Job.YourCall => PaneFilter.YourCall,
-        _ => PaneFilter.Fixes,
-    };
+    /// <summary>The filter that lists a job's results (<see cref="PaneTree.FilterOf(Job)"/>).</summary>
+    public static PaneFilter FilterOf(Job job) => PaneTree.FilterOf(job);
 
     /// <summary>"57 results wait on this · settles 40", or "· settles all" where it holds back every one alone.</summary>
     public static string ReachWords(Blocker b)
@@ -124,8 +119,8 @@ public static class Blockers
         new(@"^Measure the (?<what>.+) by hand: Gordium doesn't measure it yet$", System.Text.RegularExpressions.RegexOptions.CultureInvariant,
             TimeSpan.FromSeconds(1));
 
-    /// <summary>"Open in Fixes".</summary>
-    public static string OpenWords(Blocker b) => "Open in " + PaneTree.JobWord((b ?? throw new ArgumentNullException(nameof(b))).Job);
+    /// <summary>"Open in Needs input".</summary>
+    public static string OpenWords(Blocker b) => "Open in " + PaneTree.FilterWord(FilterOf((b ?? throw new ArgumentNullException(nameof(b))).Job));
 
     /// <summary>A blocker as a screen reader says it.</summary>
     public static string Spoken(BlockerEntry e)
@@ -154,7 +149,9 @@ public static class Blockers
         foreach (var g in model.WholeFix ?? model.Fix)
             foreach (var c in g.Cards)
             {
-                if (PaneJobs.JobOf(c) is not { } job || job == Job.YourCall || !seen.Add(c.Kind + "|" + c.Key))
+                // a decision, or the code's words to check, is no blocker (docs/decisions/2026-12-17_blockers.md); an open
+                // question about the law may be one, as before GOD-20 moved it to Architect review
+                if (PaneJobs.JobOf(c) is not { } job || c.Kind is FixKind.Decide or FixKind.Confirm || !seen.Add(c.Kind + "|" + c.Key))
                     continue;
                 var key = job + ":" + (job == Job.Fix ? PaneJobs.CauseOf(c) : job == Job.Checklist ? c.Field! : c.Key);
                 if (!cards.TryGetValue(key, out var had))

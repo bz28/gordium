@@ -121,6 +121,9 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         Assert.Equal("6 results wait on this · settles all 6", Blockers.ReachWords(new Blocker("k", Job.Fix, card, null, rows, 6, [])));
         Assert.Equal("6 results wait on this · settles 2", Blockers.ReachWords(new Blocker("k", Job.Fix, card, null, rows, 2, [])));
         Assert.Equal("6 results wait on this", Blockers.ReachWords(new Blocker("k", Job.Fix, card, null, rows, 0, [])));
-        Assert.Equal("Open in Questions", Blockers.OpenWords(new Blocker("k", Job.Question, card, null, rows, 0, [])));
+        // GOD-20: a question, a checklist line or a fix opens Needs input; an open question about the law Architect review
+        Assert.Equal("Open in Needs input", Blockers.OpenWords(new Blocker("k", Job.Question, card, null, rows, 0, [])));
+        Assert.Equal("Open in Needs input", Blockers.OpenWords(new Blocker("k", Job.Fix, card, null, rows, 0, [])));
+        Assert.Equal("Open in Architect review", Blockers.OpenWords(new Blocker("k", Job.Review, card, null, rows, 0, [])));
     }
 }

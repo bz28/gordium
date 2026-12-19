@@ -346,7 +346,8 @@ public sealed class ResultListTests
                         "                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem\n" +
                         "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem\n" +
                         "                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem\n" +
-                        "                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem,\n" +
+                        "                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem\n" +
+                        "                                            or HandSectionTickItem,   // a section's \"I checked the by-hand rules here\": Enter or Space ticks it (GOD-20)\n" +
 
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);

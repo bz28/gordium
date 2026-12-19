@@ -75,6 +75,11 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// <summary>The rule counted for this result: its <see cref="Rule"/>, else its own id.</summary>
     public string RuleKey => Rule ?? Id;
 
+    /// <summary>What the checker asks of this result (its <c>asks[]</c>, as the pane reads them: ResultViews.Asks), each
+    /// by its kind and key, in the answer's order. A "Done, I checked it" tick's fingerprint holds them where any is more
+    /// than a plain confirm (<see cref="HandChecks.KeyOf"/>): a call that comes up since never hides under an old tick.</summary>
+    public IReadOnlyList<RowAsk> Asks { get; init; } = [];
+
     /// <summary>The worker's links to the law's source at its page (<c>detail.cited</c>), each once.</summary>
     public IReadOnlyList<LawLink> Links { get; init; } = [];
 
@@ -108,6 +113,10 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
         return s;
     }
 }
+
+/// <summary>One ask of a result, by its kind ("confirm", "decide", "open_question", "mark"...) and its key, as the
+/// checker sent it (<see cref="ResultRow.Asks"/>).</summary>
+public sealed record RowAsk(string Kind, string Key);
 
 /// <summary>A line of a law's group (a part's rules, one cause): its rows, folded as the worker said.</summary>
 public sealed record ResultLine(string Title, Tone Tone, bool Folded, IReadOnlyList<ResultRow> Rows);
@@ -409,7 +418,7 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
         };
     }
 

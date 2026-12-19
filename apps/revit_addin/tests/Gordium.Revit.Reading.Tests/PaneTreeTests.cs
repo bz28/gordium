@@ -181,11 +181,12 @@ public sealed class PaneTreeTests
         Assert.Equal(new StatusCounts(2, 1, 1, 1), tally.Counts[bc.Children.Single(c => c.Number == "10")]);
         Assert.Equal(new StatusCounts(0, 1, 0, 1), tally.Counts[bc.Children.Single(c => c.Number == "11")]);
         // the buttons say the verdict line's counts
-        // (the rules' counts; since plan A4 the job buttons count jobs: the one question asked by 3 rules is 1)
+        // (the rules' counts; since plan A4 the job buttons count jobs: the one question asked by 3 rules is 1; GOD-20:
+        // the rule to check by hand is architect review, one per rule)
         var bar = Assert.IsType<FilterBarEntry>(Layout(m)[0]);
         Assert.Equal((new StatusCounts(2, 3, 1, 2), PaneFilter.All), (bar.Counts, bar.Filter));
-        Assert.Equal(new JobCounts(2, 0, 1, 0, 0, 2), bar.Jobs);
-        Assert.Equal(["✕ Fail 2", "Checklist 0", "Questions 1", "Fixes 0", "Your call 0", "✓ Pass 2", "All"],
+        Assert.Equal(new JobCounts(2, 0, 1, 0, 1, 2) { Sections = 1 }, bar.Jobs);     // L: its section once (GOD-20)
+        Assert.Equal(["✕ Fail 2", "Needs input 1", "Architect review 1", "✓ Pass 2", "All"],
                      PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total, bar.Jobs)));
         // each book's and chapter's line carries its counts, its edge its worst row
         var lines = Layout(m, AllOpen(m)).OfType<CodeNodeEntry>().ToList();
@@ -235,32 +236,31 @@ public sealed class PaneTreeTests
         var m = Model(Tree());
         NoFilterHidesAFail(m);
         // each status's filter (a job's: PaneJobsTests)
-        foreach (var f in PaneTree.Filters.Where(f => f is not PaneFilter.All && PaneTree.JobOf(f) is null))
+        foreach (var f in PaneTree.Filters.Where(f => f is not PaneFilter.All && PaneTree.JobsOf(f) is null))
         {
             var rows = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().ToList();
             Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
             Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
         }
-        // Check by hand: no button since plan A5; the lock is in "For you to check against the code's words", at the foot
-        var hand = Layout(m, new HashSet<string> { NotCheckedYet.Key });
-        Assert.Equal(["L"], hand.OfType<HandSectionEntry>().SelectMany(e => e.Section.Rules));
+        // Check by hand: no button of its own; the lock is under Architect review (GOD-20: the section at the foot is gone)
+        Assert.Contains(Layout(m, AllOpen(m, PaneFilter.Review)).OfType<ListRowEntry>(), e => e.Row.Row.RuleKey == "L" && e.Mark!.Status == RowStatus.ByHand);
         // a fail's book opens down to it at first; a book without one starts folded
         var first = Layout(m);
         Assert.True(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Bc).Open);
         Assert.False(first.OfType<CodeNodeEntry>().Single(e => e.Node.Title == Ebc).Open);
         Assert.Equal(["d1", "f1"], first.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.Fail).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
         // GOD-12 item 7: no "Needs you" view (no control opened it; no key names it now), never a flat list of asks: the
-        // Questions filter is the tree by book and chapter, every fail and every result the question asks (3 rules, in 2
-        // books) in it
+        // Needs input filter (GOD-20; was Questions) is the tree by book and chapter, every fail and every result the
+        // question asks (3 rules, in 2 books) in it
         Assert.Null(PaneTree.FilterFromKey(PaneTree.FilterKey(PaneFilter.NeedsYou)));
         Assert.Equal(PaneFilter.All, PaneTree.FilterOf(new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsYou) }));
         Assert.DoesNotContain(PaneFilter.NeedsYou, PaneTree.Keyed);
-        var questions = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.Questions) });
+        var questions = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsInput) });
         Assert.DoesNotContain(questions, e => e is ListSubheading or FixCardEntry);
         Assert.IsType<CodeNodeEntry>(questions[1]);
         var asks = CalmPane.Asks(m.Views!, null, null);
         Assert.Equal(3, asks.Single(a => a.Card.Field == "building.q").Rules);
-        var questionsOpen = Layout(m, AllOpen(m, PaneFilter.Questions)).OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
+        var questionsOpen = Layout(m, AllOpen(m, PaneFilter.NeedsInput)).OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
         Assert.Superset(asks.Single(a => a.Card.Field == "building.q").Card.Rows.Select(r => r.Id).Append("d1").Append("f1").ToHashSet(), questionsOpen);
         // a button pressed again lets go; one filter at a time
         Assert.Equal(PaneFilter.All, PaneTree.Pressed(PaneFilter.Fail, PaneFilter.Fail));
@@ -387,7 +387,7 @@ public sealed class PaneTreeTests
         SetupScreen.Build(new RevitModel { Document = "apartment.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
 
     /// <summary>Review round 1 of GOD-12 PR 7: a result asking two questions or more has each drawn in the tree
-    /// "Answer N questions" opens (the Questions filter at the result), each once on its own line, the keyboard on the
+    /// "Answer N questions" opens (the Needs input filter at the result; the Questions filter before GOD-20), each once on its own line, the keyboard on the
     /// first; only its first was drawn, and with the flat list gone the second could be reached nowhere.</summary>
     [Fact]
     public void Every_question_a_result_asks_is_in_the_tree_answer_opens()
@@ -581,7 +581,23 @@ public sealed class PaneTreeTests
         var needs = Layout(m, AllOpen(m));                      // under All: no Needs you view since GOD-12 item 7
         Assert.Equal(["a1", "b1"], needs.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
         Assert.Contains(needs, e => e is ListRowEntry { Mark.Status: RowStatus.Fail });
+        // review round 1 of GOD-20: each is under Architect review too (it was reachable under All alone), the fail too
+        var review = Layout(m, AllOpen(m, PaneFilter.Review)).OfType<ListRowEntry>().ToList();
+        Assert.Equal(["a1", "b1"], review.Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.Contains(review, e => e.Mark!.Status == RowStatus.Fail);
         AssertAddsUp(m);
+    }
+
+    /// <summary>Review round 1 of GOD-20: a place of a rule to check by hand that isn't checked yet is listed under
+    /// Architect review (nothing hidden), yet keeps its own word: only a row itself waiting on the architect says
+    /// "Architect review".</summary>
+    [Fact]
+    public void A_place_not_checked_yet_keeps_its_own_word_under_architect_review()
+    {
+        Assert.Equal(PaneTree.ReviewWord, PaneTree.RowWord(new TreeMark(RowStatus.ByHand, null, 0) { Ask = Job.Review }));
+        Assert.Equal(PaneTree.ReviewWord, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Review }));
+        Assert.Equal(PaneTree.Word(RowStatus.NotChecked), PaneTree.RowWord(new TreeMark(RowStatus.NotChecked, null, 0) { Ask = Job.Review }));
+        Assert.Equal(PaneTree.Word(RowStatus.Pass), PaneTree.RowWord(new TreeMark(RowStatus.Pass, null, 0) { Ask = Job.Review }));
     }
 
     [Fact]
@@ -662,7 +678,8 @@ public sealed class PaneTreeTests
         Assert.StartsWith("Last check: ", ResultViewList.Spoken(new FilterBarEntry(c, PaneFilter.All, Stale: true)), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen, e.Jobs));", view, StringComparison.Ordinal);
-        Assert.Equal("Last check: Fixes 4", PaneTree.ChipName(PaneFilter.Fixes, c, stale: true, chosen: false, new JobCounts(1, 0, 0, 4, 0, 140)));
+        Assert.Equal("Last check: Needs input 7", PaneTree.ChipName(PaneFilter.NeedsInput, c, stale: true, chosen: false, new JobCounts(1, 2, 1, 4, 9, 140)));
+        Assert.Equal("Architect review 9, chosen", PaneTree.ChipName(PaneFilter.Review, c, stale: false, chosen: true, new JobCounts(1, 2, 1, 4, 9, 140)));
     }
 
     [Fact]
@@ -717,7 +734,7 @@ public sealed class PaneTreeTests
         Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!));
         // a check again keeps the architect's filter (Save and check again never takes them off their questions), but
         // Fail with nothing failing any more is All
-        Assert.Equal(PaneFilter.Questions, PaneTree.OpensOn(failing.Views!, PaneFilter.Questions));
+        Assert.Equal(PaneFilter.NeedsInput, PaneTree.OpensOn(failing.Views!, PaneFilter.NeedsInput));
         Assert.Equal(PaneFilter.All, PaneTree.OpensOn(failing.Views!, PaneFilter.All));
         Assert.Equal(PaneFilter.All, PaneTree.OpensOn(none.Views!, PaneFilter.Fail));
         Assert.Equal(PaneFilter.Fail, PaneTree.OpensOn(failing.Views!, null));

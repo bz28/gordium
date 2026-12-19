@@ -44,12 +44,12 @@ internal static class Interaction
         view.Show(new PanelContent("Four-unit apartment", DateTime.Now, rows, [], 0, labels, "", "", Questions: fields));
         if (rows.Views!.Sets is not null)
         {
-            // the calm list (the one tree, 2026-12-14), as an architect working through it has it: the Questions filter
+            // the calm list (the one tree, 2026-12-14), as an architect working through it has it: the Needs input filter
             // (the questions' boxes and lists among them) and Details opened
             view.UseView(ResultsViewKind.Topics);
-            foreach (var key in new[] { PaneTree.FilterKey(PaneFilter.Questions), CalmPane.DetailsKey }.Where(k => !view.IsOpenKey(k)))
+            foreach (var key in new[] { PaneTree.FilterKey(PaneFilter.NeedsInput), CalmPane.DetailsKey }.Where(k => !view.IsOpenKey(k)))
                 view.ToggleOpen(key);
-            // the Questions filter is the tree by chapter (GOD-12 item 7): its lines that need you opened, the questions on their rows
+            // the Needs input filter (GOD-20; was Questions) is the tree by chapter (GOD-12 item 7): its lines that need you opened, the questions on their rows
             for (var i = 0; i < 40; i++)
             {
                 Program.Settle(view);
