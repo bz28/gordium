@@ -66,6 +66,7 @@ documents:
 
   - file: chapter_325_zoning_2026-10.pdf
     title: City of Ithaca Code, Chapter 325 Zoning (full text)
+    short_title: Ithaca Zoning (Ch. 325)   # as the Setup form's code list and the results' coverage line say it
     publisher: City of Ithaca (via eCode360)
     url: https://ecode360.com/8393835
     downloaded_on: 2026-10-19   # exported by hand by Ben (eCode360 blocks automated downloads)

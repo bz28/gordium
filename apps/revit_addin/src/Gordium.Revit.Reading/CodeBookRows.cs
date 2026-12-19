@@ -211,6 +211,77 @@ public static class CodeBookRows
         return "Gordium checks: " + (book.CheckedPart ?? "its rules");
     }
 
+    /// <summary>The screen's heading over the books that apply (GOD-21, Ben's redesign of 2026-12-19).</summary>
+    public const string WeCheckHeading = "Codes we'll check";
+
+    /// <summary>The fold of every other book Gordium has loaded here, and the other editions.</summary>
+    public const string AddHeading = "+ Add another code";
+
+    /// <summary>A book's name as the form and the results' coverage line say it: the data's short name ("NY Building
+    /// Code", codes_in_force.py `short`), else the name in its results' heading ("NY State Building Code 2025"), else its
+    /// title; a state book Gordium checks with its edition ("NY Building Code 2025"), or <paramref name="edition"/> when
+    /// another edition is said (an earlier one the architect chose).</summary>
+    public static string Name(CodeInForce book, string? edition = null)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        var name = book.Short ?? InBrackets(book.CheckedPart) ?? book.Title;
+        var year = book.Part is not null && book.Checks ? edition ?? book.Edition : null;
+        if (year is null)
+            return name;
+        if (book.Edition is { } own && own != year && name.Contains(own, StringComparison.Ordinal))
+            return name.Replace(own, year, StringComparison.Ordinal);
+        return name.Contains(year, StringComparison.Ordinal) ? name : name + " " + year;
+    }
+
+    /// <summary>The words in the closing brackets of <paramref name="words"/> ("Egress (NY State Building Code 2025)":
+    /// "NY State Building Code 2025"), or null.</summary>
+    private static string? InBrackets(string? words) =>
+        words is not null && words.TrimEnd().EndsWith(')') && words.LastIndexOf('(') is var i and > 0 ? words[(i + 1)..words.TrimEnd().LastIndexOf(')')].Trim() : null;
+
+    /// <summary>Whether <paramref name="book"/> is a state book Gordium checks by its edition: one the edition choice
+    /// (Gordium: Code edition) holds for.</summary>
+    public static bool HasEdition(CodeInForce book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        return book.Checks && book.Part is not null && book.Edition is not null;
+    }
+
+    /// <summary>The Add list's entry for an earlier edition of <paramref name="book"/> ("NY Building Code, an earlier
+    /// edition"): its year typed, kept as today's edition choice (earlier:YYYY), which Gordium doesn't check: nothing is
+    /// checked against the wrong edition.</summary>
+    public static string EarlierEntry(CodeInForce book) => Name(book, "").TrimEnd() + ", an earlier edition…";
+
+    /// <summary>The hover of an earlier edition's entry.</summary>
+    public const string EarlierTip = "For a permit applied for under an earlier edition. Gordium has no rules for it: nothing is checked against the wrong edition, and the check waits until the edition is one Gordium checks.";
+
+    /// <summary>The hover of the entry that takes the edition Gordium checks back.</summary>
+    public const string InForceTip = "The edition Gordium has rules for: choosing it lets the check run again.";
+
+    /// <summary>The line under the results' verdict (GOD-21): "Checked: Ithaca Zoning (Ch. 325), NY Building Code 2025
+    /// (egress) · Not checked: plumbing, mechanical, fuel gas, fire, property maintenance, energy", from the books the
+    /// check ran (the answer's own, <paramref name="ran"/> by key) and the books in force Gordium doesn't check (the
+    /// place's codes list); null when the answer names no book (an older worker): never a book said checked that didn't run.</summary>
+    public static string? CoverageLine(IReadOnlyList<(string Key, string Title)> ran, IReadOnlyList<CodeInForce>? codes)
+    {
+        ArgumentNullException.ThrowIfNull(ran);
+        if (ran.Count == 0)
+            return null;
+        var checkedNames = ran.Select(b =>
+        {
+            var book = (codes ?? []).FirstOrDefault(c => c.Key == b.Key);
+            if (book is null)
+                return b.Title;
+            var name = Name(book);
+            // what Gordium checks of it, its results' heading's first word ("Egress (…)": "egress"), where the name doesn't say it
+            var part = book.CheckedPart is { } cp && InBrackets(cp) is not null ? Before(cp, '(').Trim() : null;
+            return part is { Length: > 0 } && !name.Contains(part, StringComparison.OrdinalIgnoreCase)
+                ? $"{name} ({part.ToLowerInvariant()})" : name;
+        }).ToList();
+        var line = "Checked: " + string.Join(", ", checkedNames);
+        var notChecked = (codes ?? []).Where(c => !c.Checks).Select(c => Name(c)).ToList();
+        return notChecked.Count == 0 ? line : line + " · Not checked: " + string.Join(", ", notChecked);
+    }
+
     /// <summary>Whether <paramref name="row"/> is one of the two codes R101.2 decides between: by the law's scope words,
     /// or, only from an older worker that sends no scope for any book, a state law (a part of the state's rules) run for
     /// no work of its own. A current worker's state law with no scope runs for every building: never one of the pair.

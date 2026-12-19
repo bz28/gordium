@@ -41,6 +41,10 @@ public sealed record CodeInForce(string Title, string? By, string? Part, string 
     /// existing building is stated), or null.</summary>
     public string? RunsFor { get; init; }
 
+    /// <summary>The name the Setup form's code list and the results' coverage line say it by ("Ithaca Zoning (Ch. 325)",
+    /// "NY Building Code", "plumbing": the data's own, codes_in_force.py `short`), or null: the title is then said.</summary>
+    public string? Short { get; init; }
+
     /// <summary>Gordium checks it, whole or in part (anything else, a word it doesn't know included, is not yet).</summary>
     public bool Checks => Gordium is "checks" or "checks_part";
 }
@@ -189,6 +193,8 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
                     // an older worker sends neither: each book is shown ticked, and the check decides which run (never one ticked off by a guess)
                     Scope = c.TryGetProperty("scope", out _) ? StrictJson.StringOrNull(c, "scope", at) : null,
                     RunsFor = c.TryGetProperty("runs_for", out _) ? StrictJson.StringOrNull(c, "runs_for", at) : null,
+                    // an older worker sends none: the title is said
+                    Short = c.TryGetProperty("short", out _) ? StrictJson.StringOrNull(c, "short", at) : null,
                 };
             }).ToList();
         }

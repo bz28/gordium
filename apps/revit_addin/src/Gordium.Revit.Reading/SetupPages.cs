@@ -217,7 +217,7 @@ public static class SetupSummary
             {
                 // the place's own law, and a book run for some work: named where it applies or the check decides it
                 if (!r.LeftOut && r.Applies != BookApplies.No)
-                    parts.Add(r.Applies == BookApplies.AtCheck ? r.Book.Title + ", decided at the check" : r.Book.Title);
+                    parts.Add(r.Applies == BookApplies.AtCheck ? CodeBookRows.Name(r.Book) + ", decided at the check" : CodeBookRows.Name(r.Book));
                 continue;
             }
             if (pairSaid)
@@ -226,7 +226,7 @@ public static class SetupSummary
             if (pair.FirstOrDefault(p => Of(p) == BookApplies.Yes) is { } sure)
             {
                 if (!sure.LeftOut)
-                    parts.Add(sure.Book.Title);
+                    parts.Add(CodeBookRows.Name(sure.Book));
             }
             else if (pair.Where(p => Of(p) == BookApplies.AtCheck).ToList() is { Count: > 0 } open && open.Any(p => !p.LeftOut))
                 // one left out: the check may decide that one, and then no state code is checked (skeptic of the fix)
