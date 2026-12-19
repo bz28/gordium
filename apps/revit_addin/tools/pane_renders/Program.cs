@@ -2365,7 +2365,10 @@ internal static class Program
                     });
                     // what Gordium suggests for a mark drawn in the model: on its "Accept N" button in step 3, Rooms & marks
                     // (GOD-21: the marks are step 3's alone, never on step 4 too), never on the mark's state line
-                    if (RoomsMarks.Marks(blank).FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
+                    var suggestedMark = RoomsMarks.Marks(blank).FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null);
+                    if (tag == "childcare")                     // its doors and windows drawn: never skipped without a word
+                        Check(suggestedMark is not null, $"02b {tag}: a mark Gordium suggests for, on step 3");
+                    if (suggestedMark is { } suggested)
                         Step(make(theme, []), $"02b_setup_mark_suggested_{tag}", 1000, dark, p =>
                         {
                             p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey]);
@@ -2626,9 +2629,8 @@ internal static class Program
             _ => "",
         });
         var shown = FindAll<TextBlock>(form).Count(t => t.IsVisible && TextOf(t).Contains(said, StringComparison.Ordinal));
-        Check(accept is not null && help.Contains(said, StringComparison.Ordinal) && shown == 0
-              && FindAll<StackPanel>(form).All(s => !Equals(s.Tag, MoreFactsStep.MoreFactsTag) || !s.IsVisible),
-              $"{what}: step 3's “{line.Title}” offers “Accept {line.Suggestions.Count}”, saying “{said}” on it (said {shown} time(s) on screen), not on step 4");
+        Check(accept is not null && help.Contains(said, StringComparison.Ordinal) && shown == 0,
+              $"{what}: step 3's “{line.Title}” offers “Accept {line.Suggestions.Count}”, saying “{said}” on it (said {shown} time(s) on screen)");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for

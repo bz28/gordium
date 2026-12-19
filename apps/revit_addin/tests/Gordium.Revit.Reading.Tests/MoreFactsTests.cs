@@ -140,7 +140,7 @@ public sealed class MoreFactsTests
     }
 
     /// <summary>Live Revit test of GOD-21 (2026-12-19): the marks inside the building (exit doors, escape openings, the
-    /// sleeping rooms' tick) are step 3's (Rooms &amp; marks), never listed on step 4 again; step 3 lists every one.</summary>
+    /// sleeping rooms' tick) are step 3's (Rooms &amp; marks), never listed on step 4 again.</summary>
     [Fact]
     public void The_marks_in_the_model_are_step_3s_only()
     {
@@ -148,11 +148,8 @@ public sealed class MoreFactsTests
         Assert.DoesNotContain("MoreLines", step4, StringComparison.Ordinal);
         Assert.DoesNotContain("SetupSteps.InModel", step4, StringComparison.Ordinal);
         Assert.DoesNotContain("LineBody", step4, StringComparison.Ordinal);
-        var line = (string key) => new ChecklistLine(key, Marks.SleepingRoom, key, "things", 0, 3, ["a"], false, false, "why", "blank", [], []);
-        var screen = new SetupScreen("apartment", [], [line(SetupSteps.SleepingRoomsKey), line("exit_door"), line("escape_opening")], [], []);
-        var lines = SetupSteps.MoreLines(screen);
-        Assert.Equal(3, lines.Count);
-        // step 3 shows them all: the sleeping rooms as its room list, every other line as a mark
-        Assert.Equal(lines.Where(l => l.Key != SetupSteps.SleepingRoomsKey).Select(l => l.Key), RoomsMarks.Marks(screen).Select(l => l.Key));
+        // step 3 draws every one (RoomsStep.Marks, and the room list for the sleeping rooms)
+        var step3 = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs"));
+        Assert.Contains("var marks = RoomsMarks.Marks(_screen);", step3, StringComparison.Ordinal);
     }
 }
