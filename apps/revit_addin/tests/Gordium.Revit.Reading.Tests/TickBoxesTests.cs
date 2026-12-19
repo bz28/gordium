@@ -51,7 +51,7 @@ public sealed class TickBoxesTests
         Assert.Equal(TickAnswer.Blank, a["corridor"]);
         Assert.Equal(TickAnswer.Blank, a["bed2"]);
         Assert.Equal(4, list.NotAnswered);
-        Assert.Contains("needs review", list.Boxes.Single(b => b.Id == "corridor").Why, StringComparison.Ordinal);
+        Assert.Contains("need review", list.Boxes.Single(b => b.Id == "corridor").Why, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -562,20 +562,26 @@ internal static class Program
                                                         "Ticked because a bed is drawn in it (Bunk Bed: Twin)", "Not ticked: its name says Bedroom, but also closet",
                                                         "Marked not a sleeping room" })
                                 Check(whys.Contains(why), $"05: \"{why}\" said on its room's hover");
-                            var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ChipTag)).Select(b => TextOf((TextBlock)b.Child)).ToList();
-                            Check(chips.Count(c => c == "room name") == 3 && chips.Count(c => c == "bed drawn") == 1 && chips.Count == 4,
-                                  $"05: each tick's source in its chip ({string.Join(", ", chips)})");
+                            // GOD-21 idea 2: Gordium's own ticks (names, a bed) pre-ticked with "suggested", the saved No with "No"
+                            var suggested = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
+                            Check(suggested == 4, $"05: each tick Gordium read (3 names, 1 bed) says suggested ({suggested})");
+                            var nos = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag));
+                            Check(nos == 1, $"05: the room marked not a sleeping room shows No beside its box ({nos})");
+                            var boxes = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && c.Parent is DockPanel d && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
+                            Check(boxes.Count(c => c.IsChecked == true) == 4 && boxes.Count(c => c.IsChecked != true) == 5,
+                                  "05: a tick is Yes; the unticked are the saved No and the 4 not answered");
                             Check(said.Contains(RoomsMarks.Count(screen.Rooms)) && RoomsMarks.Count(screen.Rooms) == "4 of 9 rooms are sleeping rooms · 4 ticked from the model",
                                   $"05: the count line ({RoomsMarks.Count(screen.Rooms)})");
-                            Check(said.Contains("132 sf") && said.Contains("LEVEL 1") && said.Contains("LEVEL 2"),
-                                      "05: each room's area, under its level");
+                            Check(said.Contains("⌄ LEVEL 1") && said.Contains("⌄ LEVEL 2"), "05: the rooms under their levels, each level open");
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankNoteTag)), "05: a blank never passes, said above the footer");
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)),
                                   "05: the foot says Save marks the ticked rooms only");
-                            Check(said.Any(t => t.StartsWith("Left blank after Save:", StringComparison.Ordinal)),
-                                  "05: the rooms left unticked are said to stay blank (egress waits on them), never written No");
-                            Check(FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag) && c.IsChecked != true),
-                                  "05: the statement that the others aren't sleeping rooms is the architect's tick, not made");
+                            Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.NotAnsweredTag))
+                                  && said.Contains(TickBoxes.NotAnsweredLine(4)),
+                                  "05: the amber line counts the 4 rooms not answered (never written No)");
+                            var allNo = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag));
+                            Check(allNo is { IsEnabled: true } && (allNo.ToolTip as string ?? "").Contains("3 rooms", StringComparison.Ordinal),
+                                  "05: \"The unticked ones are No\" offered for the 3 it may cover (never the closet, named for a bedroom), never made for the architect");
                         });
                         var stated = new SetupDraft();
                         stated.SeeRooms(SleepingRooms.Rows(rooms, stated));
@@ -588,26 +594,33 @@ internal static class Program
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
                                   "05c: with the architect's statement, Save marks the others not sleeping rooms");
-                            Check(said.Any(t => t.StartsWith("Left blank after Save: Bedroom 1 closet (203)", StringComparison.Ordinal)),
-                                  "05c: a room named for a bedroom (its closet) is never in the statement: it needs its own untick");
+                            Check(said.Contains(TickBoxes.NotAnsweredLine(1)) && said.Any(t => t.Contains("Bedroom 1 closet (203)", StringComparison.Ordinal)),
+                                  "05c: a room named for a bedroom (its closet) is never in the statement: still not answered, and named");
+                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.TakeBackTag)), "05c: the statement can be taken back");
                         });
                         {
                             var folded = new SetupDraft();
                             var foldedScreen = SetupScreen.Build(rooms, [], real, folded);
                             Step(make(theme, []), "05d_setup_rooms_every_level_shown_house", 700, dark, p =>
                             {
-                                // GOD-21's step 3 redesign: no level folds; the statement that the others aren't sleeping
-                                // rooms is drawn only with every room listed above it (never a No for a room out of sight)
-                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
+                                // GOD-21 idea 2: each level folds; "The unticked ones are No" covers only the boxes shown
+                                // (never a No for a room out of sight), and says the folded ones stay as they are
+                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey),
+                                                                      TickBoxes.FoldKey(RoomsMarks.SleepingKey, "Level 2")]);
                                 Settle(p.View);
                                 var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag));
-                                Check(rows == foldedScreen.Rooms.Count, $"05d: every room listed, no level folded ({rows})");
-                                var others = FindAll<CheckBox>(p.View).SingleOrDefault(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag));
-                                Check(others is { IsEnabled: true, IsChecked: false }, "05d: the others' statement in reach, never made for the architect");
+                                Check(rows == 4, $"05d: Level 2 folded, only Level 1's 4 rooms shown ({rows})");
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Contains("› LEVEL 2 · 5 ROOMS, 2 NOT ANSWERED"), "05d: the folded level says what it holds");
+                                Check(said.Contains(TickBoxes.NotAnsweredLine(4)), "05d: the amber line still counts the folded level's not answered");
+                                var allNo = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag));
+                                Check(allNo?.ToolTip is string tip && tip.Contains("the 2 rooms shown", StringComparison.Ordinal)
+                                      && tip.Contains("the 2 rooms on folded levels stay as they are", StringComparison.Ordinal),
+                                      $"05d: the button covers the 2 shown, never the folded ({allNo?.ToolTip})");
                                 // closed, no room is drawn and no statement can be made
                                 p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab]);
                                 Settle(p.View);
-                                Check(!FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag)),
+                                Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag)),
                                       "05d: closed, the statement isn't drawn");
                             });
                         }
@@ -637,6 +650,24 @@ internal static class Program
                                 Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a Review");
                                 Check(!said.Contains("Do this later") && said.Contains(RoomsMarks.BlankNote), "05e: no Do this later; a blank never passes, said");
                             });
+                            // GOD-21 idea 2: Locked rooms opened as tick boxes, every room not answered (the model holds no Can be
+                            // locked): nothing ticked, no "No" beside any, the amber line counting them all
+                            if (marksScreen.Lines.FirstOrDefault(l => l.Key == "can_be_locked") is { YesNo.Count: > 0 } lockedLine)
+                                Step(make(theme, []), "05g_setup_locked_rooms_ticks_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", marksScreen, marksDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("can_be_locked")]);
+                                    Settle(p.View);
+                                    var ticks = TickBoxes.Of(lockedLine, marksDraft);
+                                    var boxes = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && c.Parent is DockPanel d && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
+                                    Check(boxes.Count >= ticks.Boxes.Count && boxes.Count(c => c.IsChecked == true) == ticks.Boxes.Count(b => b.Answer == TickAnswer.Yes),
+                                          $"05g: each room a box, ticked only where Yes ({boxes.Count})");
+                                    var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                    Check(ticks.NotAnswered == 0 || said.Contains(TickBoxes.NotAnsweredLine(ticks.NotAnswered)),
+                                          $"05g: the amber line counts {ticks.NotAnswered} not answered");
+                                    Check(said.Contains(TickBoxes.Ask("can_be_locked")) && said.Contains(TickBoxes.Legend), "05g: what a tick asks, and the key");
+                                    Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag)) == (ticks.NotAnswered > 0),
+                                          "05g: The unticked ones are No offered while any is not answered");
+                                });
                             // every mark with suggestions opened: each suggestion listed with its basis and its own Accept,
                             // the room function's caveat (a shared lounge or dining room is Assembly) said before any Accept
                             // (the apartment's use and groups chosen: the room functions are the Building Code's, R-2's)
@@ -685,8 +716,11 @@ internal static class Program
                             p.Setup(title, changed, ticked, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                            var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ChipTag)).Select(b => TextOf((TextBlock)b.Child)).ToList();
-                            Check(chips.Contains("you ticked") && chips.Contains("you unticked"), "05b: the architect's own ticks say so");
+                            // GOD-21 idea 2: the architect's untick is a No ("No" beside it), their tick a Yes; each says why on hover
+                            var whys = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).Select(r => (r.ToolTip as TextBlock)?.Text).ToList();
+                            Check(whys.Contains("Ticked by you") && whys.Contains("Unticked by you"), "05b: the architect's own ticks say so");
+                            var nos = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag));
+                            Check(nos == 1, $"05b: the den, unticked by the architect, shows No; the office, ticked over its saved No, none ({nos})");
                         });
                     }
                     // the code books (GOD-21): each book Gordium checks ticked from the facts with its reason, the books in force
@@ -1641,6 +1675,58 @@ internal static class Program
                         var top = strip.TransformToAncestor(p.View).Transform(new Point(0, 0)).Y;
                         Check(top >= 0 && top < 120, $"27b: the strip stays at the top of the pane ({top:0} px down)");
                     });
+                    // GOD-21 idea 3: the tabs. Switching never starts a check; results kept behind Project details are
+                    // greyed by a change made meanwhile, and read as stale on the Results tab
+                    {
+                        var asked = new List<string>();
+                        var tabRooms = God6Data.RoomsModel();
+                        var tabDraft = new SetupDraft();
+                        var tabScreen = SetupScreen.Build(tabRooms, [], null, tabDraft);
+                        Step(make(theme, asked), "27c_tabs_results_stale_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results, "27c: results shown, the Results tab selected");
+                            Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.TabsTag)), "27c: the tabs are at the top");
+                            p.Setup(title, tabScreen, tabDraft, [], "apt");
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Details, "27c: Project details shown, its tab selected");
+                            p.Stale();                                       // the model changed while the form was shown
+                            p.ClickTab(PaneTab.Results);
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results, "27c: the Results tab shows the last results again");
+                            OutOfDate(p.View, "27c stale on the Results tab");
+                            p.ClickTab(PaneTab.Results);                     // the tab already shown: nothing
+                            p.ClickTab(PaneTab.Details);
+                            Check(asked.Contains("details tab"), "27c: Project details asks for the form where it was left");
+                            Check(!asked.Contains("check again") && !asked.Contains("results tab none"),
+                                  $"27c: switching tabs never starts a check ({string.Join(", ", asked)})");
+                        });
+                        var asked2 = new List<string>();
+                        Step(make(theme, asked2), "27d_tabs_not_checked_house", 430, dark, p =>
+                        {
+                            p.Setup(title, tabScreen, tabDraft, [], "house");
+                            Settle(p.View);
+                            p.ClickTab(PaneTab.Results);                     // nothing held: decided on Revit's thread
+                            Check(asked2.SequenceEqual(["results tab none"]), $"27d: no results held, asked to decide, nothing checked ({string.Join(", ", asked2)})");
+                            p.NotChecked(title, "house");
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results && FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, ResultsView.NotCheckedTag)),
+                                  "27d: set up, never checked: Not checked yet with Check, on the Results tab");
+                            Check(!asked2.Contains("check again"), "27d: Not checked yet starts nothing by itself");
+                            // a check begun from Project details: the Results tab at once, its progress there; cancelled with
+                            // nothing to go back to, the form comes back
+                            p.Setup(title, tabScreen, tabDraft, [], "house");
+                            Settle(p.View);
+                            p.Progress(CheckStage.Reading, DateTime.Now, "house");
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)),
+                                  "27d: Check from Project details selects Results, its progress there");
+                            p.Cancelled(PanelHad.Missing);
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Details, "27d: cancelled, the form back as it was");
+                        });
+                    }
                     Step(make(theme, []), "15_by_code_stale_apartment", 900, dark, p =>
                     {
                         p.Show(title, when, rows, Labels(apartment));

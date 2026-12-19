@@ -21,6 +21,8 @@ internal sealed class Pane
             SaveSets = w => asked.Add("sets " + w),
             EditTypeOf = (uid, _) => asked.Add("edit type " + uid),
             SaveTicks = saveTicks ?? ((_, _, _) => { }),
+            DetailsTab = () => asked.Add("details tab"),
+            ResultsTabNone = () => asked.Add("results tab none"),
         };
     }
 
@@ -115,6 +117,15 @@ internal sealed class Pane
     public (int Shown, int Total, int Cards) Cards => (Fixes.Shown(_view.Groups, _view.AllShown).Count, _view.Groups.Count, _view.AllCards.Count);
 
     public void Stale() => _view.MarkStale();
+
+    /// <summary>A tab clicked (GOD-21 idea 3).</summary>
+    public void ClickTab(PaneTab tab) => _view.ClickTab(tab);
+
+    /// <summary>The tab selected now.</summary>
+    public PaneTab Tab => _view.SelectedTab;
+
+    /// <summary>The Results tab's "Not checked yet", as ResultsPane shows it for a project set up and never checked.</summary>
+    public void NotChecked(string project, string key) => _view.NotChecked(project, key);
 
     /// <summary>The switch (Topics or By code with check sets, What to fix or By code without), or a view the switch
     /// no longer offers forced for its render (the chapters).</summary>
