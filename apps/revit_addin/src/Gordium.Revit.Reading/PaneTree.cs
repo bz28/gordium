@@ -11,7 +11,8 @@ namespace Gordium.Revit.Reading;
 //   1. one set of rule counts: the status buttons (Fail, Pass) are RuleWork's rule counts, and every book's, chapter's
 //      and section's counts are rules too, adding up to RuleWork's exactly (each rule counted once, at the first place
 //      it has its worst verdict); since plan A4 the job buttons (Needs input, Architect review: GOD-20) and the line's
-//      "N to do" count jobs (PaneJobs: a question each once, fixes by cause, architect review one per rule), so they
+//      "N to do" count jobs (PaneJobs: a question each once, fixes by cause, architect review one per rule, the rules
+//      to check by hand one per law section: "M sections to check by hand"), so they
 //      don't add up to the tree's;
 //   2. no filter hides a fail while anything fails;
 //   3. never a false pass: a row is Pass (green) only where the checker measured it and it complies, never once stale;
@@ -159,11 +160,12 @@ public static class PaneTree
     public static string? FilterTip(PaneFilter f) => f switch
     {
         PaneFilter.NeedsInput => "Something to add, mark or measure in the model before Gordium can check the rule. Not a failure. (Every fail stays shown.)",
-        PaneFilter.Review => "Places where the code leaves the decision to you, and rules Gordium leaves to you to check against the code's words. A tick never makes a rule pass. (Every fail stays shown.)",
+        PaneFilter.Review => "Places where the code leaves the decision to you, and rules Gordium leaves to you to check against the code's words, by section, each with its own tick. A tick never makes a rule pass. (Every fail stays shown.)",
         _ => null,
     };
 
-    /// <summary>A job filter's count: Needs input's jobs, or Architect review's rules (<see cref="JobCounts"/>).</summary>
+    /// <summary>A job filter's count: Needs input's jobs, or Architect review's (its calls and open questions by rule, its
+    /// rules to check by hand by law section: <see cref="JobCounts"/>).</summary>
     public static int JobCount(PaneFilter f, JobCounts jobs)
     {
         ArgumentNullException.ThrowIfNull(jobs);
@@ -730,9 +732,11 @@ public static class PaneTree
     internal static void Entries(List<ListEntry> entries, ResultViewsModel model, Tally tally, PaneFilter filter,
                                  IReadOnlySet<string> open, IReadOnlyDictionary<string, ListRow> byId, bool stale,
                                  IReadOnlyList<SetupField>? fields, SetupDraft? draft, JobTally? jobs = null, bool grouped = true,
-                                 IReadOnlyDictionary<string, ElementFacts>? facts = null)
+                                 IReadOnlyDictionary<string, ElementFacts>? facts = null, HandChecks? checks = null)
     {
         var want = StatusOf(filter);
+        // under Architect review, each law section's rules to check by hand with its "I checked this section" (GOD-20)
+        var hand = filter == PaneFilter.Review && model.Work.Told ? HandSections.Of(model) : null;
         // a job's filter (plan A4, GOD-20): the results that ask one of its jobs, and every fail (safety rule 2)
         var job = JobsOf(filter);
         var tallied = jobs ?? JobTally.None;
@@ -882,6 +886,9 @@ public static class PaneTree
             entries.Add(new CodeNodeEntry(n, key, depth, isOpen, canOpen, ResultViewList.StatusOf(n.State, stale)) { Counts = counts, Edge = edge });
             if (!isOpen)
                 return;
+            // the section's one tick for its rules to check by hand, at its head: ticks every open place of exactly them
+            if (hand is not null && hand.ByNode.TryGetValue(n, out var handSection) && handSection.Places.Count > 0)
+                entries.Add(new HandSectionTickEntry(key + HandSections.Suffix, handSection, depth + 1, HandSections.Done(handSection, checks), stale));
             var outer = asked;
             var (outerYou, outerHolds) = (byYou, byYouHolds);
             var section = n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule);    // a section (or a book of rules)

@@ -386,6 +386,8 @@ public static class ResultList
                                              or RuleLineEntry
                                              // the calm pane's: the filter buttons (the one tree, 2026-12-14) and Details
                                              or FilterBarEntry or DetailsEntry or DetailsTopEntry
+                                             // and a section's "I checked this section" under Architect review (GOD-20)
+                                             or HandSectionTickEntry
                                              // and a section's "Checked by you (N)" (GOD-12 item 2b): opened by the keyboard
                                              or CheckedByYouEntry
                                              // and a rule's repeated results as one line (GOD-17 review round 1: its

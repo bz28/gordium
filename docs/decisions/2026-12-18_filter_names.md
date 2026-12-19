@@ -30,12 +30,18 @@ section at the list's foot, "For you to check against the code's words" (the twe
    with a decision) are under "Architect review" now: every open place of each (`RuleWork.ByHandPlaces`, a place not checked
    yet included) is listed under "Architect review", in the same code-book tree as every other filter. None of them was
    reachable under Your call before (by its own definition the section held the rules with no decision), so all of
-   them moved, none was dropped. The section's one-click tick for a whole section goes with it; each result keeps its
-   own "Done, I checked it", and a rule ticked done stays under "Architect review" in its section's "Checked by you".
+   them moved, none was dropped. Under "Architect review" they stay grouped by their law section (the code book's own
+   section, the one the tree already draws), and each section that holds any has one "I checked this section · N
+   rules" tick at its head (the parent agent's default after Ben said "go autonomous", 2026-12-19, restoring plan A5's
+   section tick): it ticks every open place of exactly that section's rules, each place's own "Done, I checked it"
+   fingerprint, so a result that changes later (a fail among them) drops its tick, never carried over; each result keeps
+   its own tick too, and a rule ticked done stays under "Architect review" in its section's "Checked by you".
 4. **Counts.** Needs input counts things to do, each once (a checklist line, a question, a fix by cause, as before);
-   "Architect review" counts rules, one per rule (as Your call did), less those ticked done. The line under the verdict
-   says "N to do", the two buttons' counts added, and "N rules checked by you" for rules ticked done, which are still
-   open. The Summary, Excel and the ribbon's badge keep the rule counts, as before.
+   "Architect review" counts a call or an open question one per rule (as Your call did), and the rules to check by hand
+   one per law section, less those ticked done (a section once every place of its rules is ticked). The line under the
+   verdict says the two buttons' counts as "N to do" and, the sections among them, "M sections to check by hand" (the
+   four-unit building: "1 fail · 110 to do · 36 sections to check by hand", the saved live answer), and "N rules checked by you" for rules
+   ticked done, which are still open. The Summary, Excel and the ribbon's badge keep the rule counts, as before.
 5. **Only labels and grouping change.** No status, colour, verdict or rule count moves: a result's status is its
    verdict's under every filter, no filter hides a fail, and every result stays listed under All. Every result waiting
    on the architect is under Needs input or "Architect review", so none is reachable under All alone: an answer from an

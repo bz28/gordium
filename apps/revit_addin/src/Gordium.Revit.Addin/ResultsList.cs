@@ -59,6 +59,10 @@ internal interface IListHost
     /// Project Information (HandChecks). Never a pass.</summary>
     void TickHandCheck(ResultRow row, bool done);
 
+    /// <summary>A section's "I checked this section" under Architect review (GOD-20): every open place of its rules to
+    /// check by hand ticked or not, together, kept in one save. Never a pass.</summary>
+    void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done);
+
     /// <summary>An issue group's "Select all N in model" (GOD-17): every element its results name, selected together in
     /// Revit and zoomed to.</summary>
     void SelectAll(IssueGroup group);
@@ -300,6 +304,14 @@ internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>A section's "I checked this section" under Architect review (GOD-20).</summary>
+internal sealed class HandSectionTickItem(IListHost host, HandSectionTickEntry entry) : ListItem(host)
+{
+    internal HandSectionTickEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>A rule's repeated results with one cause, as one row (GOD-17: IssueGroupEntry).</summary>
 internal sealed class IssueGroupItem(IListHost host, IssueGroupEntry entry) : ListItem(host)
 {
@@ -398,6 +410,7 @@ internal sealed class EntryStyles : C.StyleSelector
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
             CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
+            HandSectionTickItem => "list.opener",                                  // a section's "I checked this section" (GOD-20)
             IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
             BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
@@ -458,6 +471,7 @@ public sealed class EntryView : C.Border
             FilterBarItem f => FilterBarView(f),
             DetailsItem d => DetailsView(d),
             CheckedByYouItem y => CheckedByYouView(y),
+            HandSectionTickItem h => HandSectionTickView(h),
             IssueGroupItem g => IssueGroupView(g),
             BlockerItem b => BlockerView(b),
             BlockersHeadItem h => BlockersHeadView(h),
@@ -1277,6 +1291,34 @@ public sealed class EntryView : C.Border
     }
 
     internal const string DoneTickTag = "pane.done_tick";
+
+    /// <summary>A section's "I checked this section · N rules" under Architect review (GOD-20): one tick for every open
+    /// place of the section's rules to check by hand, as plan A5's section line had. Each rule keeps its own tick; never a
+    /// pass; not while stale.</summary>
+    private static W.UIElement HandSectionTickView(HandSectionTickItem item)
+    {
+        var e = item.Entry;
+        var tick = new C.CheckBox
+        {
+            Content = Typed(new C.TextBlock { Text = HandSections.Words(e.Section) }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
+            Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = e.Stale ? HandChecks.TickStaleTip : HandSections.TickTip,
+        };
+        Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
+        C.ToolTipService.SetShowOnDisabled(tick, true);
+        W.Automation.AutomationProperties.SetName(tick, $"{HandSections.TickWords}: {e.Section.Title}");
+        tick.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.TickHandChecks(e.Section.Places, tick.IsChecked == true);
+        };
+        tick.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        var box = new C.Border { Padding = new W.Thickness(12 + 16 * e.Depth, 2, 0, 2), Child = tick, Tag = HandSectionTag };
+        box.MouseLeftButtonDown += (_, a) => a.Handled = true;             // a line with a tick, never selected
+        return Edged(box, RowStatus.ByHand, e.Stale);
+    }
+
+    internal const string HandSectionTag = "pane.hand_section";
 
     /// <summary>A line with its status's edge at its left (the one tree: a red edge always leads to a fail).</summary>
     private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)

@@ -13,7 +13,10 @@ namespace Gordium.Revit.Reading.Tests;
 /// every fail under Fail, every pass under Pass; every result waiting on the architect (Needs you, Check by hand) under
 /// Needs input or Architect review; and every open place of every rule to check by hand, the rules the removed section
 /// listed, under Architect review. Only labels and grouping change: each result's status is its verdict's, whatever the
-/// filter. Each test fails when its part is taken out.</summary>
+/// filter. Under Architect review, the rules to check by hand are grouped by their law section, each section with one
+/// "I checked this section" tick and counted once (the parent's default after Ben's "go autonomous", 2026-12-19); a section
+/// tick marks exactly its rules, and a tick never covers a result that has changed since. Each test fails when its part is
+/// taken out.</summary>
 public sealed class ArchitectReviewTests(ITestOutputHelper output)
 {
     private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
@@ -161,9 +164,16 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             var reviewRules = v.Code.SelectMany(RowsUnder).Where(r => review.Contains(r.Id)).Select(r => r.RuleKey).ToHashSet();
             Assert.True(SectionRules(v).IsSubsetOf(reviewRules), name);
             Assert.True(v.Work.ByHand.IsSubsetOf(reviewRules), name);
-            Assert.Equal(reviewRules.Count, jobs.Review);
+            // the rules to check by hand counted once per law section, every other rule under review once
+            Assert.Equal(SectionRules(v), HandSections.Rules(v).ToHashSet());
+            var hand = HandSections.Of(v);
+            var sections = reviewRules.Where(hand.ByRule.ContainsKey).Select(r => hand.ByRule[r].Key).ToHashSet();
+            Assert.True(sections.Count > 0, name);
+            Assert.True(sections.Count < SectionRules(v).Count, name);         // fewer sections than rules: grouped
+            Assert.Equal(sections.Count, jobs.Sections);
+            Assert.Equal(reviewRules.Count(r => !hand.ByRule.ContainsKey(r)) + sections.Count, jobs.Review);
             var pane = CalmPane.Verdict(m, At, jobs: true);
-            Assert.Contains($"{jobs.NeedsInput + jobs.Review} to do", pane.Line, StringComparison.Ordinal);
+            Assert.Contains($"{jobs.NeedsInput + jobs.Review - jobs.Sections} to do · {jobs.Sections} sections to check by hand", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
             Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);
             Assert.Equal(CalmPane.Verdict(m, At).Status, pane.Status);
@@ -187,12 +197,106 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Contains(rule, HandChecks.DoneRules(v.Work, checks));
             var listed = Opened(m, PaneFilter.Review, checks).OfType<ListRowEntry>().ToList();
             Assert.All(v.Work.ByHandPlaces[rule], p => Assert.Contains(listed, e => e.Row.Row.Id == p.Id && e.Mark!.Done == true));
-            Assert.Equal(PaneJobs.Of(v).Counts.Review - 1, PaneJobs.Of(v, checks).Counts.Review);
+            // its section leaves the count only once every rule of it is done (a section is counted once)
+            var alone = HandSections.Of(v).ByRule[rule].Rules.Count == 1 ? 1 : 0;
+            Assert.Equal(PaneJobs.Of(v).Counts.Review - alone, PaneJobs.Of(v, checks).Counts.Review);
+            Assert.Equal(PaneJobs.Of(v).Counts.Sections - alone, PaneJobs.Of(v, checks).Counts.Sections);
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
             Assert.Contains("1 rule checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
             output.WriteLine($"{name}: {rule} ticked, {v.Work.ByHandPlaces[rule].Count} place(s)");
         }
+    }
+
+    /// <summary>Every rule to check by hand is in exactly one law section, each section's places are exactly its rules'
+    /// open places, and under Architect review every section holding one has its "I checked this section" at the head of
+    /// its opened section in the tree, never under another filter.</summary>
+    [Fact]
+    public void Each_rule_to_check_by_hand_is_in_one_section_and_each_section_has_its_tick_under_Architect_review()
+    {
+        foreach (var (name, m) in Buildings())
+        {
+            var v = m.Views!;
+            if (Lay(m, new HashSet<string>()) is null || !v.Work.Told)
+                continue;
+            var hand = HandSections.Of(v);
+            var all = hand.All;
+            Assert.Equal(HandSections.Rules(v).Order(StringComparer.Ordinal), all.SelectMany(s => s.Rules).Order(StringComparer.Ordinal));
+            Assert.Equal(all.Sum(s => s.Rules.Count), all.SelectMany(s => s.Rules).Distinct().Count());     // each rule once
+            Assert.All(all, s => Assert.Equal(s.Rules.SelectMany(r => v.Work.ByHandPlaces[r]).Select(p => p.Id), s.Places.Select(p => p.Id)));
+            // its rows sit in its section: every rule of a section has a row under that section's node
+            foreach (var (node, s) in hand.ByNode)
+            {
+                var here = node.Rows.Concat(node.Children.Where(c => c.Level == CodeLevel.Rule).SelectMany(c => c.Rows)).Select(r => r.RuleKey).ToHashSet();
+                Assert.True(s.Rules.All(here.Contains), $"{name}: {s.Title}");
+            }
+            var ticks = Opened(m, PaneFilter.Review).OfType<HandSectionTickEntry>().ToList();
+            Assert.Equal(hand.ByNode.Values.Where(s => s.Places.Count > 0).Select(s => s.Key).Order(StringComparer.Ordinal),
+                         ticks.Select(t => t.Section.Key).Order(StringComparer.Ordinal));
+            Assert.All(ticks, t => Assert.False(t.Done));
+            Assert.Equal(ticks.Count, ticks.Select(t => t.Key).Distinct().Count());
+            foreach (var f in PaneTree.Filters.Where(f => f != PaneFilter.Review))
+                Assert.DoesNotContain(Opened(m, f), e => e is HandSectionTickEntry);
+            Assert.All(ticks, t => Assert.StartsWith(HandSections.TickWords + ": ", ResultViewList.Spoken(t), StringComparison.Ordinal));
+            Assert.All(ticks, t => Assert.True(ResultList.Stops(t)));
+            output.WriteLine($"{name}: {SectionRules(v).Count} rules to check by hand in {all.Count} sections; {ticks.Count} ticks under Architect review; "
+                             + CalmPane.Verdict(m, At, jobs: true).Line);
+        }
+    }
+
+    /// <summary>A section's tick marks exactly the rules of that section done, and nothing else: every open place of its
+    /// rules ticked, no other result's; its count leaves Architect review once; each result's status, the Pass count and
+    /// the verdict never move; and unticked, everything is as before.</summary>
+    [Fact]
+    public void A_section_tick_marks_exactly_its_rules_and_nothing_else()
+    {
+        foreach (var (name, m) in Buildings().Take(2))
+        {
+            var v = m.Views!;
+            var hand = HandSections.Of(v);
+            var section = hand.ByNode.Values.Where(s => s.Places.Count > 0).OrderByDescending(s => s.Rules.Count).First();
+            Assert.True(section.Rules.Count >= 2, $"{name}: a section of {section.Rules.Count} rule(s)");
+            var checks = HandChecks.None.WithAll(section.Places, true);
+            Assert.Equal(section.Rules.Order(StringComparer.Ordinal), HandChecks.DoneRules(v.Work, checks).Order(StringComparer.Ordinal));
+            var mine = section.Places.Select(p => p.Id).ToHashSet();
+            Assert.All(v.Code.SelectMany(RowsUnder), r => Assert.Equal(mine.Contains(r.Id), checks.Has(r)));
+            Assert.Equal(PaneJobs.Of(v).Counts.Sections - 1, PaneJobs.Of(v, checks).Counts.Sections);
+            Assert.Equal(PaneJobs.Of(v).Counts.Review - 1, PaneJobs.Of(v, checks).Counts.Review);
+            Assert.Equal(PaneJobs.Of(v).Counts.NeedsInput, PaneJobs.Of(v, checks).Counts.NeedsInput);
+            var before = PaneTree.Count(v);
+            var after = PaneTree.Count(v, checks);
+            Assert.All(after.Marks, kv => Assert.Equal(before.Marks[kv.Key].Status, kv.Value.Status));
+            Assert.Equal(before.Total, after.Total);
+            Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
+                         (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
+            Assert.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+            // drawn: its tick done, every other section's not; its places still listed under Architect review, ticked
+            var opened = Opened(m, PaneFilter.Review, checks);
+            Assert.All(opened.OfType<HandSectionTickEntry>(), t => Assert.Equal(t.Section.Key == section.Key, t.Done));
+            Assert.All(section.Places, p => Assert.Contains(opened.OfType<ListRowEntry>(), e => e.Row.Row.Id == p.Id && e.Mark!.Done == true));
+            // unticked: as before
+            Assert.Equal(HandChecks.None.Words(), checks.WithAll(section.Places, false).Words());
+            output.WriteLine($"{name}: {section.Title} ({section.Rules.Count} rules, {section.Places.Count} places) ticked");
+        }
+    }
+
+    /// <summary>A tick never covers a result that has changed since (each place's own fingerprint: HandChecks rule 4): a
+    /// place of a ticked section whose result later fails, or says other words, is no longer ticked, and a rule no longer
+    /// to check by hand (it fails now) is never done by an old tick.</summary>
+    [Fact]
+    public void A_section_tick_never_covers_a_result_that_changed_since()
+    {
+        var (name, m) = Buildings().First();
+        var v = m.Views!;
+        var section = HandSections.Of(v).ByNode.Values.Where(s => s.Places.Count > 0).OrderByDescending(s => s.Rules.Count).First();
+        var checks = HandChecks.None.WithAll(section.Places, true);
+        var place = section.Places[0];
+        Assert.True(checks.Has(place));
+        Assert.False(checks.Has(place with { Verdict = Verdict.DoesNotComply, VerdictWords = "Does not comply" }), name);
+        Assert.False(checks.Has(place with { Reason = place.Reason + " (changed)" }), name);
+        var rule = place.RuleKey;
+        var failsNow = v.Work with { ByHand = v.Work.ByHand.Where(r => r != rule).ToHashSet(), Fails = v.Work.Fails.Append(rule).ToHashSet() };
+        Assert.DoesNotContain(rule, HandChecks.DoneRules(failsNow, checks));
     }
 }

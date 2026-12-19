@@ -185,7 +185,7 @@ public sealed class PaneTreeTests
         // the rule to check by hand is architect review, one per rule)
         var bar = Assert.IsType<FilterBarEntry>(Layout(m)[0]);
         Assert.Equal((new StatusCounts(2, 3, 1, 2), PaneFilter.All), (bar.Counts, bar.Filter));
-        Assert.Equal(new JobCounts(2, 0, 1, 0, 1, 2), bar.Jobs);
+        Assert.Equal(new JobCounts(2, 0, 1, 0, 1, 2) { Sections = 1 }, bar.Jobs);     // L: its section once (GOD-20)
         Assert.Equal(["✕ Fail 2", "Needs input 1", "Architect review 1", "✓ Pass 2", "All"],
                      PaneTree.Filters.Select(f => PaneTree.ChipWords(f, tally.Total, bar.Jobs)));
         // each book's and chapter's line carries its counts, its edge its worst row

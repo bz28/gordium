@@ -31,7 +31,8 @@ public enum Job
 /// <param name="Checklist">The building checklist's facts asked (each once, whatever rules ask it).</param>
 /// <param name="Questions">The questions about the project (each once).</param>
 /// <param name="Fixes">The fixes in the model, each cause once (<see cref="PaneJobs.CauseOf"/>).</param>
-/// <param name="Review">The rules left to the architect's review (GOD-20), one per rule, less those ticked done.</param>
+/// <param name="Review">What is left to the architect's review (GOD-20): each call to make or open question one per rule,
+/// and the rules to check by hand one per law section (<see cref="Sections"/>), less those ticked done.</param>
 /// <param name="Pass">The rules that comply everywhere (<see cref="RuleWork.Complies"/>).</param>
 public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes, int Review, int Pass)
 {
@@ -42,6 +43,13 @@ public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes
 
     /// <summary>The things to do: every job but a fail or a pass (the two buttons' counts added).</summary>
     public int ToDo => NeedsInput + Review;
+
+    /// <summary>Of <see cref="Review"/>, the law sections of rules to check by hand still open (<see cref="HandSections"/>:
+    /// a section counted once, done once every place of its rules is ticked).</summary>
+    public int Sections { get; init; }
+
+    /// <summary>The things to do but those sections: what the line says as "N to do".</summary>
+    public int Items => ToDo - Sections;
 
     /// <summary>The count of one job.</summary>
     public int Of(Job j) => j switch
@@ -129,8 +137,10 @@ public static class PaneJobs
     /// whatever the check sets: <see cref="ResultViewsModel.WholeFix"/>), each card once, of results in review only; then
     /// every other result in review that asks nothing to put in the model, and every open place of a rule to check by
     /// hand (<see cref="RuleWork.ByHandPlaces"/>, a place not checked yet too), is architect review (GOD-20: where "For you
-    /// to check against the code's words" listed them, so none is reachable under All alone). Architect review counts
-    /// rules, one per rule: a rule whose every place is ticked "Done, I checked it" (<paramref name="checks"/>:
+    /// to check against the code's words" listed them, so none is reachable under All alone). Architect review counts a
+    /// call or an open question one per rule, and the rules to check against the code's words one per law section
+    /// (<see cref="HandSections"/>, <see cref="JobCounts.Sections"/>): a rule whose every place is ticked "Done, I checked
+    /// it" (<paramref name="checks"/>:
     /// <see cref="HandChecks.DoneRules"/>) is done, never counted as to do (review round 1 of A4), yet its results stay
     /// under the filter (in their section's "Checked by you"). An answer that tells nothing apart (an older checker:
     /// <see cref="RuleWork.Told"/> false, every row a card of its own, none to check by hand) asks nothing the pane can
@@ -141,6 +151,9 @@ public static class PaneJobs
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Work;
         var done = HandChecks.DoneRules(work, checks);
+        // the rules to check by hand by law section: each section counted once under Architect review (GOD-20)
+        var hand = work.Told ? HandSections.Of(model) : null;
+        var sections = new HashSet<string>(StringComparer.Ordinal);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var keys = new Dictionary<Job, HashSet<string>>();
         var rows = new Dictionary<string, HashSet<Job>>(StringComparer.Ordinal);
@@ -157,9 +170,16 @@ public static class PaneJobs
             if (!rows.TryGetValue(r.Id, out var mine))
                 rows[r.Id] = mine = [];
             mine.Add(job);
-            // architect review is one per rule (the checker keys a decide ask per place, reason:{row id}: Europa's 70
+            // architect review is one per rule, a rule to check by hand one per law section (GOD-20) (the checker keys a decide ask per place, reason:{row id}: Europa's 70
             // rules with a call were 317 "calls", the live eval of 2026-12-15, finding U9); a rule ticked done isn't to do
-            if (job == Job.Review && !done.Contains(r.RuleKey))
+            if (job != Job.Review || done.Contains(r.RuleKey))
+                return;
+            if (hand is not null && hand.ByRule.TryGetValue(r.RuleKey, out var section))
+            {
+                sections.Add(section.Key);
+                Keys(Job.Review).Add(SectionItem + section.Key);
+            }
+            else
                 Keys(Job.Review).Add(r.RuleKey);
         }
         IEnumerable<FixGroup> groups = work.Told ? model.WholeFix ?? model.Fix : [];   // untold: no ask told apart
@@ -191,7 +211,8 @@ public static class PaneJobs
             if ((InReview(r) || byHandPlaces.Contains(r.Id)) && !rows.ContainsKey(r.Id))
                 Add(r, Job.Review);
         int N(Job j) => keys.TryGetValue(j, out var s) ? s.Count : 0;
-        return new JobTally(new JobCounts(work.Fails.Count, N(Job.Checklist), N(Job.Question), N(Job.Fix), N(Job.Review), work.Complies),
+        return new JobTally(new JobCounts(work.Fails.Count, N(Job.Checklist), N(Job.Question), N(Job.Fix), N(Job.Review), work.Complies)
+                            { Sections = sections.Count },
                             rows.ToDictionary(kv => kv.Key, kv => (IReadOnlySet<Job>)kv.Value, StringComparer.Ordinal))
         {
             // a result said Gordium's limit only where every fix it asks is one (one of the architect's: "Your fix")
@@ -207,6 +228,12 @@ public static class PaneJobs
                     .Concat((model.WholeFix ?? model.Fix).SelectMany(g => g.Rows.Concat(g.Cards.SelectMany(c => c.Rows))));
     }
 
+    /// <summary>What a law section of rules to check by hand is counted under (never a rule key: those have no unit separator).</summary>
+    private const string SectionItem = "section:";
+
+    /// <summary>"36 sections to check by hand" (GOD-20).</summary>
+    public static string SectionsWords(int n) => n == 1 ? "1 section to check by hand" : $"{n} sections to check by hand";
+
     /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 for architect review": a job's count in words.</summary>
     public static string Words(Job j, int n) => j switch
     {
@@ -216,10 +243,11 @@ public static class PaneJobs
         _ => $"{n} for architect review",
     };
 
-    /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 8 not checked yet" (the passes
-    /// are the ✓ button's, beside it). "To do" is the two job buttons' counts added (Needs input and Architect review,
-    /// GOD-20): since "For you to check against the code's words" was removed, the rules to check by hand are architect
-    /// review, counted here as the button counts them. Zero counts are left out. The Summary, Excel and the ribbon's badge
+    /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 36 sections to check by hand ·
+    /// 8 not checked yet" (the passes are the ✓ button's, beside it). The two job buttons' counts added (Needs input and
+    /// Architect review, GOD-20) are said as "N to do" and, the law sections of rules to check by hand among them, "M
+    /// sections to check by hand" (<see cref="JobCounts.Sections"/>), so nothing is counted twice or left out. Zero
+    /// counts are left out. The Summary, Excel and the ribbon's badge
     /// keep the rule counts (a permit's record counts rules); the verdict above is the same everywhere.</summary>
     /// <remarks><paramref name="reviewDone"/>: the rules the architect ticked done, which leave Architect review's count
     /// but are still open: said ("2 rules checked by you"), never left out of the line (A4's review round 2).</remarks>
@@ -234,7 +262,12 @@ public static class PaneJobs
         if (!work.Told && work.FromYou.Count > 0)
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
         else if (jobs.ToDo > 0)
-            parts.Add($"{jobs.ToDo} to do");
+        {
+            if (jobs.Items > 0)
+                parts.Add($"{jobs.Items} to do");
+            if (jobs.Sections > 0)
+                parts.Add(SectionsWords(jobs.Sections));
+        }
         else if (work.FromYou.Count > 0)
             // a safety net: since GOD-20 every result waiting on the architect has a job, so this shouldn't be reached;
             // were one ever left without, its rules are said, never hidden

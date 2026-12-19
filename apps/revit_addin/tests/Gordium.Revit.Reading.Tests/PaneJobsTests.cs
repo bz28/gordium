@@ -293,7 +293,10 @@ public sealed class PaneJobsTests
             Assert.Equal(summary.Title, pane.Title);
             Assert.Equal(summary.Status, pane.Status);
             Assert.Equal(CalmPane.CountLine(m.Views!.Work), summary.Line);
-            Assert.Contains($"{jobs.ToDo} to do", pane.Line, StringComparison.Ordinal);
+            // (GOD-20: the law sections of rules to check by hand said apart, each once)
+            Assert.Contains($"{jobs.Items} to do", pane.Line, StringComparison.Ordinal);
+            if (jobs.Sections > 0)
+                Assert.Contains(PaneJobs.SectionsWords(jobs.Sections), pane.Line, StringComparison.Ordinal);
             if (m.Views.Work.Fails.Count > 0)
                 Assert.StartsWith($"{m.Views.Work.Fails.Count} fail", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("wait on you", pane.Line, StringComparison.Ordinal);
@@ -353,6 +356,23 @@ public sealed class PaneJobsTests
         Assert.Equal("1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 1));
         // one left to review and one done: both said
         Assert.Equal("1 to do · 1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
+    }
+
+    /// <summary>GOD-20 (the parent's default, 2026-12-19): the law sections of rules to check by hand are said as sections,
+    /// each once, apart from the other things to do, never counted twice or left out.</summary>
+    [Fact]
+    public void The_line_says_the_sections_to_check_by_hand_apart_from_the_other_things_to_do()
+    {
+        var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2", "r3" }, new HashSet<string>(),
+                                [new RuleTally(Verdict.Complies, 11, 11)]);
+        Assert.Equal("2 to do · 3 sections to check by hand", PaneJobs.Line(work, JobCounts.Zero with { Fixes = 1, Review = 4, Pass = 11, Sections = 3 }));
+        Assert.Equal("1 section to check by hand", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11, Sections = 1 }));
+        Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }));
+        Assert.Equal("2 sections to check by hand · 1 rule checked by you",
+                     PaneJobs.Line(work, JobCounts.Zero with { Review = 2, Pass = 11, Sections = 2 }, reviewDone: 1));
+        var counts = JobCounts.Zero with { Checklist = 1, Questions = 2, Fixes = 3, Review = 9, Sections = 5 };
+        Assert.Equal(counts.ToDo, counts.Items + counts.Sections);
+        Assert.Equal(10, counts.Items);
     }
 
     /// <summary>An answer that tells nothing apart (an older checker) asks nothing to put in the model; review round 1 of

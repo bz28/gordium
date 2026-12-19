@@ -249,7 +249,7 @@ public static class CalmPane
         // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
         // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
         // (facts: what Revit read of the results' elements, their types and levels, that splits a group: GOD-17)
-        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts);
+        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts, checks);
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)
