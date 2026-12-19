@@ -269,11 +269,12 @@ public static class Marks
     /// it up (design_checker.lookup_box, site_lookup) and shows what the City's and State's maps say (the zoning district,
     /// the tax parcel, the lot's area); each is only a suggestion until the architect chooses it. Sent to the checker as
     /// the lot fact "address": it decides the place whose codes apply (Ben's adjustment 6, rule_format.place). Kept here
-    /// so it isn't asked again.</summary>
+    /// so it isn't asked again. Its words name no example address (GOD-21, Ben
+    /// 2026-12-19).</summary>
     public static readonly MarkDefinition Address = new(
         "Gordium: Address", new("df263bab-51d2-4591-89b4-d65d06452ff7"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "",
-        "The lot's street address (106 Ithaca Rd). Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not. It decides which codes apply: write the town, state and ZIP code (288 Linwood Ave, Buffalo, NY 14209).");
+        "The lot's street address, with its town, state and ZIP code: it decides which codes apply. Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not.");
 
     /// <summary>The place a Look up found the lot in, and the address it found it at (SavedPlace), written by Gordium:
     /// the only way a lot is checked under a place's zoning (Ben, 2026-12-08: never from the address's words).</summary>

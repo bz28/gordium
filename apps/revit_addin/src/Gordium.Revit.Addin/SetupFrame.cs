@@ -1,0 +1,161 @@
+using Gordium.Revit.Reading;
+using static Gordium.Revit.Addin.SetupControls;
+using static Gordium.Revit.Addin.SetupView;
+using W = System.Windows;
+using C = System.Windows.Controls;
+
+namespace Gordium.Revit.Addin;
+
+/// <summary>
+/// The frame every Setup screen shares (Linear GOD-21, Ben approved 2026-12-19; docs/decisions/2026-12-19_setup_flow.md):
+/// a four-part progress bar, "Step N of 4 · Name", the screen's one question in large type; and the summary screen a
+/// project already set up opens on, one row per screen with its answers and an Edit link, the code books' row
+/// highlighted while they must be confirmed again. Back / Continue are in the form's footer (SetupView.MakeFooter).
+/// What each says comes from <see cref="SetupPages"/> and <see cref="SetupSummary"/>; plain WPF in the panel's tokens.
+/// </summary>
+internal static class SetupFrame
+{
+    /// <summary>The frame's head (its bar, step line and question), kept usable while a check runs.</summary>
+    internal const string HeadTag = "setup.frame.head";
+
+    /// <summary>One of the progress bar's four parts: a button to that screen.</summary>
+    internal const string SegmentTag = "setup.frame.segment";
+
+    /// <summary>"Step 1 of 4 · The project".</summary>
+    internal const string StepTag = "setup.frame.step";
+
+    /// <summary>The screen's question, in large type.</summary>
+    internal const string QuestionTag = "setup.frame.question";
+
+    /// <summary>A summary row, its Edit link, and the code books row while it must be confirmed again.</summary>
+    internal const string SummaryRowTag = "setup.summary.row";
+    internal const string EditTag = "setup.summary.edit";
+    internal const string ConfirmRowTag = "setup.summary.confirm";
+
+    /// <summary>The summary's line under its title.</summary>
+    internal const string SummaryLead = "Your answers. Edit any one, then check again.";
+
+    /// <summary>The head of a step: its progress bar (the parts up to this screen in the marked colour, each a button to
+    /// its screen, so every screen can be looked at, a check running or not), "Step N of 4 · Name", and its question.</summary>
+    internal static C.StackPanel Head(SetupPage page, ISetupStep step, Action<SetupPage> go)
+    {
+        ArgumentNullException.ThrowIfNull(step);
+        ArgumentNullException.ThrowIfNull(go);
+        var head = new C.StackPanel { Tag = HeadTag, Margin = new W.Thickness(0, 4, 0, 0) };
+        head.Children.Add(Bar(page, go));
+        var words = Muted(SetupPages.StepWords(page), top: 8);
+        words.Tag = StepTag;
+        head.Children.Add(words);
+        var question = Words(step.Question, "type.title", semibold: true, wrap: true, top: 2);
+        question.Tag = QuestionTag;
+        W.Automation.AutomationProperties.SetHeadingLevel(question, W.Automation.AutomationHeadingLevel.Level2);
+        head.Children.Add(question);
+        return head;
+    }
+
+    /// <summary>The four parts, one per step, each a flat button to its screen: the screen shown and those before it in
+    /// the marked colour (never the pass green: status colours are for results), the rest in the line colour.</summary>
+    private static C.Grid Bar(SetupPage page, Action<SetupPage> go)
+    {
+        var grid = new C.Grid();
+        foreach (var (step, i) in SetupPages.Steps.Select((s, i) => (s, i)))
+        {
+            grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
+            var line = new C.Border { Height = 4, CornerRadius = new W.CornerRadius(2), VerticalAlignment = W.VerticalAlignment.Center };
+            line.SetResourceReference(C.Border.BackgroundProperty, (int)step <= (int)page ? PanelTokens.Marked : PanelTokens.Line);
+            var name = SetupPages.StepWords(step);
+            var part = new C.Button
+            {
+                Content = line, Height = 14, Padding = new W.Thickness(0), BorderThickness = new W.Thickness(0), Background = null,
+                HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Margin = new W.Thickness(i == 0 ? 0 : 4, 0, 0, 0),
+                Cursor = W.Input.Cursors.Hand, Tag = SegmentTag, ToolTip = step == page ? name : "Go to " + name,
+            };
+            W.Automation.AutomationProperties.SetName(part, name + (step == page ? ", shown" : ""));
+            part.Click += (_, _) =>
+            {
+                if (step != page)
+                    go(step);
+            };
+            C.Grid.SetColumn(part, i);
+            grid.Children.Add(part);
+        }
+        return grid;
+    }
+
+    /// <summary>The summary screen: "Setup", its lead, and one row per step (its name, what it holds, Edit); a step that
+    /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the review colour with why, its link
+    /// "Confirm". <paramref name="edit"/> opens a step from the summary.</summary>
+    internal static C.StackPanel Summary(IReadOnlyList<(SetupPage Page, ISetupStep Step)> steps, Action<SetupPage> edit)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        ArgumentNullException.ThrowIfNull(edit);
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+        var title = Words(SetupPages.Name(SetupPage.Summary), "type.title", semibold: true);
+        W.Automation.AutomationProperties.SetHeadingLevel(title, W.Automation.AutomationHeadingLevel.Level2);
+        box.Children.Add(title);
+        box.Children.Add(Muted(SummaryLead, top: 2));
+        foreach (var (page, step) in steps)
+            box.Children.Add(Row(page, step, edit));
+        return box;
+    }
+
+    /// <summary>A source chip's tag (the renders find them).</summary>
+    internal const string ChipTag = "setup.source";
+
+    /// <summary>A small chip saying where a value came from ("From City of Ithaca zoning map, used live"), the whole of
+    /// it on hover with <paramref name="more"/> (the sources and the day the maps were asked) when given. Muted, never a
+    /// status colour: a source is no result.</summary>
+    internal static C.Border Chip(string words, string? more = null)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        var text = Words(words, Caption, top: 0);
+        text.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        var chip = new C.Border
+        {
+            Child = Ink(text, PanelTokens.TextMuted), Padding = new W.Thickness(6, 0, 6, 1), CornerRadius = new W.CornerRadius(8),
+            BorderThickness = new W.Thickness(1), Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center,
+            HorizontalAlignment = W.HorizontalAlignment.Left, MaxWidth = 220, Tag = ChipTag,
+            ToolTip = Tip(more is { Length: > 0 } && more != words ? words + "\n" + more : words),
+        };
+        chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+        chip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        W.Automation.AutomationProperties.SetName(chip, words);
+        return chip;
+    }
+
+    private static C.Border Row(SetupPage page, ISetupStep step, Action<SetupPage> edit)
+    {
+        var confirm = step.NeedsConfirm;
+        var line = new C.DockPanel();
+        var link = CauseCardsView.Link(confirm ? "Confirm" : "Edit", () => edit(page));
+        link.Tag = EditTag;
+        link.VerticalAlignment = W.VerticalAlignment.Top;
+        link.Margin = new W.Thickness(10, 0, 0, 0);
+        W.Automation.AutomationProperties.SetName(link, (confirm ? "Confirm " : "Edit ") + step.Name);
+        C.DockPanel.SetDock(link, C.Dock.Right);
+        line.Children.Add(link);
+        var words = new C.StackPanel();
+        words.Children.Add(Overline(step.Name.ToUpperInvariant(), top: 0));
+        words.Children.Add(Words(step.SummaryLine, Body, wrap: true));
+        if (confirm)
+            words.Children.Add(Words(SetupSummary.ConfirmWords, Caption, wrap: true, top: 2));
+        line.Children.Add(words);
+        var row = new C.Border
+        {
+            Child = line, Padding = new W.Thickness(8, 6, 8, 6), Margin = new W.Thickness(0, 8, 0, 0), CornerRadius = new W.CornerRadius(6),
+            BorderThickness = new W.Thickness(confirm ? 1 : 0, confirm ? 1 : 0, confirm ? 1 : 0, 1), Tag = confirm ? ConfirmRowTag : SummaryRowTag,
+        };
+        if (confirm)
+        {
+            row.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+            row.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
+        }
+        else
+        {
+            row.CornerRadius = new W.CornerRadius(0);
+            row.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        }
+        W.Automation.AutomationProperties.SetName(row, step.Name + ": " + step.SummaryLine + (confirm ? ". " + SetupSummary.ConfirmWords : ""));
+        return row;
+    }
+}
