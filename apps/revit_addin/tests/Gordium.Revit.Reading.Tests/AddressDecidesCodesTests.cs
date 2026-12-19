@@ -534,7 +534,9 @@ public sealed class AddressDecidesCodesTests
         Assert.Contains("SetupFacts.OptionsFor(_options, _optionsAddress, _optionsPlace, AddressNow(), PlaceNow())", flow, StringComparison.Ordinal);
         Assert.Contains("ProjectFacts.Address(model), ProjectFacts.Placed(model))).Fields;", flow, StringComparison.Ordinal);
         var view = Env.SetupUi;
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"SetupFacts\.LookupFor\(").Count);
+        // the lookup's lines on step 1 and the code books step's outside-the-place banner (GOD-21: the step's heading names
+        // the place, never "Codes in force at" an address, so its own LookupFor went)
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"SetupFacts\.LookupFor\(").Count);
         Assert.True(SetupFacts.LookupFor(new AddressLookupState(h, null, null), "408 FRANKLIN ST,  ithaca, NY 14850"));
         Assert.Null(SetupFacts.OptionsFor(new PlaceOptions([], [], new Dictionary<string, IReadOnlyList<UseChoice>>()), a, j, a, null));
     }

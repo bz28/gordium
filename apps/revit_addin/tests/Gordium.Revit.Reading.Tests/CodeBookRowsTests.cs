@@ -58,8 +58,10 @@ public sealed class CodeBookRowsTests
         return new RevitModel { Document = "b.rvt", ProjectMarks = marks };
     }
 
+    // as SetupFlow.CheckedUnder does: the last check's decision is set aside once the draft chose a fact it reads
     private static SetupScreen Screen(RevitModel model, SetupDraft? draft = null, WhichCode? checkedUnder = null) =>
-        SetupScreen.Build(model, [], Options(), draft, checkedUnder: checkedUnder);
+        SetupScreen.Build(model, [], Options(), draft, checkedUnder: checkedUnder,
+                          decidingChangedSince: draft is not null && GoverningCode.StaleFacts.Any(draft.Chose));
 
     private static Dictionary<string, CodeBookRow> Rows(SetupScreen screen, SetupDraft? draft = null) =>
         CodeBookRows.Of(screen, draft ?? new SetupDraft()).ToDictionary(r => r.Book.Key!);
@@ -277,7 +279,15 @@ public sealed class CodeBookRowsTests
     public void A_book_left_out_is_sent_left_out_by_the_project_facts_the_check_reads()
     {
         var text = SavedBooks.Write(Ithaca, [Zoning, RC, EB]);
-        var model = Model("multiple_family", "New building", books: text);
+        var plain = Model("multiple_family", "New building", books: text);
+        // the City found for the address and saved (ProjectFacts sends the books only for the place sent)
+        var model = plain with
+        {
+            ProjectMarks = new Dictionary<Guid, MarkValue>(plain.ProjectMarks)
+            {
+                [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(Ithaca, "408 Franklin St, Ithaca, NY 14850")),
+            },
+        };
         var read = ProjectFacts.Read(model, PlaceInfo.Ithaca);
         Assert.Equal([Zoning, RC, EB], read.Facts["code_books"]!.AsArray().Select(n => (string?)n));
         var rows = Rows(Screen(model));
