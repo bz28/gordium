@@ -84,4 +84,55 @@ public sealed class RoomsMarksTests
         Assert.Equal(["exit_door", "escape_opening"], RoomsMarks.Marks(screen).Select(l => l.Key));
         Assert.Equal("not set yet", RoomsMarks.MarkState(line("exit_door")));
     }
+
+    // ---- GOD-21's step 3 redesign (Ben, 2026-12-19): Rooms & openings ----------------------------------------------
+
+    [Fact]
+    public void The_sleeping_rooms_are_set_only_when_no_room_is_left_blank_by_the_rule_Save_writes_by()
+    {
+        var rows = SleepingRooms.Rows(House, null);
+        var draft = new SetupDraft();
+        draft.SeeRooms(rows);
+        // unticked rooms with no statement are left blank: never set
+        Assert.NotEmpty(SleepingRooms.LeftBlank(rows, draft));
+        Assert.False(RoomsMarks.SleepingDone(rows, draft));
+        Assert.StartsWith($"{SleepingRooms.LeftBlank(rows, draft).Count} not decided · ", RoomsMarks.SleepingLine(rows, draft), StringComparison.Ordinal);
+        // the architect's statement covers them: set only if nothing is left blank after it
+        draft.StateNotSleeping(SleepingRooms.Uncovered(rows, draft));
+        Assert.Equal(SleepingRooms.LeftBlank(rows, draft).Count == 0, RoomsMarks.SleepingDone(rows, draft));
+        // no room drawn is never set (nothing to check egress by)
+        Assert.False(RoomsMarks.SleepingDone([], draft));
+        Assert.Equal("no rooms drawn yet", RoomsMarks.SleepingLine([], draft));
+    }
+
+    [Fact]
+    public void Each_line_has_its_plain_name_and_one_status_line_and_done_is_the_lines_own_rule()
+    {
+        ChecklistLine Line(string key, int set, int total, int suggestions = 0) =>
+            new(key, Marks.EscapeOpening, "Escape opening", "windows and doors", set, total, ["a"], false, true, "why", "blank",
+                [.. Enumerable.Range(0, suggestions).Select(i => new Suggestion($"e{i}", false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", $"W{i}", "big enough"))], []);
+        var escape = Line("escape_opening", 0, 15, suggestions: 15);
+        Assert.Equal("Escape windows", RoomsMarks.PlainName(escape));
+        Assert.Equal("15 suggested · which window each bedroom escapes by", RoomsMarks.NeedsLine(escape));
+        Assert.Equal("Unit entry doors", RoomsMarks.PlainName(Line("exit_door", 0, 3)));
+        Assert.Equal("2 of 3 windows and doors not set · each dwelling’s own exit door", RoomsMarks.NeedsLine(Line("exit_door", 1, 3)));
+        // a line the table doesn't know keeps its title, never a made-up name
+        Assert.Equal("Escape opening", RoomsMarks.PlainName(Line("something_new", 0, 1)));
+        Assert.Equal("3 of 3 windows and doors", RoomsMarks.DoneLine(Line("exit_door", 3, 3)));
+        // the screen sorts by the line's own Done, the same rule as before (nothing new decides set or blank)
+        Assert.Contains("l.Done, l.Done ? RoomsMarks.DoneLine(l) : RoomsMarks.NeedsLine(l), l)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("RoomsMarks.SleepingDone(_screen.Rooms, _draft)", Env.SetupUi, StringComparison.Ordinal);
+        // nothing a suggestion proposes is written but by Accept; no "Do this later"
+        Assert.Contains("all.Click += (_, _) => _do.Accept(l.Suggestions);", Env.SetupUi, StringComparison.Ordinal);
+        Assert.DoesNotContain("Do this later", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Equal("Anything left blank shows as “needs review” in the results, never a pass.", RoomsMarks.BlankNote);
+    }
+
+    [Theory]
+    [InlineData(0, 6, "Everything Gordium read is set.")]
+    [InlineData(4, 6, "Most of it is set. 4 things need you.")]
+    [InlineData(1, 6, "Most of it is set. 1 thing needs you.")]
+    [InlineData(5, 2, "5 things need you.")]
+    public void The_sub_line_says_how_many_things_need_you(int needs, int done, string words) =>
+        Assert.Equal(words, RoomsMarks.SubLine(needs, done));
 }

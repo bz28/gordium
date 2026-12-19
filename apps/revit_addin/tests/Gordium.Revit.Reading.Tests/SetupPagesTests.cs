@@ -57,12 +57,12 @@ public sealed class SetupPagesTests
     {
         Assert.Equal([SetupPage.Project, SetupPage.CodeBooks, SetupPage.Rooms, SetupPage.MoreFacts], SetupPages.Steps);
         Assert.Equal(4, SetupPages.Count);
-        Assert.Equal(["The project", "Code books", "Rooms & marks", "More facts"], SetupPages.Steps.Select(SetupPages.Name));
+        Assert.Equal(["The project", "Code books", "Rooms & openings", "More facts"], SetupPages.Steps.Select(SetupPages.Name));
         Assert.Equal("Where is it, and what is it?", SetupPages.Question(SetupPage.Project));
         Assert.Equal("Which codes apply", SetupPages.Question(SetupPage.CodeBooks));
-        Assert.Equal("Which rooms are for sleeping?", SetupPages.Question(SetupPage.Rooms));
+        Assert.Equal("Check what Gordium read from the model", SetupPages.Question(SetupPage.Rooms));
         Assert.Equal("Step 1 of 4 · The project", SetupPages.StepWords(SetupPage.Project));
-        Assert.Equal("Step 3 of 4 · Rooms & marks", SetupPages.StepWords(SetupPage.Rooms));
+        Assert.Equal("Step 3 of 4 · Rooms & openings", SetupPages.StepWords(SetupPage.Rooms));
         Assert.Equal("Setup", SetupPages.StepWords(SetupPage.Summary));
     }
 
