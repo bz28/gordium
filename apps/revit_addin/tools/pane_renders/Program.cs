@@ -2363,13 +2363,13 @@ internal static class Program
                         Check(blank.Steps.All(st => st.Line is null), $"02 {tag}: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
-                    // what Gordium suggests for a line drawn in the model: under its Why?, never on the count's line (the
-                    // marks are in More facts now, no step of the form (decision 1), so the count may wrap)
-                    if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
-                        Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
+                    // what Gordium suggests for a mark drawn in the model: on its "Accept N" button in step 3, Rooms & marks
+                    // (GOD-21: the marks are step 3's alone, never on step 4 too), never on the mark's state line
+                    if (RoomsMarks.Marks(blank).FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
+                        Step(make(theme, []), $"02b_setup_mark_suggested_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), [SetupView.MoreKey, SetupPages.MoreFactsKey, "why:" + suggested.Key]);   // the marks are in More (decision 1)
-                            SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
+                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey]);
+                            SuggestionsOnAccept(p.View, $"02b {tag}", suggested);
                         });
                     // c: the form filled in, then the check running
                     var draft = Filled(blank, tag);
@@ -2608,16 +2608,27 @@ internal static class Program
 
     /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the
     /// count's line (where it once wrapped the count to three lines).</summary>
-    private static void SuggestionsUnderWhy(FrameworkElement view, string what, ChecklistLine line)
+    private static void SuggestionsOnAccept(FrameworkElement view, string what, ChecklistLine line)
     {
         Settle(view);
         var form = FindAll<SetupView>(view).Single();
         var said = SetupSteps.SuggestsLine(line)!;
-        var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
-        var count = texts.Single(t => TextOf(t).StartsWith(SetupSteps.LineCount(line), StringComparison.Ordinal));
-        var under = texts.Count(t => TextOf(t) == said);
-        Check(under == 1 && !TextOf(count).Contains(said, StringComparison.Ordinal),
-              $"{what}: \"{said}\" said {under} time(s), under Why?, not on the count's line (\"{TextOf(count)}\")");
+        var row = FindAll<DockPanel>(form).SingleOrDefault(d => Equals(d.Tag, RoomsStep.MarkTag)
+            && FindAll<TextBlock>(d).Any(t => TextOf(t) == line.Title));
+        var accept = row is null ? null : FindAll<Button>(row).SingleOrDefault(b => b.Content is string c && c == $"Accept {line.Suggestions.Count}"
+            || b.Content is TextBlock t && TextOf(t) == $"Accept {line.Suggestions.Count}");
+        var help = accept is null ? "" : (System.Windows.Automation.AutomationProperties.GetHelpText(accept) ?? "") + " " + (accept.ToolTip switch
+        {
+            string w => w,
+            ToolTip { Content: string w } => w,
+            ToolTip { Content: TextBlock t } => TextOf(t),
+            TextBlock t => TextOf(t),
+            _ => "",
+        });
+        var shown = FindAll<TextBlock>(form).Count(t => t.IsVisible && TextOf(t).Contains(said, StringComparison.Ordinal));
+        Check(accept is not null && help.Contains(said, StringComparison.Ordinal) && shown == 0
+              && FindAll<StackPanel>(form).All(s => !Equals(s.Tag, MoreFactsStep.MoreFactsTag) || !s.IsVisible),
+              $"{what}: step 3's “{line.Title}” offers “Accept {line.Suggestions.Count}”, saying “{said}” on it (said {shown} time(s) on screen), not on step 4");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for

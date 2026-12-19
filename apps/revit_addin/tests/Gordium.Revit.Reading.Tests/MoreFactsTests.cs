@@ -123,7 +123,6 @@ public sealed class MoreFactsTests
         Assert.True(ui.IndexOf("            More();", StringComparison.Ordinal) < ui.IndexOf("            Checklist();", StringComparison.Ordinal));
         Assert.Contains("var count = Muted(rules, wrap: true);", ui, StringComparison.Ordinal);   // round 3: the count wraps
         // round 4: the note only over facts, and a fact's switch named "Corner lot: Yes", not by its question
-        Assert.Contains("if (items.Count > 0)                       // the note speaks of facts", ui, StringComparison.Ordinal);
         Assert.Contains("_c.Segmented(f, SetupSteps.Choices(f), stretch: false) : _c.Control(f, shown, chosen)", ui, StringComparison.Ordinal);
     }
 
@@ -136,7 +135,24 @@ public sealed class MoreFactsTests
         var more = ui.IndexOf("    private void More()", StringComparison.Ordinal);
         Assert.True(more >= 0);
         var body = ui[more..ui.IndexOf("    private W.UIElement FactRow(", more, StringComparison.Ordinal)];
-        var early = body.IndexOf("if (items.Count == 0 && lines.Count == 0)\n            return;", StringComparison.Ordinal);
+        var early = body.IndexOf("if (items.Count == 0)\n            return;", StringComparison.Ordinal);
         Assert.True(early >= 0 && early < body.IndexOf("MoreFacts.Note", StringComparison.Ordinal), "returns before the note is drawn");
+    }
+
+    /// <summary>Live Revit test of GOD-21 (2026-12-19): the marks inside the building (exit doors, escape openings, the
+    /// sleeping rooms' tick) are step 3's (Rooms &amp; marks), never listed on step 4 again; step 3 lists every one.</summary>
+    [Fact]
+    public void The_marks_in_the_model_are_step_3s_only()
+    {
+        var step4 = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "MoreFactsStep.cs"));
+        Assert.DoesNotContain("MoreLines", step4, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetupSteps.InModel", step4, StringComparison.Ordinal);
+        Assert.DoesNotContain("LineBody", step4, StringComparison.Ordinal);
+        var line = (string key) => new ChecklistLine(key, Marks.SleepingRoom, key, "things", 0, 3, ["a"], false, false, "why", "blank", [], []);
+        var screen = new SetupScreen("apartment", [], [line(SetupSteps.SleepingRoomsKey), line("exit_door"), line("escape_opening")], [], []);
+        var lines = SetupSteps.MoreLines(screen);
+        Assert.Equal(3, lines.Count);
+        // step 3 shows them all: the sleeping rooms as its room list, every other line as a mark
+        Assert.Equal(lines.Where(l => l.Key != SetupSteps.SleepingRoomsKey).Select(l => l.Key), RoomsMarks.Marks(screen).Select(l => l.Key));
     }
 }

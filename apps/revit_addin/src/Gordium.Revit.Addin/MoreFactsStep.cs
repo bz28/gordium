@@ -214,22 +214,19 @@ internal sealed class MoreFactsStep : ISetupStep
 
     /// <summary>The screen's own facts (<see cref="MoreFacts"/>): the note that blank is fine, then every optional fact
     /// with how many rules its answer settles, the most first (the last check's own counts: a fact it gave none for shows
-    /// none), a fact filled from a map with its source; the top few shown and the rest under "N more facts". Then the
-    /// facts inside the building (moving to Rooms &amp; marks with GOD-21's second pull request).</summary>
+    /// none), a fact filled from a map with its source; the top few shown and the rest under "N more facts". The marks
+    /// inside the building (exit doors, escape openings...) are step 3's, Rooms &amp; marks (RoomsMarks.Marks), never
+    /// listed here again (live Revit test of GOD-21, 2026-12-19: they showed twice).</summary>
     private void More()
     {
         var items = MoreFacts.Items(_screen, _draft);
-        var lines = SetupSteps.MoreLines(_screen);
-        if (items.Count == 0 && lines.Count == 0)
+        if (items.Count == 0)
             return;                                       // nothing to ask: no note promising rules to settle
         var card = new C.StackPanel { Tag = MoreFactsTag };
-        if (items.Count > 0)                       // the note speaks of facts: never over only the model's lines (round 4)
-        {
-            var note = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 6), Tag = MoreNoteTag };
-            note.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
-            note.Child = Words(MoreFacts.Note, Caption, wrap: true);
-            card.Children.Add(note);
-        }
+        var note = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 6), Tag = MoreNoteTag };
+        note.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        note.Child = Words(MoreFacts.Note, Caption, wrap: true);
+        card.Children.Add(note);
         if (MoreFacts.CountsLaterWords(_screen, items) is { } later)
         {
             card.Children.Add(Muted(later, top: 6, wrap: true));
@@ -251,17 +248,6 @@ internal sealed class MoreFactsStep : ISetupStep
             fold.Expanded += (_, _) => _open.Add(MoreKey);
             fold.Collapsed += (_, _) => _open.Remove(MoreKey);
             card.Children.Add(fold);
-        }
-        if (lines.Count > 0)
-        {
-            card.Children.Add(Overline(SetupSteps.InModel, top: 14));
-            foreach (var l in lines)
-            {
-                var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0) };
-                box.Children.Add(Words(l.Title, Body, semibold: true));
-                _c.LineBody(box, l);
-                card.Children.Add(box);
-            }
         }
         var info = CauseCardsView.Link("Open Project Information", () => _do.ProjectInformation());
         info.Margin = new W.Thickness(0, 12, 0, 0);
