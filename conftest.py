@@ -19,6 +19,24 @@ import pytest
 sys.path.insert(0, str(Path(__file__).resolve().parent / "tests"))
 
 
+@pytest.hookimpl(hookwrapper=True, tryfirst=True)
+def pytest_runtest_protocol(item, nextitem):
+    """tests/session_kept.py keeps work only for a test that can't stand in for code (it asks for no `monkeypatch`, and
+    its module's source uses no MonkeyPatch, mock or patch), through its setup (its module's fixtures too), run and
+    teardown; never outside a test."""
+    import session_kept
+    session_kept.starting(item.fixturenames, str(item.path))
+    try:
+        yield
+    finally:
+        session_kept.ending()
+
+
+def pytest_collection_finish(session):
+    import session_kept
+    session_kept.baseline()            # every test module imported, no fixture run yet: the checker as it starts
+
+
 @pytest.fixture(autouse=True)
 def _routes_measured_afresh():
     """Each test measures its routes afresh, as before routes were kept across checks (egress._routes_kept): a test
@@ -51,6 +69,35 @@ def pytest_addoption(parser):
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "slow: a full-size sample, run only with --runslow or GORDIUM_STRESS_SLOW=1")
+    _routes_kept_per_worker()
+
+
+def _routes_kept_per_worker():
+    """The routes (model_measurement.routes.measure) of a building measured once per worker for the very same inputs
+    and handed out again, through tests/session_kept.py: the same test buildings' routes were measured in test after
+    test (the day-care and storage layouts in six tests of two files, the twelve-unit apartment twice, ...). Never
+    for a test that may stand in for code, never stale, never shared, and each kept answer set once against a fresh
+    measuring (session_kept's promises). Installed before any test module is imported, so the checker's egress takes
+    it as the real measure (egress._routes_kept keeps within a test as before; the fixture below lets those go)."""
+    import functools
+
+    import model_measurement.routes as routes
+    import session_kept
+    real = routes.measure
+    if getattr(real, "_session_kept", False):
+        return
+
+    @functools.wraps(real)
+    def measure(*args, **kwargs):
+        return session_kept.kept(real, *args, **kwargs)
+    measure._session_kept = True
+    routes.measure = measure
+    # the checker took measure by name when imported (as measure_routes) and keeps only that very function within a
+    # test (egress._MEASURE_ROUTES): both are given the kept one, so a check's routes are kept within a test as before
+    # and a test's own stand-in for measure_routes is still never kept
+    from design_checker import egress
+    if egress.measure_routes is real and egress._MEASURE_ROUTES is real:
+        egress.measure_routes = egress._MEASURE_ROUTES = measure
 
 
 def shard_of(text):

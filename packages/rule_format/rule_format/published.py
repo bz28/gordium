@@ -134,14 +134,20 @@ def shared_files(repo: Path = REPO) -> list[Path]:
     return shared + [f for f in (Path(repo) / "docs/research").rglob("*") if f.is_file() and not f.name.startswith(".")]
 
 
-def _folder_inputs(folder: Path, repo: Path) -> set[str]:
+def _folder_inputs(folder: Path, repo: Path, memo: dict | None = None) -> set[str]:
     """The law folder's files (its certificates left out: they are the output), every file of each law folder it
     cites (state.yaml `cites`: its sources, text, pieces, labels, second reading and every rule file, its chapter files
     too, whatever the compile happens to open: a cited law edited makes this certificate stale) and the shared ones,
-    from the repo."""
+    from the repo. `memo`: _read's, so a folder cited by several laws, and the shared files, are listed once for all
+    the certificates checked together."""
+    memo = {} if memo is None else memo
+
+    def listed(key, work):
+        return memo[key] if key in memo else memo.setdefault(key, work())
     own = [f for top in [Path(folder)] + [c for _, c in cited_folders(folder)]
-           for f in place_files(top) if PUBLISHED not in f.relative_to(top).parts]
-    return {_rel(f, repo) for f in own + shared_files(repo)}
+           for f in listed(("files", Path(top)), lambda top=top: place_files(top))
+           if PUBLISHED not in f.relative_to(top).parts]
+    return {_rel(f, repo) for f in own + listed(("shared", Path(repo)), lambda: shared_files(repo))}
 
 
 def _import_path(repo: Path) -> list[Path]:
@@ -622,16 +628,18 @@ def stale(folder: Path, book: Path | None = None, repo: Path = REPO, memo: dict 
     return _read(folder, book, repo, memo)[0]
 
 
-def frozen(folder: Path, book: Path, repo: Path = REPO) -> dict:
+def frozen(folder: Path, book: Path, repo: Path = REPO, memo: dict | None = None) -> dict:
     """compiled()'s answer for a rulebook (a state law's or a zoning district's), read from its certificate after checking it still matches every file it
     was worked out from (stale's checks): {"problems", "documents", "kinds"} as compile_law gives them, and "book":
     {file: bytes} of the rulebook's files (one, or the rulebook file then each of its rule files), exactly the ones
     whose sha256 the certificate holds (read once, so a rulebook saved between the check and its reading is never
     taken for the one checked; rulebook.joined_rulebook reads the rules from them). A certificate that is missing, stale, of an
     unknown format or unreadable gives a problem saying so and how to publish, no documents, no kinds and no book:
-    the law gives no rules (needs review, never a row). There is no live compile to fall back on. Never raises."""
+    the law gives no rules (needs review, never a row). There is no live compile to fall back on. Never raises.
+    `memo`: as _read's, for the certificates one caller checks together (egress.laws: a place and the laws it
+    inherits share the shared files and the repo's names); never kept past that call."""
     try:
-        why, cert, book_files = _read(Path(folder), Path(book), Path(repo))
+        why, cert, book_files = _read(Path(folder), Path(book), Path(repo), memo)
         if not why:
             result = result_of(cert)
             if not (isinstance(result, dict) and result.get("problems") == [] and isinstance(result.get("documents"), dict)
@@ -684,7 +692,7 @@ def _read(folder: Path, book: Path, repo: Path, memo: dict | None = None) -> tup
             for name, found in cert["repo_names"].items():
                 if (name in names) != found:
                     out.append(f"a file named {name} " + ("went from" if found else "appeared in") + " the repo")
-        found = memo[("in", folder)] if ("in", folder) in memo else memo.setdefault(("in", folder), _folder_inputs(folder, Path(repo)))
+        found = memo[("in", folder)] if ("in", folder) in memo else memo.setdefault(("in", folder), _folder_inputs(folder, Path(repo), memo))
         for name in sorted(found - set(cert["inputs"])):
             out.append(f"new file: {name}")
         out += refusals(cert)
