@@ -159,14 +159,17 @@ internal sealed class RoomsStep : ISetupStep
             button.Click += (_, _) =>
             {
                 // said under the card, never at the pane's top (Ben's walkthrough, 2026-12-19)
-                _do.SelectHere(l.Unset);
-                if (_selected is { } old)
-                    (old.Parent as C.Panel)?.Children.Remove(old);
-                var said = Muted(RoomsMarks.SelectedLine(l), top: 2, wrap: true);
-                said.Tag = SelectedTag;
-                said.ToolTip = Tip(SetupSteps.SelectedWords(l.Unset.Count, opened: false));
-                (button.Parent as C.DockPanel)?.Children.OfType<C.StackPanel>().LastOrDefault()?.Children.Add(said);
-                _selected = said;
+                // the line written once Revit has selected them, with the count it found (review round 2)
+                _do.SelectHere(l.Unset, n =>
+                {
+                    if (_selected is { } old)
+                        (old.Parent as C.Panel)?.Children.Remove(old);
+                    var said = Muted(RoomsMarks.SelectedLine(l, n), top: 2, wrap: true);
+                    said.Tag = SelectedTag;
+                    said.ToolTip = Tip(SetupSteps.SelectedWords(n, opened: false));
+                    (button.Parent as C.DockPanel)?.Children.OfType<C.StackPanel>().LastOrDefault()?.Children.Add(said);
+                    _selected = said;
+                });
             };
         else
             button.IsEnabled = false;
@@ -261,14 +264,16 @@ internal sealed class RoomsStep : ISetupStep
             select.HorizontalAlignment = W.HorizontalAlignment.Left;
             select.Click += (_, _) =>
             {
-                _do.SelectHere(l.SavedIds);
-                if (_selected is { } old)
-                    (old.Parent as C.Panel)?.Children.Remove(old);
-                var said = Muted(RoomsMarks.SelectedLine(l, l.SavedIds.Count), top: 2, wrap: true);
-                said.Tag = SelectedTag;
-                said.ToolTip = Tip(SetupSteps.SelectedWords(l.SavedIds.Count, opened: false));
-                inside.Children.Add(said);
-                _selected = said;
+                // already set: the line says what was selected, never to set them (review round 2)
+                _do.SelectHere(l.SavedIds, n =>
+                {
+                    if (_selected is { } old)
+                        (old.Parent as C.Panel)?.Children.Remove(old);
+                    var said = Muted(RoomsMarks.SelectedSavedLine(l, n), top: 2, wrap: true);
+                    said.Tag = SelectedTag;
+                    inside.Children.Add(said);
+                    _selected = said;
+                });
             };
             inside.Children.Add(select);
         }

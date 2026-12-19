@@ -209,8 +209,10 @@ internal sealed class MoreFactsStep : ISetupStep
 
     private void More()
     {
-        // the facts that decide the code are in Code that governs, never twice
-        var fields = SetupSteps.MoreFields(_screen).Where(f => !(_screen.Governing?.Deciding.Contains(f.Mark) ?? false)).ToList();
+        // the facts that decide the code are asked under the code books, never twice (with the units of the whole attached
+        // building, asked there for an attached use: review round 2)
+        var asked = CodeBookRows.AskedDeciding(_screen, _draft).Select(f => f.Mark).ToHashSet();
+        var fields = SetupSteps.MoreFields(_screen).Where(f => !(_screen.Governing?.Deciding.Contains(f.Mark) ?? false) && !asked.Contains(f.Mark)).ToList();
         var lines = SetupSteps.MoreLines(_screen);
         if (fields.Count == 0 && lines.Count == 0)
             return;

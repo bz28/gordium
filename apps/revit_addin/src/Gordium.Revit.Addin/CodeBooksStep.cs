@@ -169,7 +169,8 @@ internal sealed class CodeBooksStep : ISetupStep
         line.Children.Add(use);
         var said = Ink(Words(CodeBookRows.EditionLine(_screen.Edition), Caption, semibold: true, wrap: true), PanelTokens.StatusReview);
         // the books it holds back, named on its hover (they are listed nowhere else while it stands)
-        var held = CodeBookTicks.Books(_screen).Where(CodeBookRows.HasEdition).Select(b => b.Title).ToList();
+        // by the project's edition, as the rows name them (review round 2: the titles carry Gordium's own edition)
+        var held = CodeBookTicks.Books(_screen).Where(CodeBookRows.HasEdition).Select(b => CodeBookRows.Name(b, _screen.Edition.Earlier)).ToList();
         if (held.Count > 0)
             said.ToolTip = Tip("Not checked: " + string.Join(", ", held) + ". " + (_screen.Governing?.NotCovered ?? ""));
         line.Children.Add(said);

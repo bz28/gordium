@@ -423,7 +423,7 @@ internal static class SetupRun
         ProjectInformation: ResultsPane.OpenProjectInformation,
         Redraw: Redraw)
     {
-        SelectHere = uids => Select(uids, say: false),
+        SelectHere = (uids, done) => Select(uids, say: false, done),
         Tab = tab =>
         {
             ShowTab(tab);
@@ -670,10 +670,11 @@ internal static class SetupRun
     /// reported Properties in a tab of the form's own dock as not shown (Europa's live check, 2026-12-07), so it was
     /// put in front, and the pane's own Show does nothing to a pane in a tab: it is hidden and shown again
     /// (BringToFront), and the form came back in front.</summary>
-    private static void Select(IReadOnlyList<string> uids) => Select(uids, say: true);
+    private static void Select(IReadOnlyList<string> uids) => Select(uids, say: true, done: null);
 
-    /// <summary>Select, said at the pane's top only when <paramref name="say"/> (the rooms step says it under the card).</summary>
-    private static void Select(IReadOnlyList<string> uids, bool say) => ResultsPane.Post("Select them", ui =>
+    /// <summary>Select, said at the pane's top only when <paramref name="say"/> (the rooms step says it under the card,
+    /// through <paramref name="done"/>, given the count selected once the selection is made).</summary>
+    private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done) => ResultsPane.Post("Select them", ui =>
     {
         if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
         {
@@ -699,6 +700,7 @@ internal static class SetupRun
             ResultsPane.Reveal(ui);
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
+        done?.Invoke(ids.Count);
     });
 
     /// <summary>The street edge picked on the plan: Revit's pick (its words and confirmation, on Revit's thread), in a
