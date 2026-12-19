@@ -158,9 +158,19 @@ Gordium tab
 - **Project details** (was Set up) and **Check**: two large buttons of the same size, in work order (GOD-6's Set up
   left of Check, Ben 2026-11-30, kept). Both open the Gordium pane when it was closed, so there is no Show pane button.
   The Setup screens carry the same name: "Project details · Step 2 of 4", and the summary's title.
-- **Check** shows Project details instead of a check whenever a fact it needs is missing. A project not set up (the
-  address or one of the five facts with no value on Project Information) goes there before any progress is drawn
-  (`SetupGate.ShowBeforeRead`: no "Reading the model..." flash); its Save and check runs the check.
+- **Check**, by the project's state (Ben, 2026-12-19; `KeptCheck`, `SetupGate.ShowBeforeRead`):
+  1. never set up (the address, or one of the five facts but the district, with no value on Project Information):
+     one short screen, "Before the first check, Gordium needs this project's details…", and **Fill in project
+     details**, which opens Project details at step 1; its Save and check runs the check. No progress is drawn first.
+  2. set up, never checked: the check.
+  3. checked, nothing changed since: the last results shown again, no new run, only when every signal says they
+     stand: no change to the project since (any edit, undo or fact written), the pane still holds them fresh, the same
+     document and design option (never a workshared one), and the same checker (its code and every rulebook, asked
+     again now, and the add-in's build). Any doubt runs the check; the pane's own Check again always does.
+  4. checked, then changed: the check.
+  5. the pane closed with its X: reopened first, then 1 to 4.
+- A fact missing after the read (the district, an edition not checked, a value Gordium can't read) shows Project
+  details, as before.
 - **Results** holds one **Export** pull-down: the summary (named "Summary (print or save as PDF)" until a real PDF
   exists, so nothing over-promises; it still saves the printable web page) and the Excel workbook.
 - **Help**: About, small. No Settings button: there is nothing to set yet.

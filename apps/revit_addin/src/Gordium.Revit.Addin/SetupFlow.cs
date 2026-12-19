@@ -225,8 +225,6 @@ internal static class SetupRun
         return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
     }
 
-    /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
-    /// (SetupGate.Decide: show the form, send anyway for what was already checked anyway, or send).</summary>
     /// <summary>Whether Check opens the form at once, from Project Information alone, before the pane draws any progress
     /// (SetupGate.ShowBeforeRead: only where the full gate would show it too).</summary>
     internal static bool ShowBeforeRead(Document doc)
@@ -236,6 +234,8 @@ internal static class SetupRun
                                         Anyway.TryGetValue(Key(doc), out var a) ? a : null);
     }
 
+    /// <summary>Check's gate (Revit's thread, during the check's read): the form's screen, and what to do
+    /// (SetupGate.Decide: show the form, send anyway for what was already checked anyway, or send).</summary>
     internal static (SetupScreen Screen, SetupStep Step) Needs(Document doc)
     {
         var screen = Read(doc);

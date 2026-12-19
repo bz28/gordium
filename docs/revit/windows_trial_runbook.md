@@ -85,13 +85,14 @@ If a day's question is answered early, move on; if a go / no-go question is answ
 
 The trial's test tools (**Check box house**, **Record scenes**, **Read inside**, **Record houses**) are in the Gordium
 tab's **Trial** pull-down (on the Help panel), hidden by default (Ben, 2026-11-23: the add-in is demoed to architects).
-`apps/revit_addin/install_trial_addin.ps1` installs the build an architect gets, which shows only Set up, Check
-project, Results, Summary, Export to Excel and About. To turn the developer tools back on, install with `-Dev` (a trial build: the Trial
+`apps/revit_addin/install_trial_addin.ps1` installs the build an architect gets, which shows only Project details,
+Check, the Export pull-down (Summary (print or save as PDF), Excel workbook) and About. To turn the developer tools back on, install with `-Dev` (a trial build: the Trial
 pull-down always there), or set `GORDIUM_TRIAL=1` in the environment Revit starts in (any build; for example `$env:GORDIUM_TRIAL = "1"`
 in PowerShell, then start Revit from that window). The request files (`run_request.json`,
 `check_project_request.json` and the others, read while Revit is idle) need no button: they work in either build.
-Set up (was Mark facts, and before that Mark for egress), Results (was Panel), About and the four trial tools (now in
-the Trial pull-down) were renamed or moved, so a Quick Access Toolbar copy or keyboard shortcut made for them before is
+Project details (was Set up, Mark facts, and before that Mark for egress), Check (was Check project), Summary and
+Excel workbook (now in the Export pull-down), About and the four trial tools (now in the Trial pull-down) were renamed
+or moved, and Results (was Panel) left the ribbon (Project details and Check open the pane), so a Quick Access Toolbar copy or keyboard shortcut made for them before is
 lost once: add it again.
 
 | Day | Do | Done when |

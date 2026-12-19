@@ -8,7 +8,7 @@
 # -Python names the Python to run for a clone with no venv of its own (a git worktree): written beside the build
 # (gordium_python.txt); the add-in then points it at this clone's packages (PYTHONPATH), so the code run is this clone's.
 # By default it installs the build an architect gets (Ben, 2026-11-23, for demos to architects): the Gordium tab shows
-# Check, Results and Help only. The developer tools (the Trial panel: Check box house, Record scenes, Read inside,
+# Gordium, Results and Help only. The developer tools (the Trial panel: Check box house, Record scenes, Read inside,
 # Record houses) come back with -Dev (a trial build, -p:GordiumTrial=true: the Trial panel always), or in any build
 # with GORDIUM_TRIAL=1 set in the environment Revit starts in. -Architect is the default, kept so older notes work.
 # The request files (run_request.json and the others) work in both.

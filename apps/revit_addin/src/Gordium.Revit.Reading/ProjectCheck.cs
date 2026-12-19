@@ -386,7 +386,7 @@ public static class ProjectFacts
 
     /// <summary>The street edge not set, as the panel lists it.</summary>
     public static readonly string StreetNotSet = $"{Marks.StreetEdge.Name}: click the lot edge along the street when Check " +
-                                                 "project asks (in a plan or site view; with no property line drawn, draw it first).";
+                                                 "asks (in a plan or site view; with no property line drawn, draw it first).";
 
     /// <summary>No address (neither Gordium: Address nor Revit's Project Address): what the check waits for (Ben,
     /// 2026-12-08: it decides which codes apply, and Gordium never assumes a place).</summary>

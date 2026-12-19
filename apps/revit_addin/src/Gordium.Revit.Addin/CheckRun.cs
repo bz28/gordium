@@ -80,6 +80,7 @@ internal sealed class CheckRun
         var started = Stopwatch.GetTimestamp();
         if (Flow.TryStart(ResultsPane.Had()) is not { } ticket)
             return CheckWords.Refused;
+        CheckProjectCommand.Kept.Forget();                    // a new check: only its own answer, shown fresh, is kept
         var check = new CheckRun(ticket, doc) { Anyway = anyway };
         _last = check;
         check.Log["document"] = doc.Title;

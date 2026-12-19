@@ -100,19 +100,30 @@ public sealed class BeforeReadGateTests
     }
 
     /// <summary>The add-in asks it before the check starts (before CheckRun.Start draws "Reading the model..."), never
-    /// while a check runs, and the early path draws no progress.</summary>
+    /// while a check runs; the first-time screen draws no progress, and its button opens Project details.</summary>
     [Fact]
     public void Check_decides_it_before_the_check_starts()
     {
         var src = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
-        var check = src[src.IndexOf("internal static (Result Result, string? Why) Check(UIApplication ui)", StringComparison.Ordinal)..];
-        var gate = check.IndexOf("if (!CheckRun.Flow.Running && SetupRun.ShowBeforeRead(doc))", StringComparison.Ordinal);
+        var check = src[src.IndexOf("internal static (Result Result, string? Why) Check(UIApplication ui, bool again = false)", StringComparison.Ordinal)..];
+        var gate = check.IndexOf("!running && SetupRun.ShowBeforeRead(doc)", StringComparison.Ordinal);
+        var first = check.IndexOf("ResultsPane.FirstTime(ui, doc);", StringComparison.Ordinal);
         var start = check.IndexOf("CheckRun.Start(ui, doc)", StringComparison.Ordinal);
-        Assert.True(gate > 0 && start > gate, "the gate is decided before the check starts");
-        var first = src[src.IndexOf("private static (Result Result, string? Why) SetupFirst(", StringComparison.Ordinal)..];
-        first = first[..first.IndexOf("/// <summary>", StringComparison.Ordinal)];
-        Assert.Contains("SetupRun.Show(ui, doc, setup);", first, StringComparison.Ordinal);
+        Assert.True(gate > 0 && first > gate && start > first, "the gate is decided, and the first-time screen shown, before a check starts");
+        var open = src[src.IndexOf("internal static (Result Result, string? Why) OpenDetails(", StringComparison.Ordinal)..];
+        open = open[..open.IndexOf("/// <summary>", StringComparison.Ordinal)];
+        Assert.Contains("SetupRun.Show(ui, doc, setup);", open, StringComparison.Ordinal);
         foreach (var progress in new[] { "ResultsPane.Reading(", "CheckRun.Start(", "Progress(" })
-            Assert.DoesNotContain(progress, first, StringComparison.Ordinal);
+            Assert.DoesNotContain(progress, open, StringComparison.Ordinal);
+        var pane = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsPane.cs"));
+        var firstTime = pane[pane.IndexOf("internal static void FirstTime(UIApplication ui, Document doc)", StringComparison.Ordinal)..];
+        firstTime = firstTime[..firstTime.IndexOf("/// <summary>", StringComparison.Ordinal)];
+        Assert.Contains("CheckProjectCommand.OpenDetails(app, doc)", firstTime, StringComparison.Ordinal);
+        Assert.Contains("ui.GetDockablePane(Id).Show();", firstTime, StringComparison.Ordinal);   // a pane closed with its X reopens
+        Assert.DoesNotContain("Progress(", firstTime, StringComparison.Ordinal);
+        // its words, as Ben approved them
+        Assert.Equal("Before the first check, Gordium needs this project's details: address, codes, rooms, a few facts. About 2 minutes.",
+                     PaneWords.FirstTimeWords);
+        Assert.Equal("Fill in project details", PaneWords.FirstTimeButton);
     }
 }

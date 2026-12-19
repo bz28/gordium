@@ -1294,7 +1294,10 @@ public static class SetupGate
     public static IReadOnlyList<string> NeededBeforeRead(IReadOnlyDictionary<Guid, MarkValue> projectMarks, string? revitAddress)
     {
         ArgumentNullException.ThrowIfNull(projectMarks);
-        var needed = SetupFacts.Required.Where(m => m != Marks.Zone && !(projectMarks.TryGetValue(m.Guid, out var v) && v.HasValue))
+        // set as the full gate reads it (SetupFacts.Fields: Marks.Count for a count, Marks.Text for words): blank is unset
+        static bool Set(MarkDefinition m, MarkValue? v) =>
+            m.Kind == MarkValueKind.Integer ? Marks.Count(v) is not null : Marks.Text(v) is not null;
+        var needed = SetupFacts.Required.Where(m => m != Marks.Zone && !Set(m, projectMarks.TryGetValue(m.Guid, out var v) ? v : null))
                                         .Select(m => m.Name).ToList();
         var typed = projectMarks.TryGetValue(Marks.Address.Guid, out var a) ? Marks.Text(a) : null;
         if (!ProjectFacts.Given(typed) && !ProjectFacts.Given(revitAddress))

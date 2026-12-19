@@ -45,8 +45,10 @@ public sealed class CheckProjectCommand : IExternalCommand
 
     /// <summary>The button's check of the active project, and the panel's Check again (on Revit's thread: a command,
     /// or a panel action raised through its ExternalEvent): begins the check (<see cref="CheckRun.Start"/>), whose read
-    /// runs once the panel has drawn "Reading the model...". Refused, and said, while another check runs.</summary>
-    internal static (Result Result, string? Why) Check(UIApplication ui)
+    /// runs once the panel has drawn "Reading the model...". Refused, and said, while another check runs.
+    /// <paramref name="again"/>: the pane's own Check again (and its welcome's Check), which always runs a new check,
+    /// never the kept results (Ben, 2026-12-19).</summary>
+    internal static (Result Result, string? Why) Check(UIApplication ui, bool again = false)
     {
         var doc = ui.ActiveUIDocument?.Document;
         if (doc is null || doc.IsFamilyDocument)
@@ -59,10 +61,92 @@ public sealed class CheckProjectCommand : IExternalCommand
             TaskDialog.Show(Title, unsaved);                 // never a check of what the model holds under a form showing otherwise
             return (Result.Cancelled, null);
         }
-        // a project not set up goes straight to Project details: decided from Project Information before any progress is
-        // drawn (Ben, 2026-12-19: "Reading the model..." flashed for a second first); a project set up starts at once
-        if (!CheckRun.Flow.Running && SetupRun.ShowBeforeRead(doc))
-            return SetupFirst(ui, doc);
+        // what Check does (Ben, 2026-12-19; KeptCheck): a project never set up gets the first-time screen, decided from
+        // Project Information before any progress is drawn (no "Reading the model..." flash); the last results again,
+        // with no new run, only when every signal says they still stand (confirmed with the checker read now); else a
+        // check, as before. The pane is brought up either way (closed with its X: reopened first)
+        var key = DocKeys.Of(doc);
+        var running = CheckRun.Flow.Running;
+        var start = Kept.Decide(key, KeptContext(doc), running, !running && SetupRun.ShowBeforeRead(doc), again ? null : ResultsPane.Holds());
+        if (start == CheckStart.FirstTime)
+        {
+            Trial.Log("check_project", new Dictionary<string, object?> { ["document"] = doc.Title, ["start"] = "first_time" });
+            ResultsPane.FirstTime(ui, doc);
+            return (Result.Succeeded, null);
+        }
+        if (start == CheckStart.ShowKept && !again && Kept.MayStand(key, KeptContext(doc), ResultsPane.Holds()) is { } seen && App.Worker is { IsStopped: false } worker)
+        {
+            ShowKeptIfStands(ui, doc, key, seen, worker);
+            return (Result.Succeeded, null);
+        }
+        return Run(ui, doc);
+    }
+
+    /// <summary>The answer Check may show again instead of a check (Ben, 2026-12-19): kept only when shown fresh, and
+    /// forgotten by any change to its project, its closing, or a new check (KeptCheck).</summary>
+    internal static readonly KeptCheck Kept = new();
+
+    /// <summary>The add-in's own build, by its assemblies' module ids (a rebuilt add-in is another checker).</summary>
+    internal static readonly string AddinBuild =
+        $"{typeof(CheckProjectCommand).Assembly.ManifestModule.ModuleVersionId:N}/{typeof(KeptCheck).Assembly.ManifestModule.ModuleVersionId:N}";
+
+    /// <summary>The model's state no change event marks, kept with an answer (KeptAnswer.Context): the active design
+    /// option. Null (never kept) for a workshared project (a reload from central) or one that can't be read.</summary>
+    internal static string? KeptContext(Document doc)
+    {
+        try
+        {
+            return doc.IsWorkshared ? null : $"option:{DesignOption.GetActiveDesignOptionId(doc).Value}";
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>What checked an answer, as KeptCheck compares it.</summary>
+    internal static KeptChecker Checker(WorkerAbout about) =>
+        new(about.Protocol, about.SiteSchema, about.WorkerFingerprint, about.Rulebook, AddinBuild);
+
+    /// <summary>The worker asked who it is now (its code and every rulebook read again: protocol.about), off Revit's
+    /// thread; then, on Revit's thread, the kept results shown again only if they still stand, else a check. The pane is
+    /// brought up at once; nothing else is drawn while the worker answers (a second at most, or a check).</summary>
+    private static void ShowKeptIfStands(UIApplication ui, Document doc, string key, KeptAnswer seen, WorkerClient worker)
+    {
+        ResultsPane.Reveal(ui);
+        Task.Run(async () =>
+        {
+            try
+            {
+                using var cancel = new CancellationTokenSource(KeptHelloTimeout);
+                return Checker(await worker.HelloAsync(cancel.Token).ConfigureAwait(false));
+            }
+            catch (Exception)                             // a checker that can't be read is never "the same": a check
+            {
+                return null;
+            }
+        }).ContinueWith(t => ResultsPane.Post("Show the last results", app =>
+        {
+            if (!doc.IsValidObject || CheckRun.Flow.Running)
+                return;                                   // closed meanwhile, or a check began: nothing to add
+            var now = t.Status == TaskStatus.RanToCompletion ? t.Result : null;
+            var stands = Kept.StillStands(seen, now, DocKeys.Of(doc), KeptContext(doc), ResultsPane.Holds()) && ResultsPane.ShowKept(app, doc, seen);
+            Trial.Log("check_project", new Dictionary<string, object?>
+            {
+                ["document"] = doc.Title, ["start"] = stands ? "shown_kept" : "run", ["checked_at"] = seen.When.ToString("o"),
+                ["checker_read"] = now is not null,
+            });
+            if (!stands)
+                Run(app, doc);
+        }), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    /// <summary>How long the worker may take to say who it is before Check runs a new check instead.</summary>
+    private static readonly TimeSpan KeptHelloTimeout = TimeSpan.FromSeconds(10);
+
+    /// <summary>A new check of the document, as before.</summary>
+    private static (Result Result, string? Why) Run(UIApplication ui, Document doc)
+    {
         if (CheckRun.Start(ui, doc) is { } refused)
         {
             TaskDialog.Show(Title, refused);
@@ -71,12 +155,12 @@ public sealed class CheckProjectCommand : IExternalCommand
         return (Result.Succeeded, null);
     }
 
-    /// <summary>Project details instead of a check, with no progress drawn: Gordium's fields added and the makers' clear
-    /// openings filled as drafts (as the check's own gate does before it shows the form), then the form; its Save and
-    /// check runs the check. Nothing is sent.</summary>
-    private static (Result Result, string? Why) SetupFirst(UIApplication ui, Document doc)
+    /// <summary>Project details at step 1, from the first-time screen's "Fill in project details", with no progress
+    /// drawn: Gordium's fields added and the makers' clear openings filled as drafts (as the check's own gate does before
+    /// it shows the form), then the form; its Save and check runs the check. Nothing is sent.</summary>
+    internal static (Result Result, string? Why) OpenDetails(UIApplication ui, Document doc)
     {
-        var log = new Dictionary<string, object?> { ["document"] = doc.Title, ["setup_first"] = true };
+        var log = new Dictionary<string, object?> { ["document"] = doc.Title, ["open_details"] = true };
         try
         {
             var added = RevitMarks.AddMarks(doc, ui.Application, MarkSetup.Plan(RevitMarks.Bindings(doc)));
@@ -86,9 +170,10 @@ public sealed class CheckProjectCommand : IExternalCommand
             var (setup, _) = SetupRun.Needs(doc);
             log["setup"] = setup.Needed;
             Trial.Log("check_project", log);
+            SetupRun.Show(ui, doc, setup);
+            // said after the form shows (its own status line would clear it: review round 2)
             if (added.Count > 0 || filled.Count > 0 || failed is not null)
                 ResultsPane.Say(ClearPrefills.StatusLine(added.Count, clear));
-            SetupRun.Show(ui, doc, setup);
             return (Result.Succeeded, null);
         }
         catch (Exception e)
@@ -596,6 +681,11 @@ public sealed class CheckProjectCommand : IExternalCommand
         if (zoningOnly && sets is not null && model?.Views?.Sets?.Catalog is { } cat && cat.Set(FiveFacts.ZoningSet) is not null)
             sets = sets.Only(FiveFacts.ZoningSet, cat);
         var questions = model?.Views is not null ? SetupRun.Questions(marks) : null;
+        // kept for Check to show again only when shown fresh, with rows, nothing sent without and nothing to fill in
+        // (KeptCheck); any other answer forgets what was kept
+        Kept.Answered(run.Result is { } answered && model is not null && KeptContext(doc) is { } context
+                          ? new KeptAnswer(DocKeys.Of(doc), when, Checker(answered.About), context) : null,
+                      fresh: !stale && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0);
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,

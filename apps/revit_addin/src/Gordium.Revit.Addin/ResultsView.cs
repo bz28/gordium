@@ -1318,6 +1318,44 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
+    /// <summary>The results this pane holds, for Check's KeptCheck (FollowedStale is the caller's), or null with none.</summary>
+    internal PaneHolds? Held => _content is { } c && !_failed
+        ? new PaneHolds(c.Key, c.When, c.Model is not null && c.Missing.Count == 0, c.Model?.Stale is not null, c.NotStated?.Count ?? 0, false)
+        : null;
+
+    /// <summary>The kept results shown again, the very content this pane holds (never a copy of an older one): only
+    /// while it is still that check's, with rows, not greyed and sent with every fact.</summary>
+    internal bool ShowKept(KeptAnswer kept)
+    {
+        if (_content is not { Model: { Stale: null } } content || _failed || content.Key != kept.Key || content.When != kept.When
+            || content.Missing.Count > 0 || content.NotStated is { Count: > 0 })
+            return false;
+        Show(content);
+        return true;
+    }
+
+    /// <summary>Check's first-time screen (a project never set up): one short card and one button, "Fill in project
+    /// details", which opens Project details at step 1 (<paramref name="fill"/>). The results held stay as they are.</summary>
+    internal void FirstTime(Action fill)
+    {
+        _missing.Children.Clear();
+        var card = new C.StackPanel { Tag = FirstTimeTag };
+        card.Children.Add(Typed(new C.TextBlock { Text = PaneWords.FirstTimeWords, TextWrapping = W.TextWrapping.Wrap }, Body));
+        var go = CauseCardsView.Primary(PaneWords.FirstTimeButton, fill);
+        go.HorizontalAlignment = W.HorizontalAlignment.Left;
+        go.Margin = new W.Thickness(0, 12, 0, 0);
+        card.Children.Add(go);
+        var frame = new C.Border { Child = card, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(12, 10, 12, 12) };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        _missing.Children.Add(frame);
+        _sub.Text = SetupPages.Title;
+        _bodyHost.Child = _missingScroll;
+    }
+
+    /// <summary>The first-time card's tag (the renders find it).</summary>
+    internal const string FirstTimeTag = "first_time";
+
     /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
     /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
     /// else its words are its name.</summary>

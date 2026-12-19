@@ -220,6 +220,13 @@ public static class PaneWords
     /// <summary>Under the welcome's button.</summary>
     public const string WelcomeAlso = "Also on the ribbon: Gordium › Check";
 
+    /// <summary>Check on a project never set up (Ben, 2026-12-19): one short screen before Project details.</summary>
+    public const string FirstTimeWords =
+        "Before the first check, Gordium needs this project's details: address, codes, rooms, a few facts. About 2 minutes.";
+
+    /// <summary>The first-time screen's one button: Project details at step 1.</summary>
+    public const string FirstTimeButton = "Fill in project details";
+
     /// <summary>The header's title before any project is known (the project's name once it is).</summary>
     public static string HeaderTitle(string? project) => string.IsNullOrWhiteSpace(project) ? RibbonPlan.PaneTitle : project.Trim();
 
