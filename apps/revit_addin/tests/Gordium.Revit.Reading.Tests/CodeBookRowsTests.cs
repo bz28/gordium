@@ -44,9 +44,12 @@ public sealed class CodeBookRowsTests
             new Dictionary<string, IReadOnlyList<UseChoice>>())
         { Place = PlaceInfo.Ithaca, Codes = IthacaCodes, BuildingCodeUses = BuildingCodeUses };
 
-    private static RevitModel Model(string? use, string? work, bool? follows = null, string? books = null, string? edition = null)
+    private static RevitModel Model(string? use, string? work, bool? follows = null, string? books = null, string? edition = null,
+                                    IReadOnlyDictionary<MarkDefinition, MarkValue>? saved = null)
     {
         var marks = new Dictionary<Guid, MarkValue> { [Marks.Address.Guid] = new(true, Text: "408 Franklin St, Ithaca, NY 14850") };
+        foreach (var (m, v) in saved ?? new Dictionary<MarkDefinition, MarkValue>())
+            marks[m.Guid] = v;
         if (use is not null)
             marks[Marks.Use.Guid] = new(true, Text: use);
         if (work is not null)
@@ -505,11 +508,14 @@ public sealed class CodeBookRowsTests
     }
 
     [Fact]
-    public void A_bed_and_breakfast_with_an_accessory_dwelling_unit_attached_waits_on_nothing_a_person_checks_it()
+    public void A_bed_and_breakfast_with_an_accessory_dwelling_unit_attached_waits_only_on_whether_it_is_R202s()
     {
-        // decide answers it by hand before reading any fact: asking would promise an answer that changes nothing
+        // decide reads whether it is R202's bed and breakfast dwelling first (review round 3), then answers an attached ADU
+        // by hand before reading any other fact: egress and townhouse units are never waited on
         var (screen, draft) = Answered("bed_and_breakfast_inn", (Marks.AccessoryDwellingUnit, "Yes"), (Marks.AduDetached, "No"));
-        Assert.Empty(CodeBookRows.BlankDeciding(screen, draft));
+        Assert.Equal([Marks.BedAndBreakfast], Marks_(CodeBookRows.BlankDeciding(screen, draft)));
+        var (yes, d1) = Answered("bed_and_breakfast_inn", (Marks.AccessoryDwellingUnit, "Yes"), (Marks.AduDetached, "No"), (Marks.BedAndBreakfast, "Yes"));
+        Assert.Empty(CodeBookRows.BlankDeciding(yes, d1));
         var (plain, d2) = Answered("bed_and_breakfast_inn");
         Assert.Equal([Marks.BedAndBreakfast], Marks_(CodeBookRows.BlankDeciding(plain, d2)));
     }
@@ -540,8 +546,22 @@ public sealed class CodeBookRowsTests
         var m = mark == "TownhouseUnits" ? Marks.TownhouseUnits : Marks.SeparateMeansOfEgress;
         var (blank, d0) = Answered(use);
         Assert.DoesNotContain(m, Marks_(CodeBookRows.AskedDeciding(blank, d0)));
-        var (screen, draft) = Answered(use, (m, value));
-        Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(screen, draft)));
+        // saved on the model: shown under the code books, where it can be corrected
+        var screen = Screen(Model(use, "New building", saved: new Dictionary<MarkDefinition, MarkValue> { [m] = new(true, value == "Yes" ? 1 : 0) }));
+        Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(screen, new SetupDraft())));
+        // typed and not saved yet: it stays where it was typed, never jumping screens as it is answered (review round 3)
+        var (typed, d1) = Answered(use, (m, value));
+        Assert.DoesNotContain(m, Marks_(CodeBookRows.AskedDeciding(typed, d1)));
+    }
+
+    [Fact]
+    public void With_no_list_of_books_nothing_is_said_asked_under_them_so_step_4_keeps_the_units()
+    {
+        // the checker not started: the code books screen asks nothing, so no fact is left out of step 4 for it
+        var screen = SetupScreen.Build(Model("one_family_attached", "New building"), [], null);
+        Assert.Null(screen.Codes);
+        Assert.Empty(CodeBookRows.AskedDeciding(screen, new SetupDraft()));
+        Assert.Empty(CodeBookRows.BlankDeciding(screen, new SetupDraft()));
     }
 
     [Fact]

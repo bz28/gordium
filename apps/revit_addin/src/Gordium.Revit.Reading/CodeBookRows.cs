@@ -339,7 +339,10 @@ public static class CodeBookRows
     {
         if (m == Marks.DwellingUnits || m == Marks.CareFacility)
             return (true, false);
-        // a bed and breakfast with an accessory dwelling unit attached is a person's check whatever is answered
+        // whether it is R202's bed and breakfast dwelling is read first, whatever else is stated (review round 3)
+        if (m == Marks.BedAndBreakfast)
+            return use == BedAndBreakfastUse ? (true, true) : (false, false);
+        // past it, a bed and breakfast with an accessory dwelling unit attached is a person's check whatever is answered
         if (use == BedAndBreakfastUse && units.AttachedAdu)
             return (false, false);
         if (m == Marks.SeparateMeansOfEgress)
@@ -350,8 +353,6 @@ public static class CodeBookRows
         // unit: a person's check, so nothing to wait on)
         if (m == Marks.TownhouseUnits)
             return use == Attached ? (true, units.Own >= 3 && !units.AttachedAdu) : (false, false);
-        if (m == Marks.BedAndBreakfast)
-            return use == BedAndBreakfastUse ? (true, true) : (false, false);
         return (false, false);
     }
 
@@ -372,13 +373,18 @@ public static class CodeBookRows
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
         // the use alone decides (no exception offered: GoverningCode's byUse), or the edition isn't one Gordium checks
-        if (screen.Governing is not { ExceptionOffered: true } g || screen.Edition.Blocked || Value(screen, draft, Marks.Use) is not { } use)
+        // or there is no list of books yet (the checker not started, or the list failed): the screen asks nothing then, so
+        // nothing is said asked there (review round 3: step 4 kept no place for it)
+        if (screen.Governing is not { ExceptionOffered: true } g || screen.Edition.Blocked || screen.Codes is null
+            || Value(screen, draft, Marks.Use) is not { } use)
             return [];
         var units = Units(screen, draft, use);
         var marks = g.Deciding.Append(Marks.UnitsInAttachedBuilding).Distinct();
         return [.. marks.Where(m => m != Marks.FollowsBuildingCode)
                         .Select(m => (Field: screen.Fields.FirstOrDefault(f => f.Mark == m), Matters: Matters(m, use, units)))
-                        .Where(x => x.Field is not null && (x.Matters.Shown || Value(screen, draft, x.Field.Mark) is not null)
+                        // an answer saved on the model always shown (never one typed on step 4 and not saved yet: it
+                        // stays where it is typed, review round 3)
+                        .Where(x => x.Field is not null && (x.Matters.Shown || x.Field.Current is { Length: > 0 })
                                     && !screen.Steps.Any(s => s.Field?.Mark == x.Field.Mark))
                         .Select(x => (x.Field!, x.Matters.Blocks))];
     }
