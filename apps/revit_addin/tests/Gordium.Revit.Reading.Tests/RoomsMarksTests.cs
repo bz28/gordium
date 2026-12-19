@@ -135,4 +135,17 @@ public sealed class RoomsMarksTests
     [InlineData(5, 2, "5 things need you.")]
     public void The_sub_line_says_how_many_things_need_you(int needs, int done, string words) =>
         Assert.Equal(words, RoomsMarks.SubLine(needs, done));
+
+    [Fact]
+    public void A_set_line_counts_only_the_values_saved_on_its_elements_never_a_blank_nor_a_guess()
+    {
+        // two rooms marked (office No, loft Yes); the bedroom ticked from its name and the den from its bed are guesses,
+        // never saved values, and the other rooms are blank
+        var line = SetupScreen.Build(House, [], null, null).Lines.Single(l => l.Key == SetupSteps.SleepingRoomsKey);
+        Assert.Equal([("Not sleeping", 1), ("Sleeping", 1)], line.Saved);
+        Assert.Equal(["office", "loft"], line.SavedIds);
+        Assert.Equal("Sleeping 1", RoomsMarks.SavedTag(("Sleeping", 1)));
+        // the screen draws them and selects only those holding a value
+        Assert.Contains("_do.SelectHere(l.SavedIds);", Env.SetupUi, StringComparison.Ordinal);
+    }
 }
