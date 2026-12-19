@@ -393,10 +393,10 @@ public static class PaneWords
         // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, alone
         var blocking = SetupSteps.Blockers(open);
         // the address missing: said alone (it comes first: the district and the codes wait for it; Ben, 2026-12-19)
-        // and only that: never "Saves 1 fact..." before it (review of the walkthrough: Save isn't on screen 1, nor can check);
-        // a number box emptied over a held value still said first, as it is typed (CalmSetupTests: the final pass's run)
+        // alone among what blocks, after what Save writes (the rooms ticked, a box emptied: said on every step where Save
+        // is; screen 1's own footer is ScreenOne.ContinueWaits, the address alone: SleepingRoomsTests, CalmSetupTests)
         if (blocking.FirstOrDefault(b => b.Step.Field?.Mark == Marks.Address) is { Words: { } first })
-            return string.Concat(screen.Fields.Where(draft.Emptied).Select(f => SetupDraft.EmptiedShort(f) + " ")) + first;
+            return save + first;
         if (blocking.Count > 0)
             return save + string.Join(" ", blocking.Select(b => b.Words));
         // the facts left and the facts to correct counted apart, as the count above says them ("5 facts and 1 to correct":
