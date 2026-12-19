@@ -1619,7 +1619,7 @@ internal static class Program
                                       $"40m {tag}: none of its places passes");
                                 // the keyboard (review round 3 of GOD-20: the list's key gate let no key reach the line): Enter
                                 // on the line unticks the section, Enter again ticks it back
-                                bool EnterOn(string key)
+                                bool EnterOn(string key, bool onBox = false)
                                 {
                                     list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                     var line = list.Items.OfType<HandSectionTickItem>().FirstOrDefault(h => h.Entry.Key == key);
@@ -1629,13 +1629,21 @@ internal static class Program
                                     Settle(p.View);
                                     if (list.ItemContainerGenerator.ContainerFromItem(line) is not ListBoxItem at)
                                         return false;
-                                    at.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(at)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                    // on the line, or on its box (where a click leaves the keyboard: review round 4)
+                                    var tickBox = FindAll<CheckBox>(at).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag));
+                                    Check(!onBox || tickBox is not null, $"40m {tag}: the section's box is drawn");
+                                    if (onBox && tickBox is null)
+                                        return false;
+                                    UIElement target = onBox ? tickBox! : at;
+                                    target.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(target)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                                     Settle(p.View);
                                     list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                     return list.Items.OfType<HandSectionTickItem>().FirstOrDefault(h => h.Entry.Key == key)?.Entry.Done == true;
                                 }
                                 Check(!EnterOn(item.Entry.Key), $"40m {tag}: Enter on the line unticks the section");
                                 Check(EnterOn(item.Entry.Key), $"40m {tag}: Enter on the line ticks it again");
+                                Check(!EnterOn(item.Entry.Key, onBox: true), $"40m {tag}: Enter on its box unticks it");
+                                Check(EnterOn(item.Entry.Key, onBox: true), $"40m {tag}: Enter on its box ticks it again");
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 list.ScrollIntoView(list.Items.OfType<HandSectionTickItem>().First(h => h.Entry.Key == item.Entry.Key));
                                 Settle(p.View);

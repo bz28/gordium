@@ -1982,14 +1982,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private string? _choosingAgain;
 
-    /// <summary>The keyboard on section <paramref name="key"/>'s "I checked this section" box, once drawn again.</summary>
-    private void FocusSectionTick(string key)
-    {
-        var at = _items.FindIndex(i => i is HandSectionTickItem h && h.Entry.Key == key);
-        FocusEntry(at);
-        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
-            Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
-    }
+    /// <summary>The keyboard on section <paramref name="key"/>'s "I checked this section" line, once drawn again: on the
+    /// line (never its box), so Enter or Space ticks it again and again (review round 4 of GOD-20: on the box, Enter did
+    /// nothing after the first).</summary>
+    private void FocusSectionTick(string key) => FocusEntry(_items.FindIndex(i => i is HandSectionTickItem h && h.Entry.Key == key));
 
     /// <summary>The keyboard on the "Done, I checked it" box of result <paramref name="id"/>'s row, once drawn again.</summary>
     private void FocusTick(string id)
@@ -2379,8 +2375,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
-        // (UI polish changes 22, 23: Up and Down choose in a dropdown, Space presses a button)
-        if (OwnKeys(e.OriginalSource))
+        // (UI polish changes 22, 23: Up and Down choose in a dropdown, Space presses a button); but Enter on a section's
+        // "I checked this section" box (a box does nothing on Enter) ticks it, as on its line (review round 4 of GOD-20)
+        if (OwnKeys(e.OriginalSource) && !(on is HandSectionTickItem && e.Key == I.Key.Enter && I.Keyboard.Modifiers == I.ModifierKeys.None))
             return;
         var ctrl = (I.Keyboard.Modifiers & I.ModifierKeys.Control) != 0;
         // a question: Enter or Space goes into its control; the card's foot: Enter or Space saves (review round 1)
