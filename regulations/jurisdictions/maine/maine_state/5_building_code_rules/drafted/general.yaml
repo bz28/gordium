@@ -597,6 +597,7 @@ rules:
   applies_when: occupancy_group_i4
   check: space_exit_count >= 2 or (space_occupant_load <= 10 and space_common_path <= 75)
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: icc.ibc.2009.pdf
@@ -688,6 +689,7 @@ rules:
   title: Three exits from 501-1,000 occupants, four above (IBC 1015.1.1)
   check: (space_occupant_load < 501 or space_exit_count >= 3) and (space_occupant_load <= 1000 or space_exit_count >= 4)
   for_each: space
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: icc.ibc.2009.pdf
@@ -1137,6 +1139,7 @@ rules:
   title: Corridor at least 44 in, 36 in under 50 occupants (IBC 1018.2)
   check: corridor_width >= (36 if corridor_occupant_load < 50 else 44)
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: icc.ibc.2009.pdf
@@ -1215,6 +1218,7 @@ rules:
   applies_when: occupancy_group_i4
   check: corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: icc.ibc.2009.pdf
@@ -1600,6 +1604,7 @@ rules:
   applies_when: nfpa_day_care_occupancy and (not day_care_existing or existing_change_of_use)
   check: moe_door_area_occupant_load < 100 or not moe_door_latched or moe_door_panic_hardware
   for_each: means_of_egress_door
+  fixed_on: type
   when_none: needs_review
   sources:
   - file: gov.law.nfpa.101.2012.pdf
@@ -1690,6 +1695,7 @@ rules:
       Only 20 ft is certain under every reading, so a longer dead end needs review until the State Fire Marshal or the City
       answers.'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.law.nfpa.101.2012.pdf
@@ -2718,6 +2724,7 @@ rules:
   applies_when: nfpa_day_care_occupancy and day_care_existing
   check: moe_door_area_occupant_load < 100 or not moe_door_latched or moe_door_panic_hardware
   for_each: means_of_egress_door
+  fixed_on: type
   when_none: needs_review
   sources:
   - file: gov.law.nfpa.101.2012.pdf
@@ -2812,6 +2819,7 @@ rules:
       Only 20 ft is certain under every reading, so a longer dead end needs review until the State Fire Marshal or the City
       answers.'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.law.nfpa.101.2012.pdf

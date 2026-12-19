@@ -44,6 +44,7 @@ HIDDEN = {
     "edition": "only a state code book kept outside the repo has it; not in a place's workbook yet",
     "in_force": "only a state code book kept outside the repo has it; not in a place's workbook yet",
     "brought_in": "tells the code which pages and sections of a book to read; not for reading",
+    "fixed_on": "display only: how the Revit pane splits a rule's repeated results (by type or by level); never a verdict",
 }
 NOT_DOWNLOADED_FIELDS = {"title", "url", "why_missing"}   # sources.yaml `not_yet_downloaded` entries
 # The "City's exact words" for a cited chart cell the chart reader can't confirm (never a blank).
