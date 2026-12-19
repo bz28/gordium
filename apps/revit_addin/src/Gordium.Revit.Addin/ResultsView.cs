@@ -262,6 +262,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                          TextTrimming = W.TextTrimming.CharacterEllipsis }, "type.state");
         titleLine.Children.Add(_title);
         head.Children.Add(titleLine);
+        // the two tabs, always there (GOD-21 idea 3): Project details | Results; switching never runs anything
+        head.Children.Add(TabStrip());
         head.Children.Add(_sub);
         _status.Visibility = W.Visibility.Collapsed;
         _status.FontStyle = W.FontStyles.Italic;
@@ -368,6 +370,165 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>Whether a check's results were ever shown in this pane (the welcome shows until then: PaneWords.WelcomeShows).</summary>
     private bool _everShown;
 
+    // ---- the tabs (GOD-21 idea 3, Ben 2026-12-19): "Project details | Results" ------------------------------------
+
+    /// <summary>The Project details tab clicked: the setup flow where the architect left it (on Revit's thread: the
+    /// summary once set up, else step 1); nothing is checked. Nothing by default.</summary>
+    internal Action DetailsTab { get; init; } = () => { };
+
+    /// <summary>The Results tab clicked with no check held for the project shown and none running: decides on Revit's
+    /// thread between the first-time screen and "Not checked yet" (<see cref="NotChecked"/>); nothing is checked.
+    /// Nothing by default.</summary>
+    internal Action ResultsTabNone { get; init; } = () => { };
+
+    /// <summary>The tabs' tag, and each tab's (the renders find them by it).</summary>
+    internal const string TabsTag = "pane.tabs";
+    internal const string DetailsTabTag = "pane.tab.details";
+    internal const string ResultsTabTag = "pane.tab.results";
+    internal const string NotCheckedTag = "pane.not_checked";
+
+    private readonly Dictionary<PaneTab, (C.Button Button, C.Border Line, C.TextBlock Words)> _tabs = [];
+
+    /// <summary>The last check's results the pane holds (kept while the setup flow is on screen, greyed by every change
+    /// to the project as the results on screen are): what the Results tab shows again, never a new check. Only one
+    /// project's: another project shown lets it go.</summary>
+    private PanelContent? _last;
+
+    /// <summary>The two tabs under the title: each a button (Tab reaches it, Enter or Space clicks it), its name saying
+    /// which is selected; the selected one underlined in the accent and bold.</summary>
+    private C.Border TabStrip()
+    {
+        var strip = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        foreach (var tab in new[] { PaneTab.Details, PaneTab.Results })
+        {
+            var words = Typed(new C.TextBlock { Text = PaneTabs.Words(tab) }, Body);
+            var line = new C.Border { BorderThickness = new W.Thickness(0, 0, 0, 2), Padding = new W.Thickness(10, 6, 10, 5), Child = words };
+            line.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Accent);
+            // a bare template: the words and their underline only, the button's keyboard focus shown by WPF's own dashes
+            var face = new W.FrameworkElementFactory(typeof(C.Border));
+            face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
+            face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+            var button = new C.Button
+            {
+                Content = line, Template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = face },
+                Cursor = I.Cursors.Hand, Tag = tab == PaneTab.Details ? DetailsTabTag : ResultsTabTag, ToolTip = PaneTabs.Tip(tab),
+            };
+            var which = tab;
+            button.Click += (_, _) => ClickTab(which);
+            strip.Children.Add(button);
+            _tabs[tab] = (button, line, words);
+        }
+        var frame = new C.Border { Child = strip, BorderThickness = new W.Thickness(0, 0, 0, 1), Margin = new W.Thickness(0, 6, 0, 4), Tag = TabsTag };
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        UpdateTabs();
+        return frame;
+    }
+
+    /// <summary>The tab selected follows what the pane shows (PaneTabs.Selected): Project details while the setup flow
+    /// is on screen, else Results.</summary>
+    private void UpdateTabs()
+    {
+        var selected = PaneTabs.Selected(ShowsSetup || _beforePick is not null && _setupPage is not null && ReferenceEquals(_beforePick, _setupPage));
+        foreach (var (tab, (button, line, words)) in _tabs)
+        {
+            var on = tab == selected;
+            line.BorderThickness = new W.Thickness(0, 0, 0, on ? 2 : 0);
+            line.Padding = new W.Thickness(10, 6, 10, on ? 5 : 7);
+            words.FontWeight = on ? W.FontWeights.SemiBold : W.FontWeights.Normal;
+            if (on)
+                words.ClearValue(C.TextBlock.ForegroundProperty);
+            else
+                words.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+            W.Automation.AutomationProperties.SetName(button, PaneTabs.Name(tab, on));
+            W.Automation.AutomationProperties.SetItemStatus(button, on ? "selected" : "");
+        }
+    }
+
+    /// <summary>Which tab is selected now (the renders read it).</summary>
+    internal PaneTab SelectedTab => PaneTabs.Selected(ShowsSetup);
+
+    /// <summary>A tab clicked: never a check. Project details: the setup flow where it was left (DetailsTab, on Revit's
+    /// thread). Results: the last check held for the project shown, as it is (stale ones greyed); with none, a running
+    /// check's progress, else the first-time screen or "Not checked yet" (ResultsTabNone decides on Revit's thread).</summary>
+    internal void ClickTab(PaneTab tab)
+    {
+        if (tab == PaneTab.Details)
+        {
+            if (!ShowsSetup)
+                DetailsTab();
+            UpdateTabs();
+            return;
+        }
+        if (ShowsResultsTab)
+        {
+            UpdateTabs();
+            return;
+        }
+        var key = _content is { } c ? c.Key ?? c.Project : null;
+        var held = _last is { } last && key is not null && (last.Key ?? last.Project) == key;
+        switch (PaneTabs.Decide(held, _checkAgainState.IsRunning, neverSetUp: null))
+        {
+            case ResultsTabShows.LastResults:
+                Show(_last!);
+                break;
+            case ResultsTabShows.Progress:
+                _detailId = null;
+                _placed = [];
+                _summary = null;
+                _missing.Children.Clear();
+                var progress = Progressing();
+                progress.Margin = new W.Thickness(0, 0, 0, 12);
+                _missing.Children.Add(progress);
+                _bodyHost.Child = _missingScroll;
+                Relayout();
+                break;
+            default:
+                ResultsTabNone();                               // decided on Revit's thread: first time, or not checked
+                break;
+        }
+        UpdateTabs();
+    }
+
+    /// <summary>Whether the Results tab's own content is on screen already (a check's results, the first-time screen,
+    /// "Not checked yet", a failure, the welcome): a click on it changes nothing.</summary>
+    private bool ShowsResultsTab => !ShowsSetup && _beforePick is null
+                                    && (ReferenceEquals(_bodyHost.Child, _results) || _missing.Children.Count > 0 && ReferenceEquals(_bodyHost.Child, _missingScroll)
+                                        && !_missing.Children.OfType<W.FrameworkElement>().Any(e => Equals(e.Tag, ProgressTag)));
+
+    /// <summary>The Results tab for a project set up and never checked: "Not checked yet" and one Check button (the
+    /// header's Check: a new check). Nothing is checked until it is clicked.</summary>
+    internal void NotChecked(string project, string key)
+    {
+        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        if ((_last?.Key ?? _last?.Project) != key)
+            _last = null;
+        StaleStrip();
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();
+        _failed = false;
+        _detailId = null;
+        _placed = [];
+        _summary = null;
+        _title.Text = PaneWords.HeaderTitle(project);
+        _checkingProject = project;
+        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Results, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        Say(_checkAgainState.Status(""), announce: true, ifChanged: true);
+        _missing.Children.Clear();
+        var card = new C.StackPanel { Tag = NotCheckedTag };
+        card.Children.Add(Typed(new C.TextBlock { Text = PaneTabs.NotCheckedWords, TextWrapping = W.TextWrapping.Wrap }, Body));
+        var go = CauseCardsView.Primary(PaneTabs.CheckButton, () => _checkAgain());
+        go.HorizontalAlignment = W.HorizontalAlignment.Left;
+        go.Margin = new W.Thickness(0, 12, 0, 0);
+        card.Children.Add(go);
+        var frame = new C.Border { Child = card, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(12, 10, 12, 12) };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        _missing.Children.Add(frame);
+        _sub.Text = PaneWords.NotCheckedYet;
+        _bodyHost.Child = _missingScroll;
+        UpdateTabs();
+    }
+
     /// <summary>The empty body (the intuitive pane, change 1): the check's progress card while one runs, and the
     /// first-run welcome while no results were ever shown here (PaneWords.WelcomeShows); never over results or the
     /// Setup form (those replace the body). In the pane, never a dialog.</summary>
@@ -426,6 +587,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         _bodyHost.Child = _beforePick;
         _beforePick = null;
+        UpdateTabs();
     }
 
     private W.UIElement? _beforePick;
@@ -616,7 +778,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         _openFiltered = false;
         _content = content;
+        // what the Results tab shows again (GOD-21 idea 3): this check; a check that sent nothing has no results to keep
+        _last = content.Model is not null ? content : null;
         _failed = false;
+        UpdateTabs();
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
         _everShown |= content.Model is not null;
@@ -1237,6 +1402,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The model changed since the check: everything shown greyed (ResultRows.Stale), with why, once.</summary>
     internal void MarkStale()
     {
+        // the results kept behind the setup flow greyed too: the Results tab never shows them as current (GOD-21 idea 3)
+        if (_last is { Model: { Stale: null } kept } last && !ReferenceEquals(last, _content))
+            _last = last with { Model = ResultRows.Stale(kept, last.When), MarksAdded = 0, ClearWords = "" };
         if (_content is not { Model: { Stale: null } model } content)
             return;
         Show(content with { Model = ResultRows.Stale(model, content.When), MarksAdded = 0, ClearWords = "" });
@@ -1251,6 +1419,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _failed = true;
         _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
         _content = null;
+        _last = null;                                           // the rows taken down: the Results tab never shows them again
+        UpdateTabs();
         if (!_checkAgainState.IsRunning)
             HeaderButton();                                     // no results: never "Update"
         StaleStrip();
@@ -1341,6 +1511,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void FirstTime(string project, string key, Action fill)
     {
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        if ((_last?.Key ?? _last?.Project) != key)
+            _last = null;                                       // another project's results let go
         StaleStrip();
         if (!_checkAgainState.IsRunning)
             HeaderButton();
@@ -1366,6 +1538,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _missing.Children.Add(frame);
         _sub.Text = SetupPages.Title;
         _bodyHost.Child = _missingScroll;
+        UpdateTabs();
     }
 
     /// <summary>The first-time card's tag (the renders find it).</summary>
@@ -1581,6 +1754,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 Show(content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
                 break;
             case PanelHad.Missing:
+                // the results kept behind the form read as the cancelled check's earlier ones, never as current
+                if (_last is { Model: { Stale: null } kept } last)
+                    _last = last with { Model = ResultRows.Stale(kept, last.When, CheckWords.CancelledStale(last.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" };
                 break;                                      // what to fill in, as it was
             default:
                 Failed(null);                               // the empty or error state: no rows
@@ -1673,6 +1849,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
                                          PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
         _setupNotice = notice;
+        // the results stay behind the form for the Results tab (GOD-21 idea 3), only this project's
+        if ((_last?.Key ?? _last?.Project) != (key ?? project))
+            _last = null;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
         StaleStrip();                                           // the form: no results, no strip
@@ -1732,6 +1911,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             ProgressOverSetup();
         }
         Relayout();
+        UpdateTabs();
     }
 
     /// <summary>The form drawn again at the same scroll position; only while it is shown (never over results). The

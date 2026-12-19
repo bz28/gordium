@@ -254,6 +254,18 @@ internal static class SetupRun
         ShowKept(ui, doc, screen, notice, fresh: true);    // opened afresh: at its top (round 3 of the GOD-7 Setup)
     }
 
+    /// <summary>The pane's Project details tab (GOD-21 idea 3): the form of <paramref name="doc"/> shown again where the
+    /// architect left it (its screen, its choices not saved, its notice while it holds), read now; false when it wasn't
+    /// left open for this project this session (never shown, or saved and checked since), for the caller to open it
+    /// afresh. Nothing is written or checked.</summary>
+    internal static bool Resume(UIApplication ui, Document doc)
+    {
+        if (_doc is null || !_doc.Equals(doc) || _shown is null)
+            return false;
+        ShowKept(ui, doc, Read(doc), _notice);
+        return true;
+    }
+
     /// <summary>Shows the form with the notice it had, while the facts it names are still the ones needed
     /// (SetupNotice.Keep: after a Save or an edit that set one, it goes).</summary>
     private static void ShowKept(UIApplication ui, Document doc, SetupScreen screen, string? notice, bool fresh = false)
