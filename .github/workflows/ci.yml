@@ -23,7 +23,7 @@ concurrency:
 #   whole suite with no test left out or run twice (tests/check_shards.py);
 # - `check` and `windows (<python>)` keep their old names: each passes only if every part and the checks passed.
 # Changing the number of parts: change `part` in the matrices, SHARDS and the job names in both ci.yml and
-# windows.yml together.
+# windows.yml together, and the count in README.md.
 # Why 8 (Ben, 2026-12-18): at 4 parts each Linux part took a median 29 minutes and a run 43; setup is about a minute
 # of a part. GitHub's free plan runs 20 jobs at once across the whole account (every repository): a Linux run is 10
 # jobs at once (8 parts, the checks, the Revit client) and a PR's Windows run 10 more, so one PR's two runs fit
