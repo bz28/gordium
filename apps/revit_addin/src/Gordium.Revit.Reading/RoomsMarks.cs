@@ -106,6 +106,8 @@ public static class RoomsMarks
     public static string SelectedLine(ChecklistLine l, int n)
     {
         ArgumentNullException.ThrowIfNull(l);
+        if (n == 0)
+            return NoneFound;
         var what = n == 1 ? "Selected 1" : l.PerType ? $"Selected {n} elements" : $"Selected {n} {l.Noun}";
         return what + (l.PerType ? (n == 1 ? ". Set its type in Edit Type." : ". Set their types in Edit Type.")
                                  : (n == 1 ? ". Set it in Properties." : ". Set them in Properties."));
@@ -116,8 +118,11 @@ public static class RoomsMarks
     public static string SelectedSavedLine(ChecklistLine l, int n)
     {
         ArgumentNullException.ThrowIfNull(l);
-        return n == 1 ? "Selected the 1 holding these values." : $"Selected {n} {(l.PerType ? "elements" : l.Noun)} holding these values.";
+        return n == 0 ? NoneFound : n == 1 ? "Selected 1 holding this value." : $"Selected {n} {(l.PerType ? "elements" : l.Noun)} holding these values.";
     }
+
+    /// <summary>Said when none of the elements was found in the model to select.</summary>
+    public const string NoneFound = "None of them was found in the model to select.";
 
     /// <summary>A saved value's tag: "Bedroom 21".</summary>
     public static string SavedTag((string Words, int Count) v) => $"{v.Words} {v.Count}";

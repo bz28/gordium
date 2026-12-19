@@ -150,6 +150,10 @@ public sealed class RoomsMarksTests
         // already set: what was selected, never an instruction to set them (review round 2)
         Assert.Equal("Selected 2 rooms holding these values.", RoomsMarks.SelectedSavedLine(line with { Noun = "rooms" }, 2));
         Assert.DoesNotContain("Set", RoomsMarks.SelectedSavedLine(line, 1), StringComparison.Ordinal);
+        Assert.Equal("Selected 1 holding this value.", RoomsMarks.SelectedSavedLine(line, 1));
+        // none found: said so, never "Selected 0" nor an instruction
+        Assert.Equal(RoomsMarks.NoneFound, RoomsMarks.SelectedSavedLine(line, 0));
+        Assert.Equal(RoomsMarks.NoneFound, RoomsMarks.SelectedLine(line, 0));
         Assert.Contains("RoomsMarks.SelectedSavedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
     }
 
