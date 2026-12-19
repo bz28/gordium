@@ -2449,6 +2449,7 @@ internal static class Program
             Interaction.SetupClicks(im, isides, options, Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment"));
             // Europa's recording (2026-12-02): a dropdown choice at the form's top keeps the rows still; the groups ticked
             Interaction.SetupChoiceAtTop(im, isides, options);
+            Interaction.RoomsLaterGoesOn(im, isides, options);
             Interaction.SetupWheelWithGapKept(im, isides, options);
             // #434's ticks start from no group chosen: the redesign's Filled picks R-2, one of the five facts (merge train 10)
             var noGroups = Filled(SetupScreen.Build(im, isides, options, new SetupDraft()), "apartment");

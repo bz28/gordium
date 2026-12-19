@@ -141,7 +141,7 @@ internal sealed class CodeBooksStep : ISetupStep
             IsChecked = r.Ticked, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
             VerticalAlignment = W.VerticalAlignment.Top,
             // a tick that can't be clicked says why on hover, never a click that does nothing
-            ToolTip = canClick ? null : Tip(r.Ticked ? CodeBookRows.LastOne : CodeBookRows.NotApplies),
+            ToolTip = canClick ? null : Tip(r.Ticked ? CodeBookRows.KeptWords(rows, r) : CodeBookRows.NotApplies),
         };
         C.ToolTipService.SetShowOnDisabled(tick, true);
         W.Automation.AutomationProperties.SetName(tick, CodeTickName(r.Book));

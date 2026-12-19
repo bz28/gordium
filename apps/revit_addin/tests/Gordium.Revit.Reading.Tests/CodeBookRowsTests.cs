@@ -255,6 +255,42 @@ public sealed class CodeBookRowsTests
                                            Rows(Screen(Model("multiple_family", "New building")))[BC]));
     }
 
+    // review round 2 of GOD-21 PR 2: the guard counted the codes "decided at the check" as applying, so Zoning and the
+    // Residential Code could be unticked, leaving the Building Code alone; a house then ran no book at all
+    [Fact]
+    public void A_book_decided_at_the_check_never_stands_alone_for_the_books_that_run()
+    {
+        var model = Model("one_family_detached", "New building");
+        var draft = new SetupDraft();
+        var screen = Screen(model, draft);
+        var rows = Rows(screen, draft);
+        Assert.Equal(BookApplies.AtCheck, rows[RC].Applies);
+        Assert.Equal(BookApplies.AtCheck, rows[BC].Applies);
+        // Zoning ticked (it surely applies): either code may be left out
+        Assert.True(CodeBookRows.CanUntick([.. rows.Values], rows[RC]));
+        Assert.True(CodeBookRows.CanUntick([.. rows.Values], rows[BC]));
+        // Zoning may go too while both codes the check decides between stay ticked (whichever it decides runs)
+        Assert.True(CodeBookRows.CanUntick([.. rows.Values], rows[Zoning]));
+        var off = Assert.Single(CodeBookRows.Click(screen, draft, rows[Zoning], false));
+        draft.Choose(off.Mark, off.Value);
+        var after = Screen(model, draft);
+        var left = CodeBookRows.Of(after, draft);
+        // ... and then neither code may be left out: the other might not run
+        Assert.False(CodeBookRows.CanUntick(left, left.Single(r => r.Book.Key == RC)));
+        Assert.False(CodeBookRows.CanUntick(left, left.Single(r => r.Book.Key == BC)));
+        Assert.Equal(CodeBookRows.LastOne, CodeBookRows.KeptWords(left, left.Single(r => r.Book.Key == RC)));   // Zoning can be ticked back
+    }
+
+    [Fact]
+    public void The_only_book_that_applies_says_it_cant_be_left_out_when_no_other_can_be_ticked()
+    {
+        var model = Model("multiple_family", "New building");
+        var rows = CodeBookRows.Of(Screen(model), new SetupDraft()).Where(r => r.Book.Key != Zoning).ToList();
+        var bc = rows.Single(r => r.Book.Key == BC);
+        Assert.False(CodeBookRows.CanUntick(rows, bc));
+        Assert.Equal(CodeBookRows.OnlyOne, CodeBookRows.KeptWords(rows, bc));
+    }
+
     [Fact]
     public void The_books_in_force_Gordium_doesnt_check_are_listed_apart_and_never_take_a_tick()
     {

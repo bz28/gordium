@@ -254,6 +254,34 @@ internal static class Interaction
         return (view, window, Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView), h);
     }
 
+    /// <summary>"Do this later" on Rooms &amp; marks goes on as Continue does: to More facts, or back to the summary for
+    /// a step opened from it; never back to step 1 (review round 2 of GOD-21 PR 2).</summary>
+    internal static void RoomsLaterGoesOn(RevitModel model, List<OpeningSides> sides, PlaceOptions options)
+    {
+        foreach (var fromSummary in new[] { false, true })
+        {
+            var draft = new SetupDraft();
+            var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
+            var window = Host(view, 740);
+            var open = new HashSet<string>();
+            SetupPages.Show(open, SetupPage.Rooms, fromSummary);
+            (SetupPage Page, bool FromSummary)? went = null;
+            var h = new SetupHandlers((m, v) => draft.Choose(m, v), (m, v) => draft.Choose(m, v), () => { }, () => { },
+                                      _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { })
+            {
+                Page = (p, f) => went = (p, f),
+            };
+            view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h, null, open);
+            Program.Settle(view);
+            var later = Program.FindAll<Button>(view).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.LaterTag));
+            later?.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, later));
+            var expected = fromSummary ? SetupPage.Summary : SetupPage.MoreFacts;
+            Program.Check(later is not null && went is { } w && w.Page == expected && w.FromSummary == fromSummary,
+                          $"rooms Do this later goes on to {expected} (from the summary: {fromSummary}), never step 1 ({went?.Page.ToString() ?? "nothing"})");
+            window.Close();
+        }
+    }
+
     private static double Top(FrameworkElement e, ScrollViewer scroll) => e.TranslatePoint(new Point(0, 0), scroll).Y;
 
     /// <summary>A dropdown choice at the very top of the form (Europa's recording, 2026-12-02): the banner above goes

@@ -73,7 +73,10 @@ public static class CodeBookRows
     public static string DecidingHeading(int count) => $"THE FACTS THAT DECIDE IT · {count}";
 
     /// <summary>The words beside a tick that can't be taken off: the only book that applies still ticked.</summary>
-    public const string LastOne = "At least one code book that applies is checked: tick another before unticking this one.";
+    public const string LastOne = "At least one code book that surely applies stays checked: tick another back before unticking this one.";
+
+    /// <summary>The same, with no other book to tick: the one book that applies can't be left out.</summary>
+    public const string OnlyOne = "The only code book that applies here: it can't be left out.";
 
     /// <summary>Why a book that doesn't apply takes no tick, said on its tick's hover.</summary>
     public const string NotApplies = "Doesn't apply to this building, as your answers stand: the check won't run it. Change the answers on step 1 if they're wrong.";
@@ -119,9 +122,12 @@ public static class CodeBookRows
         return screen.Place?.Jurisdiction is null || screen.Codes is not { } codes ? [] : codes.Where(c => !c.Checks).ToList();
     }
 
-    /// <summary>Whether the architect may untick <paramref name="row"/> now: never the last book that applies still ticked
-    /// (one book left that runs, or none: the check would check nothing), nor a book that doesn't apply (nothing to
-    /// leave out). An override row is always theirs to take back.</summary>
+    /// <summary>Whether the architect may untick <paramref name="row"/> now: never when the books left ticked might run
+    /// nothing (the check would check nothing), nor a book that doesn't apply (nothing to leave out). A book "decided at
+    /// the check" may not run, so the books left must hold one that surely applies, or every book still decided at the
+    /// check (whichever code it decides then runs: review round 2 of GOD-21 PR 2, Zoning and the Residential Code
+    /// unticked left the Building Code alone, and a house then ran no book). An override row is always theirs to take
+    /// back (it writes Follows the Building Code, never a book left out).</summary>
     public static bool CanUntick(IReadOnlyList<CodeBookRow> rows, CodeBookRow row)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -130,7 +136,18 @@ public static class CodeBookRows
             return true;
         if (!row.Ticked)
             return false;
-        return rows.Count(r => r.Ticked && !r.Override) > 1 || rows.Any(r => r.Ticked && r.Override);
+        var left = rows.Where(r => r.Ticked && r != row).ToList();
+        var atCheck = rows.Where(r => r.Applies == BookApplies.AtCheck && r.Book.Scope is not null).ToList();
+        return left.Any(r => r.Applies == BookApplies.Yes || r.Override)
+               || atCheck.Count > 0 && atCheck.All(left.Contains);
+    }
+
+    /// <summary>Why <paramref name="row"/>'s tick can't be taken off, on its hover: tick a book left out back first, or,
+    /// with none to tick, it can't be left out at all.</summary>
+    public static string KeptWords(IReadOnlyList<CodeBookRow> rows, CodeBookRow row)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.Any(r => r != row && CanTick(r)) ? LastOne : OnlyOne;
     }
 
     /// <summary>Whether the architect may tick <paramref name="row"/>: a book they left out (taking it back), or the

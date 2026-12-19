@@ -15,8 +15,8 @@ namespace Gordium.Revit.Addin;
 /// SleepingRooms ticks it (its name, a bed drawn, its Revit Occupancy or Department, its mark), with a chip saying which;
 /// a click on a room's name selects it in Revit. Below, "What the model can't show": the in-model marks that sat in the
 /// "More facts (optional)" fold under "IN THE MODEL" (RoomsMarks.Marks), each with its count and the actions it had
-/// (select the ones not set, accept the suggestions). "Do this later" puts the whole screen off: nothing is saved for it,
-/// and every result that needs a room or a mark says needs review. The ticks are the draft's until the last screen saves
+/// (select the ones not set, accept the suggestions). "Do this later" puts the whole screen off and goes on, as Continue does:
+/// what was ticked here is still saved, and every result that needs a room or mark left unset says needs review. The ticks are the draft's until the last screen saves
 /// (SleepingRooms.Writes: a No only where the architect says so). Gordium.Revit.Reading decides everything.
 /// </summary>
 internal sealed class RoomsStep : ISetupStep
@@ -49,10 +49,6 @@ internal sealed class RoomsStep : ISetupStep
 
     /// <summary>One room row's height, as the design gives it (28 px).</summary>
     internal const double RowHeight = 28;
-
-    /// <summary>"Do this later": what the frame does with it (moves on, nothing saved for this screen); by default back to
-    /// the project's facts (the form's first screen), nothing chosen here taken back.</summary>
-    internal Action? Later { get; init; }
 
     public string Name => SetupPages.Name(SetupPage.Rooms);
 
@@ -99,7 +95,11 @@ internal sealed class RoomsStep : ISetupStep
         }
         Marks();
         {
-            var foot = CauseCardsView.Link(RoomsMarks.Later, Later ?? (() => _do.Tab("")));
+            // on to where Continue goes (More facts, or the summary for a step opened from it): never back to step 1
+            // (review round 2 of GOD-21 PR 2), nothing chosen here taken back
+            var fromSummary = SetupPages.FromSummary(_open);
+            var next = SetupPages.Next(SetupPage.Rooms, fromSummary) ?? SetupPage.Summary;
+            var foot = CauseCardsView.Link(RoomsMarks.Later, () => _do.Page(next, fromSummary));
             foot.Tag = LaterTag;
             foot.Margin = new W.Thickness(0, 14, 0, 0);
             foot.ToolTip = Tip(RoomsMarks.LaterTip);
