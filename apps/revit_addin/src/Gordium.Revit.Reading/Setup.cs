@@ -929,6 +929,7 @@ public sealed class SetupDraft
         ArgumentNullException.ThrowIfNull(value);
         _chosen[mark.Guid] = value;
         _noneOfTheOthers.Remove(mark.Guid);               // a hand answer ends "None of the others"' claim on the line
+        _sources.Remove(mark.Guid);                       // a hand answer is the architect's, even one equal to a map's
     }
 
     /// <summary>The architect chose <paramref name="value"/> for <paramref name="mark"/> from what Gordium found there
