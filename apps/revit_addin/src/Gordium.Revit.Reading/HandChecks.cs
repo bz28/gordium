@@ -15,7 +15,8 @@ namespace Gordium.Revit.Reading;
 //      (which never read the ticks); since GOD-20 the pane says them in the line ("2 rules checked by you"), and
 //      Architect review's count leaves them out (a section's rules to check by hand counted as one, done once all are);
 //   4. a tick on one result never ticks another: its fingerprint is the rule, where it applies (the worker's result id:
-//      rule, the part it sits in and the part) and its words; when any of them changes the tick drops, never carried over.
+//      rule, the part it sits in and the part), its words and, where it asks more than a confirm, its asks; when any of
+//      them changes the tick drops, never carried over.
 
 /// <summary>The results ticked "Done, I checked it", by fingerprint (<see cref="KeyOf"/>).</summary>
 public sealed class HandChecks
@@ -45,8 +46,10 @@ public sealed class HandChecks
     /// <summary>A result's fingerprint: SHA-256 of its rule, its id (the worker's: the rule, the part it sits in and the
     /// part, "general.r319_2_3@br2/w5", the same at every check of the same parts) and its words (name, section, verdict,
     /// reason, figures and the law's quotes) and the Revit elements it is about (sorted UniqueIds: review round 3, a zoning
-    /// row's id has no part, so an element added to it, a porch, with its words the same, kept a tick never given to it).
-    /// Any of them changed, it is another fingerprint: the tick drops.</summary>
+    /// row's id has no part, so an element added to it, a porch, with its words the same, kept a tick never given to it),
+    /// and, where it asks more than a plain confirm, its asks by kind and key (review round 5 of GOD-20: a call that comes
+    /// up since, its words the same, kept a tick that hid it). Any of them changed, it is another fingerprint: the tick
+    /// drops.</summary>
     public static string KeyOf(ResultRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
@@ -68,9 +71,28 @@ public sealed class HandChecks
         Add("elements");
         foreach (var e in row.Elements.OrderBy(e => e, StringComparer.Ordinal))
             Add(e);
+        // what the result asks, where it asks more than a plain confirm (review round 5 of GOD-20): a call to make that
+        // comes up since the tick (a review_when that now holds, on a project fact changed, its words and the row's the
+        // same) is another fingerprint, so the rule is never counted done with that call hidden. A result in review that
+        // asks nothing is one the pane shows for a person to decide (ResultViews' FixGroups), so it is a call too. Only
+        // confirms (the code's words to check): nothing added, so every tick kept before this still matches.
+        if (Calls(row))
+        {
+            Add("asks");
+            foreach (var a in row.Asks.OrderBy(a => a.Kind, StringComparer.Ordinal).ThenBy(a => a.Key, StringComparer.Ordinal))
+            {
+                Add(a.Kind);
+                Add(a.Key);
+            }
+        }
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(said.ToString()));
         return Convert.ToHexString(hash, 0, KeyLength / 2).ToLowerInvariant();
     }
+
+    /// <summary>Whether a result asks more than the code's words checked: an ask of any kind but "confirm", or, in review,
+    /// no ask at all (shown for a person to decide).</summary>
+    private static bool Calls(ResultRow row) =>
+        row.Asks.Any(a => a.Kind != "confirm") || (row.Asks.Count == 0 && row.Verdict == Gordium.Worker.Verdict.NeedsReview);
 
     /// <summary>The ticks Project Information keeps: fingerprints apart by spaces (anything else in the words is left out,
     /// so a hand-edited value can tick nothing it doesn't name exactly).</summary>
@@ -116,7 +138,7 @@ public sealed class HandChecks
         return new HandChecks(keys);
     }
 
-    /// <summary>These ticks with every one of <paramref name="rows"/> ticked or not (a section's "I checked this section"
+    /// <summary>These ticks with every one of <paramref name="rows"/> ticked or not (a section's "I checked the by-hand rules here"
     /// under Architect review: GOD-20, as plan A5's section line did): only their own fingerprints change.</summary>
     public HandChecks WithAll(IEnumerable<ResultRow> rows, bool done)
     {

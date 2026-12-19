@@ -9,7 +9,7 @@ namespace Gordium.Revit.Reading;
 /// <param name="Places">Every open place of those rules (<see cref="RuleWork.ByHandPlaces"/>), wherever each sits.</param>
 public sealed record HandSection(string Key, string Title, IReadOnlyList<string> Rules, IReadOnlyList<ResultRow> Places);
 
-/// <summary>A section's "I checked this section" under Architect review, at the head of its opened section in the tree.</summary>
+/// <summary>A section's "I checked the by-hand rules here" under Architect review, at the head of its opened section in the tree.</summary>
 /// <param name="Key">Its key in the list (the section node's key and <see cref="HandSections.Suffix"/>).</param>
 /// <param name="Section">The section's rules and places.</param>
 /// <param name="Depth">How deep it sits (the section's rows' depth).</param>
@@ -19,7 +19,7 @@ public sealed record HandSectionTickEntry(string Key, HandSection Section, int D
 
 /// <summary>
 /// The rules to check by hand, by law section (GOD-20, Gordium's default chosen while working autonomously at Ben's request, 2026-12-19):
-/// under Architect review each section that holds any shows one "I checked this section" tick, which ticks every open
+/// under Architect review each section that holds any shows one "I checked the by-hand rules here" tick, which ticks every open
 /// place of exactly its rules (each place's own "Done, I checked it" fingerprint, <see cref="HandChecks"/>: a place whose
 /// result later changes, a fail among them, drops its tick, never carried over), and each rule keeps its own tick too.
 /// Architect review counts such a section once ("36 sections to check by hand"), done once every place of its rules is
@@ -33,24 +33,45 @@ public static class HandSections
     /// <summary>The suffix of a section tick's key in the list.</summary>
     public const string Suffix = "|handtick";
 
-    /// <summary>The tick's words.</summary>
-    public const string TickWords = "I checked this section";
+    /// <summary>The tick's words without its count (where a count can't be said: a check's message, a comment). It ticks
+    /// only the section's rules to check by hand, never the whole section: a call or an open question the same section
+    /// lists stays open (review round 5 of GOD-20: 16 of the four-unit's 33 sections list one).</summary>
+    public const string TickWords = "I checked the by-hand rules here";
 
-    /// <summary>The tick's hover.</summary>
-    public const string TickTip = "Your own check of every rule in this section left to you: kept in this Revit project. "
-                                  + "It never makes a rule pass.";
+    /// <summary>"4 by-hand rules", "1 by-hand rule".</summary>
+    private static string ByHandRules(HandSection s)
+    {
+        var n = (s ?? throw new ArgumentNullException(nameof(s))).Rules.Count;
+        return n == 1 ? "1 by-hand rule" : $"{n} by-hand rules";
+    }
 
-    /// <summary>The tick's words with its rules' count: "I checked this section · 4 rules".</summary>
-    public static string Words(HandSection s) =>
-        $"{TickWords} · {RuleCounts.RulesWords((s ?? throw new ArgumentNullException(nameof(s))).Rules.Count)}";
+    /// <summary>The tick's words with its rules' count: "I checked the 4 by-hand rules here".</summary>
+    public static string Words(HandSection s) => $"I checked the {ByHandRules(s)} here";
 
-    /// <summary>What a screen reader says: "I checked this section: 1010 Doors · 4 rules, done".</summary>
+    /// <summary>The tick's hover: what it ticks (only the section's rules to check against the code's words, counted),
+    /// what it leaves open (the section's calls and open questions), and that it never makes a rule pass.</summary>
+    public static string Tip(HandSection s)
+    {
+        var n = (s ?? throw new ArgumentNullException(nameof(s))).Rules.Count;
+        return $"Ticks only the {RuleCounts.RulesWords(n)} here that you check against the code's words. Calls and open "
+               + "questions in this section stay open. Kept in this Revit project; a tick never makes a rule pass.";
+    }
+
+    /// <summary>The tick's name for a screen reader: "I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles"
+    /// (its count and section; its ticked state the box says itself).</summary>
+    public static string Name(HandSection s) =>
+        $"I checked the {ByHandRules(s)} in {(s ?? throw new ArgumentNullException(nameof(s))).Title}";
+
+    /// <summary>What a screen reader says of the list's line: its <see cref="Name"/>, then whether it is done or out of
+    /// date ("I checked the 4 by-hand rules in 1010 Doors, done: you checked them").</summary>
     public static string Spoken(HandSectionTickEntry e) =>
-        $"{TickWords}: {(e ?? throw new ArgumentNullException(nameof(e))).Section.Title} · {RuleCounts.RulesWords(e.Section.Rules.Count)}"
-        + (e.Done ? ", done: you checked it" : "") + (e.Stale ? ", out of date" : "");
+        Name((e ?? throw new ArgumentNullException(nameof(e))).Section)
+        + (e.Done ? ", done: you checked them" : "") + (e.Stale ? ", out of date" : "");
 
     /// <summary>The rules with a call for the architect to make (a <see cref="FixKind.Decide"/> ask on a place in review):
-    /// each is an item of its own under Architect review, whatever is ticked.</summary>
+    /// each is an item of its own under Architect review, in no section, so a section's tick never ticks it. It is done
+    /// only once each of its places is ticked "Done, I checked it" on its own, and a tick given before its call came up
+    /// never counts: the call is in that place's fingerprint (<see cref="HandChecks.KeyOf"/>, review round 5).</summary>
     public static IReadOnlySet<string> CallRules(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);

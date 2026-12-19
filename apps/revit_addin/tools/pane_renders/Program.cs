@@ -1641,7 +1641,7 @@ internal static class Program
                                 Check(rowWords.Count > 0, $"40l {tag}: its rows say \"{PaneTree.ReviewWord}\"");
                             });
                         // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
-                        // check by hand have one "I checked this section"; clicked, every open place of exactly its rules
+                        // check by hand have one "I checked the by-hand rules here"; clicked, every open place of exactly its rules
                         // is ticked (each row still Check by hand, never a pass), the section leaves the line's count once
                         if (views.Work.Told && HandSections.Of(views).ByNode.Values.Any(x => x.Places.Count > 0))
                             Step(make(theme, []), $"40m_section_tick_{tag}", 900, dark, p =>
@@ -1675,6 +1675,11 @@ internal static class Program
                                       $"40m {tag}: the box says \"{HandSections.Words(section)}\", not ticked");
                                 if (box is null)
                                     return;
+                                // review round 5: its hover and its screen-reader name say it ticks only the section's
+                                // rules to check by hand, counted (its calls and open questions stay open)
+                                Check(box.ToolTip as string == HandSections.Tip(section)
+                                      && System.Windows.Automation.AutomationProperties.GetName(box) == HandSections.Name(section),
+                                      $"40m {tag}: the box's hover and name say its {section.Rules.Count} by-hand rules only");
                                 box.IsChecked = true;                                   // as a click toggles it
                                 box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
                                 Settle(p.View);

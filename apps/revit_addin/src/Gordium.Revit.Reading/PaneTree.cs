@@ -735,7 +735,7 @@ public static class PaneTree
                                  IReadOnlyDictionary<string, ElementFacts>? facts = null, HandChecks? checks = null)
     {
         var want = StatusOf(filter);
-        // under Architect review, each law section's rules to check by hand with its "I checked this section" (GOD-20)
+        // under Architect review, each law section's rules to check by hand with its "I checked the by-hand rules here" (GOD-20)
         var hand = filter == PaneFilter.Review && model.Work.Told ? HandSections.Of(model) : null;
         // a job's filter (plan A4, GOD-20): the results that ask one of its jobs, and every fail (safety rule 2)
         var job = JobsOf(filter);

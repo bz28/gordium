@@ -52,7 +52,7 @@ internal interface IListHost
     /// Project Information (HandChecks). Never a pass.</summary>
     void TickHandCheck(ResultRow row, bool done);
 
-    /// <summary>A section's "I checked this section" under Architect review (GOD-20): every open place of its rules to
+    /// <summary>A section's "I checked the by-hand rules here" under Architect review (GOD-20): every open place of its rules to
     /// check by hand ticked or not, together, kept in one save. Never a pass.</summary>
     void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done);
 
@@ -297,7 +297,7 @@ internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
-/// <summary>A section's "I checked this section" under Architect review (GOD-20).</summary>
+/// <summary>A section's "I checked the by-hand rules here" under Architect review (GOD-20).</summary>
 internal sealed class HandSectionTickItem(IListHost host, HandSectionTickEntry entry) : ListItem(host)
 {
     internal HandSectionTickEntry Entry { get; } = entry;
@@ -403,7 +403,7 @@ internal sealed class EntryStyles : C.StyleSelector
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
             CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
-            HandSectionTickItem => "list.opener",                                  // a section's "I checked this section" (GOD-20)
+            HandSectionTickItem => "list.opener",                                  // a section's "I checked the by-hand rules here" (GOD-20)
             IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
             BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
@@ -1267,9 +1267,9 @@ public sealed class EntryView : C.Border
 
     internal const string DoneTickTag = "pane.done_tick";
 
-    /// <summary>A section's "I checked this section · N rules" under Architect review (GOD-20): one tick for every open
-    /// place of the section's rules to check by hand, as plan A5's section line had. Each rule keeps its own tick; never a
-    /// pass; not while stale.</summary>
+    /// <summary>A section's "I checked the N by-hand rules here" under Architect review (GOD-20): one tick for every open
+    /// place of the section's rules to check by hand (its calls and open questions stay open), as plan A5's section line
+    /// had. Each rule keeps its own tick; never a pass; not while stale.</summary>
     private static W.UIElement HandSectionTickView(HandSectionTickItem item)
     {
         var e = item.Entry;
@@ -1277,11 +1277,11 @@ public sealed class EntryView : C.Border
         {
             Content = Typed(new C.TextBlock { Text = HandSections.Words(e.Section) }, Caption), IsChecked = e.Done, IsEnabled = !e.Stale,
             Margin = new W.Thickness(0, 2, 0, 2), Tag = DoneTickTag, Cursor = I.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = e.Stale ? HandChecks.TickStaleTip : HandSections.TickTip,
+            ToolTip = e.Stale ? HandChecks.TickStaleTip : HandSections.Tip(e.Section),
         };
         Ink((C.TextBlock)tick.Content, e.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
         C.ToolTipService.SetShowOnDisabled(tick, true);
-        W.Automation.AutomationProperties.SetName(tick, $"{HandSections.TickWords}: {e.Section.Title}");
+        W.Automation.AutomationProperties.SetName(tick, HandSections.Name(e.Section));   // its count too (review round 5)
         tick.Click += (_, a) =>
         {
             a.Handled = true;

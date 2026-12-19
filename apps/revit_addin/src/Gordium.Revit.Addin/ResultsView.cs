@@ -89,7 +89,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// thread; nothing by default.</summary>
     internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
 
-    /// <summary>A section's ticks saved together (GOD-20's "I checked this section", as plan A5's): the fingerprints,
+    /// <summary>A section's ticks saved together (GOD-20's "I checked the by-hand rules here", as plan A5's): the fingerprints,
     /// ticked or not, and what to do when the save isn't kept: the section's fingerprints Project Information keeps (null
     /// when not known: Revit never ran it).</summary>
     internal Action<IReadOnlyList<string>, bool, Action<IReadOnlySet<string>?>> SaveTickSet { get; init; } = (_, _, _) => { };
@@ -1986,7 +1986,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private string? _choosingAgain;
 
-    /// <summary>The keyboard on section <paramref name="key"/>'s "I checked this section" line, once drawn again: on the
+    /// <summary>The keyboard on section <paramref name="key"/>'s "I checked the by-hand rules here" line, once drawn again: on the
     /// line (never its box), so Enter or Space ticks it again and again (review round 4 of GOD-20: on the box, Enter did
     /// nothing after the first).</summary>
     private void FocusSectionTick(string key) => FocusEntry(_items.FindIndex(i => i is HandSectionTickItem h && h.Entry.Key == key));
@@ -2048,7 +2048,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         });
     }
 
-    /// <summary>A section's "I checked this section" under Architect review (GOD-20, as plan A5's section line): every
+    /// <summary>A section's "I checked the by-hand rules here" under Architect review (GOD-20, as plan A5's section line): every
     /// open place of its rules to check by hand ticked or not together, kept on Project Information in one save (one
     /// Ctrl+Z), as one row's tick is. A save not kept puts the section back as Project Information keeps it. Never while
     /// stale; never a pass.</summary>
@@ -2375,12 +2375,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
                                             or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem
-                                            or HandSectionTickItem,   // a section's "I checked this section": Enter or Space ticks it (GOD-20)
+                                            or HandSectionTickItem,   // a section's "I checked the by-hand rules here": Enter or Space ticks it (GOD-20)
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
         // (UI polish changes 22, 23: Up and Down choose in a dropdown, Space presses a button); but Enter on a section's
-        // "I checked this section" box (a box does nothing on Enter) ticks it, as on its line (review round 4 of GOD-20)
+        // "I checked the by-hand rules here" box (a box does nothing on Enter) ticks it, as on its line (review round 4 of GOD-20)
         if (OwnKeys(e.OriginalSource) && !(on is HandSectionTickItem && e.Key == I.Key.Enter && I.Keyboard.Modifiers == I.ModifierKeys.None))
             return;
         var ctrl = (I.Keyboard.Modifiers & I.ModifierKeys.Control) != 0;
@@ -2423,7 +2423,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             e.Handled = true;
             return;
         }
-        // a section's "I checked this section" (GOD-20): Enter or Space ticks it or not, as a click on its box does, the
+        // a section's "I checked the by-hand rules here" (GOD-20): Enter or Space ticks it or not, as a click on its box does, the
         // keyboard kept on it (TickHandChecks); nothing while stale
         if (!ctrl && at >= 0 && at < _entries.Count && _entries[at] is HandSectionTickEntry sectionTick && e.Key is I.Key.Enter or I.Key.Space)
         {

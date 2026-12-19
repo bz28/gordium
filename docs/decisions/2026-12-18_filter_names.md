@@ -31,10 +31,12 @@ section at the list's foot, "For you to check against the code's words" (the twe
    yet included) is listed under "Architect review", in the same code-book tree as every other filter. None of them was
    reachable under Your call before (by its own definition the section held the rules with no decision), so all of
    them moved, none was dropped. Under "Architect review" they stay grouped by their law section (the code book's own
-   section, the one the tree already draws), and each section that holds any has one "I checked this section · N
-   rules" tick at its head (Gordium's default, chosen while working autonomously at Ben's request, 2026-12-19, restoring plan A5's
-   section tick): it ticks every open place of exactly that section's rules, each place's own "Done, I checked it"
-   fingerprint, so a result that changes later (a fail among them) drops its tick, never carried over; each result keeps
+   section, the one the tree already draws), and each section that holds any has one "I checked the N by-hand
+   rules here" tick at its head (Gordium's default, chosen while working autonomously at Ben's request, 2026-12-19, restoring plan A5's
+   section tick): it ticks every open place of exactly that section's rules to check by hand, each place's own "Done, I
+   checked it" fingerprint, so a result that changes later (a fail among them, or a call to make that comes up since:
+   review round 5) drops its tick, never carried over. A call or an open question the same section lists stays open, and
+   the tick's hover says so (review round 5); each result keeps
    its own tick too, and a rule ticked done stays under "Architect review" in its section's "Checked by you".
 4. **Counts.** Needs input counts things to do, each once (a checklist line, a question, a fix by cause, as before);
    "Architect review" counts a call or an open question one per rule (as Your call did), and the rules to check by hand
