@@ -5,9 +5,10 @@ using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
 
-/// <summary>Count tasks, not rules (plan A4, Ben approved 2026-12-15): the filter buttons and the pane's line under the
-/// verdict count jobs (Fail, Checklist, Questions, Fixes by cause, Your call, Pass), each from the checker's own asks and
-/// verdicts, and each job's button still filters the same code-book tree. Held on the real answers the pane tests read
+/// <summary>Count tasks, not rules (plan A4, Ben approved 2026-12-15; GOD-20's names, Ben approved 2026-12-18): the filter
+/// buttons and the pane's line under the verdict count jobs (Fail; Needs input: the checklist, the questions about the
+/// project, the fixes by cause; Architect review, one per rule; Pass), each from the checker's own asks and verdicts, and
+/// each job's button still filters the same code-book tree. Held on the real answers the pane tests read
 /// (the four-unit apartment; the twelve-unit where it is made) and on hand-made asks. Each test fails when its part is
 /// taken out.</summary>
 public sealed class PaneJobsTests
@@ -66,9 +67,14 @@ public sealed class PaneJobsTests
             var youRules = jobs.RowJobs.Where(kv => kv.Value.Overlaps([Job.Checklist, Job.Question, Job.Fix]))
                                .Select(kv => rows[kv.Key].RuleKey).Where(r => !work.Fails.Contains(r)).ToHashSet(StringComparer.Ordinal);
             Assert.True(youRules.SetEquals(work.FromYou), $"{name}: {youRules.Count} rules asked a job, RuleWork's waiting on you {work.FromYou.Count}");
-            // a call left to the architect is never a rule waiting on something else of them, nor a pass
-            var calls = jobs.RowJobs.Where(kv => kv.Value.Contains(Job.YourCall)).Select(kv => rows[kv.Key].RuleKey).ToHashSet(StringComparer.Ordinal);
-            Assert.All(calls, r => Assert.True(work.Fails.Contains(r) || work.FromYou.Contains(r) || work.ByHand.Contains(r), $"{name}: {r}"));
+            // architect review is never a pass: each rule of it fails, waits on the architect or is to check by hand; and
+            // every rule to check by hand is architect review, at every place of it (GOD-20: where the removed "For you to
+            // check against the code's words" listed them)
+            var all = v.Code.SelectMany(RowsUnder).Concat(rows.Values).DistinctBy(r => r.Id).ToDictionary(r => r.Id);
+            var review = jobs.RowJobs.Where(kv => kv.Value.Contains(Job.Review)).Select(kv => all[kv.Key].RuleKey).ToHashSet(StringComparer.Ordinal);
+            Assert.All(review, r => Assert.True(work.Fails.Contains(r) || work.FromYou.Contains(r) || work.ByHand.Contains(r), $"{name}: {r}"));
+            Assert.True(work.ByHand.IsSubsetOf(review), $"{name}: {work.ByHand.Except(review).Count()} rules to check by hand not under Architect review");
+            Assert.All(work.ByHandPlaces.Values.SelectMany(p => p), r => Assert.Equal([Job.Review], jobs.RowJobs[r.Id]));
             // each ask once: the fixes are no more than the fix cards, the others exactly their distinct asks
             var cards = (v.WholeFix ?? v.Fix).SelectMany(g => g.Cards).Where(c => PaneJobs.JobOf(c) is not null
                             && c.Rows.Any(r => r.Verdict == Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)))
@@ -76,48 +82,54 @@ public sealed class PaneJobsTests
             var fixCards = cards.Where(c => PaneJobs.JobOf(c) == Job.Fix).ToList();
             Assert.Equal(fixCards.Select(PaneJobs.CauseOf).Distinct().Count(), jobs.Counts.Fixes);
             Assert.True(jobs.Counts.Fixes <= fixCards.Count);
-            // a call is one per rule (the checker keys a decide ask per place: the live eval's U9)
-            Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.YourCall)
-                              .SelectMany(c => c.Rows.Where(r => r.Verdict == Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)))
-                              .Select(r => r.RuleKey).Distinct().Count(), jobs.Counts.YourCall);
+            // architect review is one per rule (the checker keys a decide ask per place: the live eval's U9)
+            Assert.Equal(review.Count, jobs.Counts.Review);
+            Assert.Equal(jobs.Counts.Checklist + jobs.Counts.Questions + jobs.Counts.Fixes, jobs.Counts.NeedsInput);
+            Assert.Equal(jobs.Counts.NeedsInput + jobs.Counts.Review, jobs.Counts.ToDo);
             Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.Question).Select(c => c.Key).Distinct().Count(), jobs.Counts.Questions);
         }
     }
 
-    /// <summary>The buttons are one row, in the plan's order, counting jobs; each job's button shows exactly the results
-    /// asking that job, every fail too (safety rule 2); the tree's lines keep their rule counts.</summary>
+    /// <summary>The buttons are one row, in GOD-20's order (Fail, Needs input, Architect review, Pass, then All), counting
+    /// jobs; each job's button shows exactly the results asking one of its jobs, every fail too (safety rule 2); the old
+    /// names are gone.</summary>
     [Fact]
     public void Each_jobs_button_filters_the_same_tree_to_its_own_results_and_every_fail()
     {
-        // (Check by hand left the buttons in plan A5: NotCheckedYetTests)
-        Assert.Equal([PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall,
-                      PaneFilter.Pass, PaneFilter.All], PaneTree.Filters);
+        Assert.Equal([PaneFilter.Fail, PaneFilter.NeedsInput, PaneFilter.Review, PaneFilter.Pass, PaneFilter.All], PaneTree.Filters);
+        Assert.Equal([Job.Checklist, Job.Question, Job.Fix], PaneTree.JobsOf(PaneFilter.NeedsInput));
+        Assert.Equal([Job.Review], PaneTree.JobsOf(PaneFilter.Review));
         foreach (var (name, m) in Real())
         {
             var jobs = PaneJobs.Of(m.Views!);
             var bar = Layout(m, new HashSet<string>()).OfType<FilterBarEntry>().Single();
             Assert.Equal(jobs.Counts, bar.Jobs);
-            Assert.Equal($"Fixes {jobs.Counts.Fixes}", PaneTree.ChipWords(PaneFilter.Fixes, bar.Counts, bar.Jobs));
+            Assert.Equal($"Needs input {jobs.Counts.NeedsInput}", PaneTree.ChipWords(PaneFilter.NeedsInput, bar.Counts, bar.Jobs));
+            Assert.Equal($"Architect review {jobs.Counts.Review}", PaneTree.ChipWords(PaneFilter.Review, bar.Counts, bar.Jobs));
+            var said = string.Join(" | ", PaneTree.Filters.Select(f => PaneTree.ChipWords(f, bar.Counts, bar.Jobs)));
+            foreach (var old in new[] { "Fixes", "Your call", "Questions", "Checklist", "Check by hand" })
+                Assert.DoesNotContain(old, said, StringComparison.Ordinal);
             var fails = m.Views!.Code.SelectMany(RowsUnder).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).ToHashSet();
-            foreach (var f in PaneTree.Filters.Where(f => PaneTree.JobOf(f) is not null))
+            foreach (var f in PaneTree.Filters.Where(f => PaneTree.JobsOf(f) is not null))
             {
-                var job = PaneTree.JobOf(f)!.Value;
+                var mine = PaneTree.JobsOf(f)!;
                 var shown = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
-                Assert.All(shown, id => Assert.True(fails.Contains(id) || jobs.Asks(id, job), $"{name} {f}: {id}"));
+                Assert.All(shown, id => Assert.True(fails.Contains(id) || jobs.AsksAny(id, mine), $"{name} {f}: {id}"));
                 Assert.True(fails.IsSubsetOf(shown), $"{name} {f}: a fail hidden");
-                var asking = jobs.RowJobs.Where(kv => kv.Value.Contains(job)).Select(kv => kv.Key)
+                var asking = jobs.RowJobs.Where(kv => kv.Value.Overlaps(mine)).Select(kv => kv.Key)
                                  .Where(id => m.Views.Code.SelectMany(RowsUnder).Any(r => r.Id == id)).ToHashSet();
                 Assert.True(asking.IsSubsetOf(shown), $"{name} {f}: {asking.Except(shown).Count()} results asking it not shown");
-                Assert.Equal(jobs.Counts.Of(job) > 0, asking.Count > 0);
+                Assert.Equal(PaneTree.JobCount(f, jobs.Counts) > 0, asking.Count > 0);
             }
         }
     }
 
     /// <summary>The live Revit eval of 2026-12-15 (finding U9): on Europa the checker asked 317 calls ("decide", keyed per
-    /// place: reason:{row id}) over 70 rules, and Your call said 317. A call is one per rule: however many places' asks
-    /// (here each decide ask split into one card per place, and each again in two), Your call is the rules they are on.</summary>
+    /// place: reason:{row id}) over 70 rules, and Your call said 317. Architect review (GOD-20, was Your call) is one per
+    /// rule: however many places' asks (here each decide ask split into one card per place, and each again in two), it is
+    /// the rules they are on.</summary>
     [Fact]
-    public void Your_call_counts_rules_never_each_places_ask()
+    public void Architect_review_counts_rules_never_each_places_ask()
     {
         foreach (var (name, m) in Real())
         {
@@ -136,14 +148,15 @@ public sealed class PaneJobsTests
             var asks = split.SelectMany(g => g.Cards).Count(c => c.Kind == FixKind.Decide);
             Assert.True(asks > callRules.Count, $"{name}: {asks} asks over {callRules.Count} rules");
             var jobs = PaneJobs.Of(v with { WholeFix = split });
-            Assert.Equal(callRules.Count, jobs.Counts.YourCall);
+            Assert.True(callRules.IsSubsetOf(jobs.RowJobs.Where(kv => kv.Value.Contains(Job.Review))
+                                                 .Select(kv => v.Code.SelectMany(RowsUnder).First(r => r.Id == kv.Key).RuleKey)), name);
             Assert.Equal(PaneJobs.Of(v).Counts, jobs.Counts);
         }
     }
 
-    /// <summary>The live eval's U9: a row says what its button says. A row asking a job says the job ("Fix", "Your call":
-    /// a call's row said "Check by hand"), never "Needs you", a button gone since A4; its status, colour and icon are
-    /// unchanged; a row asking none says its status.</summary>
+    /// <summary>The live eval's U9: a row says what it asks. A row asking a job says the job ("Your fix", "Architect
+    /// review": a call's row said "Check by hand"), never "Needs you", a button gone since A4; its status, colour and icon
+    /// are unchanged; a row asking none says its status.</summary>
     [Fact]
     public void A_rows_word_is_its_jobs_as_the_buttons_say_it()
     {
@@ -165,15 +178,15 @@ public sealed class PaneJobsTests
                 {
                     said.Add(j);
                     // a fix says whose (GOD-18): "Your fix", or "Gordium can't measure this yet" where every fix it asks is Gordium's limit
-                    Assert.EndsWith(j == Job.Question ? "Question" : j == Job.Fix ? (mark.Limit ? Blockers.GordiumLimit : Blockers.YourFix) : PaneTree.JobWord(j), text, StringComparison.Ordinal);
+                    Assert.EndsWith(Said(j, mark.Limit), text, StringComparison.Ordinal);
                     Assert.Equal(j == Job.Fix && jobs.GordiumFix.Contains(e.Row.Row.Id), mark.Limit);
                 }
                 else
                     Assert.Equal($"{PaneTree.Icon(mark.Status)} {(mark.Status == RowStatus.NeedsYou ? PaneTree.ToDoWord : PaneTree.Word(mark.Status))}", text);
             }
-            // a call's row says "Your call", never "Check by hand"
-            Assert.Contains(Job.YourCall, said);
-            Assert.All(rows.Where(e => e.Mark!.Ask == Job.YourCall), e => Assert.EndsWith("Your call", PaneTree.StatusText(e.Mark!, false), StringComparison.Ordinal));
+            // a call's row says "Architect review", never "Check by hand" or "Your call"
+            Assert.Contains(Job.Review, said);
+            Assert.All(rows.Where(e => e.Mark!.Ask == Job.Review), e => Assert.EndsWith("Architect review", PaneTree.StatusText(e.Mark!, false), StringComparison.Ordinal));
             // a rule of many places, folded under All, says the job its places say (review round: a call rule's line
             // said "✎ Check by hand", a question's or fix's "To do", over opened rows saying the job), and its spoken
             // name too
@@ -189,13 +202,13 @@ public sealed class PaneJobsTests
                 if (ask is not { } j)
                     continue;
                 lineSaid.Add(j);
-                var word = j == Job.Question ? "Question" : j == Job.Fix ? (l.Mark.Limit ? Blockers.GordiumLimit : Blockers.YourFix) : PaneTree.JobWord(j);
+                var word = Said(j, l.Mark.Limit);
                 Assert.EndsWith(word, PaneTree.StatusText(l.Mark, false), StringComparison.Ordinal);
                 Assert.StartsWith(word + ": ", PaneTree.RowName(l.Mark, false, l.Name), StringComparison.Ordinal);
             }
             linesSaid.UnionWith(lineSaid);
             // Europa's shape, which the held answers lack (their folded lines' places ask a question or a fix first): a
-            // rule of many places whose places ask only a call. Its line says "Your call", never "✎ Check by hand"
+            // rule of many places whose places ask only a call. Its line says "Architect review", never "✎ Check by hand"
             var v = m.Views!;
             var whole = v.WholeFix ?? v.Fix;
             var decide = whole.SelectMany(g => g.Cards).First(c => c.Kind == FixKind.Decide);
@@ -211,19 +224,28 @@ public sealed class PaneJobsTests
                          .. (i == 0 ? new[] { decide with { Key = "reason:folded", Rows = [.. line.Places] } } : Array.Empty<FixCard>())],
             }).ToList();
             var cm = m with { Views = v with { WholeFix = callOnly } };
-            Assert.All(line.Places, r => Assert.Equal(Job.YourCall, PaneTree.AskOf(PaneJobs.Of(cm.Views!), r.Id)));
+            Assert.All(line.Places, r => Assert.Equal(Job.Review, PaneTree.AskOf(PaneJobs.Of(cm.Views!), r.Id)));
             var called = Assert.Single(Layout(cm, AllOpen(cm, PaneFilter.All)).OfType<RuleLineEntry>(), e => e.Key == line.Key);
-            Assert.Equal(Job.YourCall, called.Mark!.Ask);
-            Assert.EndsWith("Your call", PaneTree.StatusText(called.Mark, false), StringComparison.Ordinal);
-            Assert.StartsWith("Your call: ", PaneTree.RowName(called.Mark, false, called.Name), StringComparison.Ordinal);
-            linesSaid.Add(Job.YourCall);
+            Assert.Equal(Job.Review, called.Mark!.Ask);
+            Assert.EndsWith("Architect review", PaneTree.StatusText(called.Mark, false), StringComparison.Ordinal);
+            Assert.StartsWith("Architect review: ", PaneTree.RowName(called.Mark, false, called.Name), StringComparison.Ordinal);
+            linesSaid.Add(Job.Review);
             Console.WriteLine($"{name}: rule line words {string.Join(", ", lineSaid)}");
             Console.WriteLine($"{name}: row words {string.Join(", ", said)}");
         }
-        // a folded call rule's line says "Your call", never "Check by hand"; a question's or fix's line its job, never "To do"
-        Assert.Contains(Job.YourCall, linesSaid);
+        // a folded call rule's line says "Architect review", never "Check by hand"; a question's or fix's line its job, never "To do"
+        Assert.Contains(Job.Review, linesSaid);
         Assert.True(linesSaid.Overlaps([Job.Question, Job.Fix, Job.Checklist]), string.Join(", ", linesSaid));
     }
+
+    /// <summary>A row's word for a job: "Checklist", "Question", whose fix (GOD-18), "Architect review" (GOD-20).</summary>
+    private static string Said(Job j, bool limit) => j switch
+    {
+        Job.Checklist => "Checklist",
+        Job.Question => "Question",
+        Job.Fix => limit ? Blockers.GordiumLimit : Blockers.YourFix,
+        _ => "Architect review",
+    };
 
     /// <summary>A fix's cause: the doors whose reason differs only in the elements it lists are one fix; a reason left
     /// empty is one per part kind; a reason with something else in it, or a mark, is its own.</summary>
@@ -244,8 +266,19 @@ public sealed class PaneJobsTests
         Assert.Equal(Job.Checklist, PaneJobs.JobOf(new FixCard("k", FixKind.Answer, "h", null, "building.elevators", [], [])));
         Assert.Equal(Job.Checklist, PaneJobs.JobOf(new FixCard("k", FixKind.Mark, "h", null, "has_none: ramp", [], [])));
         Assert.Equal(Job.Question, PaneJobs.JobOf(new FixCard("k", FixKind.Answer, "h", null, "building.occupancy_groups", [], [])));
-        Assert.Equal(Job.YourCall, PaneJobs.JobOf(Card("flag", FixKind.Decide)));
-        Assert.Null(PaneJobs.JobOf(Card("confirm:x", FixKind.Confirm)));
+        // GOD-20 (Ben's default): what the model can be given is Needs input; what it can't answer is Architect review
+        Assert.Equal(Job.Fix, PaneJobs.JobOf(Card("mark:door:exit", FixKind.Mark)));
+        Assert.Equal(Job.Fix, PaneJobs.JobOf(Card("survey", FixKind.Survey)));
+        Assert.Equal(Job.Fix, PaneJobs.JobOf(Card("measure:x", FixKind.Measure)));
+        Assert.Equal(Job.Review, PaneJobs.JobOf(Card("flag", FixKind.Decide)));
+        Assert.Equal(Job.Review, PaneJobs.JobOf(Card("open:x", FixKind.OpenQuestion)));
+        Assert.Equal(Job.Review, PaneJobs.JobOf(Card("confirm:x", FixKind.Confirm)));
+        Assert.Null(PaneJobs.JobOf(Card("x", FixKind.NotChecked)));
+        Assert.Null(PaneJobs.JobOf(Card("x", FixKind.Fails)));
+        Assert.Equal(PaneFilter.NeedsInput, PaneTree.FilterOf(Job.Question));
+        Assert.Equal(PaneFilter.NeedsInput, PaneTree.FilterOf(Job.Checklist));
+        Assert.Equal(PaneFilter.NeedsInput, PaneTree.FilterOf(Job.Fix));
+        Assert.Equal(PaneFilter.Review, PaneTree.FilterOf(Job.Review));
     }
 
     /// <summary>The pane's line counts jobs and keeps what isn't checked; the Summary's (no jobs) is the rule line as before.</summary>
@@ -268,50 +301,58 @@ public sealed class PaneJobsTests
         }
     }
 
-    /// <summary>Review round 1: a rule with a call is counted once, as a thing to do, never again among the rules to check
-    /// by hand; and once every place of it is ticked done, its call is done, neither counted nor listed under Your call.</summary>
+    /// <summary>Review round 1 of A4, kept by GOD-20: a rule is counted once under Architect review, however many places
+    /// and asks; once every place of it is ticked done it leaves the count, yet its results stay under the filter (in their
+    /// section's "Checked by you"), and the line says it ("N rules checked by you"), never left out of it.</summary>
     [Fact]
-    public void A_call_is_counted_once_and_a_ticked_call_is_done()
+    public void A_rule_ticked_done_leaves_the_count_and_stays_listed_and_said()
     {
         foreach (var (name, m) in Real())
         {
             var v = m.Views!;
-            var calls = PaneJobs.CallRules(v);
-            Assert.NotEmpty(calls);
-            var line = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), jobs: true).Line;
-            // (since plan A5 the other rules to check by hand are at the foot, never in the line)
-            Assert.DoesNotContain("to check by hand", line, StringComparison.Ordinal);
-            Assert.Equal(v.Work.ByHand.Count(r => !calls.Contains(r)), NotCheckedYet.Rules(v).Count);
-            // tick every place of every call rule: Your call lists none of them (a call left is on a rule that waits on
-            // something else of the architect, or fails: a tick never makes that rule done), and fewer calls are counted
-            var checks = HandChecks.None.WithAll(calls.SelectMany(r => v.Work.ByHandPlaces[r]), true);
+            Assert.NotEmpty(v.Work.ByHand);
+            var checks = HandChecks.None;
+            foreach (var r in v.Work.ByHand.SelectMany(k => v.Work.ByHandPlaces[k]))
+                checks = checks.With(r, true);
             var before = PaneJobs.Of(v);
             var after = PaneJobs.Of(v, checks);
-            var rows = v.Code.SelectMany(RowsUnder).ToDictionary(r => r.Id, r => r.RuleKey);
-            Assert.DoesNotContain(after.RowJobs.Where(kv => kv.Value.Contains(Job.YourCall)), kv => calls.Contains(rows[kv.Key]));
-            Assert.True(after.Counts.YourCall < before.Counts.YourCall, $"{name}: {before.Counts.YourCall} -> {after.Counts.YourCall}");
-            Assert.Equal(before.Counts with { YourCall = after.Counts.YourCall }, after.Counts);
+            var done = HandChecks.DoneRules(v.Work, checks);
+            Assert.True(done.SetEquals(v.Work.ByHand), name);
+            // the rules done leave the count; nothing else moves, and every result keeps its jobs
+            Assert.Equal(before.Counts.Review - before.RowJobs.Where(kv => kv.Value.Contains(Job.Review))
+                                                    .Select(kv => v.Work.ByHandPlaces.Values.SelectMany(p => p).FirstOrDefault(r => r.Id == kv.Key)?.RuleKey)
+                                                    .OfType<string>().Distinct().Count(),
+                         after.Counts.Review);
+            Assert.Equal(before.Counts with { Review = after.Counts.Review }, after.Counts);
+            Assert.Equal(before.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))),
+                         after.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))));
             var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);
             Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, ticked.Title);
-            // review round 2: a ticked call rule, still open, is said in the line as done, never left out of it
-            var done = HandChecks.DoneRules(v.Work, checks).Count;
-            Assert.True(done >= calls.Count(r => v.Work.ByHandPlaces[r].Count > 0), name);
-            var callsDone = HandChecks.DoneRules(v.Work, checks).Count(calls.Contains);
-            Assert.Contains(callsDone == 1 ? "1 call you checked" : $"{callsDone} calls you checked", ticked.Line, StringComparison.Ordinal);
-            Console.WriteLine($"{name}: {calls.Count} call rules; {line}");
+            Assert.Contains($"{RuleCounts.RulesWords(done.Count)} checked by you", ticked.Line, StringComparison.Ordinal);
+            // under Architect review, opened, every place ticked is still listed (in "Checked by you")
+            var open = AllOpen(m, PaneFilter.Review);
+            var lay = CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
+            foreach (var y in lay.OfType<CheckedByYouEntry>())
+                open.Add(y.Key);
+            var listed = CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!
+                                 .OfType<ListRowEntry>().Select(e => e.Row.Row.Id).ToHashSet();
+            var inTree = v.Code.SelectMany(RowsUnder).Select(r => r.Id).ToHashSet();
+            Assert.All(v.Work.ByHandPlaces.Values.SelectMany(p => p).Where(r => inTree.Contains(r.Id)), r => Assert.Contains(r.Id, listed));
+            Console.WriteLine($"{name}: {before.Counts.Review} -> {after.Counts.Review} for review; {ticked.Line}");
         }
     }
 
-    /// <summary>Review round 2: with only ticked rules open (calls among them), the line still says them, never a Needs
-    /// review explained by its passes alone.</summary>
+    /// <summary>Review round 2 of A4: with only ticked rules open, the line still says them, never a Needs review explained
+    /// by its passes alone.</summary>
     [Fact]
     public void Rules_ticked_done_but_open_are_always_said()
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        // (since plan A5: r1 a call ticked done, r2 at the foot, "for you to check below")
-        Assert.Equal("1 call you checked · 1 rule for you to check below",
-                     PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, handOnly: 1, callsDone: 1));
+        Assert.Equal("2 rules checked by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 2));
+        Assert.Equal("1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 1));
+        // one left to review and one done: both said
+        Assert.Equal("1 to do · 1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
     }
 
     /// <summary>Review round 1: an answer that tells nothing apart (an older checker) counts no job.</summary>
@@ -323,7 +364,6 @@ public sealed class PaneJobsTests
         var jobs = PaneJobs.Of(v);
         Assert.Equal(0, jobs.Counts.ToDo);
         Assert.Empty(jobs.RowJobs);
-        Assert.Empty(PaneJobs.CallRules(v));
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));

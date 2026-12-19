@@ -85,10 +85,12 @@ public sealed class CalmPaneTests
     private static IReadOnlyList<ListEntry> Layout(ResultModel m, IReadOnlySet<string>? open = null) =>
         CalmPane.Layout(m.Views!, ResultList.Place(m), open ?? ResultViewList.OpenAtFirst(m.Views!).ToHashSet(), null, null, m.Stale is not null)!;
 
-    /// <summary>Every key the calm list can open: Details, every book, chapter, section, rule line and ask.</summary>
-    private static IReadOnlySet<string> AllOpen(ResultModel m)
+    /// <summary>Every key the calm list can open: Details, every book, chapter, section, rule line and ask (under
+    /// <paramref name="filter"/>: All, else its key too).</summary>
+    private static IReadOnlySet<string> AllOpen(ResultModel m, PaneFilter filter = PaneFilter.All)
     {
         var open = new HashSet<string> { CalmPane.DetailsKey };
+        PaneTree.Choose(open, filter);
         for (var i = 0; i < 6; i++)
             foreach (var e in Layout(m, open))
                 if (ResultViewList.KeyToggles(e, "Right") is { } k)
@@ -394,7 +396,7 @@ public sealed class CalmPaneTests
             Asking("u1", "measure", "measure:sill"), Asking("u2", "survey", "survey:lot"));
         var m = Model(r, CheckSetChoice.All);
         // GOD-12 item 7: no flat list of the 9 asks (5 questions, then marks, fixes and measures by code book): the tree
-        var entries = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.Questions) });
+        var entries = Layout(m, new HashSet<string> { PaneTree.FilterKey(PaneFilter.NeedsInput) });
         Assert.DoesNotContain(entries, e => e is FixCardEntry or ListSubheading);
         var cards = CalmPane.Asks(m.Views!, null, null).Select(a => a.Card).ToList();
         Assert.Equal(9, cards.Count);                                             // 9 asks (q1's 3 rows one, the fix's 3 one)
@@ -405,23 +407,27 @@ public sealed class CalmPaneTests
         Assert.Equal("Asked by 2 rules", ProjectQuestions.AskedByWords(asks[0].Card.Rows));
         Assert.All(asks, a => Assert.Equal(RuleCounts.Rules(a.Card.Rows), a.Rules));
         Assert.Equal(asks.Select(a => a.Rules).OrderDescending(), asks.Select(a => a.Rules));
-        // GOD-12 item 7: a result's "Answer N questions" opens the Questions filter's tree down to the result, the keyboard
-        // on it; a fix asks no question
+        // GOD-12 item 7: a result's "Answer N questions" opens the Needs input filter's tree (GOD-20: was Questions) down
+        // to the result, the keyboard on it; a fix asks no question
         var way = CalmPane.AnswerWay(m.Views!, "q5", null, null)!.Value;
-        Assert.Equal([PaneTree.FilterKey(PaneFilter.Questions), .. CalmPane.PathTo(m.Views!, "q5")], way.Keys);
+        Assert.Equal([PaneTree.FilterKey(PaneFilter.NeedsInput), .. CalmPane.PathTo(m.Views!, "q5")], way.Keys);
         Assert.Equal("q5", way.Focus);
         var there = Layout(m, way.Keys.ToHashSet());
-        Assert.Equal(PaneFilter.Questions, PaneTree.FilterOf(way.Keys.ToHashSet()));
+        Assert.Equal(PaneFilter.NeedsInput, PaneTree.FilterOf(way.Keys.ToHashSet()));
         var at = CalmPane.AnswerFocus(there, "q5");
         Assert.True(at >= 0 && there[at] is ListRowEntry { Row.Row.Id: "q5" });
-        Assert.DoesNotContain(there.OfType<ListRowEntry>(), e => e.Row.Row.Id.StartsWith('x'));   // the fixes pruned away
+        // GOD-20 (Ben's default): the open question about the law, which the model can't answer, is Architect review's,
+        // pruned away from Needs input; the fixes are Needs input's
+        Assert.DoesNotContain(there.OfType<ListRowEntry>(), e => e.Row.Row.Id == "q3");
+        Assert.Equal(PaneFilter.Review, PaneTree.FilterOf(PaneJobs.JobOf(cards.Single(c => c.Kind == FixKind.OpenQuestion))!.Value));
+        Assert.Contains(Layout(m, AllOpen(m, PaneFilter.Review)).OfType<ListRowEntry>(), e => e.Row.Row.Id == "q3");
         Assert.Null(CalmPane.AnswerWay(m.Views!, "x1", null, null));
     }
 
     /// <summary>Review round 2 of GOD-12 PR 7: a result whose only question is on the building checklist ("Elevators or
-    /// lifts", Marks.ElevatorsOrLifts, a building.* fact: a question) is never under the Questions filter, so its "Answer
-    /// N questions" opens the Checklist filter's tree instead, down to its row with its question drawn under it, and the
-    /// keyboard lands on that question. The checklist's "no ramps" tick (Marks.NoRamps, a has_none mark) asks no question:
+    /// lifts", Marks.ElevatorsOrLifts, a building.* fact: a question) opens the Needs input filter's tree (GOD-20: the
+    /// Checklist filter's before), down to its row with its question drawn under it, and the keyboard lands on that
+    /// question. The checklist's "no ramps" tick (Marks.NoRamps, a has_none mark) asks no question:
     /// it is set on Project Information, so it has no Answer way at all.</summary>
     [Fact]
     public void A_checklist_only_result_opens_the_checklist_filter_on_its_question()
@@ -445,14 +451,14 @@ public sealed class CalmPaneTests
         // the pane's own fields (a question is drawn on its row only with them, as in Revit)
         var fields = SetupScreen.Build(new RevitModel { Document = "apartment.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
         var way = CalmPane.AnswerWay(m.Views!, "r1", fields, null)!.Value;
-        Assert.Equal(PaneTree.FilterKey(PaneFilter.Checklist), way.Keys[0]);
-        Assert.Equal([PaneTree.FilterKey(PaneFilter.Checklist), .. CalmPane.PathTo(m.Views!, "r1", fields, null)], way.Keys);
+        Assert.Equal(PaneTree.FilterKey(PaneFilter.NeedsInput), way.Keys[0]);
+        Assert.Equal([PaneTree.FilterKey(PaneFilter.NeedsInput), .. CalmPane.PathTo(m.Views!, "r1", fields, null)], way.Keys);
         Assert.Equal("r1", way.Focus);
         var there = CalmPane.Layout(m.Views!, ResultList.Place(m), way.Keys.ToHashSet(), null, null, false, fields, null)!;
-        Assert.Equal(PaneFilter.Checklist, PaneTree.FilterOf(way.Keys.ToHashSet()));
+        Assert.Equal(PaneFilter.NeedsInput, PaneTree.FilterOf(way.Keys.ToHashSet()));
         var row = there.ToList().FindIndex(e => e is ListRowEntry { Row.Row.Id: "r1" });
         var question = there.ToList().FindIndex(e => e is QuestionEntry { Key: var k } && k.StartsWith(CalmPane.OnRowPrefix("r1"), StringComparison.Ordinal));
-        Assert.True(row >= 0, "the row is in the Checklist filter's tree");
+        Assert.True(row >= 0, "the row is in the Needs input filter's tree");
         Assert.True(question > row, "its question is drawn under it");
         Assert.Equal(question, CalmPane.AnswerFocus(there, "r1"));
     }
@@ -490,11 +496,11 @@ public sealed class CalmPaneTests
         // GOD-7: no topics anywhere in the calm list, open or folded: the results by code book
         Assert.DoesNotContain(folded, e => e is TopicEntry or TopicsStripEntry or DetailsTopEntry);
         Assert.DoesNotContain(Layout(m, AllOpen(m)), e => e is TopicEntry or TopicsStripEntry or PinnedFailsEntry);
-        // the rules to check by hand: since plan A5 no button, but every one (zoning's h1, h3 too) in "Gordium doesn't
-        // check these yet", at the foot; the tree still lists them
-        var hand = Layout(m, new HashSet<string>(AllOpen(m)) { NotCheckedYet.Key });
+        // the rules to check by hand: no button of their own, every one (zoning's h1, h3 too) under Architect review
+        // (GOD-20: the section at the foot is gone); the tree under All still lists them
+        Assert.Equal(["h0", "h1", "h2", "h3"], Shown(Layout(m, AllOpen(m)), RowStatus.ByHand).Order(StringComparer.Ordinal));
+        var hand = Layout(m, AllOpen(m, PaneFilter.Review));
         Assert.Equal(["h0", "h1", "h2", "h3"], Shown(hand, RowStatus.ByHand).Order(StringComparer.Ordinal));
-        Assert.Equal(["h0", "h1", "h2", "h3"], hand.OfType<HandSectionEntry>().SelectMany(e => e.Section.Places).Select(r => r.Id).Order(StringComparer.Ordinal));
         Assert.Equal(["z1"], Shown(hand, RowStatus.Fail));
         // Details opened: its top only (the counts and the facts)
         var details = Layout(m, new HashSet<string> { CalmPane.DetailsKey });

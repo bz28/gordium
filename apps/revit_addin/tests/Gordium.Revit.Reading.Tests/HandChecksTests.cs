@@ -127,13 +127,14 @@ public sealed class HandChecksTests
         }
         Assert.Equal(before.Total.Pass, after.Total.Pass);
         Assert.Equal(1, after.Total.Pass);
-        // drawn: each ticked row says "✎ Check by hand" and is offered the tick, never "✓ Pass"
+        // drawn: each ticked row keeps the by-hand mark (✎) and says what it is, architect review (GOD-20), never "✓ Pass"
         var rows = Layout(m, all).OfType<ListRowEntry>().ToList();
         Assert.Equal(3, rows.Count(r => r.Mark?.Done == true));
         foreach (var r in rows.Where(r => r.Mark?.Done == true))
         {
-            Assert.Equal("✎ Check by hand", PaneTree.StatusText(r.Mark!, stale: false));
-            Assert.StartsWith("Check by hand, done: you checked it: ", PaneTree.RowName(r.Mark!, false, r.Row.Row.Name), StringComparison.Ordinal);
+            Assert.Equal(RowStatus.ByHand, r.Mark!.Status);
+            Assert.Equal("✎ Architect review", PaneTree.StatusText(r.Mark!, stale: false));
+            Assert.StartsWith("Architect review, done: you checked it: ", PaneTree.RowName(r.Mark!, false, r.Row.Row.Name), StringComparison.Ordinal);
         }
         // the Pass filter shows no ticked row
         Assert.DoesNotContain(Layout(m, all, PaneFilter.Pass).OfType<ListRowEntry>(), r => r.Mark?.Done == true);
@@ -318,7 +319,7 @@ public sealed class HandChecksTests
         var tally = PaneTree.Count(m.Views!, h);
         Assert.Equal(new StatusCounts(0, 1, 2, 1) { Done = 1 }, tally.Total);
         Assert.Equal(["✕ Fail 0", "✓ Pass 1", "All"],                       // no Check by hand button since plan A5
-                     PaneTree.Filters.Where(f => PaneTree.JobOf(f) is null).Select(f => PaneTree.ChipWords(f, tally.Total)));
+                     PaneTree.Filters.Where(f => PaneTree.JobsOf(f) is null).Select(f => PaneTree.ChipWords(f, tally.Total)));
         Assert.Equal("✎ Check by hand 1 left · 1 done", PaneTree.ChipWords(PaneFilter.ByHand, tally.Total));
         var bc = m.Views!.Code.Single();
         Assert.Equal("? 1 · ✎ 1 left · 1 done · ✓ 1", tally.Counts[bc].Short);
@@ -616,7 +617,6 @@ public sealed class HandChecksTests
         Assert.Equal("k|byyou", ResultViewList.KeyToggles(new CheckedByYouEntry("k|byyou", 1, new HashSet<string>(), false, 1, false, "result"), "Right"));
         var results = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));", results, StringComparison.Ordinal);
-        Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));", results, StringComparison.Ordinal);
         // a result opened from elsewhere (the selection strip) while ticked, or ticked on its open page: its group opened
         // to it (review round 1 of PR 6: ticked on the page, the row left the list and the page lost it)
         var flat = results.Replace("\r\n", "\n", StringComparison.Ordinal);

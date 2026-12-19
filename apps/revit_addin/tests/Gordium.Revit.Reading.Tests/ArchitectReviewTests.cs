@@ -1,0 +1,194 @@
+using System.Text;
+using System.Text.Json;
+using Gordium.Worker;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-20 (Luke's Linear issue; Ben approved 2026-12-18): the filters are Fail, Needs input, Architect review,
+/// Pass (and All), and "For you to check against the code's words" is gone, its rules under Architect review. Its safety
+/// rule, held on the real answers the pane tests read and on every answer in the folder GORDIUM_GROUP_EVAL names (the
+/// live Revit models' answers, never committed): nothing is hidden. Every result the tree lists is listed under All;
+/// every fail under Fail, every pass under Pass; every result waiting on the architect (Needs you, Check by hand) under
+/// Needs input or Architect review; and every open place of every rule to check by hand, the rules the removed section
+/// listed, under Architect review. Only labels and grouping change: each result's status is its verdict's, whatever the
+/// filter. Each test fails when its part is taken out.</summary>
+public sealed class ArchitectReviewTests(ITestOutputHelper output)
+{
+    private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
+    private static readonly string Answers = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers");
+    private static readonly DateTime At = new(2026, 12, 18, 9, 0, 0);
+
+    private static ResultModel? Load(string path)
+    {
+        if (!File.Exists(path))
+            return null;
+        var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+        var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
+        return ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+    }
+
+    /// <summary>The four-unit and twelve-unit apartments' answers, and every answer in GORDIUM_GROUP_EVAL's folder.</summary>
+    private static IEnumerable<(string Name, ResultModel Model)> Buildings()
+    {
+        var files = new List<string> { Path.Combine(Answers, "four_unit_apartment_check_answer.json"), Path.Combine(Answers, "twelve_unit_apartment_check_answer.json") };
+        if (Environment.GetEnvironmentVariable("GORDIUM_GROUP_EVAL") is { Length: > 0 } more && Directory.Exists(more))
+            files.AddRange(Directory.GetFiles(more, "*.json").Order(StringComparer.Ordinal));
+        foreach (var file in files)
+            if (Load(file) is { } m)
+                yield return (Path.GetFileNameWithoutExtension(file), m);
+    }
+
+    private static IReadOnlyList<ListEntry> Lay(ResultModel m, IReadOnlySet<string> open, HandChecks? checks = null) =>
+        CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
+
+    /// <summary>The list under <paramref name="filter"/> with every book, chapter, section, rule line, issue group and
+    /// "Checked by you" opened: every result the filter can reach.</summary>
+    private static IReadOnlyList<ListEntry> Opened(ResultModel m, PaneFilter filter, HandChecks? checks = null)
+    {
+        var open = new HashSet<string>(StringComparer.Ordinal);
+        PaneTree.Choose(open, filter);
+        for (var i = 0; i < 12; i++)
+        {
+            var before = open.Count;
+            foreach (var e in Lay(m, open, checks))
+                if (e is CheckedByYouEntry y)
+                    open.Add(y.Key);
+                else if (e is CodeNodeEntry or RuleLineEntry or IssueGroupEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                    open.Add(k);
+            if (open.Count == before)
+                break;
+        }
+        return Lay(m, open, checks);
+    }
+
+    private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));
+
+    /// <summary>The rules "For you to check against the code's words" listed before GOD-20, by its own definition (plan A5,
+    /// frozen here as it was: NotCheckedYet.Rules): the rules to check by hand less those with a decision on a place in
+    /// review (those were "Your call").</summary>
+    private static HashSet<string> SectionRules(ResultViewsModel v)
+    {
+        var work = v.Work;
+        var calls = (v.WholeFix ?? v.Fix).SelectMany(g => g.Cards).Where(c => c.Kind == FixKind.Decide)
+                        .SelectMany(c => c.Rows).Where(r => r.Verdict == Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey))
+                        .Select(r => r.RuleKey).Where(work.ByHand.Contains).ToHashSet(StringComparer.Ordinal);
+        return work.Told ? work.ByHand.Where(r => !calls.Contains(r)).ToHashSet(StringComparer.Ordinal) : [];
+    }
+
+    /// <summary>The coverage proof (GOD-20's safety rule): rule by rule, every open place of every rule the removed section
+    /// listed is reachable under Architect review; and every result stays reachable: under All every one, under Fail every
+    /// fail, under Pass every pass, and every result waiting on the architect under Needs input or Architect review.
+    /// Each result's status is the same under every filter.</summary>
+    [Fact]
+    public void Nothing_is_hidden_and_every_rule_the_section_listed_is_under_Architect_review()
+    {
+        var seen = 0;
+        foreach (var (name, m) in Buildings())
+        {
+            var v = m.Views!;
+            if (Lay(m, new HashSet<string>()) is null)
+                continue;
+            seen++;
+            var tree = v.Code.SelectMany(RowsUnder).DistinctBy(r => r.Id).ToList();
+            var tally = PaneTree.Count(v);
+            var listed = new Dictionary<PaneFilter, HashSet<string>>();
+            foreach (var f in PaneTree.Filters)
+            {
+                var rows = Opened(m, f).OfType<ListRowEntry>().ToList();
+                listed[f] = rows.Select(e => e.Row.Row.Id).ToHashSet(StringComparer.Ordinal);
+                // only labels and grouping change: a result's status under any filter is its own (its verdict's)
+                Assert.All(rows, e => Assert.Equal(tally.Marks[e.Row.Row.Id].Status, e.Mark!.Status));
+            }
+            string Missing(IEnumerable<ResultRow> rows, PaneFilter f) =>
+                string.Join(", ", rows.Where(r => !listed[f].Contains(r.Id)).Take(5).Select(r => r.Id));
+            var status = tree.ToDictionary(r => r.Id, r => tally.Marks[r.Id].Status);
+            // every result under All
+            Assert.True(tree.All(r => listed[PaneFilter.All].Contains(r.Id)), $"{name}: under All, missing {Missing(tree, PaneFilter.All)}");
+            // every fail under Fail (and under every filter: safety rule 2), every pass under Pass
+            var fails = tree.Where(r => status[r.Id] == RowStatus.Fail).ToList();
+            foreach (var f in PaneTree.Filters)
+                Assert.True(fails.All(r => listed[f].Contains(r.Id)), $"{name}: a fail hidden under {f}: {Missing(fails, f)}");
+            var passes = tree.Where(r => status[r.Id] == RowStatus.Pass).ToList();
+            Assert.True(passes.All(r => listed[PaneFilter.Pass].Contains(r.Id)), $"{name}: under Pass, missing {Missing(passes, PaneFilter.Pass)}");
+            // every result waiting on the architect under Needs input or Architect review
+            var waiting = tree.Where(r => status[r.Id] is RowStatus.NeedsYou or RowStatus.ByHand).ToList();
+            var asked = listed[PaneFilter.NeedsInput].Union(listed[PaneFilter.Review]).ToHashSet(StringComparer.Ordinal);
+            Assert.True(waiting.All(r => asked.Contains(r.Id)),
+                        $"{name}: waiting on the architect, under neither job filter: {string.Join(", ", waiting.Where(r => !asked.Contains(r.Id)).Take(5).Select(r => r.Id))}");
+            // the removed section's rules, rule by rule: every open place of each, in the tree, under Architect review
+            var section = SectionRules(v);
+            var inTree = tree.Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+            var places = section.SelectMany(r => v.Work.ByHandPlaces[r]).ToList();
+            Assert.True(places.All(r => inTree.Contains(r.Id)), $"{name}: a place of the section's rules not in the tree");
+            var notCovered = section.Where(rule => !v.Work.ByHandPlaces[rule].All(p => listed[PaneFilter.Review].Contains(p.Id))).ToList();
+            Assert.True(notCovered.Count == 0, $"{name}: {notCovered.Count} of the section's rules not under Architect review: {string.Join(", ", notCovered.Take(5))}");
+            // and every rule to check by hand at all (with a decision or not)
+            Assert.All(v.Work.ByHand, rule => Assert.All(v.Work.ByHandPlaces[rule], p => Assert.Contains(p.Id, listed[PaneFilter.Review])));
+            // the eval's numbers
+            var jobs = PaneJobs.Of(v).Counts;
+            output.WriteLine($"{name}: section rules {section.Count} ({places.Count} places), all under Architect review; "
+                             + $"buttons Fail {v.Work.Fails.Count} · Needs input {jobs.NeedsInput} · Architect review {jobs.Review} · Pass {v.Work.Complies}; "
+                             + string.Join(" · ", PaneTree.Filters.Select(f => $"{f} lists {listed[f].Count}")) + $" of {tree.Count} results");
+        }
+        Assert.True(seen >= 1, $"{seen} buildings");
+    }
+
+    /// <summary>The section is gone: no filter's list holds it, nor any line saying "check against the code's words"; the
+    /// pane's line counts the rules to check by hand as to do (Architect review's), and the Summary's rule line is as
+    /// before; the verdict is the same everywhere.</summary>
+    [Fact]
+    public void The_section_is_gone_and_its_rules_are_counted_under_Architect_review()
+    {
+        Assert.DoesNotContain(PaneFilter.ByHand, PaneTree.Filters);
+        Assert.Equal(PaneFilter.Review, PaneTree.Filters[2]);
+        foreach (var (name, m) in Buildings().Take(2))
+        {
+            var v = m.Views!;
+            foreach (var f in PaneTree.Filters)
+            {
+                var entries = Opened(m, f);
+                Assert.IsType<DetailsEntry>(entries[^1]);
+                Assert.DoesNotContain(entries, e => ResultViewList.Spoken(e) is { } said && said.Contains("check against the code's words", StringComparison.Ordinal));
+            }
+            var jobs = PaneJobs.Of(v).Counts;
+            var review = PaneJobs.Of(v).RowJobs.Where(kv => kv.Value.Contains(Job.Review)).Select(kv => kv.Key).ToHashSet();
+            var reviewRules = v.Code.SelectMany(RowsUnder).Where(r => review.Contains(r.Id)).Select(r => r.RuleKey).ToHashSet();
+            Assert.True(SectionRules(v).IsSubsetOf(reviewRules), name);
+            Assert.True(v.Work.ByHand.IsSubsetOf(reviewRules), name);
+            Assert.Equal(reviewRules.Count, jobs.Review);
+            var pane = CalmPane.Verdict(m, At, jobs: true);
+            Assert.Contains($"{jobs.NeedsInput + jobs.Review} to do", pane.Line, StringComparison.Ordinal);
+            Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
+            Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);
+            Assert.Equal(CalmPane.Verdict(m, At).Status, pane.Status);
+            Assert.Contains($"{v.Work.ByHand.Count} to check by hand", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);   // the Summary's, as before
+            output.WriteLine($"{name}: {pane.Line}");
+        }
+    }
+
+    /// <summary>A rule to check by hand whose every place is ticked done stays under Architect review (in its section's
+    /// "Checked by you"), leaves its count, and never passes: the verdict and the Pass count never move.</summary>
+    [Fact]
+    public void A_ticked_rule_stays_under_Architect_review_and_never_passes()
+    {
+        foreach (var (name, m) in Buildings().Take(2))
+        {
+            var v = m.Views!;
+            var rule = SectionRules(v).First(r => v.Work.ByHandPlaces[r].Count > 0);
+            var checks = HandChecks.None;
+            foreach (var p in v.Work.ByHandPlaces[rule])
+                checks = checks.With(p, true);
+            Assert.Contains(rule, HandChecks.DoneRules(v.Work, checks));
+            var listed = Opened(m, PaneFilter.Review, checks).OfType<ListRowEntry>().ToList();
+            Assert.All(v.Work.ByHandPlaces[rule], p => Assert.Contains(listed, e => e.Row.Row.Id == p.Id && e.Mark!.Done == true));
+            Assert.Equal(PaneJobs.Of(v).Counts.Review - 1, PaneJobs.Of(v, checks).Counts.Review);
+            Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
+            Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
+                         (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
+            Assert.Contains("1 rule checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+            output.WriteLine($"{name}: {rule} ticked, {v.Work.ByHandPlaces[rule].Count} place(s)");
+        }
+    }
+}
