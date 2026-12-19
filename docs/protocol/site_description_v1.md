@@ -41,7 +41,7 @@ ignored and a design could pass that shouldn't (Gordium's rule: never a false pa
 | `lot` | `{id, edges: [{points: [[x, y], …], curved}]}`, or `null` when no lot outline was found; `problems` should then say why (Rhino's reader always does: `no_lot_layer`, `no_lot_outline`, `several_lot_outlines`…). It isn't refused when it doesn't: every measure that needs the lot then needs review, saying "no lot outline". A straight lot line is its two ends; a curved one is points closely along it, with `curved: true`. |
 | `buildings` | Each solid on the building layer: `{id, role: "building", layer, name?, floor?, faces: [{points: [[x, y, z], …], holes?: [[…]]}], problems: [problem…]}`. `floor` is a floor block's height as drawn (ft); left out or `null` for any other solid. A face that can't be read exactly is never approximated: it is left out and the building gets a problem (`curved_surface`, `curved_edge`, `open_solid`…). |
 | `unsent` | Objects that may be building but couldn't be sent at all (a block, a surface): `{id, layer, kind, problem}`. A tool that can't name each such object may instead send one building per kind with no faces and the problem (`read_model` does: a building with id `"a block"` and a `not_a_solid` problem, as `read_site` reads a file); either way every building's measuring needs review. |
-| `left_out` | Objects on the lot that weren't sent: `{id, layer, could_be_building, touching, ground_like, context, slab?, name?}`. Each one makes the check need review, but a slab marked `patio` or `parking` (below and [how the checker reads it](#how-the-worker-uses-it)): a parking area or driveway changes nothing, a patio isn't counted in lot coverage (only the yards need review), and an unmarked slab makes lot coverage and the yards need review. `touching: null` means not known, which counts as touching. `slab` (protocol 1.3; left out for anything that isn't one): a slab on the ground outside the building, whose kind the tool can't tell from its shape (Revit: a Floor under none of the house's walls or roofs), by what the architect marked it: `"unmarked"`, `"patio"` (a patio, terrace or walk) or `"parking"` (a parking area, parking space or driveway). A porch, deck, landing or ramp is sent as a building, never as a slab. A tool sends `slab` only for an object whose shape is a slab on the ground (Revit: a Floor, and nothing else); never for a solid it can't tell is one (a Generic Model, a family), whatever it is marked: `patio` and `parking` take it out of every check, so a garage sent as one would vanish from lot coverage and the yards. `name`: the object's name in the tool, for the architect's reading only. |
+| `left_out` | Objects on the lot that weren't sent: `{id, layer, could_be_building, touching, ground_like, context, slab?, name?, outline?}`. Each one makes the check need review, but a slab marked `patio` or `parking` (below and [how the checker reads it](#how-the-worker-uses-it)): a parking area or driveway changes nothing, a patio isn't counted in lot coverage (only the yards need review), and an unmarked slab makes lot coverage and the yards need review. `touching: null` means not known, which counts as touching. `slab` (protocol 1.3; left out for anything that isn't one): a slab on the ground outside the building, whose kind the tool can't tell from its shape (Revit: a Floor under none of the house's walls or roofs), by what the architect marked it: `"unmarked"`, `"patio"` (a patio, terrace or walk) or `"parking"` (a parking area, parking space or driveway). A porch, deck, landing or ramp is sent as a building, never as a slab. A tool sends `slab` only for an object whose shape is a slab on the ground (Revit: a Floor, and nothing else); never for a solid it can't tell is one (a Generic Model, a family), whatever it is marked: `patio` and `parking` take it out of every check, so a garage sent as one would vanish from lot coverage and the yards. `name`: the object's name in the tool, for the architect's reading only. `outline` (protocol 1.4; optional): where it stands, its plan outline as `[x, y]` points (at least one) in feet in the lot's coordinates, read as their convex hull; a tool sends it only when the points cover all of the object (Revit: when the worker found a box that covers all of it, `touching` true or false), never for one whose place it can't tell. |
 | `grade` | `{source, points: [[x, y, z], …]}`, source one of `spot`, `finished_spots`, `terrain` or `none`. Always present: no ground read is `{"source": "none", "points": []}`, and the measuring then uses the lot facts' flat ground (`ground_is_flat`, `grade_elevation`) if they give one, else says the ground is missing. |
 | `inventory_complete` | `true` only when the tool looked at everything on the lot, so `left_out` is the whole list. `false` makes every building's measuring need review. |
 | `problems` | Problems with the site as a whole (the file, the lot outline). |
@@ -82,7 +82,7 @@ length), flat ground not yet given, and nothing else on the lot.
 ## How the worker uses it
 
 The worker (`python -m design_checker serve`) answers JSON requests one per line. The new-style commands name
-the protocol they speak, `"protocol": "1.3"` (a different major version is refused):
+the protocol they speak, `"protocol": "1.4"` (a different major version is refused):
 
 - `hello`: the protocol, the site description version, and fingerprints of the worker's code and of each place's
   rules (`protocol.about()`). Every new-style answer carries the same under `"about"`.
@@ -124,7 +124,15 @@ use is the one every Rhino check already takes, and both give the same answers (
   upward unless specifically authorized" (§325-3B). The description has no outline for it, so every yard waits, not
   only the one it may stand in. `could_be_building: false` (a tool's word that it can't be a structure, "anything
   constructed or erected on the ground", §325-3B STRUCTURE: Revit sends it for trees, entourage and an element marked
-  Not a structure) keeps no yard waiting; it is still an object on the lot not measured. Every tool before
+  Not a structure) keeps no yard waiting; it is still an object on the lot not measured. **Where it stands**
+  (`outline`, protocol 1.4): with its outline sent, each required yard row waits on it only when it isn't clearly
+  outside that row's required yards: the same yards are measured with it read as part of the building (§325-18A, the
+  way a freestanding deck counts), its outline grown by 0.1 ft (`LEFT_OUT_CLEARANCE`, the measuring's own "touching":
+  `TOUCH`, and the worker's `ON_LOT_REACH`), and the row's own expression must still hold under every reading (the open
+  questions; on the tax map, every lot line off by up to 2 ft). A row the object is clear of no longer waits on it;
+  one whose required yard it is in, touches, or may be in (by the tax map) waits, naming it. Lot coverage, the
+  accessory buildings' rules and the "Objects on the lot not included" row wait on it as before: it may still be a
+  building, wherever it stands. Every tool before
   2026-11-20 sent `true` for every object, so none loses a review by this (a fix of the checker, not a new field:
   the protocol is unchanged). Extras that also name these (`standing_apart`) are refused: one source.
 - **A left-out slab** (`slab`, protocol 1.3), by Chapter 325's BUILDING AREA (§325-3B: "All porches, attached or
@@ -135,7 +143,10 @@ use is the one every Rhino check already takes, and both give the same answers (
   coverage and every required yard (to the walls and to the eaves) need review whether it touches or not (a
   freestanding deck counts too), the rows naming it. `"patio"`: not in lot coverage and not an object that may be a
   building (STRUCTURE "shall not include patios or terraces"), but every required yard needs review, naming it, since
-  one above grade may not be in a required yard and its height above the ground isn't measured yet. A walk is read
+  one above grade may not be in a required yard and its height above the ground isn't measured yet. With the slab's
+  `outline` (protocol 1.4), an unmarked slab or a patio keeps a yard row waiting only when it isn't clearly outside
+  that row's required yards (as for an object standing apart, above); an unmarked one still keeps lot coverage
+  waiting wherever it stands. A walk is read
   as a patio (§325-3B has no walk; TERRACE OR PATIO is "a level plane or surfaced patio … less than 18 inches above
   grade", and GREEN SPACE names "pedestrian amenities such as sidewalks or patios" together). `"parking"`: changes
   nothing. Extras that also name slabs (`site_slabs`) are refused: one source.
@@ -178,5 +189,5 @@ rename, a removal, a change of meaning or units, a new required field, or any ne
 verdict, but one: **a new optional site field is minor even when it can change a verdict, provided every older
 worker refuses it as unknown and never drops it** (site_json's strict field check, `_Checker.fields`: a field a
 version doesn't know refuses the whole description) **and its absence means exactly the old behaviour** (1.3's
-`left_out[].slab`). Each side refuses a different major version. A test pins the schema file's fingerprint in
+`left_out[].slab`, 1.4's `left_out[].outline`). Each side refuses a different major version. A test pins the schema file's fingerprint in
 [CHANGELOG.md](CHANGELOG.md), so the schema can't change without a version and a changelog line.
