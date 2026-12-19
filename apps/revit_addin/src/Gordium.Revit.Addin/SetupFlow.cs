@@ -110,6 +110,23 @@ internal static class SetupRun
     /// is shown or another address is looked up).</summary>
     private static AddressLookupState? _lookup;
 
+    /// <summary>The facts already filled in by itself from a lookup, by the lookup (a new lookup fills again).</summary>
+    private static readonly HashSet<(AddressLookupState Lookup, string Mark)> Filled = [];
+
+    private static bool AutoFill(SetupScreen screen)
+    {
+        if (_lookup is not { Finding: not null } lookup)
+            return false;
+        var any = false;
+        foreach (var (mark, value, source) in ScreenOne.Fills(screen, Draft))
+            if (Filled.Add((lookup, mark.Name)))
+            {
+                Draft.Choose(mark, value, source);
+                any = true;
+            }
+        return any;
+    }
+
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
     private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis, IReadOnlyDictionary<string, IReadOnlySet<string>>? Sets,
@@ -247,6 +264,10 @@ internal static class SetupRun
         if (_model is null || _doc is null || !_doc.IsValidObject)
             return;
         _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
+        // what the lookup stands by, filled in by itself once (Ben's walkthrough, 2026-12-19): chosen in the draft with its
+        // source's chip, written only on Save; never again for the same lookup once the architect clears or changes it
+        if (AutoFill(_shown))
+            _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for

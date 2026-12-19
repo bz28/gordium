@@ -185,8 +185,11 @@ public sealed class SetupFrameTests
         Assert.Contains("case FieldKind.Choice when f.Mark == Marks.ProjectWork:", controls, StringComparison.Ordinal);
         Assert.Contains("Label = SetupSteps.ProjectWorkShort(c.Value) ?? c.Label", controls, StringComparison.Ordinal);
         Assert.Contains("MinWidth = number ? 90 : 0", controls, StringComparison.Ordinal);
+        Assert.Contains("box1.MinWidth = 0;", controls, StringComparison.Ordinal);       // More facts' boxes keep their 70 px
         Assert.Contains("SetupFrame.Chip(g.Source)", controls, StringComparison.Ordinal);
         Assert.DoesNotContain("W.FontStyles.Italic", controls, StringComparison.Ordinal);
+        Assert.Contains("grid.SizeChanged += (_, _) => inside.Width = Math.Max(0, grid.ActualWidth", controls, StringComparison.Ordinal);
+        Assert.DoesNotContain("box.SizeChanged", controls, StringComparison.Ordinal);       // the box's own width never shrinks
         Assert.Contains("_continue.IsEnabled = !SetupSteps.AddressMissing(live)", Src("SetupView.cs"), StringComparison.Ordinal);
         // each button writes the mark's own word, named short on the button
         Assert.Equal(["New building", "Existing building work"], ProjectWorkWords.Table.Words);

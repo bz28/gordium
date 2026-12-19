@@ -771,6 +771,23 @@ internal static class Program
                                       && !shown.Any(t => t.Contains("sibling folder", StringComparison.Ordinal) || t.Contains("README", StringComparison.Ordinal)),
                                       "02j0: the edition said in the architect's words, never the source's notes");
                             });
+                            // the stories counted from the model's levels (the grade plane known, every level told): suggested
+                            // with its chip beside Accept (Ben's walkthrough, 2026-12-19; review: the occupancy's alone was pinned)
+                            var levelled = am with
+                            {
+                                StoryLevels = [new StoryLevel("Level 1", 0, true, false), new StoryLevel("Level 2", 10, true, false), new StoryLevel("Level 3", 20, true, false)],
+                                GradePlane = 0,
+                            };
+                            var levelScreen = SetupScreen.Build(levelled, asides, real, five);
+                            Step(make(theme, []), "02j6_setup_stories_from_levels", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", levelScreen, five);
+                                Settle(p.View);
+                                var row = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)
+                                    && FindAll<Button>(w).Any(b => b.Content is "Accept 3"));
+                                Check(row is not null && FindAll<TextBlock>(row).Any(t => TextOf(t) == SetupSources.Levels),
+                                      "02j6: three levels counted: \"Accept 3\" with its chip From the model's levels");
+                            });
                             // the calm Setup, review round 1 of PR B: an earlier edition says nothing is checked yet, its list in
                             // reach to take it back (GOD-21: on the code books step, never a fold to open)
                             var earlierScreen = SetupScreen.Build(am, asides, real, five, edition: new EditionChoice("2020"));

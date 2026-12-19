@@ -159,7 +159,7 @@ internal sealed class SetupControls
             case FieldKind.Choice:
             {
                 var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = SetupFacts.DropDownHeight(f.Choices.Count), IsEditable = false };
-                W.Automation.AutomationProperties.SetName(combo, SetupSteps.Title(f.Mark, f.Label));
+                W.Automation.AutomationProperties.SetName(combo, f.Mark == Marks.SprinklerSystem ? SetupSteps.SprinklersLabel : SetupSteps.Title(f.Mark, f.Label));
                 foreach (var c in f.Choices)
                     combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });
                 var at = f.SelectedIndex(chosen);
@@ -253,7 +253,6 @@ internal sealed class SetupControls
         W.Automation.AutomationProperties.SetName(box, name);         // the same name in the form drawn again
         // the pane's toggle style centres its content: the words held to the box's width, so they start at its left and
         // the arrow sits at its right, as a dropdown's do (Ben's walkthrough, 2026-12-19)
-        box.SizeChanged += (_, _) => inside.Width = Math.Max(0, box.ActualWidth - box.Padding.Left - box.Padding.Right - box.BorderThickness.Left - box.BorderThickness.Right);
         void Say()
         {
             var words = OccupancyGroupWords.Join(ticked);
@@ -325,6 +324,11 @@ internal sealed class SetupControls
         var grid = new C.Grid();
         grid.Children.Add(box);
         grid.Children.Add(popup);
+        // the pane's toggle style centres its content: the words held to the width the pane gives (the grid's, never the
+        // box's own, so a narrowed pane narrows it too: review of the walkthrough), so they start at the box's left and the
+        // arrow sits at its right, as a dropdown's do (Ben's walkthrough, 2026-12-19)
+        grid.SizeChanged += (_, _) => inside.Width = Math.Max(0, grid.ActualWidth - box.Margin.Left - box.Margin.Right
+                                                               - box.Padding.Left - box.Padding.Right - box.BorderThickness.Left - box.BorderThickness.Right);
         // the form drawn again under an open list (the place's options arriving): the list closes, its ticks passed on
         grid.Unloaded += (_, _) => popup.IsOpen = false;
         return grid;
@@ -454,6 +458,7 @@ internal sealed class SetupControls
             if (control is C.TextBox box1)
             {
                 box1.Width = 70;
+                box1.MinWidth = 0;                       // the form's 90 px number field is the step's; here the row's 70 (review)
                 box1.Margin = new W.Thickness(0);
                 box1.VerticalAlignment = W.VerticalAlignment.Center;
             }

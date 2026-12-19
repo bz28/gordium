@@ -93,7 +93,7 @@ internal sealed class ProjectStep : ISetupStep
             all.Margin = new W.Thickness(0, 8, 0, 0);
             all.Tag = AcceptAllTag;
             all.Click += (_, _) => _do.AcceptFacts(_screen.Suggestions);
-            card.Children.Add(all);
+            card.Children.Add(Locked(all, ScreenOne.Settled(_screen, _draft)));   // as the rows it fills
         }
         foreach (var p in _screen.FixFirst)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(p, Caption, wrap: true), bottom: 0, top: 8));
@@ -175,29 +175,42 @@ internal sealed class ProjectStep : ISetupStep
             card.Children.Add(lines);
             return;
         }
-        // the one line it found (the place, the district, the corner lot: GOD-21), with its source's chip
-        if (SetupSources.FoundLine(found, _screen.Place?.Name, zoning: !_screen.ZoningLeftOut) is { } summary)
+        // Ben's walkthrough, 2026-12-19: one short line said found ("Found 109 E Seneca St · CBD-60"), its maps in a chip
+        // ("From 2 maps", each named on its hover with what else was found); no Use button (what the lookup stands by is
+        // filled in by itself: SetupFlow, ScreenOne.Fills); every line to check folded under one amber line
+        if (ScreenOne.FoundShort(found, zoning: !_screen.ZoningLeftOut) is { } summary)
         {
             var head = new C.WrapPanel { Margin = new W.Thickness(0, 0, 0, 2) };
             var said = Words(summary, Body, semibold: true, wrap: true);
             said.VerticalAlignment = W.VerticalAlignment.Center;
             head.Children.Add(said);
-            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found, _screen.Place?.Name, !_screen.ZoningLeftOut), found.SourcesLine));
+            var more = string.Join(System.Environment.NewLine, found.Lines.Where(l => !l.Doubt).Select(l => l.Words)
+                                              .Append(found.SourcesLine is { } from ? from + " Each is a suggestion: you choose it." : "")
+                                              .Where(w => w.Length > 0));
+            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found, _screen.Place?.Name, !_screen.ZoningLeftOut), more));
             lines.Children.Add(head);
         }
-        foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
-            lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
-        var offers = found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones);   // zoning unticked: no district offered (review round 2 of the ticks)
-        if (AddressFinding.UseWords(offers) is { } use && offers.Any(o => (_draft.Chosen(o.Mark) ?? _screen.Fields.FirstOrDefault(x => x.Mark == o.Mark)?.Current) != o.Value))
+        else
         {
-            var take = Button(use, primary: false, "Chooses them here, as yours; they are written only when you click Save");
-            take.HorizontalAlignment = W.HorizontalAlignment.Left;
-            take.Margin = new W.Thickness(0, 4, 0, 0);
-            take.Click += (_, _) => _do.ChooseAll(offers.Select(o => (o.Mark, o.Value)).ToList());
-            lines.Children.Add(take);
+            // not found (or the lookup failed): said in full, in the review colour; the rows open to type the answers
+            foreach (var line in found.Lines)
+                lines.Children.Add(Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview));
         }
-        if (found.SourcesLine is { } from)
-            lines.Children.Add(Muted(from + " Each is a suggestion: you choose it.", top: 3));
+        var check = ScreenOne.ToCheck(found);
+        if (check.Count > 0)
+        {
+            var inside = new C.StackPanel { Margin = new W.Thickness(12, 2, 0, 0) };
+            foreach (var w in check)
+                inside.Children.Add(Ink(Words("• " + w, Caption, wrap: true), PanelTokens.StatusReview));
+            var fold = new C.Expander
+            {
+                Header = Ink(Words(ScreenOne.ToCheckLine(check.Count), Caption, semibold: true), PanelTokens.StatusReview),
+                Content = inside, IsExpanded = _c.Open.Contains(ToCheckKey), Margin = new W.Thickness(0, 2, 0, 0), Tag = ToCheckTag,
+            };
+            fold.Expanded += (_, _) => _c.Open.Add(ToCheckKey);
+            fold.Collapsed += (_, _) => _c.Open.Remove(ToCheckKey);
+            lines.Children.Add(fold);
+        }
         card.Children.Add(lines);
     }
 
@@ -232,17 +245,25 @@ internal sealed class ProjectStep : ISetupStep
         // GOD-21: the address is the box above (never a second row); the zoning district right under it (it belongs with
         // where the lot is); then one "THE BUILDING" heading over the other facts, each a clean row (no numbers); any fact
         // to correct under its own heading
+        // Ben's walkthrough, 2026-12-19: the zoning and building rows greyed until the lookup has answered (or failed:
+        // they open to type the answers), the zoning district's row always on screen
+        var open = ScreenOne.Settled(_screen, _draft);
         var facts = _screen.Steps.Where(SetupSteps.IsFact).ToList();
-        foreach (var step in facts.Where(s => s.Field?.Mark == Marks.Zone))
-            Children.Add(Step(step));
-        var building = facts.Where(s => s.Field?.Mark != Marks.Zone).ToList();
+        var zone = facts.FirstOrDefault(s => s.Field?.Mark == Marks.Zone);
+        if (zone is not null)
+            Children.Add(Locked(Step(zone), open));
+        else
+            Children.Add(Locked(ZonePlaceholder(), open));
+        if (ScreenOne.ZoneAsk(_screen, _draft) is { } ask)
+            Children.Add(Locked(Ask(ask.Value, ask.Words, ask.Source), open));
+        var building = facts.Where(s => s.Field?.Mark is { } m && m != Marks.Zone && m != Marks.Address).ToList();
         if (building.Count > 0)
         {
             Children.Add(Overline(SetupSteps.Building, top: 8));
             if (SetupSteps.BuildingNote(_screen) is { } note)
                 Children.Add(Muted(note, top: 0, bottom: 2));
             foreach (var step in building)
-                Children.Add(Step(step));
+                Children.Add(Locked(Step(step), open));
         }
         var correct = _screen.Steps.Where(SetupSteps.IsCorrection).ToList();
         if (correct.Count > 0)
@@ -273,7 +294,8 @@ internal sealed class ProjectStep : ISetupStep
         // (GOD-7, Ben 2026-12-07: the circled info icon beside the title did nothing when clicked, so it is gone); the
         // title takes the keyboard (its help shown on focus, as the icon's was) and shows it while the form is read only
         // during a check (review round 1 of the GOD-7 Setup)
-        var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
+        // (the work's help on its own label, below: review of the walkthrough)
+        var helps = new[] { step.Field }.OfType<SetupField>().ToList();
         var help = helps.Count > 0 ? string.Join("\n\n", helps.Select(f => _c.HelpOf(f))) : null;
         // the sprinklers and the work: one step, drawn as two labelled rows (Ben's walkthrough, 2026-12-19)
         var name = Words(step.Second is null ? step.Title : SetupSteps.SprinklersLabel, Body, semibold: true);
@@ -283,7 +305,7 @@ internal sealed class ProjectStep : ISetupStep
             name.Tag = HelpTag;
             name.Focusable = true;
             C.ToolTipService.SetShowOnDisabled(name, true);
-            W.Automation.AutomationProperties.SetName(name, step.Title);
+            W.Automation.AutomationProperties.SetName(name, name.Text);
             W.Automation.AutomationProperties.SetHelpText(name, help);
         }
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
@@ -318,6 +340,83 @@ internal sealed class ProjectStep : ISetupStep
     }
 
     private readonly List<StepParts> _stepParts = [];
+
+    /// <summary>The fold of the lines a lookup leaves to check by hand, and its open key.</summary>
+    internal const string ToCheckTag = "setup.tocheck", ToCheckKey = "setup.tocheck";
+
+    /// <summary>A row asking about what the map shows, not filled in by itself.</summary>
+    internal const string AskTag = "setup.ask";
+
+    /// <summary>A row greyed (and not usable) until the lookup has answered; usable once it has, or failed.</summary>
+    internal const string LockedTag = "setup.locked";
+
+    private static W.UIElement Locked(W.UIElement row, bool open)
+    {
+        if (!open && row is W.FrameworkElement e)
+        {
+            e.IsEnabled = false;
+            e.Opacity = 0.55;
+            e.ToolTip ??= "Look up the address first: what it finds fills these in";
+            C.ToolTipService.SetShowOnDisabled(e, true);
+            if (e.Tag is null)
+                e.Tag = LockedTag;
+        }
+        return row;
+    }
+
+    private static T? First<T>(W.DependencyObject root) where T : W.DependencyObject
+    {
+        for (var i = 0; i < W.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = W.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T t)
+                return t;
+            if (First<T>(child) is { } deeper)
+                return deeper;
+        }
+        return null;
+    }
+
+    /// <summary>The zoning district's row where no district is asked yet: its place not known until the address is
+    /// looked up, or a place whose zoning Gordium doesn't check (the row always on screen: Ben's walkthrough).</summary>
+    private W.UIElement ZonePlaceholder()
+    {
+        var body = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0) };
+        body.Children.Add(Words(SetupSteps.Title(Marks.Zone, ""), Body, semibold: true));
+        body.Children.Add(Muted(_screen.ZoningLeftOut ? "Zoning not checked: unticked on the Code books step."
+                                : _screen.Place?.Name is { } place ? $"Gordium doesn't check {place}'s zoning: no district to choose."
+                                : "Chosen once the address is looked up: the place decides the districts.", top: 2, wrap: true));
+        W.Automation.AutomationProperties.SetName(body, SetupSteps.Title(Marks.Zone, ""));
+        return body;
+    }
+
+    /// <summary>"Map shows CBD-60, not sure. Accept?" [Accept] [Change]: Accept chooses it with its source; Change leaves the
+    /// district to choose in its dropdown (never filled in by itself).</summary>
+    private W.UIElement Ask(string value, string words, string source)
+    {
+        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = AskTag };
+        var said = Ink(Words(words, Caption, wrap: true), PanelTokens.StatusReview);
+        said.VerticalAlignment = W.VerticalAlignment.Center;
+        said.Margin = new W.Thickness(0, 0, 8, 0);
+        row.Children.Add(said);
+        var accept = Button("Accept", primary: false, $"Chooses {value} here ({source}); it is written only when you click Save");
+        accept.Margin = new W.Thickness(0, 0, 6, 0);
+        accept.Click += (_, _) => _do.ChooseAll([(Marks.Zone, value)]);
+        row.Children.Add(accept);
+        var change = Button("Change", primary: false, "Choose the district yourself in the box above");
+        change.Click += (_, _) =>
+        {
+            row.Visibility = W.Visibility.Collapsed;
+            if (_stepParts.FirstOrDefault(p => p.Key == Marks.Zone.Name) is { } z
+                && First<C.ComboBox>(z.Row) is { } box)
+            {
+                box.Focus();
+                box.IsDropDownOpen = true;
+            }
+        };
+        row.Children.Add(change);
+        return row;
+    }
 
     /// <summary>The line under the address box saying why it is needed, while none is given (null otherwise).</summary>
     private C.TextBlock? _addressAsk;

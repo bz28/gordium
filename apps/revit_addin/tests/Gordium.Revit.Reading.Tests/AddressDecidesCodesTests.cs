@@ -267,6 +267,10 @@ public sealed class AddressDecidesCodesTests
         var noZone = new Dictionary<Guid, MarkValue>(marks);
         noZone.Remove(Marks.Zone.Guid);
         Assert.Equal("Add the address to continue.", PaneWords.FactsFooter(SetupScreen.Build(Model(noZone), [], null), new SetupDraft()));
+        // only that, a fact chosen too (never "Saves 1 fact..." before it: review of the walkthrough)
+        var chose = new SetupDraft();
+        chose.Choose(Marks.SprinklerSystem, "NFPA 13");
+        Assert.Equal("Add the address to continue.", PaneWords.FactsFooter(SetupScreen.Build(Model(noZone), [], null), chose));
         Assert.Equal(SetupStep.Show, SetupGate.Decide(screen.Needed, screen.Needed.ToHashSet()));
         // typed in the box (not saved yet): the step is done
         var draft = new SetupDraft();
