@@ -35,7 +35,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet,
+        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, ConfirmNotStairs = ConfirmNotStairs, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet,
         // Summary and Export to Excel in the results' foot (PR 7 of the redesign): the ribbon's own, run on Revit's thread
         SaveSummary = () => Post("Summary", _ => SaveSummaryCommand.Run()),
         ExportExcel = () => Post("Export to Excel", _ => ExportExcelCommand.Run()),
@@ -163,7 +163,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say(refusedCheck);
     });
 
-    /// <summary>"Confirm the readings" on the Gordium: Use card (UseReadings): each room use confirmed written into the
+    /// <summary>"Confirm the readings" on the page of a result waiting on the Gordium: Use card (UseReadings): each room use confirmed written into the
     /// room's Gordium: Use in one transaction (one Ctrl+Z), as the questions card's Save writes, then the project checked
     /// again so the rows decide as if the architect had set them; nothing is checked when a write is refused.</summary>
     private static void ConfirmReadings(IReadOnlyList<MarkWrite> writes) => Post("Confirm the room uses", ui =>
@@ -185,6 +185,32 @@ internal sealed class ResultsPane : IDockablePaneProvider
             return;
         }
         Say(applied.Count == 0 ? "" : $"Confirmed {applied.Count} room use{(applied.Count == 1 ? "" : "s")} (Ctrl+Z undoes it).");
+        if (CheckRun.Start(ui, doc) is { } refusedCheck)
+            Say(refusedCheck);
+    });
+
+    /// <summary>"Is this a stair?" on a stair result's page (NotAStairReadings, ST-16): Gordium: Not a stair Yes written on each
+    /// element the architect confirmed, in one transaction (one Ctrl+Z), then the project checked again; nothing is
+    /// checked when a write is refused.</summary>
+    private static void ConfirmNotStairs(IReadOnlyList<MarkWrite> writes) => Post("Confirm the elements that are not stairs", ui =>
+    {
+        if (_checked is not { IsValidObject: true } doc)
+        {
+            Say("The project checked is closed: open it and click Check project.");
+            return;
+        }
+        var (applied, refused, status) = RevitMarks.Write(doc, NotAStairReadings.Transaction, writes);
+        Trial.Log("not_a_stair_confirmed", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["transaction"] = NotAStairReadings.Transaction, ["status"] = status,
+            ["applied"] = applied, ["refused"] = refused,
+        });
+        if (refused.Count > 0 || status is not ("Committed" or "Nothing"))
+        {
+            Say(NotAStairReadings.NotWritten(refused, applied.Count, status));
+            return;
+        }
+        Say(applied.Count == 0 ? "" : NotAStairReadings.Done(applied.Count));
         if (CheckRun.Start(ui, doc) is { } refusedCheck)
             Say(refusedCheck);
     });
