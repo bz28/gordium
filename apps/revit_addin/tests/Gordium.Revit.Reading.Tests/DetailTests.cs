@@ -220,6 +220,11 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Contains("Say(PaneWords.NotInModelNow());", pane, StringComparison.Ordinal);
         Assert.Contains("Say(CauseCards.AfterProperties(request.Card, selected));", pane, StringComparison.Ordinal);
         Assert.Contains("$\"The project checked is closed: open it and {CheckWords.RunAgain}.\"", pane, StringComparison.Ordinal);
+        // the form's write, the project closed: the form opens before any check too (GOD-21's first-time screen), so
+        // "run a check", never "again" (review round 1 of PR #540)
+        var flow = Src("SetupFlow.cs");
+        Assert.Contains("$\"The project is closed: open it and {CheckWords.RunFirst}.\"", flow, StringComparison.Ordinal);
+        Assert.DoesNotContain("The project is closed: open it and {CheckWords.RunAgain}", flow, StringComparison.Ordinal);
         // a click Revit refused names the button as it was clicked, never by a guess at its state
         Assert.Contains("var words = View().AgainWords;", pane, StringComparison.Ordinal);
         Assert.Contains("Post(words, ui =>", pane, StringComparison.Ordinal);
