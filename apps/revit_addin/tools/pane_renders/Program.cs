@@ -1826,9 +1826,10 @@ internal static class Program
                         var failGroup = PaneTree.Count(views).Marks.Where(kv => kv.Value.Status == RowStatus.Fail)
                                                 .GroupBy(kv => rows.Groups.SelectMany(g => g.AllRows).First(r => r.Id == kv.Key).RuleKey).Any(g => g.Count() > 1);
                         var groupAsked = new List<string>();
+                        var facts = FactsOf(tag == "apartment" ? "four_unit_apartment" : "twelve_unit_apartment");
                         Step(make(theme, groupAsked), $"41a_issue_groups_{tag}", 900, dark, p =>
                         {
-                            p.Show(title, when, rows, labels);
+                            p.Show(title, when, rows, labels, facts: facts);
                             if (!failGroup)
                                 p.Toggle(PaneTree.FilterKey(PaneFilter.Fixes));
                             Settle(p.View);
@@ -1887,6 +1888,71 @@ internal static class Program
                                 Check(g.Elements.Count == 0, $"41a {tag}: Select all {g.Rows.Count} in model drawn");
                             list.ScrollIntoView(opened ?? (object)list.Items[0]);
                             Settle(p.View);
+                        });
+                        // GOD-17: a group whose rule is fixed on the element's type is split by Revit type: the type named, how far
+                        // an edit reaches ("this type: 40 doors · 18 here"), Edit type asking Revit for Type Properties on it; a group
+                        // fixed where it is placed is split by level, the level in its head
+                        var typeAsked = new List<string>();
+                        Step(make(theme, typeAsked), $"41b_issue_groups_by_type_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels, facts: facts);
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            // every book, chapter, section and rule line opened (review round 2: stopping at the first type
+                            // group left the level groups folded away), then the groups looked for
+                            for (var i = 0; i < 400; i++)
+                            {
+                                var shut = list.Items.Cast<object>().FirstOrDefault(x => x is CodeNodeItem { Entry: { CanOpen: true, Open: false } } || x is RuleLineItem { Entry.Open: false });
+                                if (shut is null)
+                                    break;
+                                p.Toggle(shut is CodeNodeItem n ? n.Entry.Key : ((RuleLineItem)shut).Entry.Key);
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            }
+                            var typed = list.Items.OfType<IssueGroupItem>().FirstOrDefault(g => g.Entry.Group.Split?.By == SplitBy.Type);
+                            var leveled = list.Items.OfType<IssueGroupItem>().Where(g => g.Entry.Group.Split?.By == SplitBy.Level).ToList();
+                            // the twelve-unit building has both (its doors' ratings fixed on their types, its rooms' egress
+                            // where they are): each must be drawn there, never a step passing with nothing checked
+                            Check(leveled.Count > 0 || tag != "twelve_unit", $"41b {tag}: a group split by level drawn");
+                            Check(leveled.All(g => IssueGroups.Head(g.Entry.Group, false).EndsWith(" · " + g.Entry.Group.Split!.Name, StringComparison.Ordinal)),
+                                  $"41b {tag}: a group split by level names its level ({leveled.Count} drawn)");
+                            Check(typed is not null || tag != "twelve_unit", $"41b {tag}: a group split by type drawn");
+                            if (typed is null)
+                            {
+                                Console.WriteLine($"41b {tag}: no group split by type in this building's tree");
+                                return;
+                            }
+                            var g = typed.Entry.Group;
+                            list.ScrollIntoView(typed);
+                            Settle(p.View);
+                            var box = list.ItemContainerGenerator.ContainerFromItem(typed) as ListBoxItem;
+                            var words = box is null ? [] : FindAll<TextBlock>(box).Select(TextOf).ToList();
+                            Check(words.Contains(IssueGroups.TypeWords(g)!) && (IssueGroups.ReachWords(g) is not { } reach || words.Contains(reach)),
+                                  $"41b {tag}: the type and how far an edit reaches drawn ({IssueGroups.TypeWords(g)}; {IssueGroups.ReachWords(g)})");
+                            // every button whole inside the list's visible area (a 340 px pane wraps them; never cut at its
+                            // edge), and a wrapped line apart from the one above it (focused review of the fix)
+                            var viewer = FindAll<ScrollViewer>(list).First();
+                            var (left, right) = (viewer.TranslatePoint(new Point(0, 0), p.View).X, viewer.TranslatePoint(new Point(0, 0), p.View).X + viewer.ViewportWidth);
+                            var shown = box is null ? [] : FindAll<Button>(box).Where(b => b.IsVisible).Select(b => (L: b.TranslatePoint(new Point(0, 0), p.View),
+                                                                                       W: b.ActualWidth, H: b.ActualHeight)).ToList();
+                            Check(shown.Count > 0 && shown.All(b => b.L.X >= left - 0.5 && b.L.X + b.W <= right + 0.5),
+                                  $"41b {tag}: the group's buttons are whole, inside the list");
+                            // the top line ends flush with the group's text column (focused review: a trailing gap left it 8 px short)
+                            var column = box is null ? null : FindAll<StackPanel>(box).FirstOrDefault(x => Equals(x.Tag, EntryView.IssueGroupTag));
+                            var top = shown.Count == 0 ? 0 : shown.Min(b => b.L.Y);
+                            Check(column is not null && shown.Count > 0
+                                  && Math.Abs(shown.Where(b => b.L.Y == top).Max(b => b.L.X + b.W) - (column.TranslatePoint(new Point(0, 0), p.View).X + column.ActualWidth)) <= 0.5,
+                                  $"41b {tag}: the group's first line of buttons ends flush with its column");
+                            // they do wrap at 340 px there (else the spacing below measures nothing)
+                            Check(tag != "twelve_unit" || shown.Select(b => b.L.Y).Distinct().Count() > 1, $"41b {tag}: the group's three buttons wrap at 340 px");
+                            Check(shown.All(a => shown.All(b => a == b || a.L.Y == b.L.Y || a.L.Y + a.H + 3.5 <= b.L.Y || b.L.Y + b.H + 3.5 <= a.L.Y)),
+                                  $"41b {tag}: a wrapped line of buttons stands apart from the one above it");
+                            var edit = box is null ? null : FindAll<Button>(box).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueEditTypeTag));
+                            Check(edit is not null && Equals(edit.Content, IssueGroups.EditTypeWords), $"41b {tag}: Edit type drawn");
+                            edit?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, edit));
+                            Settle(p.View);
+                            Check(typeAsked.Contains("edit type " + g.Split!.Element), $"41b {tag}: Edit type asks Revit for its type's properties");
                         });
                         // "For you to check against the code's words" (plan A5): the fold at the foot opened, one line per section by
                         // chapter, every rule in exactly one line; a section's tick ticks its rules together, never a pass
@@ -2606,6 +2672,51 @@ internal static class Program
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, [new WorkerAnswer(doc.RootElement.GetProperty("result"), About)])!;
+    }
+
+    /// <summary>What Revit would say of each element of a test building (GOD-17: its type, how many of that type the
+    /// building holds, its level), from its request (test_data/test_sites/new_york/ithaca_city/&lt;folder&gt;): a door's,
+    /// window's or stair's type is its name without its mark ("Single-Flush: 36\" x 84\" (D01)" is of
+    /// "Single-Flush: 36\" x 84\""), its level its own (a door's), its room's (a window's), the level at its foot (a
+    /// stair's), as Revit reads them. Empty when the request isn't found.</summary>
+    internal static Dictionary<string, ElementFacts> FactsOf(string folder)
+    {
+        var facts = new Dictionary<string, ElementFacts>(StringComparer.Ordinal);
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "test_data")))
+            dir = dir.Parent;
+        var path = dir is null ? null : Path.Combine(dir.FullName, "test_data", "test_sites", "new_york", "ithaca_city", folder, "revit_check_site_request.json");
+        if (path is null || !File.Exists(path))
+            return facts;
+        var inside = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8)).RootElement.GetProperty("interior");
+        IEnumerable<JsonElement> All(string key) => inside.TryGetProperty(key, out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray() : [];
+        string? S(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var levels = All("levels").Select(l => (Id: S(l, "id"), Name: S(l, "name"), At: l.TryGetProperty("elevation", out var z) ? z.GetDouble() : 0)).ToList();
+        string? LevelName(string? id) => levels.FirstOrDefault(l => l.Id == id).Name;
+        var roomLevel = All("rooms").Where(r => S(r, "id") is not null).ToDictionary(r => S(r, "id")!, r => LevelName(S(r, "level")));
+        var elements = new List<(string Id, string Type, string? Level)>();
+        static string TypeOf(string name) => Regex.Replace(name, @"\s*\([^()]*\)$", "");
+        foreach (var d in All("doors"))
+            if (S(d, "id") is { } id && S(d, "name") is { } name)
+                elements.Add((id, TypeOf(name), LevelName(S(d, "level"))));
+        foreach (var w in All("openings"))
+            if (S(w, "id") is { } id && S(w, "name") is { } name)
+                elements.Add((id, TypeOf(name), S(w, "room") is { } room && roomLevel.TryGetValue(room, out var at) ? at : null));
+        foreach (var st in All("stairs"))
+            if (S(st, "id") is { } id && S(st, "name") is { } name)
+            {
+                var foot = st.TryGetProperty("bottom_elevation", out var b) ? b.GetDouble() : 0;
+                elements.Add((id, TypeOf(name), levels.Where(l => l.At <= foot + 0.01).OrderByDescending(l => l.At).FirstOrDefault().Name));
+            }
+        var counts = elements.GroupBy(e => e.Type).ToDictionary(g => g.Key, g => g.Count());
+        foreach (var (id, type, level) in elements)
+        {
+            var f = new ElementFacts("type:" + type, type, counts[type], level);
+            facts[id] = f;                                     // by its own UniqueId, as Revit's are (ElementFacts.UidOf)
+        }
+        foreach (var (id, level) in roomLevel)
+            facts.TryAdd(id, new ElementFacts(null, null, 0, level));
+        return facts;
     }
 
     /// <summary>Each element a name, as the answer gives it (what Revit would label it).</summary>

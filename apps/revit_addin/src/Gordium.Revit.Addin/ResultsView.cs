@@ -46,6 +46,10 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
     /// with the check; a tick changed in the pane is the content's own from then on.</summary>
     public HandChecks Ticks { get; init; } = HandChecks.None;
 
+    /// <summary>What Revit said of the results' elements when the check ran (their types, how many of each type the model
+    /// holds, their levels), by UniqueId: what splits an issue group by type or level (GOD-17); empty when not read.</summary>
+    public IReadOnlyDictionary<string, ElementFacts> Facts { get; init; } = new Dictionary<string, ElementFacts>();
+
     /// <summary>Why each "has none" tick stated Yes wasn't used by this check, by its mark (HasNone.NotUsed: not sent by
     /// the add-in, or refused by the checker): What changed says it beside the tick, never as used (U2).</summary>
     public IReadOnlyDictionary<Guid, string> NotUsed { get; init; } = new Dictionary<Guid, string>();
@@ -77,6 +81,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
+    /// <summary>An issue group's Edit type (GOD-17): the element (its UniqueId, the first argument) selected in Revit and
+    /// Revit's Type Properties opened on its type (its name, the second, said when it is selected), on Revit's thread;
+    /// nothing by default.</summary>
+    internal Action<string, string> EditTypeOf { get; init; } = (_, _) => { };
     /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
     internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
@@ -705,7 +713,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),
                                          _summary is not null && AllCards.Count > 0, _filter, _search.Text);
         if (_view == ResultsViewKind.Topics
-            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks) is { } calm)
+            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks,
+                               facts: _content?.Facts) is { } calm)
             return calm;
         return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);
     }
@@ -2441,6 +2450,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 SelectAll(group.Entry.Group);
                 e.Handled = true;
                 break;
+            case I.Key.E when !ctrl && _list.SelectedItem is IssueGroupItem { Entry.Group.Split.By: SplitBy.Type } typed:   // Edit type
+                EditType(typed.Entry.Group);
+                e.Handled = true;
+                break;
             case I.Key.C when ctrl && SelectedRow is { } row:
                 Copy(row);
                 e.Handled = true;
@@ -2534,6 +2547,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!_opened.Remove(section))
             _opened.Add(section);
         Relayout();
+    }
+
+    /// <summary>A type group's "Edit type" (GOD-17, or E on its line): Revit's Type Properties for its type.</summary>
+    public void EditType(IssueGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        if (group.Split is not { By: SplitBy.Type, Element: { } uid, Name: var type })
+            return;
+        EditTypeOf(uid, type);
     }
 
     /// <summary>An issue group's "Select all N in model" (GOD-17): its results' elements, each once, selected together in

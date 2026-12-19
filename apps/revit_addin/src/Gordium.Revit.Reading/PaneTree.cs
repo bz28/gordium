@@ -691,7 +691,8 @@ public static class PaneTree
     /// section, and, once answered, what the answer applies to and Save.</summary>
     internal static void Entries(List<ListEntry> entries, ResultViewsModel model, Tally tally, PaneFilter filter,
                                  IReadOnlySet<string> open, IReadOnlyDictionary<string, ListRow> byId, bool stale,
-                                 IReadOnlyList<SetupField>? fields, SetupDraft? draft, JobTally? jobs = null, bool grouped = true)
+                                 IReadOnlyList<SetupField>? fields, SetupDraft? draft, JobTally? jobs = null, bool grouped = true,
+                                 IReadOnlyDictionary<string, ElementFacts>? facts = null)
     {
         var want = StatusOf(filter);
         // a job's filter (plan A4): the results that ask that job, and every fail (safety rule 2)
@@ -770,7 +771,7 @@ public static class PaneTree
             }
             Func<ResultRow, TreeMark> markOf = r => tally.Marks.TryGetValue(r.Id, out var m) ? m with { Ask = AskOf(jobs, r.Id) }
                                                                                                : new TreeMark(RowStatus.NotChecked, null, 0);
-            foreach (var (row, group) in IssueGroups.Of([.. rows.Where(r => byId.ContainsKey(r.Id) && tally.Marks.ContainsKey(r.Id))], markOf, scope))
+            foreach (var (row, group) in IssueGroups.Of([.. rows.Where(r => byId.ContainsKey(r.Id) && tally.Marks.ContainsKey(r.Id))], markOf, scope, facts))
             {
                 if (row is not null)
                 {
@@ -824,7 +825,7 @@ public static class PaneTree
                 if (lineOpen)
                 {
                     // (its places ticked done leave for "Checked by you": the rest one group is still the line's own: review round 1)
-                    var items = IssueGroups.Of(rows, r => tally.Marks[r.Id] with { Ask = AskOf(jobs, r.Id) }, key);
+                    var items = IssueGroups.Of(rows, r => tally.Marks[r.Id] with { Ask = AskOf(jobs, r.Id) }, key, facts);
                     if (items.Count(i => i.Group is not null) == 1 && items.All(i => i.Group is not null || tally.Marks[i.Row!.Id].Done == true))
                         foreach (var r in rows)
                             Row(r, depth + 1, lineTo);
