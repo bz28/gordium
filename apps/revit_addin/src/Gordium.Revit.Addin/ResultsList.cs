@@ -323,6 +323,24 @@ internal sealed class IssueGroupItem(IListHost host, IssueGroupEntry entry) : Li
     internal override string? Tip => IssueGroups.Tip;
 }
 
+/// <summary>One blocker at the tree's top (GOD-18: BlockerEntry), opening the filter that lists it.</summary>
+internal sealed class BlockerItem(IListHost host, BlockerEntry entry) : ListItem(host)
+{
+    internal BlockerEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => Entry.Blocker.Owner is { } o ? Blockers.OwnerTip(o) : null;
+}
+
+/// <summary>"What holds most results back", over the blockers (GOD-18).</summary>
+internal sealed class BlockersHeadItem(IListHost host, BlockersHeadEntry entry) : ListItem(host)
+{
+    internal BlockersHeadEntry Entry { get; } = entry;
+
+    internal override string? Spoken => Blockers.HeadWords;
+}
+
 /// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
@@ -395,6 +413,7 @@ internal sealed class EntryStyles : C.StyleSelector
             NotCheckedYetItem or HandSectionItem => "list.opener",                 // "For you to check against the code's words" (plan A5)
             CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
             IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
+            BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -456,6 +475,8 @@ public sealed class EntryView : C.Border
             HandSectionItem h => HandSectionView(h),
             CheckedByYouItem y => CheckedByYouView(y),
             IssueGroupItem g => IssueGroupView(g),
+            BlockerItem b => BlockerView(b),
+            BlockersHeadItem h => BlockersHeadView(h),
             DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
@@ -1202,7 +1223,7 @@ public sealed class EntryView : C.Border
         var word = Typed(new C.TextBlock { Text = PaneTree.StatusText(mark, stale), FontWeight = W.FontWeights.SemiBold }, Caption);
         Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
         line.Children.Add(word);
-        if (mark.Tag is { } tag)
+        if (PaneTree.ShownTag(mark) is { } tag)
         {
             var t = Typed(new C.TextBlock { Text = PaneTree.TagWord(tag), Padding = new W.Thickness(4, 0, 4, 0) }, Caption);
             Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
@@ -1310,6 +1331,58 @@ public sealed class EntryView : C.Border
         words.Children.Add(name);
         line.Children.Add(words);
         return Edged(line, RowStatus.ByHand, e.Stale);
+    }
+
+    /// <summary>The tags of a blocker's line, its owner chip and its button (the renders find them by them).</summary>
+    internal const string BlockerTag = "pane.blocker";
+    internal const string BlockerOwnerTag = "pane.blocker_owner";
+    internal const string BlockerOpenTag = "pane.blocker_open";
+
+    /// <summary>"What holds most results back": an overline over the blockers, never selected.</summary>
+    private static W.UIElement BlockersHeadView(BlockersHeadItem item)
+    {
+        var t = Typed(new C.TextBlock { Text = Blockers.HeadWords.ToUpperInvariant(), TextWrapping = W.TextWrapping.Wrap,
+                                        Margin = new W.Thickness(8, 10, 8, 2) }, "type.overline");
+        Ink(t, PanelTokens.TextMuted);
+        t.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return t;
+    }
+
+    /// <summary>One blocker (GOD-18): whose fix it is ("Your fix" in the Needs you amber; "Gordium can't measure this yet"
+    /// muted, never a fix asked of the architect), its headline, the elements it names and its reach ("57 results wait on
+    /// this · settles all 57"), and "Open in Fixes", which presses that filter. Said once here, not on every row.</summary>
+    private static W.UIElement BlockerView(BlockerItem item)
+    {
+        var b = item.Entry.Blocker;
+        var stale = item.Entry.Stale;
+        var text = new C.StackPanel { Margin = new W.Thickness(8, 4, 8, 4), Tag = BlockerTag };
+        if (b.Owner is { } owner)
+        {
+            var chip = Typed(new C.TextBlock { Text = Blockers.Words(owner), FontWeight = W.FontWeights.SemiBold, Tag = BlockerOwnerTag,
+                                               ToolTip = Blockers.OwnerTip(owner) }, Caption);
+            Ink(chip, stale || owner == BlockerOwner.Gordium ? PanelTokens.TextMuted : PaneTree.Ink(RowStatus.NeedsYou));
+            text.Children.Add(chip);
+        }
+        text.Children.Add(Typed(new C.TextBlock { Text = Blockers.LineWords(b), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap,
+                                                   Margin = new W.Thickness(0, 2, 0, 0) }, Body));
+        text.Children.Add(Muted((b.ElementWords is { } el ? el + " · " : "") + Blockers.ReachWords(b), top: 1));
+        var open = new C.Button
+        {
+            Content = Blockers.OpenWords(b), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(0, 4, 0, 0),
+            HorizontalAlignment = W.HorizontalAlignment.Right, Focusable = false, Tag = BlockerOpenTag,
+            ToolTip = $"Show the results that wait on this under {PaneTree.JobWord(b.Job)}",
+        };
+        open.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(item.Entry.Key);
+        };
+        text.Children.Add(open);
+        var line = Edged(text, b.Owner == BlockerOwner.Gordium ? RowStatus.NotChecked : RowStatus.NeedsYou, stale);
+        line.SetResourceReference(C.Panel.BackgroundProperty, PanelTokens.BgPane);
+        line.MouseLeftButtonDown += (_, a) => a.Handled = true;              // its button opens it; the line is never selected
+        W.Automation.AutomationProperties.SetName(line, Blockers.Spoken(item.Entry));
+        return line;
     }
 
     /// <summary>The tags of an issue group's line and its two buttons (the renders find them by them).</summary>

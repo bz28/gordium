@@ -1954,6 +1954,57 @@ internal static class Program
                             Settle(p.View);
                             Check(typeAsked.Contains("edit type " + g.Split!.Element), $"41b {tag}: Edit type asks Revit for its type's properties");
                         });
+                        // GOD-18: under All, what holds most results back is said once at the top: whose fix it is ("Your fix" or
+                        // "Gordium can't measure this yet", never a fix for Gordium's limit), its reach, and Open in Fixes pressing
+                        // that filter; the counts the same
+                        var blockers = Blockers.Of(views);
+                        if (blockers.Count > 0)
+                            Step(make(theme, []), $"42a_blockers_{tag}", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, labels, facts: facts);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var shown = list.Items.OfType<BlockerItem>().ToList();
+                                Check(shown.Count == Math.Min(Blockers.Shown, blockers.Count) && list.Items.OfType<BlockersHeadItem>().Count() == 1,
+                                      $"42a {tag}: the biggest blockers said once at the top ({shown.Count})");
+                                foreach (var b in shown)
+                                {
+                                    list.ScrollIntoView(b);
+                                    Settle(p.View);
+                                    var box = list.ItemContainerGenerator.ContainerFromItem(b) as ListBoxItem;
+                                    var words = box is null ? [] : FindAll<TextBlock>(box).Select(TextOf).ToList();
+                                    Check(words.Contains(Blockers.ReachWords(b.Entry.Blocker) is var r && b.Entry.Blocker.ElementWords is { } el ? el + " · " + r : Blockers.ReachWords(b.Entry.Blocker)),
+                                          $"42a {tag}: its reach drawn ({Blockers.ReachWords(b.Entry.Blocker)})");
+                                    if (b.Entry.Blocker.Owner is { } o)
+                                        Check(words.Contains(Blockers.Words(o)), $"42a {tag}: whose fix drawn ({Blockers.Words(o)})");
+                                    if (b.Entry.Blocker.Owner == BlockerOwner.Gordium)
+                                    {
+                                        Check(!words.Any(w => w.StartsWith("Fix the model", StringComparison.Ordinal)), $"42a {tag}: a Gordium limit never says Fix the model");
+                                        // the label said once, the headline under it without it (review rounds 2 and 3)
+                                        Check(words.Count(w => w.Contains(Blockers.GordiumLimit, StringComparison.Ordinal)) == 1 && words.Contains(Blockers.LineWords(b.Entry.Blocker)),
+                                              $"42a {tag}: \"{Blockers.GordiumLimit}\" said once, the headline as {Blockers.LineWords(b.Entry.Blocker)}");
+                                    }
+                                }
+                                var counts = list.Items.OfType<FilterBarItem>().First().Entry.Counts;
+                                var first = shown.FirstOrDefault();
+                                var open = first is null ? null : list.ItemContainerGenerator.ContainerFromItem(first) is ListBoxItem fb
+                                    ? FindAll<Button>(fb).FirstOrDefault(x => Equals(x.Tag, EntryView.BlockerOpenTag)) : null;
+                                Check(open is not null, $"42a {tag}: Open in drawn");
+                                list.ScrollIntoView(list.Items[0]);
+                                Settle(p.View);
+                                if (open is null || first is null)
+                                    return;
+                                var want = Blockers.FilterOf(first.Entry.Blocker.Job);
+                                open.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, open));
+                                Settle(p.View);
+                                Check(p.IsOpen(PaneTree.FilterKey(want)), $"42a {tag}: Open in presses {want}");
+                                Check(Equals(FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<FilterBarItem>().First().Entry.Counts, counts),
+                                      $"42a {tag}: the counts the same");
+                                // the picture: All again, the blockers at the top
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                Settle(p.View);
+                            });
                         // "For you to check against the code's words" (plan A5): the fold at the foot opened, one line per section by
                         // chapter, every rule in exactly one line; a section's tick ticks its rules together, never a pass
                         if (NotCheckedYet.Sections(views) is { Count: > 0 } handSections)

@@ -18,6 +18,9 @@ public sealed record IssueGroup(string Key, RowStatus Status, Job? Ask, IReadOnl
     /// neither or the fact isn't read (one group, as before).</summary>
     public GroupSplit? Split { get; init; }
 
+    /// <summary>Its results' fixes are all limits of Gordium's own (GOD-18): said "Gordium can't measure this yet".</summary>
+    public bool Limit { get; init; }
+
     /// <summary>"2 stair runs", "25 doors": how many, and of what (its rule's part, <see cref="IssueGroups.Noun"/>).</summary>
     public string CountWords => IssueGroups.Count(Rows.Count, Rows[0].Part);
 
@@ -218,7 +221,7 @@ public static class IssueGroups
     public static string Head(IssueGroup g, bool stale)
     {
         ArgumentNullException.ThrowIfNull(g);
-        var mark = new TreeMark(g.Status, null, 0) { Ask = g.Ask };
+        var mark = new TreeMark(g.Status, null, 0) { Ask = g.Ask, Limit = g.Limit };
         return PaneTree.StatusText(mark, stale) + " · " + g.CountWords + (g.Split is { By: SplitBy.Level } s ? " · " + s.Name : "");
     }
 
@@ -333,7 +336,7 @@ public static class IssueGroups
             if (m.Done == true)
                 continue;
             var split = SplitOf(rows[i], facts);
-            var key = KeyOf(scope, rows[i].RuleKey, m.Status, m.Ask, CauseKey(rows[i]))
+            var key = KeyOf(scope, rows[i].RuleKey, m.Status, m.Ask, CauseKey(rows[i])) + (m.Limit ? "|limit" : "")
                       + (split is null ? "" : "|" + split.By + ":" + Fnv(split.Key ?? split.Name));
             keys[i] = key;
             splits.TryAdd(key, split);                 // its first result's (Edit type opens that element's type)
@@ -353,7 +356,7 @@ public static class IssueGroups
             if (!drawn.Add(key))
                 continue;
             var m = mark(rows[i]);
-            items.Add((null, new IssueGroup(key, m.Status, m.Ask, members[key]) { Split = splits[key] }));
+            items.Add((null, new IssueGroup(key, m.Status, m.Ask, members[key]) { Split = splits[key], Limit = m.Limit }));
         }
         return items;
     }
