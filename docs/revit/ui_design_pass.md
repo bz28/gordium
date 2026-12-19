@@ -165,7 +165,8 @@ Gordium tab
   2. set up, never checked: the check.
   3. checked, nothing changed since: the last results shown again, no new run, only when every signal says they
      stand: no change to the project since (any edit, undo or fact written), the pane still holds them fresh, the same
-     document and design option (never a workshared one), and the same checker (its code and every rulebook, asked
+     document, design option, phases and bound fields, as the model was read (never a workshared project or one
+     with linked models or CAD files: their reloads raise no change), and the same checker (its code and every rulebook, asked
      again now, and the add-in's build). Any doubt runs the check; the pane's own Check again always does.
   4. checked, then changed: the check.
   5. the pane closed with its X: reopened first, then 1 to 4.

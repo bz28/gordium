@@ -155,7 +155,14 @@ public sealed class KeptCheckTests
         Assert.Contains("fresh: !stale && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0", project, StringComparison.Ordinal);
         Assert.Contains("again ? null : ResultsPane.Holds()", project, StringComparison.Ordinal);
         Assert.Contains("ResultsPane.Reveal(ui);", project[project.IndexOf("private static void ShowKeptIfStands(", StringComparison.Ordinal)..], StringComparison.Ordinal);
-        Assert.Contains("doc.IsWorkshared ? null", project, StringComparison.Ordinal);
+        // skeptic round 1: never kept for a workshared project or one with links (reloaded with no change event); the
+        // context is what the read settles (design option, phases), the bindings and the phase checked; and the answer
+        // is kept only under the context its model was read in (an option switched while the checker worked)
+        Assert.Contains("doc.IsWorkshared || CheckRead.HasLinks(doc) ? null", project, StringComparison.Ordinal);
+        Assert.Contains("$\"{CheckRead.Settled(doc)}|{CheckRead.Bindings(doc)}|checked {RevitPhases.Checked(doc).Id}\"", project, StringComparison.Ordinal);
+        Assert.Contains("KeptContext(doc) is { } context && context == readContext", project, StringComparison.Ordinal);
+        Assert.Contains("readContext: check.ReadContext", project, StringComparison.Ordinal);
+        Assert.Contains("ReadContext = CheckProjectCommand.KeptContext(Doc);", Read("CheckRun.cs"), StringComparison.Ordinal);
         var run = Read("CheckRun.cs");
         Assert.Contains("CheckProjectCommand.Kept.Forget();", run, StringComparison.Ordinal);
         var pane = Read("ResultsPane.cs");

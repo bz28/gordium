@@ -90,13 +90,17 @@ public sealed class CheckProjectCommand : IExternalCommand
     internal static readonly string AddinBuild =
         $"{typeof(CheckProjectCommand).Assembly.ManifestModule.ModuleVersionId:N}/{typeof(KeptCheck).Assembly.ManifestModule.ModuleVersionId:N}";
 
-    /// <summary>The model's state no change event marks, kept with an answer (KeptAnswer.Context): the active design
-    /// option. Null (never kept) for a workshared project (a reload from central) or one that can't be read.</summary>
+    /// <summary>The model's state no change event marks, kept with an answer (KeptAnswer.Context): what the read
+    /// compares at every slice (CheckRead.Settled: the active design option, the phases), the parameters bound
+    /// (CheckRead.Bindings) and the phase checked. Null (never kept) for a workshared project (a reload from central), a
+    /// project with a linked model or CAD file (reloaded with no change Gordium can rely on: CheckRead.HasLinks, as
+    /// ReadCache treats it; skeptic round 1) or one that can't be read.</summary>
     internal static string? KeptContext(Document doc)
     {
         try
         {
-            return doc.IsWorkshared ? null : $"option:{DesignOption.GetActiveDesignOptionId(doc).Value}";
+            return doc.IsWorkshared || CheckRead.HasLinks(doc) ? null
+                : $"{CheckRead.Settled(doc)}|{CheckRead.Bindings(doc)}|checked {RevitPhases.Checked(doc).Id}";
         }
         catch (Exception)
         {
@@ -437,7 +441,8 @@ public sealed class CheckProjectCommand : IExternalCommand
             var run = Answer(doc, check.Prepared!, sent.Result, log);
             log["show_answer_s"] = Stopwatch.GetElapsedTime(answering).TotalSeconds;
             var marksBefore = RevitMarks.Reads;
-            Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale);
+            Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale,
+                 readContext: check.ReadContext);
             log["show_marks"] = new Dictionary<string, object?>
             {
                 ["reads"] = RevitMarks.Reads.Count - marksBefore.Count,
@@ -621,7 +626,8 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// the panel's status line beside the marks added, and first in the text file. <paramref name="when"/> is when the
     /// model was read; <paramref name="stale"/>: an answer whose model was edited after its read (shown greyed, saying
     /// so, never green).</summary>
-    private static void Show(UIApplication ui, Document doc, Ran run, int marksAdded, StreetAsk ask, string clear, DateTime when, bool stale)
+    private static void Show(UIApplication ui, Document doc, Ran run, int marksAdded, StreetAsk ask, string clear, DateTime when, bool stale,
+                             string? readContext = null)
     {
         var labels = new Dictionary<string, string>(StringComparer.Ordinal);
         var ids = new Dictionary<string, long>(StringComparer.Ordinal);
@@ -683,7 +689,9 @@ public sealed class CheckProjectCommand : IExternalCommand
         var questions = model?.Views is not null ? SetupRun.Questions(marks) : null;
         // kept for Check to show again only when shown fresh, with rows, nothing sent without and nothing to fill in
         // (KeptCheck); any other answer forgets what was kept
-        Kept.Answered(run.Result is { } answered && model is not null && KeptContext(doc) is { } context
+        // and only for the context the model was read in (skeptic round 1: a design option switched while the checker
+        // worked raises no change: the answer kept under the new one would be the old one's)
+        Kept.Answered(run.Result is { } answered && model is not null && KeptContext(doc) is { } context && context == readContext
                           ? new KeptAnswer(DocKeys.Of(doc), when, Checker(answered.About), context) : null,
                       fresh: !stale && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0);
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,

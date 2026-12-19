@@ -57,6 +57,10 @@ internal sealed class CheckRun
     /// <summary>When the read ended: the results' "Checked HH:mm", and the stale notice's "read at".</summary>
     internal DateTime ReadAt { get; private set; }
 
+    /// <summary>The model's context when the read ended (CheckProjectCommand.KeptContext): the answer is kept only if
+    /// it is still the same when shown.</summary>
+    internal string? ReadContext { get; private set; }
+
     internal ProjectPrepared? Prepared { get; private set; }
     internal int MarksAdded { get; private set; }
 
@@ -141,6 +145,7 @@ internal sealed class CheckRun
             return false;
         }
         ReadAt = DateTime.Now;
+        ReadContext = CheckProjectCommand.KeptContext(Doc);   // what the answer may be kept under, as read (KeptCheck)
         ResultsPane.Checking(ReadAt);
         return true;
     }
