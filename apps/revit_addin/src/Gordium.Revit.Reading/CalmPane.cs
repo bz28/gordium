@@ -227,7 +227,7 @@ public static class CalmPane
     public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
                                                    string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
                                                    IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
-                                                   HandChecks? checks = null)
+                                                   HandChecks? checks = null, bool grouped = true)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(placed);
@@ -247,7 +247,8 @@ public static class CalmPane
         var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
         // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
-        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
+        // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
+        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped);
         // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
         NotCheckedYet.Entries(entries, model, open, checks, stale);
         var detailsOpen = open.Contains(DetailsKey);
@@ -405,6 +406,10 @@ public static class CalmPane
                 return i;
         for (var i = 0; i < entries.Count; i++)
             if (entries[i] is ListRowEntry r && r.Row.Row.Id == rowId)
+                return i;
+        // folded in its issue group (GOD-17 review round 1): the group's line, whose question is asked under it
+        for (var i = 0; i < entries.Count; i++)
+            if (entries[i] is IssueGroupEntry g && g.Group.Holds.Contains(rowId))
                 return i;
         return -1;
     }
