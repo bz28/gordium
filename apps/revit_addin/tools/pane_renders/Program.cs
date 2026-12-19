@@ -3317,7 +3317,12 @@ internal static class Program
         var sides = j.GetProperty("sides").EnumerateArray().Select(s => new OpeningSides(s.GetProperty("id").GetString()!,
             s.GetProperty("from").ValueKind == JsonValueKind.String ? s.GetProperty("from").GetString() : null,
             s.GetProperty("to").ValueKind == JsonValueKind.String ? s.GetProperty("to").GetString() : null, "L1", "Level 1", 0)).ToList();
-        return (j.GetProperty("title").GetString()!, new RevitModel { Document = file, Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>(),
+        // a fixture with an address was looked up before (its place saved for it, as Save keeps a lookup's place): screen 1's
+        // rows open (ScreenOne.Settled; Ben's walkthrough, 2026-12-19: greyed only until a lookup answers)
+        var marks = new Dictionary<Guid, MarkValue>();
+        if (AddressOf(file) is { } at)
+            marks[Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, at));
+        return (j.GetProperty("title").GetString()!, new RevitModel { Document = file, Marked = marked, ProjectMarks = marks,
                                                                        ProjectAddress = AddressOf(file) }, sides);
     }
 
