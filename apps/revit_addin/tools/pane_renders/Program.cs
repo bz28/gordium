@@ -1100,14 +1100,19 @@ internal static class Program
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {
+                                // step 1 (the form opens there, GOD-21): no zoning-only check and no Start on an edition not covered
                                 p.Setup("Four-unit apartment", earlier, five, []);
+                                Settle(p.View);
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02k: nothing is checked, zoning only included");
+                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: Start never runs on an edition Gordium doesn't cover");
+                                // the Code books step, where the edition is said (CodeBooksStep.EditionBlocked; the picture shows it)
+                                p.Setup("Four-unit apartment", earlier, five, [SetupView.CodesTab]);
                                 Settle(p.View);
                                 // one line (Ben's walkthrough, 2026-12-19): the edition, no rules, not checked; the long words on its hover
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Edition 2020: Gordium has no rules for it, not checked"
                                                                           && t.ToolTip is not null),
                                       "02k: an earlier edition is said plainly not covered");
-                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02k: nothing is checked, zoning only included");
-                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: Start never runs on an edition Gordium doesn't cover");
+                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: Start never runs from the code books either");
                             });
                         }
                         Step(make(theme, []), "07_setup_codes_while_checking_house", 740, dark, p =>

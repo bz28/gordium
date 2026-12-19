@@ -640,13 +640,16 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // every time, the same words again included (round 3: a refused Save, Copy details' clipboard retry)
         Assert.Contains("var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);", say, StringComparison.Ordinal);
         Assert.Contains("internal void Say(string words) => Say(words, announce: true);", view, StringComparison.Ordinal);
-        Assert.Equal(3, view.Split("ifChanged: true").Length - 1);                         // only the three redraws compare
+        Assert.Equal(4, view.Split("ifChanged: true").Length - 1);                         // only the four redraws compare
         // the idle redraw after a check (review round 4): the line it keeps is said again only when it is new
         Assert.Contains("Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);",
                         Between(view, "    internal void EndProgress()", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void ShowSetup(", "\n    }\n"), StringComparison.Ordinal);
-        var save = Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");
+        // the first-time screen (GOD-21 ribbon, review round 3) is the fourth redraw: the last project's line cleared,
+        // said again only when its words are new
+        Assert.Contains("ifChanged: true", Between(view, "    internal void FirstTime(string project, string key, Action fill)", "\n    }\n"), StringComparison.Ordinal);
+        var save =Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");
         Assert.Contains("Say(\"Nothing to save yet: choose an answer first.\");", save, StringComparison.Ordinal);
         Assert.Contains("Say(string.Join(\" \", problems));", save, StringComparison.Ordinal);
         Assert.Contains("Say(\"The clipboard is in use by another program: try Copy details again.\");", view, StringComparison.Ordinal);

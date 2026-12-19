@@ -411,7 +411,13 @@ public sealed class MakerClearOpeningsTests
         Assert.Equal(3, calls.Length);
         foreach (var call in calls)
             Assert.Contains(".After(ClearPrefills.StatusLine(", call[..call.IndexOf(';')], StringComparison.Ordinal);
-        Assert.Equal(3, check.Split("ResultsPane.Reveal(ui);").Length - 1);
+        // each failure brings the pane up on the line before its card (the GOD-21 ribbon's kept results bring it up too:
+        // a fourth Reveal, not a failure's)
+        var lines = check.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        var failed = Enumerable.Range(0, lines.Length).Where(i => lines[i].TrimStart().StartsWith("ResultsPane.Failed(", StringComparison.Ordinal)).ToList();
+        Assert.Equal(3, failed.Count);
+        Assert.All(failed, i => Assert.StartsWith("ResultsPane.Reveal(ui);", lines[i - 1].TrimStart(), StringComparison.Ordinal));
+        Assert.Equal(4, check.Split("ResultsPane.Reveal(ui);").Length - 1);
         var reveal = Src("ResultsPane.cs");
         reveal = reveal[reveal.IndexOf("internal static void Reveal(UIApplication ui)", StringComparison.Ordinal)..];
         reveal = reveal[..reveal.IndexOf("\n    }\n", StringComparison.Ordinal)];
