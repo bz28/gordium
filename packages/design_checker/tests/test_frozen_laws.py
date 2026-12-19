@@ -131,7 +131,7 @@ def test_a_checks_rules_are_parsed_from_the_very_bytes_the_certificate_was_check
     whole = book.read_bytes()
     fewer = yaml.safe_dump({**yaml.safe_load(whole), "rules": yaml.safe_load(whole)["rules"][1:]}).encode("utf-8")
     real_frozen = published.frozen
-    monkeypatch.setattr(egress, "frozen", lambda f, b: {**real_frozen(f, b), "book": {Path(book): fewer}} if Path(b) == Path(book)
+    monkeypatch.setattr(egress, "frozen", lambda f, b, **_: {**real_frozen(f, b), "book": {Path(book): fewer}} if Path(b) == Path(book)
                         else real_frozen(f, b))
     law = egress.laws(ITHACA)["laws"][0]
     assert law["rules"] == load_bytes(fewer)["rules"] != load(book)["rules"]
@@ -176,7 +176,7 @@ def test_a_rulebook_kept_in_files_is_checked_from_the_very_bytes_of_each_file(mo
     last = list(whole)[-1]
     part = yaml.safe_load(whole[last])
     fewer = {**whole, last: yaml.safe_dump({"rules": part["rules"][1:]}).encode("utf-8")}
-    monkeypatch.setattr(egress, "frozen", lambda f, b: {**real_frozen(f, b), "book": fewer} if Path(b) == Path(book)
+    monkeypatch.setattr(egress, "frozen", lambda f, b, **_: {**real_frozen(f, b), "book": fewer} if Path(b) == Path(book)
                         else real_frozen(f, b))
     law = next(x for x in egress.laws(ITHACA)["laws"] if x["folder"] == folder)
     every = load(book)["rules"]

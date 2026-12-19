@@ -148,6 +148,7 @@ def laws(jurisdiction) -> dict:
     refuse_state_alone(jurisdiction)
     p = place_of(_folder(jurisdiction))
     out = []
+    memo = {}       # each file hashed and each folder listed once for all these laws' certificates (published._read)
     for folder, book in p.inherited_rulebooks():
         law = {"key": f"{folder.parent.name}/{folder.name}", "title": _title(folder), "folder": folder,
                "rulebook": book, "rules": [], "problems": [], "section_of": None, "documents": {},
@@ -157,7 +158,7 @@ def laws(jurisdiction) -> dict:
         if book is None:
             law["problems"] = [NO_RULES.format(folder=law["key"])]
         else:
-            got = frozen(folder, book)
+            got = frozen(folder, book, memo=memo)
             law.update(problems=got["problems"], documents=got["documents"], kinds=got["kinds"],
                        unpublished=bool(got["problems"]))
             if not law["problems"]:
