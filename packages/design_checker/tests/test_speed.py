@@ -44,6 +44,8 @@ NOT_BY_THE_MODEL = {
     ("design_checker.present", "tag_pattern"): "nothing (made from law_question_keys)",
     ("rule_format.formula", "parse"): "a formula's text",
     ("rule_format.formula", "_names"): "a formula's text",
+    ("rule_format.formula", "_fixed"): "a formula's text",
+    ("rule_format.formula", "_typed"): "a formula's text and the kinds of the measures it names",
     ("rule_format.place", "_compiled"): "a place's settings",
     ("rule_format.place", "_read"): "a place's settings file",
 }
