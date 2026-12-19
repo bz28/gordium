@@ -32,6 +32,15 @@ public sealed record CodeInForce(string Title, string? By, string? Part, string 
     /// <summary>When and by what law that edition is in force, the source's own line, or null.</summary>
     public string? InForce { get; init; }
 
+    /// <summary>Which buildings a check runs it for, its law's own word ("residential_code", "building_code": the code
+    /// the check's code choice picks), or null: zoning, a book for every building, one Gordium doesn't check, an older
+    /// worker (GOD-21's code books screen ticks it from the building's facts).</summary>
+    public string? Scope { get; init; }
+
+    /// <summary>The work a check runs it for, its law's own word ("existing_building_work": only where work on an
+    /// existing building is stated), or null.</summary>
+    public string? RunsFor { get; init; }
+
     /// <summary>Gordium checks it, whole or in part (anything else, a word it doesn't know included, is not yet).</summary>
     public bool Checks => Gordium is "checks" or "checks_part";
 }
@@ -177,6 +186,9 @@ public sealed record PlaceOptions(IReadOnlyList<string> Zones, IReadOnlyList<(st
                     // an older worker sends neither: no edition said, never a guess
                     Edition = c.TryGetProperty("edition", out _) ? StrictJson.StringOrNull(c, "edition", at) : null,
                     InForce = c.TryGetProperty("in_force", out _) ? StrictJson.StringOrNull(c, "in_force", at) : null,
+                    // an older worker sends neither: each book is shown ticked, and the check decides which run (never one ticked off by a guess)
+                    Scope = c.TryGetProperty("scope", out _) ? StrictJson.StringOrNull(c, "scope", at) : null,
+                    RunsFor = c.TryGetProperty("runs_for", out _) ? StrictJson.StringOrNull(c, "runs_for", at) : null,
                 };
             }).ToList();
         }

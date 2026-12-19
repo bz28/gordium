@@ -24,6 +24,11 @@ by what law it is in force (sources.yaml `edition`, `in_force`, one line), so th
 why without a word of its own (Ben, 2026-12-06: "show the edition with its basis ... never hard-coded in the pane"); None
 where the source doesn't say, and for a book Gordium doesn't check. A second edition or state slots in as its data does.
 
+`scope` and `runs_for`: for a state book Gordium checks, its law's own state.yaml words for which buildings a check runs
+it for (`scope`: "residential_code" or "building_code", the code code_scope.decide picks; `runs_for`:
+"existing_building_work", existing_work.runs), so the Setup form's code books screen ticks each book from the building's
+facts by the same words the check reads (GOD-21); None for zoning, a book with neither, and one Gordium doesn't check.
+
 `gordium`: "checks_part" (a law Gordium checks some of: `checks` says which part), or "not_yet" ("checks", a law
 checked whole, is a word the hosts read, given to none yet). Which of the Residential Code and the Building Code governs a building is decided at the check
 (code_scope.decide); the view lists both with what each covers.
@@ -96,7 +101,7 @@ def codes(jurisdiction: str) -> list[dict]:
         out.append({"key": "zoning", "title": title.removesuffix(" (full text)"), "by": p.name, "part": None,
                     "covers": f"Every lot in {p.name}: what may be built where, how big, how far from the lot lines",
                     "gordium": "checks_part", "checks": "Zoning: the rules of the lot's district and the zoning charts",
-                    "url": src.get("url"), "edition": edition, "in_force": in_force})
+                    "url": src.get("url"), "edition": edition, "in_force": in_force, "scope": None, "runs_for": None})
     inherited = {f"{f.parent.name}/{f.name}": f for f in p.inherits}
     state = _state_folder(p)
     listed = books(state) if state is not None else []
@@ -110,7 +115,7 @@ def codes(jurisdiction: str) -> list[dict]:
         if folder is None:
             out.append({"key": None, "title": b["title"], "by": by, "part": b["part"], "covers": b["covers"],
                         "gordium": "not_yet",
-                        "checks": None, "url": None, "edition": None, "in_force": None})
+                        "checks": None, "url": None, "edition": None, "in_force": None, "scope": None, "runs_for": None})
             continue
         settings = load(folder / STATE_SETTINGS) or {}
         law = settings.get("law") or {}
@@ -119,7 +124,8 @@ def codes(jurisdiction: str) -> list[dict]:
         out.append({"key": b["folder"], "title": b["title"], "by": by, "part": b["part"],
                     "covers": b["covers"], "gordium": "checks_part",
                     "checks": settings.get("results_title") or f"{settings.get('name')} building code",
-                    "url": src.get("url"), "edition": edition, "in_force": in_force})
+                    "url": src.get("url"), "edition": edition, "in_force": in_force,
+                    "scope": settings.get("scope"), "runs_for": settings.get("runs_for")})
     return out
 
 

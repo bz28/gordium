@@ -116,3 +116,22 @@ def test_a_source_with_no_edition_or_in_force_gives_none_never_words_of_its_own(
     assert codes_in_force._edition({}) == (None, None)
     assert codes_in_force._edition({"edition": 2009, "in_force": "  In force\n  since then.  "}) == ("2009", "In force since then.")
     assert codes_in_force._edition({"edition": "2012", "in_force": "   "}) == ("2012", None)
+
+
+def test_each_book_gordium_checks_says_which_buildings_a_check_runs_it_for_in_its_laws_own_words():
+    """GOD-21's code books screen ticks each book from the building's facts: the words it reads are each law's own
+    state.yaml `scope` and `runs_for`, the very words the check reads (code_scope.decide, existing_work.runs), never a
+    list kept beside them."""
+    got = codes_in_force.codes(ITHACA)
+    for c in got:
+        if c["key"] in (None, "zoning"):
+            assert c["scope"] is None and c["runs_for"] is None, c["title"]
+            continue
+        settings = load(REPO / "regulations/jurisdictions" / c["key"] / STATE_SETTINGS)
+        assert c["scope"] == settings.get("scope") and c["runs_for"] == settings.get("runs_for"), c["title"]
+    by = {c["title"]: (c["scope"], c["runs_for"]) for c in got if c["key"] not in (None, "zoning")}
+    # typed from the law (RCNYS R101.2, BCNYS 101.2, EBCNYS 101.2): the two codes that split buildings, and the book of
+    # work on an existing building
+    assert by == {"2025 Residential Code of New York State (RCNYS)": ("residential_code", None),
+                  "2025 Building Code of New York State (BCNYS)": ("building_code", None),
+                  "2025 Existing Building Code of New York State (EBCNYS)": (None, "existing_building_work")}
