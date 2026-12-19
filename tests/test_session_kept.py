@@ -14,7 +14,7 @@ def clean(tmp_path):
     test that can't, that it may keep; and leaves nothing kept behind."""
     plain = tmp_path / "test_plain.py"
     plain.write_text("def test_x():\n    pass\n", encoding="utf-8")
-    saved = dict(session_kept._KEPT), set(session_kept._CHECKED)
+    saved = session_kept._KEPT.copy(), set(session_kept._CHECKED)
     session_kept.starting([], str(plain))
     yield
     session_kept.ending()
@@ -203,3 +203,56 @@ def test_a_module_a_checker_module_holds_swapped_for_a_fake_keeps_nothing(clean)
     finally:
         egress.copy = real
     assert session_kept.keeping()
+
+
+def test_what_is_kept_is_bounded_the_least_recently_asked_let_go_first(clean):
+    f = _counted()
+    session_kept._KEPT.clear()
+    for i in range(session_kept.KEPT_MOST):
+        session_kept.kept(f, i)
+    session_kept.kept(f, 0)                               # asked again: the most recent
+    session_kept.kept(f, "one more")                      # lets 1 go, not 0
+    assert len(session_kept._KEPT) == session_kept.KEPT_MOST
+    calls = f.calls
+    session_kept.kept(f, 0)
+    assert f.calls == calls
+    session_kept.kept(f, 1)                               # let go: worked out afresh
+    assert f.calls == calls + 1
+
+
+@pytest.fixture(scope="module")
+def kept_in_module_setup():
+    """A module fixture's setup runs inside the first test's protocol but before the test itself."""
+    return session_kept._STATE["may_stand_in"]
+
+
+def test_a_test_that_can_stand_in_keeps_nothing_through_its_setup_by_conftest_alone(kept_in_module_setup):
+    """This module's source names MonkeyPatch, so conftest's hook (not this test) marks it, from its fixtures' setup
+    on, as one that may stand in."""
+    assert kept_in_module_setup is True and session_kept._STATE["may_stand_in"] is True
+
+
+def test_conftests_hook_marks_each_test_and_marks_nothing_kept_once_it_is_over(tmp_path):
+    """The root conftest's per-test hook: a plain test may keep through its protocol, and after it (even if the test
+    raised) nothing is kept until the next test starts."""
+    import importlib.util
+    import types
+    from pathlib import Path
+    spec = importlib.util.spec_from_file_location("root_conftest_hook", Path(__file__).resolve().parents[1] / "conftest.py")
+    root = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(root)
+    plain = tmp_path / "test_plain.py"
+    plain.write_text("def test_x():\n    pass\n", encoding="utf-8")
+    saved = session_kept._STATE["may_stand_in"]
+    try:
+        for raised in (False, True):
+            hook = root.pytest_runtest_protocol.__wrapped__ if hasattr(root.pytest_runtest_protocol, "__wrapped__") \
+                else root.pytest_runtest_protocol
+            run = hook(types.SimpleNamespace(fixturenames=["tmp_path"], path=plain), None)
+            next(run)
+            assert session_kept._STATE["may_stand_in"] is False
+            with pytest.raises((StopIteration, RuntimeError) if not raised else ValueError):
+                run.throw(ValueError("the test raised")) if raised else next(run)
+            assert session_kept._STATE["may_stand_in"] is True
+    finally:
+        session_kept._STATE["may_stand_in"] = saved

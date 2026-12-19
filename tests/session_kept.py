@@ -16,6 +16,8 @@ What it never does, each pinned in tests/test_session_kept.py:
   setting), works it out afresh and keeps nothing.
 - **skip a change to its inputs:** a working out that changes what it was given (as a caller could see) is never
   kept for those inputs.
+- **(a limit, stated)** a checker module's dict or list changed in place by a test without `monkeypatch` is not
+  seen (names are watched by identity); no test does so, and a kept answer is still set against a fresh one once.
 - **hide a regression:** the first time a kept answer is handed out again, it is set against a fresh working out
   of the same inputs and must be identical (or equal), so a kept answer is never trusted unchecked; once per
   answer per worker.
@@ -30,6 +32,7 @@ import inspect
 import pickle
 import re
 import sys
+from collections import OrderedDict
 
 # the packages whose code a kept answer may run (the routes read model_measurement and rule_format's part kinds; the
 # checker holds the measure): any name of theirs changed is a stand-in, so nothing is kept
@@ -41,7 +44,11 @@ LAZY_FILLS = {("rule_format.parts", ("_REGISTRY",)): "load_registry"}
 # its fixture (a context in a helper), unittest.mock (the `monkeypatch` fixture is seen per test, by its name)
 STANDS_IN = re.compile(r"MonkeyPatch|\bmock\b|\bpatch\(|patch\.object")
 
-_KEPT: dict = {}            # (function name, SHA-256 of the inputs pickled) -> the answer pickled
+_KEPT: "OrderedDict[tuple, bytes]" = OrderedDict()  # (function name, SHA-256 of the inputs pickled) -> answer pickled
+# answers kept per worker, the least recently asked let go first: a test building's routes are a few MB, and the
+# repeats are close together (the same layouts in one file's tests, or the next file's); 700 distinct routes are
+# measured over the egress tests, so keeping them all could take GBs on a CI runner
+KEPT_MOST = 16
 _CHECKED: set = set()       # keys whose kept answer was set against a fresh one
 _CHANGES_ITS_INPUTS: set = set()    # keys whose working out changed its own inputs: never kept
 _GONE = object()
@@ -156,9 +163,14 @@ def kept(fn, *args, **kwargs):
         fresh = pickle.dumps(got, protocol=pickle.HIGHEST_PROTOCOL)
         if key not in _KEPT:
             _KEPT[key] = fresh
+            while len(_KEPT) > KEPT_MOST:
+                gone = next(iter(_KEPT))
+                del _KEPT[gone]
+                _CHECKED.discard(gone)
             return pickle.loads(fresh)
         assert _same(fresh, _KEPT[key]), f"a kept {key[0]} differs from a fresh one for the same inputs"
         _CHECKED.add(key)
+    _KEPT.move_to_end(key)
     return pickle.loads(_KEPT[key])
 
 
