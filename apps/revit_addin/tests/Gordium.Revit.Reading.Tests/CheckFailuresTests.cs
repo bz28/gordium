@@ -67,6 +67,9 @@ public sealed class CheckFailuresTests
         Assert.Equal(FailureAction.TryAgain, read.Action);
         var closed = CheckFailures.Closed();
         Assert.Equal("The project was closed", closed.Title);
+        // the form alone open (the ribbon's Project details) closes with nothing checked yet: never "again" (review round
+        // 2 of PR #540)
+        Assert.Equal("Nothing was checked. Open it and run a check.", closed.Words);
         Assert.Equal(FailureAction.None, closed.Action);                                // nothing to try until it's open
         Assert.Null(closed.ActionWords);
         Assert.Equal("Revit was busy and didn't start the check", CheckFailures.NotStarted(Details).Title);
