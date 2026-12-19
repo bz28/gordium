@@ -63,18 +63,11 @@ internal sealed class ProjectStep : ISetupStep
             if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || now.Done == part.Done)
                 continue;
             part.Done = now.Done;
-            part.Slot.Child = Circle(part.Number, now.Done);
             part.Set.Visibility = now.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
-            W.Automation.AutomationProperties.SetName(part.Row, $"Step {part.Number}: {part.Title}{(now.Done ? ", set" : "")}");
+            W.Automation.AutomationProperties.SetName(part.Row, $"{part.Title}{(now.Done ? ", set" : "")}");
         }
         foreach (var (mark, chip) in _chips)
             chip.Visibility = _draft.SourceOf(mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
-        if (_count is not null && live.Count > 0)
-            _count.Text = SetupSteps.Progress(live);
-        if (_bar is not null && live.Count > 0)
-            _bar.Child = ProgressBar(live.Count(s => s.Done), live.Count);
-        if (_headline is not null)
-            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live, _screen.FactCount);
     }
 
     // ---- the head: what is left, as a task (never a warning) -------------------------------------------------------
@@ -83,29 +76,10 @@ internal sealed class ProjectStep : ISetupStep
     {
         var card = new C.StackPanel();
         Address(card);
-        var headline = Words(_screen.Headline, "type.title", wrap: true, top: 6);
-        _headline = headline;
-        headline.ToolTip = PaneWords.SetupWhy;            // the why on hover: every numbered step stays above the fold
-        card.Children.Add(headline);
-        var steps = _screen.Steps;
-        if (steps.Count > 0)
-        {
-            // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane; the
-            // words wrap, never clip, in a narrow pane ("Address, 5 facts and 3 to correct: 0 of 9 set": review round 5
-            // of the honest counts), leaving the bar at least BarRoom beside them
-            var progress = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0) };
-            var count = Words(SetupSteps.Progress(steps), Caption, semibold: true, wrap: true);
-            count.Tag = CountTag;
-            _count = count;
-            count.Margin = new W.Thickness(0, 0, 8, 0);
-            count.VerticalAlignment = W.VerticalAlignment.Center;
-            C.DockPanel.SetDock(count, C.Dock.Left);
-            progress.SizeChanged += (_, e) => count.MaxWidth = Math.Max(0, e.NewSize.Width - BarRoom);
-            progress.Children.Add(count);
-            _bar = new C.Border { VerticalAlignment = W.VerticalAlignment.Center, Child = ProgressBar(steps.Count(s => s.Done), steps.Count) };
-            progress.Children.Add(_bar);
-            card.Children.Add(progress);
-        }
+        // GOD-21 (the design's screen 1): no headline nor count line here; the frame's step bar is the progress, and the
+        // footer says what the check waits for (Start's words). The address, when the check waits for it, says why
+        if (SetupSteps.AddressStep(_screen) is { } where && !SetupSteps.Done(where, _draft))
+            card.Children.Add(Muted(SetupSteps.AddressAsk, top: 4, wrap: true));
         // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
         if (_screen.Suggestions.Count > 1)
         {
@@ -120,22 +94,6 @@ internal sealed class ProjectStep : ISetupStep
         foreach (var p in _screen.FixFirst)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(p, Caption, wrap: true), bottom: 0, top: 8));
         Children.Add(Card(card, top: 4));
-    }
-
-    /// <summary>"4 of 6 set" as a bar of segments, one per step, the set ones in the marked colour (never the pass green).</summary>
-    private static C.Grid ProgressBar(int done, int total)
-    {
-        var grid = new C.Grid { Height = 5 };
-        for (var i = 0; i < total; i++)
-        {
-            grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
-            var seg = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0) };
-            seg.SetResourceReference(C.Border.BackgroundProperty, i < done ? PanelTokens.Marked : PanelTokens.Line);
-            C.Grid.SetColumn(seg, i);
-            grid.Children.Add(seg);
-        }
-        W.Automation.AutomationProperties.SetName(grid, $"{done} of {total} set");
-        return grid;
     }
 
     // ---- the address: the form's first input (GOD-6) ---------------------------------------------------------
@@ -238,14 +196,27 @@ internal sealed class ProjectStep : ISetupStep
 
     private void Steps()
     {
-        var n = 0;
-        foreach (var section in _screen.Steps.GroupBy(s => s.Section))
+        // GOD-21: the address is the box above (never a second row); the zoning district right under it (it belongs with
+        // where the lot is); then one "THE BUILDING" heading over the other facts, each a clean row (no numbers); any fact
+        // to correct under its own heading
+        var facts = _screen.Steps.Where(SetupSteps.IsFact).ToList();
+        foreach (var step in facts.Where(s => s.Field?.Mark == Marks.Zone))
+            Children.Add(Step(step));
+        var building = facts.Where(s => s.Field?.Mark != Marks.Zone).ToList();
+        if (building.Count > 0)
         {
-            Children.Add(Overline(section.Key, top: 8));
-            if (section.Key == SetupSteps.Building && SetupSteps.BuildingNote(_screen) is { } note)
+            Children.Add(Overline(SetupSteps.Building, top: 8));
+            if (SetupSteps.BuildingNote(_screen) is { } note)
                 Children.Add(Muted(note, top: 0, bottom: 2));
-            foreach (var step in section)
-                Children.Add(Step(++n, step));
+            foreach (var step in building)
+                Children.Add(Step(step));
+        }
+        var correct = _screen.Steps.Where(SetupSteps.IsCorrection).ToList();
+        if (correct.Count > 0)
+        {
+            Children.Add(Overline(SetupSteps.ToCorrect, top: 8));
+            foreach (var step in correct)
+                Children.Add(Step(step));
         }
         var already = SetupSteps.AlreadySet(_screen);
         if (already.Count > 0)
@@ -256,7 +227,7 @@ internal sealed class ProjectStep : ISetupStep
                                $": none is drawn. Egress waits until the {_screen.Noun}'s rooms, windows and doors are drawn.", top: 8));
     }
 
-    private W.UIElement Step(int number, SetupTask step)
+    private W.UIElement Step(SetupTask step)
     {
         var body = new C.StackPanel();
         var title = new C.DockPanel();
@@ -292,51 +263,21 @@ internal sealed class ProjectStep : ISetupStep
         }
         title.Children.Add(name);
         body.Children.Add(title);
-        if (step.Field is { Mark: var am } && am == Marks.Address)
-            body.Children.Add(Muted(SetupSteps.AddressAsk, top: 2));     // the box is the form's first input, above
-        else if (step.Field is { } f)
+        if (step.Field is { } f)
             _c.FieldBody(body, f);
         if (step.Second is { } second)
             _c.FieldBody(body, second);
         if (step.Field is null && step.Line is { } l)
             _c.LineBody(body, l);
-        var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = StepTag };
-        var slot = new C.Border { Child = Circle(number, step.Done), VerticalAlignment = W.VerticalAlignment.Top };
-        C.DockPanel.SetDock(slot, C.Dock.Left);
-        row.Children.Add(slot);
+        var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = StepTag };
         row.Children.Add(body);
-        W.Automation.AutomationProperties.SetName(row, $"Step {number}: {step.Title}{(step.Done ? ", set" : "")}");
+        W.Automation.AutomationProperties.SetName(row, $"{step.Title}{(step.Done ? ", set" : "")}");
         if (help is not null)
             W.Automation.AutomationProperties.SetHelpText(row, help);
-        _stepParts.Add(new StepParts(step.Key, step.Title, number, row, slot, set, step.Done));
+        _stepParts.Add(new StepParts(step.Key, step.Title, row, set, step.Done));
         return row;
     }
 
-    /// <summary>A step's circle: its number, or ✓ once set (in the marked colour, never the pass green).</summary>
-    private static W.FrameworkElement Circle(int number, bool done)
-    {
-        var b = new C.Border { Width = 20, Height = 20, CornerRadius = new W.CornerRadius(10), Margin = new W.Thickness(0, 0, 10, 0), VerticalAlignment = W.VerticalAlignment.Top };
-        if (done)
-        {
-            b.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.MarkedFill);
-            var tick = new S.Path { Data = M.Geometry.Parse("M 5.5,10 L 8.5,13 L 14.5,7"), StrokeThickness = 1.6, StrokeStartLineCap = M.PenLineCap.Round, StrokeEndLineCap = M.PenLineCap.Round };
-            tick.SetResourceReference(S.Shape.StrokeProperty, PanelTokens.Marked);
-            b.Child = tick;
-        }
-        else
-        {
-            b.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-            var t = Words(number.ToString(System.Globalization.CultureInfo.InvariantCulture), Caption, semibold: true);
-            t.HorizontalAlignment = W.HorizontalAlignment.Center;
-            t.VerticalAlignment = W.VerticalAlignment.Center;
-            b.Child = Ink(t, PanelTokens.TextMuted);
-        }
-        return b;
-    }
-
-    private C.TextBlock? _headline;
-    private C.TextBlock? _count;
-    private C.Border? _bar;
     private readonly List<StepParts> _stepParts = [];
 
     /// <summary>The source chips drawn, by their fact: a value typed over goes without its chip at once (Refresh), the
@@ -344,13 +285,11 @@ internal sealed class ProjectStep : ISetupStep
     private readonly List<(MarkDefinition Mark, W.UIElement Chip)> _chips = [];
 
     /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its circle and "Set".</summary>
-    private sealed class StepParts(string key, string title, int number, C.DockPanel row, C.Border slot, W.UIElement set, bool done)
+    private sealed class StepParts(string key, string title, C.DockPanel row, W.UIElement set, bool done)
     {
         public string Key { get; } = key;
         public string Title { get; } = title;
-        public int Number { get; } = number;
         public C.DockPanel Row { get; } = row;
-        public C.Border Slot { get; } = slot;
         public W.UIElement Set { get; } = set;
         public bool Done { get; set; } = done;
     }

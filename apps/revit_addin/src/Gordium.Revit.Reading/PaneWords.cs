@@ -189,12 +189,12 @@ public static class PaneWords
     public const string WelcomeTitle = "Check this design against the code";
 
     /// <summary>The welcome's one sentence on what Gordium does: true at every place, since it shows before a project
-    /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Codes tab names the
-    /// place's own books.</summary>
+    /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Code books step names the
+    /// place's own books (GOD-21: the Code books step, step 2 of Setup).</summary>
     public const string WelcomeIntro =
         "Gordium measures your model and checks it, rule by rule, against parts of the codes at the project's address: " +
         "egress in New York State's building codes (outside New York City), and zoning where Gordium has that city's or town's " +
-        "rulebook (so far, the City of Ithaca). Setup's Codes tab lists what it checks and what it doesn't.";
+        "rulebook (so far, the City of Ithaca). Setup's Code books step lists what it checks and what it doesn't.";
 
     /// <summary>The welcome's three lines, each with its icon (<see cref="PaneIcon"/>): the code's own words, never a
     /// false pass, nothing written without a click.</summary>

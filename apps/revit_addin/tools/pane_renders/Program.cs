@@ -102,9 +102,11 @@ internal static class Program
                     {
                         p.Setup(title, nowhere, new SetupDraft());
                         Settle(p.View);
+                        // GOD-21: the address is the box at the top, never a second row under it (the design's screen 1)
                         var rows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).ToList();
-                        Check(rows.Count > 0 && System.Windows.Automation.AutomationProperties.GetName(rows[0]) == "Step 1: Address",
-                              "02 no address: the address is the first step");
+                        Check(FindAll<TextBox>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.AddressTag))
+                              && rows.Count > 0 && !rows.Any(r => System.Windows.Automation.AutomationProperties.GetName(r).StartsWith("Address", StringComparison.Ordinal)),
+                              "02 no address: the address is the box at the top, no row repeats it");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SetupSteps.AddressAsk),
                               "02 no address: it says the address is needed to know which codes apply");
                         Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02 no address: the check waits for it");
@@ -150,20 +152,14 @@ internal static class Program
                         {
                             p.Setup(title, narrow, new SetupDraft());
                             Settle(p.View);
-                            var count = FindAll<TextBlock>(p.View).Single(t => t.IsVisible && Equals(t.Tag, SetupView.CountTag));
-                            var said = TextOf(count);
-                            Check(said.Contains("3 to correct", StringComparison.Ordinal), $"02 narrow: the count names the three to correct ({said})");
-                            var box = count.TransformToAncestor(p.View).TransformBounds(new Rect(0, 0, count.ActualWidth, count.ActualHeight));
-                            Check(count.TextWrapping == TextWrapping.Wrap && count.ActualHeight >= 1.8 * count.FontSize,
-                                  $"02 narrow: the count wraps onto a second line ({count.ActualHeight:0} px tall)");
-                            Check(box.Right <= p.View.ActualWidth + 0.5, $"02 narrow: the count stays inside the pane ({box.Right:0} of {p.View.ActualWidth:0} px)");
-                            var bar = (FrameworkElement)((DockPanel)count.Parent).Children[1];
-                            Check(bar.ActualWidth >= 40, $"02 narrow: the bar still beside the count ({bar.ActualWidth:0} px)");
+                            // GOD-21: no count line (the step bar is the progress); the three to correct under their own
+                            // heading, the facts under THE BUILDING (the district first, under the address), no row repeating it
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.CountTag)), "02 narrow: no count line");
                             var headings = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf)
-                                           .Where(t => t is SetupSteps.ToCorrect || t.EndsWith("FACTS DECIDE WHICH LAWS APPLY", StringComparison.Ordinal)).ToList();
+                                           .Where(t => t is SetupSteps.ToCorrect or SetupSteps.Building || t.EndsWith("FACTS DECIDE WHICH LAWS APPLY", StringComparison.Ordinal)).ToList();
                             var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag));
-                            Check(headings.SequenceEqual(["5 FACTS DECIDE WHICH LAWS APPLY", SetupSteps.ToCorrect]) && rows == 1 + 5 + 3,
-                                  $"02 narrow: the address, five facts under \"5 FACTS\", three under their own heading ({string.Join(" / ", headings)}; {rows} rows)");
+                            Check(headings.SequenceEqual([SetupSteps.Building, SetupSteps.ToCorrect]) && rows == 5 + 3,
+                                  $"02 narrow: five facts, three to correct under their own heading ({string.Join(" / ", headings)}; {rows} rows)");
                         }, width: 240);
                     }
                     var draft = Filled(blank, "apartment");
@@ -574,7 +570,8 @@ internal static class Program
                                 p.Setup("Four-unit apartment", fiveScreen, five, [SetupView.ChecksAgainstKey, SetupView.GoverningKey]);
                                 Settle(p.View);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(said.Contains("5 facts decide which laws apply"), "02j: the five facts' heading, never a count that grows");
+                                Check(said.Contains(SetupSteps.Building) && !said.Any(t => t.EndsWith("facts decide which laws apply", StringComparison.OrdinalIgnoreCase)),
+                                      "02j: one THE BUILDING heading, no headline nor count over the facts (GOD-21)");
                                 Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)) == 5, "02j: five steps");
                                 Check(FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)), "02j: the group is suggested, with Accept");
                                 Check(said.Any(t => t.StartsWith("This building: 2025 Building Code of New York State (BCNYS) · in force since 2025-12-31", StringComparison.Ordinal)),
@@ -747,8 +744,7 @@ internal static class Program
                                     Check(start.IsEnabled, "02j2: Start wakes with the last fact typed, as the footer says, without Enter");
                                     // eval of the UX stack: the count, the step's circle and "Set" follow the typing too
                                     var saidNow = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                    Check(saidNow.Contains("5 of 5 set") && saidNow.Contains("Everything the check needs is set"),
-                                          "02j2: the count and the headline follow the typing (5 of 5 set)");
+                                    Check(!saidNow.Any(t => t.EndsWith(" of 5 set", StringComparison.Ordinal)), "02j2: no count line (GOD-21: the step bar is the progress)");
                                     Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
                                               && System.Windows.Automation.AutomationProperties.GetName(d).EndsWith(", set", StringComparison.Ordinal)) == 5,
                                           "02j2: every step's circle says set, the typed one too");
@@ -758,7 +754,7 @@ internal static class Program
                                     Settle(p.View);
                                     Check(!start.IsEnabled, "02j2: emptied again, Start waits again");
                                     Check((start.Content as string) == "1 step left to set", $"02j2: waiting, Start says what for ({start.Content})");
-                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j2: emptied, the count goes back");
+                                    Check(SetRows(p) == 4, $"02j2: emptied, its row's Set goes ({SetRows(p)} of 5 set)");
                                     Check(ZoningLink(), "02j2: emptied again, Check zoning only is back");
                                 });
                                 // the final pass's live run (2026-12-08, the 4-unit copy): Stories held 0, the box emptied and
@@ -784,7 +780,7 @@ internal static class Program
                                     Settle(p.View);
                                     Check(!start.IsEnabled && (start.Content as string) == "1 step left to set",
                                           $"02j5: emptied over the held 0, Start waits ({start.Content})");
-                                    Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "4 of 5 set"), "02j5: emptied over the held 0, 4 of 5 set");
+                                    Check(SetRows(p) == 4, $"02j5: emptied over the held 0, its row's Set goes ({SetRows(p)} of 5 set)");
                                     Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Saves 1 fact", StringComparison.Ordinal)),
                                           "02j5: the footer never says Save writes the emptied box");
                                     Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Stories above grade plane left blank: the model holds 0.", StringComparison.Ordinal)
@@ -809,20 +805,19 @@ internal static class Program
                                     p.Setup("Four-unit apartment", nothingScreen, nothing);
                                     Settle(p.View);
                                     bool Undo() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.UndoTag));
-                                    bool Said(string w) => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == w);
-                                    Check(!Undo() && Said("0 of 5 set"), "02j4: nothing chosen, no Undo, 0 of 5 set");
+                                    Check(!Undo() && SetRows(p) == 0, "02j4: nothing chosen, no Undo, no row set");
                                     var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
                                         && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
                                     stories.Text = "2";
                                     Settle(p.View);
                                     Check(Undo(), "02j4: a typed fact brings Undo changes");
-                                    Check(Said("1 of 5 set"), "02j4: the count follows the typing");
+                                    Check(SetRows(p) == 1, "02j4: the typed row says Set");
                                     Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
-                                              && System.Windows.Automation.AutomationProperties.GetName(d).StartsWith("Step 4: Stories above grade plane, set", StringComparison.Ordinal)),
-                                          "02j4: the typed step's circle says set");
+                                              && System.Windows.Automation.AutomationProperties.GetName(d).StartsWith("Stories above grade plane, set", StringComparison.Ordinal)),
+                                          "02j4: the typed row says set");
                                     stories.Text = "";
                                     Settle(p.View);
-                                    Check(!Undo() && Said("0 of 5 set"), "02j4: emptied, Undo and the count go back");
+                                    Check(!Undo() && SetRows(p) == 0, "02j4: emptied, Undo and its Set go");
                                 });
                                 // review round 2 of the eval fixes: drawn with all five chosen (no link offered then), a box
                                 // emptied after brings Check zoning only, as Start greys
@@ -2453,6 +2448,10 @@ internal static class Program
               $"{what}: \"{BuildingChecklist.NoneOfTheOthers}\" {(stated ? "ticked" : "not ticked")}, said to be the architect's statement");
         Check(!SetupSteps.MoreFields(screen).Any(f => BuildingChecklist.Covers(f.Mark)), $"{what}: no checklist line in More facts too");
     }
+
+    /// <summary>The fact rows saying Set (GOD-21: no count line, each row's own Set; its name ends ", set").</summary>
+    private static int SetRows(Pane p) => FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
+        && System.Windows.Automation.AutomationProperties.GetName(d).EndsWith(", set", StringComparison.Ordinal));
 
     /// <summary>Every numbered step of the Setup form is above the fold of a docked pane <paramref name="fold"/> px tall
     /// (UI polish change 1: Ben saw "6 facts to set" and found 4; the other 2 were ~1,100 px down).</summary>

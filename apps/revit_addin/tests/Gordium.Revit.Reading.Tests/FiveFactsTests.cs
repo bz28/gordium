@@ -121,9 +121,10 @@ public sealed class FiveFactsTests
         // the address promises no district there
         if (fields.SingleOrDefault(f => f.Mark == Marks.Address) is { } address)
             Assert.DoesNotContain("district", SetupSteps.Help(address, null)!, StringComparison.Ordinal);
-        // the form's headline as it is redrawn says the same count (SetupView's refresh)
+        // GOD-21 (the design's screen 1): the form draws no headline nor count over the facts any more (the step bar is the
+        // progress); the counts above stay the footer's and the summary's words
         var view = Env.SetupUi;
-        Assert.Contains("SetupSteps.Headline(live, _screen.FactCount)", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("SetupSteps.Headline(", view, StringComparison.Ordinal);
     }
 
     /// <summary>The client-model eval of 2026-12-08: one Setup form said "4 facts decide which laws apply", "0 of 5 set" and
@@ -167,7 +168,8 @@ public sealed class FiveFactsTests
         // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
         Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
         var view = Env.SetupUi;
-        Assert.Contains("_count.Text = SetupSteps.Progress(live);", view, StringComparison.Ordinal);
+        // GOD-21: no count line drawn (the step bar is the progress); Start still says the steps left, from `live`
+        Assert.DoesNotContain("SetupSteps.Progress(", view, StringComparison.Ordinal);
         Assert.Contains("PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)", view, StringComparison.Ordinal);
     }
 
