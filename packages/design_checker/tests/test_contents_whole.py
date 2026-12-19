@@ -61,3 +61,65 @@ def test_a_book_without_the_lists_of_what_was_read_is_never_said_whole():
     book = _book(**WHOLE)
     book["sections_header"] = {}
     assert contents._whole(book, "1020") is False
+
+
+def _old_whole(book, section):
+    """contents._whole as it was before the runs were sorted once per listing (origin/main 501e8d6b6), copied so the
+    pin below sets the new way against the old, not against itself."""
+    listed = book["brought_in"].get("sections") if isinstance(book["brought_in"], dict) else None
+    if not listed:
+        return True
+    return section in {str(s) for s in listed} or _old_read_to_its_end(book, section)
+
+
+def _old_read_to_its_end(book, section):
+    header = book.get("sections_header") or {}
+    outside, counts = header.get("outside"), header.get("line_counts")
+    if not isinstance(outside, list) or not isinstance(counts, dict):
+        return False
+    units = []
+    for pid, piece in book["pieces"].items():
+        units += [(int(page), int(a), int(b), str(pid), True) for page, a, b in piece.get("lines") or []]
+    units += [(int(page), int(a), int(b), str(uid), False) for page, a, b, uid in outside]
+    units.sort()
+    mine = [i for i, u in enumerate(units) if contents.section_of_piece(u[3]) == section]
+    if not mine or units[mine[0]][3] != section:
+        return False
+    if any(not units[i][4] and units[i][3] != section for i in mine):
+        return False
+    if sum(b - a + 1 for _, a, b, uid, kept in units if uid == section and not kept) > contents.HEADING_LINES:
+        return False
+    after = mine[-1] + 1
+    if after >= len(units):
+        return False
+    return all(str(p) in counts for p in range(units[mine[0]][0], units[after][0] + 1))
+
+
+def test_the_runs_sorted_once_per_listing_answer_every_section_as_sorting_them_afresh():
+    """listing() sorts a book's line runs once for all its sections (_book_units, handed to _whole), where each section
+    sorted them again: on every book of every law Ithaca inherits and its own, each section is as whole as worked out
+    afresh, and the listing says so. The book read whole by parts (1020 of the Building Code) is among them."""
+    from design_checker import egress
+    from rule_format.rulebook import REPO
+    laws = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
+    every = contents.books(laws["laws"], REPO / "regulations/jurisdictions/new_york/ithaca_city", None)
+    listed = contents.listing(every, [])
+    whole_seen = 0
+    for entry, book in zip(listed, [b for found in every.values() for b in found]):
+        runs = contents._once(lambda book=book: contents._book_units(book))
+        for chapter in entry["chapters"]:
+            for section in chapter["sections"]:
+                if not section["pieces"]:
+                    continue
+                fresh = _old_whole(book, section["number"])
+                assert (contents._whole(book, section["number"], runs) == contents._whole(book, section["number"])
+                        == fresh == section["whole"]), section["number"]
+                by_number = book["brought_in"].get("sections") if isinstance(book["brought_in"], dict) else None
+                whole_seen += bool(by_number) and fresh is True and section["number"] not in {str(s) for s in by_number}
+    assert whole_seen                                   # a section brought in part by part to its end, read whole
+
+
+def test_once_works_its_answer_out_once():
+    calls = []
+    get = contents._once(lambda: calls.append(1) or [1, 2])
+    assert get() is get() and calls == [1]

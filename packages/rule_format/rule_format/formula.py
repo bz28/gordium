@@ -309,17 +309,52 @@ def evaluate(text: str, values: dict, kinds: dict):
     MissingMeasure. Every part is worked out, so an error a value gives (division by zero) is never hidden. A
     division by an unknown is MissingMeasure: it could be by zero.
     """
-    body = parse(text).body
-    try:
-        _type(body, kinds)
-    except _Undescribed as e:
-        raise MissingMeasure(e.name) from None
-    except _Mismatch as e:
-        raise EvaluationError(str(e)) from None
+    body, float_written, named = _fixed(text)
+    got = _typed(text, tuple(_kind_type(kinds.get(n)) for n in named))
+    if got[0] is _Undescribed:
+        raise MissingMeasure(got[1]) from None
+    if got[0] is _Mismatch:
+        raise EvaluationError(got[1]) from None
     result = _eval(body, values, kinds)
     if isinstance(result, _Unknown):
         raise MissingMeasure(result.name)
-    return _plain(result, _floats_in(body, values))
+    return _plain(result, float_written or any(type(values.get(n)) is float for n in named))
+
+
+# What evaluate() works out from a formula's text alone, once per text, and its type check once per text and kinds of
+# the measures it names (docs/decisions/2026-12-06_check_speed.md, speed-up 8): the same answer by construction, as
+# the walk for floats and _type read nothing else. Kept like parse (the text and the kinds are the whole key), bounded.
+TYPES_KEPT = 16384         # (formula text, its measures' kinds) type checks kept: a few hundred formulas, a few kinds each
+
+
+@lru_cache(maxsize=NAMES_KEPT)
+def _fixed(text: str) -> tuple:
+    """(the formula's tree, whether a float number or a division is written in it, the measure names it reads in
+    ast.walk's order, each once): plain Python gives a float where one is written, or any of those names' value is
+    a float (the answer's type: _plain)."""
+    body = parse(text).body
+    nodes = list(ast.walk(body))
+    written = any(isinstance(n, ast.Constant) and type(n.value) is float
+                  or isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div) for n in nodes)
+    return body, written, tuple(dict.fromkeys(n.id for n in nodes if isinstance(n, ast.Name)))
+
+
+@lru_cache(maxsize=TYPES_KEPT)
+def _typed(text: str, name_kinds: tuple) -> tuple:
+    """_type's outcome for the formula, given the formula type (_kind_type) of each name _fixed lists, in that order:
+    (the result type, None), (_Undescribed, the name) or (_Mismatch, the message). _type reads the kinds only through
+    _kind_type of a name in the tree, so these are all it depends on."""
+    body, _, named = _fixed(text)
+    kinds = {n: _KIND_OF[t] for n, t in zip(named, name_kinds) if t is not None}
+    try:
+        return _type(body, kinds), None
+    except _Undescribed as e:
+        return _Undescribed, e.name
+    except _Mismatch as e:
+        return _Mismatch, str(e)
+
+
+_KIND_OF = {"number": "number", "bool": "boolean", "text": "text"}    # a formula type back to a kind _kind_type reads
 
 
 
@@ -364,10 +399,20 @@ def _value_type(x) -> str:
 def _checked(rule: str, operands: list):
     """The result kind of `rule` on these operand values, by the type rules (a defence: type_of has checked
     them); EvaluationError if they don't fit."""
+    kind, why = _result_kept(rule, tuple(_value_type(x) for x in operands))
+    if why is not None:
+        raise EvaluationError(why) from None
+    return kind
+
+
+@lru_cache(maxsize=None)
+def _result_kept(rule: str, kinds: tuple) -> tuple:
+    """(result_type(rule, kinds), None), or (None, its mismatch's words): kept by the rule and the operands' kinds,
+    a few hundred at most (eleven rules, seven kinds, two or three operands), so each is worked out once."""
     try:
-        return result_type(rule, [_value_type(x) for x in operands])
+        return result_type(rule, list(kinds)), None
     except _Mismatch as e:
-        raise EvaluationError(str(e)) from None
+        return None, str(e)
 
 
 def _shown(x):
@@ -385,18 +430,19 @@ def _unknown(*xs):
 
 def _exact(x):
     """A number as the decimal it is written as (a float by its shortest repr: 0.2 -> 1/5), else as it is."""
-    if type(x) is float:
-        return Fraction(repr(x))
-    if type(x) is int:
-        return Fraction(x)
+    if type(x) is float or type(x) is int:
+        return _exact_number(type(x), x)
     return x
 
 
-def _floats_in(body, values) -> bool:
-    """Whether plain Python would have given a float: a float number or measurement, or a division, anywhere."""
-    return any(isinstance(n, ast.Constant) and type(n.value) is float
-               or isinstance(n, ast.BinOp) and isinstance(n.op, ast.Div)
-               or isinstance(n, ast.Name) and type(values.get(n.id)) is float for n in ast.walk(body))
+EXACT_KEPT = 65536         # numbers made exact kept (a check's constants and measurements; each a few hundred bytes)
+
+
+@lru_cache(maxsize=EXACT_KEPT)
+def _exact_number(kind: type, x):
+    """_exact of a float or an int, kept by its type and value: a Fraction can't be changed, and two floats equal as
+    keys (0.0 and -0.0) give equal Fractions. Fraction(repr(x)) read the float's text again on every evaluation."""
+    return Fraction(repr(x)) if kind is float else Fraction(x)
 
 
 def _plain(x, floats: bool):

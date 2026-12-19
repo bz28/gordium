@@ -6,7 +6,7 @@ parts' results (.github/workflows/ci.yml).
 
 `record` re-measures the slow tests the parts are balanced by (tests/test_durations.json; conftest.py): it runs the
 whole suite on every CPU and keeps each test whose run takes a second or more (at setup + run + teardown), or reads a
-saved `pytest --durations=0 --durations-min=1.0` output instead:
+saved `pytest --durations=0 --durations-min=1.0` output (GitHub's saved log of CI's parts too) instead:
 
     python tests/check_shards.py record [pytest_output.txt]
 """
@@ -50,6 +50,23 @@ def listed(seconds, run):
     return {i: round(s, 1) for i, s in sorted(seconds.items()) if run.get(i, 0) >= 1.0}
 
 
+# a `--durations` line: its seconds, its phase and the test's id, which runs to the end of the line and may hold spaces
+# (a parametrized id such as `test[no basement, four stories]`; PR #530, 2026-12-19: an id read only up to its first
+# space dropped every such test from the list, three of them over 150 s, and two Linux parts then failed for them). A
+# line of GitHub's saved log starts with its time (`2026-12-19T05:31:46.8055841Z `), read past.
+DURATION = re.compile(r"^(?:\d{4}-\d\d-\d\dT[\d:.]+Z )?([\d.]+)s (setup|call|teardown) +(\S.*?)\s*$", re.M)
+
+
+def durations(text):
+    """Each test's seconds (setup + run + teardown) and its run's alone, from `pytest --durations` output."""
+    seconds, run = {}, {}
+    for m in DURATION.finditer(text):
+        seconds[m[3]] = seconds.get(m[3], 0) + float(m[1])
+        if m[2] == "call":
+            run[m[3]] = run.get(m[3], 0) + float(m[1])
+    return seconds, run
+
+
 def record(saved=None):
     if saved:
         text = open(saved, encoding="utf-8").read()
@@ -57,11 +74,7 @@ def record(saved=None):
         text = subprocess.run([sys.executable, "-m", "pytest", "-n", "auto", "-q", "-p", "no:cacheprovider",
                                "--durations=0", "--durations-min=1.0"], capture_output=True, text=True,
                               encoding="utf-8").stdout
-    seconds, run = {}, {}
-    for m in re.finditer(r"^([\d.]+)s (setup|call|teardown) +(\S+)$", text, re.M):
-        seconds[m[3]] = seconds.get(m[3], 0) + float(m[1])
-        if m[2] == "call":
-            run[m[3]] = run.get(m[3], 0) + float(m[1])
+    seconds, run = durations(text)
     if not seconds:
         sys.exit("no durations found in the pytest output")
     out = listed(seconds, run)
