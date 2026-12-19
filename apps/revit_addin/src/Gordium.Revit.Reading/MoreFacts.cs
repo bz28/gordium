@@ -28,7 +28,8 @@ public sealed record MoreFact(SetupField Field, string Title)
     /// <summary>Its answer can move the governing code, an occupant load or the routes: said in words, never a number.</summary>
     public bool Whole { get; init; }
 
-    /// <summary>The map its shown answer came from ("City of Ithaca street centerlines"), or null: said in a chip.</summary>
+    /// <summary>Where its answer came from ("From City street centerlines": SetupDraft.SourceOf, set as the lookup's
+    /// "Use …" chooses it, SetupSources.Found), or null: said in a chip. Never for an answer chosen by hand.</summary>
     public string? Source { get; init; }
 }
 
@@ -48,9 +49,6 @@ public static class MoreFacts
     /// use changed since): the facts are then in the form's order, said so, never an order that looks ranked.</summary>
     public const string CountsLater = "How many rules each fact settles, and the biggest first, show after the next check.";
 
-    /// <summary>The source chip's words: "from City of Ithaca street centerlines".</summary>
-    public static string SourceWords(string source) => "from " + (source ?? throw new ArgumentNullException(nameof(source)));
-
     /// <summary>The screen's facts, the most rules settled first: those whose answer alone settles rules (most first),
     /// then those that settle rules only beside other answers (most first), then those that can move the whole check,
     /// then the rest in the form's order (a stable sort). The fields are the optional ones the form showed in its "More
@@ -69,7 +67,7 @@ public static class MoreFacts
         foreach (var f in fields)
         {
             var item = new MoreFact(f, SetupSteps.Question(f) ?? f.Label);
-            if (draft.MapSource(f.Mark) is { } map)
+            if (draft.SourceOf(f.Mark) is { } map)
                 item = item with { Source = map };
             // taken from the model by the last check: nothing for an answer to settle, so no count
             if (Key(f.Mark) is not { } fact || screen.ModelSettled.Contains(fact) || screen.SettleRules is not { } counts)

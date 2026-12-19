@@ -1605,7 +1605,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // (round 4: the notice compared is the one the form shows, which RedrawSetup keeps too; a notice that went away,
         // the refusal settled by the write itself, keeps the place: only a new notice opens at the top)
         var sameView = !fresh && ShowsSetup && _setup is not null && (notice is null || notice == _setupNotice)
-                       && (_setup.ShowsRooms, _setup.ShowsCodes) == (open.Contains(SetupView.RoomsTab), !open.Contains(SetupView.RoomsTab) && open.Contains(SetupView.CodesTab));
+                       && _setup.Page == SetupPages.Of(open);
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
                                          PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
         _setupNotice = notice;
@@ -1681,10 +1681,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
-        (bool Rooms, bool Codes)? tab = _setup is null ? null : (_setup.ShowsRooms, _setup.ShowsCodes);
+        SetupPage? tab = _setup?.Page;
         _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
-        if (tab is { } was && was != (_setup.ShowsRooms, _setup.ShowsCodes))
+        if (tab is { } was && was != _setup.Page)
         {
             _setupPad = 0;                                      // another tab: its page starts at the top, no gap
             _setupBelow = 0;

@@ -245,6 +245,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// no check kept): the Setup summary then asks the code books to be confirmed again (<see cref="SetupSummary"/>).</summary>
     public bool DecidingChangedSince { get; init; }
 
+    /// <summary>Whether a check of this project is kept (the code it was checked under is known): only then can the code
+    /// books be asked to be confirmed again (a first setup walks through them in order).</summary>
+    public bool CheckedBefore { get; init; }
+
     /// <summary>The edition chosen on Project Information (<see cref="Marks.CodeEdition"/>).</summary>
     public EditionChoice Edition { get; init; } = EditionChoice.InForce;
 
@@ -348,6 +352,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
             Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn,
             DecidingChangedSince = checkedUnder is not null && decidingChangedSince,
+            CheckedBefore = checkedUnder is not null,
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
             // only for the full check: a zoning-only check (a fact still blank) shows Zoning alone, so no card promises topics
             // it won't open on (review round 2)
@@ -926,32 +931,32 @@ public sealed class SetupDraft
         _noneOfTheOthers.Remove(mark.Guid);               // a hand answer ends "None of the others"' claim on the line
     }
 
+    /// <summary>The architect chose <paramref name="value"/> for <paramref name="mark"/> from what Gordium found there
+    /// (<paramref name="source"/>, said in the form's chip beside it: <see cref="SetupSources"/>), by their own click.</summary>
+    public void Choose(MarkDefinition mark, string value, string source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Choose(mark, value);
+        _sources[mark.Guid] = (value, source);
+    }
+
+    /// <summary>Where the value chosen for <paramref name="mark"/> came from, while it is still the value that came from
+    /// there (a value chosen by hand since has none); null for a value typed or chosen by hand, or nothing chosen.</summary>
+    public string? SourceOf(MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return _sources.TryGetValue(mark.Guid, out var s) && Chosen(mark) == s.Value ? s.Source : null;
+    }
+
+    private readonly Dictionary<Guid, (string Value, string Source)> _sources = [];
+
     /// <summary>The choice taken back (the field shows what the mark holds again); Save forgets what it wrote.</summary>
     public void Forget(MarkDefinition mark)
     {
         _chosen.Remove(mark.Guid);
         _noneOfTheOthers.Remove(mark.Guid);
-        _fromMap.Remove(mark.Guid);
+        _sources.Remove(mark.Guid);
     }
-
-    private readonly Dictionary<Guid, (string Value, string Source)> _fromMap = [];
-
-    /// <summary>The address lookup's answers the architect took with its "Use …" button, each with the map it came from
-    /// (AddressFinding.SourceOf), noted as the button is clicked (GOD-21: a fact filled from a map keeps its source).
-    /// Only what the lookup offered, with a map named; never an answer by itself (the button's choice makes it one).</summary>
-    public void FromMap(AddressFinding found, IEnumerable<(MarkDefinition Mark, string Value, string Words)> offers)
-    {
-        ArgumentNullException.ThrowIfNull(found);
-        ArgumentNullException.ThrowIfNull(offers);
-        foreach (var (mark, value, _) in offers)
-            if (found.SourceOf(mark) is { } source)
-                _fromMap[mark.Guid] = (value, source);
-    }
-
-    /// <summary>The map the fact's answer came from: only while the draft holds the very value the lookup's "Use …"
-    /// filled (an answer chosen by hand, even the same one before the click, or changed since, is the architect's own).</summary>
-    public string? MapSource(MarkDefinition mark) =>
-        _fromMap.TryGetValue((mark ?? throw new ArgumentNullException(nameof(mark))).Guid, out var m) && Chosen(mark) == m.Value ? m.Source : null;
 
     public string? Chosen(MarkDefinition mark) => _chosen.TryGetValue(mark.Guid, out var v) ? v : null;
 
@@ -1081,7 +1086,7 @@ public sealed class SetupDraft
     {
         _chosen.Clear();
         _noneOfTheOthers.Clear();
-        _fromMap.Clear();
+        _sources.Clear();
         PickedWords = null;
         ForgetRooms();
     }

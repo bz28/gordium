@@ -300,6 +300,10 @@ public static class PaneWords
     public static string StartWaits(int left, bool editionBlocked) =>
         editionBlocked ? "Choose the edition in force" : left == 1 ? "1 step left to set" : $"{left} steps left to set";
 
+    /// <summary>Start's words while a fact deciding the code books changed and they aren't confirmed again (GOD-21:
+    /// Continue on the code books step confirms them; <see cref="SetupSummary.BooksNeedConfirm"/>).</summary>
+    public const string ConfirmBooksFirst = "Confirm the code books first";
+
     /// <summary>The footer's words for a form and its draft: what Save writes (<see cref="Unsaved"/>: the same count
     /// the button says), and each numbered step still not set once it has, by its title (a fact to set, a mark to set
     /// on elements).</summary>

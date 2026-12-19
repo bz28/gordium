@@ -307,9 +307,9 @@ public sealed class EuropaSetupTests
         Assert.True(used >= 0 && used < anchor.IndexOf("I.Keyboard.FocusedElement", StringComparison.Ordinal), "the control used comes first");
         var redraw = Method(pane, "internal void RedrawSetup(");
         Assert.Contains("_setup.Gap = _setupPad;", redraw, StringComparison.Ordinal);
-        Assert.True(view.IndexOf("Tabs();", StringComparison.Ordinal) < view.IndexOf("Children.Add(_gap);", StringComparison.Ordinal)
+        Assert.True(view.IndexOf("Children.Add(_tabs);", StringComparison.Ordinal) < view.IndexOf("Children.Add(_gap);", StringComparison.Ordinal)
                     && view.IndexOf("Children.Add(_gap);", StringComparison.Ordinal) < view.IndexOf("if (notice is { Length: > 0 })", StringComparison.Ordinal),
-                    "the gap is under the tabs, where the banner was");
+                    "the gap is under the frame's head (GOD-21: where the tabs were), where the banner was");
         Assert.Contains("_setupPad = KeepAnchor(_setup, _setupScroll, a, _setupPad);", redraw, StringComparison.Ordinal);
         Assert.Contains("_setupPad = 0;", Method(pane, "internal void ShowSetup("), StringComparison.Ordinal);
         // another tab starts at its top, never under a gap kept for the Project tab (cold review round 1)

@@ -196,23 +196,30 @@ public sealed class SetupPagesTests
     public void The_code_books_ask_to_be_confirmed_again_when_a_fact_deciding_them_changes()
     {
         var open = new HashSet<string>(StringComparer.Ordinal);
-        var saved = SetupScreen.Build(Model(Saved(AllFive)), [], Options);
+        var decided = new WhichCode("building", "2025 Building Code of New York State (BCNYS)", "R-2", null, []);
+        SetupScreen Checked(SetupDraft? d = null) => SetupScreen.Build(Model(Saved(AllFive)), [], Options, d, checkedUnder: decided);
+        var saved = Checked();
         Assert.False(SetupSummary.BooksNeedConfirm(saved, new SetupDraft(), open));       // nothing changed
         // a fact the code choice reads chosen and not saved: confirm again
         var four = Draft((Marks.StoriesAboveGradePlane, "4"));
-        var changed = SetupScreen.Build(Model(Saved(AllFive)), [], Options, four);
+        var changed = Checked(four);
         Assert.True(SetupSummary.BooksNeedConfirm(changed, four, open));
         // confirmed with the facts as they are: no longer
         open.Add(SetupSummary.ConfirmedKey(changed, four));
         Assert.False(SetupSummary.BooksNeedConfirm(changed, four, open));
         // changed again after that: asked again
         var five = Draft((Marks.StoriesAboveGradePlane, "5"));
-        Assert.True(SetupSummary.BooksNeedConfirm(SetupScreen.Build(Model(Saved(AllFive)), [], Options, five), five, open));
+        Assert.True(SetupSummary.BooksNeedConfirm(Checked(five), five, open));
         // a fact that doesn't decide the code books (corner lot) never asks
         var corner = Draft((Marks.CornerLot, "Yes"));
-        Assert.False(SetupSummary.BooksNeedConfirm(SetupScreen.Build(Model(Saved(AllFive)), [], Options, corner), corner, open));
+        Assert.False(SetupSummary.BooksNeedConfirm(Checked(corner), corner, open));
         // changed in Revit since the last check decided the code: asked too
         Assert.True(SetupSummary.BooksNeedConfirm(saved with { DecidingChangedSince = true }, new SetupDraft(), open));
+        // a first setup (no check kept) walks through the books in order: never asked to confirm them again
+        var fresh = new HashSet<string>(StringComparer.Ordinal);
+        Assert.False(SetupSummary.BooksNeedConfirm(SetupScreen.Build(Model(Saved(AllFive)), [], Options, four), four, fresh));
+        Assert.False(SetupScreen.Build(Model(Saved(AllFive)), [], Options).CheckedBefore);
+        Assert.True(saved.CheckedBefore);
     }
 
     [Fact]

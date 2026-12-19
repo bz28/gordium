@@ -25,6 +25,14 @@ internal sealed record SetupHandlers(
     /// <summary>A tab chosen: "" for Project, <see cref="SetupView.RoomsTab"/> or <see cref="SetupView.CodesTab"/>.</summary>
     public Action<string> Tab { get; init; } = _ => { };
 
+    /// <summary>A screen of the flow shown (GOD-21): by Back, Continue, a progress bar part, or the summary's Edit (its
+    /// second argument true: Back and Continue then return to the summary). Nothing is written.</summary>
+    public Action<SetupPage, bool> Page { get; init; } = (_, _) => { };
+
+    /// <summary>Continue on the code books step: the books confirmed with the facts as they are now
+    /// (<see cref="SetupSummary.ConfirmedKey"/>), then the next screen.</summary>
+    public Action<SetupPage, bool> ConfirmBooks { get; init; } = (_, _) => { };
+
     /// <summary>A room ticked or unticked in the Sleeping rooms tab (the draft only, written on Save).</summary>
     public Action<string, bool> TickRoom { get; init; } = (_, _) => { };
 
@@ -94,50 +102,67 @@ internal sealed class SetupView : C.StackPanel
         _draft = draft;
         _do = handlers;
         _open = open;
-        // the tab this form draws, kept as it was built: the open set is shared and changes before the next form is made
-        // (review round 2 of the GOD-7 Setup: read live, the form shown before always seemed to be on the new tab)
-        ShowsRooms = open.Contains(RoomsTab);
-        ShowsCodes = !ShowsRooms && open.Contains(CodesTab);
+        // the screen this form draws, kept as it was built: the open set is shared and changes before the next form is
+        // made (review round 2 of the GOD-7 Setup: read live, the form shown before always seemed to be on the new tab)
+        Page = SetupPages.Of(open);
+        FromSummary = SetupPages.FromSummary(open);
+        ShowsRooms = Page == SetupPage.Rooms;
+        ShowsCodes = Page == SetupPage.CodeBooks;
         Margin = new W.Thickness(12, 4, 12, FootPad);
-        Tabs();
+        // every screen draws through one set of controls (SetupControls) and one step contract (ISetupStep), in one frame
+        // (SetupFrame, GOD-21): its progress bar, "Step N of 4 · Name" and question; the summary for a project set up
+        _controls = new SetupControls(screen, draft, handlers, open, SaveWords);
+        _project = new ProjectStep(_controls);
+        var codes = new CodeBooksStep(_controls);
+        _steps = new Dictionary<SetupPage, ISetupStep>
+        {
+            [SetupPage.Project] = _project,
+            [SetupPage.CodeBooks] = codes,
+            [SetupPage.Rooms] = new RoomsStep(_controls),
+            [SetupPage.MoreFacts] = new MoreFactsStep(_controls),
+        };
+        if (Page != SetupPage.Summary)
+        {
+            _tabs = SetupFrame.Head(Page, _steps[Page], p => _do.Page(p, FromSummary));
+            Children.Add(_tabs);
+        }
         Children.Add(_gap);
         if (notice is { Length: > 0 })
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(notice, Body, wrap: true), bottom: 4, top: 6));
-        // every screen draws through one set of controls (SetupControls) and one step contract (ISetupStep, GOD-21);
-        // the tabs are as before until the step frame replaces them
-        _controls = new SetupControls(screen, draft, handlers, open, SaveWords);
-        _project = new ProjectStep(_controls);
-        var codes = new CodeBooksStep(_controls);
-        var more = new MoreFactsStep(_controls);
-        if (ShowsRooms)
-            Children.Add(((ISetupStep)new RoomsStep(_controls)).Body());
-        else if (ShowsCodes)
-            Children.Add(((ISetupStep)codes).Body());
+        if (Page == SetupPage.Summary)
+            Children.Add(SetupFrame.Summary(SetupPages.Steps.Select(p => (p, _steps[p])).ToList(), p => _do.Page(p, true)));
         else
         {
-            Children.Add(((ISetupStep)_project).Body());
-            if (codes.GoverningCard() is { } governing)
+            Children.Add(_steps[Page].Body());
+            // today's "Checks against" card stays under the five facts that decide it, as on today's Project tab (part 2
+            // of GOD-21 redesigns the code books screen and decides where it goes)
+            if (Page == SetupPage.Project && codes.GoverningCard() is { } governing)
                 Children.Add(governing);
-            Children.Add(((ISetupStep)more).Body());
         }
         Footer = MakeFooter();
     }
 
-    /// <summary>The tabs' keys in the folds kept open (one at most: none is the Project tab).</summary>
-    internal const string RoomsTab = "tab:rooms";
-    internal const string CodesTab = "tab:codes";
+    /// <summary>The screens' keys in the folds kept open (one at most: none is step 1, The project).</summary>
+    internal const string RoomsTab = SetupPages.RoomsKey;
+    internal const string CodesTab = SetupPages.CodeBooksKey;
 
-    /// <summary>The Sleeping rooms tab is shown.</summary>
+    /// <summary>The screen this form draws (<see cref="SetupPages.Of"/>, as the open set held it when it was built).</summary>
+    internal SetupPage Page { get; }
+
+    /// <summary>The step shown was opened by the summary's Edit: Back and Continue return to it.</summary>
+    internal bool FromSummary { get; }
+
+    private readonly Dictionary<SetupPage, ISetupStep> _steps;
+
+    /// <summary>The Rooms step is shown.</summary>
     internal bool ShowsRooms { get; }
 
-    /// <summary>The Codes tab is shown (a check's progress then leaves it in view: ResultsView.Progress).</summary>
+    /// <summary>The Code books step is shown (a check's progress then leaves it in view: ResultsView.Progress).</summary>
     internal bool ShowsCodes { get; }
 
-    /// <summary>A tab's tag (the renders find the tabs by it).</summary>
-    internal const string TabTag = "setup.tab";
-
-    private C.Grid? _tabs;
+    /// <summary>The frame's head (its progress bar, usable while a check runs), or null on the summary.</summary>
+    private readonly C.StackPanel? _tabs;
 
     /// <summary>Read only while a check runs (GOD-7: the facts can be looked at during the check): every field, button and
     /// fold below the tabs is disabled, the tabs themselves stay usable. Before, the whole form was disabled, its tabs too,
@@ -167,36 +192,6 @@ internal sealed class SetupView : C.StackPanel
             C.ToolTipService.SetShowOnDisabled(tipped, true);
         foreach (var child in W.LogicalTreeHelper.GetChildren(root).OfType<W.DependencyObject>())
             ShowTipsDisabled(child);
-    }
-
-    // ---- the tabs: Project · Sleeping rooms · Codes (GOD-6) ---------------------------------------------------
-
-    private void Tabs()
-    {
-        var tabs = new (string Key, string Words)[]
-        {
-            ("", "Project"),
-            (RoomsTab, _screen.Rooms.Count == 0 ? "Sleeping rooms" : $"Sleeping rooms ({_screen.Rooms.Count(r => r.Ticked)})"),
-            (CodesTab, "Codes"),
-        };
-        var shown = ShowsRooms ? RoomsTab : ShowsCodes ? CodesTab : "";
-        var grid = new C.Grid { Margin = new W.Thickness(0, 2, 0, 2) };
-        for (var i = 0; i < tabs.Length; i++)
-        {
-            grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
-            var (key, words) = tabs[i];
-            var t = new C.Primitives.ToggleButton
-            {
-                Content = words, IsChecked = key == shown, Padding = new W.Thickness(6, 2, 6, 2), Tag = TabTag,
-                Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0),
-            };
-            W.Automation.AutomationProperties.SetName(t, "Setup tab: " + words);
-            t.Click += (_, _) => _do.Tab(key);
-            C.Grid.SetColumn(t, i);
-            grid.Children.Add(t);
-        }
-        _tabs = grid;
-        Children.Add(grid);
     }
 
     private readonly C.Border _gap = new() { Height = 0 };
@@ -340,10 +335,45 @@ internal sealed class SetupView : C.StackPanel
     /// until the five facts are set), Check zoning only, Undo changes, and one line on what Save writes.</summary>
     internal C.Border Footer { get; private set; } = new();
 
+    /// <summary>Back's and Continue's tags (the renders find them).</summary>
+    internal const string BackTag = "setup.back";
+    internal const string ContinueTag = "setup.continue";
+
+    /// <summary>Save and check is the footer's action on the last step and on the summary; Back / Continue on the steps
+    /// before it, nothing written until the end (GOD-21). The Save button is made on every screen (its words and whether
+    /// it can be clicked follow the draft there too) and shown only where it is the action.</summary>
+    private bool SaveShown => Page is SetupPage.MoreFacts or SetupPage.Summary;
+
     private C.Border MakeFooter()
     {
         var p = new C.StackPanel();
         var line = new C.WrapPanel();                           // the links under Save in a narrow pane
+        if (SetupPages.Back(Page, FromSummary) is { } back)
+        {
+            var b = Button(back == SetupPage.Summary ? "Back to summary" : "Back", primary: false, "Goes to " + SetupPages.StepWords(back) + "; nothing is written");
+            b.Padding = new W.Thickness(10, 0, 10, 1);
+            b.Margin = new W.Thickness(0, 0, 8, 2);
+            b.Tag = BackTag;
+            b.Click += (_, _) => _do.Page(back, false);
+            line.Children.Add(b);
+        }
+        if (SetupPages.Next(Page, FromSummary) is { } next)
+        {
+            var words = next == SetupPage.Summary ? "Done" : "Continue";
+            var c = Button(words, primary: true, "Goes to " + SetupPages.StepWords(next) + "; nothing is written until Save and check");
+            c.Padding = new W.Thickness(10, 0, 10, 1);
+            c.Margin = new W.Thickness(0, 0, 12, 2);
+            c.Tag = ContinueTag;
+            // Continue on the code books confirms them with the facts as they are (the summary's highlight goes)
+            c.Click += (_, _) =>
+            {
+                if (Page == SetupPage.CodeBooks)
+                    _do.ConfirmBooks(next, false);
+                else
+                    _do.Page(next, false);
+            };
+            line.Children.Add(c);
+        }
         var save = Button(PaneWords.SaveAndCheck(0), primary: true, SaveTip);
         _save = save;
         save.Click += (_, _) => _do.Save();
@@ -351,6 +381,7 @@ internal sealed class SetupView : C.StackPanel
         save.Padding = new W.Thickness(10, 0, 10, 1);
         save.Margin = new W.Thickness(0, 0, 12, 2);
         save.Tag = SaveTag;
+        save.Visibility = SaveShown ? W.Visibility.Visible : W.Visibility.Collapsed;
         line.Children.Add(save);
         // Ben's decision 1 of 2026-12-06: the five facts before checking ("Check without them" is gone); "Check zoning
         // only" while only the district is known: always made, shown as what is typed allows (SaveWords, run below and on
@@ -401,7 +432,10 @@ internal sealed class SetupView : C.StackPanel
         var changes = Changes();
         // the check starts only with the five facts (decision 1), and never on an edition Gordium doesn't cover
         // with what was typed since the form was drawn, as the footer under it counts (eval of the UX stack)
-        var start = SetupSteps.CanStart(_screen, _draft);
+        // and, from the last step or the summary, never while the code books are to be confirmed again (GOD-21: a fact
+        // that decides them changed; Continue on the code books step confirms them)
+        var confirm = SetupSummary.BooksNeedConfirm(_screen, _draft, _controls.Open);
+        var start = SetupSteps.CanStart(_screen, _draft) && !confirm;
         // the steps as typed: their circles, "Set", the count, its bar and the headline follow every keystroke, as Start
         // does (eval of the UX stack: "4 of 5 set" and an open circle stood beside a typed fact and an enabled Start)
         var live = SetupSteps.Of(_screen, _draft);
@@ -409,14 +443,15 @@ internal sealed class SetupView : C.StackPanel
         if (_undo is not null)
             _undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
-        _save.Content = !start ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
+        _save.Content = !SetupSteps.CanStart(_screen, _draft) ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
+            : confirm ? PaneWords.ConfirmBooksFirst
             : changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
         // the zoning-only link as Start: gone once the last fact is typed, back if one is emptied (review rounds 1 and 2
         // of the eval fixes: both showed at once until the form was drawn again; a link not offered as drawn never came)
         if (_zoningOnly is not null)
-            _zoningOnly.Visibility = SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
+            _zoningOnly.Visibility = Page == SetupPage.Project && SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
         {
             var said = PaneWords.FactsFooter(_screen, _draft);

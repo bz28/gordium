@@ -281,7 +281,11 @@ internal sealed class MoreFactsStep : ISetupStep
             under.Children.Add(count);
         }
         if (i.Source is { } source)
-            under.Children.Add(SourceChip(MoreFacts.SourceWords(source)));
+        {
+            var chip = SetupFrame.Chip(source);
+            chip.Margin = new W.Thickness(0);
+            under.Children.Add(chip);
+        }
         if (under.Children.Count > 0)
             said.Children.Add(under);
         var inline = f.Kind is FieldKind.YesNo or FieldKind.Number or FieldKind.Feet;
@@ -311,25 +315,11 @@ internal sealed class MoreFactsStep : ISetupStep
         return withProblem;
     }
 
-    /// <summary>The small grey chip saying where an answer came from ("from City street centerlines").</summary>
-    private static C.Border SourceChip(string words)
-    {
-        var chip = new C.Border
-        {
-            CornerRadius = new W.CornerRadius(9), Padding = new W.Thickness(8, 1, 8, 1), BorderThickness = new W.Thickness(1),
-            Child = Words(words, Caption), Tag = MoreSourceTag, VerticalAlignment = W.VerticalAlignment.Center,
-        };
-        chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
-        chip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
-        return chip;
-    }
-
     /// <summary>The screen's tags (the renders find them by them).</summary>
     internal const string MoreFactsTag = "setup.more_facts";
     internal const string MoreNoteTag = "setup.more_facts.note";
     internal const string MoreFactTag = "setup.more_facts.fact";
     internal const string MoreRulesTag = "setup.more_facts.rules";
-    internal const string MoreSourceTag = "setup.more_facts.source";
     internal const string MoreFoldTag = "setup.more_facts.fold";
 
     /// <summary>The facts that settle only results of topics turned off (SetupSteps.OffTopicFields), folded apart under

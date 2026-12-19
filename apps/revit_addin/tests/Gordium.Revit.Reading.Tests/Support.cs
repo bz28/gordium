@@ -43,7 +43,7 @@ internal static class Env
 
     /// <summary>The Setup form's files, in <see cref="SetupUi"/>'s order (SetupFlow.cs, the flow, is not the form's).</summary>
     public static IReadOnlyList<string> SetupUiFiles { get; } =
-        ["SetupView.cs", "SetupStep.cs", "SetupControls.cs", "ProjectStep.cs", "CodeBooksStep.cs", "RoomsStep.cs", "MoreFactsStep.cs", "YesNoSwitch.cs"];
+        ["SetupView.cs", "SetupStep.cs", "SetupControls.cs", "SetupFrame.cs", "ProjectStep.cs", "CodeBooksStep.cs", "RoomsStep.cs", "MoreFactsStep.cs", "YesNoSwitch.cs"];
 
     private static string FindRepo()
     {
