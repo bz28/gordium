@@ -176,6 +176,20 @@ public sealed class SetupPagesTests
         Assert.Equal($"{answered + 1} of {total} answered", SetupSummary.MoreLine(SetupScreen.Build(Model(), [], Options, corner), corner));
     }
 
+    [Fact]
+    public void The_more_facts_row_leaves_out_the_facts_asked_under_the_code_books()
+    {
+        // review round 1 of part 0: the facts deciding the code are drawn under the code books (MoreFactsStep leaves them out
+        // of its fold), so the More facts row never counts them
+        var screen = SetupScreen.Build(Model(), [], Options);
+        IReadOnlyList<MarkDefinition> deciding = screen.Governing?.Deciding ?? [];
+        var shown = SetupSteps.MoreFields(screen).First(f => !deciding.Contains(f.Mark));
+        static int Total(string line) => int.Parse(line.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
+        var total = Total(SetupSummary.MoreLine(screen, null));
+        var governed = screen with { Governing = new GoverningCode(null, "", [], [.. deciding, shown.Mark], false, null, [], null) };
+        Assert.Equal(total - 1, Total(SetupSummary.MoreLine(governed, null)));
+    }
+
     // ---- confirming the code books again ----------------------------------------------------------------------------
 
     [Fact]
