@@ -2808,9 +2808,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public void OpenProjectInformation() => _projectInformation();
 
-    // ---- the room uses read from their Functions (UseReadings; IListHost) --------------------------------------
+    // ---- the room uses read from their Functions (UseReadings; IDetailHost) ------------------------------------
 
     public IReadOnlyList<UseReading> UseReadings => _content?.Model?.UseReadings ?? [];
+
+    public int UseReadingsAsked(string resultId) =>
+        _content?.Model is { Views: { } views } model ? Reading.UseReadings.AskedOn(views, resultId, model.UseReadings) : 0;
 
     /// <summary>The list (room, the use read, the Function it came from), each ticked, then "Confirm N rooms": the
     /// ticked ones written into Gordium: Use (one transaction) and the project checked again. Cancel writes nothing.</summary>
