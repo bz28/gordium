@@ -549,7 +549,8 @@ public sealed class CodeBookRowsTests
     {
         var (screen, draft) = Answered("one_family_attached");
         Assert.Contains(Marks.UnitsInAttachedBuilding, Marks_(CodeBookRows.AskedDeciding(screen, draft)));
-        Assert.Contains("!asked.Contains(f.Mark)", Env.SetupUi, StringComparison.Ordinal);
+        // step 4's items leave out what the code books ask (MoreFacts.Items, PR 3's list of step 4)
+        Assert.DoesNotContain(MoreFacts.Items(screen, draft), i => i.Field.Mark == Marks.UnitsInAttachedBuilding);
         Assert.Contains("CodeBookRows.AskedDeciding(screen, draft ?? new SetupDraft())", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
     }
 
