@@ -293,7 +293,7 @@ internal static class RevitMarks
     private const string RevitPlaceholderAddress = "Enter address here";
 
     /// <summary>Revit's Project Address as typed, or null when blank or Revit's placeholder.</summary>
-    private static string? ReadProjectAddress(string? typed) =>
+    internal static string? ReadProjectAddress(string? typed) =>
         Gordium.Worker.AddressLookupRun.OneLine(typed) is { Length: > 0 } line
         && !string.Equals(line, RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase) ? line : null;
 

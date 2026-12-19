@@ -12,7 +12,7 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// The Gordium tab, built from <see cref="RibbonPlan"/> (docs/revit/ui_design_pass.md section 2.2; UI polish change
-/// 48; the GOD-21 ribbon, Ben 2026-12-19): Gordium (Check large; Project details and Show pane stacked small beside it),
+/// 48; the GOD-21 ribbon, Ben 2026-12-19): Gordium (Project details and Check, large, in work order),
 /// Results (one Export pull-down: Summary (print or save as PDF), Excel workbook), Help (About small, and the Trial
 /// pull-down only in a trial build or with <c>GORDIUM_TRIAL=1</c>). Each button's 16 and 32 px icons are drawn by <see cref="RibbonIcons"/> in Revit's theme;
 /// Revit doesn't switch an add-in's images by theme, so they are swapped on ThemeChanged (as Autodesk's own sample
@@ -34,7 +34,7 @@ internal static class Ribbon
     {
         [RibbonPlan.CheckProject] = typeof(CheckProjectCommand),
         [RibbonPlan.MarkFacts] = typeof(MarkForEgressCommand),        // Project details: opens the Setup form in the pane
-        [RibbonPlan.Panel] = typeof(TogglePanelCommand),
+        [RibbonPlan.Panel] = typeof(TogglePanelCommand),              // not on the ribbon since the GOD-21 ribbon
         [RibbonPlan.Summary] = typeof(SaveSummaryCommand),
         [RibbonPlan.ExportExcel] = typeof(ExportExcelCommand),
         [RibbonPlan.About] = typeof(AboutCommand),

@@ -930,7 +930,7 @@ internal static class Program
                                 Check(!FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupFrame.ConfirmRowTag)), "02n: confirmed, no row highlighted");
                                 Check(FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)) is { IsVisible: true, IsEnabled: true }, "02n: Save and check offered");
                             });
-                            // the frame over a step: its four parts, "Step 2 of 4 · Code books", the question; Back and Continue
+                            // the frame over a step: its four parts, "Project details · Step 2 of 4", the question; Back and Continue
                             Step(make(theme, []), "02o_setup_frame_code_books_apartment", 740, dark, p =>
                             {
                                 p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab]);

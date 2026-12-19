@@ -59,12 +59,45 @@ public sealed class CheckProjectCommand : IExternalCommand
             TaskDialog.Show(Title, unsaved);                 // never a check of what the model holds under a form showing otherwise
             return (Result.Cancelled, null);
         }
+        // a project not set up goes straight to Project details: decided from Project Information before any progress is
+        // drawn (Ben, 2026-12-19: "Reading the model..." flashed for a second first); a project set up starts at once
+        if (!CheckRun.Flow.Running && SetupRun.ShowBeforeRead(doc))
+            return SetupFirst(ui, doc);
         if (CheckRun.Start(ui, doc) is { } refused)
         {
             TaskDialog.Show(Title, refused);
             return (Result.Cancelled, null);
         }
         return (Result.Succeeded, null);
+    }
+
+    /// <summary>Project details instead of a check, with no progress drawn: Gordium's fields added and the makers' clear
+    /// openings filled as drafts (as the check's own gate does before it shows the form), then the form; its Save and
+    /// check runs the check. Nothing is sent.</summary>
+    private static (Result Result, string? Why) SetupFirst(UIApplication ui, Document doc)
+    {
+        var log = new Dictionary<string, object?> { ["document"] = doc.Title, ["setup_first"] = true };
+        try
+        {
+            var added = RevitMarks.AddMarks(doc, ui.Application, MarkSetup.Plan(RevitMarks.Bindings(doc)));
+            log["marks_added"] = added.Select(s => $"{s.Action}: {s.Mark.Name}").ToList();
+            var (filled, failed) = RevitMarks.TryPrefill(doc, RevitMarks.Model(doc), log);
+            var clear = ClearPrefills.Head(filled.Count, failed);
+            var (setup, _) = SetupRun.Needs(doc);
+            log["setup"] = setup.Needed;
+            Trial.Log("check_project", log);
+            if (added.Count > 0 || filled.Count > 0 || failed is not null)
+                ResultsPane.Say(ClearPrefills.StatusLine(added.Count, clear));
+            SetupRun.Show(ui, doc, setup);
+            return (Result.Succeeded, null);
+        }
+        catch (Exception e)
+        {
+            log["error"] = $"{e.GetType().Name}: {e.Message}";
+            Trial.Log("check_project", log);
+            TaskDialog.Show(Title, $"Project details couldn't be opened: {e.GetType().Name}\n{e.Message}");
+            return (Result.Failed, e.Message);
+        }
     }
 
     /// <summary>The check's read, on Revit's thread (the read action <see cref="CheckRun.Start"/> queues): Gordium's

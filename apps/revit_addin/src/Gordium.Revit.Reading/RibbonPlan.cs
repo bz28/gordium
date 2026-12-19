@@ -3,14 +3,14 @@ namespace Gordium.Revit.Reading;
 /// <summary>One button on the Gordium tab (docs/revit/ui_design_pass.md section 2.2).</summary>
 /// <param name="Id">Revit's name for the button, kept stable. Revit names an add-in's Quick Access Toolbar copy and
 /// keyboard shortcut by tab, panel and name, so moving a button to another panel loses them once: Mark facts, About,
-/// Read inside and Record houses moved panels in the ribbon pass (PR 2); Check project, Set up and Results moved to the
-/// Gordium panel, and Summary and Export to Excel into the Export pull-down, in the GOD-21 ribbon: a copy or shortcut
+/// Read inside and Record houses moved panels in the ribbon pass (PR 2); Check project and Set up moved to the Gordium
+/// panel, and Summary and Export to Excel into the Export pull-down, in the GOD-21 ribbon (Results left it): a copy or shortcut
 /// made before must be added again by the architect, once (nothing restores it).</param>
 /// <param name="Text">The words under the icon; a line break where Revit should wrap a large button's words.</param>
 /// <param name="ToolTip">One line, shown on hover.</param>
 /// <param name="LongDescription">Up to three short lines, shown on a longer hover (Revit's LongDescription).</param>
 /// <param name="Icon">The icon's name in <see cref="RibbonIcons"/>.</param>
-/// <param name="AnyTime">Usable with no project open (Panel, About); the others keep Revit's default for an add-in
+/// <param name="AnyTime">Usable with no project open (About); the others keep Revit's default for an add-in
 /// command (usable once a project is open), as before.</param>
 public sealed record RibbonButton(string Id, string Text, string ToolTip, IReadOnlyList<string> LongDescription, string Icon,
                                   bool AnyTime = false)
@@ -50,8 +50,8 @@ public sealed record RibbonPanel(string Name, IReadOnlyList<RibbonButton> Button
 
 /// <summary>
 /// The Gordium tab as data (docs/revit/ui_design_pass.md section 2.2; the GOD-21 ribbon, Ben 2026-12-19): which panels
-/// and buttons exist, their words and icons. An architect sees <b>Gordium</b> (one large Check, and Project details and
-/// Show pane small beside it), <b>Results</b> (one Export pull-down: the summary to print or save as PDF, and the Excel
+/// and buttons exist, their words and icons. An architect sees <b>Gordium</b> (Project details and Check, two large
+/// buttons in work order; both open the Gordium pane, so there is no Show pane button), <b>Results</b> (one Export pull-down: the summary to print or save as PDF, and the Excel
 /// workbook) and <b>Help</b> (About, small); the trial's test tools are one <b>Trial</b> pull-down on the Help panel,
 /// made only in a trial build or with <c>GORDIUM_TRIAL=1</c>. The add-in builds the ribbon from this list
 /// (App.OnStartup), so what it shows is what is tested here. No Settings button yet: there is nothing to set.
@@ -88,29 +88,24 @@ public static class RibbonPlan
     /// <summary>The Setup screens' name, on the ribbon and in the pane (Ben, 2026-12-19: "Project details", was Set up).</summary>
     public const string DetailsName = SetupPages.Title;
 
-    // Check is the one large button, Project details and Show pane small beside it (the GOD-21 ribbon, Ben 2026-12-19;
-    // it replaces GOD-6's Set up left of Check project, 2026-11-30): a project never set up is sent to Project details
-    // by Check itself (CheckProjectCommand: the five facts or the address missing show the form, Save and check runs it)
-    private static readonly RibbonButton CheckButton = new(CheckProject, "Check",
-        "Check this design's egress, and zoning where Gordium has it, at its address",
-        ["Results open in the Gordium pane.",
-         "Adds Gordium's fields if missing (and a maker's clear opening as a draft), then reads the model.",
-         "If a fact is missing (zone, use…), the pane asks for it first: the first time, Project details opens."],
-        RibbonIcons.CheckProject);
-
-    private static readonly RibbonButton DetailsButton = new(MarkFacts, DetailsName,
+    // Project details and Check, two large buttons in work order (Ben, 2026-12-19; GOD-6's Set up left of Check project,
+    // 2026-11-30, kept): both open the Gordium pane, so there is no Show pane button. A project not set up is sent to
+    // Project details by Check itself, before any progress is drawn (SetupGate.ShowBeforeRead), and Save and check runs it
+    private static readonly RibbonButton DetailsButton = new(MarkFacts, "Project\ndetails",
         "The address, and what Gordium can't read: lot, use, escape openings, exits",
         ["Opens Project details in the Gordium pane: what you choose is written when you click Save (or Accept).",
          "Steps: the project's facts, the codes in force at the address, its sleeping rooms, more facts.",
          "Adds Gordium's fields if missing (and a maker's clear opening as a draft)."],
         RibbonIcons.MarkFacts);
 
-    private static readonly RibbonButton ShowPane = new(Panel, "Show pane", "Show or hide the Gordium pane",
-        ["Project details and the check's results live in it; results go grey when the model changes after a check.",
-         "It docks beside Properties; Revit remembers where you put it."],
-        RibbonIcons.Panel, AnyTime: true);
+    private static readonly RibbonButton CheckButton = new(CheckProject, "Check",
+        "Check this design's egress, and zoning where Gordium has it, at its address",
+        ["Results open in the Gordium pane.",
+         "Adds Gordium's fields if missing (and a maker's clear opening as a draft), then reads the model.",
+         "If a fact is missing (zone, use…), the pane asks for it first, in Project details."],
+        RibbonIcons.CheckProject);
 
-    private static readonly RibbonPanel Main = new(Tab, [CheckButton]) { Small = [DetailsButton, ShowPane] };
+    private static readonly RibbonPanel Main = new(Tab, [DetailsButton, CheckButton]);
 
     /// <summary>The Results panel's one pull-down: the summary (a printable web page for now: its name says so, until a
     /// real PDF exists) and the Excel workbook.</summary>
