@@ -146,6 +146,33 @@ public sealed class RoomsMarksTests
         Assert.Equal(["office", "loft"], line.SavedIds);
         Assert.Equal("Sleeping 1", RoomsMarks.SavedTag(("Sleeping", 1)));
         // the screen draws them and selects only those holding a value
-        Assert.Contains("_do.SelectHere(l.SavedIds);", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("_do.SelectHere(l.SavedIds, n =>", Env.SetupUi, StringComparison.Ordinal);
+        // already set: what was selected, never an instruction to set them (review round 2)
+        Assert.Equal("Selected 2 rooms holding these values.", RoomsMarks.SelectedSavedLine(line with { Noun = "rooms" }, 2));
+        Assert.DoesNotContain("Set", RoomsMarks.SelectedSavedLine(line, 1), StringComparison.Ordinal);
+        Assert.Contains("RoomsMarks.SelectedSavedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_selected_line_is_written_only_once_Revit_has_selected_with_the_count_it_found()
+    {
+        // the line comes from the selection's callback (never before it, never when another document is active)
+        Assert.Contains("_do.SelectHere(l.Unset, n =>", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("RoomsMarks.SelectedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.DoesNotContain("RoomsMarks.SelectedLine(l),", Env.SetupUi, StringComparison.Ordinal);
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        var select = flow[flow.IndexOf("private static void Select(IReadOnlyList<string> uids, bool say, Action<int>? done)", StringComparison.Ordinal)..];
+        Assert.True(select.IndexOf("return;", StringComparison.Ordinal) < select.IndexOf("done?.Invoke(ids.Count);", StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(1, "1 window or door type to confirm from the maker’s sizes")]
+    [InlineData(2, "2 window and door types to confirm from the maker’s sizes")]
+    public void The_clear_opening_line_counts_one_type_in_the_singular(int left, string words)
+    {
+        var l = new ChecklistLine("clear_opening", Marks.EscapeOpening, "Clear opening", "window and door types", 3 - left, 3, ["a"], false, true, "why", "blank", [], []);
+        Assert.Equal(words, RoomsMarks.NeedsLine(l));
+        Assert.Equal("room", RoomsMarks.One("rooms"));
+        Assert.Equal("window or door", RoomsMarks.One("windows and doors"));
     }
 }

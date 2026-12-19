@@ -82,13 +82,13 @@ public static class RoomsMarks
     }
 
     /// <summary>One of <paramref name="noun"/>: "window and door types" → "window or door type" (an "and" of a list is
-    /// one "or" the other; the last word's plural s dropped).</summary>
+    /// one "or" the other; each part's last word's plural s dropped: "windows and doors" → "window or door").</summary>
     public static string One(string noun)
     {
         ArgumentNullException.ThrowIfNull(noun);
-        var one = noun.Replace(" and ", " or ", StringComparison.Ordinal);
-        return one.EndsWith("ies", StringComparison.Ordinal) ? one[..^3] + "y"
-             : one.EndsWith("s", StringComparison.Ordinal) && !one.EndsWith("ss", StringComparison.Ordinal) ? one[..^1] : one;
+        static string Single(string w) => w.EndsWith("ies", StringComparison.Ordinal) ? w[..^3] + "y"
+            : w.EndsWith('s') && !w.EndsWith("ss", StringComparison.Ordinal) ? w[..^1] : w;
+        return string.Join(" or ", noun.Split(" and ").Select(Single));
     }
 
     /// <summary>The line confirmed per type from the makers' tables (the clear opening's stamp).</summary>
