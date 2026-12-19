@@ -51,7 +51,8 @@ public sealed class FakeWorkerTests
 
     /// <summary>Review round 1: a worker that keeps saying the same stage forever (alive, but getting nowhere) is still
     /// stopped at the ceiling on the whole answer, and the error says it wasn't silence. The ceiling (8 s) is past the
-    /// silence limit (5 s), so the worker outlived a whole silence on its lines alone before the ceiling stopped it.</summary>
+    /// silence limit (5 s): a worker that said nothing would have been stopped for silence at 5 s, so the lines kept
+    /// the silence off until the client waited on the ceiling alone (its last 5 s).</summary>
     [Fact]
     public async Task A_check_that_talks_forever_is_stopped_at_the_ceiling()
     {
