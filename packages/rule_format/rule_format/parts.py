@@ -11,6 +11,7 @@ Never a silent pass: parts not read, a malformed part, or nothing to check each 
 
 import ast
 import itertools
+import math
 from pathlib import Path
 
 import yaml
@@ -657,6 +658,23 @@ READING_QUESTIONS = {
         "number": 3,
         "answers": {"inside": "the story's area is measured inside its walls",
                     "outer_faces": "the story's area is measured to the walls' outer faces"}},
+    # a door's occupant load (design_checker/occupant_load.py _door_value): no question for the architects, the two
+    # ends of what the rooms (and other stories) may bring, said in words, never as tags (GOD-19, the live eval)
+    "door_occupants_served": {
+        "question": "how many of the rooms whose way out may pass the door use it",
+        "shows": {"measure": "moe_door_occupant_load", "words": "{v} occupants",
+                  "down": ("rooms_that_must_pass",)},
+        "answers": {"rooms_that_must_pass": "only the rooms whose every way out passes the door use it, at their least",
+                    "rooms_that_may_pass": "every room whose way out may pass the door uses it, at their most"}},
+    "door_occupants_with_other_stories": {
+        "question": "how many people, of the door's own story and of the stories above or below that may come down "
+                    "or up to it, use the door",
+        "shows": {"measure": "moe_door_occupant_load", "words": "{v} occupants",
+                  "down": ("own_story_least",)},
+        "answers": {"own_story_least": "only the rooms of its own story whose every way out passes it use it, at "
+                                       "their least, and no one from another story",
+                    "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
+                                               "the people of the other stories that may come to it"}},
     "accessory_area_face": {
         "question": "whether a storage room's area is measured inside its walls or to their outer faces",
         "number": 3,
@@ -672,12 +690,22 @@ def _plain(name: str) -> str:
     return name.replace("_", " ")
 
 
-def _answer_words(answer: dict) -> str:
-    """One combination of answers in words: "the door ends the dead end" (and, for two questions, both)."""
+def _answer_words_of(answer: dict, values: dict | None = None) -> str:
+    """One combination of answers in words: "the door ends the dead end" (and, for two questions, both). A question
+    that `shows` its figure (a door's occupant load, GOD-19's live eval: the pane named the readings but never their
+    numbers) says it after the answer, from `values` (the reading's measures): the least rounded down, the most up,
+    so a figure never reads kinder than it is."""
     said = []
     for tag, value in answer.items():
-        known = READING_QUESTIONS.get(tag, {}).get("answers", {})
-        said.append(known.get(value) or f"the answer to “{_plain(tag)}” is “{_plain(value)}”")
+        q = READING_QUESTIONS.get(tag, {})
+        words = q.get("answers", {}).get(value) or f"the answer to “{_plain(tag)}” is “{_plain(value)}”"
+        shows = q.get("shows")
+        got = (values or {}).get(shows["measure"]) if shows else None
+        if isinstance(got, (int, float)) and not isinstance(got, bool):
+            down = value in shows.get("down", ())
+            v = math.floor(got * 10 + 1e-9) / 10 if down else math.ceil(got * 10 - 1e-9) / 10
+            words += ": " + shows["words"].format(v=f"{v:,.1f}")
+        said.append(words)
     return " and ".join(said)
 
 
@@ -686,16 +714,20 @@ def question_words(tags) -> str:
     way out ends a dead end is an open question (question 7)"."""
     tags = list(dict.fromkeys(tags))
     asked = [READING_QUESTIONS.get(t, {}).get("question") or f"“{_plain(t)}”" for t in tags]
-    numbers = list(dict.fromkeys(str(READING_QUESTIONS[t]["number"]) for t in tags if t in READING_QUESTIONS))
+    numbers = list(dict.fromkeys(str(READING_QUESTIONS[t]["number"]) for t in tags
+                                 if t in READING_QUESTIONS and "number" in READING_QUESTIONS[t]))
     which = " and ".join(asked) + (" is an open question" if len(asked) == 1 else " are open questions")
     if numbers:
         which += f" (question{'s' if len(numbers) > 1 else ''} {' and '.join(numbers)})"
     return which
 
 
-def reading_words(answers: list[dict], good: list[dict], bad: list[dict]) -> str:
+def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown: dict | None = None) -> str:
     """A mixed result under the readings, in words: which open question it turns on and what it gives under each
-    answer, never a tag or "tag = answer"."""
+    answer, never a tag or "tag = answer". `shown`: {id(answer): its reading's measures}, for a question that shows
+    its figure (_answer_words)."""
+    shown = shown or {}
+    _answer_words = lambda a: _answer_words_of(a, shown.get(id(a)))   # noqa: E731 (the figures, where shown)
     tags = [t for a in answers for t in a]
     first = question_words(tags)
     if len(answers) == 2 and len(good) == 1 and len(bad) == 1:
@@ -738,7 +770,8 @@ def _under_readings(rule: dict, known: dict, allowed: dict, combos: list) -> tup
         got = [(answer, r) for (answer, _), r in zip(got, each)]   # (review round 2: never "can't be told" for it)
     bad = [a for a, r in got if r != "pass"]
     good = [a for a, r in got if r == "pass"]
-    return "needs_review", reading_words([a for a, _ in got], good, bad), waits, bool(waits) and first
+    shown = {id(answer): values for answer, values in combos}
+    return "needs_review", reading_words([a for a, _ in got], good, bad, shown), waits, bool(waits) and first
 
 
 # A row's field naming the measures (the building's facts or the part's own) with no value that a row decided under

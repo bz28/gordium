@@ -45,7 +45,7 @@ otherwise.
 import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
-from model_measurement.routes import ROUTES_NOT_MEASURED
+from model_measurement.routes import EXIT_STAIR_BELOW, ROUTES_NOT_MEASURED
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
@@ -83,6 +83,11 @@ EXIT_FUNCTION = ("{name} is itself an exit (a door into it is an exit enclosure'
                  "the function {f!r}: an exit holds no occupant load of its own, so which it is isn't known")
 IS_EXIT = ("it is itself an exit (an exit stair's enclosure, an exit passageway): it holds no occupant load of its own, "
            "so a rule that reads one for it is a person's check: ") + LOAD_STATED
+EXIT_STAIR_ROOM = ("it is the exit stair's own enclosure where the stair discharges (it lies within {above}, an exit "
+                   "stair's room on another story, and a flight stands in it): an interior exit stairway is used for "
+                   "nothing but egress and circulation (1023.1), so it holds no occupant load of its own, and the "
+                   "occupants coming down it are counted on the doors after it; a rule that reads one for it is a "
+                   "person's check: ") + LOAD_STATED
 _vestibule = "vestibule"   # Gordium: Function Vestibule, a room only a way out behind an exit stair
 VESTIBULE_LOAD = ("a vestibule (Gordium: Function Vestibule) is a way out only, holding no occupant load of its own, as "
                   "a corridor holds none (202 FLOOR AREA, NET leaves such areas out), so a rule that reads one for it "
@@ -122,9 +127,35 @@ CORRIDOR_READINGS = ("given as two readings (none, the least it can serve; {load
                      "none")
 # a door's load (1004.2, 1010.1.2.1): the rooms whose egress passes through it (model_measurement/routes/serves.py)
 DOOR_QUESTION, DOOR_MUST, DOOR_MAY = "door_occupants_served", "rooms_that_must_pass", "rooms_that_may_pass"
+# a door other stories' occupants may pass (GOD-19, the live eval of #520: the pane said only "rooms that may pass")
+DOOR_QUESTION_OTHER, DOOR_OWN_LEAST, DOOR_WITH_OTHERS = ("door_occupants_with_other_stories", "own_story_least",
+                                                         "with_other_stories_most")
 DOOR_READINGS = ("given as two readings ({low}, the rooms whose every way out passes through it, at their least; "
                  "{high}, every room whose way out may, at their most): a rule reading it complies only if it "
                  "complies at the most, fails only if it fails at the least")
+# a door another story's occupants may pass (GOD-19): the most adds the other stories' as the code assigns them
+DOOR_READINGS_OTHER = ("given as two readings ({low}, the rooms of its own story whose every way out passes through "
+                       "it, at their least, since another story's occupants may all leave by another way; {high}, "
+                       "every room of its story whose way out may, at their most, with the largest load of the stories "
+                       "above that may come ({up}) and of those below ({down}), plus {side} for levels near enough to be one story with its own "
+                       "(split levels), from {levels}: 1004.2.1, 1004.2.3, "
+                       "1005.3.1, 1005.6): a rule reading it complies only if it complies at the most, fails only if it "
+                       "fails at the least")
+DOOR_READINGS_OTHER_WAYS = (
+    "given as two readings ({low}, the rooms of its own story whose every way out passes through it, at their least, "
+    "since another story's occupants may all leave by another way; {high}, every room of its story whose way out may, "
+    "at their most, with the loads of the stories above that may come ({up}) and of those below ({down}) added, since "
+    "they may come by more than one way, each story by its own, plus {side} for levels near enough to be one "
+    "story with its own (split levels), from {levels}: 1004.2.1, 1005.6, 1028.3): a rule "
+    "reading it complies only if it complies at the most, fails only if it fails at the least")
+DOOR_OTHER_OUTDOOR = ("; the building doesn't say none of its outdoor areas is occupied, whose occupants add to the "
+                      "egress they come in through on another story (1004.7), so the door's isn't worked out: say on "
+                      "the building that its occupants use no outdoor areas (occupied_outdoor_areas; Revit: Gordium: "
+                      "Occupied outdoor areas), or " +
+                      STOPS["stated_not_given"].format(what="the door's occupant load, worked out by hand"))
+DOOR_OTHER_OPEN = ("; the occupant load of {levels}, whose occupants may come, isn't worked out (a level with no rooms "
+                   "read among them: where it is no story at all, a roof, Gordium: Not a story says so), so the "
+                   "door's isn't either")
 DOOR_ROOMS_OPEN = ("a room whose egress may pass through the door has no occupant load worked out ({names}), so the "
                    "door's isn't either")
 DOOR_MEZZANINE = ("the building doesn't say it has no mezzanine, whose occupants add to the room below it (1004.2.2), so "
@@ -407,6 +438,7 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     # the model's rooms not read at all (routes.unread_parts: a part on no story): every story's load is unknown
     unread_model = list(dict.fromkeys(p[part_rules.UNREAD] for p in spaces if isinstance(p, dict)
                                       and p.get(part_rules.UNREAD) and p.get("within") is None))
+    later = []                                    # the doors other stories' occupants may pass (_other_stories)
     for story in parts.get("story") or []:
         if not every or unread_model:                    # a room left out: no load is known, never a smaller one
             why = "; ".join(unread_model) or UNREAD_ROOMS     # (no room read at all: its words, never "no room on
@@ -439,6 +471,13 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             elif fn == _vestibule and not p["measures"].get("space_is_exit"):   # a way out only (Gordium:
                 p["not_measured"]["space_occupant_load"] = VESTIBULE_LOAD          # Function Vestibule): none
                 plan.append((p, None, None))                                       # of its own, as a corridor's
+                own[p["id"]] = (0.0, 0.0)
+                continue
+            if fn is None and (p.get("more") or {}).get(EXIT_STAIR_BELOW) and room.get("use") in (None, "other"):
+                # GOD-19: the exit stair's own room where it discharges (routes._exit_stair_below): no load of its own
+                # (1023.1: used for nothing but egress and circulation); its occupants are other stories', on its doors
+                p["not_measured"]["space_occupant_load"] = EXIT_STAIR_ROOM.format(above=p["more"][EXIT_STAIR_BELOW])
+                plan.append((p, None, None))
                 own[p["id"]] = (0.0, 0.0)
                 continue
             if p["measures"].get("space_is_exit") or (fn is None and room.get("use") in SUPPORT_USES):
@@ -548,12 +587,17 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         rest = (gross - net_area - gross_area) if share is not None else None    # the area outside every room
         gross_share = {"raw": raw, "rest": rest, "cap": None if increase_ruled_out else cap}
         _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
-                    gross_share)
+                    gross_share, later)
+    level_names = {lv.get("id"): lv.get("name") or lv.get("id") for key in ("levels", "all_levels")
+                   for lv in (description.get(key) if isinstance(description, dict) and
+                              isinstance(description.get(key), list) else []) if isinstance(lv, dict)}
+    level_names.update({s["id"]: s.get("name") or s["id"] for s in parts.get("story") or []})
+    _other_stories(later, {s["id"]: s for s in parts.get("story") or []}, level_names, building)
     return parts
 
 
 def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,
-                why_of: dict | None = None, gross_share: dict | None = None) -> None:
+                why_of: dict | None = None, gross_share: dict | None = None, later: list | None = None) -> None:
     """Each door's occupant load (`moe_door_occupant_load`, 1004.2, 1010.1.2.1) from the rooms whose egress passes
     through it (the routes' `egress_through`, model_measurement/routes/serves.py) and their own loads: two readings,
     each a sound bound, the rooms whose every way out passes through it at their lower loads (the least it serves) and
@@ -568,55 +612,137 @@ def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: di
     a room of a gross factor: the story's area outside every room (its corridors, stairs and walls, which a gross
     factor counts) may all be its rooms' share, so it is added at the smallest gross factor among them (the increase's
     7 sq ft where 1004.5.1 isn't ruled out), never spread over rooms that never use the door, nor in proportion over
-    rooms of different factors."""
+    rooms of different factors. A door other stories' occupants may pass (`other_levels`) gets its own story's two
+    bounds here and is finished once every story's load is worked out (`later`: (door, low, high); _other_stories)."""
     name = "moe_door_occupant_load"
-    b = building if isinstance(building, dict) else {}
-    why_of = why_of or {}
     for d in doors:
         got = (d.get("more") or {}).get("egress_through")
         if not isinstance(got, dict):                  # the routes' reason why not stands
             continue
-        d["measures"].pop(name, None)
-        (d.get("readings") or {}).pop(name, None)
-        may, must = got.get("may") or [], got.get("must") or []
-        if b.get(MEZZANINES) is not False:
-            d["not_measured"][name] = DOOR_MEZZANINE
+        bounds = _door_bounds(d, got, own, names, no_share, building, why_of, gross_share)
+        if bounds is None:
             continue
-        if got.get("outside") and b.get(OUTDOOR) is not False:
-            d["not_measured"][name] = DOOR_OUTDOOR.format(names=", ".join(names.get(r, r) for r in got["outside"]))
-            continue
-        missing = [r for r in may if r not in own]
-        if missing:
-            whys = [why_of.get(r) or "" for r in missing]
-            d["not_measured"][name] = DOOR_ROOMS_OPEN.format(names=", ".join(names.get(r, r) for r in missing)) + (
-                STORY_FUNCTION if any(w == NOT_GIVEN for w in whys) else
-                ": " + LOAD_STATED if any(w.endswith(LOAD_STATED) for w in whys) else "")
-            continue
-        low = sum(own[r][0] for r in must)
-        highs = [own[r][1] for r in may]
-        if any(h is None for h in highs):
-            d["not_measured"][name] = no_share
-            continue
-        high = sum(highs)
-        g = gross_share or {}
-        raw = g.get("raw") or {}
-        mine = [raw[r] for r in may if r in raw and raw[r][2]]
-        if mine:                                   # any gross room: its share's worst case, whatever else it serves
-            if g.get("rest") is None:
-                d["not_measured"][name] = no_share
-                continue
-            low_f = min(f for _, f, _ in mine)
-            if g.get("cap"):
-                low_f = min(low_f, g["cap"])
-            high = sum((max(a / f, a / g["cap"]) if g.get("cap") else a / f) if gr else own[r][1]
-                       for r in may for a, f, gr in [raw.get(r, (0.0, 1.0, False))]) + max(g["rest"], 0.0) / low_f
+        low, high = bounds
+        if got.get("other_levels"):
+            if later is not None:                      # finished once every story's load is known
+                later.append((d, low, high))
+            continue                                   # (else the routes' reason stands: never this story's alone)
         d["not_measured"].pop(name, None)
-        if abs(high - low) < 1e-9:
-            d["measures"][name] = low
+        _door_value(d, low, high, DOOR_READINGS)
+
+
+def _door_bounds(d: dict, got: dict, own: dict, names: dict, no_share: str, building, why_of, gross_share):
+    """(the least, the most) the door's own story's rooms bring it (_door_loads), or None with why not set."""
+    name = "moe_door_occupant_load"
+    b = building if isinstance(building, dict) else {}
+    why_of = why_of or {}
+    d["measures"].pop(name, None)
+    (d.get("readings") or {}).pop(name, None)
+    may, must = got.get("may") or [], got.get("must") or []
+    if b.get(MEZZANINES) is not False:
+        d["not_measured"][name] = DOOR_MEZZANINE
+        return None
+    if got.get("outside") and b.get(OUTDOOR) is not False:
+        d["not_measured"][name] = DOOR_OUTDOOR.format(names=", ".join(names.get(r, r) for r in got["outside"]))
+        return None
+    missing = [r for r in may if r not in own]
+    if missing:
+        whys = [why_of.get(r) or "" for r in missing]
+        d["not_measured"][name] = DOOR_ROOMS_OPEN.format(names=", ".join(names.get(r, r) for r in missing)) + (
+            STORY_FUNCTION if any(w == NOT_GIVEN for w in whys) else
+            ": " + LOAD_STATED if any(w.endswith(LOAD_STATED) for w in whys) else "")
+        return None
+    low = sum(own[r][0] for r in must)
+    highs = [own[r][1] for r in may]
+    if any(h is None for h in highs):
+        d["not_measured"][name] = no_share
+        return None
+    high = sum(highs)
+    g = gross_share or {}
+    raw = g.get("raw") or {}
+    mine = [raw[r] for r in may if r in raw and raw[r][2]]
+    if mine:                                   # any gross room: its share's worst case, whatever else it serves
+        if g.get("rest") is None:
+            d["not_measured"][name] = no_share
+            return None
+        low_f = min(f for _, f, _ in mine)
+        if g.get("cap"):
+            low_f = min(low_f, g["cap"])
+        high = sum((max(a / f, a / g["cap"]) if g.get("cap") else a / f) if gr else own[r][1]
+                   for r in may for a, f, gr in [raw.get(r, (0.0, 1.0, False))]) + max(g["rest"], 0.0) / low_f
+    return low, high
+
+
+def _door_value(d: dict, low: float, high: float, words: str, others: bool = False, **more) -> None:
+    """One value where the two bounds agree, else the two named readings and `words` saying them."""
+    name = "moe_door_occupant_load"
+    if abs(high - low) < 1e-9:
+        d["not_measured"].pop(name, None)
+        d["measures"][name] = low
+        return
+    q, lo, hi = (DOOR_QUESTION_OTHER, DOOR_OWN_LEAST, DOOR_WITH_OTHERS) if others else \
+        (DOOR_QUESTION, DOOR_MUST, DOOR_MAY)
+    d.setdefault("readings", {})[name] = [{"value": low, "named": {q: lo}}, {"value": high, "named": {q: hi}}]
+    d["not_measured"][name] = words.format(low=_tenth(low, "down"), high=_tenth(high, "up"), **more)
+
+
+def _other_stories(later: list, stories: dict, level_names: dict, building: dict | None = None) -> None:
+    """The doors other stories' occupants may pass (routes `egress_through["other_levels"]`: on the path from where
+    they arrive, by a stair, an exit stair discharging, or a way that may stand anywhere, to an exit or its discharge),
+    finished from their own story's two bounds (_door_loads) and the other stories' loads, as the Building Code assigns
+    them (docs/decisions/2026-12-17_door_load_other_stories.md):
+
+    - the least: their own story's least alone. Another story's occupants may all leave by another way (1005.5 spreads
+      a story's capacity over its exits, never its occupants), so none of them is counted for sure;
+    - the most: their own story's most, plus the largest load of the stories above that may come (1005.3.1: a stair
+      serving more than one story carries each story's load "considered individually"; 1004.2.3: separate stories'
+      loads "shall not be added"), plus the largest of the stories below where some may come too (1005.6: where
+      stories above and below converge, "the sum of the required capacities"). Adding the discharge story's own
+      occupants on the same path is 1004.2.1's cumulative load "to that point along the path of egress travel" (BCNYS
+      1028.2 exception 1 lets a stair egress through areas on the level of discharge): the upper reading. Where they
+      may arrive by more than one way (two stairs' rooms, two flights side by side in one, or a way that may stand
+      anywhere: anything but the routes' `one_way`), each story may come by
+      its own, so the stories' loads are added (1028.3: the discharge's capacity not less than "the exits being
+      served"), never the largest alone (review round 1). Levels near enough to be one story (routes._close: a
+      split level) are always added together, as the building's greatest story load reads them.
+    Another story's outdoor areas' occupants (1004.7) aren't in its load: unless the building states none is
+    occupied, the door's isn't worked out.
+
+    A rule reading the door complies only at the most and fails only at the least, so the reading of 1004.2.3 that
+    adds no story to another (a door at the stair's foot sized for the largest story alone) is never needed to pass
+    one. A story's most is its load, the upper of its readings, or its proven floor-area ceiling (_story_most, the
+    egress capacity check's). A story that may send occupants with none of those (no rooms read on its level among
+    them) leaves the door's not worked out, saying which."""
+    name = "moe_door_occupant_load"
+    out_ok = isinstance(building, dict) and building.get(OUTDOOR) is False
+    for d, low, high in later:
+        other = d["more"]["egress_through"]["other_levels"]
+        above, below = other.get("above") or [], other.get("below") or []
+        beside = other.get("beside") or []        # levels that may be one story with the door's own (split levels)
+        flat = list(dict.fromkeys([x for g in above + below for x in g] + list(beside)))
+        most = {lv: _story_most(stories[lv])[0] if isinstance(stories.get(lv), dict) else None for lv in flat}
+        open_ = [lv for lv, v in most.items() if v is None]
+        said = d["not_measured"].get(name) or ""
+        if open_:
+            d["not_measured"][name] = said + DOOR_OTHER_OPEN.format(
+                levels=", ".join(level_names.get(lv, lv) for lv in open_))
             continue
-        d.setdefault("readings", {})[name] = [{"value": low, "named": {DOOR_QUESTION: DOOR_MUST}},
-                                              {"value": high, "named": {DOOR_QUESTION: DOOR_MAY}}]
-        d["not_measured"][name] = DOOR_READINGS.format(low=_tenth(low, "down"), high=_tenth(high, "up"))
+        if not out_ok:                  # another story's outdoor areas' occupants may come in on it too (1004.7)
+            d["not_measured"][name] = said + DOOR_OTHER_OUTDOOR
+            continue
+        # where they may come by more than one way (two stairs, a way that may stand anywhere), each story may come by
+        # its own: the stories' loads added (1028.3, "the exits being served"; review round 1, finding 5); by one way,
+        # the largest (1005.3.1). Levels near enough to be one story (a group) are always added (finding 4)
+        one_way = other.get("one_way") is True     # the routes': one room, its flights one above another (round 2)
+        sums = [[sum(most[x] for x in g) for g in side] for side in (above, below)]
+        up, down = ((max(v, default=0.0) if one_way else sum(v)) for v in sums)
+        side = sum(most[x] for x in beside)        # its own story's too: always added (review of #520)
+        high += side
+        came = ", ".join(level_names.get(lv, lv) for lv in flat)
+        other["loads"] = {"own_least": low, "own_most": high - side, "above_most": up, "below_most": down,
+                          "one_way": one_way, "beside_most": side}
+        _door_value(d, low, high + up + down, DOOR_READINGS_OTHER if one_way else DOOR_READINGS_OTHER_WAYS, True,
+                    levels=came, up=_tenth(up, "up"), down=_tenth(down, "up"), side=_tenth(side, "up"))
 
 
 def _corridor_loads(story: dict, mine: list, building: dict | None) -> None:

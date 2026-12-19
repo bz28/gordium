@@ -25,6 +25,12 @@ internal interface IDetailHost
     /// <summary>Go to the questions card ("Answer N questions about the project") in What to fix.</summary>
     void Answer();
 
+    /// <summary>How many elements the open result's page asks "Is this a stair?" of (NotAStairReadings.AskedOn), 0 for none.</summary>
+    int NotAStairAsked(string resultId);
+
+    /// <summary>"Is this a stair?": the list, each ticked "not a stair", confirmed writes, then checks again.</summary>
+    void ConfirmNotAStair();
+
     /// <summary>The open result's saved "Done, I checked it" ticked or not (HandChecks, as its row's tick in the tree:
     /// kept in the project, never a pass). GOD-12 item 2a: the in-memory looked-at tick is gone.</summary>
     void TickDetailDone(bool done);
@@ -105,6 +111,18 @@ internal static class DetailView
                 act.Padding = new W.Thickness(12, 3, 12, 3);
                 act.Margin = new W.Thickness(0, 0, 10, 0);
                 buttons.Children.Add(act);
+            }
+            // "Is this a stair?" where the result waits on the stairs and only names say some elements are none (ST-16):
+            // the one way to the confirm, in every view (review rounds 2 and 3)
+            if (host.NotAStairAsked(d.Id) is > 0 and var asked)
+            {
+                var stair = Button(NotAStairReadings.ButtonWords(asked),
+                                   "See each element whose name suggests it is no stair, and confirm the ones you tick with Gordium: Not a stair",
+                                   host.ConfirmNotAStair);
+                stair.Padding = new W.Thickness(12, 3, 12, 3);
+                stair.Margin = new W.Thickness(0, 0, 10, 0);
+                stair.Tag = NotAStairReadings.ButtonTag;
+                buttons.Children.Add(stair);
             }
             C.StackPanel? why = null;
             if (d.Why is not null && !DetailPages.SaysWhy(p, d.Why))   // the box says them already: no Why? to say them again

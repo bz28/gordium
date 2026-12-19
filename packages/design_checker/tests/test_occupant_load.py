@@ -517,8 +517,10 @@ def test_the_panel_never_asks_for_a_mark_revit_does_not_have():
         assert not any(closet in (a.get("elements") or []) for i in json.loads(got)["result"]["view"]["items"]
                        for a in i.get("asks") or [] if a.get("field") == occupant_load.FUNCTION_FIELD), use   # round 14
     text += got
-    marks = set(re.findall(r'"(Gordium: [^"]+)"',
-                           (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")))
+    cs = (REPO / "apps/revit_addin/src/Gordium.Revit.Reading/Marks.cs").read_text(encoding="utf-8")
+    marks = set(re.findall(r'"(Gordium: [^"]+)"', cs))
+    # the "has none" ticks, named "Gordium: This house has no " + their name (Marks.cs NoneTick: GOD-19's ramp tick)
+    marks |= {"Gordium: This house has no " + n for n in re.findall(r'NoneTick\(\s*"([^"]+)"', cs)}
     words = " ".join([text, *(v for v in vars(occupant_load).values() if isinstance(v, str)),
                       load(NY / "state.yaml")["waiting_why"]])
     # ("Not checked yet by Gordium: General building height ..." names a section, never a mark: Chapters 5 and 6, B1)
@@ -605,6 +607,10 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "UNREAD_ROOMS": (ol.UNREAD_ROOMS, model),                   # a room of the description that can't be read
         "DOOR_ROOMS_OPEN": (ol.DOOR_ROOMS_OPEN.format(names="k"), model),     # a door's, as a story's (its rooms')
         "DOOR_MEZZANINE": (ol.DOOR_MEZZANINE, by_hand), "DOOR_OUTDOOR": (ol.DOOR_OUTDOOR.format(names="k"), by_hand),
+        # GOD-19: another story whose load isn't worked out (its rooms: the model's, as a story's own reason)
+        "DOOR_OTHER_OPEN": (ol.DOOR_OTHER_OPEN.format(levels="Level 3"), model),
+        "EXIT_STAIR_ROOM": (ol.EXIT_STAIR_ROOM.format(above="Stair (S-2)"), by_hand),
+        "DOOR_OTHER_OUTDOOR": (ol.DOOR_OTHER_OUTDOOR, by_hand),
         # section group 4: a corridor's (asked on the corridor, below: _asked_corridor)
         "CORRIDOR_NOT_RULED_OUT": (ol.CORRIDOR_NOT_RULED_OUT, "mark"),    # Gordium: Other levels reach corridors
         "CORRIDOR_OTHER_LEVELS": (ol.CORRIDOR_OTHER_LEVELS, by_hand),
@@ -620,6 +626,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
                  "CORRIDOR_READINGS", "FUNCTIONS_ONLY",     # the readings' own words: a load given, never asked
                  "DOOR_QUESTION", "DOOR_MUST", "DOOR_MAY", "DOOR_READINGS",     # a door's two readings' (the same)
+                 "DOOR_READINGS_OTHER", "DOOR_READINGS_OTHER_WAYS", "EXIT_STAIR_BELOW",   # GOD-19: words; a `more` key
+                 "DOOR_QUESTION_OTHER", "DOOR_OWN_LEAST", "DOOR_WITH_OTHERS",   # its readings' names  # and with other stories' (GOD-19); a `more` key
                  # the ceiling's (a load bounded, never a reason a load isn't given; BOUND_FACT_WHY is a fact's ask)
                  "NOT_BY_AREA", "OUTDOOR", "MEZZANINES", "BOUND", "IF_STATED",
                  "BOUND_WHY", "BOUND_FACT_WHY",
@@ -1521,3 +1529,165 @@ def test_a_load_said_in_words_is_rounded_the_cautious_way():
         assert occupant_load._story_most({"measures": {"story_occupant_load": v}})[1].startswith("49.1 "), v
     assert occupant_load._story_most({"measures": {"story_occupant_load": 49.0}})[1].startswith("49.0 ")
     assert occupant_load._tenth(500.04, "down") == "500.04" and occupant_load._tenth(1234.51, "up", True) == "1,234.6"
+
+
+# ---- GOD-19: a door another story's occupants may pass (1004.2.3, 1005.3.1, 1005.6, 1028.2) -----------------------
+
+def _stories_with_loads(l2_fn="classroom", level3=False):
+    """model_measurement's test_routes_doors._two_stories (a stair enclosure from Level 1 to Level 2, its own door
+    outside on Level 1), each story's room k a classroom (400 sq ft net / 20 = 20 occupants); Level 3, listed with no
+    rooms, where asked (a flight reaching it: its load isn't known)."""
+    import test_routes_doors as doors
+    desc = doors._two_stories()
+    for r in desc["rooms"]:
+        if r["id"] == "kL1" or (r["id"] == "kL2" and l2_fn):
+            r["function"] = l2_fn if r["id"] == "kL2" else "classroom"
+    if level3:
+        desc["levels"].append({"id": "L3", "name": "Level 3", "elevation": 20})
+        desc["stairs"].append({"id": "st2", "nosings": [[[31, -10 + 0.5 * n, 10 + 0.625 * (n + 1)],
+                                                          [34, -10 + 0.5 * n, 10 + 0.625 * (n + 1)]]
+                                                         for n in range(16)]})
+    return desc
+
+
+def test_the_stairs_door_out_carries_the_story_above_at_its_most_and_none_of_it_at_its_least():
+    """By hand: the stair's door outside on Level 1 serves no Level 1 room for sure (the stair is entered from the
+    corridor; Level 1's room may leave by the west door), so its least is 0; its most is Level 1's 20, whose way out
+    may run corridor, stair, out (the live eval of #520: it read none of them, a false pass at 50), plus Level 2's
+    whole load, 20, the only story above (1005.3.1: each story's considered individually): 40. The west door and the
+    room doors, on no path from the stair, keep their own story's load (20, 20, 20)."""
+    got = _door_loads(_stories_with_loads())
+    out = got["out"]
+    # live eval of #520: Level 1's own room may go corridor -> the stair -> out, so its 20 count too: 20 + 20 = 40
+    assert _values(out, "moe_door_occupant_load") == pytest.approx([0, 40])
+    assert out["not_measured"]["moe_door_occupant_load"].startswith("given as two readings (0, the rooms of its own")
+    assert "Level 2" in out["not_measured"]["moe_door_occupant_load"]
+    assert out["more"]["egress_through"]["other_levels"]["loads"] == pytest.approx(
+        {"own_least": 0, "own_most": 20, "above_most": 20, "below_most": 0, "one_way": True, "beside_most": 0})
+    assert _values(got["dL1"], "moe_door_occupant_load") == pytest.approx([20])
+    assert _values(got["dL2"], "moe_door_occupant_load") == pytest.approx([20])
+    assert _values(got["w"], "moe_door_occupant_load") == pytest.approx([0, 20])
+    assert "other_levels" not in got["w"]["more"]["egress_through"]
+
+
+def test_another_storys_load_not_worked_out_leaves_the_door_unmeasured_never_its_own_storys_alone():
+    """Level 2's room with no function: its story's load isn't known, so the stair's door out on Level 1 isn't worked
+    out (never 0, Level 1's alone), and says which level; a level the flights reach with no rooms the same."""
+    out = _door_loads(_stories_with_loads(l2_fn=None))["out"]
+    assert not _values(out, "moe_door_occupant_load")
+    why = out["not_measured"]["moe_door_occupant_load"]
+    assert why.startswith("another story's occupants may pass through the door") and "Level 2" in why, why
+    out = _door_loads(_stories_with_loads(level3=True))["out"]
+    assert not _values(out, "moe_door_occupant_load")
+    assert "the occupant load of Level 3, whose occupants may come, isn't worked out" in \
+        out["not_measured"]["moe_door_occupant_load"]
+
+
+def test_stories_above_and_below_converging_add_and_stories_above_take_the_largest():
+    """_other_stories by hand: a door's own 5 to 10, stories above of 20 and 30 (by one way, the largest, 30: not
+    added, 1004.2.3, 1005.3.1) and one below of 12 (converging, 1005.6): 5 and 10 + 30 + 12 = 52. By two ways (two
+    stairs' rooms), each story may come by its own: 10 + 20 + 30 + 12 = 72 (1028.3, review round 1, finding 5);
+    two levels near enough to be one story are one group, their loads added: 10 + 50 + 12 = 72 by one way (finding 4).
+    The building not saying its outdoor areas are unoccupied: not worked out (1004.7, finding 1)."""
+    stories = {"A": {"measures": {"story_occupant_load": 20}}, "B": {"readings": {"story_occupant_load": [
+        {"value": 25}, {"value": 30}]}, "measures": {}}, "C": {"measures": {"story_occupant_load": 12}}}
+
+    def door(above, rooms=("s",)):
+        return {"id": "x", "name": "x", "measures": {}, "not_measured": {}, "more": {"egress_through": {
+            "other_levels": {"above": above, "below": [["C"]], "rooms": list(rooms), "unplaced": [],
+                             "one_way": len(rooms) == 1}}}}
+    for above, rooms, want in (([["A"], ["B"]], ("s",), 52), ([["A"], ["B"]], ("s", "t"), 72), ([["A", "B"]], ("s",), 72)):
+        d = door(above, rooms)
+        occupant_load._other_stories([(d, 5.0, 10.0)], stories, {}, {"occupied_outdoor_areas": False})
+        assert _values(d, "moe_door_occupant_load") == pytest.approx([5, want]), (above, rooms)
+    d = door([["A"]])
+    occupant_load._other_stories([(d, 5.0, 10.0)], stories, {}, {})
+    assert not _values(d, "moe_door_occupant_load")
+    assert occupant_load.DOOR_OTHER_OUTDOOR in d["not_measured"]["moe_door_occupant_load"]
+
+
+def test_1010_1_2_1_reads_the_stair_doors_most_with_the_story_above():
+    """The stair's door out swinging in (against egress): at Level 2's 20 occupants the most is under 50, so it may
+    (complies); Level 2's room 1,100 sq ft (55 occupants): the most is 55, the least 0, so the row needs review (never
+    a pass on Level 1's rooms alone, never a fail on the most alone)."""
+    from rule_format import parts as rule_parts
+    from rule_format.place import place
+    from rule_format.published import frozen
+    from rule_format.rulebook import joined_rulebook
+    ithaca = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    folder, book = next((f, b) for f, b in place(ithaca).inherited_rulebooks() if f.name == "new_york_state_building")
+    published = frozen(folder, book)
+    rule = next(r for r in joined_rulebook(book, published["book"])["rules"]
+                if r["id"] == "general.bc_1010_1_2_1_direction_of_swing")
+    allowed = {**ALLOWED, **published["kinds"]}
+    for deep, want in ((20, ["pass", "pass"]), (55, ["pass", "fail"])):
+        desc = _stories_with_loads()
+        k = next(r for r in desc["rooms"] if r["id"] == "kL2")
+        k["floor"] = [list(p) for p in rect(0, 6.5, 20, 6.5 + deep)]
+        o = next(x for x in desc["doors"] if x["id"] == "out")
+        o.update(swings_into="sL1", operation="side_hinged")
+        out = _door_loads(desc)["out"]
+        assert out["measures"]["moe_door_swings_with_egress"] is False
+        got = [rule_parts.part_outcome(rule, {"occupancy_group": "B", "occupied_outdoor_areas": False, **out["measures"],
+                                              "moe_door_occupant_load": float(v)}, allowed)
+               for v in _values(out, "moe_door_occupant_load")]
+        assert got == want, deep
+
+
+def test_an_exit_stairs_own_room_where_it_discharges_holds_no_load_and_its_doors_carry_the_story_above():
+    """The twelve-unit building's Stair 2: no door of its own outside on Level 1, its door into the corridor not marked
+    an exit (it discharges through the corridor), so on Level 1 its room is no exit. It lies within Level 2's exit
+    stair room and a flight stands in it: the same enclosure, used for nothing but egress (1023.1), so it holds no
+    load of its own (never "set its function"), Level 1's load is worked out (20), and by hand: the stair's door carries
+    the stair's people only, none for sure and at most Level 2's 20; the west door, Level 1's only way out, carries
+    Level 1's 20 for sure and at most 20 plus Level 2's 20, 40."""
+    desc = _stories_with_loads()
+    desc["doors"] = [d for d in desc["doors"] if d["id"] != "out"]
+    e = next(d for d in desc["doors"] if d["id"] == "eL1")
+    for k in ("exit_id", "exit_kind"):
+        e.pop(k, None)
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, NO_MEZZANINE_OR_OUTDOORS)
+    s1 = next(p for p in parts["space"] if p["id"] == "sL1")
+    assert s1["not_measured"]["space_occupant_load"].startswith("it is the exit stair's own enclosure"), s1
+    l1 = next(p for p in parts["story"] if p["id"] == "L1")
+    assert _values(l1, "story_occupant_load") == pytest.approx([20])
+    got = {d["id"]: d for d in parts["means_of_egress_door"]}
+    assert _values(got["eL1"], "moe_door_occupant_load") == pytest.approx([0, 20])
+    assert _values(got["w"], "moe_door_occupant_load") == pytest.approx([20, 40])
+
+
+def test_the_live_evals_stair_door_fails_at_50_with_its_own_storys_people():
+    """The live eval of #520, finding 1, by hand: Level 2's room 600 sq ft (30), the stair's door out swinging against
+    egress: its most is Level 1's 20 plus Level 2's 30, 50, so 1010.1.2.1 can fail (needs review at 0 and 50, never
+    the pass it read at 0 and 30)."""
+    from rule_format import parts as rule_parts
+    from rule_format.place import place
+    from rule_format.published import frozen
+    from rule_format.rulebook import joined_rulebook
+    ithaca = REPO / "regulations/jurisdictions/new_york/ithaca_city"
+    folder, book = next((f, b) for f, b in place(ithaca).inherited_rulebooks() if f.name == "new_york_state_building")
+    published = frozen(folder, book)
+    rule = next(r for r in joined_rulebook(book, published["book"])["rules"]
+                if r["id"] == "general.bc_1010_1_2_1_direction_of_swing")
+    allowed = {**ALLOWED, **published["kinds"]}
+    desc = _stories_with_loads()
+    k = next(r for r in desc["rooms"] if r["id"] == "kL2")
+    k["floor"] = [list(p) for p in rect(0, 6.5, 20, 36.5)]
+    next(x for x in desc["doors"] if x["id"] == "out").update(swings_into="sL1", operation="side_hinged")
+    out = _door_loads(desc)["out"]
+    assert _values(out, "moe_door_occupant_load") == pytest.approx([0, 50])
+    got = [rule_parts.part_outcome(rule, {"occupancy_group": "B", "occupied_outdoor_areas": False, **out["measures"],
+                                          "moe_door_occupant_load": float(v)}, allowed)
+           for v in _values(out, "moe_door_occupant_load")]
+    assert got == ["pass", "fail"]
+
+
+def test_a_split_level_beside_the_doors_own_is_always_added():
+    """The live eval of #520, finding 2: levels at 0, 5 and 13.5 ft, one stairway: Lb (5 ft) may be one story with
+    Level 1, so its people are Level 1's, added, never set against Level 2's (the largest of the stories above)."""
+    d = {"id": "x", "name": "x", "measures": {}, "not_measured": {}, "more": {"egress_through": {"other_levels": {
+        "above": [["L2"]], "below": [], "beside": ["Lb"], "rooms": ["s"], "unplaced": [], "one_way": True}}}}
+    stories = {"L2": {"measures": {"story_occupant_load": 20}}, "Lb": {"measures": {"story_occupant_load": 20}}}
+    occupant_load._other_stories([(d, 0.0, 20.0)], stories, {}, {"occupied_outdoor_areas": False})
+    assert _values(d, "moe_door_occupant_load") == pytest.approx([0, 60])
