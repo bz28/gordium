@@ -203,18 +203,25 @@ public static class CodeBookRows
                && screen.Governing is { ExceptionOffered: true } && !screen.Edition.Blocked;
     }
 
-    /// <summary>The summary's line for the screen: "Checks Zoning, BCNYS · left out by you: EBCNYS" (the zoning book
-    /// by "Zoning"), or that no book is listed yet.</summary>
-    public static string Summary(IReadOnlyList<CodeBookRow> rows)
+    /// <summary>Whether <paramref name="row"/> is one of the two codes R101.2 decides between: by the law's scope words,
+    /// or, only from an older worker that sends no scope for any book, a state law (a part of the state's rules) run for
+    /// no work of its own. A current worker's state law with no scope runs for every building: never one of the pair.
+    /// An older worker's Existing Building Code (no runs_for either) can't be told apart from the two and is folded in
+    /// with them, as the summary row did before it read these rows; the worker shipped with this add-in sends both words
+    /// (codes_in_force.codes).</summary>
+    public static bool IsGoverningPair(IReadOnlyList<CodeBookRow> rows, CodeBookRow row)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        if (rows.Count == 0)
-            return "No code books listed yet";
-        string Name(CodeBookRow r) => r.Book.Key == CodeBookTicks.Zoning ? "Zoning" : r.Short;
-        var on = rows.Where(r => r.Ticked).Select(Name).ToList();
-        var words = on.Count == 0 ? "Checks no code book" : "Checks " + PaneWords.And(on);
-        var off = rows.Where(r => r.SaysLeftOut).Select(Name).ToList();
-        return off.Count == 0 ? words : words + " · left out by you: " + PaneWords.And(off);
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Book.Scope is Residential or Building
+               || OlderWorker(rows) && row.Book.RunsFor is null && row.Book.Part is not null;
+    }
+
+    /// <summary>Whether the list came from an older worker: no book carries the law's scope or work words.</summary>
+    public static bool OlderWorker(IReadOnlyList<CodeBookRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return rows.All(r => r.Book.Scope is null && r.Book.RunsFor is null);
     }
 
     /// <summary>The short name of a book: the letters in brackets at its title's end ("BCNYS"), else the title.</summary>

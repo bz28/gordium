@@ -50,10 +50,9 @@ internal sealed class CodeBooksStep : ISetupStep
 
     public string Question => SetupPages.Question(SetupPage.CodeBooks);
 
-    /// <summary>The books as the screen ticks them ("Checks Zoning and BCNYS · left out by you: EBCNYS"): never a book
-    /// that doesn't apply, as the books chosen would say (a new R-2 building's Residential Code); with no book listed yet,
-    /// why.</summary>
-    public string SummaryLine => CodeBookRows.Of(_screen, _draft) is { Count: > 0 } rows ? CodeBookRows.Summary(rows) : SetupSummary.BooksLine(_screen, _draft);
+    /// <summary>The books that apply, as this step's rows say them (<see cref="SetupSummary.BooksLine"/>, read from
+    /// <see cref="CodeBookRows"/>): never a book that doesn't apply (a new R-2 building's Residential Code).</summary>
+    public string SummaryLine => SetupSummary.BooksLine(_screen, _draft);
 
     public bool NeedsConfirm => SetupSummary.BooksNeedConfirm(_screen, _draft, _open);
 

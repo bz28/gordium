@@ -87,8 +87,44 @@ public sealed class CodeBookRowsTests
         Assert.False(CodeBookRows.CanTick(rows[EB]));
         Assert.Empty(CodeBookRows.Click(Screen(Model("multiple_family", "New building")), new SetupDraft(), rows[RC], true));
         // the summary row says the same books, never the Residential Code chosen-but-not-applying
-        Assert.Equal("Checks Zoning and BCNYS",
-                     CodeBookRows.Summary(CodeBookRows.Of(Screen(Model("multiple_family", "New building")), new SetupDraft())));
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS)",
+                     SetupSummary.BooksLine(Screen(Model("multiple_family", "New building")), new SetupDraft()));
+    }
+
+    // the summary row reads the same rows as the step (one source): work on an existing building names the Existing
+    // Building Code where it runs, and says the check decides it while the code isn't decided (coordinator, GOD-21)
+    [Fact]
+    public void The_summary_row_names_the_Existing_Building_Code_for_work_on_an_existing_building()
+    {
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS) · 2025 Existing Building Code of New York State (EBCNYS)",
+                     SetupSummary.BooksLine(Screen(Model("multiple_family", "Existing building work")), null));
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · the state code, decided at the check · 2025 Existing Building Code of New York State (EBCNYS), decided at the check",
+                     SetupSummary.BooksLine(Screen(Model("one_family_detached", "Existing building work")), null));
+        // a house the last check put under the Residential Code: its work goes by Appendix BO, never the EBCNYS
+        var rc = new WhichCode("residential_code", "2025 Residential Code of New York State", "A house (R101.2)", null, []);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Residential Code of New York State (RCNYS)",
+                     SetupSummary.BooksLine(Screen(Model("one_family_detached", "Existing building work"), checkedUnder: rc), null));
+        // new work: never the Existing Building Code
+        Assert.DoesNotContain("Existing", SetupSummary.BooksLine(Screen(Model("multiple_family", "New building")), null), StringComparison.Ordinal);
+        // the EBCNYS left out by the architect: not named
+        var draft = new SetupDraft();
+        var model = Model("multiple_family", "Existing building work");
+        var screen = Screen(model, draft);
+        var off = Assert.Single(CodeBookRows.Click(screen, draft, Rows(screen, draft)[EB], false));
+        draft.Choose(off.Mark, off.Value);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS)", SetupSummary.BooksLine(Screen(model, draft), draft));
+    }
+
+    // skeptic of the one-source change: a current worker's state law with no scope runs for every building (egress
+    // runs a law with no scope), so the summary names it, never folds it into the two codes R101.2 decides between
+    [Fact]
+    public void A_state_law_for_every_building_is_named_on_the_summary_row()
+    {
+        var fire = Book("2025 Fire Code of New York State (FCNYS)", "new_york/new_york_state_fire", "Every building", part: "19 NYCRR Part 1225");
+        var options = Options() with { Codes = [.. IthacaCodes.Where(c => c.Key is not null), fire] };
+        var screen = SetupScreen.Build(Model("multiple_family", "New building"), [], options);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS) · 2025 Fire Code of New York State (FCNYS)",
+                     SetupSummary.BooksLine(screen, null));
     }
 
     [Fact]
@@ -221,8 +257,8 @@ public sealed class CodeBookRowsTests
         Assert.DoesNotContain(BC, sent!);
         Assert.Contains(RC, sent!);
         Assert.Contains(EB, sent!);
-        // the summary says it, and asks for it to be looked at again
-        Assert.Equal("Checks Zoning · left out by you: BCNYS", CodeBookRows.Summary(CodeBookRows.Of(Screen(model, draft), draft)));
+        // the summary row names only the books that run (PR 1's reviewed wording): the left-out book is not among them
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", SetupSummary.BooksLine(Screen(model, draft), draft));
         // ticked again: back in
         var back = Assert.Single(CodeBookRows.Click(Screen(model, draft), draft, after[BC], true));
         draft.Choose(back.Mark, back.Value);
