@@ -74,11 +74,21 @@ public static class RoomsMarks
         var left = Math.Max(0, l.Total - l.Set);
         // a stamp confirmed per type from the maker's tables: "2 window and door types to confirm from the maker's sizes"
         if (l.Suggestions.Count == 0 && l.Key == ConfirmedKey && Plain.TryGetValue(l.Key, out var c))
-            return $"{left} {l.Noun} to confirm {c.For}";
+            return $"{left} {(left == 1 ? One(l.Noun) : l.Noun)} to confirm {c.For}";
         var state = l.Suggestions.Count > 0 ? $"{l.Suggestions.Count} suggested"
             : l.CountWords is not null ? MarkState(l).TrimEnd('.')
             : $"{left} of {l.Total} {l.Noun} not set";
         return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
+    /// <summary>One of <paramref name="noun"/>: "window and door types" → "window or door type" (an "and" of a list is
+    /// one "or" the other; the last word's plural s dropped).</summary>
+    public static string One(string noun)
+    {
+        ArgumentNullException.ThrowIfNull(noun);
+        var one = noun.Replace(" and ", " or ", StringComparison.Ordinal);
+        return one.EndsWith("ies", StringComparison.Ordinal) ? one[..^3] + "y"
+             : one.EndsWith("s", StringComparison.Ordinal) && !one.EndsWith("ss", StringComparison.Ordinal) ? one[..^1] : one;
     }
 
     /// <summary>The line confirmed per type from the makers' tables (the clear opening's stamp).</summary>
@@ -99,6 +109,14 @@ public static class RoomsMarks
         var what = n == 1 ? "Selected 1" : l.PerType ? $"Selected {n} elements" : $"Selected {n} {l.Noun}";
         return what + (l.PerType ? (n == 1 ? ". Set its type in Edit Type." : ". Set their types in Edit Type.")
                                  : (n == 1 ? ". Set it in Properties." : ". Set them in Properties."));
+    }
+
+    /// <summary>The short line after a set line's Select in model: "Selected 21 rooms holding these values." (already set:
+    /// nothing to set, so no instruction; review round 2).</summary>
+    public static string SelectedSavedLine(ChecklistLine l, int n)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        return n == 1 ? "Selected the 1 holding these values." : $"Selected {n} {(l.PerType ? "elements" : l.Noun)} holding these values.";
     }
 
     /// <summary>A saved value's tag: "Bedroom 21".</summary>

@@ -311,20 +311,45 @@ public static class CodeBookRows
     private const string Attached = "one_family_attached";
     private const string BedAndBreakfastUse = "bed_and_breakfast_inn";
 
-    /// <summary>Whether a deciding fact matters for <paramref name="use"/>, and whether the check can't decide the code
-    /// while it is blank (code_scope.decide): Dwelling units and Care facility are read for every dwelling R101.2 may
-    /// cover, a blank taken as the use's own count and no care (a reading said to confirm, never blocking); a separate
-    /// means of egress decides a two-unit dwelling (blank: undecided) and is read for a townhouse; the units of the whole
-    /// attached building and whether each is a townhouse unit decide an attached dwelling; whether it is R202's bed and
-    /// breakfast dwelling decides a bed and breakfast. Any other fact doesn't change the code for this use.</summary>
-    private static (bool Shown, bool Blocks) Matters(MarkDefinition m, string use)
+    /// <summary>The dwelling units R202 counts in the one building for <paramref name="use"/>, as code_scope.decide counts
+    /// them: the use's own (a detached house or a bed and breakfast 1, a two-family or semi-detached pair 2, an attached
+    /// use the units stated for the whole attached building), and whether one more is an accessory dwelling unit stated attached
+    /// (ADU Yes, ADU detached No). Own is null while the count isn't known (an attached use's units blank or not a
+    /// number).</summary>
+    private static (int? Own, bool AttachedAdu) Units(SetupScreen screen, SetupDraft draft, string use)
+    {
+        int? own = use == Attached ? (int.TryParse(Value(screen, draft, Marks.UnitsInAttachedBuilding), out var u) ? u : null)
+                 : TwoUnits.Contains(use) ? 2 : 1;
+        return (own, IsYes(Value(screen, draft, Marks.AccessoryDwellingUnit)) && IsNo(Value(screen, draft, Marks.AduDetached)));
+    }
+
+    private static bool IsYes(string? v) => string.Equals(v, "Yes", StringComparison.OrdinalIgnoreCase);
+    private static bool IsNo(string? v) => string.Equals(v, "No", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Whether a deciding fact matters for this project, and whether the check can't decide the code while it is
+    /// blank, as code_scope.decide reads it: Dwelling units and Care facility are read for every dwelling R101.2 may cover,
+    /// a blank taken as the use's own count and no care (a reading said to confirm, never blocking); a separate means of
+    /// egress decides any building of two dwelling units (a two-family or semi-detached pair, a house with an accessory
+    /// dwelling unit attached, two attached units: blank, undecided) and is read for every dwelling (said No of one unit
+    /// or a townhouse, a conflict); an attached use waits on the units of its whole attached building, then, at three or
+    /// more, on whether each is a townhouse unit; a bed and breakfast on whether it is R202's bed and breakfast dwelling.
+    /// A fact already answered is always shown, so an answer the check reads as a conflict is seen and corrected where it
+    /// is asked (review round 2). Any other fact doesn't change the code for this use.</summary>
+    private static (bool Shown, bool Blocks) Matters(MarkDefinition m, string use, (int? Own, bool AttachedAdu) units)
     {
         if (m == Marks.DwellingUnits || m == Marks.CareFacility)
             return (true, false);
+        // a bed and breakfast with an accessory dwelling unit attached is a person's check whatever is answered
+        if (use == BedAndBreakfastUse && units.AttachedAdu)
+            return (false, false);
         if (m == Marks.SeparateMeansOfEgress)
-            return TwoUnits.Contains(use) ? (true, true) : use == Attached ? (true, false) : (false, false);
-        if (m == Marks.TownhouseUnits || m == Marks.UnitsInAttachedBuilding)
+            return units.Own + (units.AttachedAdu ? 1 : 0) == 2 ? (true, true) : (use == Attached, false);
+        if (m == Marks.UnitsInAttachedBuilding)
             return use == Attached ? (true, true) : (false, false);
+        // three or more attached units are a townhouse only if each is a townhouse unit (one holding an accessory dwelling
+        // unit: a person's check, so nothing to wait on)
+        if (m == Marks.TownhouseUnits)
+            return use == Attached ? (true, units.Own >= 3 && !units.AttachedAdu) : (false, false);
         if (m == Marks.BedAndBreakfast)
             return use == BedAndBreakfastUse ? (true, true) : (false, false);
         return (false, false);
@@ -349,10 +374,12 @@ public static class CodeBookRows
         // the use alone decides (no exception offered: GoverningCode's byUse), or the edition isn't one Gordium checks
         if (screen.Governing is not { ExceptionOffered: true } g || screen.Edition.Blocked || Value(screen, draft, Marks.Use) is not { } use)
             return [];
+        var units = Units(screen, draft, use);
         var marks = g.Deciding.Append(Marks.UnitsInAttachedBuilding).Distinct();
         return [.. marks.Where(m => m != Marks.FollowsBuildingCode)
-                        .Select(m => (Field: screen.Fields.FirstOrDefault(f => f.Mark == m), Matters: Matters(m, use)))
-                        .Where(x => x.Field is not null && x.Matters.Shown && !screen.Steps.Any(s => s.Field?.Mark == x.Field.Mark))
+                        .Select(m => (Field: screen.Fields.FirstOrDefault(f => f.Mark == m), Matters: Matters(m, use, units)))
+                        .Where(x => x.Field is not null && (x.Matters.Shown || Value(screen, draft, x.Field.Mark) is not null)
+                                    && !screen.Steps.Any(s => s.Field?.Mark == x.Field.Mark))
                         .Select(x => (x.Field!, x.Matters.Blocks))];
     }
 
