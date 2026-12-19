@@ -11,7 +11,8 @@ namespace Gordium.Revit.Reading;
 public sealed record UseReading(string Id, string Name, string Use, string Function);
 
 /// <summary>
-/// "Confirm the readings" on the Gordium: Use card (the coordinator's item 5, 2026-12-02), Revit-free so it is tested:
+/// "Confirm the readings" on each page of a result waiting on the Gordium: Use card (the coordinator's item 5, 2026-12-02;
+/// on the result's page, not the card, since the calm pane lists no cards), Revit-free so it is tested:
 /// the rooms whose use the checker read from their Function, shown before anything is written (room, the use read, the
 /// Function it came from), each ticked; confirming writes each ticked room's use into its Gordium: Use as a stated mark,
 /// through the pane's one writer (RevitMarks.Write), then checks again, so the rows decide as if the architect had set
@@ -56,7 +57,21 @@ public static class UseReadings
     public static bool Offered(string? field, IReadOnlyList<UseReading> readings) =>
         field == Field && readings.Count > 0;
 
-    /// <summary>The card's button: "Confirm the 14 readings…".</summary>
+    /// <summary>How many room uses a result's page offers to confirm: all the check's readings where one of the result's
+    /// own asks is the Gordium: Use card's (<see cref="Offered"/>), else 0. The calm pane (an answer with check sets)
+    /// lists no cards, so the confirm is on the results' pages, as "Is this a stair?" is (<see
+    /// cref="NotAStairReadings.AskedOn"/>), and nowhere else.</summary>
+    public static int AskedOn(ResultViewsModel views, string rowId, IReadOnlyList<UseReading> readings)
+    {
+        ArgumentNullException.ThrowIfNull(views);
+        ArgumentNullException.ThrowIfNull(readings);
+        return readings.Count > 0 && ResultViews.CardsOf(views, rowId).Any(c => Offered(c.Field, readings)) ? readings.Count : 0;
+    }
+
+    /// <summary>The button's tag (the renders find it by it).</summary>
+    public const string ButtonTag = "pane.confirm_use_readings";
+
+    /// <summary>The button on a result's page: "Confirm the 14 readings…".</summary>
     public static string ButtonWords(int n) => n == 1 ? "Confirm the reading…" : $"Confirm the {n} readings…";
 
     /// <summary>One line of the list: "Commercial Kitchen (7): Kitchen, from its Function Commercial kitchen".</summary>

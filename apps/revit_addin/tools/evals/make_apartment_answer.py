@@ -43,6 +43,10 @@ BUILDINGS = {
     # the occupancy group disagree, so the checker decides no book and asks to correct one, saying why; the pane
     # renders draw that question with its reason (render 16c)
     "four_unit_use_conflict": (REQUEST, ANSWERS / "four_unit_use_conflict_check_answer.json"),
+    # the four-unit building's request with each apartment's Gordium: Use taken off and its Gordium: Function Residential:
+    # the checker reads each apartment's use (Other) from its Function and holds the rows on it until the architect
+    # confirms; the pane renders draw "Confirm the readings" on such a result's page (render 16u)
+    "four_unit_use_read": (REQUEST, ANSWERS / "four_unit_use_read_check_answer.json"),
 }
 
 
@@ -54,8 +58,26 @@ def _use_conflict(request: dict) -> dict:
     return {**request, "facts": {**request.get("facts", {}), "use": "one_family_detached"}, "interior": interior}
 
 
+# the four apartments' rooms in the four-unit building's request, by their Revit UniqueIds (never by their names)
+APARTMENT_ROOMS = frozenset(f"462e4f8b-65b0-401f-9d57-049536f7f2dc-{n}" for n in ("0005b7cc", "0005b7d5", "0005b7d7", "0005b7e0"))
+
+
+def _use_read(request: dict) -> dict:
+    """The request with each apartment (APARTMENT_ROOMS, by id) stated by its Gordium: Function, Residential, not its
+    Gordium: Use, so the checker reads each one's use from the Function (model_measurement/routes/room_use.py: Other)
+    and asks to confirm it."""
+    interior = dict(request.get("interior") or {})
+    rooms = [{k: v for k, v in r.items() if k != "use"} | {"function": "residential"}
+             if isinstance(r, dict) and r.get("id") in APARTMENT_ROOMS else r for r in interior.get("rooms") or []]
+    missing = APARTMENT_ROOMS - {r.get("id") for r in rooms if isinstance(r, dict)}
+    if missing:
+        raise CheckerFailed(f"the four-unit request no longer has the apartments' rooms {sorted(missing)}: update APARTMENT_ROOMS")
+    interior["rooms"] = rooms
+    return {**request, "interior": interior}
+
+
 # a building whose request is a changed copy of another's, by its name: the change
-CHANGES = {"four_unit_use_conflict": _use_conflict}
+CHANGES = {"four_unit_use_conflict": _use_conflict, "four_unit_use_read": _use_read}
 
 
 class CheckerFailed(RuntimeError):
