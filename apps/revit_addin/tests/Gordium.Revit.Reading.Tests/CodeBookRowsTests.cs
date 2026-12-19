@@ -302,6 +302,15 @@ public sealed class CodeBookRowsTests
         Assert.Equal(BookApplies.AtCheck, rc.Applies);
         Assert.False(CodeBookRows.CanUntick(rows, rc));
         Assert.Equal(CodeBookRows.BothAtCheck, CodeBookRows.KeptWords(rows, rc));
+        // review round 4: the last check decided the Residential Code at a place with no zoning; the Building Code's
+        // override can be ticked, but it changes the code, never frees this one: "the only code book that applies"
+        var rcDecided = new WhichCode("residential_code", "2025 Residential Code of New York State", "A house (R101.2)", null, []);
+        var decided = CodeBookRows.Of(Screen(Model("one_family_detached", "New building"), checkedUnder: rcDecided), new SetupDraft())
+                                  .Where(r => r.Book.Key != Zoning).ToList();
+        var only = decided.Single(r => r.Book.Key == RC);
+        Assert.True(decided.Single(r => r.Book.Key == BC).Override);
+        Assert.False(CodeBookRows.CanUntick(decided, only));
+        Assert.Equal(CodeBookRows.OnlyOne, CodeBookRows.KeptWords(decided, only));
         // a book that doesn't apply points to where the facts that decide it are: step 1, or this step's own fold
         Assert.Contains("The facts that decide it", CodeBookRows.NotApplies, StringComparison.Ordinal);
     }

@@ -150,7 +150,8 @@ public static class CodeBookRows
     public static string KeptWords(IReadOnlyList<CodeBookRow> rows, CodeBookRow row)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return rows.Any(r => r != row && CanTick(r)) ? LastOne : row.Applies == BookApplies.AtCheck ? BothAtCheck : OnlyOne;
+        // only a book left out can be ticked back to free this one: the override changes the code instead (review round 4)
+        return rows.Any(r => r != row && r.SaysLeftOut) ? LastOne : row.Applies == BookApplies.AtCheck ? BothAtCheck : OnlyOne;
     }
 
     /// <summary>Whether the architect may tick <paramref name="row"/>: a book they left out (taking it back), or the
