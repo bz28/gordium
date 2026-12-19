@@ -373,8 +373,9 @@ public static class ScreenOne
     }
 
     /// <summary>Whether the lookup has answered for the address the form holds (found it, or failed: the rows then open so
-    /// the architect types the answers), or the project already holds Gordium's saved address, unchanged (looked up
-    /// before). Revit's own Project Address, never looked up, is not settled: Look up first.</summary>
+    /// the architect types the answers), or, with no lookup this session, the address the project holds, unchanged, is
+    /// already placed (a place is only ever found by a lookup of it: SetupFacts.LookedUp, saved with the project). An
+    /// address typed and not looked up, or one never placed, is not settled: Look up first.</summary>
     public static bool Settled(SetupScreen screen, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -387,7 +388,7 @@ public static class ScreenOne
             return false;
         if (screen.Lookup is { } lookup && SetupFacts.LookupFor(lookup, now))
             return !lookup.Running;
-        return field.Current is not null && !draft.Changes(field);
+        return !draft.Changes(field) && screen.Place?.Name is not null;
     }
 
     /// <summary>The found facts the lookup stands by (<see cref="AddressFinding.Offers"/>: <see cref="AddressFinding.Sure"/>,
@@ -453,7 +454,10 @@ public static class ScreenOne
         if (!Settled(screen, draft))
             return LookUpFirst;
         var missing = Missing(live, draft);
-        return missing.Count == 0 ? null : $"Answer {PaneWords.And(missing)} to continue.";
+        // a number box emptied over a held value said first, as it is typed (the final pass's review round: never only
+        // after a refused Save), as the check's footer says it
+        var emptied = string.Concat(screen.Fields.Where(draft.Emptied).Select(f => SetupDraft.EmptiedShort(f) + " "));
+        return missing.Count == 0 ? null : $"{emptied}Answer {PaneWords.And(missing)} to continue.";
     }
 
     /// <summary>The footer while an address is typed but not looked up yet.</summary>
