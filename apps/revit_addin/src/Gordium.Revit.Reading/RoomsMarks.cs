@@ -19,20 +19,98 @@ public sealed record RoomLevel(string Level, IReadOnlyList<SleepingRoomRow> Room
 
 public static class RoomsMarks
 {
-    /// <summary>The screen's question.</summary>
-    public const string Question = "Which rooms are for sleeping?";
+    /// <summary>The screen's question (GOD-21's step 3 redesign, Ben 2026-12-19).</summary>
+    public const string Question = "Check what Gordium read from the model";
+
+    /// <summary>The heading over what is not done yet ("NEEDS YOU · 4").</summary>
+    public static string NeedsHeading(int count) => $"NEEDS YOU · {count}";
+
+    /// <summary>The heading over what is done.</summary>
+    public const string SetHeading = "SET FROM THE MODEL";
+
+    /// <summary>The line above the footer: a blank never passes.</summary>
+    public const string BlankNote = "Anything left blank shows as “needs review” in the results, never a pass.";
+
+    /// <summary>Inside a Review: what a suggestion is, and that nothing is written until accepted.</summary>
+    public const string NothingSaved = "Nothing is saved until you accept.";
+
+    /// <summary>Inside a Review: what an element with no suggestion leaves.</summary>
+    public const string NoSuggestionNote = "Any left with no suggestion stays “needs review” until you mark it.";
+
+    /// <summary>The key of the sleeping rooms' item.</summary>
+    public const string SleepingKey = "sleeping_room";
+
+    /// <summary>The sub-line under the question: "Most of it is set. 4 things need you.", or that all is set.</summary>
+    public static string SubLine(int needs, int done) => needs == 0 ? "Everything Gordium read is set."
+        : (done >= needs ? "Most of it is set. " : "") + (needs == 1 ? "1 thing needs you." : $"{needs} things need you.");
+
+    /// <summary>Each line's plain name and what it is for, by its key (the mark's own name stays on its hover).</summary>
+    private static readonly IReadOnlyDictionary<string, (string Name, string For)> Plain = new Dictionary<string, (string, string)>(StringComparer.Ordinal)
+    {
+        ["sleeping_room"] = ("Sleeping rooms", "the rooms used for sleeping"),
+        ["escape_opening"] = ("Escape windows", "which window each bedroom escapes by"),
+        ["exit_door"] = ("Unit entry doors", "each dwelling’s own exit door"),
+        ["exit"] = ("Building exits", "the doors that leave the building"),
+        ["operation"] = ("How windows open", "how each window and door type opens"),
+        ["clear_opening"] = ("Clear opening size", "confirmed from the maker’s sizes"),
+        ["room_use"] = ("Room use", "where an escape route may pass"),
+        ["can_be_locked"] = ("Locked rooms", "rooms locked against those passing through"),
+        ["pass_through"] = ("Rooms you pass through", "rooms a route may pass through"),
+        ["room_function"] = ("Room function", "decides how many people"),
+    };
+
+    /// <summary>A line's plain name ("Escape windows"), else its title.</summary>
+    public static string PlainName(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        return Plain.TryGetValue(l.Key, out var p) ? p.Name : l.Title;
+    }
+
+    /// <summary>A needs-you card's one status line: "15 suggested · which window each bedroom escapes by", or what is
+    /// not set yet.</summary>
+    public static string NeedsLine(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var state = l.Suggestions.Count > 0 ? $"{l.Suggestions.Count} suggested"
+            : l.CountWords is not null ? MarkState(l).TrimEnd('.')
+            : $"{Math.Max(0, l.Total - l.Set)} of {l.Total} {l.Noun} not set";
+        return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
+    /// <summary>A done line's short count ("7 doors", "12 of 12 window and door types").</summary>
+    public static string DoneLine(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        return l.CountWords is not null ? MarkState(l).TrimEnd('.') : $"{l.Set} of {l.Total} {l.Noun}";
+    }
+
+    /// <summary>Whether the sleeping rooms are all decided: rooms drawn, and none left blank after Save (each ticked, or
+    /// stated not a sleeping room: SleepingRooms.LeftBlank, the same rule Save writes by).</summary>
+    public static bool SleepingDone(IReadOnlyList<SleepingRoomRow> rooms, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        return rooms.Count > 0 && SleepingRooms.LeftBlank(rooms, draft).Count == 0;
+    }
+
+    /// <summary>The sleeping rooms' status line: "5 of 12 rooms · 4 from the model" when decided, else how many are
+    /// not decided yet.</summary>
+    public static string SleepingLine(IReadOnlyList<SleepingRoomRow> rooms, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(rooms);
+        if (rooms.Count == 0)
+            return "no rooms drawn yet";
+        var ticked = rooms.Count(r => r.Ticked);
+        var model = rooms.Count(FromModel);
+        var words = $"{ticked} of {rooms.Count} {(rooms.Count == 1 ? "room" : "rooms")}" + (model > 0 ? $" · {model} from the model" : "");
+        var blank = SleepingRooms.LeftBlank(rooms, draft).Count;
+        return blank == 0 ? words : $"{blank} not decided · {words}";
+    }
 
     /// <summary>The level of a room with none.</summary>
     public const string NoLevel = "No level";
 
     /// <summary>The heading over the in-model marks.</summary>
     public const string MarksHeading = "WHAT THE MODEL CAN’T SHOW";
-
-    /// <summary>The words that put the whole screen off.</summary>
-    public const string Later = "Do this later";
-
-    /// <summary>What "Do this later" does, said on its hover: nothing is assumed.</summary>
-    public const string LaterTip = "Skips rooms and marks for now. Save still writes the rooms ticked here and any you said are not sleeping rooms; a room or mark left unset makes each result that needs it say needs review and ask for it.";
 
     /// <summary>Why "the others aren't sleeping rooms" can't be ticked while a level is folded.</summary>
     public const string OpenLevelsFirst = "Open every level first: this says No for every unticked room, the folded ones too.";
