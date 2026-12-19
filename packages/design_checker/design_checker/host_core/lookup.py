@@ -237,7 +237,8 @@ def lookup_choices(payload, facts, saved_ui, zones=(), replaces=True):
         saved_ui["ground_source"] = SUGGESTED + " · " + label("ground", "ground")
     zs = [p[2] for p in writes.get("spots") or []]
     # how much the ground the lookup found falls: said, and from 0.5 ft (measure.FLAT_FALL_FT) it holds height and
-    # stories at needs review; the points themselves are never used. Only from a whole reading: with points missing
+    # stories at needs review (under it, a height within 0.5 ft of a limit still waits: check._flat_margin); the
+    # points themselves are never used. Only from a whole reading: with points missing
     # (the elevation service's doubt) or fewer than three, a fall can't be told (one point reads 0.0, "level": a
     # false pass, slope review round 1), so none is kept and the ground counts as unknown
     whole = (details.get("ground") or {}).get("status") not in ("needs_review", "ask") and len(zs) >= GROUND_POINTS

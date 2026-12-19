@@ -1286,8 +1286,11 @@ def test_flat_ground_is_assumed_for_the_mvp_behind_one_switch(facts, tmp_path):
     assert fact_problems(sent) == []
     got = check(MODEL, sent, tmp_path / "r.xlsx")
     rows = {i["name"]: i for i in got["view"]["items"]}
+    # (the sample house is 35'-0", R-1b's limit: on ground only assumed flat that needs review, Z-01)
+    assert rows["Building height"]["status"] == present.REVIEW and "within 0.5 ft" in rows["Building height"]["reason"]
+    assert rows["Stories"]["status"] == present.COMPLIES
     for name in ("Building height", "Stories"):
-        assert rows[name]["status"] == present.COMPLIES and rows[name]["note"] == "assuming flat ground"
+        assert rows[name]["note"] == "assuming flat ground"
         assert logic.row_name(rows[name]) == logic.list_cells(rows[name])[0] == name + " · assuming flat ground"
     assert "assumed" in got["view"]["header"]["grade"]
     text = " ".join(str(c) for ws in openpyxl.load_workbook(tmp_path / "r.xlsx").worksheets
@@ -1304,6 +1307,154 @@ def test_flat_ground_is_assumed_for_the_mvp_behind_one_switch(facts, tmp_path):
 
 
 # ---- the plugin and the worker stay in step (audit P1-1) -----------------------------------------------------
+
+def _flat_site(top, z0=0.0):
+    """A 50 x 100 ft lot with one box house 25 x 40 ft, its roof flat at `top`, standing at z0."""
+    ring = [(0, 0), (50, 0), (50, 100), (0, 100)]
+    lot = {"id": "lot", "edges": [{"points": [[*ring[i], 0.0], [*ring[(i + 1) % 4], 0.0]], "curved": False}
+                                  for i in range(4)]}
+    pts = [(10, 25), (35, 25), (35, 65), (10, 65)]
+    faces = [{"points": [[x, y, z0] for x, y in pts]}, {"points": [[x, y, top] for x, y in pts]}] + [
+        {"points": [[*pts[k], z0], [*pts[(k + 1) % 4], z0], [*pts[(k + 1) % 4], top], [*pts[k], top]]} for k in range(4)]
+    return {"units": "ft", "lot": lot, "buildings": [{"id": "house", "faces": faces, "problems": []}], "problems": []}
+
+
+FLAT_FACTS = {"jurisdiction": "regulations/jurisdictions/new_york/ithaca_city", "zone": "R-1b",
+              "use": "one_family_detached", "street_line": [[[0, 0], [50, 0]]], "corner_lot": False,
+              "lot_surveyed": True, "stories": 2, "grade_is": "finished", "ground_is_flat": True,
+              "grade_elevation": 0.0, "ground_assumed": "flat", "ground_fall": 0.4}
+
+
+def test_a_height_within_the_flat_grounds_margin_of_the_limit_needs_review():
+    """Z-01 (2026-12-17): the lookup reads a fall under 0.5 ft as level, but such a lot can still be 0.4 ft off at
+    the walls (§325-3 GRADE PLANE: the average finished ground at the walls), so a 34.8 ft house on it could be over
+    R-1b's 35 ft. The fall is a margin, not a switch: within 0.5 ft of the limit the height needs review, what flat
+    ground gives shown; clear of it, as before."""
+    from design_checker.check import check_site
+    from model_measurement.stops import stop
+
+    def row(top, **facts):
+        view = check_site(_flat_site(top), {**FLAT_FACTS, **facts})["view"]
+        return {i["name"]: i for i in view["items"]}["Building height"]
+    near = row(34.8)
+    assert near["status"] == present.REVIEW and "within 0.5 ft of a limit" in near["reason"]
+    assert near["proposed"].startswith("34'-9")                     # what flat ground gives, shown
+    assert row(34.4)["status"] == present.COMPLIES                  # 0.6 ft clear: flat ground decides
+    assert row(35.4)["status"] == present.REVIEW                    # over, but within the margin: never a pass
+    assert row(34.8, ground_assumed=None)["status"] == present.COMPLIES     # flat ground the architect stated
+    sloped = row(34.8, ground_fall=0.5)                             # a sloping lot keeps its own reason
+    assert sloped["status"] == present.REVIEW and "falls about 0.5 ft" in sloped["reason"]
+
+
+def test_the_flat_margin_follows_each_districts_own_limit():
+    """Not the worked example's 35 ft: R-3a allows 40 ft, or up to 44 ft with each yard larger by the excess
+    (§325-16C's bonus; this house's yards are large enough). So 44.2 ft needs review (it could be 43.7 ft), while
+    43.4 ft complies, though it is past R-1b's 38.5 ft most. The margin is read off whichever rule reads the height
+    and whichever limit is nearest, never a fixed figure."""
+    from design_checker.check import check_site
+
+    def row(top):
+        view = check_site(_flat_site(top), {**FLAT_FACTS, "zone": "R-3a"})["view"]
+        return {i["name"]: i for i in view["items"]}["Building height"]
+    assert row(44.2)["status"] == present.REVIEW and "within 0.5 ft of a limit" in row(44.2)["reason"]
+    assert row(43.4)["status"] == present.COMPLIES
+    assert row(39.8)["status"] == present.COMPLIES          # near 40 ft, but the bonus holds either way
+
+
+def test_the_flat_margin_is_tried_with_the_checkers_own_verdict():
+    """_flat_margin refuses a height only when a rule reading it changes verdict within the margin."""
+    from design_checker.check import _flat_margin
+    from model_measurement.places.ithaca_city import measure as m
+    measured = m.measure(_flat_site(34.8), FLAT_FACTS)
+    rules = [{"id": "x", "kind": "rule", "check": "building_height <= 35"}]
+    got = _flat_margin(measured, rules, {"use": set()}, FLAT_FACTS)
+    assert got["building_height"]["value"] is None and got["building_height"]["measured_as_is"] == 34.8
+    assert got["building_height"]["flat_margin"] is True
+    assert _flat_margin(measured, rules, {"use": set()}, {**FLAT_FACTS, "ground_fall": 0.5}) is measured
+    far = m.measure(_flat_site(30.0), FLAT_FACTS)
+    assert _flat_margin(far, rules, {"use": set()}, FLAT_FACTS) is far
+    # any limit, a minimum too (§325-8A(15)'s minimum heights): 20.3 ft against "at least 20 ft"
+    low = m.measure(_flat_site(20.3), FLAT_FACTS)
+    floor_rule = [{"id": "y", "kind": "rule", "check": "building_height >= 20"}]
+    assert _flat_margin(low, floor_rule, {"use": set()}, FLAT_FACTS)["building_height"]["value"] is None
+
+
+def test_the_flat_margin_holds_over_both_grade_plane_readings():
+    """Z-01's margin and S-12's two grade-plane readings (#521) together: a bay on the uphill wall gives the
+    height 32.45 ft with every wall counting the same and 34.77 ft with each weighted by its length. Both pass
+    R-1b's 35 ft, so on ground the architect stated it complies under both readings; on ground only assumed flat
+    the 34.77 ft reading is within 0.5 ft of the limit, so it needs review, never a pass (merge of main into #519)."""
+    from design_checker.check import check_site
+    site = _flat_site(36.2)
+    outline = [(10, 25), (35, 25), (35, 65), (23, 65), (23, 69), (21, 69), (21, 65), (10, 65)]
+    n = len(outline)
+    site["buildings"][0]["faces"] = [{"points": [[x, y, 0.0] for x, y in outline]},
+                                     {"points": [[x, y, 36.2] for x, y in outline]}] + [
+        {"points": [[*outline[i], 0.0], [*outline[(i + 1) % n], 0.0], [*outline[(i + 1) % n], 36.2],
+                    [*outline[i], 36.2]]} for i in range(n)]
+    spots = [[22.5, 24, 0], [36, 45, 0], [9, 45, 0], [29, 66, 6], [24, 67, 6], [22, 70, 6], [20, 67, 6], [15, 66, 6]]
+
+    def row(**facts):
+        view = check_site(site, {**FLAT_FACTS, "grade_points": spots, **facts})["view"]
+        return {i["name"]: i for i in view["items"]}["Building height"]
+    assumed = row()
+    assert assumed["status"] == present.REVIEW and "within 0.5 ft of a limit" in assumed["reason"]
+    assert row(ground_assumed=None, ground_fall=None)["status"] == present.COMPLIES
+
+
+def test_the_starting_house_on_assumed_flat_ground_keeps_the_margin_under_the_height_limit(facts):
+    """Drawn at the limit it would need review (Z-01): so it is drawn 6 in under it, and says so."""
+    from design_checker.check import check_site, start
+    from envelope_builder.start import floor_solids
+    from model_measurement.read_3dm import read_site
+    level = {**facts, "lot_surveyed": True, "grade_is": "finished", "ground_is_flat": True, "grade_elevation": 0.0,
+             "ground_assumed": "flat", "ground_fall": 0.2}
+    got = start(MODEL, level)
+    assert got["floors"][-1]["top"] == 34.5 and any("under the height limit" in n for n in got["notes"])
+    site = {**read_site(MODEL, level), "buildings": floor_solids(got["floors"])}
+    rows = {i["name"]: i for i in check_site(site, level)["view"]["items"]}
+    assert rows["Building height"]["status"] == present.COMPLIES
+    assert start(MODEL, {**level, "ground_assumed": None})["floors"][-1]["top"] == 35     # stated flat: the limit
+    # a floor-to-floor height sets the top lower still: the note never says exactly 6 in then (review round 1, F2)
+    ten = start(MODEL, level, floor_to_floor=10.0)
+    assert ten["floors"][-1]["top"] == 30.0
+    assert any(n.startswith("drawn at least 0'-6\" under the height limit") for n in ten["notes"])
+    assert not any(n.startswith("drawn 0'-6\"") for n in ten["notes"])
+
+
+def test_a_low_slope_shed_roof_near_the_limit_needs_review():
+    """Z-37 (2026-12-17): a shed roof rising 33.4 -> 36.6 ft over 40 ft (0.96 in per ft, under 2 in 12) was measured
+    only at its midpoint, 35.0 ft, and passed R-1b's 35 ft. §325-3 doesn't say whether a low-slope roof is flat (to
+    its highest level, 36.6 ft) or pitched (its average): both readings must pass, so the row needs review."""
+    from design_checker.check import check_site
+    site = _flat_site(36.6)
+    roof = site["buildings"][0]["faces"]
+    z = {25: 33.4, 65: 36.6}
+    for f in roof:
+        f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
+    facts = {k: v for k, v in FLAT_FACTS.items() if k not in ("ground_assumed", "ground_fall")}   # stated flat
+    rows = {i["name"]: i for i in check_site(site, facts)["view"]["items"]}
+    assert rows["Building height"]["status"] == present.REVIEW
+    # it turns on the low-slope question alone: the eave, which changes nothing here, isn't named (round 2, N1)
+    why = rows["Building height"]["reason"]
+    assert "answered a low-slope roof as flat, to its top; complies if a low-slope roof as pitched" in why
+    assert "drip edge, a low-slope roof" not in why
+    # another district and limit: R-3a, its yards large enough for the §325-16C bonus up to 44 ft: a shed
+    # 42.4 -> 45.6 ft is 44.0 ft at its midpoint (complies) and 45.6 ft to its top (doesn't)
+    tall = _flat_site(45.6)
+    z = {25: 42.4, 65: 45.6}
+    for f in tall["buildings"][0]["faces"]:
+        f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
+    rows = {i["name"]: i for i in check_site(tall, {**facts, "zone": "R-3a"})["view"]["items"]}
+    assert rows["Building height"]["status"] == present.REVIEW
+    # passing both ways complies: a low-slope roof well under the limit never waits on the question (round 1, F1)
+    low = _flat_site(31.0)
+    z = {25: 28.0, 65: 31.0}
+    for f in low["buildings"][0]["faces"]:
+        f["points"] = [[x, y, z[y] if p > 0 else 0.0] for x, y, p in f["points"]]
+    rows = {i["name"]: i for i in check_site(low, facts)["view"]["items"]}
+    assert rows["Building height"]["status"] == present.COMPLIES
+
 
 def test_a_stray_line_on_the_workers_stdout_never_reaches_the_plugin(facts):
     """A library print() or C code writing to file descriptor 1 inside the worker once put every later answer

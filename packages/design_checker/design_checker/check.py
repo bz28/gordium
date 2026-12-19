@@ -237,7 +237,10 @@ MAX_COMBINATIONS = 200     # more combinations of readings than this: not worked
 MODEL_WORDS = {"model#eave": {"eave": "what reaches past the walls an eave",
                                "not_eave": "what reaches past the walls not an eave"},
                "model#projection": {"projection": "what sticks out a projection", "part": "what sticks out a story"},
-               "model#narrower": {}}          # its readings say their own line: "the side along lot line 3 …"
+               "model#narrower": {},          # its readings say their own line: "the side along lot line 3 …"
+               # a roof under 2 in 12 (measure.LOW_SLOPE_TAG): §325-3 names it neither flat nor pitched
+               "height_of_building#low_slope": {"flat": "a low-slope roof as flat, to its top",
+                                                "pitched": "a low-slope roof as pitched, to its average height"}}
 EAVE_YARD_WORDS = {"front_yard": "front yard", "side_yard_smaller": "side yard", "side_yard_larger": "side yard",
                  "rear_yard": "rear yard"}
 
@@ -253,8 +256,11 @@ def _eave_text(found: dict, measured: dict) -> str | None:
     """For a row that needs review only because something might be an eave: what to confirm, in plain words
     ("confirm the part reaching 1'-6" past the walls toward the front yard is an eave (§325-18B allows up to 2 ft
     into a required yard)"), or None when the eave question isn't what decides it."""
-    tags = found["tags"]
-    if not any(t == "model#eave" or t.startswith("model#eave:") for t in tags) or found["result"] != "mixed":
+    # only a question that changes a value can decide it: readings_of names only those, so an eave question that
+    # changes nothing has no words in either list (review round 2, N1)
+    said = found["fails_under"] + found["passes_under"]
+    if (not any(t == "model#eave" or t.startswith("model#eave:") for t in found["tags"])
+            or not any(v in w for v in MODEL_WORDS["model#eave"].values() for w in said) or found["result"] != "mixed"):
         return None
     if any(MODEL_WORDS["model#eave"]["eave"] in w for w in found["fails_under"]):
         return None                         # it fails even with the overhang an eave: not just a confirmation
@@ -306,7 +312,7 @@ def readings_of(rule: dict, measured: dict, allowed: dict) -> dict | None:
     if math.prod(len(i) for i in ids) > MAX_COMBINATIONS:
         return None
     values = {k: m["value"] for k, m in measured.items()}
-    named, combos, fails, passes, got, total = bool(tags), [], [], [], set(), 0
+    named, combos, fails, passes, got, total, seen = bool(tags), [], [], [], set(), 0, []
     for picked in itertools.product(*ids):
         answer = dict(zip(tags, picked))
         choices = []
@@ -328,10 +334,16 @@ def readings_of(rule: dict, measured: dict, allowed: dict) -> dict | None:
             here.add(outcome(rule, trial, allowed))
             combos.append(trial)
         got |= here
-        words = ", ".join(_reading_words(t, v) for t, v in answer.items())
-        if "fail" in here or "needs_review" in here:
+        seen.append((answer, tuple(map(tuple, choices)), here))
+    # a question whose answer never changes a value, whatever the others are answered, isn't said (a low-slope
+    # roof read as flat is the same whichever eave: review round 2, N1); with none that matters, all are said
+    relevant = [t for t in tags if any(a[t] != b[t] and c != d and all(a[k] == b[k] for k in tags if k != t)
+                                       for a, c, _ in seen for b, d, _ in seen)] or tags
+    for answer, _, here in seen:
+        words = ", ".join(_reading_words(t, v) for t, v in answer.items() if t in relevant)
+        if ("fail" in here or "needs_review" in here) and words not in fails:
             fails.append(words)
-        if here == {"pass"}:
+        if here == {"pass"} and words not in passes:
             passes.append(words)
     result = "pass" if got == {"pass"} else "fail" if got == {"fail"} else "mixed"
     return {"result": result, "named": named, "tags": tags, "fails_under": fails, "passes_under": passes,
@@ -1117,14 +1129,21 @@ def check_site(site: dict, facts: dict, name: str = "model", report_path: Path |
                                 description)
     say(STEPS["measure"])
     measured = measuring(facts["jurisdiction"]).measure(site, facts)     # the lot's own place's measuring
-    project = {"title": facts.get("title") or model_path.stem, "jurisdiction": facts.get("jurisdiction"),
-               "zone": facts.get("zone"),
-               "measurements": {k: {"value": m["value"], "from": working(m, model_path.name)} for k, m in measured.items()}}
+
+    def rows_for(measured):
+        project = {"title": facts.get("title") or model_path.stem, "jurisdiction": facts.get("jurisdiction"),
+                   "zone": facts.get("zone"),
+                   "measurements": {k: {"value": m["value"], "from": working(m, model_path.name)}
+                                    for k, m in measured.items()}}
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "project.yaml"
+            path.write_text(yaml.safe_dump(project, sort_keys=False, allow_unicode=True), encoding="utf-8")
+            return tables(path)       # refuses a project or rulebook that fails its checks (ValueError)
     say(STEPS["rules"])
-    with tempfile.TemporaryDirectory() as tmp:
-        path = Path(tmp) / "project.yaml"
-        path.write_text(yaml.safe_dump(project, sort_keys=False, allow_unicode=True), encoding="utf-8")
-        t = tables(path)              # refuses a project or rulebook that fails its checks (ValueError)
+    t = rows_for(measured)
+    near = _flat_margin(measured, t["rules"], {"use": t["uses"]}, facts)
+    if near is not measured:            # a height at a limit on assumed flat ground: the rows again, without it
+        measured, t = near, rows_for(near)
     rules = t["rules"]                  # the frozen rulebook the rows came from, never a second read of the file
     by_id = {r["id"]: r for r in rules}
     allowed = {"use": t["uses"]}
@@ -1324,6 +1343,33 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
             # the floor of rooms that may stand below the ground and the "has none" claims not taken (egress.py):
             # words for the Revit checklist and the pane, never a verdict
             **{k: law[k] for k in ("basement_shown", "has_none_not_used") if k in law}}
+
+
+def _flat_margin(measured: dict, rules: list, allowed: dict, facts: dict) -> dict:
+    """The measurements, with each height measured on assumed flat ground (the place's FLAT_MARGIN_NAMES) that is
+    within the flat ground's margin of a limit refused (Z-01, 2026-12-17): the lookup can call ground level that
+    still falls up to its margin, so the grade plane, and every height from it, may be that much off. A height is
+    within the margin when some rule reading it gets a different verdict (row_verdict, THE verdict) with the height
+    that much lower or higher than measured: then it needs review, what flat ground gives kept to show (the place's
+    flat_near), never a pass at the limit. The same measurements (the very dict) when nothing is near or the flat
+    ground doesn't decide (the place's flat_margin is None)."""
+    place = measuring(facts["jurisdiction"])
+    margin = getattr(place, "flat_margin", lambda f: None)(facts)
+    if not margin:
+        return measured
+    out = measured
+    for name in place.FLAT_MARGIN_NAMES:
+        record = measured.get(name) or {}
+        if record.get("value") is None and not record.get("readings"):
+            continue                        # not measured: its own reason holds it
+        for rule in rules:
+            if rule.get("kind") != "rule" or name not in reading_set.rule_names(rule):
+                continue
+            got = {row_verdict(rule, _changed(measured, {name: d}), allowed, facts) for d in (-margin, 0.0, margin)}
+            if len(got) > 1:
+                out = {**out, name: place.flat_near(name, record, facts)}
+                break
+    return out
 
 
 def _story_ground(facts: dict) -> dict:
@@ -2076,14 +2122,16 @@ def margin_note(keep, buffer, tax, proven, limit="the yards"):
 LOT_ONLY = {"lot_area", "lot_width", "lot_depth"}   # items about the lot itself, whatever the house
 
 
-def _kept_back_building(site, drawing, measured, rules, floor_to_floor, design_buffer, larger_side=None):
+def _kept_back_building(site, drawing, measured, rules, floor_to_floor, design_buffer, larger_side=None,
+                        height_back=0.0):
     """The starting house, kept back from the limits so that it complies even at the tax-map worst case (Ben,
     2026-10-20): on a lot not from a survey, every yard line moves in by the tax-map tolerance and coverage is sized
     for the smallest lot the tax map allows; on a survey it goes to the limits. A design buffer (ft) is added on top
     of either. Proven, not assumed: the house is checked with the panel's own worst case, and if any item would still
     need review from the tolerance (a rear yard minimum also grows with the lot depth) it steps back 3 in. more.
     `larger_side`: where the larger side yard goes ("left" or "right", seen from the street; None: Gordium's choice),
-    kept on the side first chosen while it steps back."""
+    kept on the side first chosen while it steps back. `height_back`: how far under the height limit it is drawn
+    (assumed flat ground's margin, _flat_margin: at the limit it would need review)."""
     from envelope_builder.start import floor_solids
     tax = not drawing.get("lot_surveyed")
     buffer = max(design_buffer or 0.0, 0.0)
@@ -2092,7 +2140,7 @@ def _kept_back_building(site, drawing, measured, rules, floor_to_floor, design_b
     drawn = next((r["value"] for r in (measured.get("lot_area") or {}).get("readings") or []), None)
     scale = tol["low"] / drawn if tax and tol and drawn else 1.0
     out = largest_legal_building(site, drawing, measured, rules, floor_to_floor=floor_to_floor, keep_back=keep,
-                                 coverage_scale=scale, larger_side=larger_side)
+                                 coverage_scale=scale, larger_side=larger_side, height_back=height_back)
     first = out.get("side_split")
     side = first["larger_side"] if first else larger_side
     proven = not tax
@@ -2106,7 +2154,7 @@ def _kept_back_building(site, drawing, measured, rules, floor_to_floor, design_b
             break
         keep += 0.25
         out = largest_legal_building(site, drawing, measured, rules, floor_to_floor=floor_to_floor, keep_back=keep,
-                                     coverage_scale=scale, larger_side=side)
+                                     coverage_scale=scale, larger_side=side, height_back=height_back)
     if first and out.get("side_split"):          # Gordium's choice stays its choice while it steps back
         out["side_split"]["asked"] = first["asked"]
     out["kept_back"] = keep
@@ -2190,7 +2238,14 @@ def start_description(doc: dict, facts: dict, floor_to_floor: float | None = Non
     geo = next((r["geometry_error"] for r in measured.values() if r.get("geometry_error")), None)
     if geo:                             # nothing drawn from geometry the measuring couldn't work out
         return {"floors": [], "notes": [geo], "preview": None}
-    out = _kept_back_building(site, drawing, measured, rules, floor_to_floor, design_buffer, larger_side)
+    # level ground only assumed: drawn its margin under the height limit, so the check finds it clear (_flat_margin)
+    height_back = getattr(measuring(facts["jurisdiction"]), "flat_margin", lambda f: None)(facts) or 0.0
+    out = _kept_back_building(site, drawing, measured, rules, floor_to_floor, design_buffer, larger_side, height_back)
+    if height_back and out.get("floors"):       # with a floor-to-floor height, the floors may stop lower still
+        out["notes"].append(f"drawn {'at least ' if floor_to_floor else ''}"
+                            f"{present.feet_inches(height_back, 'nearest')} under the height limit: the ground is "
+                            "assumed flat, and ground at the walls a few inches off level would raise the height by "
+                            "as much")
     if existing and out.get("floors"):
         out["notes"].append("drawn on the ground as it is: building height and stories need review until you tick "
                             "No regrading near the house (or set the finished ground)")
