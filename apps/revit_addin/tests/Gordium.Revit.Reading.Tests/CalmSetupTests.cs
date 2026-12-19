@@ -120,7 +120,7 @@ public sealed class CalmSetupTests
         Assert.Contains(PaneWords.NoZone, foot, StringComparison.Ordinal);
         Assert.True(PaneWords.AnyUnsaved(screen, draft));
         Assert.False(SetupSteps.ZoningOnly(screen, draft));
-        Assert.Contains("_undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft)", Source("SetupView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft)", Env.SetupUi, StringComparison.Ordinal);
         // Check project and Check again over the form showing it: said, never a check of the held count (the final pass's
         // live run: Check again checked the 0 with the box blank)
         Assert.Contains("SetupRun.Unsaved(doc) is { } unsaved", Source("CheckProject.cs"), StringComparison.Ordinal);
@@ -175,7 +175,7 @@ public sealed class CalmSetupTests
     [Fact]
     public void The_info_icons_are_gone_the_tabs_work_during_a_check_and_the_codes_tab_lists_only_what_gordium_checks()
     {
-        var setup = Source("SetupView.cs");
+        var setup = Env.SetupUi;
         var view = Source("ResultsView.cs");
         // item 1: no ⓘ, which did nothing when clicked; each fact's help is on its title's hover
         Assert.DoesNotContain("\u24D8", setup, StringComparison.Ordinal);

@@ -122,7 +122,7 @@ public sealed class FiveFactsTests
         if (fields.SingleOrDefault(f => f.Mark == Marks.Address) is { } address)
             Assert.DoesNotContain("district", SetupSteps.Help(address, null)!, StringComparison.Ordinal);
         // the form's headline as it is redrawn says the same count (SetupView's refresh)
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("SetupSteps.Headline(live, _screen.FactCount)", view, StringComparison.Ordinal);
     }
 
@@ -166,7 +166,7 @@ public sealed class FiveFactsTests
         Assert.Equal(("5 facts decide which laws apply", "5 facts and 1 to correct: 0 of 6 set", "6 steps left to set"), Said(typed));
         // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
         Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("_count.Text = SetupSteps.Progress(live);", view, StringComparison.Ordinal);
         Assert.Contains("PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)", view, StringComparison.Ordinal);
     }
@@ -329,7 +329,7 @@ public sealed class FiveFactsTests
         Assert.False(SetupSteps.CanStart(before, drawn));
         Assert.Equal("Check zoning only", PaneWords.CheckZoningOnly);
         // Check without them is gone from the form
-        Assert.DoesNotContain("PaneWords.CheckWithout", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupView.cs")),
+        Assert.DoesNotContain("PaneWords.CheckWithout", Env.SetupUi,
                               StringComparison.Ordinal);
     }
 
@@ -404,7 +404,7 @@ public sealed class FiveFactsTests
         // review round 1: with nothing suggested, the form still shows the working per level under the stories (folded)
         Assert.NotNull(Screen(Draft((Marks.Use, "multiple_family")), Model(levels: [L("Level 1", 0)])).Stories);
         Assert.Contains("_screen.Stories is { Lines.Count: > 0 } stories && stories.Suggested is null",
-                        File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupView.cs")), StringComparison.Ordinal);
+                        Env.SetupUi, StringComparison.Ordinal);
     }
 
     // ---- Code that governs and its edition ---------------------------------------------------------------------------
@@ -529,7 +529,7 @@ public sealed class FiveFactsTests
         Assert.DoesNotContain("every other law's rules", footer, StringComparison.Ordinal);
         // what it does, said where it is clicked
         Assert.Contains("shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass",
-                        File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/SetupView.cs")), StringComparison.Ordinal);
+                        Env.SetupUi, StringComparison.Ordinal);
         var work = new SetupField(Marks.ProjectWork, "Work", FieldKind.Choice, SetupFacts.NeededGroup, true, [], "x", "law", "a problem");
         var zone = new SetupField(Marks.Zone, "Zone", FieldKind.Choice, SetupFacts.NeededGroup, true, [new("R-3a", "R-3a")], "R-3a", "law", null);
         var sprinklers = new SetupField(Marks.SprinklerSystem, "Sprinklers", FieldKind.Choice, SetupFacts.NeededGroup, true, [], null, "law", null);

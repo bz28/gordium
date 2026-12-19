@@ -81,7 +81,7 @@ public sealed class PaneReviewTests
         chosen.Choose(Marks.Zone, "R-1b");
         var w2 = waiting with { Steps = SetupSteps.Of(waiting, chosen) };
         Assert.Equal("Saves 1 fact to Project Information (one undo). Answer use to start the check, or check zoning only.", PaneWords.SetupFooter(w2, chosen));
-        Assert.Contains("PaneWords.FactsFooter(_screen, _draft)", Read("SetupView.cs"), StringComparison.Ordinal);
+        Assert.Contains("PaneWords.FactsFooter(_screen, _draft)", Env.SetupUi, StringComparison.Ordinal);
     }
 
     /// <summary>P3: the stale banner's title comes from why the results are stale (data in the model, not words
