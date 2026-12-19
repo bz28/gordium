@@ -208,9 +208,13 @@ public static class SetupSummary
             if (books.FirstOrDefault(b => b.Title == code.Title) is { } governs && ticked.Contains(governs.Key!))
                 parts.Add(governs.Title);
         }
-        else if (books.Any(b => b.Part is not null && ticked.Contains(b.Key!)))
-            parts.Add("the state code, decided at the check");
-        return parts.Count == 0 ? "None ticked" : string.Join(" · ", parts);
+        else if (books.Where(b => b.Part is not null).ToList() is { Count: > 0 } state && state.Any(b => ticked.Contains(b.Key!)))
+            // one left out: the check may decide that one, and then no state code is checked (skeptic of the fix)
+            parts.Add(state.All(b => ticked.Contains(b.Key!)) ? "the state code, decided at the check"
+                                                             : "the state code, decided at the check, if it is one ticked");
+        // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
+        return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
+            : books.Any(b => ticked.Contains(b.Key!)) ? "None ticked that applies" : "None ticked";
     }
 
     /// <summary>Step 3's line: the sleeping rooms ticked, and the marks inside the building set.</summary>

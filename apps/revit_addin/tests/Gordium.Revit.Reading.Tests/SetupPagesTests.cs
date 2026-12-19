@@ -146,7 +146,12 @@ public sealed class SetupPagesTests
         Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · the state code, decided at the check", SetupSummary.BooksLine(screen, null));
         var unticked = new SetupDraft();
         unticked.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, unticked, "zoning", false)!);
-        Assert.Equal("the state code, decided at the check", SetupSummary.BooksLine(screen, unticked));
+        Assert.Equal("The state code, decided at the check", SetupSummary.BooksLine(screen, unticked));
+        // a state code left out while the check still decides: said it may be that one (then none is checked)
+        var noRc = new SetupDraft();
+        noRc.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, noRc, RC, false)!);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · the state code, decided at the check, if it is one ticked",
+                     SetupSummary.BooksLine(screen, noRc));
         // the Plumbing Code isn't one Gordium checks: never named as checked
         Assert.DoesNotContain("Plumbing", SetupSummary.BooksLine(screen, null), StringComparison.Ordinal);
         Assert.Equal("Listed once Gordium's checker has started", SetupSummary.BooksLine(new SetupScreen("house", [], [], [], []), null));
@@ -171,6 +176,9 @@ public sealed class SetupPagesTests
         var off = new SetupDraft();
         off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, BC, false)!);
         Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", SetupSummary.BooksLine(apartment, off));
+        // zoning unticked too, the Residential Code still ticked: it doesn't apply, so no book is said checked
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, "zoning", false)!);
+        Assert.Equal("None ticked that applies", SetupSummary.BooksLine(apartment, off));
     }
 
     [Fact]
