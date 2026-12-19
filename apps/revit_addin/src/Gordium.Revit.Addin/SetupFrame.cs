@@ -33,7 +33,7 @@ internal static class SetupFrame
     internal const string ConfirmRowTag = "setup.summary.confirm";
 
     /// <summary>The summary's line under its title.</summary>
-    internal const string SummaryLead = "Your answers. Edit any one, then check again.";
+    internal static readonly string SummaryLead = $"Your answers. Edit any one, then {CheckWords.RunAgain}.";
 
     /// <summary>The head of a step: its progress bar (the parts up to this screen in the marked colour, each a button to
     /// its screen, so every screen can be looked at, a check running or not), "Step N of 4 · Name", and its question.</summary>
