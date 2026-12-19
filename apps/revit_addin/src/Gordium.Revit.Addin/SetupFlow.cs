@@ -510,6 +510,38 @@ internal static class SetupRun
                 Draft.TakeBackNoneOfTheOthers();
             Redraw();
         },
+        // a per-room Yes / No box ticked or unticked (GOD-21 idea 2): the draft only, written on Save
+        TickMark = (mark, room, name, yes) =>
+        {
+            Draft.TickMark(mark, room, name, yes);
+            Redraw();
+        },
+        // "The unticked ones are No": exactly the boxes shown not answered, still not answered now (never a folded
+        // level's, never a room drawn or renamed since)
+        StateNo = (list, ids) =>
+        {
+            if (_shown is { } shown && TickBoxes.All(shown, Draft).FirstOrDefault(l => l.Key == list) is { } ticks)
+            {
+                var asked = ids.ToHashSet(StringComparer.Ordinal);
+                var covered = ticks.Boxes.Where(b => asked.Contains(b.Id) && b.Answer == TickAnswer.Blank && b.Coverable).ToList();
+                if (list == RoomsMarks.SleepingKey)
+                {
+                    var ids2 = covered.Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
+                    Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft).Where(r => ids2.Contains(r.Id)));
+                }
+                else
+                    Draft.StateMarksNo(ticks.Mark, covered.Select(b => (b.Id, b.Name)));
+            }
+            Redraw();
+        },
+        TakeBackNo = list =>
+        {
+            if (list == RoomsMarks.SleepingKey)
+                Draft.TakeBackNotSleeping();
+            else if (_shown?.Lines.FirstOrDefault(l => l.Key == list) is { } line)
+                Draft.TakeBackMarksNo(line.Mark);
+            Redraw();
+        },
         // the statement covers exactly the rooms the tab shows unticked now (never one drawn or renamed later)
         OthersNotSleeping = others =>
         {

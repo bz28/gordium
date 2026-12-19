@@ -42,6 +42,17 @@ internal sealed record SetupHandlers(
     /// <summary>A room ticked or unticked in the Sleeping rooms tab (the draft only, written on Save).</summary>
     public Action<string, bool> TickRoom { get; init; } = (_, _) => { };
 
+    /// <summary>A per-room Yes / No line's box ticked (true: Yes) or unticked (false: No) by the architect: the mark, the
+    /// room's UniqueId and the name it was shown under (the draft only, written on Save: GOD-21 idea 2).</summary>
+    public Action<MarkDefinition, string, string, bool> TickMark { get; init; } = (_, _, _, _) => { };
+
+    /// <summary>"The unticked ones are No" on a list (its key: TickList.Key), for exactly the rooms (UniqueIds) its boxes
+    /// showed not answered; the flow covers only those still not answered (the draft only, written on Save).</summary>
+    public Action<string, IReadOnlyList<string>> StateNo { get; init; } = (_, _) => { };
+
+    /// <summary>The statement taken back on a list (its key): every box it covered blank again.</summary>
+    public Action<string> TakeBackNo { get; init; } = _ => { };
+
     /// <summary>Look up the address given (off Revit's thread; the form shows what the maps say).</summary>
     public Action<string> LookUp { get; init; } = _ => { };
 

@@ -159,7 +159,19 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// <summary>The elements holding a saved value (a type's every instance), by UniqueId: what "Select in model" selects
     /// on a set line.</summary>
     public IReadOnlyList<string> SavedIds { get; init; } = [];
+
+    /// <summary>A per-room Yes / No line's rooms (Can be locked, Pass through), each with what its mark holds (null: not
+    /// set, or set to nothing Gordium reads): what step 3 draws as tick boxes (GOD-21 idea 2, <see cref="TickBoxes"/>).
+    /// Empty for every other line.</summary>
+    public IReadOnlyList<YesNoElement> YesNo { get; init; } = [];
 }
+
+/// <summary>One element of a per-element Yes / No line.</summary>
+/// <param name="Id">Its UniqueId.</param>
+/// <param name="Name">It in the architect's words ("Bedroom 1 (101)").</param>
+/// <param name="Level">Its level's name, or null.</param>
+/// <param name="Value">What its mark holds: Yes, No, or null when blank (never read as No).</param>
+public sealed record YesNoElement(string Id, string Name, string? Level, bool? Value);
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
 /// <param name="Noun">The building in words ("house", "building").</param>
@@ -542,7 +554,7 @@ public static class SetupFacts
             writes = [.. writes, books];
             draft.Forget(Marks.CodeBooks);
         }
-        return (writes.Concat(SleepingRooms.Writes(screen.Rooms, draft)).ToList(), problems);
+        return (writes.Concat(TickBoxes.AllWrites(screen, draft)).ToList(), problems);
     }
 
     /// <summary>The five facts a check starts with (Ben's decision 1 of 2026-12-06: required before checking): the zoning
@@ -1044,12 +1056,63 @@ public sealed class SetupDraft
     /// <summary>The architect has made the statement for at least one room.</summary>
     public bool OthersNotSleeping => _statedNot.Count > 0;
 
-    /// <summary>The ticks, the rooms shown and the statement forgotten (after a Save wrote them, or Undo changes).</summary>
+    /// <summary>The ticks, the rooms shown and the statement forgotten (after a Save wrote them, or Undo changes): the
+    /// per-room Yes / No lines' too.</summary>
     public void ForgetRooms()
     {
         _rooms.Clear();
         _seen.Clear();
         _statedNot.Clear();
+        _marked.Clear();
+        _statedNo.Clear();
+    }
+
+    // ---- a per-room Yes / No line's tick boxes (Can be locked, Pass through: GOD-21 idea 2) -----------------------
+
+    private readonly Dictionary<(Guid Mark, string Id), (bool Yes, string Name)> _marked = [];
+    private readonly Dictionary<(Guid Mark, string Id), string> _statedNo = [];
+
+    /// <summary>The architect ticked (Yes) or unticked (No) <paramref name="id"/>'s box for <paramref name="mark"/>, shown
+    /// under <paramref name="name"/> (not saved yet: Save writes it only while the element still has that name).</summary>
+    public void TickMark(MarkDefinition mark, string id, string name, bool yes)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(name);
+        _marked[(mark.Guid, id)] = (yes, name);
+        _statedNo.Remove((mark.Guid, id));                // a hand answer ends the statement's claim on the box
+    }
+
+    /// <summary>The architect's own tick for the box, while the element has the name it was ticked under; else null.</summary>
+    public bool? MarkTick(MarkDefinition mark, string id, string name)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return _marked.TryGetValue((mark.Guid, id), out var t) && t.Name == name ? t.Yes : null;
+    }
+
+    /// <summary>"The unticked ones are No": the architect's own statement for exactly these boxes (each by UniqueId with
+    /// the name it was shown under), never one they didn't see. Never set by Gordium.</summary>
+    public void StateMarksNo(MarkDefinition mark, IEnumerable<(string Id, string Name)> boxes)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(boxes);
+        foreach (var (id, name) in boxes)
+            _statedNo[(mark.Guid, id)] = name;
+    }
+
+    /// <summary>The statement taken back for <paramref name="mark"/>: every box it covered blank again.</summary>
+    public void TakeBackMarksNo(MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        foreach (var key in _statedNo.Keys.Where(k => k.Mark == mark.Guid).ToList())
+            _statedNo.Remove(key);
+    }
+
+    /// <summary>Whether the statement covers the box, under the name it had when made.</summary>
+    public bool StatedMarkNo(MarkDefinition mark, string id, string name)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return _statedNo.TryGetValue((mark.Guid, id), out var was) && was == name;
     }
 
     /// <summary>Whether <paramref name="chosen"/> is what the field's mark holds already: a length by the feet it
@@ -1334,7 +1397,7 @@ public static class SetupGate
         // a room ticked in the Sleeping rooms tab is a choice unsaved too (final pass, review round 3: the gate looked at
         // the fields only, where Undo changes and the footer count the ticks)
         return !before.Ready && after.Ready
-            && !(draft is not null && (after.Fields.Any(draft.Changes) || SleepingRooms.Writes(after.Rooms, draft).Count > 0
+            && !(draft is not null && (after.Fields.Any(draft.Changes) || TickBoxes.AllWrites(after, draft).Count > 0
                                        // a Look up's place not saved too (review round 2 of the place: a Properties edit
                                        // ran the check by itself under the place saved, the Codes tab showing the new one)
                                        || SetupFacts.PlaceChanged(after, draft)
@@ -1740,12 +1803,17 @@ public static class SetupChecklist
                           NotGiven(Marks.Use, rooms, Use), false, false,
                           "What each room is (a corridor, a kitchen, a closet) decides whether an escape route may pass through it; Revit doesn't record it.",
                           route, useSuggestions, []));
-            lines.Add(new("can_be_locked", Marks.CanBeLocked, "Can be locked", "rooms", Given(Marks.CanBeLocked, rooms, YesNoSet), rooms.Count,
+            // each room with what its mark holds, for the tick boxes (GOD-21 idea 2): a blank stays blank (null)
+            List<YesNoElement> Each(MarkDefinition m) =>
+                [.. rooms.Select(r => new YesNoElement(r.UniqueId, RoomName(r), r.LevelName, Marks.YesNo(MarkReading.Value(r, m))))];
+            lines.Add(new ChecklistLine("can_be_locked", Marks.CanBeLocked, "Can be locked", "rooms", Given(Marks.CanBeLocked, rooms, YesNoSet), rooms.Count,
                           NotGiven(Marks.CanBeLocked, rooms, YesNoSet), false, false,
-                          "Whether a room can be locked against those passing through is hardware and operation, not drawn in Revit.", route, [], []));
-            lines.Add(new("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, rooms, YesNoSet), rooms.Count,
+                          "Whether a room can be locked against those passing through is hardware and operation, not drawn in Revit.", route, [], [])
+                      { YesNo = Each(Marks.CanBeLocked) });
+            lines.Add(new ChecklistLine("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, rooms, YesNoSet), rooms.Count,
                           NotGiven(Marks.PassThrough, rooms, YesNoSet), false, false,
-                          "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent.", route, [], []));
+                          "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent.", route, [], [])
+                      { YesNo = Each(Marks.PassThrough) });
             // only the exits are marked: every other door stays blank (not an exit), so the line counts the exits
             var exits = Given(Marks.Exit, doors, ExitSet);
             lines.Add(new("exit", Marks.Exit, "Exits", "doors", exits, doors.Count,

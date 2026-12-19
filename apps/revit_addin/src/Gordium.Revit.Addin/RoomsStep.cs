@@ -11,6 +11,9 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// Step 3, Rooms &amp; openings, "Check what Gordium read from the model" (Linear GOD-21; Ben's redesign of 2026-12-19).
+/// Every per-room Yes / No line (Sleeping rooms, Locked rooms, Rooms you pass through) is drawn as tick boxes by level
+/// (GOD-21 idea 2, TickBoxes): a tick is Yes, an unticked box with "No" beside it is No, an unticked box alone is not
+/// answered, never written or read as No.
 /// NEEDS YOU: one card per item not done (the sleeping rooms while any room is left blank, each in-model mark line that
 /// isn't Done), with Review where it has suggestions (inline: Accept all, Select in model, each suggestion's Accept, its
 /// Why) or Show (selects what isn't set). SET FROM THE MODEL: each done item a ✓ line that opens; the sleeping rooms'
@@ -144,8 +147,9 @@ internal sealed class RoomsStep : ISetupStep
     {
         var open = _open.Contains(OpenKey(i.Key));
         var l = i.Line;
-        // the rooms' list, or a line with suggestions, is reviewed here; any other line's unset elements are selected
-        var reviews = l is null ? _screen.Rooms.Count > 0 : l.Suggestions.Count > 0;
+        // the rooms' list, a per-room Yes / No line (its tick boxes: GOD-21 idea 2), or a line with suggestions, is
+        // reviewed here; any other line's unset elements are selected
+        var reviews = l is null ? _screen.Rooms.Count > 0 : l.YesNo.Count > 0 || l.Suggestions.Count > 0;
         var card = new C.DockPanel { LastChildFill = true, Tag = NeedsTag };
         var button = reviews ? Button(open ? "Close" : "Review", primary: !open, open ? "Close the review" : "Look over what Gordium suggests, and accept it")
                              : Button("Show", primary: false, l is null || l.Unset.Count == 0 ? "Nothing to select"
@@ -189,7 +193,7 @@ internal sealed class RoomsStep : ISetupStep
         box.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
         Children.Add(box);
         if (open && reviews)
-            Children.Add(l is null ? RoomsInside() : Review(l));
+            Children.Add(l is null ? RoomsInside(needs: true) : l.YesNo.Count > 0 ? Ticks(TickBoxes.Of(l, _draft), l, needs: true) : Review(l));
     }
 
     /// <summary>A line's Review, inline: what it is and that nothing is saved until accepted, Accept all and Select in
@@ -237,11 +241,14 @@ internal sealed class RoomsStep : ISetupStep
             return;
         // the values saved on its elements as tags, and one Select in model (Ben, 2026-12-19); why the law needs it is the
         // name's hover. The sleeping rooms' line is the checklist's own (its saved Yes and No), its rooms' ticks under it.
+        // a per-room Yes / No line (the sleeping rooms too) opens to its tick boxes (GOD-21 idea 2), Select in model in them
         var line = i.Line ?? _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey);
-        if (line is not null)
-            Children.Add(Saved(line));
         if (i.Line is null)
-            Children.Add(RoomsInside());
+            Children.Add(RoomsInside(needs: false));
+        else if (i.Line.YesNo.Count > 0)
+            Children.Add(Ticks(TickBoxes.Of(i.Line, _draft), i.Line, needs: false));
+        else if (line is not null)
+            Children.Add(Saved(line));
     }
 
     /// <summary>A set line opened: its saved values as small tags (only what the marks hold: a blank is never counted),
@@ -313,98 +320,165 @@ internal sealed class RoomsStep : ISetupStep
         return button;
     }
 
-    /// <summary>The rooms by level, each ticked as SleepingRooms ticks it, and the statement that the others aren't
-    /// sleeping rooms: inside the sleeping rooms' Review or ›.</summary>
-    private W.UIElement RoomsInside()
+    /// <summary>The sleeping rooms as tick boxes (<see cref="Ticks"/>), each as SleepingRooms ticks it, with the count
+    /// line; or, with no room drawn, what to do.</summary>
+    private W.UIElement RoomsInside(bool needs)
     {
-        var inside = new C.StackPanel { Margin = new W.Thickness(4, 4, 0, 8) };
         if (_screen.Rooms.Count == 0)
         {
-            inside.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
-            return inside;
+            var none = new C.StackPanel { Margin = new W.Thickness(4, 4, 0, 8) };
+            none.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
+            return none;
         }
-        var count = Words(RoomsMarks.Count(_screen.Rooms), Caption, wrap: true);
-        count.Tag = CountTag;
-        count.ToolTip = Tip(SleepingRooms.TabSaveLine);
-        inside.Children.Add(count);
-        foreach (var level in RoomsMarks.Levels(_screen.Rooms))
+        return Ticks(TickBoxes.Sleeping(_screen.Rooms, _draft), _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey), needs);
+    }
+
+    /// <summary>The tags of the tick boxes' parts (GOD-21 idea 2).</summary>
+    internal const string TicksTag = "setup.ticks";
+    internal const string NotAnsweredTag = "setup.ticks_not_answered";
+    internal const string AllNoTag = "setup.ticks_all_no";
+    internal const string TakeBackTag = "setup.ticks_take_back";
+    internal const string NoTag = "setup.ticks_no";
+    internal const string SuggestedTag = "setup.ticks_suggested";
+
+    /// <summary>A per-room Yes / No line as tick boxes (Ben, 2026-12-19): what a tick asks; the rooms by level, each level
+    /// folding (its heading a button), two columns of boxes; a tick is Yes, an unticked box with "No" beside it is No, an
+    /// unticked box alone is not answered (never written, never read as No); an amber line counting the not answered;
+    /// "The unticked ones are No" for exactly the not-answered boxes shown (never a folded level's), Take back, and
+    /// Select in model (<paramref name="needs"/>: the ones not set; else the ones holding a value); the key.</summary>
+    private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(18, 4, 0, 8), Tag = TicksTag };
+        inside.Children.Add(Muted(TickBoxes.Ask(list.Key), top: 0, wrap: true));
+        if (list.Key == RoomsMarks.SleepingKey)
         {
-            var head = Overline(level.Level.ToUpperInvariant(), top: 10);
-            head.Tag = LevelTag;
-            inside.Children.Add(head);
-            foreach (var r in level.Rooms)
-                inside.Children.Add(Room(r));
+            var count = Words(RoomsMarks.Count(_screen.Rooms), Caption, wrap: true);
+            count.Tag = CountTag;
+            count.ToolTip = Tip(SleepingRooms.TabSaveLine);
+            inside.Children.Add(count);
         }
-        foreach (var e in Others())
-            inside.Children.Add(e);
+        foreach (var (level, boxes) in TickBoxes.Levels(list))
+        {
+            var key = TickBoxes.FoldKey(list.Key, level);
+            var folded = _open.Contains(key);
+            var head = new C.Button
+            {
+                Content = Overline((folded ? "› " : "⌄ ") + (folded ? TickBoxes.FoldedLevel(level, boxes) : level).ToUpperInvariant(), top: 0),
+                Tag = LevelTag, Cursor = System.Windows.Input.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
+                Margin = new W.Thickness(0, 10, 0, 2), ToolTip = folded ? "Show this level's rooms" : "Fold this level",
+                Template = Bare(),
+            };
+            W.Automation.AutomationProperties.SetName(head, $"{level}: {(folded ? "folded, " + TickBoxes.FoldedLevel(level, boxes) : "open")}");
+            head.Click += (_, _) => _c.Toggle(key);
+            inside.Children.Add(head);
+            if (folded)
+                continue;
+            var grid = new C.Primitives.UniformGrid { Columns = 2 };
+            foreach (var b in boxes)
+                grid.Children.Add(Box(list, b));
+            inside.Children.Add(grid);
+        }
+        if (list.NotAnswered > 0)
+        {
+            var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 10, 0, 0), Tag = NotAnsweredTag };
+            amber.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+            amber.Child = Ink(Words(TickBoxes.NotAnsweredLine(list.NotAnswered), Caption, wrap: true), PanelTokens.StatusReview);
+            W.Automation.AutomationProperties.SetName(amber, TickBoxes.NotAnsweredLine(list.NotAnswered));
+            inside.Children.Add(amber);
+        }
+        var buttons = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 2) };
+        var covers = TickBoxes.Covers(list, _open);
+        if (list.NotAnswered > 0)
+        {
+            var folded = list.NotAnswered - TickBoxes.Shown(list, _open).Count(b => b.Answer == TickAnswer.Blank);
+            var no = Button(TickBoxes.AllNo, primary: true, covers.Count == 0 ? "No room shown here is left to mark No: open a folded level, or untick a room yourself"
+                                                                               : TickBoxes.AllNoTip(covers.Count, folded));
+            no.Tag = AllNoTag;
+            no.Margin = new W.Thickness(0, 0, 8, 0);
+            no.IsEnabled = covers.Count > 0;
+            var ids = covers.Select(b => b.Id).ToList();       // exactly the boxes this draw shows not answered
+            no.Click += (_, _) => _do.StateNo(list.Key, ids);
+            buttons.Children.Add(no);
+        }
+        if (Stated(list, line))
+        {
+            var back = Button(TickBoxes.TakeBack, primary: false, "Every room “The unticked ones are No” marked goes back to not answered");
+            back.Tag = TakeBackTag;
+            back.Margin = new W.Thickness(0, 0, 8, 0);
+            back.Click += (_, _) => _do.TakeBackNo(list.Key);
+            buttons.Children.Add(back);
+        }
+        var select = needs ? line?.Unset ?? [] : line?.SavedIds ?? [];
+        if (select.Count > 0)
+        {
+            var sel = Button("Select in model", primary: false, needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit");
+            sel.Click += (_, _) => _do.SelectHere(select, n =>
+            {
+                if (_selected is { } old)
+                    (old.Parent as C.Panel)?.Children.Remove(old);
+                var said = Muted(needs && line is not null ? RoomsMarks.SelectedLine(line, n) : line is not null ? RoomsMarks.SelectedSavedLine(line, n) : RoomsMarks.NoneFound, top: 2, wrap: true);
+                said.Tag = SelectedTag;
+                inside.Children.Add(said);
+                _selected = said;
+            });
+            buttons.Children.Add(sel);
+        }
+        inside.Children.Add(buttons);
+        if (list.Key == RoomsMarks.SleepingKey && SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)
+            inside.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
+        inside.Children.Add(Muted(TickBoxes.Legend, top: 6, wrap: true));
         return inside;
     }
 
-    /// <summary>One room, 28 px: tick, name, area, its chip; a click on the name selects it in Revit; why it is ticked
-    /// or not on hover (never a silent guess).</summary>
-    private W.UIElement Room(SleepingRoomRow r)
+    /// <summary>Whether the list's "The unticked ones are No" covers any box now (Take back then shows).</summary>
+    private bool Stated(TickList list, ChecklistLine? line) =>
+        list.Key == RoomsMarks.SleepingKey ? SleepingRooms.Covered(_screen.Rooms, _draft).Count > 0
+        : line is not null && line.YesNo.Any(e => e.Value is null && _draft.MarkTick(line.Mark, e.Id, e.Name) is null && _draft.StatedMarkNo(line.Mark, e.Id, e.Name));
+
+    /// <summary>One room's box, 28 px: the tick (Yes), the name (a click selects the room in Revit), and beside it "No"
+    /// (a No) or "suggested" (Gordium's tick from its reading); nothing beside an unticked box: not answered. Why it says
+    /// so on hover.</summary>
+    private W.UIElement Box(TickList list, TickBox b)
     {
-        var row = new C.DockPanel { Height = RowHeight, LastChildFill = true, Tag = RoomTag, ToolTip = Tip(r.Why) };
-        W.Automation.AutomationProperties.SetName(row, r.Name);
-        W.Automation.AutomationProperties.SetHelpText(row, r.Why);
-        var tick = new C.CheckBox { IsChecked = r.Ticked, VerticalAlignment = W.VerticalAlignment.Center, Margin = new W.Thickness(0, 0, 8, 0) };
-        W.Automation.AutomationProperties.SetName(tick, $"{r.Name}: sleeping room");
-        tick.Click += (_, _) => _do.TickRoom(r.Id, tick.IsChecked == true);
+        var row = new C.DockPanel { Height = RowHeight, LastChildFill = true, Tag = RoomTag, ToolTip = Tip(b.Why), Margin = new W.Thickness(0, 0, 8, 0) };
+        W.Automation.AutomationProperties.SetName(row, b.Name);
+        W.Automation.AutomationProperties.SetHelpText(row, b.Why);
+        var tick = new C.CheckBox { IsChecked = b.Answer == TickAnswer.Yes, VerticalAlignment = W.VerticalAlignment.Center, Margin = new W.Thickness(0, 0, 6, 0) };
+        W.Automation.AutomationProperties.SetName(tick, TickBoxes.BoxName(list, b));
+        tick.Click += (_, _) =>
+        {
+            if (list.Key == RoomsMarks.SleepingKey)
+                _do.TickRoom(b.Id, tick.IsChecked == true);
+            else
+                _do.TickMark(list.Mark, b.Id, b.Name, tick.IsChecked == true);
+        };
         C.DockPanel.SetDock(tick, C.Dock.Left);
         row.Children.Add(tick);
-        if (RoomsMarks.Chip(r) is { } chip)
+        if (b.Answer == TickAnswer.No || b.Suggested)
         {
-            var c = SetupFrame.Chip(chip);         // the frame's one chip style (GOD-21)
-            c.Tag = ChipTag;                        // a room's chip, found apart from the facts' sources
-            C.DockPanel.SetDock(c, C.Dock.Right);
-            row.Children.Add(c);
+            var tag = Muted(b.Suggested ? TickBoxes.SuggestedWord : TickBoxes.NoWord, wrap: false);
+            tag.Tag = b.Suggested ? SuggestedTag : NoTag;
+            tag.FontSize = 11;
+            tag.VerticalAlignment = W.VerticalAlignment.Center;
+            tag.Margin = new W.Thickness(5, 0, 0, 0);
+            C.DockPanel.SetDock(tag, C.Dock.Right);
+            row.Children.Add(tag);
         }
-        if (RoomsMarks.AreaWords(r) is { } area)
-        {
-            var a = Muted(area, wrap: false);
-            a.VerticalAlignment = W.VerticalAlignment.Center;
-            a.Margin = new W.Thickness(6, 0, 0, 0);
-            C.DockPanel.SetDock(a, C.Dock.Right);
-            row.Children.Add(a);
-        }
-        var name = Words(r.Name, Body, semibold: r.Ticked);
+        var name = Words(b.Name, Body, semibold: b.Answer == TickAnswer.Yes);
         name.TextTrimming = W.TextTrimming.CharacterEllipsis;
         name.VerticalAlignment = W.VerticalAlignment.Center;
         name.Cursor = System.Windows.Input.Cursors.Hand;
-        name.MouseLeftButtonUp += (_, _) => _do.Select([r.Id]);        // the room selected in Revit
+        name.MouseLeftButtonUp += (_, _) => _do.Select([b.Id]);        // the room selected in Revit
         row.Children.Add(name);
         return row;
     }
 
-    /// <summary>The architect's own statement that the rooms not ticked are not sleeping rooms: only with it is an
-    /// unticked room written No (SleepingRooms.Uncovered); without it, an unticked room stays blank and egress waits on
-    /// it. Ticked, it covers exactly the rooms unticked when the architect ticks it.</summary>
-    private List<W.UIElement> Others()
+    /// <summary>A button's bare template: its content alone, WPF's own dashes showing the keyboard's focus.</summary>
+    private static C.ControlTemplate Bare()
     {
-        var add = new List<W.UIElement>();
-        var uncovered = SleepingRooms.Uncovered(_screen.Rooms, _draft).Count;
-        var covered = SleepingRooms.Covered(_screen.Rooms, _draft).Count;
-        if (uncovered > 0 || covered > 0)
-        {
-            var n = covered > 0 ? covered : uncovered;
-            var state = new C.CheckBox
-            {
-                IsChecked = covered > 0, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
-                Content = Words(SleepingRooms.OthersWords(n), Body, wrap: true),
-            };
-            W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(n));
-            // the statement writes No for every room it covers: drawn only with every room listed above it, no level
-            // folded (review round 1 of GOD-21 PR 2: a "Den" used for sleeping, folded away, would skip its egress)
-            state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
-            add.Add(state);
-            if (SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)     // the rooms its count leaves out, named
-                add.Add(Muted(leftOut, top: 2));
-            if (covered > 0 && uncovered > 0)
-                add.Add(Muted($"Not covered (drawn, renamed or changed since): {PaneWords.And(SleepingRooms.Uncovered(_screen.Rooms, _draft).Select(r => r.Name).ToList())}. Untick and tick again to cover them too.", top: 2));
-        }
-        if (SleepingRooms.LeftBlank(_screen.Rooms, _draft) is { Count: > 0 } blank)
-            add.Add(Ink(Words($"Left blank after Save: {PaneWords.And(blank.Select(r => r.Name).ToList())}. Egress waits on them. To mark one not a sleeping room, tick it and untick it.", Caption, wrap: true, top: 4),
-                             PanelTokens.StatusReview));
-        return add;
+        var face = new W.FrameworkElementFactory(typeof(C.Border));
+        face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
+        face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+        return new C.ControlTemplate(typeof(C.Button)) { VisualTree = face };
     }
 }
