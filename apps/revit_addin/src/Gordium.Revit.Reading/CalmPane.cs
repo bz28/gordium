@@ -58,7 +58,8 @@ public static class CalmPane
     }
 
     /// <summary>Whether an ask is a question for the architect (a fact about the project, or how the law reads here): what
-    /// the Questions filter keeps (marks, fixes in the model and what to measure or survey by hand are the others).</summary>
+    /// a result's "Answer N questions" goes to (marks, fixes in the model and what to measure or survey by hand are the
+    /// others).</summary>
     public static bool IsQuestion(FixKind kind) => kind is FixKind.Answer or FixKind.OpenQuestion;
 
 
@@ -85,12 +86,8 @@ public static class CalmPane
         var done = HandChecks.DoneRules(work, checks).Count;
         var tally = jobs && model.Views is { } v ? PaneJobs.Of(v, checks) : null;
         var tasks = tally?.Counts;
-        var handRules = tally is not null ? NotCheckedYet.Rules(model.Views!) : null;
-        var handOnly = handRules?.Count ?? 0;
-        var handDone = handRules is null ? 0 : HandChecks.DoneRules(work, checks).Count(handRules.Contains);
-        // a call ticked done leaves Your call but is still open: said in the line (A4's review round 2)
-        var callsDone = tally is not null ? HandChecks.DoneRules(work, checks).Count(PaneJobs.CallRules(model.Views!).Contains) : 0;
-        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, handOnly, callsDone, handDone) : CalmPane.CountLine(w, d);
+        // a rule ticked done leaves Architect review's count but is still open: said in the line (A4's review round 2)
+        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, d) : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -253,8 +250,6 @@ public static class CalmPane
         // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
         // (facts: what Revit read of the results' elements, their types and levels, that splits a group: GOD-17)
         PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts);
-        // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
-        NotCheckedYet.Entries(entries, model, open, checks, stale);
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)
@@ -372,9 +367,9 @@ public static class CalmPane
     }
 
     /// <summary>Where a result's page's "Answer N questions" goes in the calm list (GOD-12 item 7): the filter of its
-    /// questions' job (Questions, else the Checklist where every question it asks is a checklist fact: review round 1),
-    /// opened down to the result (its book, chapter and section), the keyboard on the result's <see cref="AnswerFocus"/>;
-    /// null when the result asks no question there.</summary>
+    /// questions' job (Needs input for a fact about the project or a checklist line, GOD-20; else Architect review, an
+    /// open question about the law), opened down to the result (its book, chapter and section), the keyboard on the
+    /// result's <see cref="AnswerFocus"/>; null when the result asks no question there.</summary>
     public static (IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
                                                                         IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
@@ -383,7 +378,8 @@ public static class CalmPane
         if (!Asks(model, fields, draft).Any(a => IsQuestion(a.Card.Kind) && a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId)))
             return null;
         var jobs = PaneJobs.Of(model);
-        PaneFilter? filter = jobs.Asks(rowId, Job.Question) ? PaneFilter.Questions : jobs.Asks(rowId, Job.Checklist) ? PaneFilter.Checklist : null;
+        PaneFilter? filter = jobs.Asks(rowId, Job.Question) || jobs.Asks(rowId, Job.Checklist) ? PaneFilter.NeedsInput
+                           : jobs.Asks(rowId, Job.Review) ? PaneFilter.Review : null;
         if (filter is not { } f)
             return null;
         var path = PathTo(model, rowId, fields, draft);

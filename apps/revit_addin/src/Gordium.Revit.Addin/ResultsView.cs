@@ -89,9 +89,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// thread; nothing by default.</summary>
     internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
 
-    /// <summary>A section's ticks saved together (plan A5): the fingerprints, ticked or not, and what to do when the save
-    /// isn't kept: the section's fingerprints Project Information keeps (null when not known: Revit never ran it).</summary>
-    internal Action<IReadOnlyList<string>, bool, Action<IReadOnlySet<string>?>> SaveTickSet { get; init; } = (_, _, _) => { };
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -1980,20 +1977,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private string? _choosingAgain;
 
-    /// <summary>The keyboard on the "Done, I checked it" box of section <paramref name="key"/>'s line, once drawn again.</summary>
-    private void FocusSectionTick(string key)
-    {
-        var at = _items.FindIndex(i => i is HandSectionItem h && h.Entry.Section.Key == key);
-        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
-        {
-            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));
-            return;
-        }
-        FocusEntry(at);
-        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
-            Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
-    }
-
     /// <summary>The keyboard on the "Done, I checked it" box of result <paramref name="id"/>'s row, once drawn again.</summary>
     private void FocusTick(string id)
     {
@@ -2044,44 +2027,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 return;
             var back = now.Ticks.Refused(row, done, kept);
             if (ReferenceEquals(back, now.Ticks))
-                return;
-            _content = now with { Ticks = back };
-            Relayout();
-            RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
-        });
-    }
-
-    /// <summary>A section's "Done, I checked it" in "For you to check against the code's words" (plan A5): every open place of its
-    /// rules ticked or not together, kept on Project Information in one save (one Ctrl+Z), as one row's tick is. A save
-    /// not kept puts the section back as Project Information keeps it. Never while stale; never a pass.</summary>
-    public void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        if (_content?.Model is not { Views: not null, Stale: null } || rows.Count == 0)
-            return;
-        var before = _content.Ticks;
-        var ticks = before.WithAll(rows, done);
-        if (ticks.Words() == before.Words())
-            return;
-        _content = _content with { Ticks = ticks };
-        // the keyboard back on the section's box it ticked (as a row's: review round 1 of A5)
-        var keyboard = _list.IsKeyboardFocusWithin;
-        var section = rows.Count > 0 ? _items.OfType<HandSectionItem>().FirstOrDefault(h => h.Entry.Section.Places.SequenceEqual(rows))?.Entry.Section.Key : null;
-        Relayout();
-        if (keyboard && section is not null)
-            FocusSectionTick(section);
-        var shown = _content;
-        var keys = rows.Select(HandChecks.KeyOf).Distinct(StringComparer.Ordinal).ToList();
-        // each place's own click count: a later click on any of them (its row, or the section again) decides it
-        var clicks = keys.ToDictionary(k => k, k => _tickClicks[k] = _tickClicks.GetValueOrDefault(k) + 1, StringComparer.Ordinal);
-        SaveTickSet(keys, done, kept =>
-        {
-            if (_content is not { } now || now.When != shown.When || now.Project != shown.Project || now.Key != shown.Key)
-                return;
-            // only the places no later click has touched; each as the project keeps it, else this click's change taken back
-            var mine = rows.Where(r => _tickClicks.GetValueOrDefault(HandChecks.KeyOf(r)) == clicks[HandChecks.KeyOf(r)]).ToList();
-            var back = now.Ticks.RefusedAll(mine, done, kept, before);
-            if (back.Words() == now.Ticks.Words())
                 return;
             _content = now with { Ticks = back };
             Relayout();
@@ -2231,12 +2176,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case DetailsEntry de:
                     items.Add(new DetailsItem(this, de));
                     break;
-                case NotCheckedYetEntry ne:
-                    items.Add(new NotCheckedYetItem(this, ne));
-                    break;
-                case HandSectionEntry he:
-                    items.Add(new HandSectionItem(this, he));
-                    break;
                 case CheckedByYouEntry ye:
                     items.Add(new CheckedByYouItem(this, ye));
                     break;
@@ -2294,7 +2233,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
                 && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
-                && _list.SelectedItem is not (NotCheckedYetItem or HandSectionItem)
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem))
 
                 _list.SelectedItem = null;
@@ -2739,13 +2677,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_content?.Model?.Views is not { } views || _detailId is not { } id)
             return;
-        // the calm pane: the Questions filter's tree opened down to the result, the keyboard on its question (GOD-12 item 7)
+        // the calm pane: the Needs input filter's tree opened down to the result, the keyboard on its question (GOD-12 item 7)
         if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
         {
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
-            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Questions filter
+            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Needs input filter
             _openView.UnionWith(calm.Keys);
             ShowSearch(false);
             Chips(Stale);

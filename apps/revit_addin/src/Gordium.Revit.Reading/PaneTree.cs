@@ -3,16 +3,16 @@ using Gordium.Worker;
 namespace Gordium.Revit.Reading;
 
 // The results pane as one tree by code book (Ben approved the design on 2026-12-14: "Gordium results pane: one tree by
-// code book"): under the verdict, the filter buttons (Fail, the jobs of plan A4, Check by hand, Pass, All), then one tree,
+// code book"): under the verdict, the filter buttons (Fail, Needs input, Architect review, Pass, All: GOD-20), then one tree,
 // code book → chapter → section → rule rows, in the code's own order. Each book, chapter and section line counts the
 // rules under it by status; each rule row says its status in colour and icon, and in words its job where it asks one
-// (plan A4: "Fix", "Your call"), else its status. Revit-free and tested (PaneTreeTests); the pane only draws these
+// (plan A4: "Your fix", "Architect review"), else its status. Revit-free and tested (PaneTreeTests); the pane only draws these
 // entries. Its safety rules, each pinned by a test:
-//   1. one set of rule counts: the status buttons (Fail, Check by hand, Pass) are RuleWork's rule counts, and every
-//      book's, chapter's and section's counts are rules too, adding up to RuleWork's exactly (each rule counted once,
-//      at the first place it has its worst verdict); since plan A4 the job buttons (Checklist, Questions, Fixes, Your
-//      call) and the line's "N to do" count jobs (PaneJobs: a question each once, fixes by cause, Your call one per
-//      rule), so they don't add up to the tree's;
+//   1. one set of rule counts: the status buttons (Fail, Pass) are RuleWork's rule counts, and every book's, chapter's
+//      and section's counts are rules too, adding up to RuleWork's exactly (each rule counted once, at the first place
+//      it has its worst verdict); since plan A4 the job buttons (Needs input, Architect review: GOD-20) and the line's
+//      "N to do" count jobs (PaneJobs: a question each once, fixes by cause, architect review one per rule), so they
+//      don't add up to the tree's;
 //   2. no filter hides a fail while anything fails;
 //   3. never a false pass: a row is Pass (green) only where the checker measured it and it complies, never once stale;
 //   4. one question, one answer: a question asked by many rules is answered once, for every row that asks it.
@@ -20,11 +20,12 @@ namespace Gordium.Revit.Reading;
 /// <summary>A rule row's status in the tree: each with its colour, icon and word (<see cref="PaneTree.Word"/>).</summary>
 public enum RowStatus { Fail, NeedsYou, ByHand, Pass, NotChecked }
 
-/// <summary>What the filter buttons show: everything, one status, or one kind of job (plan A4: Checklist, Questions,
-/// Fixes, Your call; fails always kept: safety rule 2). Needs you is no filter since A4 (a status the rows and counts
-/// keep; GOD-12 item 7 retired its view, which no control opened): a result's "Answer N questions" opens the Questions
-/// filter's tree at the result (<see cref="CalmPane.AnswerWay"/>).</summary>
-public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass, Checklist, Questions, Fixes, YourCall }
+/// <summary>What the filter buttons show: everything, one status, or one kind of job (GOD-20, Ben approved 2026-12-18:
+/// Needs input, something to add, mark or measure in the model; Architect review, where the code leaves the decision to
+/// the architect; fails always kept: safety rule 2). Needs you and Check by hand are no filters (statuses the rows and
+/// counts keep; GOD-12 item 7 retired Needs you's view, which no control opened): a result's "Answer N questions" opens
+/// the Needs input filter's tree at the result (<see cref="CalmPane.AnswerWay"/>).</summary>
+public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass, NeedsInput, Review }
 
 /// <summary>What a "Needs you" row needs: the three kinds of ask the pane has (an answer, a fix in the model, a measure).</summary>
 public enum NeedsTag { Answer, FixModel, Measure }
@@ -86,7 +87,7 @@ public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string
     public bool? Done { get; init; }
 
     /// <summary>The job the row asks (plan A4: <see cref="PaneJobs"/>), said as its word in place of the status's, so a row
-    /// says what its button says ("Fix", "Your call"); null where it asks none (its status's word). Never changes
+    /// says what it asks ("Your fix", "Architect review"); null where it asks none (its status's word). Never changes
     /// <see cref="Status"/>, its colour or its counts (the live eval's U9: a call's row said "Check by hand", a question's
     /// "Needs you", a button gone since A4).</summary>
     public Job? Ask { get; init; }
@@ -112,54 +113,79 @@ public static class PaneTree
     /// <summary>The statuses the buttons and lines count, worst first.</summary>
     public static IReadOnlyList<RowStatus> Counted { get; } = [RowStatus.Fail, RowStatus.NeedsYou, RowStatus.ByHand, RowStatus.Pass];
 
-    /// <summary>The filters in the buttons' order (All last, at the right).</summary>
-    /// Since plan A4 (Ben approved 2026-12-15) the jobs, not the rules waiting on you: Fail, Checklist, Questions, Fixes,
-    /// Your call, then Pass; one row of buttons as before, each filtering the same tree. Since A5 the rules to check by
-    /// hand are no button: they are "For you to check against the code's words" at the list's foot (<see cref="NotCheckedYet"/>).
+    /// <summary>The filters in the buttons' order (All last, at the right): Fail, Needs input, Architect review, Pass (GOD-20,
+    /// Ben approved 2026-12-18; Luke's Linear issue). One row of buttons, each filtering the same tree. "Needs input" was
+    /// "Fixes" (which read like failures) with the checklist and the questions about the project; "Architect review" was
+    /// "Your call", and now holds the open questions about the law and every rule to check by hand, which "For you to
+    /// check against the code's words" listed at the list's foot until GOD-20 removed it.</summary>
     public static IReadOnlyList<PaneFilter> Filters { get; } =
     [
-        PaneFilter.Fail, PaneFilter.Checklist, PaneFilter.Questions, PaneFilter.Fixes, PaneFilter.YourCall, PaneFilter.Pass, PaneFilter.All,
+        PaneFilter.Fail, PaneFilter.NeedsInput, PaneFilter.Review, PaneFilter.Pass, PaneFilter.All,
     ];
 
     /// <summary>Every filter a key can name: the buttons' (GOD-12 item 7 retired Needs you's view: no control opened it,
-    /// and the Questions filter is where "Answer N questions" goes).</summary>
+    /// and the Needs input filter is where "Answer N questions" goes).</summary>
     public static IReadOnlyList<PaneFilter> Keyed { get; } = Filters;
 
-    /// <summary>The job a filter shows (null for a status's filter, and All).</summary>
-    public static Job? JobOf(PaneFilter f) => f switch
+    /// <summary>The jobs a filter shows (null for a status's filter, and All): Needs input the checklist, the questions
+    /// about the project and the fixes (<see cref="PaneJobs.NeedsInput"/>); Architect review its own.</summary>
+    public static IReadOnlyList<Job>? JobsOf(PaneFilter f) => f switch
     {
-        PaneFilter.Checklist => Job.Checklist,
-        PaneFilter.Questions => Job.Question,
-        PaneFilter.Fixes => Job.Fix,
-        PaneFilter.YourCall => Job.YourCall,
+        PaneFilter.NeedsInput => PaneJobs.NeedsInput,
+        PaneFilter.Review => ReviewJobs,
         _ => null,
     };
 
-    /// <summary>A job's button word: "Checklist", "Questions", "Fixes", "Your call".</summary>
-    public static string JobWord(Job j) => j switch
+    private static readonly IReadOnlyList<Job> ReviewJobs = [Job.Review];
+
+    /// <summary>The filter that lists a job's results: Needs input, or Architect review.</summary>
+    public static PaneFilter FilterOf(Job j) => j == Job.Review ? PaneFilter.Review : PaneFilter.NeedsInput;
+
+    /// <summary>"Needs input".</summary>
+    public const string NeedsInputWord = "Needs input";
+
+    /// <summary>"Architect review".</summary>
+    public const string ReviewWord = "Architect review";
+
+    /// <summary>A job filter's button word: "Needs input", "Architect review" (null for any other filter).</summary>
+    public static string? FilterWord(PaneFilter f) => f switch
     {
-        Job.Checklist => "Checklist",
-        Job.Question => "Questions",
-        Job.Fix => "Fixes",
-        _ => "Your call",
+        PaneFilter.NeedsInput => NeedsInputWord,
+        PaneFilter.Review => ReviewWord,
+        _ => null,
     };
+
+    /// <summary>What a job filter's button says on hover (GOD-20's definitions), or null for any other filter.</summary>
+    public static string? FilterTip(PaneFilter f) => f switch
+    {
+        PaneFilter.NeedsInput => "Something to add, mark or measure in the model before Gordium can check the rule. Not a failure. (Every fail stays shown.)",
+        PaneFilter.Review => "Places where the code leaves the decision to you, and rules Gordium leaves to you to check against the code's words. A tick never makes a rule pass. (Every fail stays shown.)",
+        _ => null,
+    };
+
+    /// <summary>A job filter's count: Needs input's jobs, or Architect review's rules (<see cref="JobCounts"/>).</summary>
+    public static int JobCount(PaneFilter f, JobCounts jobs)
+    {
+        ArgumentNullException.ThrowIfNull(jobs);
+        return f == PaneFilter.Review ? jobs.Review : f == PaneFilter.NeedsInput ? jobs.NeedsInput : 0;
+    }
 
     /// <summary>The colour a filter's button is drawn in: its status's, a job's the Needs you amber (each is the
     /// architect's to do); null for All.</summary>
-    public static RowStatus? ColourOf(PaneFilter f) => StatusOf(f) ?? (JobOf(f) is not null ? RowStatus.NeedsYou : null);
+    public static RowStatus? ColourOf(PaneFilter f) => StatusOf(f) ?? (JobsOf(f) is not null ? RowStatus.NeedsYou : null);
 
     // ---- words, icons, colours ------------------------------------------------------------------------------------
 
-    /// <summary>A row's word: its job's (<see cref="TreeMark.Ask"/>: "Checklist", "Question", "Fix", "Your call"), else
-    /// "To do" for a row waiting on the architect (the line's "N to do"; no Needs you button since A4), else its
-    /// status's.</summary>
+    /// <summary>A row's word: its job's (<see cref="TreeMark.Ask"/>: "Checklist", "Question", "Your fix" or "Gordium can't
+    /// measure this yet", "Architect review"), else "To do" for a row waiting on the architect (the line's "N to do"; no
+    /// Needs you button since A4), else its status's.</summary>
     public static string RowWord(TreeMark mark) => (mark ?? throw new ArgumentNullException(nameof(mark))).Ask switch
     {
         Job.Checklist => "Checklist",
         Job.Question => "Question",
         // whose fix (GOD-18): the architect's, or a limit of Gordium's own (never "Fix" for that)
         Job.Fix => mark.Limit ? Blockers.GordiumLimit : Blockers.YourFix,
-        Job.YourCall => "Your call",
+        Job.Review => ReviewWord,
         _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : Word(mark.Status),
     };
 
@@ -176,7 +202,7 @@ public static class PaneTree
 
     /// <summary>The job a folded rule line's word says, of those its places ask, the button order's first; null for
     /// none. The line and its opened rows say the same job (review round: a folded call rule's line said "Check by
-    /// hand" over rows saying "Your call").</summary>
+    /// hand" over rows saying "Your call", since GOD-20 "Architect review").</summary>
     public static Job? AskOf(JobTally? jobs, IEnumerable<string> rowIds)
     {
         ArgumentNullException.ThrowIfNull(rowIds);
@@ -186,7 +212,7 @@ public static class PaneTree
         foreach (var id in rowIds)
             if (jobs.RowJobs.TryGetValue(id, out var mine))
                 asked.UnionWith(mine);
-        foreach (var j in new[] { Job.Checklist, Job.Question, Job.Fix, Job.YourCall })
+        foreach (var j in new[] { Job.Checklist, Job.Question, Job.Fix, Job.Review })
             if (asked.Contains(j))
                 return j;
         return null;
@@ -282,13 +308,13 @@ public static class PaneTree
         _ => null,
     };
 
-    /// <summary>A filter button's words: "✕ Fail 1", "Fixes 20", "Your call 70", "All". A job's button counts
-    /// jobs (<paramref name="jobs"/>: plan A4), a status's rules.</summary>
+    /// <summary>A filter button's words: "✕ Fail 1", "Needs input 20", "Architect review 300", "All". A job's button
+    /// counts jobs (<paramref name="jobs"/>: plan A4), a status's rules.</summary>
     public static string ChipWords(PaneFilter f, StatusCounts counts, JobCounts? jobs = null)
     {
         ArgumentNullException.ThrowIfNull(counts);
-        if (JobOf(f) is { } j)
-            return $"{JobWord(j)} {(jobs ?? JobCounts.Zero).Of(j).ToString(System.Globalization.CultureInfo.InvariantCulture)}";
+        if (FilterWord(f) is { } w)
+            return $"{w} {JobCount(f, jobs ?? JobCounts.Zero).ToString(System.Globalization.CultureInfo.InvariantCulture)}";
         return StatusOf(f) is { } s ? $"{Icon(s)} {Word(s)} {CountShort(s, counts)}" : "All";
     }
 
@@ -705,22 +731,22 @@ public static class PaneTree
                                  IReadOnlyDictionary<string, ElementFacts>? facts = null)
     {
         var want = StatusOf(filter);
-        // a job's filter (plan A4): the results that ask that job, and every fail (safety rule 2)
-        var job = JobOf(filter);
+        // a job's filter (plan A4, GOD-20): the results that ask one of its jobs, and every fail (safety rule 2)
+        var job = JobsOf(filter);
         var tallied = jobs ?? JobTally.None;
         var jobNodes = new Dictionary<CodeNode, bool>(ReferenceEqualityComparer.Instance);
         bool HasJob(CodeNode n)
         {
             if (jobNodes.TryGetValue(n, out var had))
                 return had;
-            var has = n.Rows.Any(r => tallied.Asks(r.Id, job!.Value)) || n.Children.Any(HasJob);
+            var has = n.Rows.Any(r => tallied.AsksAny(r.Id, job!)) || n.Children.Any(HasJob);
             jobNodes[n] = has;
             return has;
         }
         var questions = fields is null ? new Dictionary<string, IReadOnlyList<ProjectQuestion>>() : QuestionsByRow(model, fields, draft);
         var answers = model.Fix.FirstOrDefault(g => g.Kind == FixKind.Answer) ?? model.WholeFix?.FirstOrDefault(g => g.Kind == FixKind.Answer);
         var bookOf = CalmPane.BookOf(model);
-        bool Shows(ResultRow r, RowStatus s) => job is { } j ? s == RowStatus.Fail || tallied.Asks(r.Id, j)
+        bool Shows(ResultRow r, RowStatus s) => job is { } j ? s == RowStatus.Fail || tallied.AsksAny(r.Id, j)
                                                              : want is null || s == want || s == RowStatus.Fail;
         bool NodeShows(CodeNode n) => job is not null ? HasJob(n) || tally.Holds(n, RowStatus.Fail)
                                       : want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);

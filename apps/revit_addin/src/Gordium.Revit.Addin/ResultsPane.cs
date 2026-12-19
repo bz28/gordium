@@ -35,7 +35,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
 
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
-        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet, EditTypeOf = EditType,
+        SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, SaveTicks = SaveTicks, EditTypeOf = EditType,
         // Summary and Export to Excel in the results' foot (PR 7 of the redesign): the ribbon's own, run on Revit's thread
         SaveSummary = () => Post("Summary", _ => SaveSummaryCommand.Run()),
         ExportExcel = () => Post("Export to Excel", _ => ExportExcelCommand.Run()),
@@ -82,47 +82,6 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say(why);
         }
     }, () => refused(null));
-
-    /// <summary>A section's ticks (plan A5) kept on Project Information in one write (one Ctrl+Z), as one tick is; a save
-    /// not kept says why and hands back the section's fingerprints the project keeps (null when Revit never ran it).</summary>
-    private static void SaveTickSet(IReadOnlyList<string> keys, bool done, Action<IReadOnlySet<string>?> refused) => Post("Save the hand checks", ui =>
-    {
-        if (_checked is not { IsValidObject: true } doc)
-        {
-            refused(null);
-            Say("The project checked is closed: open it and click Check project.");
-            return;
-        }
-        string? why;
-        try
-        {
-            why = HandChecksMark.Write(doc, ui.Application, string.Join(" ", keys), done);
-        }
-        catch
-        {
-            refused(KeptOf(doc, keys));
-            throw;
-        }
-        if (why is not null)
-        {
-            refused(KeptOf(doc, keys));
-            Say(why);
-        }
-    }, () => refused(null));
-
-    /// <summary>Which of <paramref name="keys"/> Project Information keeps now; null when it can't be read.</summary>
-    private static IReadOnlySet<string>? KeptOf(Document doc, IReadOnlyList<string> keys)
-    {
-        try
-        {
-            var kept = HandChecksMark.Read(doc).Keys;
-            return keys.Where(kept.Contains).ToHashSet(StringComparer.Ordinal);
-        }
-        catch (Exception e) when (e is InvalidOperationException or Autodesk.Revit.Exceptions.ApplicationException)
-        {
-            return null;
-        }
-    }
 
     /// <summary>Whether Project Information keeps the tick <paramref name="key"/> now; null when it can't be read.</summary>
     private static bool? Kept(Document doc, string key)

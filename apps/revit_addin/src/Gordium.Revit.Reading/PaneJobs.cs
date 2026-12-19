@@ -2,27 +2,46 @@ using System.Text.RegularExpressions;
 
 namespace Gordium.Revit.Reading;
 
-/// <summary>What a thing the checker asks is, as a job of the architect's (plan A4, Ben approved 2026-12-15): a line of
-/// the building checklist, another question, a fix in the model (grouped by cause), or a call the code leaves to them.</summary>
-public enum Job { Checklist, Question, Fix, YourCall }
+/// <summary>What a thing the checker asks is, as a job of the architect's (plan A4, Ben approved 2026-12-15; GOD-20, Ben
+/// approved 2026-12-18): a line of the building checklist, a question about the project, a fix in the model (grouped by
+/// cause), each something to put in the model before Gordium can check the rule (the "Needs input" filter); or a place
+/// where the code leaves the decision to the architect (the "Architect review" filter: <see cref="Review"/>).</summary>
+public enum Job
+{
+    /// <summary>A building checklist fact (a mark on Project Information).</summary>
+    Checklist,
+    /// <summary>A question about the project: a fact the architect states as a mark on Project Information (the checker's
+    /// <c>mark</c> kind on a <c>building.</c> or <c>facts.</c> field).</summary>
+    Question,
+    /// <summary>A fix in the model, a mark on an element, a survey or a measure.</summary>
+    Fix,
+    /// <summary>Architect review (GOD-20): a decision the code leaves to the architect (the checker's <c>decide</c>), an
+    /// open question about the law (<c>open_question</c>: the model can't answer it), and every other result in review
+    /// that asks nothing to put in the model (the code's words to check by hand: <c>confirm</c>, or no ask). Where
+    /// "Your call" and "For you to check against the code's words" were.</summary>
+    Review,
+}
 
 /// <summary>The jobs the results hold, counted as jobs (plan A4: "count tasks, not rules"): the rules that fail, the
-/// building checklist's lines still asked, the other questions, the fixes in the model by cause (103 doors and windows
-/// asked of one twelve-unit building are some twenty fixes), the calls left to the architect, and the rules that pass.
+/// building checklist's lines still asked, the questions, the fixes in the model by cause (103 doors and windows asked of
+/// one twelve-unit building are some twenty fixes), the rules left to the architect's review, and the rules that pass.
 /// Every count is of the checker's own asks (<see cref="FixCard"/>, one per ask key) and verdicts (<see cref="RuleWork"/>):
 /// nothing here makes or changes a verdict, and a job is never counted as done.</summary>
 /// <param name="Fail">The rules that fail (<see cref="RuleWork.Fails"/>).</param>
 /// <param name="Checklist">The building checklist's facts asked (each once, whatever rules ask it).</param>
-/// <param name="Questions">The other questions (each once).</param>
+/// <param name="Questions">The questions about the project (each once).</param>
 /// <param name="Fixes">The fixes in the model, each cause once (<see cref="PaneJobs.CauseOf"/>).</param>
-/// <param name="YourCall">The calls the code leaves to the architect: one per rule (each place's ask is its own key).</param>
+/// <param name="Review">The rules left to the architect's review (GOD-20), one per rule, less those ticked done.</param>
 /// <param name="Pass">The rules that comply everywhere (<see cref="RuleWork.Complies"/>).</param>
-public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes, int YourCall, int Pass)
+public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes, int Review, int Pass)
 {
     public static JobCounts Zero { get; } = new(0, 0, 0, 0, 0, 0);
 
-    /// <summary>The things to do: every job but a fail or a pass.</summary>
-    public int ToDo => Checklist + Questions + Fixes + YourCall;
+    /// <summary>What the "Needs input" button counts (GOD-20): the checklist lines, questions and fixes, each once.</summary>
+    public int NeedsInput => Checklist + Questions + Fixes;
+
+    /// <summary>The things to do: every job but a fail or a pass (the two buttons' counts added).</summary>
+    public int ToDo => NeedsInput + Review;
 
     /// <summary>The count of one job.</summary>
     public int Of(Job j) => j switch
@@ -30,12 +49,12 @@ public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes
         Job.Checklist => Checklist,
         Job.Question => Questions,
         Job.Fix => Fixes,
-        _ => YourCall,
+        _ => Review,
     };
 }
 
 /// <summary>The results' jobs: each counted (<see cref="JobCounts"/>) and each result's jobs, so a filter button shows the
-/// results of its job in the code-book tree.</summary>
+/// results of its jobs in the code-book tree.</summary>
 /// <param name="Counts">The jobs counted.</param>
 /// <param name="RowJobs">Each result in review's jobs, by result id (a result may ask several things).</param>
 public sealed record JobTally(JobCounts Counts, IReadOnlyDictionary<string, IReadOnlySet<Job>> RowJobs)
@@ -48,6 +67,10 @@ public sealed record JobTally(JobCounts Counts, IReadOnlyDictionary<string, IRea
 
     /// <summary>Whether the result asks a job of <paramref name="job"/>.</summary>
     public bool Asks(string rowId, Job job) => RowJobs.TryGetValue(rowId, out var jobs) && jobs.Contains(job);
+
+    /// <summary>Whether the result asks any of <paramref name="jobs"/>.</summary>
+    public bool AsksAny(string rowId, IReadOnlyCollection<Job> jobs) =>
+        RowJobs.TryGetValue(rowId, out var mine) && jobs.Any(mine.Contains);
 }
 
 public static class PaneJobs
@@ -57,10 +80,12 @@ public static class PaneJobs
     public static IReadOnlySet<string> ChecklistFields { get; } =
         BuildingChecklist.Facts.Select(f => f.Mark.Feeds).ToHashSet(StringComparer.Ordinal);
 
-    /// <summary>The job an ask is: a question of a checklist fact a checklist line; any other question (an answer about
-    /// the project, an open question about the law) a question; a fix in the model, a mark in it, a survey or a measure a
-    /// fix; a call left to the architect (decide) theirs; null for what isn't the architect's to do (check by hand,
-    /// not checked, a fail, what is done).</summary>
+    /// <summary>The job an ask is, by the checker's own kind (never a rule's or an element's name): a question of a
+    /// checklist fact a checklist line; any other fact to state on Project Information a question; a fix in the model, a
+    /// mark in it, a survey or a measure a fix (each of these the model can be given: "Needs input"); a decision the code
+    /// leaves to the architect, an open question about the law (the model can't answer it: Ben's default for GOD-20) and
+    /// the code's words to check by hand: architect review; null for what isn't the architect's to do (not checked, a
+    /// fail, what is done).</summary>
     public static Job? JobOf(FixCard card)
     {
         ArgumentNullException.ThrowIfNull(card);
@@ -68,12 +93,15 @@ public static class PaneJobs
             return Job.Checklist;
         return card.Kind switch
         {
-            FixKind.Answer or FixKind.OpenQuestion => Job.Question,
+            FixKind.Answer => Job.Question,
             FixKind.FixModel or FixKind.Mark or FixKind.Survey or FixKind.Measure => Job.Fix,
-            FixKind.Decide => Job.YourCall,
+            FixKind.Decide or FixKind.OpenQuestion or FixKind.Confirm => Job.Review,
             _ => null,
         };
     }
+
+    /// <summary>The jobs of the "Needs input" filter (GOD-20): something to add, mark or measure in the model.</summary>
+    public static IReadOnlyList<Job> NeedsInput { get; } = [Job.Checklist, Job.Question, Job.Fix];
 
     // an element's UniqueId (a GUID and its element id, "7c40392f-...-0005bafa"), as a reason lists the elements it names
     private static readonly Regex UniqueIds = new(@"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-[0-9a-f]{8}(?:, )?",
@@ -96,30 +124,15 @@ public static class PaneJobs
         return card.Key;
     }
 
-    /// <summary>The rules to check by hand (<see cref="RuleWork.ByHand"/>) with a call left to the architect (a decide ask
-    /// on a place in review), whatever is ticked: RuleWork counts them to check by hand (a decide ask is no work "from you"
-    /// there); since plan A5 their calls are things to do, never in "For you to check against the code's words"
-    /// (<see cref="NotCheckedYet.Rules"/>), and those ticked done are said in the line ("2 calls you checked").</summary>
-    public static IReadOnlySet<string> CallRules(ResultViewsModel model)
-    {
-        ArgumentNullException.ThrowIfNull(model);
-        var work = model.Work;
-        var rules = new HashSet<string>(StringComparer.Ordinal);
-        if (!work.Told)
-            return rules;
-        foreach (var g in model.WholeFix ?? model.Fix)
-            foreach (var c in g.Cards.Where(c => c.Kind == FixKind.Decide))
-                foreach (var r in c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)))
-                    if (work.ByHand.Contains(r.RuleKey))
-                        rules.Add(r.RuleKey);
-        return rules;
-    }
-
     /// <summary>The jobs of <paramref name="model"/>: every ask of every result (What to fix's groups of every result,
-    /// whatever the check sets: <see cref="ResultViewsModel.WholeFix"/>), each card once, of results in review only. A
-    /// call whose rules are all ticked "Done, I checked it" (<paramref name="checks"/>: <see cref="HandChecks.DoneRules"/>)
-    /// is done, never counted or listed as to do (review round 1 of A4). An answer that tells nothing apart (an older
-    /// checker: <see cref="RuleWork.Told"/> false, every row a card of its own) counts no job.</summary>
+    /// whatever the check sets: <see cref="ResultViewsModel.WholeFix"/>), each card once, of results in review only; then
+    /// every other result in review that asks nothing to put in the model, and every open place of a rule to check by
+    /// hand (<see cref="RuleWork.ByHandPlaces"/>, a place not checked yet too), is architect review (GOD-20: where "For you
+    /// to check against the code's words" listed them, so none is reachable under All alone). Architect review counts
+    /// rules, one per rule: a rule whose every place is ticked "Done, I checked it" (<paramref name="checks"/>:
+    /// <see cref="HandChecks.DoneRules"/>) is done, never counted as to do (review round 1 of A4), yet its results stay
+    /// under the filter (in their section's "Checked by you"). An answer that tells nothing apart (an older checker:
+    /// <see cref="RuleWork.Told"/> false, every row a card of its own, none to check by hand) counts no job.</summary>
     public static JobTally Of(ResultViewsModel model, HandChecks? checks = null)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -131,28 +144,36 @@ public static class PaneJobs
         var keys = new Dictionary<Job, HashSet<string>>();
         var rows = new Dictionary<string, HashSet<Job>>(StringComparer.Ordinal);
         var fixOwners = new Dictionary<string, HashSet<BlockerOwner?>>(StringComparer.Ordinal);  // each result's fixes' owners
+        bool InReview(ResultRow r) => r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey);
+        HashSet<string> Keys(Job job)
+        {
+            if (!keys.TryGetValue(job, out var set))
+                keys[job] = set = new HashSet<string>(StringComparer.Ordinal);
+            return set;
+        }
+        void Add(ResultRow r, Job job)
+        {
+            if (!rows.TryGetValue(r.Id, out var mine))
+                rows[r.Id] = mine = [];
+            mine.Add(job);
+            // architect review is one per rule (the checker keys a decide ask per place, reason:{row id}: Europa's 70
+            // rules with a call were 317 "calls", the live eval of 2026-12-15, finding U9); a rule ticked done isn't to do
+            if (job == Job.Review && !done.Contains(r.RuleKey))
+                Keys(Job.Review).Add(r.RuleKey);
+        }
         foreach (var g in model.WholeFix ?? model.Fix)
             foreach (var c in g.Cards)
             {
                 if (JobOf(c) is not { } job || !seen.Add(c.Kind + "|" + c.Key))
                     continue;
-                var waiting = c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)
-                                                && !(job == Job.YourCall && done.Contains(r.RuleKey))).ToList();
+                var waiting = c.Rows.Where(InReview).ToList();
                 if (waiting.Count == 0)
                     continue;
-                if (!keys.TryGetValue(job, out var set))
-                    keys[job] = set = new HashSet<string>(StringComparer.Ordinal);
-                // a call is one per rule: the checker keys a decide ask per place (reason:{row id}), so Europa's 70
-                // rules with a call were 317 "calls" (the live eval of 2026-12-15, finding U9)
-                if (job == Job.YourCall)
-                    set.UnionWith(waiting.Select(r => r.RuleKey));
-                else
-                    set.Add(job == Job.Fix ? CauseOf(c) : job == Job.Checklist ? c.Field! : c.Key);
+                if (job != Job.Review)
+                    Keys(job).Add(job == Job.Fix ? CauseOf(c) : job == Job.Checklist ? c.Field! : c.Key);
                 foreach (var r in waiting)
                 {
-                    if (!rows.TryGetValue(r.Id, out var mine))
-                        rows[r.Id] = mine = [];
-                    mine.Add(job);
+                    Add(r, job);
                     if (job == Job.Fix)
                     {
                         if (!fixOwners.TryGetValue(r.Id, out var owners))
@@ -161,8 +182,14 @@ public static class PaneJobs
                     }
                 }
             }
+        // every other result in review, and every open place of a rule to check by hand: architect review (never only
+        // under All: GOD-20's "nothing hidden")
+        var byHandPlaces = work.ByHandPlaces.Values.SelectMany(p => p).Select(r => r.Id).ToHashSet(StringComparer.Ordinal);
+        foreach (var r in AllRows(model).Concat(work.ByHandPlaces.Values.SelectMany(p => p)))
+            if ((InReview(r) || byHandPlaces.Contains(r.Id)) && !rows.ContainsKey(r.Id))
+                Add(r, Job.Review);
         int N(Job j) => keys.TryGetValue(j, out var s) ? s.Count : 0;
-        return new JobTally(new JobCounts(work.Fails.Count, N(Job.Checklist), N(Job.Question), N(Job.Fix), N(Job.YourCall), work.Complies),
+        return new JobTally(new JobCounts(work.Fails.Count, N(Job.Checklist), N(Job.Question), N(Job.Fix), N(Job.Review), work.Complies),
                             rows.ToDictionary(kv => kv.Key, kv => (IReadOnlySet<Job>)kv.Value, StringComparer.Ordinal))
         {
             // a result said Gordium's limit only where every fix it asks is one (one of the architect's: "Your fix")
@@ -170,26 +197,31 @@ public static class PaneJobs
         };
     }
 
-    /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 your calls": a job's count in words.</summary>
+    /// <summary>Every result the code books' tree lists, and every result What to fix's groups hold.</summary>
+    private static IEnumerable<ResultRow> AllRows(ResultViewsModel model)
+    {
+        IEnumerable<ResultRow> Under(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Under));
+        return model.Code.SelectMany(Under)
+                    .Concat((model.WholeFix ?? model.Fix).SelectMany(g => g.Rows.Concat(g.Cards.SelectMany(c => c.Rows))));
+    }
+
+    /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 for architect review": a job's count in words.</summary>
     public static string Words(Job j, int n) => j switch
     {
         Job.Checklist => $"{n} on the checklist",
         Job.Question => n == 1 ? "1 question" : $"{n} questions",
         Job.Fix => n == 1 ? "1 fix" : $"{n} fixes",
-        _ => n == 1 ? "1 your call" : $"{n} your calls",
+        _ => $"{n} for architect review",
     };
 
     /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 8 not checked yet" (the passes
-    /// are the ✓ button's, beside it). Since plan A5 the rules Gordium leaves to the architect's own check (<paramref name="handOnly"/>:
-    /// <see cref="NotCheckedYet.Rules"/>) are not in it: they are listed at the foot; only where nothing else is open is
-    /// the line said to point there ("221 rules for you to check below"), so a Needs review is never left unexplained.
-    /// The calls left to the architect are things to do. Zero counts are left out. The Summary, Excel and the ribbon's
-    /// badge keep the rule counts (a permit's record counts rules); the verdict above is the same everywhere.</summary>
-    /// <remarks><paramref name="callsDone"/>: the rules with a call the architect ticked done, which leave Your call but
-    /// are still open: said ("2 calls you checked"), never left out of the line (A4's review round 2).</remarks>
-    /// <remarks><paramref name="handDone"/>: of <paramref name="handOnly"/>, those ticked done, said with them (A5's review
-    /// round 1: never "221 rules for you to check" once all 221 are done).</remarks>
-    public static string Line(RuleWork work, JobCounts jobs, int handOnly = 0, int callsDone = 0, int handDone = 0)
+    /// are the ✓ button's, beside it). "To do" is the two job buttons' counts added (Needs input and Architect review,
+    /// GOD-20): since "For you to check against the code's words" was removed, the rules to check by hand are architect
+    /// review, counted here as the button counts them. Zero counts are left out. The Summary, Excel and the ribbon's badge
+    /// keep the rule counts (a permit's record counts rules); the verdict above is the same everywhere.</summary>
+    /// <remarks><paramref name="reviewDone"/>: the rules the architect ticked done, which leave Architect review's count
+    /// but are still open: said ("2 rules checked by you"), never left out of the line (A4's review round 2).</remarks>
+    public static string Line(RuleWork work, JobCounts jobs, int reviewDone = 0)
     {
         ArgumentNullException.ThrowIfNull(work);
         ArgumentNullException.ThrowIfNull(jobs);
@@ -204,13 +236,8 @@ public static class PaneJobs
         else if (work.FromYou.Count > 0)
             // rules waiting on the architect with no ask this pane counts as a job: said as rules, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
-        if (callsDone > 0)
-            parts.Add(callsDone == 1 ? "1 call you checked" : $"{callsDone} calls you checked");
-        // what the architect checks by hand and isn't a call (plan A5): at the foot, named here only when nothing else is open
-        if (handOnly > 0 && work.Fails.Count == 0 && jobs.ToDo == 0 && (work.Told || work.FromYou.Count == 0))
-            parts.Add(handDone >= handOnly ? $"{RuleCounts.RulesWords(handOnly)} for you to check below, {(handOnly == 1 ? "done" : $"all {handOnly} done")} by you"
-                      : handDone > 0 ? $"{RuleCounts.RulesWords(handOnly - handDone)} left for you to check below ({handDone} done)"
-                      : $"{RuleCounts.RulesWords(handOnly)} for you to check below");
+        if (reviewDone > 0)
+            parts.Add($"{RuleCounts.RulesWords(reviewDone)} checked by you");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
         if (notCheckedRules > 0)
             parts.Add($"{notCheckedRules} not checked yet");

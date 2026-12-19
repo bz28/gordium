@@ -1077,9 +1077,9 @@ internal static class Program
                         if (way is { Focus: { } focus })
                         {
                             Check(way.Value.Keys.All(p.IsOpen), "18: the result's question is open where it is asked");
-                            // GOD-12 item 7: the Questions filter's tree opened down to the result, the keyboard on its
-                            // question asked on its row, else on its row
-                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Questions)), "18: Answer chooses the Questions filter");
+                            // GOD-12 item 7: the Needs input filter's tree (GOD-20; was Questions) opened down to the
+                            // result, the keyboard on its question asked on its row, else on its row
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.NeedsInput)), "18: Answer chooses the Needs input filter");
                             var on = FindAll<ListBox>(p.View).First(l => l.IsVisible).SelectedItem;
                             Check(on is QuestionItem q && q.Entry.Key.StartsWith(CalmPane.OnRowPrefix(focus), StringComparison.Ordinal) || on is RowItem r && r.Row.Row.Id == focus,
                                   $"18: the keyboard on the result's question or row ({on?.GetType().Name})");
@@ -1366,24 +1366,24 @@ internal static class Program
                                   $"40 {tag}: each of the {treeLines} tree lines is one line ({(tall.Count == 0 ? "all" : "not: " + string.Join("; ", tall.Take(3)))})");
                         }
                     });
-                    // the one tree (2026-12-14): the Questions filter (GOD-12 item 7: the "Needs you" view no control
-                    // opened is retired; "Answer N questions" opens this one), a filter button pressed by a click where it
-                    // is drawn, the tree at the pane's narrowest (240 px), then Details
+                    // the one tree (2026-12-14): the Needs input filter (GOD-20; was Questions. GOD-12 item 7: the "Needs
+                    // you" view no control opened is retired; "Answer N questions" opens this one), a filter button pressed
+                    // by a click where it is drawn, the tree at the pane's narrowest (240 px), then Details
                     if (views.Sets is not null)
                     {
                         Step(make(theme, []), $"40b_questions_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels);
-                            p.Toggle(PaneTree.FilterKey(PaneFilter.Questions));
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.NeedsInput));
                             Settle(p.View);
-                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Questions)), $"40b {tag}: the Questions filter chosen");
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.NeedsInput)), $"40b {tag}: the Needs input filter chosen");
                             Check(!p.IsOpen(PaneTree.FilterKey(PaneFilter.NeedsYou)) && PaneTree.FilterFromKey(PaneTree.FilterKey(PaneFilter.NeedsYou)) is null,
                                   $"40b {tag}: no key names a Needs you view");
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             // GOD-12 item 7: by book and chapter, as Pass and the other filters, never one flat list of asks
                             Check(!list.Items.OfType<FixCardItem>().Any() && !list.Items.OfType<QuestionItem>().Any(q => !q.Entry.OnRow)
                                   && list.Items.OfType<CodeNodeItem>().Any(n => n.Entry.Counts is { NeedsYou: > 0 }),
-                                  $"40b {tag}: the Questions filter is the tree, its books' lines counting what needs you, no flat list");
+                                  $"40b {tag}: the Needs input filter is the tree, its books' lines counting what needs you, no flat list");
                             // opened, a question is asked on its row as in the other filters
                             for (var i = 0; i < 40 && !Results(list).Any(r => r.Status == RowStatus.NeedsYou); i++)
                             {
@@ -1399,7 +1399,7 @@ internal static class Program
                             // no filter hides a fail
                             var fails = rows.Groups.SelectMany(g => g.AllRows).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).Distinct().Count();
                             Check(Results(list).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).Distinct().Count() == fails,
-                                  $"40b {tag}: every fail still listed under Questions ({fails})");
+                                  $"40b {tag}: every fail still listed under Needs input ({fails})");
                         });
                         // a filter button pressed by a mouse click where it is drawn: the element WPF hits there takes the
                         // press, as in Revit (the coordinator, 2026-12-08: a link once did nothing live)
@@ -1408,20 +1408,20 @@ internal static class Program
                             p.Show(title, when, rows, labels);
                             Settle(p.View);
                             var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
-                                .FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "fixes"));
-                            Check(chip is not null, $"40d {tag}: the Fixes button is drawn");
+                                .FirstOrDefault(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "needsinput"));
+                            Check(chip is not null, $"40d {tag}: the Needs input button is drawn");
                             if (chip is null)
                                 return;
                             chip.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, chip));
                             Settle(p.View);
-                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fixes)), $"40d {tag}: the click chooses Fixes");
+                            Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.NeedsInput)), $"40d {tag}: the click chooses Needs input");
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             var fixJobs = PaneJobs.Of(views);
                             var shown = Results(list).ToList();
-                            Check(shown.All(r => r.Status == RowStatus.Fail || fixJobs.Asks(r.Id, Job.Fix)),
-                                  $"40d {tag}: only results asking a fix, and fails, shown ({shown.Count})");
+                            Check(shown.All(r => r.Status == RowStatus.Fail || fixJobs.AsksAny(r.Id, PaneJobs.NeedsInput)),
+                                  $"40d {tag}: only results asking something to put in the model, and fails, shown ({shown.Count})");
                             // pressed again, it lets go: everything shown
-                            var again = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "fixes"));
+                            var again = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "needsinput"));
                             again.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, again));
                             Settle(p.View);
                             Check(PaneTree.FilterOf(new HashSet<string>(PaneTree.Filters.Select(PaneTree.FilterKey).Where(p.IsOpen))) == PaneFilter.All,
@@ -1528,52 +1528,36 @@ internal static class Program
                                       $"40k {tag}: opened, the row listed under it, still Check by hand, ticked");
                                 list.ScrollIntoView(list.Items.OfType<CheckedByYouItem>().First(g => g.Entry.Key == group.Entry.Key));
                             });
-                        // and "For you to check against the code's words": a section's line ticked gathers in its own
-                        // "Checked by you (1)" at the fold's end
-                        if (NotCheckedYet.Sections(views).Count >= 2)
-                            Step(make(theme, []), $"40l_checked_by_you_foot_{tag}", 900, dark, p =>
+                        // GOD-20: Architect review (was "Your call") holds every rule to check by hand, which "For you to
+                        // check against the code's words" listed at the foot before: chosen and opened down to the first,
+                        // its rows each their own status, every fail kept; no line at the foot says the code's words
+                        if (views.Work.ByHand.Count > 0)
+                            Step(make(theme, []), $"40l_architect_review_{tag}", 900, dark, p =>
                             {
                                 p.Show(title, when, rows, labels);
-                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
-                                p.Toggle(NotCheckedYet.Key);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.Review));
                                 Settle(p.View);
+                                Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Review)), $"40l {tag}: the Architect review filter chosen");
                                 var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                var first = list.Items.OfType<HandSectionItem>().First();
-                                var foldBefore = list.Items.OfType<NotCheckedYetItem>().Single().Entry;
-                                list.ScrollIntoView(first);
-                                Settle(p.View);
-                                var box = list.ItemContainerGenerator.ContainerFromItem(first) is DependencyObject fc
-                                    ? FindAll<CheckBox>(fc).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
-                                if (box is null)
+                                for (var i = 0; i < 40 && !Results(list).Any(r => r.Status == RowStatus.ByHand); i++)
                                 {
-                                    Check(false, $"40l {tag}: the section's tick drawn");
-                                    return;
+                                    var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open && n.Entry.Counts is { ByHand: > 0 });
+                                    if (shut is null)
+                                        break;
+                                    p.Toggle(shut.Entry.Key);
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 }
-                                box.IsChecked = true;
-                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
-                                Settle(p.View);
-                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                Check(!list.Items.OfType<HandSectionItem>().Any(h => h.Entry.Section.Key == first.Entry.Section.Key), $"40l {tag}: the ticked section left the list");
-                                var group = list.Items.OfType<CheckedByYouItem>().SingleOrDefault(g => g.Entry.Holds.Contains(first.Entry.Section.Key));
-                                Check(group is { Entry: { Open: false, Lines: 1, Noun: "section" } }, $"40l {tag}: one \"Checked by you (1)\", folded, holds it");
-                                var foldAfter = list.Items.OfType<NotCheckedYetItem>().Single().Entry;
-                                Check((foldAfter.Sections, foldAfter.Rules) == (foldBefore.Sections, foldBefore.Rules) && foldAfter.Done == first.Entry.Section.Rules.Count,
-                                      $"40l {tag}: the fold's counts the same, its rules done said ({NotCheckedYet.Words(foldAfter)})");
-                                if (group is null)
-                                    return;
-                                var at = list.Items.IndexOf(group);
-                                Check(at + 1 < list.Items.Count && list.Items[at + 1] is DetailsItem,
-                                      $"40l {tag}: at the fold's end, right before Details ({(at + 1 < list.Items.Count ? list.Items[at + 1]?.GetType().Name : "nothing")})");
-                                list.ScrollIntoView(group);
-                                Settle(p.View);
-                                if (list.ItemContainerGenerator.ContainerFromItem(group) is FrameworkElement gc)
-                                    NoComplies(gc, $"40l {tag}: Checked by you");
-                                p.Toggle(group.Entry.Key);
-                                Settle(p.View);
-                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                Check(list.Items.OfType<HandSectionItem>().SingleOrDefault(h => h.Entry.Section.Key == first.Entry.Section.Key) is { Entry.Done: true },
-                                      $"40l {tag}: opened, the section listed under it, ticked");
-                                list.ScrollIntoView(list.Items[^1]);
+                                var review = PaneJobs.Of(views);
+                                var shown = Results(list).ToList();
+                                Check(shown.Any(r => r.Status == RowStatus.ByHand && views.Work.ByHandPlaces.Values.Any(ps => ps.Any(x => x.Id == r.Id))),
+                                      $"40l {tag}: a rule to check by hand listed under Architect review");
+                                Check(shown.All(r => r.Status == RowStatus.Fail || review.Asks(r.Id, Job.Review)),
+                                      $"40l {tag}: only results for architect review, and fails, shown ({shown.Count})");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check against the code's words", StringComparison.Ordinal)),
+                                      $"40l {tag}: no section at the foot");
+                                var rowWords = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && TextOf(t).EndsWith(PaneTree.ReviewWord, StringComparison.Ordinal)).ToList();
+                                Check(rowWords.Count > 0, $"40l {tag}: its rows say \"{PaneTree.ReviewWord}\"");
                             });
                         // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): a section opened and two rules of one place
                         // each ticked by a click on their box: the rows stay "Check by hand", the lines say the rules left and
@@ -1640,13 +1624,9 @@ internal static class Program
                                       $"40g {tag}: the two rows ticked, no other ({ticked.Count})");
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
-                                // the fold at the foot says the rules it holds that are done (plan A5)
-                                var handRules = NotCheckedYet.Rules(views);
-                                var foldDone = done.Count(handRules.Contains);
-                                var fold = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault();
-                                Check(done.Count == 2 && fold is not null && fold.Entry.Done == foldDone
-                                      && (foldDone == 0 || NotCheckedYet.Words(fold.Entry).EndsWith($"· {foldDone} done", StringComparison.Ordinal)),
-                                      $"40g {tag}: the \"for you to check against the code's words\" fold says the rules done ({(fold is null ? "none" : NotCheckedYet.Words(fold.Entry))})");
+                                // the line under the verdict says the rules done (GOD-20: the fold at the foot that said them is gone)
+                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules checked by you", StringComparison.Ordinal)),
+                                      $"40g {tag}: the line says the 2 rules checked by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
@@ -1705,8 +1685,8 @@ internal static class Program
                         {
                             p.Show(title, when, rows, labels);
                             Settle(p.View);
-                            // a job's button (plan A4: Fixes) in the Needs you amber; Needs you is no button since A4
-                            foreach (var f in new[] { PaneFilter.Fixes, PaneFilter.Pass, PaneFilter.Fail })
+                            // a job's button (plan A4; GOD-20: Needs input) in the Needs you amber; Needs you is no button since A4
+                            foreach (var f in new[] { PaneFilter.NeedsInput, PaneFilter.Pass, PaneFilter.Fail })
                             {
                                 var name = EntryView.FilterChipTag + f.ToString().ToLowerInvariant();
                                 var chip = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, name));
@@ -1719,11 +1699,11 @@ internal static class Program
                                     .SelectMany(FindAll<Border>).FirstOrDefault(b => Equals(b.Tag, EntryView.FilterFaceTag));
                                 var st = PaneTree.ColourOf(f)!.Value;
                                 // a job's button shows the results asking it, and every fail (plan A4, safety rule 2)
-                                if (PaneTree.JobOf(f) is { } job)
+                                if (PaneTree.JobsOf(f) is { } job)
                                 {
                                     var tasks = PaneJobs.Of(views);
                                     var shownRows = Results(FindAll<ListBox>(p.View).First(l => l.IsVisible)).ToList();
-                                    Check(shownRows.All(r => r.Status == RowStatus.Fail || tasks.Asks(r.Id, job)),
+                                    Check(shownRows.All(r => r.Status == RowStatus.Fail || tasks.AsksAny(r.Id, job)),
                                           $"40f {tag}: under {f} only results asking it, and fails ({shownRows.Count} rows)");
                                 }
                                 // at its edge too (x=1, in the face's border): filled to its edge, never a frame of the chosen style around it
@@ -1751,7 +1731,7 @@ internal static class Program
                         {
                             p.Show(title, when, rows, labels, facts: facts);
                             if (!failGroup)
-                                p.Toggle(PaneTree.FilterKey(PaneFilter.Fixes));
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.NeedsInput));
                             Settle(p.View);
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             for (var i = 0; i < 40 && !list.Items.OfType<IssueGroupItem>().Any(); i++)
@@ -1923,54 +1903,6 @@ internal static class Program
                                       $"42a {tag}: the counts the same");
                                 // the picture: All again, the blockers at the top
                                 p.Toggle(PaneTree.FilterKey(PaneFilter.All));
-                                Settle(p.View);
-                            });
-                        // "For you to check against the code's words" (plan A5): the fold at the foot opened, one line per section by
-                        // chapter, every rule in exactly one line; a section's tick ticks its rules together, never a pass
-                        if (NotCheckedYet.Sections(views) is { Count: > 0 } handSections)
-                            Step(make(theme, []), $"40i_not_checked_yet_{tag}", 900, dark, p =>
-                            {
-                                p.Show(title, when, rows, labels);
-                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
-                                p.Toggle(NotCheckedYet.Key);
-                                Settle(p.View);
-                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                var lines = list.Items.OfType<HandSectionItem>().ToList();
-                                var listedRules = lines.SelectMany(l => l.Entry.Section.Rules).ToList();
-                                Check(lines.Count == handSections.Count && listedRules.Count == listedRules.Distinct().Count()
-                                      && listedRules.ToHashSet().SetEquals(NotCheckedYet.Rules(views)),
-                                      $"40i {tag}: {lines.Count} section lines, every rule in exactly one ({listedRules.Count} rules)");
-                                Check(!FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Any(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "byhand")),
-                                      $"40i {tag}: no Check by hand button");
-                                var first = lines[0];
-                                list.ScrollIntoView(first);
-                                Settle(p.View);
-                                var box = list.ItemContainerGenerator.ContainerFromItem(first) is DependencyObject c
-                                    ? FindAll<CheckBox>(c).FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag)) : null;
-                                Check(box is { IsChecked: false, IsEnabled: true }, $"40i {tag}: the first section offers \"{HandChecks.TickWords}\"");
-                                if (box is null)
-                                    return;
-                                var passBefore = PaneTree.Count(views).Total.Pass;
-                                box.IsChecked = true;
-                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
-                                Settle(p.View);
-                                // ticked, the line is in the fold's "Checked by you" (GOD-12 item 2b): opened to read it
-                                p.Toggle(CheckedByYou.KeyOf(NotCheckedYet.Key));
-                                Settle(p.View);
-                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                var now = list.Items.OfType<HandSectionItem>().First(l => l.Entry.Section.Key == first.Entry.Section.Key);
-                                var fold = list.Items.OfType<NotCheckedYetItem>().Single();
-                                Check(now.Entry.Done && fold.Entry.Done == first.Entry.Section.Rules.Count,
-                                      $"40i {tag}: the section ticked, its {first.Entry.Section.Rules.Count} rule(s) done ({NotCheckedYet.Words(fold.Entry)})");
-                                list.ScrollIntoView(list.Items[0]);                      // the verdict, at the top
-                                Settle(p.View);
-                                var verdict = FindAll<StackPanel>(p.View).FirstOrDefault(v => v.IsVisible && Equals(v.Tag, ResultsView.VerdictTag));
-                                Check(verdict is not null && !FindAll<TextBlock>(verdict).Any(t => TextOf(t).StartsWith("Complies", StringComparison.Ordinal))
-                                      && PaneTree.Count(views).Total.Pass == passBefore,
-                                      $"40i {tag}: the verdict never says Complies while rules are left, the passes unmoved ({passBefore} pass)");
-                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                now = list.Items.OfType<HandSectionItem>().First(l => l.Entry.Section.Key == first.Entry.Section.Key);
-                                list.ScrollIntoView(now);
                                 Settle(p.View);
                             });
                         // the pane at its narrowest: the buttons wrap, the counts and words never clip past the edge
@@ -2419,11 +2351,13 @@ internal static class Program
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
         Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
         var work = rows.Views!.Work;
-        // since plan A5 the rules left to the architect's own check aren't in the line: they are the fold at the foot,
-        // "For you to check against the code's words", which counts them (the calls among them are things to do)
-        var handRules = NotCheckedYet.Rules(rows.Views!).Count;
-        Check(handRules == 0 || FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<NotCheckedYetItem>().SingleOrDefault() is { Entry.Rules: var n } && n == handRules,
-              $"{tag}: the fold at the foot holds the {handRules} rules for you to check against the code's words");
+        // GOD-20: the rules left to the architect's own check are Architect review's, counted on its button (one per
+        // rule), and no section at the foot lists them apart
+        var jobCounts = PaneJobs.Of(rows.Views!).Counts;
+        Check(work.ByHand.Count == 0 || jobCounts.Review >= work.ByHand.Count,
+              $"{tag}: Architect review counts every rule to check by hand ({jobCounts.Review} for {work.ByHand.Count})");
+        Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check against the code's words", StringComparison.Ordinal)),
+              $"{tag}: no section at the foot says the code's words");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its
         // book opened down to it, exactly when something fails
         var counts = PaneTree.Buttons(work);
