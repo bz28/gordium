@@ -690,7 +690,11 @@ internal static class Program
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                 Check(said.Contains(SetupPages.StepWords(SetupPage.CodeBooks)) && said.Contains(SetupPages.Question(SetupPage.CodeBooks)),
                                       "02o: the step's line and its question");
-                                Check(FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, SetupFrame.SegmentTag)) == SetupPages.Count, "02o: the four parts");
+                                var parts = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, SetupFrame.SegmentTag)).ToList();
+                                Check(parts.Count == SetupPages.Count, "02o: the four parts");
+                                // each part's line drawn across it (CI's render of 40f7b01: the button style left it 0 px wide)
+                                var lines = parts.Select(b => FindAll<Border>(b).FirstOrDefault(x => x.Height == 4)).ToList();
+                                Check(lines.All(l => l is { ActualWidth: > 20 }), $"02o: each part's line is drawn ({string.Join(", ", lines.Select(l => $"{l?.ActualWidth ?? 0:0}"))} px)");
                                 Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.BackTag))
                                       && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.ContinueTag)), "02o: Back and Continue");
                                 Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsVisible, "02o: Save and check waits for the last step");
