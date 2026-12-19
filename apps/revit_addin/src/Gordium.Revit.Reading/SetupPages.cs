@@ -240,14 +240,81 @@ public static class SetupSummary
     /// <summary>The open set's key for the code books confirmed with the facts as they are now.</summary>
     public static string ConfirmedKey(SetupScreen screen, SetupDraft? draft) => ConfirmedPrefix + Basis(screen, draft);
 
-    /// <summary>Whether the code books row is highlighted, to confirm again before the next check: a fact the code choice
-    /// reads changed since the last check (in Revit, or chosen here and not saved), and the books haven't been
-    /// confirmed (Continue on the code books step) with the facts as they are now.</summary>
+    /// <summary>Whether the code books row is highlighted, to confirm again before the next check: the project was checked
+    /// before (<see cref="SetupScreen.CheckedBefore"/>: a first setup walks through the books in order), a fact the code
+    /// choice reads changed since (in Revit, or chosen here and not saved), and the books haven't been confirmed (Continue
+    /// on the code books step) with the facts as they are now.</summary>
     public static bool BooksNeedConfirm(SetupScreen screen, SetupDraft? draft, IReadOnlyCollection<string> open)
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(open);
-        var changed = screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(draft.Chose);
+        var changed = screen.CheckedBefore && (screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(draft.Chose));
         return changed && !open.Contains(ConfirmedKey(screen, draft));
+    }
+}
+
+/// <summary>Where an answer on the Setup form came from, said in a small chip beside it (GOD-21: every value Gordium
+/// found is shown with its source; a value typed or chosen by hand has none). Only while the value chosen is still the
+/// one that came from there (<see cref="SetupDraft.SourceOf"/>), and only until Save (Project Information then holds it).</summary>
+public static class SetupSources
+{
+    /// <summary>A suggestion with no more particular source.</summary>
+    public const string Suggested = "Suggested by Gordium";
+
+    /// <summary>The occupancy group from the use (<see cref="GroupSuggestion"/>: the Building Code names that use in one group).</summary>
+    public const string Use = "From the use";
+
+    /// <summary>The stories from the model's levels (<see cref="StoryCount"/>).</summary>
+    public const string Levels = "From the model's levels";
+
+    /// <summary>What the model shows, taken on the building checklist.</summary>
+    public const string Model = "From the model";
+
+    /// <summary>A found fact whose map the lookup didn't name.</summary>
+    public const string Lookup = "From the address lookup";
+
+    /// <summary>The lookup's name for each fact it offers (<see cref="AddressFinding.Offers"/>), by the fact's mark.</summary>
+    private static string? FactName(MarkDefinition mark) =>
+        mark == Marks.Zone ? "zone" : mark == Marks.CornerLot ? "corner_lot" : null;
+
+    /// <summary>The source of <paramref name="mark"/>'s value in <paramref name="finding"/>: the map the lookup names for
+    /// it ("From City of Ithaca zoning map, used live"), else <see cref="Lookup"/>.</summary>
+    public static string Found(AddressFinding finding, MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        ArgumentNullException.ThrowIfNull(mark);
+        return FactName(mark) is { } name && finding.Sources.TryGetValue(name, out var s) && s.Length > 0 ? "From " + s : Lookup;
+    }
+
+    /// <summary>The one line a Look up found, under the address: the place, the district and the corner lot, each only
+    /// when the lookup stands by it (<see cref="AddressFinding.Sure"/>), joined by " · "; null when it found none of them
+    /// (its own lines say why).</summary>
+    public static string? FoundLine(AddressFinding finding, string? placeName)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        if (!finding.Found)
+            return null;
+        var parts = new List<string>();
+        if (finding.Place is not null && !string.IsNullOrWhiteSpace(placeName))
+            parts.Add(placeName);
+        if (finding.Zone is { } zone && finding.Sure("zone"))
+            parts.Add("district " + zone);
+        if (finding.CornerLot is { } corner && finding.Sure("corner_lot"))
+            parts.Add(corner == "yes" ? "a corner lot" : "not a corner lot");
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    /// <summary>The found line's chip: its one source by name ("From City of Ithaca zoning map, used live"), "From N maps"
+    /// for several (each named on its hover, <see cref="AddressFinding.SourcesLine"/>), or <see cref="Lookup"/>.</summary>
+    public static string FoundChip(AddressFinding finding)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        var sources = finding.Sources.Values.Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        return sources.Count switch
+        {
+            0 => Lookup,
+            1 => "From " + sources[0],
+            var n => $"From {n.ToString(System.Globalization.CultureInfo.InvariantCulture)} maps",
+        };
     }
 }

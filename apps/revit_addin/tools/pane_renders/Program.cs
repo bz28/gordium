@@ -178,7 +178,7 @@ internal static class Program
                     });
                     Step(make(theme, []), "03b_setup_more_facts_open_apartment", 740, dark, p =>
                     {
-                        p.Setup(title, filled, draft, [SetupView.MoreKey]);
+                        p.Setup(title, filled, draft, [SetupView.MoreKey, SetupPages.MoreFactsKey]);
                         Settle(p.View);
                         var form = FindAll<SetupView>(p.View).Single();
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
@@ -205,7 +205,7 @@ internal static class Program
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)
                     Step(make(theme, []), "03d_setup_building_checklist_blank_apartment", 1150, dark, p =>
                     {
-                        p.Setup(title, filled, draft, [SetupView.ChecklistMoreKey]);
+                        p.Setup(title, filled, draft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey]);
                         Settle(p.View);
                         ChecklistShown(p.View, "03d blank", filled, draft, stated: false);
                         var form = FindAll<SetupView>(p.View).Single();
@@ -221,7 +221,7 @@ internal static class Program
                     var listedScreen = SetupScreen.Build(model, sides, options, listed);
                     Step(make(theme, []), "03e_setup_building_checklist_none_of_the_others_apartment", 1500, dark, p =>
                     {
-                        p.Setup(title, listedScreen, listed, [SetupView.ChecklistMoreKey]);
+                        p.Setup(title, listedScreen, listed, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey]);
                         Settle(p.View);
                         ChecklistShown(p.View, "03e none of the others", listedScreen, listed, stated: true);
                         var form = FindAll<SetupView>(p.View).Single();
@@ -237,7 +237,7 @@ internal static class Program
                         var rankedScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules);
                         Step(make(theme, []), "03f_setup_building_checklist_biggest_first_apartment", 1150, dark, p =>
                         {
-                            p.Setup(title, rankedScreen, new SetupDraft(), [SetupView.ChecklistMoreKey]);
+                            p.Setup(title, rankedScreen, new SetupDraft(), [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
@@ -273,7 +273,7 @@ internal static class Program
                         var drawnScreen = SetupScreen.Build(drawnModel, sides, options, drawnDraft);
                         Step(make(theme, []), "03g_setup_building_checklist_from_model_apartment", 1150, dark, p =>
                         {
-                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey]);
+                            p.Setup(title, drawnScreen, drawnDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
@@ -323,7 +323,7 @@ internal static class Program
                               "03h: the scenario has a line the check takes from the model");
                         Step(make(theme, []), "03h_setup_building_checklist_taken_from_model_apartment", 740, dark, p =>
                         {
-                            p.Setup(title, takenScreen, takenDraft, [SetupView.ChecklistMoreKey]);
+                            p.Setup(title, takenScreen, takenDraft, [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
@@ -645,10 +645,10 @@ internal static class Program
                                 Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "02l: the check's progress and Cancel show");
                                 Check(FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)),
                                       "02l: the form's facts stay in view while the check runs (GOD-7: Setup can be looked at)");
-                                // GOD-7 item 2's root cause: the whole form was disabled, its tabs too; now the tabs work and
-                                // the fields under them are read only
-                                var tabs = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Where(b => b.IsVisible && Equals(b.Tag, SetupView.TabTag)).ToList();
-                                Check(tabs.Count == 3 && tabs.All(b => b.IsEnabled), $"02l: the three tabs are usable while the check runs ({tabs.Count(b => b.IsEnabled)} of {tabs.Count})");
+                                // GOD-7 item 2's root cause: the whole form was disabled, its tabs too; now the screens' bar
+                                // works (GOD-21: its four parts, each a button to its screen) and the fields under it are read only
+                                var tabs = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, SetupFrame.SegmentTag)).ToList();
+                                Check(tabs.Count == SetupPages.Count && tabs.All(b => b.IsEnabled), $"02l: the four screens' parts are usable while the check runs ({tabs.Count(b => b.IsEnabled)} of {tabs.Count})");
                                 Check(FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).All(d => !d.IsEnabled),
                                       "02l: the facts under the tabs are read only while the check runs");
                                 Check(!PhaseAsked(p), "02l: no phase is asked, ever (GOD-7)");
@@ -657,6 +657,44 @@ internal static class Program
                                        key: "doc-l", chooseFirst: true);
                                 Settle(p.View);
                                 Check(!p.ShowsFirstCard && !PhaseAsked(p), "02l: a first check's results open on the list, no phase card (GOD-7)");
+                            });
+                            // GOD-21 part 1: the summary a project already set up opens on, one row per step with Edit; the
+                            // code books row highlighted while a fact deciding them changed since the last check (here the
+                            // five chosen and not saved on a project checked before), and Save waits for their Continue
+                            var returning = started with { CheckedBefore = true };
+                            Step(make(theme, []), "02m_setup_summary_confirm_books_apartment", 740, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", returning, all5, [SetupPages.SummaryKey]);
+                                Settle(p.View);
+                                var rows = FindAll<Border>(p.View).Where(b => b.IsVisible && (Equals(b.Tag, SetupFrame.SummaryRowTag) || Equals(b.Tag, SetupFrame.ConfirmRowTag))).ToList();
+                                Check(rows.Count == SetupPages.Count, $"02m: one summary row per step ({rows.Count})");
+                                Check(rows.Count(b => Equals(b.Tag, SetupFrame.ConfirmRowTag)) == 1
+                                      && System.Windows.Automation.AutomationProperties.GetName(rows.Single(b => Equals(b.Tag, SetupFrame.ConfirmRowTag))).StartsWith(SetupPages.Name(SetupPage.CodeBooks), StringComparison.Ordinal),
+                                      "02m: only the code books row is highlighted");
+                                Check(FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, SetupFrame.EditTag)) == SetupPages.Count, "02m: an Edit (or Confirm) per row");
+                                var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                                Check(save.IsVisible && !save.IsEnabled && (save.Content as string) == PaneWords.ConfirmBooksFirst, $"02m: Save waits for the books ({save.Content})");
+                                Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag)), "02m: Check zoning only is step 1's only");
+                            });
+                            Step(make(theme, []), "02n_setup_summary_apartment", 740, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", returning, all5, [SetupPages.SummaryKey, SetupSummary.ConfirmedKey(returning, all5)]);
+                                Settle(p.View);
+                                Check(!FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupFrame.ConfirmRowTag)), "02n: confirmed, no row highlighted");
+                                Check(FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)) is { IsVisible: true, IsEnabled: true }, "02n: Save and check offered");
+                            });
+                            // the frame over a step: its four parts, "Step 2 of 4 · Code books", the question; Back and Continue
+                            Step(make(theme, []), "02o_setup_frame_code_books_apartment", 740, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab]);
+                                Settle(p.View);
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Contains(SetupPages.StepWords(SetupPage.CodeBooks)) && said.Contains(SetupPages.Question(SetupPage.CodeBooks)),
+                                      "02o: the step's line and its question");
+                                Check(FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, SetupFrame.SegmentTag)) == SetupPages.Count, "02o: the four parts");
+                                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.BackTag))
+                                      && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.ContinueTag)), "02o: Back and Continue");
+                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsVisible, "02o: Save and check waits for the last step");
                             });
                             // the Codes tab open when the check starts (Save opens it, GOD-6) stays in view while it runs, and so
                             // when Save's own write shows the form anew during it; no card over it
@@ -2202,7 +2240,7 @@ internal static class Program
                     if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
                         Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), [SetupView.MoreKey, "why:" + suggested.Key]);   // the marks are in More (decision 1)
+                            p.Setup(title, blank, new SetupDraft(), [SetupView.MoreKey, SetupPages.MoreFactsKey, "why:" + suggested.Key]);   // the marks are in More (decision 1)
                             SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
                         });
                     // c: the form filled in, then the check running

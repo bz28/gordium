@@ -206,6 +206,16 @@ internal sealed class ProjectStep : ISetupStep
             card.Children.Add(lines);
             return;
         }
+        // the one line it found (the place, the district, the corner lot: GOD-21), with its source's chip
+        if (SetupSources.FoundLine(found, _screen.Place?.Name) is { } summary)
+        {
+            var head = new C.WrapPanel { Margin = new W.Thickness(0, 0, 0, 2) };
+            var said = Words(summary, Body, semibold: true, wrap: true);
+            said.VerticalAlignment = W.VerticalAlignment.Center;
+            head.Children.Add(said);
+            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found), found.SourcesLine));
+            lines.Children.Add(head);
+        }
         foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
             lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
         var offers = found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones);   // zoning unticked: no district offered (review round 2 of the ticks)
@@ -268,6 +278,14 @@ internal sealed class ProjectStep : ISetupStep
             C.ToolTipService.SetShowOnDisabled(name, true);
             W.Automation.AutomationProperties.SetName(name, step.Title);
             W.Automation.AutomationProperties.SetHelpText(name, help);
+        }
+        // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
+        if (helps.Select(f => _draft.SourceOf(f.Mark)).FirstOrDefault(x => x is not null) is { } source)
+        {
+            var chip = SetupFrame.Chip(source);
+            C.DockPanel.SetDock(chip, C.Dock.Right);
+            chip.Margin = new W.Thickness(6, 0, 6, 0);
+            title.Children.Add(chip);
         }
         title.Children.Add(name);
         body.Children.Add(title);
