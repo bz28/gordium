@@ -131,7 +131,9 @@ try:
     # fields, so a ground_fall box override never reaches the facts: the lot is stated level after the start, then
     # checked)
     look_up_106(g, g.gordium_check)                      # GordiumStart: 106 Ithaca Rd looked up (recorded), drawn
-    g.save_facts(doc, dict(g.current_facts(doc), ground_fall=0.0))
+    # (stated level, not only assumed: the starting house drawn on the sloping lot stands at 35'-0", the limit, and
+    # on ground only assumed flat a height within 0.5 ft of a limit needs review and has no dimension, Z-01)
+    g.save_facts(doc, dict(g.current_facts(doc), ground_fall=0.0, ground_assumed=None))
     g.run_check(doc, report=False)
     k = 1.0 / g._scale(doc)                              # feet -> model units (1 in a feet file)
     box = rg.BoundingBox.Empty

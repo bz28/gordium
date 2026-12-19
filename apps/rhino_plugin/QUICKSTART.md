@@ -464,7 +464,10 @@ Fifteen rows need review from the start, and that is Gordium being honest, not a
   about 14.2 ft across this lot, and Gordium is assuming it flat, so neither can be decided: "the ground falls about
   14.2 ft across the lot, but Gordium assumes it flat: height is measured from the average ground level at the
   walls (the grade plane, §325-3), which Gordium can't set yet: check height and stories against your survey". The
-  header's Ground line says the same. On a lot the lookup finds level, both comply.
+  header's Ground line says the same. On a lot the lookup finds level, Stories complies, but Building height at
+  35'-0" still needs review: "the height is within 0.5 ft of a limit, and Gordium assumes the ground flat", since
+  ground a few inches off level at the walls could put it over (on a level lot the starting house is drawn 34'-6",
+  6 in under the limit, and says so).
 - **Which code governs this building: can't tell yet**, one at the head of each egress section (the NY Residential
   Code's and the NY Building Code's): with the stories undecided, Gordium can't tell whether the house is within the
   Residential Code's three stories above grade plane (R101.2), so both books wait and neither is the answer
@@ -496,8 +499,8 @@ Lot area complies even at the tax map's worst case.
    turns red.
 4. **Undo, then pull the rear wall 11 ft back** (Cmd+Shift+click the back face, Gumball 11). Lot coverage 29.7%
    against 25%: **does not comply**, even on the largest lot the tax map allows.
-5. **Undo, then raise the roof 4 ft** (the top face of Floor 3). On this sloping lot Building height 39'-0" still
-   **needs review** (the ground, as above). On a lot the lookup finds level it **does not comply**, 4'-0" over
+5. **Undo, then raise the roof 5 ft** (the top face of Floor 3). On this sloping lot Building height 40'-0" still
+   **needs review** (the ground, as above). On a lot the lookup finds level it **does not comply**, 5'-0" over
    (the height doesn't depend on the lot lines), and only the part above 35'-0" turns red.
 6. **Undo, then move the southwest wall 3 ft out** (Cmd+Shift+click the face on your left, seen from the street).
    Side yard, Southwest 9'-0 1/2": **needs review**, 0'-11 1/2" short as drawn, "+1'-0 1/2" if the tax-map lines
