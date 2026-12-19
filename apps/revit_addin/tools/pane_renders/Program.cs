@@ -2405,15 +2405,16 @@ internal static class Program
                         Check(blank.Steps.All(st => st.Line is null), $"02 {tag}: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
-                    // what Gordium suggests for a mark drawn in the model: on its "Accept N" button in step 3, Rooms & marks
-                    // (GOD-21: the marks are step 3's alone, never on step 4 too), never on the mark's state line
+                    // what Gordium suggests for a mark drawn in the model: in its Why? fold on step 3, Rooms & marks (GOD-21: the
+                    // marks are step 3's alone, never on step 4 too), on the Accept all under the suggestions; folded, the
+                    // mark's line says how many are suggested, never the suggestion's words
                     var suggestedMark = RoomsMarks.Marks(blank).FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null);
                     if (tag == "childcare")                     // its doors and windows drawn: never skipped without a word
                         Check(suggestedMark is not null, $"02b {tag}: a mark Gordium suggests for, on step 3");
                     if (suggestedMark is { } suggested)
                         Step(make(theme, []), $"02b_setup_mark_suggested_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey]);
+                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey, SetupControls.WhyKey(suggested)]);
                             SuggestionsOnAccept(p.View, $"02b {tag}", suggested);
                         });
                     // c: the form filled in, then the check running
@@ -2660,19 +2661,12 @@ internal static class Program
         var said = SetupSteps.SuggestsLine(line)!;
         var row = FindAll<DockPanel>(form).SingleOrDefault(d => Equals(d.Tag, RoomsStep.MarkTag)
             && FindAll<TextBlock>(d).Any(t => TextOf(t) == line.Title));
-        var accept = row is null ? null : FindAll<Button>(row).SingleOrDefault(b => b.Content is string c && c == $"Accept {line.Suggestions.Count}"
-            || b.Content is TextBlock t && TextOf(t) == $"Accept {line.Suggestions.Count}");
-        var help = accept is null ? "" : (System.Windows.Automation.AutomationProperties.GetHelpText(accept) ?? "") + " " + (accept.ToolTip switch
-        {
-            string w => w,
-            ToolTip { Content: string w } => w,
-            ToolTip { Content: TextBlock t } => TextOf(t),
-            TextBlock t => TextOf(t),
-            _ => "",
-        });
-        var shown = FindAll<TextBlock>(form).Count(t => t.IsVisible && TextOf(t).Contains(said, StringComparison.Ordinal));
-        Check(accept is not null && help.Contains(said, StringComparison.Ordinal) && shown == 0,
-              $"{what}: step 3's “{line.Title}” offers “Accept {line.Suggestions.Count}”, saying “{said}” on it (said {shown} time(s) on screen)");
+        var counted = row is not null && FindAll<TextBlock>(row).Any(t => TextOf(t).StartsWith(RoomsMarks.MarkLine(line), StringComparison.Ordinal)
+            && !TextOf(t).Contains(said, StringComparison.Ordinal));
+        var all = FindAll<Button>(form).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)
+            && b.Content is string c && c == RoomsMarks.AcceptAll(line.Suggestions.Count));
+        Check(counted && all?.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal),
+              $"{what}: step 3's “{line.Title}” says “{RoomsMarks.MarkLine(line)}” and, under Why?, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”");
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for
