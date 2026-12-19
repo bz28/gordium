@@ -90,20 +90,12 @@ internal sealed class CodeBooksStep : ISetupStep
                     ? "The list couldn't be made: " + problem
                     : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
             // an earlier or unreadable edition stays in reach of being taken back with no list (review round 3)
-            if (_screen.Governing is { NotCovered: { } early })
-            {
-                Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(early, Caption, wrap: true), bottom: 0, top: 8));
-                var back = CauseCardsView.Link("Use the edition Gordium checks", () => _do.Edition(""));
-                back.HorizontalAlignment = W.HorizontalAlignment.Left;
-                back.Margin = new W.Thickness(0, 4, 0, 0);
-                back.ToolTip = Tip(CodeBookRows.InForceTip);
-                Children.Add(back);
-            }
+            EditionBlocked();
             return;
         }
         var rows = CodeBookRows.Of(_screen, _draft);
         Children.Add(Words(CodeBookRows.WeCheckHeading, Body, semibold: true, top: said is null ? 0 : 12));
-        var ticked = rows.Where(r => r.Ticked).ToList();
+        var ticked = rows.Where(r => r.Ticked || Added(r)).ToList();
         if (ticked.Count > 0)
             foreach (var r in ticked)
                 Children.Add(Row(rows, r));
@@ -119,9 +111,7 @@ internal sealed class CodeBooksStep : ISetupStep
                 ask.Children.Add(_c.MoreField(f));
             Children.Add(ask);
         }
-        // an edition Gordium has no rules for, or words it can't read: said plainly, nothing is checked until one it checks
-        if (_screen.Governing?.NotCovered is { } not)
-            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 8));
+        EditionBlocked();
         AddList(rows);
     }
 
@@ -134,7 +124,8 @@ internal sealed class CodeBooksStep : ISetupStep
     /// <summary>The fold's open key and tags.</summary>
     internal const string AddKey = "codes.add";
     internal const string AddTag = "setup.books_add";
-    internal const string AddEntryTag = "setup.books_add_entry";
+    internal const string EditionTag = "setup.books_edition";
+    internal const string AddedTag = "setup.book_added";
 
     /// <summary>"+ Add another code": every other book Gordium has loaded here, code and year as one entry (a book that
     /// doesn't apply, or one the architect left out), then the other editions: an earlier edition of each book that
@@ -144,22 +135,8 @@ internal sealed class CodeBooksStep : ISetupStep
     private void AddList(IReadOnlyList<CodeBookRow> rows)
     {
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
-        foreach (var r in rows.Where(r => !r.Ticked))
+        foreach (var r in rows.Where(r => !r.Ticked && !Added(r)))
             inside.Children.Add(Row(rows, r));
-        var edition = _screen.Edition;
-        var dated = rows.Where(r => r.Ticked && CodeBookRows.HasEdition(r.Book)).ToList();
-        if (edition.Blocked)
-        {
-            foreach (var r in dated)
-            {
-                var back = Entry(CodeBookRows.Name(r.Book), CodeBookRows.InForceTip);
-                back.Click += (_, _) => _do.Edition("");
-                inside.Children.Add(back);
-            }
-        }
-        else if (_screen.Governing is { Editions.Count: > 0 } g)
-            foreach (var r in dated)
-                inside.Children.Add(Earlier(r.Book, g));
         if (inside.Children.Count == 0)
             return;
         var fold = new C.Expander
@@ -172,57 +149,25 @@ internal sealed class CodeBooksStep : ISetupStep
         Children.Add(fold);
     }
 
-    /// <summary>One entry of the Add list that is no book row: an unticked tick and its words.</summary>
-    private static C.CheckBox Entry(string words, string tip)
-    {
-        var tick = new C.CheckBox
-        {
-            IsChecked = false, Tag = AddEntryTag, Margin = new W.Thickness(0, 6, 0, 0),
-            Content = Words(words, Body, wrap: true), ToolTip = Tip(tip),
-        };
-        W.Automation.AutomationProperties.SetName(tick, words);
-        return tick;
-    }
+    /// <summary>A book the architect added by hand on this screen though the facts rule it out (kept in the form's open
+    /// set: no mark holds it, and the check runs only the codes the facts decide).</summary>
+    private bool Added(CodeBookRow r) =>
+        r.Book.Key is { } k && !r.Ticked && !r.SaysLeftOut && !r.Override && _open.Contains(CodeBookRows.AddedKey(k));
 
-    /// <summary>An earlier edition of <paramref name="book"/>: ticked, its year is asked (four digits before every edition
-    /// Gordium has, GoverningCode.IsEarlier); Enter keeps it as Gordium: Code edition earlier:YYYY.</summary>
-    private W.UIElement Earlier(CodeInForce book, GoverningCode g)
+    /// <summary>A project kept under an edition Gordium has no rules for (earlier:YYYY, or words it can't read): one line
+    /// saying nothing is checked, and the button that takes the edition Gordium checks back. Never offered to choose.</summary>
+    private void EditionBlocked()
     {
-        var box = new C.StackPanel();
-        var tick = Entry(CodeBookRows.EarlierEntry(book), CodeBookRows.EarlierTip);
-        box.Children.Add(tick);
-        var year = new C.TextBox { MaxWidth = 90, HorizontalAlignment = W.HorizontalAlignment.Left, Margin = new W.Thickness(24, 4, 0, 0),
-                                   Visibility = W.Visibility.Collapsed };
-        W.Automation.AutomationProperties.SetName(year, "The earlier edition's year");
-        var problem = Ink(Words("", Caption, wrap: true, top: 2), PanelTokens.StatusReview);
-        problem.Margin = new W.Thickness(24, 2, 0, 0);
-        tick.Click += (_, _) =>
-        {
-            year.Visibility = tick.IsChecked == true ? W.Visibility.Visible : W.Visibility.Collapsed;
-            if (tick.IsChecked == true)
-                year.Focus();
-        };
-        void Kept()
-        {
-            var y = year.Text.Trim();
-            if (GoverningCode.IsEarlier(y, g.Editions))
-                _do.Edition("earlier:" + y);
-            else
-                problem.Text = $"Type the year of an edition before {g.Editions[^1]} (four digits).";
-        }
-        year.KeyDown += (_, e) =>
-        {
-            if (e.Key == System.Windows.Input.Key.Enter)
-                Kept();
-        };
-        year.LostFocus += (_, _) =>
-        {
-            if (year.Text.Trim().Length > 0)
-                Kept();
-        };
-        box.Children.Add(year);
-        box.Children.Add(problem);
-        return box;
+        if (!_screen.Edition.Blocked)
+            return;
+        var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 10, 0, 0), Tag = EditionTag };
+        var use = Button(CodeBookRows.UseEdition(_screen.Governing?.Editions ?? []), primary: false, CodeBookRows.InForceTip);
+        use.Click += (_, _) => _do.Edition("");
+        use.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(use, C.Dock.Right);
+        line.Children.Add(use);
+        line.Children.Add(Ink(Words(CodeBookRows.EditionLine(_screen.Edition), Caption, semibold: true, wrap: true), PanelTokens.StatusReview));
+        Children.Add(line);
     }
 
     /// <summary>One book: its tick and name, why on its hover (the law's words too for the code that governs); a book
@@ -230,20 +175,29 @@ internal sealed class CodeBooksStep : ISetupStep
     /// decides the code.</summary>
     private W.UIElement Row(IReadOnlyList<CodeBookRow> rows, CodeBookRow r)
     {
-        var canClick = r.Ticked ? CodeBookRows.CanUntick(rows, r) : CodeBookRows.CanTick(r);
+        var added = Added(r);
+        // every book in the Add list can be ticked (Ben, 2026-12-19: the architect has full control); one the facts
+        // rule out is added by hand, said under it, and never checked
+        var canClick = added || (r.Ticked ? CodeBookRows.CanUntick(rows, r) : true);
         // a book that waits on a blank fact never looks decided: its tick drawn half-set, "needs an answer" beside it
         var waits = CodeBookRows.NeedsAnswer(_screen, _draft, r);
         var tick = new C.CheckBox
         {
-            IsChecked = waits ? null : r.Ticked, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
+            IsChecked = waits ? null : r.Ticked || added, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
             VerticalAlignment = W.VerticalAlignment.Top,
             // a tick that can't be clicked says why on hover, never a click that does nothing
-            ToolTip = canClick ? null : Tip(r.Ticked ? CodeBookRows.KeptWords(rows, r) : r.Reason + Environment.NewLine + CodeBookRows.NotApplies),
+            ToolTip = canClick ? null : Tip(CodeBookRows.KeptWords(rows, r)),
         };
         C.ToolTipService.SetShowOnDisabled(tick, true);
         W.Automation.AutomationProperties.SetName(tick, CodeTickName(r.Book));
         tick.Click += (_, _) =>
         {
+            // a book the facts rule out, added or taken off by hand: the form's own state, no mark written
+            if (added || !r.Ticked && !CodeBookRows.CanTick(r))
+            {
+                _c.Toggle(CodeBookRows.AddedKey(r.Book.Key!));
+                return;
+            }
             // a click flips the row's own state (a half-set tick goes to ticked on its own click, never meant as a tick)
             var choices = CodeBookRows.Click(_screen, _draft, r, !r.Ticked);
             if (choices.Count == 0)
@@ -275,13 +229,19 @@ internal sealed class CodeBooksStep : ISetupStep
             tip.Add(CodeBookRows.LeftOutWords);
         title.ToolTip = Tip(string.Join(Environment.NewLine, tip));
         words.Children.Add(title);
+        if (added)
+        {
+            var why = Muted(CodeBookRows.AddedWords(r), top: 1, wrap: true);
+            why.Tag = AddedTag;
+            words.Children.Add(why);
+        }
         if (waits)
         {
             var need = Ink(Words(CodeBookRows.NeedsAnswerWords, Caption, semibold: true, wrap: true, top: 1), PanelTokens.StatusReview);
             need.Tag = NeedsAnswerTag;
             words.Children.Add(need);
         }
-        if (r.Applies == BookApplies.No && !r.Override)
+        if (r.Applies == BookApplies.No && !r.Override && !added)
             title.Opacity = CodeBookTicks.Faded;            // a book that doesn't apply reads as out at a glance
         if (CodeBookRows.OffersOverride(_screen, r))
         {
