@@ -61,3 +61,32 @@ def test_a_book_without_the_lists_of_what_was_read_is_never_said_whole():
     book = _book(**WHOLE)
     book["sections_header"] = {}
     assert contents._whole(book, "1020") is False
+
+
+def test_the_runs_sorted_once_per_listing_answer_every_section_as_sorting_them_afresh():
+    """listing() sorts a book's line runs once for all its sections (_book_units, handed to _whole), where each section
+    sorted them again: on every book of every law Ithaca inherits and its own, each section is as whole as worked out
+    afresh, and the listing says so. The book read whole by parts (1020 of the Building Code) is among them."""
+    from design_checker import egress
+    from rule_format.rulebook import REPO
+    laws = egress.laws("regulations/jurisdictions/new_york/ithaca_city")
+    every = contents.books(laws["laws"], REPO / "regulations/jurisdictions/new_york/ithaca_city", None)
+    listed = contents.listing(every, [])
+    whole_seen = 0
+    for entry, book in zip(listed, [b for found in every.values() for b in found]):
+        runs = contents._once(lambda book=book: contents._book_units(book))
+        for chapter in entry["chapters"]:
+            for section in chapter["sections"]:
+                if not section["pieces"]:
+                    continue
+                fresh = contents._whole(book, section["number"])
+                assert contents._whole(book, section["number"], runs) == fresh == section["whole"], section["number"]
+                by_number = book["brought_in"].get("sections") if isinstance(book["brought_in"], dict) else None
+                whole_seen += bool(by_number) and fresh is True and section["number"] not in {str(s) for s in by_number}
+    assert whole_seen                                   # a section brought in part by part to its end, read whole
+
+
+def test_once_works_its_answer_out_once():
+    calls = []
+    get = contents._once(lambda: calls.append(1) or [1, 2])
+    assert get() is get() and calls == [1]

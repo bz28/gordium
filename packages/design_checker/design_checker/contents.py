@@ -178,20 +178,20 @@ def _sum(coverages: list[str]) -> str:
     return next((c for c in ORDER if c in coverages), NOT_FOR) if coverages else NOT_IN
 
 
-def _whole(book: dict, section: str) -> bool | None:
+def _whole(book: dict, section: str, runs=None) -> bool | None:
     """Whether the whole section was brought in: always for a document extracted whole (no brought_in.sections);
     else when its own number is among the sections brought in, or its parts were brought in one by one to its end
     (_read_to_its_end: Section 1020 of the Building Code, 1020.1 to 1020.7, is all of it)."""
     listed = book["brought_in"].get("sections") if isinstance(book["brought_in"], dict) else None
     if not listed:
         return True
-    return section in {str(s) for s in listed} or _read_to_its_end(book, section)
+    return section in {str(s) for s in listed} or _read_to_its_end(book, section, runs)
 
 
 HEADING_LINES = 2   # a section's heading as the books print it ("SECTION 1020 CORRIDORS"): one line, or two wrapped
 
 
-def _read_to_its_end(book: dict, section: str) -> bool:
+def _read_to_its_end(book: dict, section: str, runs=None) -> bool:
     """Whether a section was brought in part by part to its end, so nothing of it is left out. The sections file puts
     every line of every page read in a piece, page furniture or a part left out (its header's `outside`, by name), so
     the parts of the section on the pages read are all known; it is whole when every one of them is a piece but its
@@ -207,12 +207,8 @@ def _read_to_its_end(book: dict, section: str) -> bool:
     outside, counts = header.get("outside"), header.get("line_counts")
     if not isinstance(outside, list) or not isinstance(counts, dict):
         return False
-    units = []                                     # (page, first line, last line, id, brought in), in the book's order
-    for pid, piece in book["pieces"].items():
-        units += [(int(page), int(a), int(b), str(pid), True) for page, a, b in piece.get("lines") or []]
-    units += [(int(page), int(a), int(b), str(uid), False) for page, a, b, uid in outside]
-    units.sort()
-    mine = [i for i, u in enumerate(units) if section_of_piece(u[3]) == section]
+    units, by_section = runs() if runs is not None else _book_units(book)   # runs: listing's, sorted once
+    mine = by_section.get(section, [])
     if not mine or units[mine[0]][3] != section:   # its heading is the first of it read: where it starts
         return False
     if any(not units[i][4] and units[i][3] != section for i in mine):
@@ -225,6 +221,33 @@ def _read_to_its_end(book: dict, section: str) -> bool:
     return all(str(p) in counts for p in range(units[mine[0]][0], units[after][0] + 1))
 
 
+def _book_units(book: dict) -> tuple[list, dict]:
+    """(every line run of the sections file, (page, first line, last line, id, brought in), in the book's order;
+    {contents section: the indexes of its runs, in that order}): what _read_to_its_end reads for each section."""
+    units = []
+    for pid, piece in book["pieces"].items():
+        units += [(int(page), int(a), int(b), str(pid), True) for page, a, b in piece.get("lines") or []]
+    units += [(int(page), int(a), int(b), str(uid), False)
+              for page, a, b, uid in (book.get("sections_header") or {}).get("outside")]
+    units.sort()
+    by_section = {}
+    for i, u in enumerate(units):
+        by_section.setdefault(section_of_piece(u[3]), []).append(i)
+    return units, by_section
+
+
+def _once(work):
+    """work(), done the first time it is asked and handed out again after: within one listing call only, for one
+    book (the same dicts throughout), so never kept past what it was worked out from."""
+    kept = []
+
+    def get():
+        if not kept:
+            kept.append(work())
+        return kept[0]
+    return get
+
+
 def listing(books: dict, items: list[dict], rules_for=None) -> list[dict]:
     """The view's `contents`: one entry per document (zoning first), every chapter and section with its coverage."""
     out = []
@@ -232,6 +255,9 @@ def listing(books: dict, items: list[dict], rules_for=None) -> list[dict]:
         for book in found:
             rules = _rules_of(key, items, rules_for)
             cov = _coverage(book, rules)
+            # the book's line runs sorted once for all its sections, not once per section (a check's every listing
+            # sorted the Building Code's runs for each of its sections: about a quarter of a zoning check's time)
+            runs = _once(lambda book=book: _book_units(book))
             by_section = {}
             for pid, (c, ids) in cov.items():
                 by_section.setdefault(section_of_piece(pid), []).append(
@@ -249,7 +275,7 @@ def listing(books: dict, items: list[dict], rules_for=None) -> list[dict]:
                     covs = [p["coverage"] for p in pieces]
                     by_number[r["chapter"]]["sections"].append({
                         "number": r.get("number"), "title": r.get("title"), "book_page": r.get("book_page"),
-                        "coverage": _sum(covs), "whole": _whole(book, r.get("number")) if pieces else False,
+                        "coverage": _sum(covs), "whole": _whole(book, r.get("number"), runs) if pieces else False,
                         "counts": {c: covs.count(c) for c in ORDER if c in covs}, "pieces": pieces})
             for ch in chapters:
                 covs = [s["coverage"] for s in ch["sections"]]
