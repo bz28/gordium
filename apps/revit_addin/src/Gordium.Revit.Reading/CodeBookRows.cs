@@ -72,6 +72,12 @@ public static class CodeBookRows
     /// <summary>The words beside a tick that can't be taken off: the only book that applies still ticked.</summary>
     public const string LastOne = "At least one code book that applies is checked: tick another before unticking this one.";
 
+    /// <summary>Why a book that doesn't apply takes no tick, said on its tick's hover.</summary>
+    public const string NotApplies = "Doesn't apply to this building, as your answers stand: the check won't run it. Change the answers on step 1 if they're wrong.";
+
+    /// <summary>R101.2's exception in the law's words, on the link's hover.</summary>
+    public const string OverrideTip = "RCNYS R101.2 exception: a house the Residential Code covers may be built to the Building Code instead, provided all of the Building Code's provisions are applied.";
+
     /// <summary>The link that takes R101.2's exception while the check still decides the code.</summary>
     public const string OverrideLink = "Design it to the Building Code instead (R101.2 exception)";
 

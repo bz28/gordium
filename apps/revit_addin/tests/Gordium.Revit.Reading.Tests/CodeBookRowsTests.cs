@@ -86,6 +86,9 @@ public sealed class CodeBookRowsTests
         Assert.False(CodeBookRows.CanTick(rows[RC]));
         Assert.False(CodeBookRows.CanTick(rows[EB]));
         Assert.Empty(CodeBookRows.Click(Screen(Model("multiple_family", "New building")), new SetupDraft(), rows[RC], true));
+        // the summary row says the same books, never the Residential Code chosen-but-not-applying
+        Assert.Equal("Checks Zoning and BCNYS",
+                     CodeBookRows.Summary(CodeBookRows.Of(Screen(Model("multiple_family", "New building")), new SetupDraft())));
     }
 
     [Fact]

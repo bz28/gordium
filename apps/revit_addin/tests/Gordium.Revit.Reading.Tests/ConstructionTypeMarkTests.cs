@@ -167,7 +167,7 @@ public sealed class ConstructionTypeMarkTests
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         foreach (var view in new[] { "SetupView.cs", "ResultsList.cs" })
         {
-            var code = File.ReadAllText(Path.Combine(addin, view));
+            var code = view == "SetupView.cs" ? Env.SetupUi : File.ReadAllText(Path.Combine(addin, view));
             Assert.Contains("f.SelectedIndex(", code, StringComparison.Ordinal);
             Assert.DoesNotContain("FindIndex(c => c.Value == shown)", code, StringComparison.Ordinal);
         }

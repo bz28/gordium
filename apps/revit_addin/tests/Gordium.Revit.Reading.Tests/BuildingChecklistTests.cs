@@ -273,7 +273,7 @@ public sealed class BuildingChecklistTests
                                         settleRules: Counts(new(StringComparer.Ordinal) { ["elevators"] = 9 }));
         Assert.Null(BuildingChecklist.CountsLaterWords(counted, BuildingChecklist.Items(counted)));
         Assert.Null(BuildingChecklist.CountsLaterWords(none, []));
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("BuildingChecklist.CountsLaterWords(_screen, items)", view, StringComparison.Ordinal);
     }
 
@@ -466,7 +466,7 @@ public sealed class BuildingChecklistTests
         Assert.DoesNotContain("check", BuildingChecklist.FoldedBlankWords(1, 16), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("check", BuildingChecklist.FoldedBlankWords(3, 16), StringComparison.OrdinalIgnoreCase);
         // the card draws them from the counts alone, no state of the screen or the Setup run
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown)", view, StringComparison.Ordinal);
     }
 
@@ -567,7 +567,7 @@ public sealed class BuildingChecklistTests
         Assert.Equal(BuildingChecklist.AllAnswered, BuildingChecklist.AllAnsweredWords(items, others));
         Assert.Equal(shaft.Title, BuildingChecklist.RowName(shaft, others));
         // the card itself uses these words (round 2 of its review: reverting SetupView alone passed every test)
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("BuildingChecklist.AllAnsweredWords(items, _draft)", view, StringComparison.Ordinal);
         Assert.Contains("SetName(row, BuildingChecklist.RowName(i, _draft))", view, StringComparison.Ordinal);
         Assert.DoesNotContain("Muted(BuildingChecklist.AllAnswered,", view, StringComparison.Ordinal);

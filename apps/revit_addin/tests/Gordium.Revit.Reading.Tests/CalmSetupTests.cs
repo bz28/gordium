@@ -120,7 +120,7 @@ public sealed class CalmSetupTests
         Assert.Contains(PaneWords.NoZone, foot, StringComparison.Ordinal);
         Assert.True(PaneWords.AnyUnsaved(screen, draft));
         Assert.False(SetupSteps.ZoningOnly(screen, draft));
-        Assert.Contains("_undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft)", Source("SetupView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft)", Env.SetupUi, StringComparison.Ordinal);
         // Check project and Check again over the form showing it: said, never a check of the held count (the final pass's
         // live run: Check again checked the 0 with the box blank)
         Assert.Contains("SetupRun.Unsaved(doc) is { } unsaved", Source("CheckProject.cs"), StringComparison.Ordinal);
@@ -175,7 +175,7 @@ public sealed class CalmSetupTests
     [Fact]
     public void The_info_icons_are_gone_the_tabs_work_during_a_check_and_the_codes_tab_lists_only_what_gordium_checks()
     {
-        var setup = Source("SetupView.cs");
+        var setup = Env.SetupUi;
         var view = Source("ResultsView.cs");
         // item 1: no ⓘ, which did nothing when clicked; each fact's help is on its title's hover
         Assert.DoesNotContain("\u24D8", setup, StringComparison.Ordinal);
@@ -209,12 +209,13 @@ public sealed class CalmSetupTests
         // the form's tab as it was built, never read live from the shared open set (round 2: always the new tab then)
         Assert.Contains("internal bool ShowsRooms { get; }", setup, StringComparison.Ordinal);
         Assert.Contains("internal bool ShowsCodes { get; }", setup, StringComparison.Ordinal);
-        // C: the Codes tab lists only the codes Gordium checks, and says others may apply
-        Assert.DoesNotContain("NOT CHECKED BY GORDIUM YET", setup, StringComparison.Ordinal);
+        // C: GOD-7 (Ben, 2026-12-07) listed only the codes Gordium checks. The code books screen Ben approved on 2026-12-19
+        // (Linear GOD-21, "Settled with Ben": "plus the books it doesn't check yet in grey") lists the books in force it
+        // doesn't check yet apart, in grey, under their own heading, never with a tick (CodeBookRowsTests)
+        Assert.Equal("IN FORCE, NOT CHECKED BY GORDIUM YET", CodeBookRows.NotYetHeading);
+        Assert.Contains("Children.Add(Overline(CodeBookRows.NotYetHeading, top: 14));", setup, StringComparison.Ordinal);
         Assert.Contains("Other codes and local laws may apply too: check those yourself.", SetupWords.OthersApply, StringComparison.Ordinal);
-        Assert.Contains("head.Children.Add(Muted(SetupWords.CodesLead(", setup, StringComparison.Ordinal);
         // round 3: none checked is said, never a heading over nothing
-        Assert.Contains("if (checks.Count == 0)\n            Children.Add(Muted(NoneChecked, top: 10));", setup, StringComparison.Ordinal);
-        Assert.DoesNotContain("Not checked by Gordium yet", setup, StringComparison.Ordinal);
+        Assert.Contains("else\n            Children.Add(Muted(NoneChecked, top: 10));", setup, StringComparison.Ordinal);
     }
 }

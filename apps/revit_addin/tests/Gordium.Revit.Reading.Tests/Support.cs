@@ -35,6 +35,16 @@ internal static class Env
 
     public static string Repo { get; } = FindRepo();
 
+    /// <summary>The Setup form's whole source, as one text (line ends as LF): SetupView.cs first, then the step contract,
+    /// the shared controls and each screen's own file (GOD-21 split the one SetupView.cs among them). The tests that read
+    /// the form's code read this, so a line moved between those files is still found; one taken out is not.</summary>
+    public static string SetupUi => string.Join("\n", SetupUiFiles.Select(f =>
+        File.ReadAllText(Path.Combine(Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", f), System.Text.Encoding.UTF8).Replace("\r\n", "\n", StringComparison.Ordinal)));
+
+    /// <summary>The Setup form's files, in <see cref="SetupUi"/>'s order (SetupFlow.cs, the flow, is not the form's).</summary>
+    public static IReadOnlyList<string> SetupUiFiles { get; } =
+        ["SetupView.cs", "SetupStep.cs", "SetupControls.cs", "ProjectStep.cs", "CodeBooksStep.cs", "RoomsStep.cs", "MoreFactsStep.cs"];
+
     private static string FindRepo()
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d is not null; d = d.Parent)

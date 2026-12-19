@@ -160,9 +160,12 @@ public sealed class CodeBookTicksTests
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("if (!ResultsPane.ShowsSetup())\n            return CodeBookTicks.Changed(Screen(), Draft) ? PaneWords.CheckUnsaved : null;",
                         flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
-        // one book alone at a place takes no tick (nothing else could be ticked)
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
-        Assert.Contains("var tickable = CodeBookTicks.Books(_screen) is { Count: > 1 } several ? several : [];", view, StringComparison.Ordinal);
+        // one book alone at a place can't be unticked (nothing else could be ticked): the code books screen (GOD-21)
+        // leaves the last book that applies ticked
+        var alone = new SetupScreen("house", [], [], [], []) { Codes = [Book("2025 Building Code of New York State (BCNYS)", BC)], Place = NewYorkState };
+        var rows = CodeBookRows.Of(alone, new SetupDraft());
+        Assert.True(Assert.Single(rows).Ticked);
+        Assert.False(CodeBookRows.CanUntick(rows, rows[0]));
     }
 
     [Fact]
@@ -303,7 +306,7 @@ public sealed class CodeBookTicksTests
         Assert.True(SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), elsewhere).ZoningLeftOut);
         var ticked = new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>(marks) { [Marks.CodeBooks.Guid] = new(false) } };
         Assert.False(SetupScreen.Build(ticked, [], Options(Ithaca, IthacaCodes), new SetupDraft()).ZoningLeftOut);
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones)", view, StringComparison.Ordinal);
     }
 }

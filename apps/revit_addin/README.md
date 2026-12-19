@@ -445,7 +445,10 @@ for meanwhile.) When
 **Check project** finds a fact the check needs missing, the Gordium pane shows the Setup form instead of a check;
 **Set up** opens it too. Every decision is in `Gordium.Revit.Reading/Setup.cs` and `SetupSteps.cs`, tested without
 Revit (`SetupTests.cs`, `SetupStepsTests.cs`); the Revit side is `SetupFlow.cs` (reads, writes, through the panel's one ExternalEvent) and
-`SetupView.cs` (the WPF form, in the panel's theme tokens; the dropdown's style is in `PanelStyles.xaml`).
+`SetupView.cs` (the WPF form, in the panel's theme tokens; the dropdown's style is in `PanelStyles.xaml`), which
+draws each screen through one step contract (`SetupStep.cs`, GOD-21: `ProjectStep.cs`, `CodeBooksStep.cs`,
+`RoomsStep.cs`, `MoreFactsStep.cs`) and one set of shared controls (`SetupControls.cs`); each screen's name, question
+and summary line are decided in `Gordium.Revit.Reading/SetupPages.cs` (`SetupPagesTests.cs`).
 
 **Three tabs, the address first** (GOD-6, Ben 2026-11-30; **Set up** now sits left of **Check project** on the ribbon):
 

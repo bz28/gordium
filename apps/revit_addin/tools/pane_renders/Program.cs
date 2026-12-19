@@ -119,7 +119,9 @@ internal static class Program
                         p.Setup(title, nowhere, new SetupDraft(), [SetupView.CodesTab]);
                         Settle(p.View);
                         var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                        Check(said.Contains(SetupWords.CodesLeadNowhere), "02 codes, no address: the lead names no place's codes");
+                        Check(said.Contains(CodeBookRows.Lead(nowhere)) && !said.Any(t => t.Contains("City of Ithaca", StringComparison.Ordinal)),
+                              "02 codes, no address: the lead names no place's codes");
+                        Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, CodeBooksStep.RowTag)), "02 codes, no address: no book ticked for a place not decided");
                         Check(said.Count(t => t.Contains("needed to know which codes apply", StringComparison.Ordinal)) == 1,
                               "02 codes, no address: why is said once");
                         Check(!said.Any(t => t.StartsWith("The list couldn't be made", StringComparison.Ordinal)), "02 codes, no address: never repeated as the list's problem");
@@ -451,13 +453,24 @@ internal static class Program
                         {
                             p.Setup(title, screen, seen, [SetupView.RoomsTab]);
                             Settle(p.View);
-                            var rows = FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, SetupView.RoomTag));
+                            // GOD-21's Rooms & marks: one 28 px row a room, by level, why on its hover, the tick's source in a chip
+                            var roomRows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
+                            var rows = roomRows.Count;
                             Check(rows == screen.Rooms.Count && rows == 9, $"05: every room drawn has its row ({rows})");
+                            Check(roomRows.All(r => r.Height == RoomsStep.RowHeight), "05: each room's row is 28 px");
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var whys = roomRows.Select(r => (r.ToolTip as TextBlock)?.Text).ToList();
                             foreach (var why in new[] { "Ticked because its name says Bedroom", "Ticked because its name says BR", "Ticked because its name says Nursery",
                                                         "Ticked because a bed is drawn in it (Bunk Bed: Twin)", "Not ticked: its name says Bedroom, but also closet",
                                                         "Marked not a sleeping room" })
-                                Check(said.Contains(why), $"05: \"{why}\" said beside its room");
+                                Check(whys.Contains(why), $"05: \"{why}\" said on its room's hover");
+                            var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ChipTag)).Select(b => TextOf((TextBlock)b.Child)).ToList();
+                            Check(chips.Count(c => c == "room name") == 3 && chips.Count(c => c == "bed drawn") == 1 && chips.Count(c => c == "saved") == 1,
+                                  $"05: each tick's source in its chip ({string.Join(", ", chips)})");
+                            Check(said.Contains(RoomsMarks.Count(screen.Rooms)) && RoomsMarks.Count(screen.Rooms) == "4 of 9 rooms are sleeping rooms · 4 ticked from the model",
+                                  $"05: the count line ({RoomsMarks.Count(screen.Rooms)})");
+                            Check(said.Contains("132 sf") && said.Contains("LEVEL 1") && said.Contains("LEVEL 2"), "05: each room's area, under its level");
+                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.LaterTag)), "05: Do this later is offered");
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)),
                                   "05: the foot says Save marks the ticked rooms only");
                             Check(said.Any(t => t.StartsWith("Left blank after Save:", StringComparison.Ordinal)),
@@ -479,6 +492,40 @@ internal static class Program
                             Check(said.Any(t => t.StartsWith("Left blank after Save: Bedroom 1 closet (203)", StringComparison.Ordinal)),
                                   "05c: a room named for a bedroom (its closet) is never in the statement: it needs its own untick");
                         });
+                        {
+                            var folded = new SetupDraft();
+                            var foldedScreen = SetupScreen.Build(rooms, [], real, folded);
+                            Step(make(theme, []), "05d_setup_rooms_level_folded_house", 700, dark, p =>
+                            {
+                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab, RoomsMarks.FoldKey("Level 1")]);
+                                Settle(p.View);
+                                var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag));
+                                Check(rows == 5, $"05d: Level 1 folded, Level 2's 5 rooms shown ({rows})");
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Contains("▸ LEVEL 1 · 4 ROOMS, 1 TICKED"), "05d: the folded level says what it holds");
+                                Check(!folded.Saw("den", foldedScreen.Rooms.First(r => r.Id == "den").Name) && folded.Saw("bed1", foldedScreen.Rooms.First(r => r.Id == "bed1").Name),
+                                      "05d: a folded level's rooms are not taken as seen (Save writes none of them)");
+                            });
+                        }
+                        // the apartment's rooms and its doors and windows: the marks the model can't show, under the rooms
+                        {
+                            var (_, flatsModel, flatsSides) = Fixture(Path.Combine(fix, "setup_apartment.json"));
+                            var marksDraft = new SetupDraft();
+                            var marksScreen = SetupScreen.Build(flatsModel, flatsSides, real, marksDraft);
+                            Step(make(theme, []), "05e_setup_rooms_and_marks_apartment", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", marksScreen, marksDraft, [SetupView.RoomsTab]);
+                                Settle(p.View);
+                                var expected = RoomsMarks.Marks(marksScreen);
+                                var marks = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.MarkTag)).ToList();
+                                Check(expected.Count > 0 && marks.Count == expected.Count,
+                                      $"05e: each mark the model can't show has its row under the rooms ({marks.Count} of {expected.Count})");
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Contains(RoomsMarks.MarksHeading) && expected.All(l => said.Contains(l.Title) && said.Contains(RoomsMarks.MarkState(l))),
+                                      "05e: each mark's title and state said");
+                                Check(expected.All(l => l.Key != SetupSteps.SleepingRoomsKey), "05e: the sleeping rooms are the list above, never a mark twice");
+                            });
+                        }
                         var ticked = new SetupDraft();
                         ticked.SeeRooms(SleepingRooms.Rows(rooms, ticked));
                         ticked.TickRoom("den", false);
@@ -489,38 +536,66 @@ internal static class Program
                             p.Setup(title, changed, ticked, [SetupView.RoomsTab]);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                            Check(said.Contains("Ticked by you") && said.Contains("Unticked by you"), "05b: the architect's own ticks say so");
+                            var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ChipTag)).Select(b => TextOf((TextBlock)b.Child)).ToList();
+                            Check(chips.Contains("you ticked") && chips.Contains("you unticked"), "05b: the architect's own ticks say so");
                         });
                     }
-                    // the Codes tab: the codes in force that Gordium checks, never those it doesn't (GOD-7)
+                    // the code books (GOD-21): each book Gordium checks ticked from the facts with its reason, the books in force
+                    // it doesn't check yet listed apart in grey (Ben, 2026-12-19, replacing GOD-7's "only those it checks")
                     {
                         var typed = new SetupDraft();
                         typed.Choose(Marks.Address, "106 Ithaca Rd");
                         var codes = SetupScreen.Build(hm, hs, real, typed);
                         Check(god.Options?.Codes is { Count: > 0 }, $"06: the real worker gives the codes ({god.Problem ?? "no problem"})");
+                        // every row drawn as CodeBookRows decides it: its tick, whether it can be clicked, left out said
+                        void Drawn(Pane p, string at, SetupScreen screen, SetupDraft draft)
+                        {
+                            var expected = CodeBookRows.Of(screen, draft);
+                            var rows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, CodeBooksStep.RowTag)).ToList();
+                            Check(rows.Count == expected.Count && expected.Count > 1, $"{at}: each book Gordium checks has its row ({rows.Count} of {expected.Count})");
+                            foreach (var (row, r) in rows.Zip(expected))
+                            {
+                                var tick = FindAll<CheckBox>(row).Single();
+                                var texts = FindAll<TextBlock>(row).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                var canClick = r.Ticked ? CodeBookRows.CanUntick(expected, r) : CodeBookRows.CanTick(r);
+                                Check(tick.IsChecked == r.Ticked && tick.IsEnabled == canClick, $"{at}: {r.Short}'s tick as decided ({tick.IsChecked}/{tick.IsEnabled})");
+                                Check(texts.Contains(r.Book.Title) && texts.Contains(r.Reason), $"{at}: {r.Short} says its reason ({r.Reason})");
+                                Check(texts.Contains(CodeBookRows.LeftOutWords) == r.SaysLeftOut, $"{at}: {r.Short} says left out by you only when it is");
+                            }
+                        }
                         Step(make(theme, []), "06_setup_codes_house", 900, dark, p =>
                         {
                             p.Setup(title, codes, typed, [SetupView.CodesTab]);
                             Settle(p.View);
-                            var rows = FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
-                            var checks = codes.Codes?.Count(c => c.Checks) ?? -1;
-                            Check(rows == checks && checks > 0 && checks < (codes.Codes?.Count ?? 0),
-                                  $"06: each code Gordium checks has its row, no other ({rows} of {checks}; {codes.Codes?.Count} in the worker's list)");
+                            Drawn(p, "06", codes, typed);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                            Check(!said.Contains("2025 Fire Code of New York State (FCNYS)") && !said.Contains("Not checked by Gordium yet")
-                                  && !said.Contains("NOT CHECKED BY GORDIUM YET"),
-                                  "06: no code Gordium doesn't check is listed (GOD-7)");
-                            Check(said.Contains(SetupView.OthersApply), "06: the heading says other codes may apply, to check by hand");
-                            Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
-                            Check(said.Contains("Codes in force in City of Ithaca"), "06: with no lookup of the address, the list is the place's, never said to be the address's");
-                            // Linear GOD-7 item 4: a tick per code book Gordium checks, every one ticked until one is unticked
-                            var ticks = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, SetupView.CodeTickTag)).ToList();
-                            var keyed = CodeBookTicks.Books(codes).Count;
-                            Check(keyed > 1 && ticks.Count == keyed && ticks.All(c => c.IsChecked == true && c.IsEnabled),
-                                  $"06: each code book Gordium checks has its tick, all ticked ({ticks.Count} of {keyed})");
-                            Check(said.Contains(CodeBookTicks.Lead), "06: what unticking does is said");
+                            var notYet = codes.Codes!.Where(c => !c.Checks).Select(c => c.Title).ToList();
+                            Check(notYet.Count > 0 && said.Contains(CodeBookRows.NotYetHeading) && notYet.All(said.Contains),
+                                  "06: the books in force Gordium doesn't check yet are listed apart");
+                            Check(!FindAll<CheckBox>(p.View).Any(c => c.IsVisible && notYet.Any(t => (System.Windows.Automation.AutomationProperties.GetName(c) ?? "").EndsWith(t, StringComparison.Ordinal))),
+                                  "06: a book Gordium doesn't check takes no tick");
+                            Check(said.Contains(CodeBookRows.UntickNote), "06: what unticking does is said");
+                            Check(said.Contains("Ticked from your answers, City of Ithaca"), "06: the lead names the place");
                         });
-                        // one book left ticked: the others unticked, its own tick can't be taken off (at least one checked)
+                        // the bug seen live: a new R-2 building had the Residential and Existing Building codes ticked
+                        {
+                            var flats = new SetupDraft();
+                            flats.Choose(Marks.Address, "106 Ithaca Rd");
+                            flats.Choose(Marks.Use, "multiple_family");
+                            flats.Choose(Marks.ProjectWork, "New building");
+                            var flatsScreen = SetupScreen.Build(hm, hs, real, flats);
+                            Step(make(theme, []), "06c_setup_codes_new_apartments", 900, dark, p =>
+                            {
+                                p.Setup(title, flatsScreen, flats, [SetupView.CodesTab]);
+                                Settle(p.View);
+                                Drawn(p, "06c", flatsScreen, flats);
+                                var on = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, CodeBooksStep.TickTag) && c.IsChecked == true)
+                                                                  .Select(c => System.Windows.Automation.AutomationProperties.GetName(c)).ToList();
+                                Check(on.Count == 2 && on.Any(n => n.Contains("Zoning", StringComparison.Ordinal)) && on.Any(n => n.Contains("(BCNYS)", StringComparison.Ordinal)),
+                                      $"06c: a new apartment building ticks zoning and the Building Code only ({string.Join(", ", on)})");
+                            });
+                        }
+                        // one book left ticked: the others left out by you, the last one can't be taken off
                         {
                             var books = CodeBookTicks.Books(codes);
                             var one = new SetupDraft();
@@ -531,33 +606,9 @@ internal static class Program
                             {
                                 p.Setup(title, oneScreen, one, [SetupView.CodesTab]);
                                 Settle(p.View);
-                                var ticks = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, SetupView.CodeTickTag)).ToList();
-                                Check(ticks.Count == books.Count && ticks.Count(c => c.IsChecked == true) == 1,
-                                      $"06b: one book ticked, the others not ({ticks.Count(c => c.IsChecked == true)} of {ticks.Count})");
-                                var only = ticks.Single(c => c.IsChecked == true);
-                                Check(!only.IsEnabled && System.Windows.Automation.AutomationProperties.GetName(only) == SetupView.CodeTickName(books[0]),
-                                      "06b: the only book ticked can't be unticked");
-                                Check(ticks.Where(c => c.IsChecked != true).All(c => c.IsEnabled), "06b: a book unticked can be ticked again");
-                                // an unticked book's row is greyed: its title and lines faded, "Not checked" beside its title
-                                // (at full strength), its tick as clear as the others; a ticked book's row is untouched
-                                var greyed = 0;
-                                foreach (var row in FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag)))
-                                {
-                                    var tick = FindAll<CheckBox>(row).Single();
-                                    var texts = FindAll<TextBlock>(row).Where(t => t.IsVisible && TextOf(t).Length > 0).ToList();
-                                    var off = texts.Where(t => Equals(t.Tag, SetupView.CodeOffTag)).ToList();
-                                    var rest = texts.Except(off).ToList();
-                                    if (tick.IsChecked == true)
-                                        Check(off.Count == 0 && texts.All(t => t.Opacity == 1), "06b: the book ticked is drawn in full, nothing said off");
-                                    else
-                                    {
-                                        greyed++;
-                                        Check(off.Count == 1 && TextOf(off[0]) == CodeBookTicks.NotChecked && off[0].Opacity == 1
-                                              && rest.Count >= 3 && rest.All(t => t.Opacity == CodeBookTicks.Faded) && tick.Opacity == 1,
-                                              $"06b: an unticked book is greyed, \"Not checked\" beside its title ({string.Join(" | ", texts.Select(t => $"{TextOf(t)}@{t.Opacity}"))})");
-                                    }
-                                }
-                                Check(greyed == books.Count - 1, $"06b: every unticked book is greyed ({greyed} of {books.Count - 1})");
+                                Drawn(p, "06b", oneScreen, one);
+                                var rows = CodeBookRows.Of(oneScreen, one);
+                                Check(rows.Count(r => r.Ticked) == 1 && rows.Any(r => r.SaysLeftOut), "06b: one book ticked, a book that applies said left out by you");
                             });
                         }
                         // the five facts (Ben's decisions of 2026-12-06), on the apartment's records with the real worker's
@@ -662,7 +713,7 @@ internal static class Program
                             // when Save's own write shows the form anew during it; no card over it
                             Step(make(theme, []), "07d_check_started_on_save_apartment", 900, dark, p =>
                             {
-                                bool Codes() => FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag));
+                                bool Codes() => FindAll<DockPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, CodeBooksStep.RowTag));
                                 p.Setup("Four-unit apartment", started, all5, key: "doc-s");                       // the Project tab, before Save
                                 p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Save: the Codes tab
                                 p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-s");               // and the check begun
@@ -819,7 +870,7 @@ internal static class Program
                             p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-6));
                             Settle(p.View);
                             Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "07: the check's progress shows");
-                            Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag)), "07: the codes stay in view under it, after Save");
+                            Check(FindAll<DockPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, CodeBooksStep.RowTag)), "07: the codes stay in view under it, after Save");
                         });
                         // Save and check as it runs in Revit: a change the check didn't make itself (Save's own write;
                         // the read's filling of makers' clear openings) reads the facts again, so the form is shown anew
@@ -835,7 +886,7 @@ internal static class Program
                             var cards = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)).ToList();
                             Check(cards.Count == 1, $"07b: one progress card ({cards.Count})");
                             var cardTop = cards.Count == 0 ? double.MaxValue : cards[0].TranslatePoint(new Point(0, 0), p.View).Y;
-                            var codesTop = FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, SetupView.CodeTag))
+                            var codesTop = FindAll<DockPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, CodeBooksStep.RowTag))
                                                                        .Select(s => s.TranslatePoint(new Point(0, 0), p.View).Y).DefaultIfEmpty(-1).Min();
                             Console.WriteLine($"07b: the progress card's top at {cardTop:0} px, the first code's at {codesTop:0} px");
                             Check(cardTop < 120 && cardTop < codesTop, $"07b: the progress is at the top, above the codes ({cardTop:0} px, codes at {codesTop:0} px)");

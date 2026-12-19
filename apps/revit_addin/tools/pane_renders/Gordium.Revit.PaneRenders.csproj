@@ -49,6 +49,9 @@
     <Compile Include="../../src/Gordium.Revit.Addin/CauseCardsView.cs" Link="Addin/CauseCardsView.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/DetailView.cs" Link="Addin/DetailView.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/SetupView.cs" Link="Addin/SetupView.cs" />
+    <Compile Include="../../src/Gordium.Revit.Addin/SetupControls.cs" Link="Addin/SetupControls.cs" />
+    <!-- the Setup flow's step contract and each screen's own file (GOD-21): ISetupStep, ProjectStep, CodeBooksStep... -->
+    <Compile Include="../../src/Gordium.Revit.Addin/*Step.cs" LinkBase="Addin" />
     <Compile Include="../../src/Gordium.Revit.Addin/PanelLook.cs" Link="Addin/PanelLook.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/SelectionStrip.cs" Link="Addin/SelectionStrip.cs" />
     <Compile Include="../../src/Gordium.Revit.Addin/ChaptersView.cs" Link="Addin/ChaptersView.cs" />

@@ -278,7 +278,7 @@ public sealed class SetupStepsTests
         Assert.Null(SetupSteps.BuildingNote(s));
         // the five facts are asked of every building, so no note singles out the Building Code's (decision 1)
         Assert.Null(SetupSteps.BuildingNote(Screen(draft: Use("multiple_family"))));
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("SetupSteps.BuildingNote(_screen) is { } note", view, StringComparison.Ordinal);
         Assert.DoesNotContain("\"The NY Building Code governs", view, StringComparison.Ordinal);
     }

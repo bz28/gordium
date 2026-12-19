@@ -142,7 +142,7 @@ public sealed class HouseFactFieldsTests
         var marks = Needed();
         marks[Marks.StreamDistance.Guid] = new(true, Number: 22.5);
         Assert.Equal("22.5", SetupScreen.Build(Model(marks), [], null, null).Fields.Single(f => f.Mark == Marks.StreamDistance).Current);
-        Assert.Contains("case FieldKind.Feet:", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs")),
+        Assert.Contains("case FieldKind.Feet:", Env.SetupUi,
                         StringComparison.Ordinal);                         // the view shows it as a text box
     }
 
@@ -296,7 +296,7 @@ public sealed class HouseFactFieldsTests
         Assert.Equal(0, PaneWords.Unsaved(feetScreen, same));
         Assert.Equal(PaneWords.Unsaved(feetScreen, same), same.Writes(feetScreen.Fields).Writes.Count);
         // the view's Save count and the footer's use the same rule (Unsaved: draft.Changes)
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("private int Changes() => PaneWords.Unsaved(_screen, _draft);", view, StringComparison.Ordinal);
         // a box emptied over a held length (blank: never written, never counted; Save refuses it, saying why), beside a
         // fact typed: the count and the writes still agree (the final pass: a cleared value is not set, never a write)

@@ -114,16 +114,4 @@ public static class RoomsMarks
         ArgumentNullException.ThrowIfNull(l);
         return l.Set == 0 && l.Total > 0 && l.CountWords is null ? "not set yet" : SetupSteps.LineCount(l);
     }
-
-    /// <summary>The summary's line for the screen: the rooms' count, and the marks set.</summary>
-    public static string Summary(SetupScreen screen)
-    {
-        ArgumentNullException.ThrowIfNull(screen);
-        var rooms = screen.Rooms.Count == 0 ? "No rooms drawn" : Count(screen.Rooms);
-        var marks = Marks(screen);
-        if (marks.Count == 0)
-            return rooms;
-        var done = marks.Count(l => l.Done);
-        return rooms + $" · {done} of {marks.Count} marks set";
-    }
 }
