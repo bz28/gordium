@@ -289,6 +289,9 @@ internal static class SetupRun
         }, refused: () => _reading = false);
     }
 
+    /// <summary>Every code in force at the place, as the worker listed them (null until known): the results' coverage line.</summary>
+    internal static IReadOnlyList<CodeInForce>? Codes => _options?.Codes;
+
     /// <summary>Whether the place's districts and uses are known (<see cref="Options"/> then returns at once, never
     /// waiting for the checker's start).</summary>
     internal static bool HasOptions => _options is not null;

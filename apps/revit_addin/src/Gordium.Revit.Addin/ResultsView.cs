@@ -53,6 +53,10 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
     /// <summary>Why each "has none" tick stated Yes wasn't used by this check, by its mark (HasNone.NotUsed: not sent by
     /// the add-in, or refused by the checker): What changed says it beside the tick, never as used (U2).</summary>
     public IReadOnlyDictionary<Guid, string> NotUsed { get; init; } = new Dictionary<Guid, string>();
+
+    /// <summary>The line under the verdict saying which codes were checked and which in force weren't (GOD-21:
+    /// CodeBookRows.CoverageLine), or null.</summary>
+    public string? Coverage { get; init; }
 }
 
 /// <summary>
@@ -985,13 +989,20 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (showing is not null)
             box.Children.Add(Ink(Typed(new C.TextBlock { Text = showing, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = ShowingTag },
                                        Caption), PanelTokens.TextMuted));
-        W.Automation.AutomationProperties.SetName(box, $"{verdict.Title}. {verdict.Line}{(showing is null ? "" : ". " + showing)}");
+        // which codes were checked, and which in force weren't (GOD-21: moved here from the code books screen)
+        if (_content?.Coverage is { } coverage)
+            box.Children.Add(Ink(Typed(new C.TextBlock { Text = coverage, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = CoverageTag },
+                                       Caption), PanelTokens.TextMuted));
+        W.Automation.AutomationProperties.SetName(box, $"{verdict.Title}. {verdict.Line}{(showing is null ? "" : ". " + showing)}{(_content?.Coverage is { } c ? ". " + c : "")}");
         summary.Children.Add(box);
         return summary;
     }
 
     /// <summary>The verdict's tag (the renders find it by it).</summary>
     internal const string VerdictTag = "pane.verdict";
+
+    /// <summary>The tag of the line saying which codes were checked and which weren't.</summary>
+    internal const string CoverageTag = "pane.coverage";
 
     /// <summary>The tag of the line saying what a partial check shows (CalmPane.Showing).</summary>
     internal const string ShowingTag = "pane.showing";

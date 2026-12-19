@@ -3,7 +3,7 @@ Ben 2026-11-30: "after you click save, it should show all the relevant code book
 we have at the moment"). Plain code over the registry and the law's own lists, no AI; it decides no result.
 
     codes(jurisdiction) -> [{"key", "title", "by", "part", "covers", "gordium", "checks", "url", "edition",
-                             "in_force"}, ...]
+                             "in_force", "scope", "runs_for", "short"}, ...]
 
 `key`: what a check names the book by where Gordium checks it ("zoning" for the place's zoning code, a state law's
 folder, "new_york/new_york_state_building"), the key the Setup form's code book choice is kept and sent by
@@ -28,6 +28,10 @@ where the source doesn't say, and for a book Gordium doesn't check. A second edi
 it for (`scope`: "residential_code" or "building_code", the code code_scope.decide picks; `runs_for`:
 "existing_building_work", existing_work.runs), so the Setup form's code books screen ticks each book from the building's
 facts by the same words the check reads (GOD-21); None for zoning, a book with neither, and one Gordium doesn't check.
+
+`short`: the name the Setup form's code list and the results' coverage line say the book by (GOD-21, Ben 2026-12-19:
+"Ithaca Zoning (Ch. 325)", "NY Building Code", "plumbing"): the zoning source's sources.yaml `short_title`, a state
+book's codes_in_force.yaml `short`; None where the data names none (the form then says the title).
 
 `gordium`: "checks_part" (a law Gordium checks some of: `checks` says which part), or "not_yet" ("checks", a law
 checked whole, is a word the hosts read, given to none yet). Which of the Residential Code and the Building Code governs a building is decided at the check
@@ -76,9 +80,10 @@ def books(state_folder: Path) -> list[dict]:
     if not isinstance(listed, list) or not listed:
         raise CodesProblem(f"{state_folder.name}/{FILE}: books must be a list of the state's codes")
     for i, b in enumerate(listed):
-        if not (isinstance(b, dict) and set(b) <= {"title", "part", "covers", "folder"}
+        if not (isinstance(b, dict) and set(b) <= {"title", "part", "covers", "folder", "short"}
                 and all(isinstance(b.get(k), str) and b[k].strip() for k in ("title", "part", "covers"))
-                and ("folder" not in b or isinstance(b["folder"], str))):
+                and ("folder" not in b or isinstance(b["folder"], str))
+                and ("short" not in b or isinstance(b["short"], str) and b["short"].strip())):
             raise CodesProblem(f"{state_folder.name}/{FILE}: books[{i}] needs a title, a part and covers (and a "
                                f"folder only for a book Gordium has), all words")
     titles = [b["title"] for b in listed]
@@ -101,7 +106,8 @@ def codes(jurisdiction: str) -> list[dict]:
         out.append({"key": "zoning", "title": title.removesuffix(" (full text)"), "by": p.name, "part": None,
                     "covers": f"Every lot in {p.name}: what may be built where, how big, how far from the lot lines",
                     "gordium": "checks_part", "checks": "Zoning: the rules of the lot's district and the zoning charts",
-                    "url": src.get("url"), "edition": edition, "in_force": in_force, "scope": None, "runs_for": None})
+                    "url": src.get("url"), "edition": edition, "in_force": in_force, "scope": None, "runs_for": None,
+                    "short": src.get("short_title")})
     inherited = {f"{f.parent.name}/{f.name}": f for f in p.inherits}
     state = _state_folder(p)
     listed = books(state) if state is not None else []
@@ -115,7 +121,8 @@ def codes(jurisdiction: str) -> list[dict]:
         if folder is None:
             out.append({"key": None, "title": b["title"], "by": by, "part": b["part"], "covers": b["covers"],
                         "gordium": "not_yet",
-                        "checks": None, "url": None, "edition": None, "in_force": None, "scope": None, "runs_for": None})
+                        "checks": None, "url": None, "edition": None, "in_force": None, "scope": None, "runs_for": None,
+                        "short": b.get("short")})
             continue
         settings = load(folder / STATE_SETTINGS) or {}
         law = settings.get("law") or {}
@@ -125,7 +132,7 @@ def codes(jurisdiction: str) -> list[dict]:
                     "covers": b["covers"], "gordium": "checks_part",
                     "checks": settings.get("results_title") or f"{settings.get('name')} building code",
                     "url": src.get("url"), "edition": edition, "in_force": in_force,
-                    "scope": settings.get("scope"), "runs_for": settings.get("runs_for")})
+                    "scope": settings.get("scope"), "runs_for": settings.get("runs_for"), "short": b.get("short")})
     return out
 
 
