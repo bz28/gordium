@@ -108,6 +108,6 @@ public sealed class PaneReview2Tests
         Assert.Equal("Saves 1 fact to Project Information (one undo). " + PaneWords.NoZone, footer);
         Assert.Equal("Save and check", PaneWords.SaveAndCheck(PaneWords.Unsaved(waiting, draft)));
         Assert.Contains("private int Changes() => PaneWords.Unsaved(_screen, _draft);",
-                        File.ReadAllText(Path.Combine(Src, "Gordium.Revit.Addin", "SetupView.cs")), StringComparison.Ordinal);
+                        Env.SetupUi, StringComparison.Ordinal);
     }
 }

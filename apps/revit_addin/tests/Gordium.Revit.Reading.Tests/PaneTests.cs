@@ -249,7 +249,7 @@ public sealed class PaneTests
         var view = Read("ResultsView.cs");
         Assert.Contains("page.Children.Add(_setupFoot);\n        page.Children.Add(_setupScroll);", view, StringComparison.Ordinal);
         Assert.Contains("_setupFoot.Child = _setup.Footer;", view, StringComparison.Ordinal);
-        var setup = Read("SetupView.cs");
+        var setup = Env.SetupUi;
         Assert.Contains("Footer = MakeFooter();", setup, StringComparison.Ordinal);
         Assert.DoesNotContain("line.Children.Add(save);\n        if (changes > 0)", setup, StringComparison.Ordinal);    // not under the facts
         Assert.DoesNotContain("\n        Children.Add(anyway);", setup, StringComparison.Ordinal);                     // nor Check now anyway first

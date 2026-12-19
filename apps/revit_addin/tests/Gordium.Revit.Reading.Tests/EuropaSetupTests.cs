@@ -173,7 +173,7 @@ public sealed class EuropaSetupTests
         Assert.True(ticked.Changes(Groups("A-2 F-1", ticked)));
         Assert.Equal("A-2, F-1", Assert.Single(ticked.Writes([Groups("A-2 F-1", ticked)]).Writes).Value.Text);
         // the warning is shown until a choice writes over it
-        var view = Read("SetupView.cs");
+        var view = Env.SetupUi;
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"if \(f\.Problem is not null && \(chosen is null \|\| !_draft\.Changes\(f\)\)\)").Count);
         Assert.Contains("if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))", Read("ResultsList.cs"), StringComparison.Ordinal);
     }
@@ -183,7 +183,7 @@ public sealed class EuropaSetupTests
     [Fact]
     public void The_form_and_the_questions_card_tick_the_groups()
     {
-        var view = Read("SetupView.cs");
+        var view = Env.SetupUi;
         Assert.Contains("case FieldKind.Choice when f.Many:", view, StringComparison.Ordinal);
         Assert.True(view.IndexOf("case FieldKind.Choice when f.Many:", StringComparison.Ordinal) < view.IndexOf("case FieldKind.Choice:", StringComparison.Ordinal),
                     "the groups' case comes before the dropdown's");
@@ -195,7 +195,7 @@ public sealed class EuropaSetupTests
         var card = Read("ResultsList.cs");
         var many = card.IndexOf("case FieldKind.Choice when f.Many:", StringComparison.Ordinal);
         Assert.True(many >= 0 && many < card.IndexOf("case FieldKind.Choice:", StringComparison.Ordinal), "the questions card ticks the groups too");
-        Assert.Contains("SetupView.GroupTicks(name, f.Choices, shown,", card, StringComparison.Ordinal);
+        Assert.Contains("SetupControls.GroupTicks(name, f.Choices, shown,", card, StringComparison.Ordinal);
     }
 
     // ---- 2: Select N keeps the Setup form in view ---------------------------------------------------------------------
@@ -287,12 +287,12 @@ public sealed class EuropaSetupTests
     [Fact]
     public void The_control_used_anchors_the_form_drawn_again()
     {
-        var view = Read("SetupView.cs");
+        var view = Env.SetupUi;
         Assert.Contains("ChooseFrom(combo, f.Mark, value);", view, StringComparison.Ordinal);
         Assert.Contains("t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);", view, StringComparison.Ordinal);
         Assert.Contains("ChooseFrom(text, f.Mark, text.Text);", view, StringComparison.Ordinal);
         Assert.Contains("(box, value) => ChooseFrom(box, f.Mark, value)", view, StringComparison.Ordinal);
-        var choose = Method(view, "private void ChooseFrom(");
+        var choose = Method(view, "internal void ChooseFrom(");
         Assert.True(choose.IndexOf("Used = control;", StringComparison.Ordinal) < choose.IndexOf("_do.Choose(mark, value);", StringComparison.Ordinal),
                     "the control is named before the choice draws the form again");
         // every choice of a field goes through ChooseFrom (the address lookup's Use goes through ChooseAll)

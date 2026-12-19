@@ -574,7 +574,7 @@ public sealed class SetupTests
     [Fact]
     public void A_typed_value_counts_without_leaving_the_box()
     {
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("text.TextChanged += (_, _) =>\n                {\n                    _do.Type(f.Mark, text.Text);\n                    SaveWords();", view, StringComparison.Ordinal);
         Assert.DoesNotContain("LostKeyboardFocus", view, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
@@ -601,7 +601,7 @@ public sealed class SetupTests
         // R3: shown as the choice it is read as (the form shows it selected), never blank
         Assert.Equal("Spot grades", ground.CurrentLabel);
         Assert.Equal("Spot grades", ground.CurrentChoice?.Value);
-        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var view = Env.SetupUi;
         Assert.Contains("var shown = chosen ?? f.CurrentChoice?.Value ?? f.Current;", view, StringComparison.Ordinal);
         // a zone in another case: not shown as selected (its problem says why)
         Assert.Null(Screen(Model(new(AllStated()) { [Marks.Zone.Guid] = new(true, Text: "r-1b") })).Fields.Single(f => f.Mark == Marks.Zone).CurrentChoice);

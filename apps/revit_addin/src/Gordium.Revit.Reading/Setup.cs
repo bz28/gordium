@@ -241,6 +241,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The code that governs, its edition and the facts that decide it (<see cref="GoverningCode"/>).</summary>
     public GoverningCode? Governing { get; init; }
 
+    /// <summary>Whether a fact the code choice reads changed in Revit since the last check decided the code (false with
+    /// no check kept): the Setup summary then asks the code books to be confirmed again (<see cref="SetupSummary"/>).</summary>
+    public bool DecidingChangedSince { get; init; }
+
     /// <summary>The edition chosen on Project Information (<see cref="Marks.CodeEdition"/>).</summary>
     public EditionChoice Edition { get; init; } = EditionChoice.InForce;
 
@@ -343,6 +347,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         {
             Steps = steps, Stories = stories, Suggestions = FactSuggestions.Of(fields, draft, stories),
             Governing = governing, Edition = edition, SettleRules = settleRules, Drawn = drawn,
+            DecidingChangedSince = checkedUnder is not null && decidingChangedSince,
             // the topics card shown while the check runs (decision 3), from the place's catalog the worker sent with its options;
             // only for the full check: a zoning-only check (a fact still blank) shows Zoning alone, so no card promises topics
             // it won't open on (review round 2)
