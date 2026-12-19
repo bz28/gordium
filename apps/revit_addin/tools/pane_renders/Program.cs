@@ -109,6 +109,7 @@ internal static class Program
                               "02 no address: the address is the box at the top, no row repeats it");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SetupSteps.AddressAsk),
                               "02 no address: it says the address is needed to know which codes apply");
+                        AddressFits(p.View, "02 no address", oneLine: true);
                         // typed (no redraw while typing), the line saying it is needed goes (review of screen 1)
                         var typedBox = FindAll<TextBox>(p.View).First(t => t.IsVisible && Equals(t.Tag, SetupView.AddressTag));
                         typedBox.Text = "408 Franklin St, Ithaca, NY 14850";
@@ -169,6 +170,7 @@ internal static class Program
                             var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag));
                             Check(headings.SequenceEqual([SetupSteps.Building, SetupSteps.ToCorrect]) && rows == 5 + 3,
                                   $"02 narrow: five facts, three to correct under their own heading ({string.Join(" / ", headings)}; {rows} rows)");
+                            AddressFits(p.View, "02 narrow", oneLine: false);
                         }, width: 240);
                     }
                     var draft = Filled(blank, "apartment");
@@ -388,7 +390,7 @@ internal static class Program
                             var box = FindAll<TextBox>(p.View).Single(t => Equals(t.Tag, SetupView.AddressTag));
                             Check(box.Text == "106 Ithaca Rd", "02d: the address is the form's first input, as typed");
                             Check(box.TranslatePoint(new Point(0, 0), p.View).Y < FindAll<DockPanel>(p.View).First(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).TranslatePoint(new Point(0, 0), p.View).Y,
-                                  "02d: the address above the first numbered step");
+                                  "02d: the address above the first step row");
                         });
                         var used = new SetupDraft();
                         used.Choose(Marks.Address, "106 Ithaca Rd");
@@ -2706,6 +2708,21 @@ internal static class Program
             if (ReferenceEquals(d, target))
                 return true;
         return false;
+    }
+
+    /// <summary>The address box keeps its minimum width and its "Address of the lot" hint stays on one line, never
+    /// broken letter by letter (GOD-21: screen 1 is the first thing an architect sees); Look up beside the box when it
+    /// fits (<paramref name="oneLine"/>), under it in a narrow pane.</summary>
+    private static void AddressFits(FrameworkElement view, string name, bool oneLine)
+    {
+        var box = FindAll<TextBox>(view).Single(t => Equals(t.Tag, SetupView.AddressTag));
+        var look = FindAll<Button>(view).First(b => b.IsVisible && b.Content is "Look up");
+        var hint = FindAll<TextBlock>(view).First(t => t.IsVisible && TextOf(t) == "Address of the lot");
+        var lineHeight = hint.FontSize * hint.FontFamily.LineSpacing;
+        Check(box.ActualWidth >= ProjectStep.AddressMinWidth - 1 && hint.ActualHeight <= lineHeight * 1.5,
+              $"{name}: the address box {box.ActualWidth:0} px wide (at least {ProjectStep.AddressMinWidth:0}), its hint on one line ({hint.ActualHeight:0} px)");
+        var below = look.TranslatePoint(new Point(0, 0), view).Y >= box.TranslatePoint(new Point(0, box.ActualHeight), view).Y;
+        Check(below != oneLine, $"{name}: Look up {(oneLine ? "beside" : "under")} the address box");
     }
 
     internal static void Settle(FrameworkElement v)

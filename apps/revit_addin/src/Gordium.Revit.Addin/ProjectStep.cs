@@ -147,10 +147,15 @@ internal sealed class ProjectStep : ISetupStep
         hint.Margin = new W.Thickness(6, 4, 0, 0);
         hint.Visibility = (shown ?? "").Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
         box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
-        var field = new C.Grid();
+        hint.TextWrapping = W.TextWrapping.NoWrap;         // never broken letter by letter: cut with "…" if it must be
+        hint.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        var field = new C.Grid { MinWidth = AddressMinWidth };
         field.Children.Add(box);
         field.Children.Add(hint);
         row.Children.Add(field);
+        // a narrow pane: the label above the box and Look up under it, so the box keeps the full width (GOD-21)
+        row.SizeChanged += (_, _) => Stack(row, label, look);
+        row.Loaded += (_, _) => Stack(row, label, look);
         card.Children.Add(row);
         if (chosen is null && f.Current is null && _screen.ProjectAddress is not null)
             card.Children.Add(Muted("From Revit's Project Address. Look up keeps it for Gordium.", top: 2));
@@ -194,6 +199,30 @@ internal sealed class ProjectStep : ISetupStep
         if (found.SourcesLine is { } from)
             lines.Children.Add(Muted(from + " Each is a suggestion: you choose it.", top: 3));
         card.Children.Add(lines);
+    }
+
+    /// <summary>The address box's narrowest: wide enough for its "Address of the lot" hint and a short street number and name; the docked default (340 px) keeps one line.</summary>
+    internal const double AddressMinWidth = 120;
+
+    /// <summary>The label, the box and Look up on one line when the box still gets <see cref="AddressMinWidth"/>;
+    /// otherwise the label above the box and Look up under it. Measured on the row's own width, which its
+    /// parent sets, so moving them never changes it back.</summary>
+    private static void Stack(C.DockPanel row, W.FrameworkElement label, W.FrameworkElement look)
+    {
+        label.Measure(new W.Size(double.PositiveInfinity, double.PositiveInfinity));
+        look.Measure(new W.Size(double.PositiveInfinity, double.PositiveInfinity));
+        static double Bare(W.FrameworkElement e) => e.DesiredSize.Width - e.Margin.Left - e.Margin.Right;
+        // the one-line margins (8 + 6) counted either way, so the choice never flips on its own margins
+        var oneLine = row.ActualWidth >= Bare(label) + 8 + Bare(look) + 6 + AddressMinWidth;
+        var labelDock = oneLine ? C.Dock.Left : C.Dock.Top;
+        if (C.DockPanel.GetDock(label) == labelDock)
+            return;
+        C.DockPanel.SetDock(label, labelDock);
+        C.DockPanel.SetDock(look, oneLine ? C.Dock.Right : C.Dock.Bottom);
+        label.Margin = oneLine ? new W.Thickness(0, 0, 8, 0) : new W.Thickness(0, 0, 0, 2);
+        look.Margin = oneLine ? new W.Thickness(6, 0, 0, 0) : new W.Thickness(0, 4, 0, 0);
+        look.HorizontalAlignment = oneLine ? W.HorizontalAlignment.Stretch : W.HorizontalAlignment.Left;
+        label.HorizontalAlignment = oneLine ? W.HorizontalAlignment.Stretch : W.HorizontalAlignment.Left;
     }
 
     // ---- the fact rows (GOD-21: no numbers) -----------------------------------------------------------------------------------

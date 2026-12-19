@@ -87,7 +87,7 @@ public sealed class FiveFactsTests
     /// no district, so 4 facts decide, never "5"; its use is said in the building code's words, never "As the zoning chart
     /// names it". Here the district is always asked (Ithaca): the form is unchanged.</summary>
     [Fact]
-    public void Where_no_district_is_asked_the_headline_counts_4_facts_and_the_use_is_in_the_building_codes_words()
+    public void Where_no_district_is_asked_4_facts_decide_and_the_use_is_in_the_building_codes_words()
     {
         var ithaca = Screen();
         Assert.Equal(5, ithaca.FactCount);
@@ -165,7 +165,7 @@ public sealed class FiveFactsTests
         // a fact holding what the check would refuse is a step too (a street edge typed by hand): said, so 5 + 1 = 6
         var typed = Screen(model: Model(new Dictionary<Guid, MarkValue> { [Marks.StreetEdge.Guid] = new(true, Text: "the south one") }));
         Assert.Equal(("5 facts decide which laws apply", "5 facts and 1 to correct: 0 of 6 set", "6 steps left to set"), Said(typed));
-        // the form as drawn says what it says as redrawn (SetupView: the headline, its count and Start all from `live`)
+        // the counts the footer and the summary say match the screen's own (Start from `live`; no headline drawn since GOD-21)
         Assert.Equal(buffalo.Headline, Said(buffalo).Headline);
         var view = Env.SetupUi;
         // GOD-21: no count line drawn (the step bar is the progress); Start still says the steps left, from `live`
