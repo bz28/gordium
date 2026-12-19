@@ -109,6 +109,11 @@ internal sealed class SetupControls
         words.VerticalAlignment = W.VerticalAlignment.Center;
         words.Margin = new W.Thickness(0, 0, 8, 0);
         row.Children.Add(words);
+        // where it comes from, before it is accepted too ("From the model's levels", "From the use": Ben's walkthrough)
+        var chip = SetupFrame.Chip(g.Source);
+        chip.Margin = new W.Thickness(0, 0, 8, 0);
+        chip.VerticalAlignment = W.VerticalAlignment.Center;
+        row.Children.Add(chip);
         var accept = Button($"Accept {g.Value}", primary: false, "Chooses it here; it is written only when you click Save");
         accept.Click += (_, _) => _do.AcceptFacts([g]);
         row.Children.Add(accept);
@@ -143,6 +148,11 @@ internal sealed class SetupControls
     {
         switch (f.Kind)
         {
+            case FieldKind.Choice when f.Mark == Marks.ProjectWork:
+                // New | Existing, nothing pressed until clicked (Ben's walkthrough, 2026-12-19: was an unlabelled dropdown)
+                // (each button writes the mark's own word, "New building" or "Existing building work")
+                return Segmented(f, [.. f.Choices.Select(c => c with { Label = SetupSteps.ProjectWorkShort(c.Value) ?? c.Label })], shown,
+                                 stretch: true, name: SetupSteps.ProjectWorkLabel);
             case FieldKind.Choice when f.Many:
                 // the occupancy groups: one tick each, a mixed building ticking several (Europa: A-2, F-1 and S-2)
                 return GroupTicks(SetupSteps.Title(f.Mark, f.Label), f.Choices, shown, (box, value) => ChooseFrom(box, f.Mark, value));
@@ -194,7 +204,9 @@ internal sealed class SetupControls
                 var number = f.Kind is FieldKind.Number or FieldKind.Feet;
                 var text = new C.TextBox
                 {
+                    // a number box as wide as a number field reads (Ben's walkthrough, 2026-12-19: an empty one was a square)
                     Text = shown ?? "", Margin = new W.Thickness(0, 4, 0, 0), MaxWidth = number ? 90 : double.PositiveInfinity,
+                    MinWidth = number ? 90 : 0,
                     HorizontalAlignment = number ? W.HorizontalAlignment.Left : W.HorizontalAlignment.Stretch,
                 };
                 W.Automation.AutomationProperties.SetName(text, f.Label);
@@ -239,11 +251,15 @@ internal sealed class SetupControls
             Margin = new W.Thickness(0, 4, 0, 0), Tag = GroupsTag,
         };
         W.Automation.AutomationProperties.SetName(box, name);         // the same name in the form drawn again
+        // the pane's toggle style centres its content: the words held to the box's width, so they start at its left and
+        // the arrow sits at its right, as a dropdown's do (Ben's walkthrough, 2026-12-19)
+        box.SizeChanged += (_, _) => inside.Width = Math.Max(0, box.ActualWidth - box.Padding.Left - box.Padding.Right - box.BorderThickness.Left - box.BorderThickness.Right);
         void Say()
         {
             var words = OccupancyGroupWords.Join(ticked);
             said.Text = words.Length == 0 ? NoGroups : words;
-            said.FontStyle = words.Length == 0 ? W.FontStyles.Italic : W.FontStyles.Normal;
+            // as the dropdowns say "Choose the use": left, regular, muted (Ben's walkthrough, 2026-12-19: was centred italic)
+            said.FontStyle = W.FontStyles.Normal;
             said.Opacity = words.Length == 0 ? 0.7 : 1;
             box.ToolTip = words.Length == 0 ? "None ticked: not stated, so the rules that turn on the group need review" : words;
         }

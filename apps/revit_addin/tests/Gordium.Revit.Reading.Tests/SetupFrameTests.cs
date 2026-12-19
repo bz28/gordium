@@ -165,4 +165,32 @@ public sealed class SetupFrameTests
         // waiting only for the books, the footer says so
         Assert.Contains("confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy", Src("SetupView.cs"), StringComparison.Ordinal);
     }
+
+    // ---- Ben's walkthrough of screen 1, 2026-12-19 ----------------------------------------------------------------------
+
+    /// <summary>The five changes Ben approved in his live Revit walkthrough: the sprinklers and the work as two labelled
+    /// rows (the work New | Existing, nothing pressed until clicked), Continue greyed while the address is missing, the
+    /// stories box as wide as a number field, a suggestion's source chip before Accept, and the group ticks' words at the
+    /// left in regular type as a dropdown's are. Pinned in the source here and measured in the pane renders (02j, 02 no
+    /// address).</summary>
+    [Fact]
+    public void Screen_1_as_Ben_approved_it_in_his_walkthrough()
+    {
+        Assert.Equal("Sprinklers", SetupSteps.SprinklersLabel);
+        Assert.Equal("New or existing work", SetupSteps.ProjectWorkLabel);
+        var step = Src("ProjectStep.cs");
+        Assert.Contains("step.Second is null ? step.Title : SetupSteps.SprinklersLabel", step, StringComparison.Ordinal);
+        Assert.Contains("Words(SetupSteps.ProjectWorkLabel, Body, semibold: true", step, StringComparison.Ordinal);
+        var controls = Src("SetupControls.cs");
+        Assert.Contains("case FieldKind.Choice when f.Mark == Marks.ProjectWork:", controls, StringComparison.Ordinal);
+        Assert.Contains("Label = SetupSteps.ProjectWorkShort(c.Value) ?? c.Label", controls, StringComparison.Ordinal);
+        Assert.Contains("MinWidth = number ? 90 : 0", controls, StringComparison.Ordinal);
+        Assert.Contains("SetupFrame.Chip(g.Source)", controls, StringComparison.Ordinal);
+        Assert.DoesNotContain("W.FontStyles.Italic", controls, StringComparison.Ordinal);
+        Assert.Contains("_continue.IsEnabled = !SetupSteps.AddressMissing(live)", Src("SetupView.cs"), StringComparison.Ordinal);
+        // each button writes the mark's own word, named short on the button
+        Assert.Equal(["New building", "Existing building work"], ProjectWorkWords.Table.Words);
+        Assert.Equal(["New", "Existing"], ProjectWorkWords.Table.Words.Select(SetupSteps.ProjectWorkShort));
+        Assert.Null(SetupSteps.ProjectWorkShort("new"));
+    }
 }

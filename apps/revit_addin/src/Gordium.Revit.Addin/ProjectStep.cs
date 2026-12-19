@@ -275,7 +275,8 @@ internal sealed class ProjectStep : ISetupStep
         // during a check (review round 1 of the GOD-7 Setup)
         var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
         var help = helps.Count > 0 ? string.Join("\n\n", helps.Select(f => _c.HelpOf(f))) : null;
-        var name = Words(step.Title, Body, semibold: true);
+        // the sprinklers and the work: one step, drawn as two labelled rows (Ben's walkthrough, 2026-12-19)
+        var name = Words(step.Second is null ? step.Title : SetupSteps.SprinklersLabel, Body, semibold: true);
         if (help is not null)
         {
             name.ToolTip = Tip(help);
@@ -299,7 +300,12 @@ internal sealed class ProjectStep : ISetupStep
         if (step.Field is { } f)
             _c.FieldBody(body, f);
         if (step.Second is { } second)
+        {
+            var label = Words(SetupSteps.ProjectWorkLabel, Body, semibold: true, top: 8);
+            label.ToolTip = Tip(_c.HelpOf(second));
+            body.Children.Add(label);
             _c.FieldBody(body, second);
+        }
         if (step.Field is null && step.Line is { } l)
             _c.LineBody(body, l);
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = StepTag };
