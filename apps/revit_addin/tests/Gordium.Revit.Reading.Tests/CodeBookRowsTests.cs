@@ -478,6 +478,81 @@ public sealed class CodeBookRowsTests
         Assert.False(CodeBookRows.NeedsAnswer(screen, draft, Rows(screen)[RC]));
     }
 
+    // ---- review round 2: the facts follow the unit count code_scope.decide reads -----------------------------------
+
+    private static (SetupScreen Screen, SetupDraft Draft) Answered(string use, params (MarkDefinition Mark, string Value)[] facts)
+    {
+        var draft = new SetupDraft();
+        foreach (var (m, v) in facts)
+            draft.Choose(m, v);
+        return (Screen(Model(use, "New building"), draft), draft);
+    }
+
+    private static List<MarkDefinition> Marks_(IReadOnlyList<SetupField> fields) => [.. fields.Select(f => f.Mark)];
+
+    [Theory]
+    [InlineData("one_family_detached")]
+    [InlineData("one_family_detached_zero_lot_line")]
+    public void A_house_with_an_accessory_dwelling_unit_attached_waits_on_a_separate_means_of_egress(string use)
+    {
+        // decide: the ADU attached makes two dwelling units in one building, R101.2 item 2, a blank egress undecided
+        var (screen, draft) = Answered(use, (Marks.AccessoryDwellingUnit, "Yes"), (Marks.AduDetached, "No"));
+        Assert.Contains(Marks.SeparateMeansOfEgress, Marks_(CodeBookRows.BlankDeciding(screen, draft)));
+        Assert.True(CodeBookRows.NeedsAnswer(screen, draft, Rows(screen, draft)[RC]));
+        // detached, it is the house's one unit: nothing to wait on
+        var (alone, d2) = Answered(use, (Marks.AccessoryDwellingUnit, "Yes"), (Marks.AduDetached, "Yes"));
+        Assert.Empty(CodeBookRows.BlankDeciding(alone, d2));
+    }
+
+    [Fact]
+    public void A_bed_and_breakfast_with_an_accessory_dwelling_unit_attached_waits_on_nothing_a_person_checks_it()
+    {
+        // decide answers it by hand before reading any fact: asking would promise an answer that changes nothing
+        var (screen, draft) = Answered("bed_and_breakfast_inn", (Marks.AccessoryDwellingUnit, "Yes"), (Marks.AduDetached, "No"));
+        Assert.Empty(CodeBookRows.BlankDeciding(screen, draft));
+        var (plain, d2) = Answered("bed_and_breakfast_inn");
+        Assert.Equal([Marks.BedAndBreakfast], Marks_(CodeBookRows.BlankDeciding(plain, d2)));
+    }
+
+    [Theory]
+    [InlineData(null, new[] { "units" })]
+    [InlineData("2", new[] { "egress" })]
+    [InlineData("3", new[] { "townhouse" })]
+    [InlineData("5", new[] { "townhouse" })]
+    public void An_attached_use_waits_on_the_fact_its_unit_count_makes_decide_read(string? units, string[] waits)
+    {
+        // units blank: decide asks them first; two: a two-family dwelling, its egress decides; three or more: a townhouse
+        // only if each is a townhouse unit (and townhouse units Yes of two units is a conflict, never asked for)
+        var (screen, draft) = units is null ? Answered("one_family_attached") : Answered("one_family_attached", (Marks.UnitsInAttachedBuilding, units));
+        var names = new Dictionary<string, MarkDefinition>
+        {
+            ["units"] = Marks.UnitsInAttachedBuilding, ["egress"] = Marks.SeparateMeansOfEgress, ["townhouse"] = Marks.TownhouseUnits,
+        };
+        Assert.Equal(waits.Select(w => names[w]).ToList(), Marks_(CodeBookRows.BlankDeciding(screen, draft)));
+    }
+
+    [Theory]
+    [InlineData("one_family_detached", "SeparateMeansOfEgress", "No")]
+    [InlineData("two_family", "TownhouseUnits", "Yes")]
+    [InlineData("one_family_detached", "TownhouseUnits", "Yes")]
+    public void An_answer_the_check_reads_as_a_conflict_stays_shown_so_it_can_be_corrected(string use, string mark, string value)
+    {
+        var m = mark == "TownhouseUnits" ? Marks.TownhouseUnits : Marks.SeparateMeansOfEgress;
+        var (blank, d0) = Answered(use);
+        Assert.DoesNotContain(m, Marks_(CodeBookRows.AskedDeciding(blank, d0)));
+        var (screen, draft) = Answered(use, (m, value));
+        Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(screen, draft)));
+    }
+
+    [Fact]
+    public void The_units_of_the_attached_building_are_asked_once_under_the_code_books_never_again_on_step_4()
+    {
+        var (screen, draft) = Answered("one_family_attached");
+        Assert.Contains(Marks.UnitsInAttachedBuilding, Marks_(CodeBookRows.AskedDeciding(screen, draft)));
+        Assert.Contains("!asked.Contains(f.Mark)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("CodeBookRows.AskedDeciding(screen, draft ?? new SetupDraft())", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_fact_answered_stays_asked_so_it_can_be_corrected_and_no_longer_holds_the_books()
     {
