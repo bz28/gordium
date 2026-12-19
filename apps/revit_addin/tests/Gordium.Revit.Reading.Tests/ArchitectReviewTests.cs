@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Gordium.Worker;
 using Xunit;
 using Xunit.Abstractions;
@@ -14,7 +15,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// Needs input or Architect review; and every open place of every rule to check by hand, the rules the removed section
 /// listed, under Architect review. Only labels and grouping change: each result's status is its verdict's, whatever the
 /// filter. Under Architect review, the rules to check by hand are grouped by their law section, each section with one
-/// "I checked this section" tick and counted once (Gordium's default, chosen while working autonomously at Ben's request, 2026-12-19); a section
+/// "I checked the by-hand rules here" tick and counted once (Gordium's default, chosen while working autonomously at Ben's request, 2026-12-19); a section
 /// tick marks exactly its rules, and a tick never covers a result that has changed since. Each test fails when its part is
 /// taken out.</summary>
 public sealed class ArchitectReviewTests(ITestOutputHelper output)
@@ -210,7 +211,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
     }
 
     /// <summary>Every rule to check by hand is in exactly one law section, each section's places are exactly its rules'
-    /// open places, and under Architect review every section holding one has its "I checked this section" at the head of
+    /// open places, and under Architect review every section holding one has its "I checked the by-hand rules here" at the head of
     /// its opened section in the tree, never under another filter.</summary>
     [Fact]
     public void Each_rule_to_check_by_hand_is_in_one_section_and_each_section_has_its_tick_under_Architect_review()
@@ -239,7 +240,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(ticks.Count, ticks.Select(t => t.Key).Distinct().Count());
             foreach (var f in PaneTree.Filters.Where(f => f != PaneFilter.Review))
                 Assert.DoesNotContain(Opened(m, f), e => e is HandSectionTickEntry);
-            Assert.All(ticks, t => Assert.StartsWith(HandSections.TickWords + ": ", ResultViewList.Spoken(t), StringComparison.Ordinal));
+            Assert.All(ticks, t => Assert.Equal(HandSections.Name(t.Section), ResultViewList.Spoken(t)));
             Assert.All(ticks, t => Assert.True(ResultList.Stops(t)));
             output.WriteLine($"{name}: {SectionRules(v).Count} rules to check by hand in {all.Count} sections; {ticks.Count} ticks under Architect review; "
                              + CalmPane.Verdict(m, At, jobs: true).Line);
@@ -306,5 +307,169 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var rule = place.RuleKey;
         var failsNow = v.Work with { ByHand = v.Work.ByHand.Where(r => r != rule).ToHashSet(), Fails = v.Work.Fails.Append(rule).ToHashSet() };
         Assert.DoesNotContain(rule, HandChecks.DoneRules(failsNow, checks));
+    }
+
+    // ---- review round 5: hand-made answers mixing a rule's places --------------------------------------------------
+
+    private const string ReviewWhen = "review_when:the law asks a person to decide here (its review condition holds)";
+
+    /// <summary>A result of rule <paramref name="rule"/> in chapter 10, asking <paramref name="asks"/> (kind, key) each.</summary>
+    private static JsonObject Place(string rule, string id, string status, params (string Kind, string Key)[] asks)
+    {
+        var item = HandChecksTests.In("10", rule, UxAnswers.Item(id, status, $"{rule} · {id}", quote: "the law's words for " + rule));
+        if (asks.Length > 0)
+            item["asks"] = new JsonArray([.. asks.Select(a => (JsonNode)new JsonObject
+            {
+                ["kind"] = a.Kind, ["key"] = a.Key, ["headline"] = $"{a.Kind} {a.Key}", ["why"] = "w", ["elements"] = new JsonArray(),
+            })]);
+        return item;
+    }
+
+    /// <summary>Finding A of review round 5: a section ticked, then the same results checked again with a call to make
+    /// that came up since on one of them (a review_when that now holds: the checker adds a decide ask, the result's
+    /// words all the same). The old tick never covers it: its rule is not done, its call is counted under Architect
+    /// review, and its line is not folded into "Checked by you". The rule beside it, unchanged, stays done.</summary>
+    [Fact]
+    public void A_call_that_comes_up_since_a_section_tick_is_never_hidden_by_it()
+    {
+        ResultModel Run(bool call) => HandChecksTests.Model(HandChecksTests.Answer("needs_review",
+            Place("P", "general.p@-/d1", "needs_review", call ? [("confirm", "confirm:p"), ("decide", ReviewWhen)] : [("confirm", "confirm:p")]),
+            Place("Q", "general.q@-/d1", "needs_review", ("confirm", "confirm:q"))));
+        var first = Run(call: false);
+        var section = Assert.Single(HandSections.Of(first.Views!).All);
+        Assert.Equal(new[] { "P", "Q" }, section.Rules.Order(StringComparer.Ordinal));
+        var checks = HandChecks.None.WithAll(section.Places, true);
+        Assert.Equal(new[] { "P", "Q" }, HandChecks.DoneRules(first.Views!.Work, checks).Order(StringComparer.Ordinal));
+        Assert.Equal(0, PaneJobs.Of(first.Views!, checks).Counts.Review);
+
+        var again = Run(call: true);
+        var v = again.Views!;
+        var p = v.Code.SelectMany(RowsUnder).Single(r => r.Id == "general.p@-/d1");
+        var was = section.Places.Single(r => r.Id == p.Id);
+        Assert.Equal(HandChecks.KeyOf(was), HandChecks.KeyOf(p with { Asks = was.Asks }));      // only its asks changed
+        Assert.Contains("P", v.Work.ByHand);
+        Assert.Contains("P", HandSections.CallRules(v));
+        // the rule with the new call is not done; the one beside it is
+        Assert.Equal(new[] { "Q" }, HandChecks.DoneRules(v.Work, checks));
+        Assert.False(checks.Has(p));
+        // its call counted under Architect review, one item
+        var jobs = PaneJobs.Of(v, checks);
+        Assert.Equal(1, jobs.Counts.Review);
+        Assert.Equal(0, jobs.Counts.Sections);
+        Assert.True(jobs.Asks(p.Id, Job.Review));
+        // its line listed under Architect review, not ticked and not folded into "Checked by you"
+        var opened = Opened(again, PaneFilter.Review, checks);
+        Assert.Contains(opened.OfType<ListRowEntry>(), e => e.Row.Row.Id == p.Id && e.Mark!.Done != true);
+        Assert.All(opened.OfType<CheckedByYouEntry>(), y => Assert.DoesNotContain(p.Id, y.Holds));
+        Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
+        Assert.Equal((CalmPane.Verdict(again, At).Title, CalmPane.Verdict(again, At).Status),
+                     (CalmPane.Verdict(again, At, checks, jobs: true).Title, CalmPane.Verdict(again, At, checks, jobs: true).Status));
+    }
+
+    /// <summary>A result that asks only a confirm keeps the fingerprint it had before review round 5 added asks to it
+    /// (the ticks projects keep still match), and every other ask, or none in review, makes another.</summary>
+    [Fact]
+    public void A_confirm_only_tick_keeps_its_fingerprint_and_any_other_ask_changes_it()
+    {
+        var m = HandChecksTests.Model(HandChecksTests.Answer("needs_review", Place("P", "general.p@-/d1", "needs_review", ("confirm", "confirm:p"))));
+        var p = m.Views!.Code.SelectMany(RowsUnder).Single(r => r.Id == "general.p@-/d1");
+        Assert.Equal(new[] { new RowAsk("confirm", "confirm:p") }, p.Asks);
+        var key = HandChecks.KeyOf(p);
+        Assert.Equal(key, HandChecks.KeyOf(p with { Asks = [new RowAsk("confirm", "confirm:other")] }));
+        foreach (var asks in new RowAsk[][]
+                 {
+                     [new("confirm", "confirm:p"), new("decide", ReviewWhen)], [new("decide", "flag")], [new("open_question", "q")],
+                     [new("mark", "field:building.q")], [],
+                 })
+            Assert.NotEqual(key, HandChecks.KeyOf(p with { Asks = asks }));
+        // two calls told apart
+        Assert.NotEqual(HandChecks.KeyOf(p with { Asks = [new("decide", "flag")] }), HandChecks.KeyOf(p with { Asks = [new("decide", ReviewWhen)] }));
+        // a place not checked yet asks nothing, and keeps its fingerprint
+        var n = p with { Verdict = Verdict.NotChecked, Asks = [] };
+        Assert.Equal(HandChecks.KeyOf(n), HandChecks.KeyOf(n with { Asks = [new("confirm", "confirm:p")] }));
+    }
+
+    /// <summary>Finding B of review round 5 (the false-pass guard): a rule whose confirm place sits beside a place asking
+    /// an open question (X), a call (Y) or failing (Z) is never in a law section, so a section's tick never covers it; a
+    /// confirm-only rule (W) is. With every section ticked, and then with every result offered a tick ticked too, X, Y and Z
+    /// are each still counted, only W (or, ticked place by place, Y) is done, and the verdict never moves.</summary>
+    [Fact]
+    public void A_rule_mixing_a_confirm_with_a_question_a_call_or_a_fail_is_never_in_a_section()
+    {
+        var m = HandChecksTests.Model(HandChecksTests.Answer("does_not_comply",
+            Place("X", "general.x@-/d1", "needs_review", ("confirm", "confirm:x1")),
+            Place("X", "general.x@-/d2", "needs_review", ("open_question", "open:x2")),
+            Place("Y", "general.y@-/d1", "needs_review", ("confirm", "confirm:y1")),
+            Place("Y", "general.y@-/d2", "needs_review", ("decide", ReviewWhen)),
+            Place("Z", "general.z@-/d1", "needs_review", ("confirm", "confirm:z1")),
+            Place("Z", "general.z@-/d2", "does_not_comply"),
+            Place("W", "general.w@-/d1", "needs_review", ("confirm", "confirm:w1"))));
+        var v = m.Views!;
+        var work = v.Work;
+        Assert.True(work.Told);
+        Assert.Contains("X", work.FromYou);
+        Assert.DoesNotContain("X", work.ByHand);
+        Assert.Contains("Y", work.ByHand);
+        Assert.Equal(new[] { "Y" }, HandSections.CallRules(v));
+        Assert.Contains("Z", work.Fails);
+        Assert.DoesNotContain("Z", work.ByHand);
+        var hand = HandSections.Of(v);
+        var all = hand.All;
+        Assert.Equal(new[] { "W" }, all.SelectMany(s => s.Rules));
+        Assert.All(new[] { "X", "Y", "Z" }, r => Assert.False(hand.ByRule.ContainsKey(r), r));
+        Assert.All(all.SelectMany(s => s.Places), pl => Assert.Equal("W", pl.RuleKey));
+
+        var plain = PaneJobs.Of(v);
+        void StillCounted(HandChecks checks, string what)
+        {
+            var jobs = PaneJobs.Of(v, checks);
+            Assert.True(jobs.Asks("general.x@-/d2", Job.Review) || PaneJobs.NeedsInput.Any(j => jobs.Asks("general.x@-/d2", j)), what);
+            Assert.True(jobs.Asks("general.y@-/d2", Job.Review), what);
+            Assert.Equal(1, jobs.Counts.Fail);
+            Assert.Contains("Z", v.Work.Fails);
+            var done = HandChecks.DoneRules(v.Work, checks);
+            Assert.DoesNotContain("X", done);
+            Assert.DoesNotContain("Z", done);
+            Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
+                         (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
+            Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
+        }
+        // every section ticked: W alone done; X's question and Y's call still counted under Architect review, Z a fail
+        var sections = all.Aggregate(HandChecks.None, (c, s) => c.WithAll(s.Places, true));
+        StillCounted(sections, "every section ticked");
+        Assert.Equal(new[] { "W" }, HandChecks.DoneRules(work, sections));
+        var jobsTicked = PaneJobs.Of(v, sections);
+        Assert.Equal(plain.Counts.Review - 1, jobsTicked.Counts.Review);         // only W's section left the count
+        Assert.Equal(plain.Counts.Sections - 1, jobsTicked.Counts.Sections);
+        Assert.True(jobsTicked.Counts.Review >= 2);                               // Y's call and X's question at least
+        // every result offered a tick ticked too: X and Z still never done (Y, ticked place by place, may be: its call
+        // is a place of its own, ticked on its own)
+        StillCounted(HandChecksTests.TickAll(v), "every tick offered");
+        Assert.True(HandChecks.DoneRules(work, HandChecksTests.TickAll(v)).IsSubsetOf(new[] { "W", "Y" }));
+    }
+
+    /// <summary>Review round 5's wording: the section tick says it covers only the section's rules to check by hand,
+    /// with their count, in its words, its hover, and what a screen reader says (its calls and open questions stay
+    /// open), never "this section" as if it ticked the whole.</summary>
+    [Fact]
+    public void The_section_tick_says_it_covers_only_the_rules_to_check_by_hand_with_their_count()
+    {
+        var four = new HandSection("hand:0/0", "1010 Doors, Gates and Turnstiles", ["A", "B", "C", "D"], []);
+        var one = four with { Rules = ["A"] };
+        Assert.Equal("I checked the 4 by-hand rules here", HandSections.Words(four));
+        Assert.Equal("I checked the 1 by-hand rule here", HandSections.Words(one));
+        Assert.Equal("Ticks only the 4 rules here that you check against the code's words. Calls and open questions in this "
+                     + "section stay open. Kept in this Revit project; a tick never makes a rule pass.", HandSections.Tip(four));
+        Assert.StartsWith("Ticks only the 1 rule here", HandSections.Tip(one), StringComparison.Ordinal);
+        Assert.Equal("I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles", HandSections.Name(four));
+        Assert.Equal("I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles, done: you checked them",
+                     HandSections.Spoken(new HandSectionTickEntry("k", four, 2, true, false)));
+        Assert.Equal(HandSections.Name(one), HandSections.Spoken(new HandSectionTickEntry("k", one, 2, false, false)));
+        foreach (var said in new[] { HandSections.Words(four), HandSections.Tip(four), HandSections.Name(four), HandSections.TickWords })
+            Assert.DoesNotContain("checked this section", said, StringComparison.Ordinal);
+        // the add-in names the box for a screen reader by that same name, count included, and hovers that same tip
+        var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("AutomationProperties.SetName(tick, HandSections.Name(e.Section))", list, StringComparison.Ordinal);
+        Assert.Contains("HandChecks.TickStaleTip : HandSections.Tip(e.Section)", list, StringComparison.Ordinal);
     }
 }

@@ -15,7 +15,7 @@ public sealed class HandChecksTests
     private static readonly DateTime At = new(2026, 12, 14, 9, 0, 0);
     private const string Bc = "2025 Building Code of New York State";
 
-    private static JsonObject In(string chapter, string rule, JsonObject item, string? ask = null)
+    internal static JsonObject In(string chapter, string rule, JsonObject item, string? ask = null)
     {
         item["rule"] = rule;
         item["check_set"] = "egress";
@@ -35,7 +35,7 @@ public sealed class HandChecksTests
         return item;
     }
 
-    private static CheckResult Answer(string state, params JsonObject[] items) => Answer(state, null, items);
+    internal static CheckResult Answer(string state, params JsonObject[] items) => Answer(state, null, items);
 
     /// <summary>An answer with the laws it lists (view.sections: key and state each), or none.</summary>
     private static CheckResult Answer(string state, (string Key, string State)[]? laws, params JsonObject[] items)
@@ -62,7 +62,7 @@ public sealed class HandChecksTests
         });
     }
 
-    private static ResultModel Model(CheckResult r) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+    internal static ResultModel Model(CheckResult r) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
 
     /// <summary>A rule that passes (W); a lock to check by hand at two doors (L: two places); a handrail to check by hand
     /// at one (H); and, with <paramref name="question"/>, a question (S); with <paramref name="fail"/>, a door too low (D).</summary>
