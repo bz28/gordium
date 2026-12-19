@@ -83,6 +83,11 @@ def check(**change):
     return {**CHECK, "view": {**CHECK["view"], "items": [item]}}
 
 
+# "beats": a progress line every BEAT seconds, BEATS of them, then the answer: 6 s of talking, longer than the 5 s
+# silence FakeWorkerTests gives it, so only the lines can have kept it going, while each gap is a twentieth of that
+# silence, so a slow machine's pause can't pass for silence (FakeWorkerTests counts the lines)
+BEAT, BEATS = 0.25, 24
+
 # the answer to the request after hello, by mode: a function of the request's id giving the line written
 SECOND = {
     "ok": lambda i: ok(i, CHECK),
@@ -255,10 +260,10 @@ def main(argv):
                 time.sleep(0.1)
         elif mode in ("beats", "beats_then_hang"):     # a long check that says it is working (only when asked)
             if request.get("progress"):
-                for _ in range(1 if mode == "beats_then_hang" else 4):
+                for _ in range(1 if mode == "beats_then_hang" else BEATS):
                     out.write((json.dumps({"id": i, "step": "Measuring the building…"}) + "\n").encode("utf-8"))
                     out.flush()
-                    time.sleep(0.5)
+                    time.sleep(BEAT)
             if mode == "beats_then_hang":
                 time.sleep(3600)
             out.write((ok(i, CHECK) + "\n").encode("utf-8"))

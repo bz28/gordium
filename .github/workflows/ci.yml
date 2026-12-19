@@ -16,24 +16,30 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # How the tests are split, so they run side by side (they used to take an hour in one job):
-# - each OS runs the whole suite as 4 parts in 4 jobs at once (`pytest --shard K/4`, conftest.py parts_of: the
+# - each OS runs the whole suite as 8 parts in 8 jobs at once (`pytest --shard K/8`, conftest.py parts_of: the
 #   slow tests in tests/test_durations.json go longest first to the part with the least time so far, every other
 #   test likewise at 0.2 s; every test in exactly one part), and each job runs its part on every CPU of its machine (pytest-xdist, `-n auto`);
-# - the generated-file checks run in their own job beside the tests, and first prove the 4 parts add up to the
+# - the generated-file checks run in their own job beside the tests, and first prove the 8 parts add up to the
 #   whole suite with no test left out or run twice (tests/check_shards.py);
 # - `check` and `windows (<python>)` keep their old names: each passes only if every part and the checks passed.
-# Changing the number of parts: change `part` in the matrices and SHARDS in both ci.yml and windows.yml together.
+# Changing the number of parts: change `part` in the matrices, SHARDS and the job names in both ci.yml and
+# windows.yml together, and the count in README.md.
+# Why 8 (Ben, 2026-12-18): at 4 parts each Linux part took a median 29 minutes and a run 43; setup is about a minute
+# of a part. GitHub's free plan runs 20 jobs at once across the whole account (every repository): a Linux run is 10
+# jobs at once (8 parts, the checks, the Revit client) and a PR's Windows run 10 more, so one PR's two runs fit
+# together when nothing else runs; the nightly Windows run on main (two Pythons, 19 jobs) leaves one of the 20
+# free, so a run started beside it goes about one job at a time until it ends.
 env:
-  SHARDS: 4
+  SHARDS: 8
 
 jobs:
   linux_tests:
-    name: linux tests (part ${{ matrix.part }} of 4)
+    name: linux tests (part ${{ matrix.part }} of 8)
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4]
+        part: [1, 2, 3, 4, 5, 6, 7, 8]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
