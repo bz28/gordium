@@ -511,6 +511,11 @@ internal static class SetupRun
             Redraw();
         },
         // a per-room Yes / No box ticked or unticked (GOD-21 idea 2): the draft only, written on Save
+        Pick = (mark, id, name, word) =>
+        {
+            Draft.Pick(mark, id, name, word);
+            Redraw();
+        },
         TickMark = (mark, room, name, yes) =>
         {
             Draft.TickMark(mark, room, name, yes);

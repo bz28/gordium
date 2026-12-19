@@ -164,7 +164,24 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// set, or set to nothing Gordium reads): what step 3 draws as tick boxes (GOD-21 idea 2, <see cref="TickBoxes"/>).
     /// Empty for every other line.</summary>
     public IReadOnlyList<YesNoElement> YesNo { get; init; } = [];
+
+    /// <summary>A line answered with a word per element (PickLists: How windows open, Room use, Exits, Room function).</summary>
+    public IReadOnlyList<PickElement> Picks { get; init; } = [];
+
+    /// <summary>The menus' word for "this is none" that Save writes as blank (Exits: "Not an exit"), or null.</summary>
+    public string? NoneWord { get; init; }
 }
+
+/// <summary>One element of a line whose answer is a word from a list (GOD-21: How windows open, Room use, Exits, Room
+/// function), for the drop-down's small menus.</summary>
+/// <param name="Id">What the mark is written on: the room's or door's UniqueId, or the type's for a type's mark.</param>
+/// <param name="Name">It in the architect's words.</param>
+/// <param name="Group">The heading it is listed under: its level, or Windows / Doors for a type.</param>
+/// <param name="Value">The word its mark holds when it is one of <paramref name="Words"/>; null for blank or a word
+/// Gordium doesn't read (the checker reads both as not stated).</param>
+/// <param name="Words">The words it may take, in the list's order.</param>
+/// <param name="OnType">The mark is on the type.</param>
+public sealed record PickElement(string Id, string Name, string Group, string? Value, IReadOnlyList<string> Words, bool OnType = false);
 
 /// <summary>One element of a per-element Yes / No line.</summary>
 /// <param name="Id">Its UniqueId.</param>
@@ -1079,6 +1096,32 @@ public sealed class SetupDraft
         _statedNot.Clear();
         _marked.Clear();
         _statedNo.Clear();
+        _picked.Clear();
+    }
+
+    // ---- a line answered with a word per element (How windows open, Room use, Exits, Room function: GOD-21) -------
+
+    private readonly Dictionary<(Guid Mark, string Id), (string Word, string Name)> _picked = [];
+
+    /// <summary>The architect picked <paramref name="word"/> for <paramref name="id"/>'s <paramref name="mark"/> from its
+    /// menu, shown under <paramref name="name"/> (not saved: Save writes it only while the element still has that name);
+    /// null takes their pick back (never a blank written: "Not set" is no answer).</summary>
+    public void Pick(MarkDefinition mark, string id, string name, string? word)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(id);
+        ArgumentNullException.ThrowIfNull(name);
+        if (word is null)
+            _picked.Remove((mark.Guid, id));
+        else
+            _picked[(mark.Guid, id)] = (word, name);
+    }
+
+    /// <summary>The architect's pick for the element, while it has the name it was picked under; else null.</summary>
+    public string? Picked(MarkDefinition mark, string id, string name)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return _picked.TryGetValue((mark.Guid, id), out var t) && t.Name == name ? t.Word : null;
     }
 
     // ---- a per-room Yes / No line's tick boxes (Can be locked, Pass through: GOD-21 idea 2) -----------------------
@@ -1554,6 +1597,16 @@ public static class SetupChecklist
                 MarkReading.KindOf(e) is MarkedKind.Room or MarkedKind.Door && m.Categories.Contains(e.BuiltInCategory)
                 && MarkReading.Value(e, m) is { HasValue: true } v && (v.Text is null || !string.IsNullOrWhiteSpace(v.Text))));
 
+    /// <summary>The word an element's mark holds, as the list writes it, when it is one of <paramref name="table"/>'s; else
+    /// null (blank, or a word Gordium doesn't read: not stated).</summary>
+    private static string? Word(MarkedElement e, MarkDefinition m, WordTable table) =>
+        Marks.Text(MarkReading.Value(e, m)) is { } w && table.Of(w) is not null
+            ? table.Words.First(x => string.Equals(x, w.Trim(), StringComparison.OrdinalIgnoreCase)) : null;
+
+    /// <summary>Each room a menu of <paramref name="table"/>'s words, under its level (GOD-21's drop-downs).</summary>
+    private static List<PickElement> Pick(IEnumerable<MarkedElement> rooms, MarkDefinition m, WordTable table) =>
+        [.. rooms.Select(r => new PickElement(r.UniqueId, RoomName(r), TickBoxes.LevelOf(r.LevelName), Word(r, m, table), table.Words))];
+
     private static string RoomName(MarkedElement e) => ElementNames.Of("Rooms", e.Name, e.Number, null, 0);
 
     private static string OpeningName(MarkedElement e) =>
@@ -1804,7 +1857,19 @@ public static class SetupChecklist
             { NotAsked = exitMoot.Count, YesNo = Openings(doors, Marks.ExitDoor, exitMoot) },
             new("operation", Marks.Operation, "Operation", "window and door types", opSet, types.Count, opUnset, true, false,
                 "Revit's families don't say how a window or door opens in a way Gordium can read, and the law measures each kind's opening its own way.",
-                Blank(Marks.Operation), opSuggestions, []),
+                Blank(Marks.Operation), opSuggestions, [])
+            {
+                // each type a menu of its own kind's words (a door's never a window's), under Windows or Doors (GOD-21)
+                Picks = [.. types.Select(t => t.First()).OrderBy(e => MarkReading.KindOf(e) == MarkedKind.Door ? 1 : 0).Select(e =>
+                {
+                    var door = MarkReading.KindOf(e) == MarkedKind.Door;
+                    var word = Marks.Text(MarkReading.Value(e, Marks.Operation));
+                    var words = door ? Operations.Words.Where(w => Operations.ForDoor(w) is not null).ToList() : Operations.Words;
+                    return new PickElement(e.TypeUniqueId!, TypeName(e), door ? "Doors" : "Windows",
+                                           Operations.ForOpening(word, door) is not null ? words.First(w => string.Equals(w, word!.Trim(), StringComparison.OrdinalIgnoreCase)) : null,
+                                           words, OnType: true);
+                })],
+            },
             new("clear_opening", Marks.ClearConfirmed, "Clear opening confirmed", "window and door types", clearSet, types.Count,
                 clearUnset, true, false,
                 "The law needs the clear opening; Revit stores the frame size. Gordium fills a maker's published clear opening as a " +
@@ -1820,6 +1885,7 @@ public static class SetupChecklist
                 .Select(x => new Suggestion(x.Room.UniqueId, false, Marks.Use, new MarkValue(true, Text: x.Word), x.Word!, RoomName(x.Room),
                                             x.Basis)).ToList();
             int Given(MarkDefinition m, IEnumerable<MarkedElement> of, Func<MarkValue?, bool> ok) => of.Count(e => ok(MarkReading.Value(e, m)));
+            string? LevelOfDoor(MarkedElement d) => side.TryGetValue(d.UniqueId, out var s) ? s.LevelName : null;
             List<string> NotGiven(MarkDefinition m, IEnumerable<MarkedElement> of, Func<MarkValue?, bool> ok) =>
                 of.Where(e => !ok(MarkReading.Value(e, m))).Select(e => e.UniqueId).ToList();
             bool Use(MarkValue? v) => RoomUses.Table.Of(Marks.Text(v)) is not null;
@@ -1829,7 +1895,8 @@ public static class SetupChecklist
             lines.Add(new("room_use", Marks.Use, "Room use (escape routes)", "rooms", Given(Marks.Use, rooms, Use), rooms.Count,
                           NotGiven(Marks.Use, rooms, Use), false, false,
                           "What each room is (a corridor, a kitchen, a closet) decides whether an escape route may pass through it; Revit doesn't record it.",
-                          route, useSuggestions, []));
+                          route, useSuggestions, [])
+                      { Picks = Pick(rooms, Marks.Use, RoomUses.Table) });
             // each room with what its mark holds, for the tick boxes (GOD-21 idea 2): a blank stays blank (null)
             List<YesNoElement> Each(MarkDefinition m) =>
                 [.. rooms.Select(r => new YesNoElement(r.UniqueId, RoomName(r), r.LevelName, Marks.YesNo(MarkReading.Value(r, m))))];
@@ -1848,6 +1915,9 @@ public static class SetupChecklist
                           "Which doors are the building's exits, and which kind (IBC 1016.1's list), is the design's intent; " +
                           "mark only the exits (every other door stays blank).", route, [], [])
             {
+                // each door a menu: the kinds, or "Not an exit" (Save writes it blank: not an exit is the blank's meaning)
+                Picks = [.. doors.Select(d => new PickElement(d.UniqueId, OpeningName(d), TickBoxes.LevelOf(LevelOfDoor(d)), Word(d, Marks.Exit, ExitKinds.Table), ExitKinds.Words))],
+                NoneWord = PickLists.NotAnExit,
                 DoneWhen = exits > 0,
                 CountWords = $"Exits: {exits} {(exits == 1 ? "door" : "doors")} marked as {(exits == 1 ? "an exit" : "exits")}",
             });
@@ -1971,6 +2041,7 @@ public static class SetupChecklist
                    "load, and its story's, at needs review.",
                    suggestions, notes);
         // the rooms to clear said in the count itself, never only behind "Why?" (review round 4: "Select 2" read as to set)
+        line = line with { Picks = Pick(counted, Marks.RoomFunction, RoomFunctions.Table) };
         if (clear.Count == 0 && unlisted.Count == 0)
             return line;
         var said = new List<string>();

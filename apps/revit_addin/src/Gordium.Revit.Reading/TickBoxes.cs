@@ -168,7 +168,8 @@ public static class TickBoxes
     public static IReadOnlyList<MarkWrite> AllWrites(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return [.. SleepingRooms.Writes(screen.Rooms, draft), .. screen.Lines.Where(l => l.YesNo.Count > 0).SelectMany(l => Writes(l, draft))];
+        return [.. SleepingRooms.Writes(screen.Rooms, draft), .. screen.Lines.Where(l => l.YesNo.Count > 0).SelectMany(l => Writes(l, draft)),
+                .. PickLists.AllWrites(screen, draft)];
     }
 
     /// <summary>Whether a box's answer not saved differs from a value its mark holds (a saved Yes unticked, a saved No
@@ -178,7 +179,8 @@ public static class TickBoxes
     public static bool ChangesHeld(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Lines.Where(l => l.YesNo.Count > 0).Any(l => Writes(l, draft).Any(w => l.YesNo.Any(e => e.Id == w.Element && e.Value is not null)));
+        return screen.Lines.Where(l => l.YesNo.Count > 0).Any(l => Writes(l, draft).Any(w => l.YesNo.Any(e => e.Id == w.Element && e.Value is not null)))
+               || PickLists.ChangesHeld(screen, draft);
     }
 
     /// <summary>What Save does to the per-room Yes / No lines (not the sleeping rooms: SleepingRooms.SaveWords), in words
@@ -188,7 +190,9 @@ public static class TickBoxes
         ArgumentNullException.ThrowIfNull(screen);
         var said = screen.Lines.Where(l => l.YesNo.Count > 0)
                          .Select(l => (Line: l, N: Writes(l, draft).Count)).Where(x => x.N > 0)
-                         .Select(x => $"{Short(x.Line.Mark)} on {Count(x.N, x.Line.YesNo.Any(e => e.Room is not null) ? "opening" : "room")}").ToList();
+                         .Select(x => $"{Short(x.Line.Mark)} on {Count(x.N, x.Line.YesNo.Any(e => e.Room is not null) ? "opening" : "room")}")
+                         .Concat(screen.Lines.Where(l => l.Picks.Count > 0).Select(l => (Line: l, N: PickLists.Writes(l, draft).Count)).Where(x => x.N > 0)
+                                       .Select(x => $"{Short(x.Line.Mark)} on {Count(x.N, PickLists.Noun(x.Line))}")).ToList();
         return said.Count == 0 ? null : $"Sets {PaneWords.And(said)}.";
     }
 
@@ -258,26 +262,36 @@ public static class TickBoxes
     public static string Summary(TickList list)
     {
         ArgumentNullException.ThrowIfNull(list);
-        var ticked = list.Boxes.Count(b => b.Answer == TickAnswer.Yes && !b.Pending);
-        var suggested = list.Boxes.Count(b => b.Pending && b.Answer == TickAnswer.Yes);
-        var no = list.Boxes.Count(b => b.Answer == TickAnswer.No && !b.Pending);
+        // the same counts as the card's: its "N suggested" is every suggestion not taken (the folded Nos included), never
+        // a suggestion called marked (Ben's look at it live, 2026-12-19: "21 ticked" beside "15 suggested")
+        // a sleeping room's pre-tick (its name, a bed) is a suggestion too, Save writing it (SleepingRooms.Writes)
+        var marked = list.Boxes.Count(b => b.Answer != TickAnswer.Blank && !b.Pending && !b.Suggested);
+        var suggested = list.Boxes.Count(b => b.Pending || b.Suggested) + list.FoldedNos.Count;
         var blank = list.Boxes.Count(b => b.Answer == TickAnswer.Blank);
         var parts = new List<string>();
-        if (ticked > 0)
-            parts.Add($"{ticked} ticked");
         if (suggested > 0)
             parts.Add($"{suggested} suggested");
+        if (marked > 0)
+            parts.Add($"{marked} already marked");
         if (list.Key == "escape_opening")
         {
-            var without = Levels(list).Count(g => g.Boxes.Any(b => b.SleepingRoom) && !g.Boxes.Any(b => b.Answer == TickAnswer.Yes));
+            var without = Levels(list).Count(g => g.Boxes.Any(b => b.SleepingRoom) && !g.Boxes.Any(b => b.Answer == TickAnswer.Yes && !b.Pending));
             if (without > 0)
-                parts.Add(without == 1 ? "1 bedroom without one" : $"{without} bedrooms without one");
+                parts.Add(without == 1 ? "1 bedroom without one marked" : $"{without} bedrooms without one marked");
         }
         if (blank > 0)
             parts.Add($"{blank} not answered");
-        if (parts.Count == 0 || ticked + suggested + blank == 0)
-            parts.Add(no == 0 ? "Nothing to tick" : $"{no} No");
-        return string.Join(" · ", parts);
+        return parts.Count == 0 ? "Nothing to tick" : string.Join(" · ", parts);
+    }
+
+    /// <summary>A window's or door's chip name: its tag without "Window " or "Door " ("WN01").</summary>
+    public static string ChipName(string name)
+    {
+        ArgumentNullException.ThrowIfNull(name);
+        foreach (var prefix in new[] { "Window ", "Door " })
+            if (name.StartsWith(prefix, StringComparison.Ordinal) && name.Length > prefix.Length)
+                return name[prefix.Length..];
+        return name;
     }
 
     /// <summary>The button that turns the not-answered boxes shown into No.</summary>
@@ -295,7 +309,7 @@ public static class TickBoxes
     /// <summary>The amber line counting what is not answered.</summary>
     public static string NotAnsweredLine(int n, bool openings = false) =>
         (n == 1 ? "1 not answered yet." : $"{n} not answered yet.") + (openings
-            ? " A suggestion counts as not answered until you accept it, and an unticked box without “No” is not answered, so its rules need review."
+            ? " A suggestion counts until you accept it; their rules need review until then."
             : " Unticked rooms without “No” count as not answered, so their rules need review.");
 
     /// <summary>The key under the boxes.</summary>

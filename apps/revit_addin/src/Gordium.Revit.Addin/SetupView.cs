@@ -46,6 +46,10 @@ internal sealed record SetupHandlers(
     /// room's UniqueId and the name it was shown under (the draft only, written on Save: GOD-21 idea 2).</summary>
     public Action<MarkDefinition, string, string, bool> TickMark { get; init; } = (_, _, _, _) => { };
 
+    /// <summary>A word picked from an element's menu (GOD-21's drop-downs): the mark, what it is on, the name it was shown
+    /// under, and the word (null: the pick taken back). The draft only, written on Save.</summary>
+    public Action<MarkDefinition, string, string, string?> Pick { get; init; } = (_, _, _, _) => { };
+
     /// <summary>"The unticked ones are No" on a list (its key: TickList.Key), for exactly the rooms (UniqueIds) its boxes
     /// showed not answered; the flow covers only those still not answered (the draft only, written on Save).</summary>
     public Action<string, IReadOnlyList<string>> StateNo { get; init; } = (_, _) => { };
