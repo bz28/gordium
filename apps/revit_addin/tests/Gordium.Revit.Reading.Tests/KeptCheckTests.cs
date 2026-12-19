@@ -174,6 +174,14 @@ public sealed class KeptCheckTests
         var firstTime = view[view.IndexOf("internal void FirstTime(string project, string key, Action fill)", StringComparison.Ordinal)..];
         Assert.Contains("_content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), \"\", \"\", Key: key);",
                         firstTime[..firstTime.IndexOf("_missing.Children.Clear();", StringComparison.Ordinal)], StringComparison.Ordinal);
+        // review round 3: the last project's status line cleared; and kept results that didn't stand meet Check's gates
+        // again (a form edited meanwhile is never checked under), never a bare check
+        Assert.Contains("Say(_checkAgainState.Status(\"\"), announce: true, ifChanged: true);",
+                        firstTime[..firstTime.IndexOf("_missing.Children.Clear();", StringComparison.Ordinal)], StringComparison.Ordinal);
+        Assert.Contains("if (!stands)\n                AfterKept(app, doc);", project.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        var after = project[project.IndexOf("private static void AfterKept(", StringComparison.Ordinal)..];
+        Assert.True(after.IndexOf("SetupRun.Unsaved(doc)", StringComparison.Ordinal) is var unsaved and > 0
+                    && unsaved < after.IndexOf("Run(ui, doc);", StringComparison.Ordinal));
         var run = Read("CheckRun.cs");
         Assert.Contains("CheckProjectCommand.Kept.Forget();", run, StringComparison.Ordinal);
         var pane = Read("ResultsPane.cs");

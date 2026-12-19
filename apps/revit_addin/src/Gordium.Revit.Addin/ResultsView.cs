@@ -1349,6 +1349,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _placed = [];
         _summary = null;
         _title.Text = PaneWords.HeaderTitle(project);
+        _checkingProject = project;
+        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        // the last project's line ("Check done", "Check cancelled") never left under this one (review round 3)
+        Say(_checkAgainState.Status(""), announce: true, ifChanged: true);
         _missing.Children.Clear();
         var card = new C.StackPanel { Tag = FirstTimeTag };
         card.Children.Add(Typed(new C.TextBlock { Text = PaneWords.FirstTimeWords, TextWrapping = W.TextWrapping.Wrap }, Body));

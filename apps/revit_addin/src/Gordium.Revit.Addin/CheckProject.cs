@@ -141,8 +141,23 @@ public sealed class CheckProjectCommand : IExternalCommand
                 ["checker_read"] = now is not null,
             });
             if (!stands)
-                Run(app, doc);
+                AfterKept(app, doc);
         }), CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.Default);
+    }
+
+    /// <summary>The kept results didn't stand: Check's own gates again, as a click now would meet them (review round 3:
+    /// a form edited while the worker answered is never checked under), then the first-time screen or a check.</summary>
+    private static void AfterKept(UIApplication ui, Document doc)
+    {
+        if (SetupRun.Unsaved(doc) is { } unsaved)
+        {
+            ResultsPane.Say(unsaved);
+            return;
+        }
+        if (Kept.Decide(DocKeys.Of(doc), KeptContext(doc), CheckRun.Flow.Running, SetupRun.ShowBeforeRead(doc), null) == CheckStart.FirstTime)
+            ResultsPane.FirstTime(ui, doc);
+        else
+            Run(ui, doc);
     }
 
     /// <summary>How long the worker may take to say who it is before Check runs a new check instead.</summary>
