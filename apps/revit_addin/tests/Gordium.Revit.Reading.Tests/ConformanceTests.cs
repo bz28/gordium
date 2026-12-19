@@ -69,7 +69,8 @@ public sealed class ConformanceTests(RealWorker worker) : IClassFixture<RealWork
             // reading alone could hide one), and the client's reading of it the same
             var got = result.Items.ToDictionary(i => i.Id, i => i.StatusWord);
             Assert.All(result.Items, i => Assert.Equal(i.StatusWord, Verdicts.Word(i.Status)));
-            Assert.Equal(scene.Verdicts(step).OrderBy(p => p.Key, StringComparer.Ordinal),
+            var placed = read.Site["left_out"]!.AsArray().Any(o => o is JsonObject lo && lo.ContainsKey("outline"));
+            Assert.Equal(scene.Verdicts(step, placed).OrderBy(p => p.Key, StringComparer.Ordinal),
                          got.OrderBy(p => p.Key, StringComparer.Ordinal));
         }
 

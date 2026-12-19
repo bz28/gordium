@@ -346,7 +346,7 @@ public sealed class ResultListTests
                         "                                            or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem\n" +
                         "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem\n" +
                         "                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem\n" +
-                        "                                            or OffTopicsItem or RuleLineItem or FilterBarItem or DetailsItem or DetailsTopItem,\n" +
+                        "                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or FilterBarItem or DetailsItem or DetailsTopItem,\n" +
 
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
@@ -438,8 +438,10 @@ public sealed class ResultListTests
         var view = Addin("ResultsView.cs");
         Assert.Contains("        if (!_quiet)\n            _select(row.Row.Row);", view, StringComparison.Ordinal);     // the click and Up/Down
         Assert.Contains("_list.SelectionChanged += (_, _) => Selected();", view, StringComparison.Ordinal);
-        // Show alone zooms: the row's Show (or Space) in the list, and Show in its detail (DetailView)
-        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
+        // Show alone zooms: the row's Show (or Space) in the list, Show in its detail (DetailView), and an issue group's
+        // "Select all N in model" (GOD-17: its elements together), each an explicit press
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
+        Assert.Contains("        _zoom(group.Rows[0] with { Name = $\"{group.CountWords} · {group.RuleName}\", Elements = group.Elements });", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(uid is null ? row.Row : row.Row with { Elements = [uid] });", view, StringComparison.Ordinal);
         Assert.Contains("            case I.Key.Space when SelectedRow is { } row:\n                ShowRow(row);", view, StringComparison.Ordinal);
     }
@@ -542,7 +544,9 @@ public sealed class ResultListTests
         var first = Between(row, "        // line 1:", "        // line 2:");
         Assert.DoesNotContain("Section", first, StringComparison.Ordinal);
         Assert.DoesNotContain("C.Dock.Right", first, StringComparison.Ordinal);
-        Assert.Contains("Text = r.Name, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap", first, StringComparison.Ordinal);
+        Assert.Contains("Text = named, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap", first, StringComparison.Ordinal);
+        // its whole name, or under its issue group (GOD-17) its place, the rule said once on the group's line
+        Assert.Contains("var named = mark is { InGroup: true } && IssueGroups.PlaceOf(r) is { Length: > 0 } place ? place : r.Name;", first, StringComparison.Ordinal);
         var second = Between(row, "        // line 2:", "        // line 3:");
         Assert.Contains("var cause = Typed(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap,", second, StringComparison.Ordinal);
         Assert.DoesNotContain("Show", second, StringComparison.Ordinal);

@@ -43,7 +43,7 @@ public sealed class PaneJobsTests
         PaneTree.Choose(open, filter);
         for (var i = 0; i < 8; i++)
             foreach (var e in Layout(m, open))
-                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                if (e is CodeNodeEntry or RuleLineEntry or IssueGroupEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
                     open.Add(k);
         return open;
     }

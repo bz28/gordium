@@ -10,6 +10,7 @@ rules:
     reason: 'More than one dwelling unit: each needs its own egress door, and which unit a marked door serves isn''t
       in the model. A person checks.'
   for_each: egress_door
+  fixed_on: type
   when_none: fail
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -162,12 +163,19 @@ rules:
       marked doors both serve one unit would pass. Now each marked egress door is checked as the egress door the
       law describes, a house with none marked fails, and a house with more than one dwelling unit needs review (which
       door serves which unit isn''t in the model). Cause r318_2_doors_counted, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_2_egress_door_side_hinged
   kind: rule
   topic: means_of_egress
   title: Egress door shall be side-hinged (R318.2)
   check: door_side_hinged
   for_each: egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -218,12 +226,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_2_egress_door_clear_width
   kind: rule
   topic: means_of_egress
   title: Egress door clear width at least 32 in (R318.2)
   check: door_clear_width >= 32
   for_each: egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -274,12 +290,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_2_egress_door_clear_height
   kind: rule
   topic: means_of_egress
   title: Egress door clear height at least 78 in (R318.2)
   check: door_clear_height >= 78
   for_each: egress_door
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -321,6 +345,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_2_egress_door_readily_openable
   kind: flag
   topic: means_of_egress
@@ -364,6 +395,7 @@ rules:
   - when: stair_serves_sleeping_loft
     reason: A sleeping loft's stair may follow other limits (R315.5), so this rule does not decide it.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -469,12 +501,19 @@ rules:
       and it says nothing of handrails or of a tread variation (its treads must be identical, which meets 3/8 in).
       So this limit holds for a spiral stair as for any; the review the AI added until R318.7.11.1 was drafted is
       removed. Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_2_1_escape_opening_min_net_clear_area
   kind: rule
   topic: means_of_egress
   title: Escape opening minimum net clear area (R319.2.1)
   check: opening_net_clear_area >= (5.0 if opening_at_grade else 5.7)
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -567,12 +606,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_2_2_escape_opening_min_net_clear_height
   kind: rule
   topic: means_of_egress
   title: Escape opening minimum net clear height (R319.2.2)
   check: opening_net_clear_height >= 24
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -629,12 +676,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_2_2_escape_opening_min_net_clear_width
   kind: rule
   topic: means_of_egress
   title: Escape opening minimum net clear width (R319.2.2)
   check: opening_net_clear_width >= 20
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -691,12 +746,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_2_3_escape_opening_max_sill_height
   kind: rule
   topic: means_of_egress
   title: Escape opening bottom of clear opening max height (R319.2.3)
   check: opening_sill_height <= 44
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -759,6 +822,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_2_4_under_projection_openable_path
   kind: rule
   topic: means_of_egress
@@ -766,6 +836,7 @@ rules:
   applies_when: opening_under_projection
   check: opening_fully_openable and opening_path_height >= 36 and opening_path_width >= 36
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -865,6 +936,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_3_escape_door_side_hinged_or_sliding
   kind: rule
   topic: means_of_egress
@@ -872,6 +950,7 @@ rules:
   applies_when: opening_is_door
   check: opening_door_hinged_or_sliding
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -929,6 +1008,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_area_well_required
   kind: rule
   topic: means_of_egress
@@ -936,6 +1022,7 @@ rules:
   applies_when: opening_below_grade
   check: area_well_area > 0
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1006,6 +1093,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_2_area_well_ladder_over_44
   kind: rule
   topic: means_of_egress
@@ -1013,6 +1107,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44
   check: area_well_ladder
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1150,6 +1245,12 @@ rules:
       the AI''s ladder rule didn''t test opening_below_grade, so an opening above grade was checked on a well depth
       it has no well for. It now applies only to a below-grade opening. Cause r319_4_2_not_tied_to_below_grade,
       resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.bf103_2_escape_opening_into_patio_cover_unenclosed
   kind: flag
   topic: means_of_egress
@@ -1284,6 +1385,7 @@ rules:
     reason: Exception 2 lets handrail fittings or bendings exceed 38 inches at transitions, winders, a handrail-to-guard
       transition or the start of a flight. The measure does not say where the greatest height occurs.
   for_each: handrail
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1405,6 +1507,12 @@ rules:
     why: R320.2 exception 2 lets the handrail exceed 38 in only "at the fittings or bendings". A rail whose lowest
       point is above 38 in is too high along its whole length; the AI's review covered it. The review now holds
       only while the lowest point is within 34 to 38 in. Cause r320_2_whole_rail_too_high, resolutions.yaml.
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r320_4_handrail_wall_clearance
   kind: rule
   topic: means_of_egress
@@ -1412,6 +1520,7 @@ rules:
   applies_when: handrail_adjacent_to_wall
   check: handrail_wall_clearance >= 1.5
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1476,6 +1585,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r321_1_2_guard_height_open_side_not_stair
   kind: rule
   topic: means_of_egress
@@ -1483,6 +1599,7 @@ rules:
   applies_when: open_side_drop > 30 and guard_present and not open_side_on_stair
   check: guard_height >= 36
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1594,6 +1711,12 @@ rules:
     why: 'R321.1.2 and R321.1.3 limit "required guards": those R321.1.1 requires, where the drop is more than 30
       in. The AI checked every guard present, failing an optional guard on a 24 in drop; each now applies only where
       the drop is more than 30 in. Cause r321_1_required_guards_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r321_1_2_guard_height_stair_open_side
   kind: rule
   topic: means_of_egress
@@ -1601,6 +1724,7 @@ rules:
   applies_when: open_side_drop > 30 and guard_present and open_side_on_stair
   check: guard_height >= 34
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1696,6 +1820,12 @@ rules:
     why: 'R321.1.2 and R321.1.3 limit "required guards": those R321.1.1 requires, where the drop is more than 30
       in. The AI checked every guard present, failing an optional guard on a 24 in drop; each now applies only where
       the drop is more than 30 in. Cause r321_1_required_guards_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r321_1_2_guard_height_stair_guard_as_handrail
   kind: rule
   topic: means_of_egress
@@ -1703,6 +1833,7 @@ rules:
   applies_when: guard_present and open_side_on_stair and guard_is_handrail
   check: guard_height >= 34 and guard_height_max <= 38
   for_each: open_side
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -1930,6 +2061,12 @@ rules:
       but R320.2 exception 2 lets the handrail exceed 38 in at "the transition from handrail to guard", and neither
       section settles which governs (the open question here). Unclear gives needs review, so the review now holds
       at any drop. Cause r321_1_required_guards_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
   review_when:
   - when: guard_height >= 34 and guard_height <= 38 and guard_height_max > 38
     reason: Above 38 in only somewhere. R320.2 exception 2 lets the handrail exceed 38 in at fittings or bendings
@@ -2211,6 +2348,7 @@ rules:
   title: Sleeping loft floor area less than 70 sf (R315.2 item 1)
   check: loft_floor_area < 70
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2262,12 +2400,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r315_2_sleeping_loft_ceiling_height_limit
   kind: rule
   topic: means_of_egress
   title: Sleeping loft ceiling over 7 ft on at most half the floor area (R315.2 item 2)
   check: loft_floor_area_over_7ft <= 0.5 * loft_floor_area
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2320,12 +2466,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r315_3_sleeping_loft_clear_height_below
   kind: rule
   topic: means_of_egress
   title: 'Sleeping loft: clear height below floor construction (R315.3)'
   check: loft_clear_height_below >= 84
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2366,12 +2520,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r315_3_sleeping_loft_ceiling_height
   kind: rule
   topic: means_of_egress
   title: 'Sleeping loft: ceiling height above finished floor (R315.3)'
   check: loft_ceiling_height >= 36
   for_each: sleeping_loft
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2421,6 +2583,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r315_5_2_2_sleeping_loft_stair_riser_height
   kind: rule
   topic: means_of_egress
@@ -2434,6 +2603,7 @@ rules:
       to follow R315.5.2.1 to R315.5.2.3; whether it may take R318.7's risers while taking another rule's width
       is not settled by the law. A person checks the stair meets one set whole.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2567,6 +2737,12 @@ rules:
       loft stair may instead meet R318.7.5''s risers (8 1/4 in at most, treads 9 in at least). The AI failed a loft
       stair with 6 1/2 in risers that meets R318.7.5; one outside R315.5.2.2 but within R318.7.5 now needs review
       (whether a loft stair may mix the two sets is open). Cause loft_stair_may_follow_r318_7, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r315_5_2_2_sleeping_loft_stair_tread_riser_formula
   kind: flag
   topic: means_of_egress
@@ -2634,6 +2810,7 @@ rules:
   applies_when: open_side_drop > 30
   check: guard_present
   for_each: open_side
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -2716,6 +2893,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_1_area_well_min_area
   kind: rule
   topic: means_of_egress
@@ -2735,6 +2919,7 @@ rules:
       exception lets them encroach into the required dimensions, but the text does not say how that changes the required horizontal
       area, so a person checks it.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -3248,6 +3433,12 @@ rules:
     date: 2026-11-26
     why: 'PR feat/r319-well-encroachment''s review round 4 (two skeptics): the research records the search for New York State''s
       code interpretations (none found on the point).'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_1_area_well_min_projection
   kind: rule
   topic: means_of_egress
@@ -3267,6 +3458,7 @@ rules:
       it: Gordium reads the 36 in as the well''s own size (a fail, as BCNYS 1031.5.1''s rule reads the same words), but the
       architects'' answer key needs review here, an open question for them. A person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -3735,6 +3927,12 @@ rules:
     date: 2026-11-26
     why: 'PR feat/r319-well-encroachment''s review round 4 (two skeptics): the research records the search for New York State''s
       code interpretations (none found on the point).'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
   open_questions:
   - Is a ladder or steps the open window or door obstructs "The ladder or steps required by Section R319.4.2" whose reach
     into the well the exception allows?
@@ -3820,6 +4018,7 @@ rules:
       it: Gordium reads the 36 in as the well''s own size (a fail, as BCNYS 1031.5.1''s rule reads the same words), but the
       architects'' answer key needs review here, an open question for them. A person checks.'
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4288,6 +4487,12 @@ rules:
     date: 2026-11-26
     why: 'PR feat/r319-well-encroachment''s review round 4 (two skeptics): the research records the search for New York State''s
       code interpretations (none found on the point).'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
   open_questions:
   - Is a ladder or steps the open window or door obstructs "The ladder or steps required by Section R319.4.2" whose reach
     into the well the exception allows?
@@ -4361,6 +4566,7 @@ rules:
   applies_when: opening_below_grade
   check: opening_fully_openable
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4451,6 +4657,12 @@ rules:
       The AI flagged it on every below-grade opening, though the measure opening_fully_openable exists: an opening
       that can''t fully open wasn''t failed. It is now a rule on that measure. Cause r319_4_1_full_opening_flag,
       resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail
   kind: rule
   topic: means_of_egress
@@ -4466,6 +4678,7 @@ rules:
       at and below the handrail is under 17 in here, and that measure can't tell whether the narrow point is at the
       handrail or below it. A person checks.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4582,6 +4795,12 @@ rules:
       apart and a handrail reaching 3 1/2 in in (14 1/2 in at the handrail) passed. Under 17 in at and below the
       handrail, or that width unmeasured, now needs review. Cause r315_5_2_1_width_at_or_above_the_handrail,
       resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r315_5_2_1_sleeping_loft_stair_clear_width_below_handrail
   kind: rule
   topic: means_of_egress
@@ -4595,6 +4814,7 @@ rules:
     reason: R315.5.2.1 asks 17 in at the handrail and 20 in below it, but the measure takes the least width at and
       below the handrail together; between 17 and 20 in it can't tell which. A person checks.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4707,6 +4927,12 @@ rules:
     why: R315.5.2.1 puts 17 in "at or above the handrail" and 20 in "below the handrail", but stair_clear_width_at_handrail
       is the least width at and below it (parts.yaml), so 17 to 20 in there may be lawful (the narrow point may
       be at the handrail). The AI failed it; it now needs review. Cause r315_5_2_1_width_at_the_handrail, resolutions.yaml.
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_1_stair_clear_width_above_handrail
   kind: rule
   topic: means_of_egress
@@ -4714,6 +4940,7 @@ rules:
   applies_when: not stair_serves_sleeping_loft and not stair_spiral
   check: stair_clear_width >= 36
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -4843,6 +5070,12 @@ rules:
       by its rules, so this rule leaves spiral stairs out (applies_when) instead of making them need review until
       it was. R318.7.11: "Spiral stairways ... shall comply with the requirements of Section R318.7 except as specified
       in Sections R318.7.11.1 and R318.7.11.2." Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_1_stair_clear_width_at_handrail
   kind: rule
   topic: means_of_egress
@@ -4853,6 +5086,7 @@ rules:
   - when: stair_handrail_sides == 0
     reason: The text sets no width for a stairway with no handrail; a person checks it.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5040,6 +5274,12 @@ rules:
       by its rules, so this rule leaves spiral stairs out (applies_when) instead of making them need review until
       it was. R318.7.11: "Spiral stairways ... shall comply with the requirements of Section R318.7 except as specified
       in Sections R318.7.11.1 and R318.7.11.2." Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_2_stair_headroom
   kind: rule
   topic: means_of_egress
@@ -5050,6 +5290,7 @@ rules:
     reason: A sleeping loft's stairway follows Section R318 as modified by Sections R315.5.1 through R315.5.3, which
       may change the headroom limit.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5147,6 +5388,12 @@ rules:
       by its rules, so this rule leaves spiral stairs out (applies_when) instead of making them need review until
       it was. R318.7.11: "Spiral stairways ... shall comply with the requirements of Section R318.7 except as specified
       in Sections R318.7.11.1 and R318.7.11.2." Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_2_stair_floor_opening_headroom
   kind: flag
   topic: means_of_egress
@@ -5189,6 +5436,7 @@ rules:
   applies_when: not (stair_bulkhead and not stair_required_egress and stair_basement_to_grade <= 96 and stair_bulkhead_hinged_doors)
   check: stair_vertical_rise <= 151
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   review_when:
   - when: stair_bulkhead and not stair_required_egress and stair_basement_to_grade <= 96 and not stair_bulkhead_hinged_doors
@@ -5310,6 +5558,7 @@ rules:
   - when: stair_serves_sleeping_loft
     reason: A stairway from a sleeping loft may follow the limits of Section R315.5 instead of this one.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5405,6 +5654,12 @@ rules:
       by its rules, so this rule leaves spiral stairs out (applies_when) instead of making them need review until
       it was. R318.7.11: "Spiral stairways ... shall comply with the requirements of Section R318.7 except as specified
       in Sections R318.7.11.1 and R318.7.11.2." Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_5_1_stair_riser_variation_max
   kind: rule
   topic: means_of_egress
@@ -5417,6 +5672,7 @@ rules:
   - when: stair_serves_sleeping_loft
     reason: A stairway from a sleeping loft may follow the limits of Section R315.5 instead of this one.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5490,6 +5746,12 @@ rules:
       sets its rise but says nothing of the 3/8 in variation; whether the variation still holds is open, so a spiral
       stair needs review only where its risers vary by more than 3/8 in (the AI''s review, added until R318.7.11.1
       was drafted, held every spiral stair). Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_5_1_stair_riser_slope
   kind: flag
   topic: means_of_egress
@@ -5596,6 +5858,7 @@ rules:
     reason: R315.5 lets a sleeping loft's stairway follow Section R318 as modified by R315.5.1 through R315.5.3;
       a person checks which tread limits apply.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5692,6 +5955,12 @@ rules:
       by its rules, so this rule leaves spiral stairs out (applies_when) instead of making them need review until
       it was. R318.7.11: "Spiral stairways ... shall comply with the requirements of Section R318.7 except as specified
       in Sections R318.7.11.1 and R318.7.11.2." Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_5_2_stair_tread_variation_max
   kind: rule
   topic: means_of_egress
@@ -5702,6 +5971,7 @@ rules:
     reason: R315.5 lets a sleeping loft's stairway follow Section R318 as modified by R315.5.1 through R315.5.3;
       a person checks which limits apply.
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -5775,12 +6045,19 @@ rules:
       and it says nothing of handrails or of a tread variation (its treads must be identical, which meets 3/8 in).
       So this limit holds for a spiral stair as for any; the review the AI added until R318.7.11.1 was drafted is
       removed. Cause spiral_placeholder_removed, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_1_sleeping_room_escape_opening_operable
   kind: rule
   topic: means_of_egress
   title: 'Every sleeping room: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: sleeping_room
   when_none: fail
   sources:
@@ -5880,12 +6157,19 @@ rules:
       The AI made a sleeping room with no marked escape opening need review; Gordium''s decision (Ben, 2026-11-12,
       for the architects to confirm) is that it fails, as the answer key does; exception 3 (a sprinklered house''s
       basement bedrooms) is the architect''s to claim. Cause r319_1_none_marked, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_1_basement_escape_opening_operable
   kind: rule
   topic: means_of_egress
   title: 'Every basement: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: basement
   when_none: needs_review
   sources:
@@ -5956,12 +6240,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_1_habitable_attic_escape_opening_operable
   kind: rule
   topic: means_of_egress
   title: 'Every habitable attic: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: habitable_attic
   when_none: fail
   sources:
@@ -6021,12 +6313,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_1_loft_room_escape_opening_operable
   kind: rule
   topic: means_of_egress
   title: 'Room a sleeping loft is open to: operable escape opening (R319.1)'
   check: opening_operable
   for_each: emergency_escape_opening
+  fixed_on: type
   within: loft_room
   when_none: fail
   sources:
@@ -6086,6 +6386,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_1_room_a_sleeping_loft_is_open_to
   kind: flag
   topic: means_of_egress
@@ -6151,6 +6458,7 @@ rules:
   title: Escape openings open to a public way, yard or court (R319.1)
   check: opening_opens_to_yard
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6215,6 +6523,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_3_exterior_door_landing_each_side
   kind: rule
   topic: means_of_egress
@@ -6222,6 +6537,7 @@ rules:
   check: exterior_door_inside_landing and (exterior_door_outside_landing or (not exterior_door_is_egress_door and
     exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6347,6 +6663,12 @@ rules:
       over the stairway." The AI required a landing outside every exterior door, failing a side door with two risers
       outside that R318.3.2 lets go without one (the required egress door keeps R318.3.1''s landing). Cause r318_3_two_riser_door,
       resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_3_exterior_door_landing_width
   kind: rule
   topic: means_of_egress
@@ -6401,6 +6723,7 @@ rules:
   title: Landing dimension at least 36 in. in direction of travel (R318.3)
   check: exterior_door_landing_depth >= 36
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6515,12 +6838,19 @@ rules:
       is the least of the two sides, so it can''t tell which side is short: the AI passed a door onto a small balcony
       with a 30 in landing inside, a false pass on missing data. Such a door now needs review. Cause r318_3_balcony_side,
       resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_3_exterior_door_landing_slope
   kind: rule
   topic: means_of_egress
   title: Slope at exterior landings not over 1/4 in 12 (R318.3)
   check: exterior_door_outside_slope * 12 <= 0.25
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6569,6 +6899,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_3_1_egress_door_inside_floor_drop
   kind: rule
   topic: means_of_egress
@@ -6576,6 +6913,7 @@ rules:
   applies_when: exterior_door_is_egress_door
   check: exterior_door_inside_drop <= 1.5
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6644,6 +6982,12 @@ rules:
       side was marked present, so a door whose landing wasn''t marked had its drop unchecked here (R318.3 fails
       it, so no false pass in the rulebook). Each now applies to the egress door; a drop not given needs review.
       Cause r318_3_1_tied_to_landing, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_3_1_egress_door_outside_floor_drop
   kind: rule
   topic: means_of_egress
@@ -6651,6 +6995,7 @@ rules:
   applies_when: exterior_door_is_egress_door
   check: exterior_door_outside_drop <= (1.5 if exterior_door_swings_outward else 8.25)
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -6751,6 +7096,12 @@ rules:
       side was marked present, so a door whose landing wasn''t marked had its drop unchecked here (R318.3 fails
       it, so no false pass in the rulebook). Each now applies to the egress door; a drop not given needs review.
       Cause r318_3_1_tied_to_landing, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_3_1_egress_door_exterior_landing_access_to_grade
   kind: flag
   topic: means_of_egress
@@ -6886,6 +7237,7 @@ rules:
     and exterior_door_outside_drop <= 8.25) or (not exterior_door_outside_landing and exterior_door_outside_stair_risers
     <= 2 and not exterior_door_swings_outward))
   for_each: exterior_door
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7018,6 +7370,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_stair_top_landing
   kind: rule
   topic: means_of_egress
@@ -7025,6 +7384,7 @@ rules:
   check: stair_top_landing or (stair_top_door and not stair_top_door_swings_over and not stair_exterior) or (stair_exterior
     and stair_top_door_exterior and stair_riser_count <= 2 and not stair_top_door_swings_over)
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7106,12 +7466,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_stair_bottom_landing
   kind: rule
   topic: means_of_egress
   title: Floor or landing at the bottom of each flight (R318.7.6)
   check: stair_bottom_landing
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7152,6 +7520,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_garage_top_landing_drop
   kind: rule
   topic: means_of_egress
@@ -7159,6 +7534,7 @@ rules:
   applies_when: stair_top_door
   check: not stair_at_enclosed_garage or stair_top_landing_drop <= 8.25
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7285,6 +7661,12 @@ rules:
       garage"; for a top door elsewhere the law gives no number (open question). The AI's rule was not applicable
       there, a pass on a question the law leaves open. A landing below such a door's threshold now needs review;
       one level with it passes. Found by review round 1. Cause r318_7_6_top_door_drop_open, resolutions.yaml.
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_top_landing_width
   kind: rule
   topic: means_of_egress
@@ -7292,6 +7674,7 @@ rules:
   applies_when: stair_top_landing or stair_top_door
   check: stair_top_landing_width >= stair_width
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7347,6 +7730,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_bottom_landing_width
   kind: rule
   topic: means_of_egress
@@ -7354,6 +7744,7 @@ rules:
   applies_when: stair_bottom_landing and not (stair_to_grade_serving_deck and stair_riser_count <= 3 and not stair_egress_door_access)
   check: stair_bottom_landing_width >= stair_width
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7428,6 +7819,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_deck_stair_bottom_landing_width
   kind: rule
   topic: means_of_egress
@@ -7439,6 +7837,7 @@ rules:
     reason: The exception sets a 36 inch bottom landing width for these stairways; whether it replaces the requirement
       that the landing be at least as wide as a wider flight is not settled.
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7516,6 +7915,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_straight_run_landing_depth
   kind: rule
   topic: means_of_egress
@@ -7523,6 +7929,7 @@ rules:
   applies_when: stair_straight_run
   check: stair_landing_depth >= 36
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7631,6 +8038,12 @@ rules:
       applicable), so a loft stair with a 12 in landing was checked by nothing: a false pass. A loft stair is now
       checked, needing review from 24 in up to 36 in (R315.5.2.3''s depth for it, not yet drafted) and failing under
       24 in. Cause r318_7_6_loft_landing_unchecked, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_6_nonrectangular_landing
   kind: flag
   topic: means_of_egress
@@ -7672,6 +8085,7 @@ rules:
   applies_when: stair_spiral
   check: stair_clear_width_at_handrail >= 26
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7749,6 +8163,12 @@ rules:
       through R315.5.2.3." The AI failed a spiral stair serving a sleeping loft on R318.7.11.1''s numbers, which
       the loft''s own limits may relax (and whether a loft stair may mix the two sets is open, as for straight stairs).
       It now needs review. Cause r318_7_11_1_loft_spiral, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_11_1_spiral_stair_walkline_radius
   kind: rule
   topic: means_of_egress
@@ -7756,6 +8176,7 @@ rules:
   applies_when: stair_spiral
   check: stair_walkline_radius <= 24.5
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7799,6 +8220,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_11_1_spiral_stair_tread_depth
   kind: rule
   topic: means_of_egress
@@ -7806,6 +8234,7 @@ rules:
   applies_when: stair_spiral
   check: stair_walkline_tread_depth >= 6.75
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7882,6 +8311,12 @@ rules:
       through R315.5.2.3." The AI failed a spiral stair serving a sleeping loft on R318.7.11.1''s numbers, which
       the loft''s own limits may relax (and whether a loft stair may mix the two sets is open, as for straight stairs).
       It now needs review. Cause r318_7_11_1_loft_spiral, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_11_1_spiral_stair_identical_treads
   kind: rule
   topic: means_of_egress
@@ -7889,6 +8324,7 @@ rules:
   applies_when: stair_spiral
   check: stair_treads_identical
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -7931,6 +8367,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_11_1_spiral_stair_rise
   kind: rule
   topic: means_of_egress
@@ -7938,6 +8381,7 @@ rules:
   applies_when: stair_spiral
   check: stair_riser_height <= 9.5
   for_each: stair
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8014,6 +8458,12 @@ rules:
       through R315.5.2.3." The AI failed a spiral stair serving a sleeping loft on R318.7.11.1''s numbers, which
       the loft''s own limits may relax (and whether a loft stair may mix the two sets is open, as for straight stairs).
       It now needs review. Cause r318_7_11_1_loft_spiral, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_11_1_spiral_stair_headroom
   kind: rule
   topic: means_of_egress
@@ -8021,6 +8471,7 @@ rules:
   applies_when: stair_spiral
   check: stair_headroom >= 78
   for_each: stair
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8097,12 +8548,19 @@ rules:
       through R315.5.2.3." The AI failed a spiral stair serving a sleeping loft on R318.7.11.1''s numbers, which
       the loft''s own limits may relax (and whether a loft stair may mix the two sets is open, as for straight stairs).
       It now needs review. Cause r318_7_11_1_loft_spiral, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_atd_clear_width
   kind: rule
   topic: means_of_egress
   title: Alternating tread device clear width at handrails (R318.7.12)
   check: atd_clear_width_at_handrail >= 20
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8164,6 +8622,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_atd_not_in_means_of_egress
   kind: rule
   topic: means_of_egress
@@ -8175,6 +8640,7 @@ rules:
       square feet or less that it isn't the only way to a kitchen or bathroom; the area's 200 square feet can't
       be compared here. A person checks.
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8271,6 +8737,7 @@ rules:
   title: ATD tread depth at least 5 in (R318.7.12.1)
   check: atd_tread_depth >= 5
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8313,12 +8780,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_1_atd_projected_tread_depth
   kind: rule
   topic: means_of_egress
   title: ATD projected tread depth at least 8 1/2 in (R318.7.12.1)
   check: atd_projected_tread_depth >= 8.5
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8361,12 +8836,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_1_atd_tread_width
   kind: rule
   topic: means_of_egress
   title: ATD tread width at least 7 in (R318.7.12.1)
   check: atd_tread_width >= 7
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8409,12 +8892,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_1_atd_riser_height
   kind: rule
   topic: means_of_egress
   title: ATD riser height at most 9 1/2 in (R318.7.12.1)
   check: atd_riser_height <= 9.5
   for_each: alternating_tread_device
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8457,6 +8948,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_1_atd_angle
   kind: rule
   topic: means_of_egress
@@ -8466,6 +8964,7 @@ rules:
   - when: atd_angle == 50 or atd_angle == 70
     reason: The code says 'between 50 and 70 degrees' and does not say whether the end values are included.
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8536,12 +9035,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_1_atd_first_tread_at_floor
   kind: rule
   topic: means_of_egress
   title: ATD initial tread at platform elevation (R318.7.12.1)
   check: atd_first_tread_at_floor
   for_each: alternating_tread_device
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8582,6 +9089,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_12_2_atd_handrails_both_sides
   kind: flag
   topic: means_of_egress
@@ -8654,6 +9168,7 @@ rules:
   title: Ship's ladder clear width at handrails (R318.7.13)
   check: ladder_clear_width_at_handrail >= 20
   for_each: ships_ladder
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8694,6 +9209,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_13_ship_ladder_egress_use
   kind: rule
   topic: means_of_egress
@@ -8705,6 +9227,7 @@ rules:
       square feet or less that it isn't the only way to a kitchen or bathroom; the area's 200 square feet can't
       be compared here. A person checks.
   for_each: ships_ladder
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8800,6 +9323,7 @@ rules:
   title: Ship's ladder tread depth at least 5 in (R318.7.13.1)
   check: ladder_tread_depth >= 5
   for_each: ships_ladder
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8840,12 +9364,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_13_1_ships_ladder_tread_plus_nosing
   kind: rule
   topic: means_of_egress
   title: Ship's ladder tread plus nosing at least 8 1/2 in (R318.7.13.1)
   check: ladder_tread_plus_nosing >= 8.5
   for_each: ships_ladder
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8889,12 +9421,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_13_1_ships_ladder_riser_height
   kind: rule
   topic: means_of_egress
   title: Ship's ladder riser height at most 9 1/2 in (R318.7.13.1)
   check: ladder_riser_height <= 9.5
   for_each: ships_ladder
+  fixed_on: type
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -8937,6 +9477,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_7_13_2_ships_ladder_handrails_both_sides
   kind: flag
   topic: means_of_egress
@@ -9002,6 +9549,7 @@ rules:
   applies_when: ramp_serves_egress_door and not ramp_site_constrained
   check: ramp_slope * 12 <= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9047,6 +9595,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_8_1_ramp_max_slope_other
   kind: rule
   topic: means_of_egress
@@ -9054,6 +9609,7 @@ rules:
   applies_when: not ramp_serves_egress_door
   check: ramp_slope * 8 <= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9096,6 +9652,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_8_1_ramp_max_slope_infeasible
   kind: rule
   topic: means_of_egress
@@ -9103,6 +9666,7 @@ rules:
   applies_when: ramp_serves_egress_door and ramp_site_constrained
   check: ramp_slope * 8 <= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9214,12 +9778,19 @@ rules:
       have a slope of not more than 1 unit vertical in 8 units horizontal." Whether it is technically infeasible
       is a judgment (the code official''s); the AI passed a 1 in 8 ramp at the egress door on the architect''s statement
       alone. Between 1 in 12 and 1 in 8 it now needs review. Cause r318_8_1_infeasible_judged, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_8_2_ramp_landings_present
   kind: rule
   topic: means_of_egress
   title: Floor or landing at top and bottom of each ramp (R318.8.2)
   check: ramp_landings_present
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9261,6 +9832,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_8_2_ramp_landing_width
   kind: rule
   topic: means_of_egress
@@ -9268,6 +9846,7 @@ rules:
   applies_when: ramp_landings_present
   check: ramp_landing_width >= ramp_width
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9320,6 +9899,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_8_2_ramp_landing_depth
   kind: rule
   topic: means_of_egress
@@ -9327,6 +9913,7 @@ rules:
   applies_when: ramp_landings_present
   check: ramp_landing_depth >= 36
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9369,6 +9956,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r318_8_3_ramp_handrail_one_side
   kind: rule
   topic: means_of_egress
@@ -9376,6 +9970,7 @@ rules:
   applies_when: ramp_slope * 12 > 1
   check: ramp_handrail_sides >= 1
   for_each: ramp
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9445,6 +10040,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_2_1_area_well_ladder_width
   kind: rule
   topic: means_of_egress
@@ -9452,6 +10054,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_ladder_width >= 12
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9559,6 +10162,12 @@ rules:
       ("Ladders or steps required by this section"). The AI sized any ladder or steps, failing optional ones in
       a shallow well or above grade. Each now applies to a below-grade opening whose well is deeper than 44 in.
       Cause r319_4_2_required_ladder_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_2_1_area_well_ladder_projection
   kind: rule
   topic: means_of_egress
@@ -9566,6 +10175,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_ladder_projection >= 3
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9657,6 +10267,12 @@ rules:
       ("Ladders or steps required by this section"). The AI sized any ladder or steps, failing optional ones in
       a shallow well or above grade. Each now applies to a below-grade opening whose well is deeper than 44 in.
       Cause r319_4_2_required_ladder_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_2_1_area_well_ladder_rung_spacing
   kind: rule
   topic: means_of_egress
@@ -9664,6 +10280,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_rung_spacing <= 18
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9755,6 +10372,12 @@ rules:
       ("Ladders or steps required by this section"). The AI sized any ladder or steps, failing optional ones in
       a shallow well or above grade. Each now applies to a below-grade opening whose well is deeper than 44 in.
       Cause r319_4_2_required_ladder_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_2_1_area_well_ladder_full_height
   kind: rule
   topic: means_of_egress
@@ -9762,6 +10385,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and not area_well_steps
   check: area_well_ladder_full_height
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -9863,6 +10487,12 @@ rules:
       ("Ladders or steps required by this section"). The AI sized any ladder or steps, failing optional ones in
       a shallow well or above grade. Each now applies to a below-grade opening whose well is deeper than 44 in.
       Cause r319_4_2_required_ladder_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_4_2_2_area_well_steps_requirements
   kind: rule
   topic: means_of_egress
@@ -9870,6 +10500,7 @@ rules:
   applies_when: opening_below_grade and area_well_depth > 44 and area_well_ladder and area_well_steps
   check: area_well_ladder_width >= 12 and area_well_step_tread >= 5 and area_well_step_riser <= 18 and area_well_ladder_full_height
   for_each: emergency_escape_opening
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10033,11 +10664,18 @@ rules:
       ("Ladders or steps required by this section"). The AI sized any ladder or steps, failing optional ones in
       a shallow well or above grade. Each now applies to a below-grade opening whose well is deeper than 44 in.
       Cause r319_4_2_required_ladder_only, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_6_addition_sleeping_room_escape_opening
   kind: rule
   topic: means_of_egress
   title: Escape opening in each new sleeping room of an addition (R319.6)
   for_each: emergency_escape_opening
+  fixed_on: type
   when_none: fail
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10155,6 +10793,12 @@ rules:
       checking its opening (a rule for each room can''t see the openings in it). It now checks the openings within
       each sleeping room, none failing, as R319.1 does for every sleeping room (a rule for each opening can''t read
       whether its room is new, and R319.1 asks the same of every room). Cause r319_6_room_flagged_not_checked, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r319_6_addition_basement_escape_opening
   kind: flag
   topic: means_of_egress
@@ -10216,6 +10860,7 @@ rules:
     reason: The 6 1/2 inch exception applies only where the stair width and handrail clearance are not reduced to
       less than required; a person checks that.
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10317,12 +10962,20 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r320_5_handrail_continuity
   kind: rule
   topic: means_of_egress
   title: Handrail continuous full length of flight or ramp (R320.5)
   check: handrail_continuous or handrail_breaks_newel_or_volute
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10406,6 +11059,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r320_5_handrail_end_returned
   kind: rule
   topic: means_of_egress
@@ -10416,6 +11076,7 @@ rules:
     reason: A volute, turnout or starting easing may terminate over the lowest tread (exception 2), so the unreturned
       end may be allowed; a person checks it.
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10476,6 +11137,13 @@ rules:
   notes: Drafted by the rule-drafting script.
   drafted_by: rule_drafting/claude-sonnet-5-5
   status: draft
+  revised:
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r320_5_handrail_return_gap
   kind: rule
   topic: means_of_egress
@@ -10483,6 +11151,7 @@ rules:
   applies_when: handrail_adjacent_to_wall or handrail_returns_to_wall
   check: handrail_return_gap <= 0.25
   for_each: handrail
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.residential.2025.pdf
@@ -10574,6 +11243,12 @@ rules:
     why: 'With the gap read for a return toward a wall: the examples of a rail not beside a wall say its ends do
       not return to one (handrail_returns_to_wall no), and an open-side rail returned toward the end wall 2 in short
       of it fails. Cause r320_5_return_toward_a_wall, resolutions.yaml.'
+  - field: fixed_on
+    by: Claude for Ben (GOD-17, from the reviewed table rule_format/fixed_on.yaml)
+    date: 2026-12-17
+    why: How a repeated result is fixed in the model (its type or its placement), the reviewed table's reading of
+      the part measures the rule limits; display only (the Revit pane splits repeated results by type or level),
+      no verdict reads it.
 - id: general.r320_6_handrail_edge_radius
   kind: flag
   topic: means_of_egress
