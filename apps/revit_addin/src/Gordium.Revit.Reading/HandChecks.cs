@@ -75,7 +75,9 @@ public sealed class HandChecks
         // comes up since the tick (a review_when that now holds, on a project fact changed, its words and the row's the
         // same) is another fingerprint, so the rule is never counted done with that call hidden. A result in review that
         // asks nothing is one the pane shows for a person to decide (ResultViews' FixGroups), so it is a call too. Only
-        // confirms (the code's words to check): nothing added, so every tick kept before this still matches.
+        // confirms (the code's words to check) and places not checked yet: nothing added, so their ticks still match
+        // (HandChecksTests pins two fingerprints as origin/main made them). A call ticked before this (main counted
+        // "N calls you checked") drops once at upgrade and is shown open again, to tick again: the safe side.
         if (Calls(row))
         {
             Add("asks");

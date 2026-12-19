@@ -13,8 +13,9 @@ namespace Gordium.Revit.Reading;
 // verdict never Complies, saying how to finish (PartWords). Revit-free and tested (CalmPaneTests, PaneTreeTests); the pane
 // only draws these entries. Its safety rules, each pinned by a test:
 //   1. the verdict is worked out over every rule (RuleWork: ticked and unticked topics, folded and open books), and
-//      the count line always says what is left to check by hand when any is: in the pane, the law sections ("M
-//      sections to check by hand"); in the Summary and Excel, the rules;
+//      the count line always says what is left to check by hand when any is: in the pane, the law sections of rules
+//      checked against the code's words ("M sections to check by hand"), with the rules that hold a call among the
+//      "N to do"; in the Summary and Excel, the rules;
 //   2. "Complies" is said only when nothing fails, nothing waits on you, nothing is to check by hand or not checked,
 //      nothing is stale, every topic is on and the checker itself says the design complies;
 //   3. a fail is never hidden: no filter hides it, and its book opens down to it on first view;

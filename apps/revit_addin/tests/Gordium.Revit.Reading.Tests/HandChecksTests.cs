@@ -109,6 +109,28 @@ public sealed class HandChecksTests
         return CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
     }
 
+    // ---- the fingerprint itself: ticks projects keep go on matching ---------------------------------------------
+
+    /// <summary>Two fingerprints pinned as origin/main's KeyOf made them (review round 6 of GOD-20), so the ticks
+    /// projects keep on Project Information go on matching: a confirm-only result and a place not checked yet. The
+    /// values were worked out apart from this code, by SHA-256 over main's bytes rebuilt in Python (each field then
+    /// U+001F, a missing one "␀" U+2400, UTF-8, elements in ordinal order, the first 8 bytes in lowercase hex), never
+    /// by running the code under test. A change to the tag, the fields' order, the separator or the encoding drops
+    /// every tick ever kept: it fails here.</summary>
+    [Fact]
+    public void The_fingerprints_of_a_confirm_and_a_place_not_checked_are_mains_so_kept_ticks_still_match()
+    {
+        var confirm = new ResultRow("general.l@-/d1", "Front door · Locks and latches", Verdict.NeedsReview, "Needs review", Tone.Review,
+                                    null, null, "readily openable from the egress side", "1010.2.4",
+                                    [new LawQuote("readily openable from the egress side without the use of a key", "1010.2.4, BCNYS 2025")],
+                                    ["b-0002", "a-0001"])
+        { Rule = "L", Asks = [new RowAsk("confirm", "confirm:general.l@-/d1")] };
+        Assert.Equal("434d1b642177538d", HandChecks.KeyOf(confirm));
+        var notChecked = new ResultRow("general.h@-/s1", "Handrail grip size", Verdict.NotChecked, "Not checked", Tone.Neutral,
+                                       null, null, null, null, [], []);
+        Assert.Equal("907faa1bbb8a71c5", HandChecks.KeyOf(notChecked));
+    }
+
     // ---- rule 1: a tick never makes a row pass -------------------------------------------------------------------
 
     [Fact]
