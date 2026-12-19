@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
 
-/// <summary>"Confirm the readings" on the Gordium: Use card (the coordinator's item 5, 2026-12-02): the rooms whose use
+/// <summary>"Confirm the readings" for the Gordium: Use card, on its results' pages (the coordinator's item 5, 2026-12-02): the rooms whose use
 /// the checker read from their Function (view.room_use_readings, model_measurement/routes/room_use.py listed), shown
 /// before anything is written, and what confirming writes: exactly the readings shown and ticked, each as Gordium:
 /// Use's own word, never a room the list didn't show.</summary>
@@ -55,6 +55,72 @@ public sealed class UseReadingsTests
         Assert.Equal("Confirm the reading…", UseReadings.ButtonWords(1));
         Assert.Equal("Commercial Kitchen (7): Kitchen, from its Function Commercial kitchen", UseReadings.Line(readings[0]));
         Assert.Equal("Confirm 2 rooms", UseReadings.ConfirmWords(2));
+    }
+
+    /// <summary>The calm pane (an answer with check sets) lists no cards, so the Gordium: Use card's "Confirm the readings"
+    /// never showed: like "Is this a stair?" (NotAStairReadings.AskedOn, ST-16), each result waiting on that card offers it
+    /// on its own page, all the check's readings; a result asking anything else, or an answer sending no readings, offers
+    /// nothing. Keyed on the ask's field, never on a name.</summary>
+    [Fact]
+    public void A_result_waiting_on_the_gordium_use_card_offers_the_confirm_on_its_own_page()
+    {
+        static JsonObject Asking(JsonObject item, string field)
+        {
+            item["asks"] = new JsonArray(new JsonObject
+            {
+                ["kind"] = "mark", ["key"] = "field:" + field, ["headline"] = "Say " + field, ["why"] = "w",
+                ["elements"] = new JsonArray(), ["field"] = field,
+            });
+            return item;
+        }
+        JsonObject Answer(bool readings)
+        {
+            var items = new JsonArray(Asking(UxAnswers.Item("u1", "needs_review", name: "Kitchen (7) corridor"), UseReadings.Field),
+                                      Asking(UxAnswers.Item("u2", "needs_review"), UseReadings.Field),
+                                      Asking(UxAnswers.Item("f1", "needs_review", name: "Gordium: Use"), "rooms[].function"),
+                                      UxAnswers.Item("p1", "complies"));
+            var view = new JsonObject
+            {
+                ["items"] = items, ["summary"] = "s", ["state"] = "needs_review",
+                ["groups"] = new JsonArray(UxAnswers.Group("review", ["u1", "u2", "f1"]), UxAnswers.Group("complies", ["p1"])),
+            };
+            if (readings)
+                view["room_use_readings"] = new JsonArray(Reading("k7", "Commercial Kitchen (7)", "Kitchen", "Commercial kitchen"),
+                                                          Reading("e9", "Employee (9)", "Other", "Business area"));
+            return new JsonObject { ["view"] = view, ["report_error"] = null };
+        }
+        var model = UxAnswers.Model(UxAnswers.Parse(Answer(readings: true)));
+        var views = model.Views!;
+        Assert.Equal(2, model.UseReadings.Count);
+        // each result whose own asks hold the Gordium: Use card: all the readings, the card's own
+        Assert.Equal(2, UseReadings.AskedOn(views, "u1", model.UseReadings));
+        Assert.Equal(2, UseReadings.AskedOn(views, "u2", model.UseReadings));
+        Assert.All(new[] { "u1", "u2" }, id => Assert.Contains(ResultViews.CardsOf(views, id), c => UseReadings.Offered(c.Field, model.UseReadings)));
+        // a result asking another field (named after the mark itself: a name never offers it), one asking nothing: none
+        Assert.Equal(0, UseReadings.AskedOn(views, "f1", model.UseReadings));
+        Assert.Equal(0, UseReadings.AskedOn(views, "p1", model.UseReadings));
+        Assert.Equal(0, UseReadings.AskedOn(views, "no-such-row", model.UseReadings));
+        // nothing read: no button on any page, though the card still asks for Gordium: Use
+        var none = UxAnswers.Model(UxAnswers.Parse(Answer(readings: false)));
+        Assert.Empty(none.UseReadings);
+        Assert.Equal(0, UseReadings.AskedOn(none.Views!, "u1", none.UseReadings));
+        Assert.Equal(0, UseReadings.AskedOn(views, "u1", []));
+        Assert.Equal("pane.confirm_use_readings", UseReadings.ButtonTag);
+        Assert.NotEqual(NotAStairReadings.ButtonTag, UseReadings.ButtonTag);
+    }
+
+    /// <summary>One place for the confirm, as "Is this a stair?" (#522's review round 3): the result's page carries it
+    /// (DetailView, its tag the renders find), and the What to fix card no longer does (a list the calm pane never shows).</summary>
+    [Fact]
+    public void The_confirm_is_on_the_results_page_and_nowhere_else()
+    {
+        string Src(string file) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file))
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+        var detail = Src("DetailView.cs");
+        Assert.Contains("host.UseReadingsAsked(d.Id) is > 0 and var uses", detail, StringComparison.Ordinal);
+        Assert.Contains("confirm.Tag = UseReadings.ButtonTag;", detail, StringComparison.Ordinal);
+        Assert.Contains("host.ConfirmUseReadings);", detail, StringComparison.Ordinal);
+        Assert.DoesNotContain("UseReadings", Src("ResultsList.cs"), StringComparison.Ordinal);
     }
 
     /// <summary>Confirming writes exactly the readings shown and ticked: Gordium: Use, the word shown, on each room's

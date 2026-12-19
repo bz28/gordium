@@ -163,7 +163,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say(refusedCheck);
     });
 
-    /// <summary>"Confirm the readings" on the Gordium: Use card (UseReadings): each room use confirmed written into the
+    /// <summary>"Confirm the readings" on the page of a result waiting on the Gordium: Use card (UseReadings): each room use confirmed written into the
     /// room's Gordium: Use in one transaction (one Ctrl+Z), as the questions card's Save writes, then the project checked
     /// again so the rows decide as if the architect had set them; nothing is checked when a write is refused.</summary>
     private static void ConfirmReadings(IReadOnlyList<MarkWrite> writes) => Post("Confirm the room uses", ui =>

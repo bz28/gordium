@@ -31,6 +31,13 @@ internal interface IDetailHost
     /// <summary>"Is this a stair?": the list, each ticked "not a stair", confirmed writes, then checks again.</summary>
     void ConfirmNotAStair();
 
+    /// <summary>How many room uses the open result's page offers to confirm (UseReadings.AskedOn), 0 for none.</summary>
+    int UseReadingsAsked(string resultId);
+
+    /// <summary>"Confirm the readings": the rooms whose use was read from their Function, each ticked, the ticked ones
+    /// written into Gordium: Use, then checks again.</summary>
+    void ConfirmUseReadings();
+
     /// <summary>The open result's saved "Done, I checked it" ticked or not (HandChecks, as its row's tick in the tree:
     /// kept in the project, never a pass). GOD-12 item 2a: the in-memory looked-at tick is gone.</summary>
     void TickDetailDone(bool done);
@@ -123,6 +130,18 @@ internal static class DetailView
                 stair.Margin = new W.Thickness(0, 0, 10, 0);
                 stair.Tag = NotAStairReadings.ButtonTag;
                 buttons.Children.Add(stair);
+            }
+            // "Confirm the readings" where the result waits on the Gordium: Use card and rooms' uses were read from their
+            // Functions: the one way to the confirm, in every view, as "Is this a stair?" (the calm pane lists no cards)
+            if (host.UseReadingsAsked(d.Id) is > 0 and var uses)
+            {
+                var confirm = Button(UseReadings.ButtonWords(uses),
+                                     "See each room's use read from its Function, and write the ones you tick into Gordium: Use",
+                                     host.ConfirmUseReadings);
+                confirm.Padding = new W.Thickness(12, 3, 12, 3);
+                confirm.Margin = new W.Thickness(0, 0, 10, 0);
+                confirm.Tag = UseReadings.ButtonTag;
+                buttons.Children.Add(confirm);
             }
             C.StackPanel? why = null;
             if (d.Why is not null && !DetailPages.SaysWhy(p, d.Why))   // the box says them already: no Why? to say them again
