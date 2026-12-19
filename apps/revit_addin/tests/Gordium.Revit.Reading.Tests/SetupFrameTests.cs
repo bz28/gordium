@@ -47,8 +47,9 @@ public sealed class SetupFrameTests
         Assert.Equal("From City of Ithaca zoning map, used live", d.SourceOf(Marks.Zone));
         d.Choose(Marks.Zone, "R-1b");                                   // chosen by hand since: none
         Assert.Null(d.SourceOf(Marks.Zone));
-        d.Choose(Marks.Zone, "R-3a");                                   // the map's value again: its source said again
-        Assert.Equal("From City of Ithaca zoning map, used live", d.SourceOf(Marks.Zone));
+        d.Choose(Marks.Zone, "R-3a");                                   // the map's value typed by hand: the architect's, no chip
+        Assert.Null(d.SourceOf(Marks.Zone));
+        d.Choose(Marks.Zone, "R-3a", "From City of Ithaca zoning map, used live");
         d.Forget(Marks.Zone);
         Assert.Null(d.SourceOf(Marks.Zone));
         d.Choose(Marks.CornerLot, "No", SetupSources.Model);
