@@ -626,9 +626,12 @@ internal static class Program
                                 var cards = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag));
                                 Check(expected.Count > 0 && cards == needs, $"05e: one NEEDS YOU card per item not done ({cards} of {needs})");
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(said.Contains(RoomsMarks.NeedsHeading(needs)) && said.Contains(RoomsMarks.Question) is false
-                                      && expected.Where(l => !l.Done).All(l => said.Contains(RoomsMarks.PlainName(l)) && said.Contains(RoomsMarks.NeedsLine(l))),
-                                      "05e: each card by its plain name and its one status line");
+                                // the screen's question once, as the frame's title (never repeated in the body)
+                                Check(said.Count(t => t == RoomsMarks.Question) == 1, $"05e: the question said once ({said.Count(t => t == RoomsMarks.Question)})");
+                                Check(said.Contains(RoomsMarks.NeedsHeading(needs)), $"05e: the NEEDS YOU heading ({RoomsMarks.NeedsHeading(needs)})");
+                                var missing = expected.Where(l => !l.Done).SelectMany(l => new[] { RoomsMarks.PlainName(l), RoomsMarks.NeedsLine(l) })
+                                                      .Where(w => !said.Contains(w)).ToList();
+                                Check(missing.Count == 0, "05e: each card by its plain name and its one status line" + (missing.Count == 0 ? "" : " (missing: " + string.Join(" | ", missing) + ")"));
                                 Check(expected.All(l => l.Key != SetupSteps.SleepingRoomsKey), "05e: the sleeping rooms are their own item, never a mark twice");
                                 // nothing accepted from a closed card (never a blind write)
                                 Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a Review");
@@ -1099,7 +1102,9 @@ internal static class Program
                             {
                                 p.Setup("Four-unit apartment", earlier, five, []);
                                 Settle(p.View);
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet", StringComparison.Ordinal)),
+                                // one line (Ben's walkthrough, 2026-12-19): the edition, no rules, not checked; the long words on its hover
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Edition 2020: Gordium has no rules for it, not checked"
+                                                                          && t.ToolTip is not null),
                                       "02k: an earlier edition is said plainly not covered");
                                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02k: nothing is checked, zoning only included");
                                 Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: Start never runs on an edition Gordium doesn't cover");
@@ -2499,7 +2504,7 @@ internal static class Program
                     if (suggestedMark is { } suggested)
                         Step(make(theme, []), $"02b_setup_mark_suggested_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey, SetupControls.WhyKey(suggested)]);
+                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey, RoomsStep.OpenKey(suggested.Key)]);
                             SuggestionsOnAccept(p.View, $"02b {tag}", suggested);
                         });
                     // c: the form filled in, then the check running
@@ -2745,17 +2750,20 @@ internal static class Program
     /// count's line (where it once wrapped the count to three lines).</summary>
     private static void SuggestionsOnAccept(FrameworkElement view, string what, ChecklistLine line)
     {
+        // step 3's NEEDS YOU card (GOD-21's redesign): its plain name and the count suggested, never the suggestion's
+        // words; its Review opened, the Accept all's hover says what Gordium suggests
         Settle(view);
         var form = FindAll<SetupView>(view).Single();
         var said = SetupSteps.SuggestsLine(line)!;
-        var row = FindAll<DockPanel>(form).SingleOrDefault(d => Equals(d.Tag, RoomsStep.MarkTag)
-            && FindAll<TextBlock>(d).Any(t => TextOf(t) == line.Title));
-        var counted = row is not null && FindAll<TextBlock>(row).Any(t => TextOf(t).StartsWith(RoomsMarks.MarkLine(line), StringComparison.Ordinal)
+        var card = FindAll<DockPanel>(form).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag)
+            && FindAll<TextBlock>(d).Any(t => TextOf(t) == RoomsMarks.PlainName(line)));
+        var counted = card is not null && FindAll<TextBlock>(card).Any(t => TextOf(t) == RoomsMarks.NeedsLine(line)
             && !TextOf(t).Contains(said, StringComparison.Ordinal));
         var all = FindAll<Button>(form).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)
             && b.Content is string c && c == RoomsMarks.AcceptAll(line.Suggestions.Count));
         Check(counted && all?.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal),
-              $"{what}: step 3's “{line.Title}” says “{RoomsMarks.MarkLine(line)}” and, under Why?, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”");
+              $"{what}: step 3's “{RoomsMarks.PlainName(line)}” card says “{RoomsMarks.NeedsLine(line)}” and, in its Review, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”"
+              + (card is null ? " (no card)" : counted ? "" : " (no status line)") + (all is null ? " (no Accept all)" : ""));
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for

@@ -32,7 +32,9 @@ public sealed class MoreFactsTests
         // every optional fact the old fold showed, none dropped and none added
         var draft = new SetupDraft();
         var screen = SetupScreen.Build(Model(), [], null, draft, settleRules: counts);
-        var fold = SetupSteps.MoreFields(screen).Where(f => !(screen.Governing?.Deciding.Contains(f.Mark) ?? false)).Select(f => f.Mark).ToHashSet();
+        // less what the code books ask (none while there is no list of books: step 4 keeps them, review round 4 of #536)
+        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
+        var fold = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Select(f => f.Mark).ToHashSet();
         Assert.Equal(fold, items.Select(i => i.Field.Mark).ToHashSet());
         Assert.Equal(fold.Count, items.Count);
         // the counted first, the most first; a fact counted only with another (no count alone) is never ranked with them
@@ -150,6 +152,6 @@ public sealed class MoreFactsTests
         Assert.DoesNotContain("LineBody", step4, StringComparison.Ordinal);
         // step 3 draws every one (RoomsStep.Marks, and the room list for the sleeping rooms)
         var step3 = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs"));
-        Assert.Contains("var marks = RoomsMarks.Marks(_screen);", step3, StringComparison.Ordinal);
+        Assert.Contains("RoomsMarks.Marks(_screen)", step3, StringComparison.Ordinal);
     }
 }
