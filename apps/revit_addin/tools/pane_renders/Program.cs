@@ -2504,7 +2504,7 @@ internal static class Program
                     if (suggestedMark is { } suggested)
                         Step(make(theme, []), $"02b_setup_mark_suggested_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey, SetupControls.WhyKey(suggested)]);
+                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey, RoomsStep.OpenKey(suggested.Key)]);
                             SuggestionsOnAccept(p.View, $"02b {tag}", suggested);
                         });
                     // c: the form filled in, then the check running
@@ -2750,17 +2750,20 @@ internal static class Program
     /// count's line (where it once wrapped the count to three lines).</summary>
     private static void SuggestionsOnAccept(FrameworkElement view, string what, ChecklistLine line)
     {
+        // step 3's NEEDS YOU card (GOD-21's redesign): its plain name and the count suggested, never the suggestion's
+        // words; its Review opened, the Accept all's hover says what Gordium suggests
         Settle(view);
         var form = FindAll<SetupView>(view).Single();
         var said = SetupSteps.SuggestsLine(line)!;
-        var row = FindAll<DockPanel>(form).SingleOrDefault(d => Equals(d.Tag, RoomsStep.MarkTag)
-            && FindAll<TextBlock>(d).Any(t => TextOf(t) == line.Title));
-        var counted = row is not null && FindAll<TextBlock>(row).Any(t => TextOf(t).StartsWith(RoomsMarks.MarkLine(line), StringComparison.Ordinal)
+        var card = FindAll<DockPanel>(form).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag)
+            && FindAll<TextBlock>(d).Any(t => TextOf(t) == RoomsMarks.PlainName(line)));
+        var counted = card is not null && FindAll<TextBlock>(card).Any(t => TextOf(t) == RoomsMarks.NeedsLine(line)
             && !TextOf(t).Contains(said, StringComparison.Ordinal));
         var all = FindAll<Button>(form).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)
             && b.Content is string c && c == RoomsMarks.AcceptAll(line.Suggestions.Count));
         Check(counted && all?.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal),
-              $"{what}: step 3's “{line.Title}” says “{RoomsMarks.MarkLine(line)}” and, under Why?, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”");
+              $"{what}: step 3's “{RoomsMarks.PlainName(line)}” card says “{RoomsMarks.NeedsLine(line)}” and, in its Review, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”"
+              + (card is null ? " (no card)" : counted ? "" : " (no status line)") + (all is null ? " (no Accept all)" : ""));
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for
