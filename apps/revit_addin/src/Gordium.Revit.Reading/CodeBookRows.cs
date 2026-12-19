@@ -333,8 +333,8 @@ public static class CodeBookRows
     /// dwelling unit attached, two attached units: blank, undecided) and is read for every dwelling (said No of one unit
     /// or a townhouse, a conflict); an attached use waits on the units of its whole attached building, then, at three or
     /// more, on whether each is a townhouse unit; a bed and breakfast on whether it is R202's bed and breakfast dwelling.
-    /// A fact already answered is always shown, so an answer the check reads as a conflict is seen and corrected where it
-    /// is asked (review round 2). Any other fact doesn't change the code for this use.</summary>
+    /// A fact already answered is shown too (<see cref="Deciding"/>), so an answer the check reads as a conflict is seen and
+    /// corrected where it is asked (review round 2). Any other fact doesn't change the code for this use.</summary>
     private static (bool Shown, bool Blocks) Matters(MarkDefinition m, string use, (int? Own, bool AttachedAdu) units)
     {
         if (m == Marks.DwellingUnits || m == Marks.CareFacility)
@@ -368,6 +368,17 @@ public static class CodeBookRows
     public static IReadOnlyList<SetupField> AskedDeciding(SetupScreen screen, SetupDraft draft) =>
         [.. Deciding(screen, draft).Select(x => x.Field)];
 
+    /// <summary>The facts step 4 leaves out because the code books screen asks them: those that decide the code and those
+    /// asked inline for this project; none while there is no list of books (the screen asks nothing then, so step 4 keeps
+    /// them all: review round 4).</summary>
+    public static IReadOnlySet<MarkDefinition> AskedUnderBooks(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        if (screen.Codes is null)
+            return new HashSet<MarkDefinition>();
+        return new HashSet<MarkDefinition>((screen.Governing?.Deciding ?? []).Concat(AskedDeciding(screen, draft ?? new SetupDraft()).Select(f => f.Mark)));
+    }
+
     private static IReadOnlyList<(SetupField Field, bool Blocks)> Deciding(SetupScreen screen, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -382,9 +393,11 @@ public static class CodeBookRows
         var marks = g.Deciding.Append(Marks.UnitsInAttachedBuilding).Distinct();
         return [.. marks.Where(m => m != Marks.FollowsBuildingCode)
                         .Select(m => (Field: screen.Fields.FirstOrDefault(f => f.Mark == m), Matters: Matters(m, use, units)))
-                        // an answer saved on the model always shown (never one typed on step 4 and not saved yet: it
-                        // stays where it is typed, review round 3)
-                        .Where(x => x.Field is not null && (x.Matters.Shown || x.Field.Current is { Length: > 0 })
+                        // an answer always shown, so one the check reads as a conflict is corrected here: a fact that
+                        // decides the code (asked nowhere else) by its value in the form, another (step 4 asks it too)
+                        // only once saved, so it never jumps screens while typed (review rounds 3 and 4)
+                        .Where(x => x.Field is not null && (x.Matters.Shown || x.Field.Current is { Length: > 0 }
+                                    || g.Deciding.Contains(x.Field.Mark) && Value(screen, draft, x.Field.Mark) is not null)
                                     && !screen.Steps.Any(s => s.Field?.Mark == x.Field.Mark))
                         .Select(x => (x.Field!, x.Matters.Blocks))];
     }

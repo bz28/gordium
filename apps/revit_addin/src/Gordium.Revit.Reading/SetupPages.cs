@@ -258,9 +258,8 @@ public static class SetupSummary
     public static string MoreLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        var deciding = screen.Governing?.Deciding ?? [];
-        var asked = CodeBookRows.AskedDeciding(screen, draft ?? new SetupDraft()).Select(f => f.Mark).ToHashSet();
-        var fields = SetupSteps.MoreFields(screen).Where(f => !deciding.Contains(f.Mark) && !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
+        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
+        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
         return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered";

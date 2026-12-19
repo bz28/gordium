@@ -61,8 +61,8 @@ public static class MoreFacts
         const string building = "building.";
         static string? Key(MarkDefinition m) => m.Feeds.StartsWith(building, StringComparison.Ordinal) ? m.Feeds[building.Length..] : null;
         // nor one asked under the code books for this project (the units of the whole attached building: review round 2 of #536)
-        var asked = CodeBookRows.AskedDeciding(screen, draft).Select(f => f.Mark).ToHashSet();
-        var fields = SetupSteps.MoreFields(screen).Where(f => !(screen.Governing?.Deciding.Contains(f.Mark) ?? false) && !asked.Contains(f.Mark)).ToList();
+        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
+        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).ToList();
         string? TitleOf(string fact) =>
             screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } f ? SetupSteps.Question(f) ?? f.Label : null;
         var items = new List<MoreFact>();

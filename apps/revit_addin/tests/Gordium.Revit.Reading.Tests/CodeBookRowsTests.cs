@@ -549,9 +549,21 @@ public sealed class CodeBookRowsTests
         // saved on the model: shown under the code books, where it can be corrected
         var screen = Screen(Model(use, "New building", saved: new Dictionary<MarkDefinition, MarkValue> { [m] = new(true, value == "Yes" ? 1 : 0) }));
         Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(screen, new SetupDraft())));
-        // typed and not saved yet: it stays where it was typed, never jumping screens as it is answered (review round 3)
+        // typed here and not saved yet: still shown, since step 4 never asks a fact that decides the code (review round 4)
         var (typed, d1) = Answered(use, (m, value));
-        Assert.DoesNotContain(m, Marks_(CodeBookRows.AskedDeciding(typed, d1)));
+        Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(typed, d1)));
+        Assert.Contains(m, CodeBookRows.AskedUnderBooks(typed, d1));
+    }
+
+    [Fact]
+    public void A_fact_step_4_asks_too_moves_under_the_code_books_only_once_saved_never_while_typed()
+    {
+        // the units of the whole attached building typed on step 4 for a detached house: they stay on step 4 (review round 3)
+        var (typed, draft) = Answered("one_family_detached", (Marks.UnitsInAttachedBuilding, "2"));
+        Assert.DoesNotContain(Marks.UnitsInAttachedBuilding, Marks_(CodeBookRows.AskedDeciding(typed, draft)));
+        Assert.DoesNotContain(Marks.UnitsInAttachedBuilding, CodeBookRows.AskedUnderBooks(typed, draft));
+        var saved = Screen(Model("one_family_detached", "New building", saved: new Dictionary<MarkDefinition, MarkValue> { [Marks.UnitsInAttachedBuilding] = new(true, 2) }));
+        Assert.Contains(Marks.UnitsInAttachedBuilding, Marks_(CodeBookRows.AskedDeciding(saved, new SetupDraft())));
     }
 
     [Fact]
@@ -562,6 +574,9 @@ public sealed class CodeBookRowsTests
         Assert.Null(screen.Codes);
         Assert.Empty(CodeBookRows.AskedDeciding(screen, new SetupDraft()));
         Assert.Empty(CodeBookRows.BlankDeciding(screen, new SetupDraft()));
+        // and step 4 leaves nothing out for it, the facts that decide the code included (review round 4)
+        Assert.Empty(CodeBookRows.AskedUnderBooks(screen, null));
+        Assert.Contains("CodeBookRows.AskedUnderBooks(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "MoreFacts.cs")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -571,7 +586,8 @@ public sealed class CodeBookRowsTests
         Assert.Contains(Marks.UnitsInAttachedBuilding, Marks_(CodeBookRows.AskedDeciding(screen, draft)));
         // step 4's items leave out what the code books ask (MoreFacts.Items, PR 3's list of step 4)
         Assert.DoesNotContain(MoreFacts.Items(screen, draft), i => i.Field.Mark == Marks.UnitsInAttachedBuilding);
-        Assert.Contains("CodeBookRows.AskedDeciding(screen, draft ?? new SetupDraft())", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
+        Assert.Contains(Marks.UnitsInAttachedBuilding, CodeBookRows.AskedUnderBooks(screen, draft));
+        Assert.Contains("CodeBookRows.AskedUnderBooks(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
     }
 
     [Fact]
