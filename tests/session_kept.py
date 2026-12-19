@@ -31,8 +31,12 @@ import pickle
 import re
 import sys
 
-PACKAGES = ("model_measurement", "design_checker", "rule_format", "envelope_builder", "site_lookup", "project_report",
-            "permit_sheets", "excel_export", "document_extraction", "rule_export", "section_labeling", "rule_drafting")
+# the packages whose code a kept answer may run (the routes read model_measurement and rule_format's part kinds; the
+# checker holds the measure): any name of theirs changed is a stand-in, so nothing is kept
+PACKAGES = ("model_measurement", "rule_format", "design_checker")
+# a name a module fills itself when first used (None until then): taken as the session's own only when it holds what
+# the module's own filler gives
+LAZY_FILLS = {("rule_format.parts", ("_REGISTRY",)): "load_registry"}
 # a module whose source may stand in for code where the test's fixtures don't show it: pytest's MonkeyPatch outside
 # its fixture (a context in a helper), unittest.mock (the `monkeypatch` fixture is seen per test, by its name)
 STANDS_IN = re.compile(r"MonkeyPatch|\bmock\b|\bpatch\(|patch\.object")
@@ -51,17 +55,15 @@ def _watched():
 
 
 def _names(module):
-    """A module's every name (a function, a class, a constant, a setting) and each of its own classes' every attribute,
-    with what it holds now; modules it imports aside (each is watched as itself)."""
+    """A module's every name (a function, a class, a constant, a setting, a module it imports) and each of its own
+    classes' every attribute, with what it holds now."""
     try:
         items = list(vars(module).items())
     except TypeError:
         return []
     out = []
     for k, v in items:
-        if inspect.ismodule(v):
-            continue
-        out.append(((k,), v))
+        out.append(((k,), v))                   # a module it holds too: swapped for a fake one, seen
         if inspect.isclass(v) and v.__module__ == module.__name__:
             out += [((k, a), w) for a, w in list(vars(v).items())]
     return out
@@ -100,8 +102,9 @@ def _as_started() -> bool:
         now = _held(module, path)
         if now is first:
             continue
-        if first is None or first is _GONE:     # a module setting itself up when first used (a registry read once)
-            _SEEN[(name, path)] = now
+        fill = LAZY_FILLS.get((name, path))
+        if first is None and fill is not None and now == getattr(module, fill)():
+            _SEEN[(name, path)] = now           # the module's own setting up when first used, nothing else
             continue
         return False
     return True

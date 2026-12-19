@@ -174,3 +174,32 @@ def test_the_routes_measured_in_tests_are_the_kept_measure_and_the_checker_holds
     assert getattr(routes.measure, "_session_kept", False)
     assert egress.measure_routes is routes.measure is egress._MEASURE_ROUTES
     assert not getattr(routes.measure.__wrapped__, "_session_kept", False)
+
+
+def test_a_lazily_filled_setting_is_the_sessions_own_only_when_it_holds_the_modules_own_fill(clean):
+    """parts._REGISTRY is None until first read: filled by registry() it is taken as the session's; filled with
+    anything else (a fake registry, before the real one was ever read), nothing is kept."""
+    from rule_format import parts
+    session_kept.baseline()
+    key = ("rule_format.parts", ("_REGISTRY",))
+    first, real = session_kept._SEEN[key], parts._REGISTRY
+    try:
+        session_kept._SEEN[key] = None
+        parts._REGISTRY = {"fake": {}}
+        assert not session_kept.keeping()
+        parts._REGISTRY = parts.load_registry()
+        assert session_kept.keeping()
+    finally:
+        parts._REGISTRY, session_kept._SEEN[key] = real, first
+
+
+def test_a_module_a_checker_module_holds_swapped_for_a_fake_keeps_nothing(clean):
+    import types
+    session_kept.baseline()
+    real = egress.copy
+    try:
+        egress.copy = types.ModuleType("copy")
+        assert not session_kept.keeping()
+    finally:
+        egress.copy = real
+    assert session_kept.keeping()
