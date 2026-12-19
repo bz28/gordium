@@ -469,7 +469,8 @@ internal static class Program
                                   $"05: each tick's source in its chip ({string.Join(", ", chips)})");
                             Check(said.Contains(RoomsMarks.Count(screen.Rooms)) && RoomsMarks.Count(screen.Rooms) == "4 of 9 rooms are sleeping rooms · 4 ticked from the model",
                                   $"05: the count line ({RoomsMarks.Count(screen.Rooms)})");
-                            Check(said.Contains("132 sf") && said.Contains("LEVEL 1") && said.Contains("LEVEL 2"), "05: each room's area, under its level");
+                            Check(said.Contains("132 sf") && said.Contains("▾ LEVEL 1") && said.Contains("▾ LEVEL 2"),
+                                      "05: each room's area, under its level");
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.LaterTag)), "05: Do this later is offered");
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)),
                                   "05: the foot says Save marks the ticked rooms only");
@@ -503,8 +504,11 @@ internal static class Program
                                 Check(rows == 5, $"05d: Level 1 folded, Level 2's 5 rooms shown ({rows})");
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                 Check(said.Contains("▸ LEVEL 1 · 4 ROOMS, 1 TICKED"), "05d: the folded level says what it holds");
-                                Check(!folded.Saw("den", foldedScreen.Rooms.First(r => r.Id == "den").Name) && folded.Saw("bed1", foldedScreen.Rooms.First(r => r.Id == "bed1").Name),
-                                      "05d: a folded level's rooms are not taken as seen (Save writes none of them)");
+                                // review round 1 of GOD-21 PR 2: "the others aren't sleeping rooms" covers a folded level's
+                                // rooms too, so it can't be stated while one is folded (never a No for a room out of sight)
+                                var others = FindAll<CheckBox>(p.View).SingleOrDefault(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag));
+                                Check(others is { IsEnabled: false, IsChecked: false } && others.ToolTip is TextBlock ot && TextOf(ot) == RoomsMarks.OpenLevelsFirst,
+                                      "05d: the others' statement waits for every level open");
                             });
                         }
                         // the apartment's rooms and its doors and windows: the marks the model can't show, under the rooms

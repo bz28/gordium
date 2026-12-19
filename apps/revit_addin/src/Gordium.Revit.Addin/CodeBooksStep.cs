@@ -185,7 +185,14 @@ internal sealed class CodeBooksStep : ISetupStep
             title.Opacity = CodeBookTicks.Faded;            // a book that doesn't apply reads as out at a glance
         if (CodeBookRows.OffersOverride(_screen, r))
         {
-            var over = CauseCardsView.Link(CodeBookRows.OverrideLink, () => _c.ChooseFrom(tick, Marks.FollowsBuildingCode, "Yes"));
+            // the link is the tick's own click: a Building Code left out is put back with the choice (review round 1)
+            var over = CauseCardsView.Link(CodeBookRows.OverrideLink, () =>
+            {
+                var choices = CodeBookRows.BuildingCode(_screen, _draft, r);
+                foreach (var (mark, value) in choices.Take(choices.Count - 1))
+                    _draft.Choose(mark, value);
+                _c.ChooseFrom(tick, choices[^1].Mark, choices[^1].Value);
+            });
             over.Tag = OverrideTag;
             over.HorizontalAlignment = W.HorizontalAlignment.Left;
             over.Margin = new W.Thickness(0, 2, 0, 0);

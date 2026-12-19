@@ -175,6 +175,29 @@ public sealed class CodeBookRowsTests
         Assert.True(open[EB].Ticked);
     }
 
+    // review round 1 of GOD-21 PR 2: the exception's link wrote only Follows the Building Code, so a Building Code
+    // left out governed while it stayed left out (the check then ran none of it); it is the tick's own choice now
+    [Fact]
+    public void Choosing_the_Building_Code_for_a_house_puts_it_back_when_it_was_left_out()
+    {
+        var model = Model("one_family_detached", "New building");
+        var draft = new SetupDraft();
+        var screen = Screen(model, draft);
+        var untick = Assert.Single(CodeBookRows.Click(screen, draft, Rows(screen, draft)[BC], false));
+        draft.Choose(untick.Mark, untick.Value);
+        var left = Screen(model, draft);
+        var bc = Rows(left, draft)[BC];
+        Assert.True(bc.SaysLeftOut);
+        var choices = CodeBookRows.BuildingCode(left, draft, bc);
+        Assert.Equal((Marks.FollowsBuildingCode, "Yes"), choices[0]);
+        var back = Assert.Single(choices, c => c.Mark == Marks.CodeBooks);
+        Assert.Contains(BC, CodeBookTicks.Sent(back.Value, Ithaca, [Zoning, RC, BC, EB]) ?? [Zoning, RC, BC, EB]);
+        // a Building Code not left out: the choice alone
+        var fresh = new SetupDraft();
+        var whole = Screen(model, fresh);
+        Assert.Equal([(Marks.FollowsBuildingCode, "Yes")], CodeBookRows.BuildingCode(whole, fresh, Rows(whole, fresh)[BC]));
+    }
+
     // ---- unticking: left out by you, never a pass -------------------------------------------------------------------
 
     [Fact]

@@ -36,8 +36,8 @@ ZONING_LEFT_OUT_WHY = ("Zoning ({title}) was left out of the code books chosen f
                        "the design isn't said to comply with it. Check it by hand, or check again with it chosen")
 NOT_CHECKED_SHORT = "not checked"
 # a book the architect left out in Setup, as its one line and its section say it (GOD-21, the Setup redesign's code
-# books screen: "Its rules then show 'left out by you, not checked', never pass"); a book only ever left out by the
-# architect's own untick (the lot fact code_books), so "by you" is always so
+# books screen: "Its rules then show 'left out by you, not checked', never pass"); the lot fact code_books lists the
+# books chosen, so a book a place adds after a project chose its books reads as left out too (still never a pass)
 LEFT_OUT_SHORT = "left out by you, not checked"
 
 

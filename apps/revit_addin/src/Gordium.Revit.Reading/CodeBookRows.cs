@@ -153,14 +153,23 @@ public static class CodeBookRows
         var rows = Of(screen, draft);
         if (row.Override)
         {
-            if (!on)
-                return [(Marks.FollowsBuildingCode, "No")];
-            var back = row.LeftOut && CodeBookTicks.Tick(screen, draft, row.Book.Key!, true) is { } text ? text : null;
-            return back is null ? [(Marks.FollowsBuildingCode, "Yes")] : [(Marks.FollowsBuildingCode, "Yes"), (Marks.CodeBooks, back)];
+            return on ? BuildingCode(screen, draft, row) : [(Marks.FollowsBuildingCode, "No")];
         }
         if (on ? !CanTick(row) : !CanUntick(rows, row))
             return [];
         return CodeBookTicks.Tick(screen, draft, row.Book.Key!, on) is { } t ? [(Marks.CodeBooks, t)] : [];
+    }
+
+    /// <summary>R101.2's exception chosen, by the Building Code row's tick or its link: Gordium: Follows the Building Code
+    /// Yes, and the book put back in Gordium: Code books when the architect had left it out (never a code that governs
+    /// while it stays left out: the check would then run none of it).</summary>
+    public static IReadOnlyList<(MarkDefinition Mark, string Value)> BuildingCode(SetupScreen screen, SetupDraft draft, CodeBookRow row)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        ArgumentNullException.ThrowIfNull(row);
+        var back = row.LeftOut && CodeBookTicks.Tick(screen, draft, row.Book.Key!, true) is { } text ? text : null;
+        return back is null ? [(Marks.FollowsBuildingCode, "Yes")] : [(Marks.FollowsBuildingCode, "Yes"), (Marks.CodeBooks, back)];
     }
 
     /// <summary>Whether <paramref name="row"/> offers R101.2's exception as a link while the check decides the code (a

@@ -32,7 +32,19 @@ public static class RoomsMarks
     public const string Later = "Do this later";
 
     /// <summary>What "Do this later" does, said on its hover: nothing is assumed.</summary>
-    public const string LaterTip = "Skips rooms and marks for now: nothing is saved for them, and each result that needs a room or a mark says needs review and asks for it.";
+    public const string LaterTip = "Skips rooms and marks for now. Save still writes the rooms ticked here and any you said are not sleeping rooms; a room or mark left unset makes each result that needs it say needs review and ask for it.";
+
+    /// <summary>Why "the others aren't sleeping rooms" can't be ticked while a level is folded.</summary>
+    public const string OpenLevelsFirst = "Open every level first: this says No for every unticked room, the folded ones too.";
+
+    /// <summary>Whether the statement that the unticked rooms aren't sleeping rooms may be made: only with every level
+    /// open, so it never says No for a room out of sight (it covers every unticked room, folded or not).</summary>
+    public static bool CanStateOthers(IEnumerable<RoomLevel> levels, ISet<string> open)
+    {
+        ArgumentNullException.ThrowIfNull(levels);
+        ArgumentNullException.ThrowIfNull(open);
+        return !levels.Any(l => open.Contains(FoldKey(l.Level)));
+    }
 
     /// <summary>The line said with no room drawn.</summary>
     public static string NoRooms(string noun) =>

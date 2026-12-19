@@ -79,8 +79,9 @@ internal sealed class RoomsStep : ISetupStep
     private void RoomsPage()
     {
         var levels = RoomsMarks.Levels(_screen.Rooms);
-        // the rooms on screen are the ones shown: only they can be written on Save (a folded level's rooms are not)
-        _draft.SeeRooms(levels.Where(l => !_open.Contains(RoomsMarks.FoldKey(l.Level))).SelectMany(l => l.Rooms));
+        // every room on this step is shown, a folded level's too (the form notes them all as seen, SetupFlow.SeenRooms):
+        // Save writes a room's pre-tick (Yes, the stricter answer) or the architect's own choice, never a No unseen
+        _draft.SeeRooms(_screen.Rooms);
         if (_screen.Rooms.Count == 0)
             Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 4));
         else
@@ -181,6 +182,7 @@ internal sealed class RoomsStep : ISetupStep
     private void Others()
     {
         var uncovered = SleepingRooms.Uncovered(_screen.Rooms, _draft).Count;
+        var levels = RoomsMarks.Levels(_screen.Rooms);
         var covered = SleepingRooms.Covered(_screen.Rooms, _draft).Count;
         if (uncovered > 0 || covered > 0)
         {
@@ -191,6 +193,14 @@ internal sealed class RoomsStep : ISetupStep
                 Content = Words(SleepingRooms.OthersWords(n), Body, wrap: true),
             };
             W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(n));
+            // the statement writes No for every room it covers, a folded level's too: never stated over rooms out of
+            // sight (review round 1 of GOD-21 PR 2: a "Den" used for sleeping, folded away, would skip its egress)
+            if (covered == 0 && !RoomsMarks.CanStateOthers(levels, _open))
+            {
+                state.IsEnabled = false;
+                state.ToolTip = Tip(RoomsMarks.OpenLevelsFirst);
+                C.ToolTipService.SetShowOnDisabled(state, true);
+            }
             state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
             Children.Add(state);
             if (SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)     // the rooms its count leaves out, named

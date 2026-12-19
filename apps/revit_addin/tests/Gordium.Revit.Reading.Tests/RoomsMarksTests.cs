@@ -54,6 +54,19 @@ public sealed class RoomsMarksTests
         Assert.Equal("1 of 1 room is a sleeping room", RoomsMarks.Count([rows.Single(r => r.Id == "loft")]));
     }
 
+    // review round 1 of GOD-21 PR 2: "the others aren't sleeping rooms" writes No for every unticked room, a folded
+    // level's too, so it is never stated while a level is folded (a "Den" slept in, out of sight, would skip egress)
+    [Fact]
+    public void The_others_statement_waits_for_every_level_open()
+    {
+        var levels = RoomsMarks.Levels(SleepingRooms.Rows(House, null));
+        Assert.True(RoomsMarks.CanStateOthers(levels, new HashSet<string>()));
+        Assert.True(RoomsMarks.CanStateOthers(levels, new HashSet<string> { "tab:rooms" }));
+        Assert.False(RoomsMarks.CanStateOthers(levels, new HashSet<string> { RoomsMarks.FoldKey("Level 2") }));
+        Assert.False(RoomsMarks.CanStateOthers(levels, new HashSet<string> { RoomsMarks.FoldKey(RoomsMarks.NoLevel) }));
+        Assert.True(RoomsMarks.CanStateOthers(levels, new HashSet<string> { RoomsMarks.FoldKey("Level 9") }));   // no such level
+    }
+
     [Fact]
     public void A_rooms_area_is_said_in_whole_square_feet_and_never_made_up()
     {
