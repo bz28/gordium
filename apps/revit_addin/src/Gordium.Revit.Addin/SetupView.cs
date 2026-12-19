@@ -441,8 +441,11 @@ internal sealed class SetupView : C.StackPanel
         _project.Refresh(live);
         // Continue looks and is disabled while the address is missing: every later step waits for it, as the footer says
         // (Ben's walkthrough, 2026-12-19: an accent Continue stood over "Add the address to continue")
+        // and on screen 1, until every answer on it is in: the address looked up (or the lookup failed), each fact
+        // answered; the footer names what is missing (Ben's walkthrough, 2026-12-19)
+        var waits = Page == SetupPage.Project ? ScreenOne.ContinueWaits(_screen, _draft, live) : null;
         if (_continue is not null)
-            _continue.IsEnabled = !SetupSteps.AddressMissing(live);
+            _continue.IsEnabled = Page == SetupPage.Project ? waits is null : !SetupSteps.AddressMissing(live);
         if (_undo is not null)
             _undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
@@ -462,6 +465,11 @@ internal sealed class SetupView : C.StackPanel
             var said = confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy : PaneWords.FactsFooter(_screen, _draft);
             _footWords.Text = said;
             _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
+            if (Page == SetupPage.Project)
+            {
+                _footWords.Text = waits ?? "";
+                _footWords.Visibility = waits is null ? W.Visibility.Collapsed : W.Visibility.Visible;
+            }
             // ready, the sentence already says what Save writes and that it checks; waiting, it says why, then what Save does
             // (review round 1 of PR B: "then checks" was said twice, and the tooltip didn't wrap)
             _save.ToolTip = Tip(start ? said : said + "\n\n" + SaveTip);
