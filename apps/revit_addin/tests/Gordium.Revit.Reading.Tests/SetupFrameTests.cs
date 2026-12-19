@@ -78,6 +78,11 @@ public sealed class SetupFrameTests
         Assert.Equal("district R-1b · a corner lot", SetupSources.FoundLine(Found(zone: "R-1b", corner: "yes"), null));
         // no place found by the parcel map: never named from the worker's guess
         Assert.Equal("district R-3a · not a corner lot", SetupSources.FoundLine(Found(place: null), "City of Ithaca"));
+        // zoning unticked: no district said (none is offered)
+        Assert.Equal("City of Ithaca · not a corner lot", SetupSources.FoundLine(Found(), "City of Ithaca", zoning: false));
+        // the address doubted: the place it was found in isn't said
+        var doubted = Found() with { Statuses = new Dictionary<string, string> { ["address"] = "needs_review", ["zone"] = "suggested", ["corner_lot"] = "suggested" } };
+        Assert.Equal("district R-3a · not a corner lot", SetupSources.FoundLine(doubted, "City of Ithaca"));
         // doubted facts are left to the lines that say the doubt
         Assert.Null(SetupSources.FoundLine(Found(place: null, sure: false), null));
         Assert.Null(SetupSources.FoundLine(AddressFinding.Failed("no"), "City of Ithaca"));
@@ -87,8 +92,8 @@ public sealed class SetupFrameTests
     public void The_found_chip_names_its_source()
     {
         Assert.Equal("From City of Ithaca zoning map, used live", SetupSources.FoundChip(Found()));
-        var two = Found(sources: new Dictionary<string, string> { ["zone"] = "City of Ithaca zoning map", ["lot"] = "Tompkins County tax map" });
-        Assert.Equal("From 2 maps", SetupSources.FoundChip(two));
+        var two = Found(sources: new Dictionary<string, string> { ["zone"] = "City of Ithaca zoning map", ["address"] = "Tompkins County parcel map", ["lot"] = "Tompkins County tax map" });
+        Assert.Equal("From 2 maps", SetupSources.FoundChip(two));                     // the lot's map says nothing on the line
         Assert.Equal("From the address lookup", SetupSources.FoundChip(Found(sources: [])));
         Assert.Equal("From City of Ithaca zoning map", SetupSources.Found(two, Marks.Zone));
         Assert.Equal("From the address lookup", SetupSources.Found(two, Marks.CornerLot));   // its map not named
@@ -124,7 +129,8 @@ public sealed class SetupFrameTests
         var frame = Src("SetupFrame.cs");
         Assert.Contains("var confirm = step.NeedsConfirm;", frame, StringComparison.Ordinal);
         Assert.Contains("Tag = confirm ? ConfirmRowTag : SummaryRowTag", frame, StringComparison.Ordinal);
-        Assert.Contains("PanelTokens.StatusReviewFill", frame, StringComparison.Ordinal);       // the review colour, never pass or fail
+        Assert.Contains("PanelTokens.MarkedFill", frame, StringComparison.Ordinal);             // the marked colour: status colours are for results
+        Assert.DoesNotContain("StatusReview", frame, StringComparison.Ordinal);
         Assert.DoesNotContain("StatusPass", frame, StringComparison.Ordinal);
         Assert.DoesNotContain("StatusFail", frame, StringComparison.Ordinal);
         Assert.Contains("SetupSummary.ConfirmWords", frame, StringComparison.Ordinal);
@@ -143,5 +149,12 @@ public sealed class SetupFrameTests
         Assert.Contains("Draft.Choose(mark, value, SetupSources.Model);", flow, StringComparison.Ordinal);
         var pane = Src("ResultsView.cs");
         Assert.Contains("_setup.Page == SetupPages.Of(open)", pane, StringComparison.Ordinal);   // same screen: kept where it was
+        // another screen opens at its top (review round 1 of part 1: Continue kept the step before's scroll)
+        Assert.Contains("offset = 0;", pane, StringComparison.Ordinal);
+        Assert.Contains("anchor = null;", pane, StringComparison.Ordinal);
+        // the summary stays usable while a check runs (its Edit only goes to a screen)
+        Assert.Contains("Children.Add(_tabs = SetupFrame.Summary(", Src("SetupView.cs"), StringComparison.Ordinal);
+        // waiting only for the books, the footer says so
+        Assert.Contains("confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy", Src("SetupView.cs"), StringComparison.Ordinal);
     }
 }

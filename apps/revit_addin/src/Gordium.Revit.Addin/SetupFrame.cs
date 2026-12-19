@@ -83,7 +83,7 @@ internal static class SetupFrame
     }
 
     /// <summary>The summary screen: "Setup", its lead, and one row per step (its name, what it holds, Edit); a step that
-    /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the review colour with why, its link
+    /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the marked colour with why, its link
     /// "Confirm". <paramref name="edit"/> opens a step from the summary.</summary>
     internal static C.StackPanel Summary(IReadOnlyList<(SetupPage Page, ISetupStep Step)> steps, Action<SetupPage> edit)
     {
@@ -147,8 +147,9 @@ internal static class SetupFrame
         };
         if (confirm)
         {
-            row.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
-            row.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
+            // the marked colour, as the bar's: a to-do of the form's, never a status colour (those are for results)
+            row.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.MarkedFill);
+            row.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Marked);
         }
         else
         {

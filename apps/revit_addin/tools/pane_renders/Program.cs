@@ -674,7 +674,6 @@ internal static class Program
                                 Check(FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, SetupFrame.EditTag)) == SetupPages.Count, "02m: an Edit (or Confirm) per row");
                                 var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
                                 Check(save.IsVisible && !save.IsEnabled && (save.Content as string) == PaneWords.ConfirmBooksFirst, $"02m: Save waits for the books ({save.Content})");
-                                Check(!FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag)), "02m: Check zoning only is step 1's only");
                             });
                             Step(make(theme, []), "02n_setup_summary_apartment", 740, dark, p =>
                             {
@@ -695,6 +694,11 @@ internal static class Program
                                 Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.BackTag))
                                       && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, SetupView.ContinueTag)), "02o: Back and Continue");
                                 Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsVisible, "02o: Save and check waits for the last step");
+                                // only the district and use chosen (Check zoning only offered on step 1, 02j): never on step 2
+                                p.Setup("Four-unit apartment", fiveScreen, five, [SetupView.CodesTab]);
+                                Settle(p.View);
+                                Check(SetupSteps.ZoningOnly(fiveScreen, five) && !FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag)),
+                                      "02o: Check zoning only is step 1's only");
                             });
                             // the Codes tab open when the check starts (Save opens it, GOD-6) stays in view while it runs, and so
                             // when Save's own write shows the form anew during it; no card over it
@@ -886,9 +890,10 @@ internal static class Program
                     Step(make(theme, []), "02g_setup_footer_house", 740, dark, p =>
                     {
                         var blank = SetupScreen.Build(hm, hs, real, new SetupDraft());
-                        p.Setup(title, blank, new SetupDraft());
+                        p.Setup(title, blank, new SetupDraft(), [SetupPages.MoreFactsKey]);   // step 4, where Save is shown (GOD-21)
                         Settle(p.View);
                         var save = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
+                        Check(save.IsVisible, "02g: Save and check shown on the last step");
                         var foot = FindAll<Border>(p.View).Single(b => b.IsVisible && Equals(b.Tag, SetupView.FootTag));
                         Console.WriteLine($"02g: Save button {save.ActualHeight:0} px tall, the foot {foot.ActualHeight:0} px");
                         Check(save.ActualHeight <= 22, $"02g: the Save button is slim ({save.ActualHeight:0} px)");

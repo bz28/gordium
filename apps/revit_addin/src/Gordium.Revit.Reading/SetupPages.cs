@@ -250,7 +250,10 @@ public static class SetupSummary
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(open);
-        var changed = screen.CheckedBefore && (screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(draft.Chose));
+        // chosen here and different from what Project Information holds (SetupDraft.Changes: the same value chosen again,
+        // or an unchanged answer given on step 4, changes nothing: review round 1 of part 1)
+        var changed = screen.CheckedBefore && (screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(m =>
+            screen.Fields.FirstOrDefault(f => f.Mark == m) is { } f ? draft.Changes(f) : draft.Chose(m)));
         return changed && !open.Contains(ConfirmedKey(screen, draft));
     }
 }
@@ -290,28 +293,33 @@ public static class SetupSources
 
     /// <summary>The one line a Look up found, under the address: the place, the district and the corner lot, each only
     /// when the lookup stands by it (<see cref="AddressFinding.Sure"/>), joined by " · "; null when it found none of them
-    /// (its own lines say why).</summary>
-    public static string? FoundLine(AddressFinding finding, string? placeName)
+    /// (its own lines say why). The place only where the lookup stands by the address it found it at (as
+    /// SetupScreen's place is taken); the district only with zoning checked (<paramref name="zoning"/>: zoning unticked,
+    /// no district is offered).</summary>
+    public static string? FoundLine(AddressFinding finding, string? placeName, bool zoning = true)
     {
         ArgumentNullException.ThrowIfNull(finding);
         if (!finding.Found)
             return null;
         var parts = new List<string>();
-        if (finding.Place is not null && !string.IsNullOrWhiteSpace(placeName))
+        if (finding.Place is not null && finding.Sure("address") && !string.IsNullOrWhiteSpace(placeName))
             parts.Add(placeName);
-        if (finding.Zone is { } zone && finding.Sure("zone"))
+        if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
             parts.Add("district " + zone);
         if (finding.CornerLot is { } corner && finding.Sure("corner_lot"))
             parts.Add(corner == "yes" ? "a corner lot" : "not a corner lot");
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
-    /// <summary>The found line's chip: its one source by name ("From City of Ithaca zoning map, used live"), "From N maps"
-    /// for several (each named on its hover, <see cref="AddressFinding.SourcesLine"/>), or <see cref="Lookup"/>.</summary>
+    /// <summary>The found line's chip: the one source of what it says by name ("From City of Ithaca zoning map, used
+    /// live"), "From N maps" for several (each named on its hover, <see cref="AddressFinding.SourcesLine"/>), or
+    /// <see cref="Lookup"/>. Only the facts the line says count (the address the place was found at, the district, the
+    /// corner lot), never the lot's area or parcel.</summary>
     public static string FoundChip(AddressFinding finding)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        var sources = finding.Sources.Values.Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        var sources = new[] { "address", "zone", "corner_lot" }.Where(finding.Sure)
+            .Select(k => finding.Sources.TryGetValue(k, out var s) ? s : "").Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
         return sources.Count switch
         {
             0 => Lookup,

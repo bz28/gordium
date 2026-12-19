@@ -210,6 +210,9 @@ public sealed class SetupPagesTests
         // changed again after that: asked again
         var five = Draft((Marks.StoriesAboveGradePlane, "5"));
         Assert.True(SetupSummary.BooksNeedConfirm(Checked(five), five, open));
+        // the saved value chosen again changes nothing: never asks (review round 1 of part 1)
+        var same = Draft((Marks.StoriesAboveGradePlane, "3"), (Marks.Use, "multiple_family"));
+        Assert.False(SetupSummary.BooksNeedConfirm(Checked(same), same, new HashSet<string>(StringComparer.Ordinal)));
         // a fact that doesn't decide the code books (corner lot) never asks
         var corner = Draft((Marks.CornerLot, "Yes"));
         Assert.False(SetupSummary.BooksNeedConfirm(Checked(corner), corner, open));
