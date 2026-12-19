@@ -1112,7 +1112,25 @@ internal static class Program
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Edition 2020: Gordium has no rules for it, not checked"
                                                                           && t.ToolTip is not null),
                                       "02k: an earlier edition is said plainly not covered");
-                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: Start never runs from the code books either");
+                                // all five facts chosen (02j3's draft, where Start is enabled on the edition covered): only the
+                                // edition keeps Start off (review round 1 of PR #540: with two facts, Start was off for them alone)
+                                var allFive = new SetupDraft();
+                                allFive.Choose(Marks.Zone, "R-3a");
+                                allFive.Choose(Marks.Use, "multiple_family");
+                                allFive.Choose(Marks.OccupancyGroups, "R-2");
+                                allFive.Choose(Marks.StoriesAboveGradePlane, "2");
+                                allFive.Choose(Marks.SprinklerSystem, "None");
+                                allFive.Choose(Marks.ProjectWork, "New building");
+                                var covered = SetupScreen.Build(am, asides, real, allFive);
+                                p.Setup("Four-unit apartment", covered, allFive);
+                                Settle(p.View);
+                                Check(FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: the five facts, the edition covered: Start runs");
+                                p.Setup("Four-unit apartment", SetupScreen.Build(am, asides, real, allFive, edition: EditionChoice.Read("earlier:2020")), allFive);
+                                Settle(p.View);
+                                Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02k: the five facts, an earlier edition: Start never runs");
+                                // the picture: the code books step, where the edition is said
+                                p.Setup("Four-unit apartment", earlier, five, [SetupView.CodesTab]);
+                                Settle(p.View);
                             });
                         }
                         Step(make(theme, []), "07_setup_codes_while_checking_house", 740, dark, p =>
