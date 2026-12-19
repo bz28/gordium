@@ -417,3 +417,30 @@ def test_the_eaves_swap_sides_with_the_walls(east, clear):
     rules = {"r": {"check": "side_yard_smaller_eaves >= 3 and side_yard_larger_eaves >= 8"}}
     is_clear = present._clear_of_yards(measured, values, {"lot_surveyed": True}, rules)
     assert is_clear({"rule": "r", "_expr": "side_yard_smaller_eaves >= 3 and side_yard_larger_eaves >= 8"}, "o") is clear
+
+
+# ---- review round 3 ----------------------------------------------------------------------------------------------
+
+def _house(west, east, over_west=0.0, over_east=0.0):
+    """A two-storey box house `west` and `east` ft from the side lot lines, its roof reaching past the walls."""
+    x0, x1 = west, 60 - east
+    return dict(SITE, buildings=[_solid("f1", x0, x1, 0, 10, 10), _solid("f2", x0, x1, 10, 20, 10),
+                                 _solid("roof", x0 - over_west, x1 + over_east, 20, 21)])
+
+
+@pytest.mark.parametrize("zone, surveyed, house", [
+    ("R-3a", False, dict(west=7, east=11)),                   # tax map: a reading has both sides 9 ft (a tie)
+    ("R-3a", True, dict(west=9, east=11, over_east=2)),       # the east overhang read as wall: 9 and 9
+    ("R-2c", True, dict(west=9, east=11, over_east=2)),
+])
+def test_an_object_far_from_both_side_lines_leaves_the_buildings_own_side_pairing(zone, surveyed, house):
+    """Review round 3: readings the building alone has (the tax map's lines, an overhang read as wall) may leave the
+    sides tied; the building's rows are decided over them with its own pairing. A planter changing neither side
+    yard keeps that pairing: no side row that complied for the building waits on it."""
+    site, facts = _house(**house), dict(FACTS, zone=zone, lot_surveyed=surveyed)
+    alone = check(site=site, facts=facts)
+    rows = [r for r in alone if r.startswith(zone + ".side_yards") or r == zone + ".yard_projections"]
+    complied = {r for r in rows if alone[r]["status"] == present.COMPLIES}
+    assert complied
+    items = check(thing(outline=box(20, 84, 26, 88)), site=site, facts=facts)
+    assert {r for r in complied if items[r]["status"] != present.COMPLIES} == set()

@@ -2602,6 +2602,10 @@ def _apart_names(apart) -> str:
     return ", ".join(said) + (f" and {more} more" if more else "")
 
 
+SAME_DISTANCE = 1e-6     # ft: two measurements of one distance (to the building, and to it with an object far off)
+#                          differ by no more than float noise; any more is the object changing it
+
+
 def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict | None = None, items=()):
     """Whether a left-out object stands clearly outside every required yard an item checks, as `clear(item, id)`: its
     outline was sent (site_description left_out[].outline), and with it read as part of the building (§325-18A: a
@@ -2621,9 +2625,10 @@ def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict
     reading both sides is clear only if, besides its own expression, the rule's whole check (with any §325-16C raise
     of its rows, _raise_yards) holds in every reading with the sides paired as the object makes them
     (`by_object_pairing`): the walls' nearer side the narrower, both pairs swapped together; within
-    LEFT_OUT_CLEARANCE of a tie, either way. A row named for one side (its expression reads one of a pair) counts
-    only the parts of the check (its top-level "and"s) that read its own side, wherever the pairing puts it, so an
-    object in the west side yard doesn't hold the east row; a part reading both sides counts for both, and a row
+    LEFT_OUT_CLEARANCE of a tie, either way; an object that changes neither side yard to the walls in any reading
+    (`moves_walls`) leaves the building's own pairing, reading by reading. A row named for one side (its expression
+    reads one of a pair) counts only the parts of the check (its top-level "and"s) that read its own side, wherever
+    the pairing puts it, so an object in the west side yard doesn't hold the east row; a part reading both sides counts for both, and a row
     reading both (or neither, as the eaves row) counts every part. And none of the rule's review_when may hold so
     (R-3a's eaves: which side is the 10 ft one, open when the walls with the object leave it so): it held for the
     building alone in no reading, since the row complies."""
@@ -2648,6 +2653,23 @@ def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict
         got = placed_at(oid, names)
         return got is not None and _worst_case(expr, got[1], names, got[0], facts) is None
 
+    def moves_walls(oid: str) -> bool:
+        """Whether the object changes a side yard to the walls in any reading (or can't be told): if it doesn't, the
+        narrower side with it is the building's own, reading by reading, and the rows are paired as for the building
+        alone (review round 3: a planter far from both side lines never re-pairs readings the building itself has)."""
+        for n in walls:
+            base, rec = measured.get(n) or {}, ((measured.get(n) or {}).get(WITH_LEFT_OUT) or {}).get(oid)
+            if rec is None:
+                return True
+
+            def seen(r):
+                vs = [r.get("value")] + [x.get("value") for x in r.get("readings") or []]
+                return sorted(v for v in vs if isinstance(v, (int, float))), sum(v is None for v in vs)
+            (a, na), (b, nb) = seen(base), seen(rec)
+            if na != nb or len(a) != len(b) or any(abs(x - y) > SAME_DISTANCE for x, y in zip(a, b)):
+                return True
+        return False
+
     def by_object_pairing(expr: str, oid: str, mine: set, whens=()) -> bool:
         names = formula.names(expr) | set(walls) | {n for w in whens for n in formula.names(w)}
         def ands(node):                         # the top-level "and"s, nested ones flattened
@@ -2662,11 +2684,14 @@ def _clear_of_yards(measured: dict, values: dict, facts: dict, rules_by_id: dict
         if not every:
             return False                        # a value unknown, or too many readings: never clear
         present_pairs = [pr for pr in pairs if set(pr) <= names]
+        moved = moves_walls(oid)
         for trial, _ in every:                  # each reading paired on its own (its pairing, its lot lines)
             near, far = trial[walls[0]], trial[walls[1]]
             if not isinstance(near, (int, float)) or not isinstance(far, (int, float)):
                 return False
             ways = [far >= near] if abs(far - near) > LEFT_OUT_CLEARANCE else [True, False]
+            if not moved:
+                ways = [True]                   # the building's own pairing, as its rows were decided
             for keep in ways:
                 t, side = dict(trial), set(mine)
                 if not keep:                    # the object's side is the narrower now: both pairs swap
