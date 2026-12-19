@@ -15,7 +15,7 @@ namespace Gordium.Revit.Reading;
 /// <summary>One suggestion: the fact, the value it would choose, what the form says, and why (its source).</summary>
 public sealed record FactSuggestion(MarkDefinition Mark, string Value, string Words, string Basis)
 {
-    /// <summary>Where it comes from, as the form's chip says it once accepted (<see cref="SetupSources"/>).</summary>
+    /// <summary>Where it comes from, as the form's chip says it beside Accept and once accepted (<see cref="SetupSources"/>).</summary>
     public string Source { get; init; } = SetupSources.Suggested;
 }
 
