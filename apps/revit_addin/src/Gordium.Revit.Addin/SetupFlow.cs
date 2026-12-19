@@ -611,7 +611,7 @@ internal static class SetupRun
         {
             if (_doc is not { IsValidObject: true } doc)
             {
-                ResultsPane.Say("The project is closed: open it and click Check.");
+                ResultsPane.Say($"The project is closed: open it and {CheckWords.RunAgain}.");
                 return;
             }
             var (writes, problems) = make();
