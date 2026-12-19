@@ -44,14 +44,19 @@ public static class SetupPages
     /// <summary>Kept beside a step's key while it was opened by the summary's Edit: Back and Continue return there.</summary>
     public const string FromSummaryKey = "tab:from_summary";
 
-    /// <summary>A step's name: "The project", "Code books", "Rooms &amp; openings", "More facts" ("Setup" for the summary).</summary>
+    /// <summary>The screens' own name, on the ribbon button that opens them, over every step and as the summary's title
+    /// (Ben, 2026-12-19: "Project details", was Setup).</summary>
+    public const string Title = "Project details";
+
+    /// <summary>A step's name: "The project", "Code books", "Rooms &amp; openings", "More facts" ("Project details" for
+    /// the summary).</summary>
     public static string Name(SetupPage page) => page switch
     {
         SetupPage.Project => "The project",
         SetupPage.CodeBooks => "Code books",
         SetupPage.Rooms => "Rooms & openings",
         SetupPage.MoreFacts => "More facts",
-        _ => "Setup",
+        _ => Title,
     };
 
     /// <summary>A step's one question, in large type under its name.</summary>
@@ -61,12 +66,18 @@ public static class SetupPages
         SetupPage.CodeBooks => "Which codes apply",
         SetupPage.Rooms => RoomsMarks.Question,
         SetupPage.MoreFacts => "More facts",
-        _ => "Setup",
+        _ => Title,
     };
 
-    /// <summary>The line over the question: "Step 1 of 4 · The project" (the summary: "Setup").</summary>
+    /// <summary>The line over the question: "Project details · Step 1 of 4" (the summary: "Project details"); the
+    /// step's own question, in large type under it, says what it asks.</summary>
     public static string StepWords(SetupPage page) =>
-        page == SetupPage.Summary ? Name(page) : $"Step {(int)page} of {Count} · {Name(page)}";
+        page == SetupPage.Summary ? Title : $"{Title} · Step {(int)page} of {Count}";
+
+    /// <summary>A step named for a link to it (the progress bar's parts, Back and Continue): "Step 2 of 4 · Code books"
+    /// (the summary: "Project details").</summary>
+    public static string StepName(SetupPage page) =>
+        page == SetupPage.Summary ? Title : $"Step {(int)page} of {Count} · {Name(page)}";
 
     /// <summary>The key a screen is kept by in the open set, or null for step 1 (no key).</summary>
     public static string? Key(SetupPage page) => page switch

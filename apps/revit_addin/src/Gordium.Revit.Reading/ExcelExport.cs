@@ -65,12 +65,12 @@ public static class ExcelExport
     public static string? Refusal(ResultModel? model, DateTime checkedAt, bool written, string? error = null)
     {
         if (model is null)
-            return "Nothing has been checked in this session yet: click Check project, then Export to Excel.";
+            return "Nothing has been checked in this session yet: click Check, then Export to Excel.";
         if (ComplianceSummary.Refusal(model, checkedAt) is { } stale)
             return stale.Replace("save the summary", "Export to Excel", StringComparison.Ordinal);
         if (!written)
             return "The checker couldn't save this check's workbook" + (string.IsNullOrWhiteSpace(error) ? "" : $" ({error.Trim()})") +
-                   ": click Check project, then Export to Excel.";
+                   ": click Check, then Export to Excel.";
         return null;
     }
 

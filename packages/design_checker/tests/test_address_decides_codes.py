@@ -183,7 +183,7 @@ def test_the_options_answer_is_for_the_address_s_place():
     # told how the City's zoning is checked (its ZIP code is the Town of Ithaca's too)
     words = answer({"cmd": "options", "address": "408 Franklin St, Ithaca, NY 14850", "codes": True})["result"]
     assert words["place"]["jurisdiction"] == STATEWIDE and words["zones"] == []
-    assert "look its address up in Gordium's Setup" in words["place"]["no_zoning_words"]
+    assert "look its address up in Gordium's Project details" in words["place"]["no_zoning_words"]
     # no address: no place assumed (Ben, 2026-12-08: never the City of Ithaca by default); the form is told to ask
     # for the address, and lists no district and no code as checked until it is typed
     for none in ({"cmd": "options", "address": "", "codes": True}, {"cmd": "options", "codes": True}):
@@ -285,7 +285,7 @@ def test_with_a_state_and_zip_code_the_same_words_are_the_state_s_codes_never_th
     p = code_books.place_of({"address": address + ", NY 14850"})
     assert p.key == "new_york/new_york_statewide" and not p.has_zoning
     item = code_books.zoning_item({"address": address + ", NY 14850"}, p)
-    assert item["name"] == "Local zoning: not checked" and "look its address up in Gordium's Setup" in item["reason"]
+    assert item["name"] == "Local zoning: not checked" and "look its address up in Gordium's Project details" in item["reason"]
     with pytest.raises(ValueError, match="New York City has its own building code"):
         code_books.place_of({"address": address + ", NY 11201"})
 

@@ -155,7 +155,7 @@ public static class CalmPane
 
     /// <summary>A zoning-only check's words (<see cref="PartWords"/>).</summary>
     public static readonly string ZoningOnlyWords =
-        $"Only zoning was checked: fill in the 5 facts in Setup and {CheckWords.RunAgain} to finish the check.";
+        $"Only zoning was checked: fill in the 5 facts in Project details and {CheckWords.RunAgain} to finish the check.";
 
     /// <summary>When stale counts are from, in PaneWords.StaleBefore's words.</summary>
     private static string StaleWhen(ResultModel model) => PaneWords.StaleBefore(model.StaleKind ?? StaleReason.ModelChanged);

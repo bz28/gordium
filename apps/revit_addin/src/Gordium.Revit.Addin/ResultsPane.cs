@@ -63,7 +63,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         if (_checked is not { IsValidObject: true } doc)
         {
             refused(null);
-            Say("The project checked is closed: open it and click Check project.");
+            Say("The project checked is closed: open it and click Check.");
             return;
         }
         string? why;
@@ -91,7 +91,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         if (_checked is not { IsValidObject: true } doc)
         {
             refused(null);
-            Say("The project checked is closed: open it and click Check project.");
+            Say("The project checked is closed: open it and click Check.");
             return;
         }
         string? why;
@@ -145,7 +145,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         if (_checked is not { IsValidObject: true } doc)
         {
-            Say("The project checked is closed: open it and click Check project.");
+            Say("The project checked is closed: open it and click Check.");
             return;
         }
         var (applied, refused, status) = RevitMarks.Write(doc, SetupWrites.FactsTransaction, writes);
@@ -171,7 +171,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         if (_checked is not { IsValidObject: true } doc)
         {
-            Say("The project checked is closed: open it and click Check project.");
+            Say("The project checked is closed: open it and click Check.");
             return;
         }
         var (applied, refused, status) = RevitMarks.Write(doc, UseReadings.Transaction, writes);
@@ -197,7 +197,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         if (_checked is not { IsValidObject: true } doc)
         {
-            Say("The project checked is closed: open it and click Check project.");
+            Say("The project checked is closed: open it and click Check.");
             return;
         }
         var (applied, refused, status) = RevitMarks.Write(doc, NotAStairReadings.Transaction, writes);
@@ -250,6 +250,42 @@ internal sealed class ResultsPane : IDockablePaneProvider
             View().EndProgress();
         View().Show(content);
         ui.GetDockablePane(Id).Show();
+    }
+
+    /// <summary>What the pane holds now, for Check's KeptCheck: the results' document, time, rows, grey and facts sent
+    /// without, and whether the badge's own follow of them (PaneExtras) holds them stale. Null with no pane yet.</summary>
+    internal static PaneHolds? Holds()
+    {
+        if (_view?.Held is not { } held)
+            return null;
+        var followed = PaneExtras.State.Check;
+        var followedStale = followed is not { Model: { Stale: null } } || followed.Key != held.Key || followed.When != held.When
+                            || PaneExtras.State.Failed;
+        return held with { FollowedStale = followedStale };
+    }
+
+    /// <summary>Check's first-time screen (a project never set up: SetupGate.ShowBeforeRead), and the pane brought up:
+    /// its one button opens Project details at step 1 (Revit's thread).</summary>
+    internal static void FirstTime(UIApplication ui, Document doc)
+    {
+        _checked = doc;
+        View().FirstTime(doc.Title, DocKeys.Of(doc), () => Post(PaneWords.FirstTimeButton, app =>
+        {
+            if (doc.IsValidObject)
+                CheckProjectCommand.OpenDetails(app, doc);
+        }));
+        ui.GetDockablePane(Id).Show();
+    }
+
+    /// <summary>The kept results shown again, exactly as the pane holds them (Check, nothing changed since: KeptCheck),
+    /// and the pane brought up. False, and nothing shown, when the pane doesn't hold them any more.</summary>
+    internal static bool ShowKept(UIApplication ui, Document doc, KeptAnswer kept)
+    {
+        if (_view is null || !_view.ShowKept(kept))
+            return false;
+        _checked = doc;
+        ui.GetDockablePane(Id).Show();
+        return true;
     }
 
     /// <summary>Shows the Setup form for <paramref name="doc"/> in the pane and brings the pane up (Revit's thread).</summary>
@@ -460,7 +496,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         {
             try
             {
-                CheckProjectCommand.Check(ui);
+                CheckProjectCommand.Check(ui, again: true);       // the pane's Check again: always a new check
             }
             finally
             {
@@ -478,6 +514,17 @@ internal sealed class ResultsPane : IDockablePaneProvider
         // every change kept for the next read (PR 3), the check's own too: only what changed is read again; it never
         // throws (a change it can't follow lets every kept read go), so it can't keep what follows from running
         ReadCache.Changed(e);
+        // the answer Check may show again forgotten by any change to its project (KeptCheck), first and on its own: a
+        // change it can't read forgets it too (fail closed: never a cached answer for a model that changed)
+        try
+        {
+            if (ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
+                CheckProjectCommand.Kept.Changed(e.GetDocument() is { } changed ? DocKeys.Of(changed) : null);
+        }
+        catch (Exception)
+        {
+            CheckProjectCommand.Kept.Forget();
+        }
         try
         {
             var doc = e.GetDocument();
@@ -505,6 +552,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         try
         {
             ReadCache.Forget(e.Document);                     // the project's last read let go with it (PR 3)
+            CheckProjectCommand.Kept.Changed(DocKeys.Of(e.Document));   // its kept answer too
             if (CheckRun.Reads(e.Document))
                 CheckRun.Cancel(CheckWords.Closed);           // the answer would be for a project no longer open
             if (_checked is null || !e.Document.Equals(_checked))
@@ -528,12 +576,12 @@ internal sealed class ResultsPane : IDockablePaneProvider
     });
 
     /// <summary>The results' "Set up the facts" (a check sent anyway): the Setup form for the project checked.</summary>
-    private static void SetUp() => Post("Set up the facts", ui =>
+    private static void SetUp() => Post("Open project details", ui =>
     {
         if (_checked is { IsValidObject: true } doc)
             SetupRun.Show(ui, doc);
         else
-            Say("The project checked is closed: open it and click Check project.");
+            Say("The project checked is closed: open it and click Check.");
     });
 
     private static void Zoom(ResultRow row) => Post("Show in model", ui => ShowElements(ui, row, zoom: true));

@@ -231,6 +231,7 @@ internal sealed class CheckRead
             ReadCache.Keep(_next);
         _check.Log["read_reuse"] = _reuse;
         CheckRun.Flow.Copied(_check.Ticket);
+        _check.ReadContext = CheckProjectCommand.KeptContext(_doc);   // the context the copy is of (KeptCheck)
         ResultsPane.Step(Working);
         var (outside, inside, steps, worker, anyway) = (_outside!, _inside!, _steps, _check.Worker, _before.Anyway);
         Task.Run(() =>

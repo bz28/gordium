@@ -293,7 +293,7 @@ internal static class RevitMarks
     private const string RevitPlaceholderAddress = "Enter address here";
 
     /// <summary>Revit's Project Address as typed, or null when blank or Revit's placeholder.</summary>
-    private static string? ReadProjectAddress(string? typed) =>
+    internal static string? ReadProjectAddress(string? typed) =>
         Gordium.Worker.AddressLookupRun.OneLine(typed) is { Length: > 0 } line
         && !string.Equals(line, RevitPlaceholderAddress, StringComparison.OrdinalIgnoreCase) ? line : null;
 
@@ -611,7 +611,7 @@ public sealed class MarkForEgressCommand : IExternalCommand
         var doc = commandData.Application.ActiveUIDocument?.Document;
         if (doc is null || doc.IsFamilyDocument)
         {
-            TaskDialog.Show("Gordium: Set up", "Open a project (not a family) to set it up.");
+            TaskDialog.Show("Gordium: Project details", "Open a project (not a family) to fill in its details.");
             return Result.Cancelled;
         }
         var log = new Dictionary<string, object?> { ["document"] = doc.Title };
@@ -669,7 +669,7 @@ public sealed class MarkForEgressCommand : IExternalCommand
         {
             log["error"] = $"{e.GetType().Name}: {e.Message}";
             Trial.Log("mark_for_egress", log);
-            TaskDialog.Show("Gordium: Set up", $"Failed: {e.GetType().Name}\n{e.Message}");
+            TaskDialog.Show("Gordium: Project details", $"Failed: {e.GetType().Name}\n{e.Message}");
             message = e.Message;
             return Result.Failed;
         }

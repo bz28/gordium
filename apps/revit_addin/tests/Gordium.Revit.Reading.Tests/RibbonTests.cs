@@ -5,24 +5,40 @@ using Xunit;
 namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>The Gordium tab (RibbonPlan, RibbonIcons; design pass section 2.2; UI polish change 48): an architect's
-/// build shows exactly Set up, Check project, Results, Summary, Export to Excel and About (Set up first, to the left of
-/// Check project: GOD-6, Ben 2026-11-30), the trial's test tools only with the trial
+/// build shows exactly Project details and Check (two large buttons, in work order), the Export pull-down's Summary
+/// (print or save as PDF) and Excel workbook, and About (small) (the GOD-21 ribbon, Ben 2026-12-19; GOD-6's Set up left
+/// of Check project, 2026-11-30, kept; no Show pane button: both buttons open the pane), the trial's test tools only with the trial
 /// switch and then in one Trial pull-down; every button has a one-line tooltip and at most three short lines more;
 /// every icon is a real PNG at 16 and 32 px in both themes.</summary>
 public sealed class RibbonTests
 {
-    private static readonly string[] Architect = ["Set up", "Check project", "Results", "Summary", "Export to Excel", "About"];
+    private static readonly string[] Architect = ["Project details", "Check", "Summary (print or save as PDF)", "Excel workbook", "About"];
     private static readonly string[] TestTools = ["Check box house", "Record scenes", "Read inside", "Record houses"];
 
     [Fact]
     public void Trial_off_shows_exactly_the_architect_s_buttons()
     {
-        Assert.Equal(["Check", "Results", "Help"], RibbonPlan.Panels(trial: false).Select(p => p.Name));
+        var panels = RibbonPlan.Panels(trial: false);
+        Assert.Equal(["Gordium", "Results", "Help"], panels.Select(p => p.Name));
         Assert.Equal(Architect, RibbonPlan.Buttons(trial: false).Select(b => b.Name));
-        Assert.Equal(["Set up", "Check project"], RibbonPlan.Panels(false)[0].Buttons.Select(b => b.Name));
-        Assert.Equal(["Results", "Summary", "Export to Excel"], RibbonPlan.Panels(false)[1].Buttons.Select(b => b.Name));
-        Assert.Equal(["About"], RibbonPlan.Panels(false)[2].Buttons.Select(b => b.Name));
-        Assert.All(RibbonPlan.Panels(false), p => Assert.Null(p.Pulldown));
+        // Gordium: Project details and Check, two large buttons in work order; no Show pane (both open the pane)
+        Assert.Equal(["Project details", "Check"], panels[0].Buttons.Select(b => b.Name));
+        Assert.Empty(panels[0].Small);
+        Assert.DoesNotContain(RibbonPlan.Buttons(true), b => b.Id == RibbonPlan.Panel);
+        Assert.Null(panels[0].Pulldown);
+        // Results: one Export pull-down, nothing else (the summary named for what it is until a real PDF exists)
+        Assert.Empty(panels[1].Buttons);
+        Assert.Empty(panels[1].Small);
+        Assert.Equal("Export", panels[1].Pulldown!.Text);
+        Assert.Equal(RibbonPlan.ExportMenu, panels[1].Pulldown!.Id);
+        Assert.Equal([RibbonPlan.Summary, RibbonPlan.ExportExcel], panels[1].Pulldown!.Buttons.Select(b => b.Id));
+        Assert.Equal(["Summary (print or save as PDF)", "Excel workbook"], panels[1].Pulldown!.Buttons.Select(b => b.Name));
+        Assert.Equal(RibbonIcons.Export, panels[1].Pulldown!.Icon);
+        Assert.Contains(RibbonIcons.Export, RibbonIcons.Shapes.Keys);
+        // Help: About small, alone
+        Assert.Empty(panels[2].Buttons);
+        Assert.Equal(["About"], panels[2].Small.Select(b => b.Name));
+        Assert.Null(panels[2].Pulldown);
         Assert.DoesNotContain(RibbonPlan.Buttons(false), b => TestTools.Contains(b.Name) || b.ToolTip.StartsWith("Trial", StringComparison.Ordinal));
     }
 
@@ -32,16 +48,17 @@ public sealed class RibbonTests
     public void Trial_on_adds_the_test_tools_in_one_trial_pull_down()
     {
         var panels = RibbonPlan.Panels(trial: true);
-        Assert.Equal(["Check", "Results", "Help"], panels.Select(p => p.Name));
-        Assert.Equal(["About"], panels[2].Buttons.Select(b => b.Name));
+        Assert.Equal(["Gordium", "Results", "Help"], panels.Select(p => p.Name));
+        Assert.Equal(["About"], panels[2].Small.Select(b => b.Name));
         Assert.Equal("Trial", panels[2].Pulldown!.Text);
         Assert.Equal(RibbonPlan.TrialMenu, panels[2].Pulldown!.Id);
         Assert.Equal(TestTools, panels[2].Pulldown!.Buttons.Select(b => b.Name));
-        Assert.All(panels.Take(2), p => Assert.Null(p.Pulldown));
+        Assert.Null(panels[0].Pulldown);
+        Assert.Equal(RibbonPlan.ExportMenu, panels[1].Pulldown!.Id);
         Assert.Equal([.. Architect, .. TestTools], RibbonPlan.Buttons(true).Select(b => b.Name));
         // the ids stay stable (Revit names a Quick Access Toolbar copy or shortcut by tab, panel and name, so a button
         // that moves panel loses those once: The_panel_of_every_button_is_pinned)
-        Assert.Equal(["gordium_mark_for_egress", "gordium_check_project", "gordium_results_panel", "gordium_summary",
+        Assert.Equal(["gordium_mark_for_egress", "gordium_check_project", "gordium_summary",
                       "gordium_export_excel", "gordium_about",
                       "gordium_check_box_house", "gordium_record_scenes", "gordium_read_interior", "gordium_record_houses"],
                      RibbonPlan.Buttons(true).Select(b => b.Id));
@@ -121,6 +138,10 @@ public sealed class RibbonTests
         Assert.Equal("Results open in the Gordium pane.", check.LongDescription[0]);
         Assert.Contains("reads the model", check.LongDescription[1], StringComparison.Ordinal);
         Assert.Contains("the pane asks for it first", check.LongDescription[2], StringComparison.Ordinal);
+        // a fact missing (a project never set up among them): Check opens Project details (SetupGate shows the form,
+        // before any progress for what Project Information shows: SetupGate.ShowBeforeRead; Save and check runs it)
+        Assert.Contains("the pane asks for it first, in Project details.", check.LongDescription[2], StringComparison.Ordinal);
+        Assert.Equal("Check", check.Name);
     }
 
     [Fact]
@@ -129,11 +150,14 @@ public sealed class RibbonTests
         // review round 1: a Quick Access Toolbar copy or a keyboard shortcut follows tab + panel + name, so moving a
         // button loses them; Mark facts, About, Read inside and Record houses moved once in the ribbon pass. A future
         // move must show up here (and be said in the README and the trial runbook)
-        // the UI polish (change 48) moved the four trial tools into the Help panel's Trial pull-down (trial builds only)
+        // the UI polish (change 48) moved the four trial tools into the Help panel's Trial pull-down (trial builds only);
+        // the GOD-21 ribbon (Ben 2026-12-19) moved Check and Project details to the Gordium panel (Results left the
+        // ribbon: both open the pane), and Summary
+        // and the workbook into the Results panel's Export pull-down
         var panelOf = RibbonPlan.Panels(trial: true).SelectMany(p => p.All.Select(b => (b.Id, p.Name))).ToDictionary(x => x.Id, x => x.Name);
         Assert.Equal(new Dictionary<string, string>
         {
-            ["gordium_check_project"] = "Check", ["gordium_mark_for_egress"] = "Check", ["gordium_results_panel"] = "Results",
+            ["gordium_check_project"] = "Gordium", ["gordium_mark_for_egress"] = "Gordium",
             ["gordium_summary"] = "Results", ["gordium_export_excel"] = "Results",
             ["gordium_about"] = "Help", ["gordium_check_box_house"] = "Help", ["gordium_record_scenes"] = "Help",
             ["gordium_read_interior"] = "Help", ["gordium_record_houses"] = "Help",
@@ -141,13 +165,14 @@ public sealed class RibbonTests
     }
 
     [Fact]
-    public void Set_up_says_what_it_asks_and_that_nothing_is_written_without_a_click()
+    public void Project_details_says_what_it_asks_and_that_nothing_is_written_without_a_click()
     {
         // UI polish change 48 (strings.md, Ribbon): the facts Gordium can't read from the model, in the Setup form;
         // the command adds every Gordium mark and fills a window's maker's clear opening as a draft (TryPrefill), as
         // review rounds 1-2 of the ribbon pass required it to say
         var setUp = RibbonPlan.Buttons(false).Single(b => b.Id == RibbonPlan.MarkFacts);
-        Assert.Equal("Set up", setUp.Name);
+        Assert.Equal("Project details", setUp.Name);
+        Assert.Equal(SetupPages.Title, setUp.Name);                     // the button and the screens it opens, one name
         var all = setUp.ToolTip + " " + setUp.LongDescriptionText;
         foreach (var listed in new[] { "address", "lot", "use", "escape openings", "exits", "sleeping rooms", "codes" })
             Assert.Contains(listed, all, StringComparison.Ordinal);
@@ -164,7 +189,7 @@ public sealed class RibbonTests
         var all = check.ToolTip + " " + check.LongDescriptionText;
         Assert.Contains("Adds Gordium's fields if missing", all, StringComparison.Ordinal);
         Assert.Contains("clear opening as a draft", all, StringComparison.Ordinal);
-        Assert.Contains("If a fact is missing (zone, use…), the pane asks for it first.", all, StringComparison.Ordinal);
+        Assert.Contains("If a fact is missing (zone, use…), the pane asks for it first", all, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -185,15 +210,19 @@ public sealed class RibbonTests
     }
 
     [Fact]
-    public void Only_panel_and_about_are_usable_with_no_project_open()
+    public void Only_about_is_usable_with_no_project_open()
     {
-        Assert.Equal(["gordium_results_panel", "gordium_about"], RibbonPlan.Buttons(true).Where(b => b.AnyTime).Select(b => b.Id));
+        Assert.Equal(["gordium_about"], RibbonPlan.Buttons(true).Where(b => b.AnyTime).Select(b => b.Id));
     }
 
     public static TheoryData<string, int, PanelTheme> EveryIcon()
     {
         var data = new TheoryData<string, int, PanelTheme>();
-        foreach (var icon in RibbonPlan.Buttons(trial: true).Select(b => b.Icon).Distinct())
+        // every button's icon and every pull-down's own (review round 1: the Export pull-down's belongs to no button)
+        var icons = RibbonPlan.Buttons(trial: true).Select(b => b.Icon)
+            .Concat(RibbonPlan.Panels(trial: true).Select(p => p.Pulldown?.Icon).OfType<string>()).Distinct().ToList();
+        Assert.Contains(RibbonIcons.Export, icons);
+        foreach (var icon in icons)
             foreach (var size in RibbonIcons.Sizes)
                 foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
                     data.Add(icon, size, theme);

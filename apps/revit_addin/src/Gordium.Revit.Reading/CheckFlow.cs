@@ -409,5 +409,5 @@ public static class CheckWords
         $"Gordium's checker stopped before answering ({why}): nothing was checked. {RunAgainStart}{AtTop}.";
 
     /// <summary>The project being checked was closed before the answer.</summary>
-    public const string Closed = "The project being checked was closed: nothing was checked. Open it and click Check project.";
+    public const string Closed = "The project being checked was closed: nothing was checked. Open it and click Check.";
 }

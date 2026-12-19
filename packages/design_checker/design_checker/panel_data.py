@@ -124,7 +124,7 @@ def discharge_facts(why) -> list:
 
 # a building fact a rule reads that no host's mark or Setup question states (host_states): its cause's words after the
 # fact's name, a person's check by hand (never a card naming a field no pane has)
-NO_MARK_STATES = "no mark in the model or Setup answer states this yet: check it by hand"
+NO_MARK_STATES = "no mark in the model or Project details answer states this yet: check it by hand"
 # the building facts a rule reads that are no project's to state: each a part's own geometry the rulebook asks as one
 # yes/no (R318.7.2 exception 1: whether a stair's tread nosings run under a floor opening's edge), which no mark, Setup
 # question or facts file is meant to answer; listed by name, so a fact a facts file states (Maine's NFPA 101 facts,

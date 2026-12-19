@@ -225,7 +225,16 @@ internal static class SetupRun
         return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
     }
 
-    /// <summary>Check project's gate (Revit's thread, during the check's read): the form's screen, and what to do
+    /// <summary>Whether Check opens the form at once, from Project Information alone, before the pane draws any progress
+    /// (SetupGate.ShowBeforeRead: only where the full gate would show it too).</summary>
+    internal static bool ShowBeforeRead(Document doc)
+    {
+        var marks = doc.ProjectInformation is { } info ? RevitMarks.Values(info) : new Dictionary<Guid, MarkValue>();
+        return SetupGate.ShowBeforeRead(marks, RevitMarks.ReadProjectAddress(doc.ProjectInformation?.Address),
+                                        Anyway.TryGetValue(Key(doc), out var a) ? a : null);
+    }
+
+    /// <summary>Check's gate (Revit's thread, during the check's read): the form's screen, and what to do
     /// (SetupGate.Decide: show the form, send anyway for what was already checked anyway, or send).</summary>
     internal static (SetupScreen Screen, SetupStep Step) Needs(Document doc)
     {
@@ -602,7 +611,7 @@ internal static class SetupRun
         {
             if (_doc is not { IsValidObject: true } doc)
             {
-                ResultsPane.Say("The project is closed: open it and click Check project.");
+                ResultsPane.Say("The project is closed: open it and click Check.");
                 return;
             }
             var (writes, problems) = make();

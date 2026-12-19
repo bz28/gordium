@@ -398,7 +398,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (checking is null)
         {
-            var go = CauseCardsView.Primary("Check project", () => _checkAgain());
+            var go = CauseCardsView.Primary("Check", () => _checkAgain());
             go.HorizontalAlignment = W.HorizontalAlignment.Left;
             go.Margin = new W.Thickness(0, 14, 0, 0);
             card.Children.Add(go);
@@ -1318,6 +1318,59 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>What the panel shows now (CheckFlow.Had): what a cancelled check goes back to.</summary>
     internal PanelHad Had => CheckFlow.Had(_content is not null, _content?.Model is not null, _failed);
 
+    /// <summary>The results this pane holds, for Check's KeptCheck (FollowedStale is the caller's), or null with none.</summary>
+    internal PaneHolds? Held => _content is { } c && !_failed
+        ? new PaneHolds(c.Key, c.When, c.Model is not null && c.Missing.Count == 0, c.Model?.Stale is not null, c.NotStated?.Count ?? 0, false)
+        : null;
+
+    /// <summary>The kept results shown again, the very content this pane holds (never a copy of an older one): only
+    /// while it is still that check's, with rows, not greyed and sent with every fact.</summary>
+    internal bool ShowKept(KeptAnswer kept)
+    {
+        if (_content is not { Model: { Stale: null } } content || _failed || content.Key != kept.Key || content.When != kept.When
+            || content.Missing.Count > 0 || content.NotStated is { Count: > 0 })
+            return false;
+        Show(content);
+        return true;
+    }
+
+    /// <summary>Check's first-time screen (a project never set up): one short card and one button, "Fill in project
+    /// details", which opens Project details at step 1 (<paramref name="fill"/>). Another project's results are taken
+    /// down, as the Setup form takes them down (skeptic round 2: left held, an edit to this project greyed and showed
+    /// them again under their own name).</summary>
+    internal void FirstTime(string project, string key, Action fill)
+    {
+        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        StaleStrip();
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();
+        _failed = false;
+        _detailId = null;
+        _placed = [];
+        _summary = null;
+        _title.Text = PaneWords.HeaderTitle(project);
+        _checkingProject = project;
+        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        // the last project's line ("Check done", "Check cancelled") never left under this one (review round 3)
+        Say(_checkAgainState.Status(""), announce: true, ifChanged: true);
+        _missing.Children.Clear();
+        var card = new C.StackPanel { Tag = FirstTimeTag };
+        card.Children.Add(Typed(new C.TextBlock { Text = PaneWords.FirstTimeWords, TextWrapping = W.TextWrapping.Wrap }, Body));
+        var go = CauseCardsView.Primary(PaneWords.FirstTimeButton, fill);
+        go.HorizontalAlignment = W.HorizontalAlignment.Left;
+        go.Margin = new W.Thickness(0, 12, 0, 0);
+        card.Children.Add(go);
+        var frame = new C.Border { Child = card, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(12, 10, 12, 12) };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        _missing.Children.Add(frame);
+        _sub.Text = SetupPages.Title;
+        _bodyHost.Child = _missingScroll;
+    }
+
+    /// <summary>The first-time card's tag (the renders find it).</summary>
+    internal const string FirstTimeTag = "first_time";
+
     /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
     /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
     /// else its words are its name.</summary>
@@ -1553,7 +1606,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         var open = new C.Button
         {
-            Content = "Set up the facts", Padding = new W.Thickness(10, 3, 10, 3), Margin = new W.Thickness(0, 4, 0, 4),
+            Content = "Open project details", Padding = new W.Thickness(10, 3, 10, 3), Margin = new W.Thickness(0, 4, 0, 4),
             HorizontalAlignment = W.HorizontalAlignment.Left,
         };
         open.Click += (_, _) => _setUp();
@@ -1632,7 +1685,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
         _again.IsEnabled = _checkAgainState.Enabled;
         _title.Text = PaneWords.HeaderTitle(project);
-        _sub.Text = _everShown ? "Setup" : PaneWords.NotCheckedYet;
+        _sub.Text = _everShown ? SetupPages.Title : PaneWords.NotCheckedYet;
         _checkingProject = project;
         Say(_checkAgainState.Status(""), announce: true, ifChanged: true);   // a redraw
         _setupScroll = new C.ScrollViewer

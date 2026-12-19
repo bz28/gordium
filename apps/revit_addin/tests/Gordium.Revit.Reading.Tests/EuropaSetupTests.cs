@@ -230,7 +230,7 @@ public sealed class EuropaSetupTests
         Assert.Contains("SetupSteps.SelectedWords(ids.Count, opened)", select, StringComparison.Ordinal);
         Assert.StartsWith("Selected 23: set them together in Properties", SetupSteps.SelectedWords(23, opened: false), StringComparison.Ordinal);
         Assert.StartsWith("Selected 23 and opened Properties", SetupSteps.SelectedWords(23, opened: true), StringComparison.Ordinal);
-        Assert.Contains("Setup stays open here", SetupSteps.SelectedWords(1, opened: false), StringComparison.Ordinal);
+        Assert.Contains("Project details stays open here", SetupSteps.SelectedWords(1, opened: false), StringComparison.Ordinal);
     }
 
     // ---- 3: a choice never moves the rows above it --------------------------------------------------------------------

@@ -1285,6 +1285,31 @@ public static class SetupGate
     public static bool ShowSetup(IReadOnlyCollection<string> needed, IReadOnlyCollection<string>? anywayFor) =>
         needed.Count > 0 && (NeverSent(needed) || !(anywayFor is not null && needed.All(anywayFor.Contains)));
 
+    /// <summary>What the gate needs that Project Information alone shows, read before a check draws any progress (Ben,
+    /// 2026-12-19: a project not set up showed "Reading the model..." for a second, then Project details): the address
+    /// (written or Revit's own), and each of the five facts with no value (the district aside: a place without Gordium's
+    /// zoning never asks it). Always a part of what <see cref="Needed"/> finds once the model is read, never more, so
+    /// <see cref="ShowSetup"/> over it shows the form only where the full gate would; anything it can't see (a value
+    /// Gordium can't read, an edition not checked) is the full gate's, after the read, as before.</summary>
+    public static IReadOnlyList<string> NeededBeforeRead(IReadOnlyDictionary<Guid, MarkValue> projectMarks, string? revitAddress)
+    {
+        ArgumentNullException.ThrowIfNull(projectMarks);
+        // set as the full gate reads it (SetupFacts.Fields: Marks.Count for a count, Marks.Text for words): blank is unset
+        static bool Set(MarkDefinition m, MarkValue? v) =>
+            m.Kind == MarkValueKind.Integer ? Marks.Count(v) is not null : Marks.Text(v) is not null;
+        var needed = SetupFacts.Required.Where(m => m != Marks.Zone && !Set(m, projectMarks.TryGetValue(m.Guid, out var v) ? v : null))
+                                        .Select(m => m.Name).ToList();
+        var typed = projectMarks.TryGetValue(Marks.Address.Guid, out var a) ? Marks.Text(a) : null;
+        if (!ProjectFacts.Given(typed) && !ProjectFacts.Given(revitAddress))
+            needed.Insert(0, Marks.Address.Name);
+        return needed;
+    }
+
+    /// <summary>Whether a check opens the form at once, before any progress is drawn (<see cref="NeededBeforeRead"/>).</summary>
+    public static bool ShowBeforeRead(IReadOnlyDictionary<Guid, MarkValue> projectMarks, string? revitAddress,
+                                      IReadOnlyCollection<string>? anywayFor) =>
+        ShowSetup(NeededBeforeRead(projectMarks, revitAddress), anywayFor);
+
     /// <summary>Whether a check from the header is refused while the form is shown: what the check reads (the model)
     /// differs from what the form shows (a fact typed, a box emptied over what the model holds, a place not saved). A
     /// room's tick not saved is read blank, its rules in review, never a pass: never a block for looking.</summary>

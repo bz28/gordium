@@ -57,6 +57,11 @@ internal sealed class CheckRun
     /// <summary>When the read ended: the results' "Checked HH:mm", and the stale notice's "read at".</summary>
     internal DateTime ReadAt { get; private set; }
 
+    /// <summary>The model's context when the model was copied (CheckRead, beside CheckFlow.Copied, on Revit's thread:
+    /// CheckProjectCommand.KeptContext): the answer is kept only if it is still the same when shown (skeptic round 2: taken
+    /// at the read's end, an option switched while the request was made was missed).</summary>
+    internal string? ReadContext { get; set; }
+
     internal ProjectPrepared? Prepared { get; private set; }
     internal int MarksAdded { get; private set; }
 
@@ -80,6 +85,7 @@ internal sealed class CheckRun
         var started = Stopwatch.GetTimestamp();
         if (Flow.TryStart(ResultsPane.Had()) is not { } ticket)
             return CheckWords.Refused;
+        CheckProjectCommand.Kept.Forget();                    // a new check: only its own answer, shown fresh, is kept
         var check = new CheckRun(ticket, doc) { Anyway = anyway };
         _last = check;
         check.Log["document"] = doc.Title;

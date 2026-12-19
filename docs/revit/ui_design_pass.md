@@ -140,24 +140,45 @@ never edited to settle it.)
 
 ### 2.2 Ribbon
 
+**Built as changed** (the GOD-21 ribbon, Ben approved 2026-12-19; mockup
+[Proposed](https://claude.ai/artifact/UryYAhdZb9f338cKaavQtK), changed by Ben the same day: two large buttons, no Show
+pane; `RibbonPlan.cs`):
+
 ```
 Gordium tab
- ┌ Check ───────────────────────┐ ┌ Results ───┐ ┌ Help ─────┐
- │ [Check     ] [Mark    ]      │ │ [Panel   ] │ │ About     │
- │ [project ✓ ] [facts ☐ ]      │ │            │ │ Settings  │
- └──────────────────────────────┘ └────────────┘ └───────────┘
- (Trial panel: only in a trial build, or with GORDIUM_TRIAL=1)
+ ┌ Gordium ─────────────────┐ ┌ Results ───┐ ┌ Help ─────┐
+ │ [  ☐     ] [  ✓   ]       │ │ [  ⇩   ]   │ │ ⓘ About   │
+ │ [Project ] [Check ]       │ │ [Export▾]  │ │           │
+ │ [details ]                │ │            │ │           │
+ └──────────────────────────┘ └────────────┘ └───────────┘
+ Export ▾: Summary (print or save as PDF) · Excel workbook
+ (Trial pull-down on Help: only in a trial build, or with GORDIUM_TRIAL=1)
 ```
 
-- Two large buttons, in work order reversed by importance: **Check project** (the thing they came for) and
-  **Mark facts** (opens the panel on its checklist tab). **Panel** shows or hides the dockable pane (a toggle Revit
-  remembers). Help: About, Settings.
-- 32 px and 16 px icons, light and dark variants (Revit 2024 on switches ribbon icons by theme), drawn on the same
-  grid: a check-mark in a plan outline; a tag with a tick.
-- Tooltip: one line ("Check this project against its zoning and egress rules"); `LongDescription`: three short
-  lines (what is read, where results appear, that nothing is sent when a fact is missing).
-- The five test tools move to a **Trial** panel created only in a trial build or when `GORDIUM_TRIAL=1`, so the
-  trial loses nothing.
+- **Project details** (was Set up) and **Check**: two large buttons of the same size, in work order (GOD-6's Set up
+  left of Check, Ben 2026-11-30, kept). Both open the Gordium pane when it was closed, so there is no Show pane button.
+  The Setup screens carry the same name: "Project details · Step 2 of 4", and the summary's title.
+- **Check**, by the project's state (Ben, 2026-12-19; `KeptCheck`, `SetupGate.ShowBeforeRead`):
+  1. never set up (the address, or one of the five facts but the district, with no value on Project Information):
+     one short screen, "Before the first check, Gordium needs this project's details…", and **Fill in project
+     details**, which opens Project details at step 1; its Save and check runs the check. No progress is drawn first.
+  2. set up, never checked: the check.
+  3. checked, nothing changed since: the last results shown again, no new run, only when every signal says they
+     stand: no change to the project since (any edit, undo or fact written), the pane still holds them fresh, the same
+     document, design option, phases and bound fields, as the model was read (never a workshared project or one
+     with linked models or CAD files: their reloads raise no change), and the same checker (its code and every rulebook, asked
+     again now, and the add-in's build). Any doubt runs the check; the pane's own Check again always does.
+  4. checked, then changed: the check.
+  5. the pane closed with its X: reopened first, then 1 to 4.
+- A fact missing after the read (the district, an edition not checked, a value Gordium can't read) shows Project
+  details, as before.
+- **Results** holds one **Export** pull-down: the summary (named "Summary (print or save as PDF)" until a real PDF
+  exists, so nothing over-promises; it still saves the printable web page) and the Excel workbook.
+- **Help**: About, small. No Settings button: there is nothing to set yet.
+- 32 px and 16 px icons, light and dark (swapped on Revit's ThemeChanged), drawn on one grid; the Export pull-down's is
+  an arrow into a tray.
+- Tooltip: one line; `LongDescription`: up to three short lines.
+- The test tools are one **Trial** pull-down on Help, made only in a trial build or when `GORDIUM_TRIAL=1`.
 
 ### 2.3 The panel: information architecture
 

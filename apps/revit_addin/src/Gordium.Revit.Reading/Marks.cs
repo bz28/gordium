@@ -274,21 +274,21 @@ public static class Marks
     public static readonly MarkDefinition Address = new(
         "Gordium: Address", new("df263bab-51d2-4591-89b4-d65d06452ff7"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "",
-        "The lot's street address, with its town, state and ZIP code: it decides which codes apply. Gordium's Setup looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not.");
+        "The lot's street address, with its town, state and ZIP code: it decides which codes apply. Gordium's Project details looks it up on the City's and State's maps and shows what they say: the zoning district, the tax parcel and the lot's area, each a suggestion you choose or not.");
 
     /// <summary>The place a Look up found the lot in, and the address it found it at (SavedPlace), written by Gordium:
     /// the only way a lot is checked under a place's zoning (Ben, 2026-12-08: never from the address's words).</summary>
     public static readonly MarkDefinition Place = new(
         "Gordium: Place", new("cba76746-fde3-413f-8596-8d7dd94fa013"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.jurisdiction",
-        "Written by Gordium when Look up, in Gordium's Setup, finds the lot on the City of Ithaca's own parcel map: the City's zoning is then checked. Don't type in it: it holds only for the address it was found at, so an address typed since is looked up again.");
+        "Written by Gordium when Look up, in Gordium's Project details, finds the lot on the City of Ithaca's own parcel map: the City's zoning is then checked. Don't type in it: it holds only for the address it was found at, so an address typed since is looked up again.");
 
     /// <summary>The code books ticked in Setup's Codes tab, for the place they were ticked at (SavedBooks): blank, every
     /// book Gordium checks there (Linear GOD-7 item 4: the architect chooses which books are checked).</summary>
     public static readonly MarkDefinition CodeBooks = new(
         "Gordium: Code books", new("7b17e3bb-8b73-4f70-b500-b44534851d2a"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.code_books",
-        "Written by Gordium when you untick a code book in Gordium's Setup (Codes): only the books ticked are checked, and each one unticked is said not checked. Blank: every code book Gordium checks here. Don't type in it: tick the books in Setup.");
+        "Written by Gordium when you untick a code book in Gordium's Project details (Code books): only the books ticked are checked, and each one unticked is said not checked. Blank: every code book Gordium checks here. Don't type in it: tick the books in Project details.");
 
     /// <summary>The zoning district, as the architect confirms it (never an address lookup's suggestion).</summary>
     public static readonly MarkDefinition Zone = new(
@@ -383,7 +383,7 @@ public static class Marks
     public static readonly MarkDefinition StreetEdge = new(
         "Gordium: Street edge", new("260b3e70-6b9b-45d2-8137-a5c18db9ccf5"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.street_line",
-        "Written by Gordium when you click the lot edge along the street (Pick on plan, in Gordium's Setup). Don't type in it: an edge it can't find on the lot is asked for again.");
+        "Written by Gordium when you click the lot edge along the street (Pick on plan, in Gordium's Project details). Don't type in it: an edge it can't find on the lot is asked for again.");
 
     /// <summary>Which of Gordium's spot-grade markers the ground is read from (<c>grade_from</c>).</summary>
     public static readonly MarkDefinition GroundFrom = new(
@@ -1264,7 +1264,7 @@ public static class Marks
     public static readonly MarkDefinition CodeEdition = new(
         "Gordium: Code edition", new("0a7cc589-84a2-4dba-a275-e40add971d12"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "",
-        "The code edition this project is checked under, as chosen in Gordium's Setup form: blank is the edition in force (the " +
+        "The code edition this project is checked under, as chosen in Gordium's Project details: blank is the edition in force (the " +
         "one Gordium has rulebooks for); earlier:YYYY says the permit was applied for under an earlier edition, which Gordium " +
         "doesn't check yet: then nothing is checked against the wrong edition.");
 

@@ -42,6 +42,8 @@
     <!-- Revit's own assemblies: referenced, never copied (Revit already has them loaded) -->
     <Reference Include="RevitAPI" HintPath="$(RevitDir)\RevitAPI.dll" Private="false" />
     <Reference Include="RevitAPIUI" HintPath="$(RevitDir)\RevitAPIUI.dll" Private="false" />
+    <!-- the ribbon's own controls, only to draw a lone button small (Ribbon.DrawSmall): Revit's API has no size -->
+    <Reference Include="AdWindows" HintPath="$(RevitDir)\AdWindows.dll" Private="false" />
   </ItemGroup>
   <ItemGroup>
     <!-- the results panel's restyled controls: built in as a resource and read with XamlReader (PanelLook), not

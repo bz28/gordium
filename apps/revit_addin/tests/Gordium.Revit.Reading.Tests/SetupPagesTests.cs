@@ -61,9 +61,15 @@ public sealed class SetupPagesTests
         Assert.Equal("Where is it, and what is it?", SetupPages.Question(SetupPage.Project));
         Assert.Equal("Which codes apply", SetupPages.Question(SetupPage.CodeBooks));
         Assert.Equal("Check what Gordium read from the model", SetupPages.Question(SetupPage.Rooms));
-        Assert.Equal("Step 1 of 4 · The project", SetupPages.StepWords(SetupPage.Project));
-        Assert.Equal("Step 3 of 4 · Rooms & openings", SetupPages.StepWords(SetupPage.Rooms));
-        Assert.Equal("Setup", SetupPages.StepWords(SetupPage.Summary));
+        // the screens are "Project details" (Ben, 2026-12-19: the ribbon button's name, over every step and as the
+        // summary's title); a link to a step names it ("Go to Step 2 of 4 · Code books")
+        Assert.Equal("Project details", SetupPages.Title);
+        Assert.Equal("Project details · Step 1 of 4", SetupPages.StepWords(SetupPage.Project));
+        Assert.Equal("Project details · Step 3 of 4", SetupPages.StepWords(SetupPage.Rooms));
+        Assert.Equal("Project details", SetupPages.StepWords(SetupPage.Summary));
+        Assert.Equal("Project details", SetupPages.Name(SetupPage.Summary));
+        Assert.Equal("Step 2 of 4 · Code books", SetupPages.StepName(SetupPage.CodeBooks));
+        Assert.Equal("Project details", SetupPages.StepName(SetupPage.Summary));
     }
 
     [Fact]

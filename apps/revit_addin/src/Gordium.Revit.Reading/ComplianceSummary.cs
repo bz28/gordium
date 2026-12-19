@@ -27,7 +27,7 @@ public static class ComplianceSummary
     public static string? Refusal(ResultModel? model, DateTime checkedAt)
     {
         if (model is null)
-            return "Nothing has been checked in this session yet: click Check project, then save the summary.";
+            return "Nothing has been checked in this session yet: click Check, then save the summary.";
         if (model.Stale is not null)
             return PaneWords.StaleSummaryRefusal(checkedAt.ToString("HH:mm", CultureInfo.InvariantCulture), model.StaleKind ?? StaleReason.ModelChanged);
         return null;

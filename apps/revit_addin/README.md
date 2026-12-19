@@ -222,7 +222,7 @@ not in the list, or a window's word on a door, is not stated, never a near guess
   (`MarkingListResult.Headline`) says every room, window and door is marked only when rooms are drawn and nothing
   is unset or in the way.
 
-In Revit, **Set up** (was Mark facts; the Gordium tab's Check panel; the command is `MarkForEgressCommand`) adds the marks on first use, in one undoable
+In Revit, **Project details** (was Set up, before that Mark facts; the Gordium tab's Gordium panel; the command is `MarkForEgressCommand`) adds the marks on first use, in one undoable
 transaction, logs every row of the list to `results.jsonl`, and opens the **Setup form** in the Gordium pane (below;
 it replaced the list's dialog). Nothing is sent to the checker: the interior reader (section 7, step 3) builds the
 description's flags from `MarkReading` alone.
@@ -442,15 +442,16 @@ from the worker's `options.building_code_uses`; every optional fact in one "More
 **Save and check**; the street pick's confirmation says the edge by its side and length and ends the pick with **Use
 this edge**, **Use it, and pick another street edge** or **Pick a different edge**, the pane saying what Revit waits
 for meanwhile.) When
-**Check project** finds a fact the check needs missing, the Gordium pane shows the Setup form instead of a check;
-**Set up** opens it too. Every decision is in `Gordium.Revit.Reading/Setup.cs` and `SetupSteps.cs`, tested without
+**Check** finds a fact the check needs missing, the Gordium pane shows the Setup form (Project details) instead of a
+check (a project not set up goes there before any progress is drawn: `SetupGate.ShowBeforeRead`, `BeforeReadGateTests.cs`);
+**Project details** opens it too. Every decision is in `Gordium.Revit.Reading/Setup.cs` and `SetupSteps.cs`, tested without
 Revit (`SetupTests.cs`, `SetupStepsTests.cs`); the Revit side is `SetupFlow.cs` (reads, writes, through the panel's one ExternalEvent) and
 `SetupView.cs` (the WPF form, in the panel's theme tokens; the dropdown's style is in `PanelStyles.xaml`), which
 draws each screen through one step contract (`SetupStep.cs`, GOD-21: `ProjectStep.cs`, `CodeBooksStep.cs`,
 `RoomsStep.cs`, `MoreFactsStep.cs`) and one set of shared controls (`SetupControls.cs`); each screen's name, question
 and summary line are decided in `Gordium.Revit.Reading/SetupPages.cs` (`SetupPagesTests.cs`).
 
-**Three tabs, the address first** (GOD-6, Ben 2026-11-30; **Set up** now sits left of **Check project** on the ribbon):
+**Three tabs, the address first** (GOD-6, Ben 2026-11-30; **Project details** sits left of **Check** on the ribbon):
 
 - **Project:** the address is the first input (`Gordium: Address` on Project Information; Revit's own Project Address
   is shown while it is blank). **Look up** runs `python -m design_checker.lookup_box` as its own short-lived process
@@ -502,7 +503,7 @@ The **Save and check** button is slim (GOD-6) and its footer lighter. **How we k
 
 ## Check my project
 
-(The **Check project** button; the command is `CheckProjectCommand`.) The first button for an architect's own model: one click reads the open project outside (zoning) and inside
+(The **Check** button, Check project before the GOD-21 ribbon; the command is `CheckProjectCommand`.) The first button for an architect's own model: one click reads the open project outside (zoning) and inside
 (egress) and sends **one** `check_site`, with the lot facts the architect states as Gordium marks on Project
 Information (`Gordium: Zone`, `Use`, `Lot surveyed`, `Street edge`, and optionally `Corner lot`, `Ground from` and `Stories`;
 the jurisdiction is the City of Ithaca). Why each choice:
@@ -923,16 +924,15 @@ before the drawing, the pictures kept even when a check fails).
 `net10.0-windows` against Revit 2027, `net8.0-windows` against Revit 2026.
 
 **The Gordium tab** (`Ribbon.cs`, built from `RibbonPlan` in `Gordium.Revit.Reading`; design pass section 2.2; UI
-polish change 48, Ben 2026-11-23):
+polish change 48, Ben 2026-11-23; the GOD-21 ribbon, Ben 2026-12-19):
 
 | Panel | Button | What it does |
 |---|---|---|
-| Check | **Set up** (was Mark facts) | the Setup form in the Gordium pane (the numbered steps and More facts) |
-| Check | **Check project** | the check above |
-| Results | **Results** (was Panel) | shows the Gordium pane, or hides it when it is showing; usable with no project open |
-| Results | **Summary** | the printable summary of the last check: the whole check with every check set on (no phase since GOD-7: a phase an older build kept is read as every topic); only a zoning-only check (some of the five facts blank) is stamped "Partial check: Zoning only" with the sets off listed, every fail kept, and never "complies" ([check sets](../../docs/decisions/2026-11-29_check_sets.md)) |
-| Results | **Export to Excel** | the last check's workbook, as the checker wrote it when it checked: the City's zoning worksheet filled in, one tab per building code chapter checked, then the full check ([excel_export](../../packages/excel_export/README.md)); saved where you choose and opened; refused when the results no longer stand |
-| Help | **About** | shows and logs which build Revit loaded and on which .NET runtime; usable with no project open |
+| Gordium | **Project details** (large, left; was Set up, before that Mark facts) | the Project details screens in the Gordium pane (the numbered steps, More facts, and a summary once set up); opens the pane when it was closed |
+| Gordium | **Check** (large, right; was Check project) | the check above, its results in the Gordium pane (opened when it was closed); a fact missing (a project never set up among them) opens Project details instead, before any progress is drawn where Project Information shows it, and its Save and check runs the check |
+| Results | **Export** pull-down: **Summary (print or save as PDF)** | the printable summary of the last check, opened in the browser to print or save as PDF (named so until a real PDF exists): the whole check with every check set on (no phase since GOD-7: a phase an older build kept is read as every topic); only a zoning-only check (some of the five facts blank) is stamped "Partial check: Zoning only" with the sets off listed, every fail kept, and never "complies" ([check sets](../../docs/decisions/2026-11-29_check_sets.md)) |
+| Results | **Export** pull-down: **Excel workbook** | the last check's workbook, as the checker wrote it when it checked: the City's zoning worksheet filled in, one tab per building code chapter checked, then the full check ([excel_export](../../packages/excel_export/README.md)); saved where you choose and opened; refused when the results no longer stand |
+| Help | **About** (small) | shows and logs which build Revit loaded and on which .NET runtime; usable with no project open |
 | Help | **Trial** pull-down: **Check box house**, **Record scenes**, **Read inside**, **Record houses** | the trial's test tools, only in a trial build or with `GORDIUM_TRIAL=1` |
 
 Each button has a one-line tooltip and up to three lines more on a longer hover (Revit's `LongDescription`), and an
@@ -943,8 +943,12 @@ the build an architect gets by default (no Trial pull-down: Ben, 2026-11-23, for
 trial build (`-p:GordiumTrial=true`, the Trial pull-down always there), and `GORDIUM_TRIAL=1` in Revit's environment turns
 it on in any build. Revit names an add-in button's Quick Access Toolbar copy and keyboard shortcut by tab, panel and name, so a
 button renamed or moved loses an existing copy or shortcut once (the UI polish renamed Mark facts to Set up and Panel to
-Results, and moved the four trial tools into the Help panel's Trial pull-down): add them again. The request files the trial runs by (read in `App`'s Idling handler) never use a button, so they work in both.
-How we know: `RibbonTests.cs` (which buttons exist with the switch off and on, the tooltips' length, every icon a
+Results, and moved the four trial tools into the Help panel's Trial pull-down; the GOD-21 ribbon moved Check and Project
+details to the Gordium panel, took Results (the pane's toggle) off the ribbon, since both buttons open the pane, and
+moved Summary and Export to Excel into the Export pull-down): add them again. About, small and alone, is drawn small
+through the ribbon's own controls (AdWindows: Revit's API makes a lone button large), and stays large, logged, if that
+fails. The request files the trial runs by (read in `App`'s Idling handler) never use a button, so they work in both.
+How we know: `RibbonTests.cs` (which buttons exist with the switch off and on, which are large, small or in a pull-down, the tooltips' length, every icon a
 valid PNG at both sizes in both themes, never the pass green).
 
 - **Check box house** starts the worker with the clone's venv Python (or reuses the running one), says `hello`,
