@@ -358,7 +358,7 @@ public sealed class PaneJobsTests
         Assert.Equal("1 to do · 1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
     }
 
-    /// <summary>GOD-20 (the parent's default, 2026-12-19): the law sections of rules to check by hand are said as sections,
+    /// <summary>GOD-20 (Gordium's default, 2026-12-19): the law sections of rules to check by hand are said as sections,
     /// each once, apart from the other things to do, never counted twice or left out.</summary>
     [Fact]
     public void The_line_says_the_sections_to_check_by_hand_apart_from_the_other_things_to_do()

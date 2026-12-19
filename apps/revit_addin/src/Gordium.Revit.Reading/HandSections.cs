@@ -18,7 +18,7 @@ public sealed record HandSection(string Key, string Title, IReadOnlyList<string>
 public sealed record HandSectionTickEntry(string Key, HandSection Section, int Depth, bool Done, bool Stale) : ListEntry;
 
 /// <summary>
-/// The rules to check by hand, by law section (GOD-20, the parent's default after Ben said "go autonomous", 2026-12-19):
+/// The rules to check by hand, by law section (GOD-20, Gordium's default chosen while working autonomously at Ben's request, 2026-12-19):
 /// under Architect review each section that holds any shows one "I checked this section" tick, which ticks every open
 /// place of exactly its rules (each place's own "Done, I checked it" fingerprint, <see cref="HandChecks"/>: a place whose
 /// result later changes, a fail among them, drops its tick, never carried over), and each rule keeps its own tick too.

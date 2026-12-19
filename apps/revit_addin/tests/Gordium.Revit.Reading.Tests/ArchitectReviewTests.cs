@@ -14,7 +14,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// Needs input or Architect review; and every open place of every rule to check by hand, the rules the removed section
 /// listed, under Architect review. Only labels and grouping change: each result's status is its verdict's, whatever the
 /// filter. Under Architect review, the rules to check by hand are grouped by their law section, each section with one
-/// "I checked this section" tick and counted once (the parent's default after Ben's "go autonomous", 2026-12-19); a section
+/// "I checked this section" tick and counted once (Gordium's default, chosen while working autonomously at Ben's request, 2026-12-19); a section
 /// tick marks exactly its rules, and a tick never covers a result that has changed since. Each test fails when its part is
 /// taken out.</summary>
 public sealed class ArchitectReviewTests(ITestOutputHelper output)

@@ -170,8 +170,9 @@ public static class PaneJobs
             if (!rows.TryGetValue(r.Id, out var mine))
                 rows[r.Id] = mine = [];
             mine.Add(job);
-            // architect review is one per rule, a rule to check by hand one per law section (GOD-20) (the checker keys a decide ask per place, reason:{row id}: Europa's 70
-            // rules with a call were 317 "calls", the live eval of 2026-12-15, finding U9); a rule ticked done isn't to do
+            // architect review is one per rule (the checker keys a decide ask per place, reason:{row id}: Europa's 70
+            // rules with a call were 317 "calls", the live eval of 2026-12-15, finding U9), and the rules to check by hand
+            // one per law section (GOD-20); a rule ticked done isn't to do
             if (job != Job.Review || done.Contains(r.RuleKey))
                 return;
             if (hand is not null && hand.ByRule.TryGetValue(r.RuleKey, out var section))

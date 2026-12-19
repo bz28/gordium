@@ -1560,7 +1560,7 @@ internal static class Program
                                 var rowWords = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && TextOf(t).EndsWith(PaneTree.ReviewWord, StringComparison.Ordinal)).ToList();
                                 Check(rowWords.Count > 0, $"40l {tag}: its rows say \"{PaneTree.ReviewWord}\"");
                             });
-                        // GOD-20 (the parent's default, 2026-12-19): under Architect review each law section's rules to
+                        // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
                         // check by hand have one "I checked this section"; clicked, every open place of exactly its rules
                         // is ticked (each row still Check by hand, never a pass), the section leaves the line's count once
                         if (views.Work.Told && HandSections.Of(views).ByNode.Values.Any(x => x.Places.Count > 0))

@@ -32,7 +32,7 @@ section at the list's foot, "For you to check against the code's words" (the twe
    reachable under Your call before (by its own definition the section held the rules with no decision), so all of
    them moved, none was dropped. Under "Architect review" they stay grouped by their law section (the code book's own
    section, the one the tree already draws), and each section that holds any has one "I checked this section · N
-   rules" tick at its head (the parent agent's default after Ben said "go autonomous", 2026-12-19, restoring plan A5's
+   rules" tick at its head (Gordium's default, chosen while working autonomously at Ben's request, 2026-12-19, restoring plan A5's
    section tick): it ticks every open place of exactly that section's rules, each place's own "Done, I checked it"
    fingerprint, so a result that changes later (a fail among them) drops its tick, never carried over; each result keeps
    its own tick too, and a rule ticked done stays under "Architect review" in its section's "Checked by you".
