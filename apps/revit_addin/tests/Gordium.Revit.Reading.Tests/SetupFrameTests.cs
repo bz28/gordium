@@ -190,7 +190,7 @@ public sealed class SetupFrameTests
         Assert.DoesNotContain("W.FontStyles.Italic", controls, StringComparison.Ordinal);
         Assert.Contains("grid.SizeChanged += (_, _) => inside.Width = Math.Max(0, grid.ActualWidth", controls, StringComparison.Ordinal);
         Assert.DoesNotContain("box.SizeChanged", controls, StringComparison.Ordinal);       // the box's own width never shrinks
-        Assert.Contains("_continue.IsEnabled = !SetupSteps.AddressMissing(live)", Src("SetupView.cs"), StringComparison.Ordinal);
+        Assert.Contains("_continue.IsEnabled = Page == SetupPage.Project ? waits is null : !SetupSteps.AddressMissing(live)", Src("SetupView.cs"), StringComparison.Ordinal);
         // each button writes the mark's own word, named short on the button
         Assert.Equal(["New building", "Existing building work"], ProjectWorkWords.Table.Words);
         Assert.Equal(["New", "Existing"], ProjectWorkWords.Table.Words.Select(SetupSteps.ProjectWorkShort));
