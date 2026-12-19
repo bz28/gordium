@@ -301,6 +301,14 @@
     "name": {
      "type": "string",
      "description": "The object's name in the tool (a Revit floor type, \"Concrete 10\\\"\"), for the architect's reading only."
+    },
+    "outline": {
+     "type": "array",
+     "items": {
+      "$ref": "#/$defs/point2"
+     },
+     "minItems": 1,
+     "description": "Protocol 1.4: where it stands, its plan outline in feet in the lot's coordinates (read as the convex hull of these points). With it, one that could be a structure standing apart, or a slab unmarked or marked patio, keeps a required yard waiting only when it isn't clearly outside it; left out, where it stands isn't known and every yard waits."
     }
    },
    "required": [
