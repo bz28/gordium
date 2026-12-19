@@ -1635,7 +1635,8 @@ def _items_for(row, rule, measured, values, facts, extras, cite, documents, j, u
             if isinstance(base, (int, float)):
                 required = f"{numbers[4]} {value_text(base, unit, numbers[4], False)}".strip()
                 waits = ("the height is measured as if the ground were flat; the bonus needs it from the grade plane"
-                         if as_is and facts.get("grade_is") != "existing" and _measuring.flat_assumption_unsafe(facts)
+                         if as_is and facts.get("grade_is") != "existing" and (height.get("flat_margin")
+                                                                               or _measuring.flat_assumption_unsafe(facts))
                          else
                          "the height is measured from existing grade only; the bonus needs it from finished grade"
                          if as_is else "the height isn't measured yet")

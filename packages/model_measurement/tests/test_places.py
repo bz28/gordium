@@ -56,6 +56,17 @@ def test_a_second_places_lot_gets_its_own_measuring_never_ithacas(fake_town, mon
     assert asked == [("measure", str(FAKE)), ("fact_conflicts", str(FAKE))] and called_ithaca == []
 
 
+def test_a_project_file_never_takes_ground_only_assumed_flat(monkeypatch):
+    """Review round 2, N2: the project file (python -m model_measurement, then project_report) decides rows with no
+    rulebook at hand, so it can't apply the flat ground's margin near a limit (check._flat_margin, Z-01): a 34.8 ft
+    house on ground assumed flat with a 0.4 ft fall passed R-1b's 35 ft there. It refuses such facts instead."""
+    monkeypatch.setattr(project, "read_site", lambda path, facts: SITE)
+    facts = {"jurisdiction": "regulations/jurisdictions/new_york/ithaca_city", "zone": "R-1b",
+             "ground_assumed": "flat", "ground_fall": 0.4}
+    with pytest.raises(ValueError, match="ground_assumed is the Rhino and Revit hosts' own assumption"):
+        project.project(Path("lot.3dm"), facts)
+
+
 def test_a_place_whose_measuring_isnt_written_yet_is_a_plain_error():
     with pytest.raises(UnknownPlace, match="its measuring adapter 'fake_town' isn't in model_measurement/places/"):
         measuring(FAKE)

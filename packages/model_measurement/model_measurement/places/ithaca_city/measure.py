@@ -470,6 +470,16 @@ EAVE_WORDS = {"lowest_eave": "the underside of the lowest eave", "wall_plate": "
               "drip_edge": "the roof edge, or drip line"}
 ROOF_KIND = ("whether a roof with both a level part and sloped sides at its top is a mansard roof (to its highest "
              "level) or a pitched or hip roof (to its average height) is an open question for the architects")
+# A roof under 2:12 is a low-slope roof (IBC 2024 Section 202, which the NY 2025 Building Code adopts: LOW SLOPE,
+# "a roof slope less than 2 units vertical in 12 units horizontal"; STEEP SLOPE, 2:12 or greater). §325-3 HEIGHT OF
+# BUILDING names only "flat or mansard" (to the highest level) and "pitched, gabled, hip or gambrel" (to the average
+# height): it doesn't say which a low-slope roof is, so one is read both ways and must pass both (Z-37, 2026-12-17).
+LOW_SLOPE = math.cos(math.atan2(2, 12))    # a roof face flatter than 2 in 12 (and steeper than FLAT): low-slope
+LOW_SLOPE_TAG = "height_of_building#low_slope"    # its readings, named: "flat" and "pitched" (check.every_reading
+#                                                 combines them, so a roof passing both ways complies)
+LOW_SLOPE_QUESTION = ("whether a low-slope roof (under 2 in 12) is measured as a flat roof, to its highest level, or as "
+                      "a pitched roof, to its average height (§325-3 HEIGHT OF BUILDING names neither) is an open "
+                      "question for the architects")
 ABOVE_ROOF = ("something rises above the main roof (a parapet, chimney, bulkhead or a higher part of the "
               "building): whether it counts in the height (§325-3 leaves out bulkheads, chimneys and similar "
               "constructions) is an open question for the architects")
@@ -791,6 +801,10 @@ def _roof_readings(roof: list[dict], top: float, grade: float, building: dict, f
     pitched = _both(PITCHED, EAVE_QUESTION if open_eave else "") if eave_open else ""
     if len(sloped) < len(highest):            # a level part at the top too
         return ([("mansard: to its highest level", top - grade, {})] + readings, _both(ROOF_KIND, pitched), basis)
+    if any(_normal_z(g[0]["points"]) > LOW_SLOPE for g in sloped):     # a low-slope roof: flat, as well (Z-37)
+        as_pitched = [(w, v, {**x, "named": {**x.get("named", {}), LOW_SLOPE_TAG: "pitched"}}) for w, v, x in readings]
+        return ([("low-slope, read as flat: to its highest level", top - grade, {"named": {LOW_SLOPE_TAG: "flat"}})]
+                + as_pitched, _both(LOW_SLOPE_QUESTION, pitched), basis)
     return readings, pitched, basis
 
 
@@ -1517,9 +1531,9 @@ def tax_map_lot_area(polygon) -> dict:
 # NYS Residential Code R401.3 asks finished ground to fall at least 6 in in the first 10 ft from a house, so real
 # grading at the walls can move the grade plane by that much on a lot the lookup reads level.) A fall of
 # FLAT_FALL_FT or more, or no whole reading of the ground, and height and stories need review.
-# What it leaves (said in the PR, for Ben): under 0.5 ft the flat assumption still decides, so a house drawn at the
-# limit on a lot falling 0.4 ft could be up to that much over, the same residual as assuming any lot flat; and the
-# fall is read at the lot's corners and middle only (a dip between them isn't seen).
+# Under 0.5 ft the flat assumption decides only clear of a limit: within FLAT_FALL_FT of one, height and stories need
+# review too (Z-01, flat_margin below). What it leaves: the fall is read at the lot's corners and middle only (a dip
+# between them isn't seen).
 FLAT_FALL_FT = 0.5
 
 
@@ -1533,6 +1547,68 @@ def flat_assumption_unsafe(facts: dict) -> str | None:
     if not isinstance(fall, (int, float)) or isinstance(fall, bool) or not 0 <= fall < math.inf:
         return stop("flat_unknown")                   # no fall, or one that isn't a fall (NaN, negative, infinite)
     return None if fall < FLAT_FALL_FT else stop("flat_sloped", fall=f"{fall:g}")   # level only when shown level
+
+
+# Under FLAT_FALL_FT the flat assumption decides, but never at the limit (Z-01, 2026-12-17): a fall the lookup reads as
+# under 0.5 ft (0.4 ft, rounded from 5 points) still leaves the grade plane up to about that much off where the
+# drawing stands, so a 34.8 ft house on it could be 35.2 ft. The fall is a margin, not a switch: a height within
+# FLAT_FALL_FT of a limit needs review (the checker tries each rule with the height that much lower and higher:
+# design_checker.check._flat_margin), and so does a story count the 6 ft test could change (_story_near_ground).
+FLAT_MARGIN_NAMES = ("building_height", "adu_height")      # the heights measured from the assumed grade plane
+STORY_TEST_FT = 6.0     # §325-3 STORY: a basement is a story when the floor next above is more than 6 ft above grade
+
+
+def flat_margin(facts: dict) -> float | None:
+    """How far the assumed flat ground may be off, in feet, when it decides height and stories (assumed, finished,
+    and shown level by the lookup: flat_assumption_unsafe is None); None when it doesn't decide them (ground the
+    architect gave, existing ground, or a lot the lookup shows sloping, which already needs review)."""
+    if facts.get("ground_assumed") != "flat" or facts.get("grade_is") == "existing" or flat_assumption_unsafe(facts):
+        return None
+    return FLAT_FALL_FT
+
+
+def flat_near(name: str, record: dict, facts: dict) -> dict:
+    """A height measured on assumed flat ground that is within the flat ground's margin of a limit: needs review,
+    with what the drawing gives kept to show (never deciding), as for a lot that slopes. `flat_margin` marks it."""
+    as_is = record.get("value")
+    as_is_readings = sorted({r["value"] for r in record.get("readings") or [] if r.get("value") is not None})
+    out = dict(_missing(name, stop("flat_near", margin=f"{FLAT_FALL_FT:g}")), flat_margin=True)
+    if as_is is not None:
+        out["measured_as_is"] = as_is
+    elif as_is_readings:
+        out["measured_as_is_readings"] = as_is_readings
+    return out
+
+
+def _story_near_ground(stacks: list[dict], ids, grade: float, margin: float) -> list[str]:
+    """The floor blocks (Gordium's, each one story) among `ids` whose story the 6 ft test could change when the
+    ground is up to `margin` off: the block starts within `margin` of the ground (so the real ground may stand above
+    its floor, making it a basement) and the floor next above it, its top, is within STORY_TEST_FT + `margin` of the
+    ground (so it may not be more than 6 ft above the grade plane, §325-3 STORY). A block starting further up, or
+    standing taller, is a story whichever way the ground is; one already below the ground is refused on its own
+    (basement_story). A plain solid is never one: it is counted by its height (7 ft a story, R305.1), so 6 ft of
+    it below the ground leaves it no story either way."""
+    ids = set(ids)
+    out = []
+    for b in stacks:
+        for part, (lo, hi), floor in zip(b.get("parts") or [], b.get("spans") or [], b.get("floor") or []):
+            if floor and part in ids and lo < grade + margin - TOL and hi <= grade + STORY_TEST_FT + margin + TOL:
+                out.append(part)
+    return out
+
+
+def _story_margin(record: dict, name: str, stacks: list[dict], grade, facts: dict) -> dict:
+    """The story count `record`, or needs review (the measured count kept to show) when assumed flat ground decides
+    it and the 6 ft test could go either way within the ground's margin (_story_near_ground)."""
+    margin = flat_margin(facts)
+    if margin is None or grade is None or (record.get("value") is None and not record.get("readings")):
+        return record
+    near = _story_near_ground(stacks, record.get("objects") or [], grade, margin)
+    if not near:
+        return record
+    out = flat_near(name, record, facts)
+    out["reason"] = stop("flat_story_near", what=", ".join(near), margin=f"{margin:g}")
+    return out
 
 
 SPOT_REACH = 2.0     # ft: a spot grade this close to a wall (in plan) is the ground level at that wall
@@ -2204,6 +2280,8 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
                 out[name]["measured_as_is"] = as_is
             elif as_is_readings:
                 out[name]["measured_as_is_readings"] = as_is_readings
+    if "stories" in out:                # level ground shown: the 6 ft test within the ground's margin (Z-01)
+        out["stories"] = _story_margin(out["stories"], "stories", buildings, grade, facts)
 
     # the accessory buildings (§325-25): every solid standing apart from the main building (one touching it, a
     # porch, deck, steps or an attached garage, is part of it). Counted even without a lot outline.
@@ -2447,6 +2525,8 @@ def _adu_building(out: dict, adu: dict | None, why: str | None, buildings: list[
                 out[name]["measured_as_is"] = as_is
             else:
                 out[name]["measured_as_is_readings"] = as_is_readings
+    elif not why_g:                      # level ground shown: the 6 ft test within the ground's margin (Z-01)
+        out["adu_stories"] = _story_margin(out["adu_stories"], "adu_stories", [adu], g, facts)
     # its distances to the lot lines: _adu_yards, once the lot lines are known (else the lot's own reason)
 
 

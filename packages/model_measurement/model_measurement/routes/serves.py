@@ -51,6 +51,7 @@ class Serves:
     above: list = field(default_factory=list)          # groups of levels above whose occupants may arrive (routes._arrivals)
     below: list = field(default_factory=list)          # groups of levels below
     unplaced: list = field(default_factory=list)       # the ways between stories that may stand anywhere (their words)
+    beside: list = field(default_factory=list)         # levels that may be one story with this one (split levels)
     one_way: bool = False                              # they arrive by one stairway only (routes: flights_by_room)
 
 
@@ -144,6 +145,21 @@ class _Graph:
                     todo.append(x)
         return seen, out
 
+    def into(self, x, banned) -> set:
+        """The rooms from which a walk may reach exit room x (through any door or passage but `banned`, never on
+        from another exit reached): its occupants, as the exit carries them out."""
+        seen, todo = set(), [x]
+        while todo:
+            r = todo.pop()
+            for key, y in self.adj[r]:
+                if key == banned or y == OUT or y in seen or y == x:
+                    continue
+                if y in self.sinks:                   # another exit: its occupants leave by it
+                    continue
+                seen.add(y)
+                todo.append(y)
+        return seen
+
     def all(self) -> dict:
         shut = {}                                   # room -> the rooms with no way out at all it is among
         for r in self.rooms:
@@ -174,6 +190,10 @@ class _Graph:
             for x in (a, b):                        # a door out of an exit room carries that exit's occupants
                 if x in self.exits and not _enters(d, x):
                     may.add(x)
+                    # and every room of this story whose walk may end in that exit: their way out goes on through
+                    # this door (1004.2.1, "cumulative ... to that point along the path"; GOD-19 live eval, #520:
+                    # a stair's own door outside read none of its own story's people). The least is unchanged
+                    may |= self.into(x, d.id)
             must &= may
             result[d.id] = Serves(sorted(may), sorted(must), sorted(may & (self.sources | self.exits)),
                                   sorted(may & self.outside_rooms), sorted(may & (self.placed | self.exits)))

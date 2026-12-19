@@ -188,10 +188,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         reached = holding is None or anywhere or bool(set(story.rooms) & holding)
         got = door_serves(story, access, holding, anywhere, _is_exit, here,
                           _may_discharge(story, _marked_below(level, marked, elevations), reached))
-        above, below, ways = arrivals[str(level)]
+        above, below, ways, beside = arrivals[str(level)]
         for v in got.values():                           # whose occupants may come: the levels, and by what
             if isinstance(v, Serves) and v.other_levels:
-                v.above, v.below, v.unplaced = list(above), list(below), list(ways)
+                v.above, v.below, v.unplaced, v.beside = list(above), list(below), list(ways), list(beside)
                 # one stairway only: one room they arrive in, every way placed, its flights one above another
                 v.one_way = not ways and holding is not None and flights is not None and \
                     len(v.other_levels) == 1 and stair_rooms.one_stairway(flights.get(v.other_levels[0]))
@@ -229,6 +229,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                 p["not_measured"]["space_enclosure_rating_hours"] = Stop("enclosure_unmarked_stair",
                                                                          name=p["name"]).reason
                 p["not_measured"]["space_enclosure_rating_most_hours"] = p["not_measured"]["space_enclosure_rating_hours"]
+    _exit_stair_below(parts["space"], floor, holding, elevations)   # GOD-19: an exit stair's room where it discharges
     # an exit passageway marked corridor: read as a corridor, its walls never as an exit's enclosure (1024.3), so it is
     # a space that may be one too, each of its rows a person's check, never "no exit space" (review round 4 of PR D)
     seen = set()
@@ -262,6 +263,41 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
     _confirm_level_changes(parts, floor, out)
     out["parts"] = parts
     return out
+
+
+EXIT_STAIR_BELOW = "exit_stair_below"                     # a space's `more`: the exit stair room it continues
+
+
+def _exit_stair_below(spaces, floor, holding, elevations, tol=1.0) -> None:
+    """GOD-19: a room a flight stands in that isn't itself an exit on its own story, yet lies wholly within (1 in) the
+    floor of a room read as an exit on a story above (`elevations`: each level's, in inches) that a flight stands in too: the same exit stair's enclosure, on
+    the story it discharges through (an exit only on the stories above, since it opens back into this one: 1028.2's
+    exception 1). BCNYS 1023.1: "An interior exit stairway or ramp shall not be used for any purpose other than as a
+    means of egress and a circulation path", so it holds no occupant load of its own (its occupants are the stair's,
+    other stories', counted on the doors after it). Said on the space's `more` (EXIT_STAIR_BELOW: the exit room's
+    name), read by design_checker/occupant_load.py only where the room states no function. A room larger than the
+    enclosure above (a lobby a stair opens into) is never one. Plain code."""
+    if holding is None:
+        return
+    rooms = {}
+    for lv, story in floor.stories.items():
+        for rid, room in story.rooms.items():
+            if room is not None:
+                rooms[(lv, rid)] = room
+    exits = [(lv, rid) for p in spaces for lv, rid in [(p.get("within"), p["id"])]
+             if p["measures"].get("space_is_exit") is True and rid in holding and (lv, rid) in rooms]
+    for p in spaces:
+        key = (p.get("within"), p["id"])
+        if p["id"] not in holding or p["measures"].get("space_is_exit") is not False or key not in rooms:
+            continue
+        mine = rooms[key].outline
+        here = elevations.get(key[0])
+        for lv, rid in exits:
+            # only the enclosure under an exit stair's room above (where it discharges, review round 1, finding 6)
+            if lv != key[0] and here is not None and elevations.get(lv) is not None and elevations[lv] > here and \
+                    rooms[(lv, rid)].outline.buffer(tol).contains(mine):
+                p.setdefault("more", {})[EXIT_STAIR_BELOW] = rooms[(lv, rid)].name
+                break
 
 
 ANYWHERE = {"points": []}                                # a way to another story that may be in any room
@@ -392,7 +428,8 @@ UNLISTED_LEVEL = "(a level the stairs reach or the stated story count shows that
 TOUCH_LEVEL = 12.0                  # in: a flight's top or foot within a foot of a level's floor arrives at that level
 # each way that may stand anywhere, as a reason says it: the mark that rules it out where one does (Revit's ticks,
 # apps/revit_addin Marks.cs NoneTick; a stair not placed: its flights drawn, or the stairs ticked none)
-WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given)",
+WAY_WORDS = {"stair": "a stair not placed (its flights aren't all given or one can't be read; where every stair is "
+                      "drawn, Gordium: These are all the stairs says so)",
              "ramp": "a ramp (Gordium: This house has no ramps)",
              "alternating_tread_device": "an alternating tread device (Gordium: This house has no alternating tread "
                                          "devices)",
@@ -404,7 +441,8 @@ WAY_DRAWN = {"ramp": "a ramp drawn (where it stands isn't read yet)",
 
 
 def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) -> dict:
-    """{level id: (the levels above it, the levels below it, the ways that may stand anywhere)}: whose occupants may
+    """{level id: (the levels above it, the levels below it, the ways that may stand anywhere, the levels beside it:
+    near enough to be one story with it)}: whose occupants may
     come to each level by a way between stories (BCNYS 1004.2.3, 1005.6), for the doors after where they arrive
     (serves.py). The levels the placed flights reach: from a foot of a flight to its top nosing, within a foot
     (TOUCH_LEVEL); every level listed (_levels_listed, a level with no rooms among them) wherever a stair, ramp,
@@ -458,7 +496,12 @@ def _arrivals(description, stairs, stories=(), stated_stories=None, floor=None) 
                 above.append(other)
             if here is None or e is None or e <= here:
                 below.append(other)
-        out[lv] = (_close(above + unlisted, spans), _close(below + unlisted, spans), ways)
+        # a level near enough to this one to be one story with it (a split level beside it, review of #520): its
+        # people are this story's, always added, never set against the stories above or below
+        mine = next((g for g in _close([lv] + list(dict.fromkeys(above + below)), spans) if lv in g), [lv])
+        beside = [x for x in mine if x != lv]
+        out[lv] = (_close([x for x in above if x not in beside] + unlisted, spans),
+                   _close([x for x in below if x not in beside] + unlisted, spans), ways, beside)
     return out
 
 
