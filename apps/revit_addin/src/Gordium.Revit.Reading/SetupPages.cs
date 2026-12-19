@@ -44,12 +44,12 @@ public static class SetupPages
     /// <summary>Kept beside a step's key while it was opened by the summary's Edit: Back and Continue return there.</summary>
     public const string FromSummaryKey = "tab:from_summary";
 
-    /// <summary>A step's name: "The project", "Code books", "Rooms &amp; marks", "More facts" ("Setup" for the summary).</summary>
+    /// <summary>A step's name: "The project", "Code books", "Rooms &amp; openings", "More facts" ("Setup" for the summary).</summary>
     public static string Name(SetupPage page) => page switch
     {
         SetupPage.Project => "The project",
         SetupPage.CodeBooks => "Code books",
-        SetupPage.Rooms => "Rooms & marks",
+        SetupPage.Rooms => "Rooms & openings",
         SetupPage.MoreFacts => "More facts",
         _ => "Setup",
     };
@@ -59,7 +59,7 @@ public static class SetupPages
     {
         SetupPage.Project => "Where is it, and what is it?",
         SetupPage.CodeBooks => "Which codes apply",
-        SetupPage.Rooms => "Which rooms are for sleeping?",
+        SetupPage.Rooms => RoomsMarks.Question,
         SetupPage.MoreFacts => "More facts",
         _ => "Setup",
     };
@@ -189,8 +189,9 @@ public static class SetupSummary
     /// <summary>Step 2's line: the books that apply, as the form can tell them, never a book ticked that doesn't apply to
     /// this building (GOD-21 PR 2's review: a new R-2 apartment's row named the Residential Code). The place's own law
     /// (zoning) when ticked, then the state code that governs as <see cref="GoverningCode"/> decides it (the last check's
-    /// decision, the use, or R101.2's exception), or that the check decides it; a book run only for some work is left to
-    /// the Code books step, which says why each applies. Never a book Gordium doesn't check.</summary>
+    /// decision, the use, or R101.2's exception), or that the check decides it; then a book run only for some work where
+    /// it applies (the Existing Building Code for work on an existing building). Read from the Code books step's own rows
+    /// (<see cref="CodeBookRows"/>), the one source of what applies. Never a book Gordium doesn't check.</summary>
     public static string BooksLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -201,20 +202,40 @@ public static class SetupSummary
             return screen.Codes.Any(c => c.Checks) ? "Known once the address places the project" : "Gordium checks none of the codes here yet";
         if (screen.Edition.Blocked)
             return PaneWords.Capital(screen.Governing?.BlockedChecks ?? "nothing yet: the edition isn't one Gordium checks");
-        var ticked = CodeBookTicks.Ticked(screen, draft ?? new SetupDraft());
-        var parts = books.Where(b => b.Part is null && ticked.Contains(b.Key!)).Select(b => b.Title).ToList();   // the place's own law
-        if (screen.Governing?.Code is { } code)
+        var rows = CodeBookRows.Of(screen, draft ?? new SetupDraft());
+        var parts = new List<string>();
+        // the two codes R101.2 decides between (the law's scope words; an older worker's state codes by the code that
+        // governs): named once, as the code that governs, or as the check's decision while it still decides
+        var pair = rows.Where(r => CodeBookRows.IsGoverningPair(rows, r)).ToList();
+        var governs = screen.Governing?.Code?.Title;
+        BookApplies Of(CodeBookRow r) => r.Book.Scope is not null ? r.Applies
+            : governs is null ? BookApplies.AtCheck : r.Book.Title == governs ? BookApplies.Yes : BookApplies.No;
+        var pairSaid = false;
+        foreach (var r in rows)
         {
-            if (books.FirstOrDefault(b => b.Title == code.Title) is { } governs && ticked.Contains(governs.Key!))
-                parts.Add(governs.Title);
+            if (!pair.Contains(r))
+            {
+                // the place's own law, and a book run for some work: named where it applies or the check decides it
+                if (!r.LeftOut && r.Applies != BookApplies.No)
+                    parts.Add(r.Applies == BookApplies.AtCheck ? CodeBookRows.Name(r.Book) + ", decided at the check" : CodeBookRows.Name(r.Book));
+                continue;
+            }
+            if (pairSaid)
+                continue;
+            pairSaid = true;
+            if (pair.FirstOrDefault(p => Of(p) == BookApplies.Yes) is { } sure)
+            {
+                if (!sure.LeftOut)
+                    parts.Add(CodeBookRows.Name(sure.Book));
+            }
+            else if (pair.Where(p => Of(p) == BookApplies.AtCheck).ToList() is { Count: > 0 } open && open.Any(p => !p.LeftOut))
+                // one left out: the check may decide that one, and then no state code is checked (skeptic of the fix)
+                parts.Add(open.All(p => !p.LeftOut) ? "the state code, decided at the check"
+                                                    : "the state code, decided at the check, if it is one ticked");
         }
-        else if (books.Where(b => b.Part is not null).ToList() is { Count: > 0 } state && state.Any(b => ticked.Contains(b.Key!)))
-            // one left out: the check may decide that one, and then no state code is checked (skeptic of the fix)
-            parts.Add(state.All(b => ticked.Contains(b.Key!)) ? "the state code, decided at the check"
-                                                             : "the state code, decided at the check, if it is one ticked");
         // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
         return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
-            : books.Any(b => ticked.Contains(b.Key!)) ? "None ticked that applies" : "None ticked";
+            : rows.Any(r => !r.LeftOut) ? "None ticked that applies" : "None ticked";
     }
 
     /// <summary>Step 3's line: the sleeping rooms ticked, and the marks inside the building set.</summary>
@@ -237,8 +258,8 @@ public static class SetupSummary
     public static string MoreLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        var deciding = screen.Governing?.Deciding ?? [];
-        var fields = SetupSteps.MoreFields(screen).Where(f => !deciding.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
+        var asked = CodeBookRows.AskedUnderBooks(screen, draft);
+        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
         return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered";

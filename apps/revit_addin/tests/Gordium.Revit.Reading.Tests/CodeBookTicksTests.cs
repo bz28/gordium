@@ -160,9 +160,12 @@ public sealed class CodeBookTicksTests
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("if (!ResultsPane.ShowsSetup())\n            return CodeBookTicks.Changed(Screen(), Draft) ? PaneWords.CheckUnsaved : null;",
                         flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
-        // one book alone at a place takes no tick (nothing else could be ticked)
-        var view = Env.SetupUi;
-        Assert.Contains("var tickable = CodeBookTicks.Books(_screen) is { Count: > 1 } several ? several : [];", view, StringComparison.Ordinal);
+        // one book alone at a place can't be unticked (nothing else could be ticked): the code books screen (GOD-21)
+        // leaves the last book that applies ticked
+        var alone = new SetupScreen("house", [], [], [], []) { Codes = [Book("2025 Building Code of New York State (BCNYS)", BC)], Place = NewYorkState };
+        var rows = CodeBookRows.Of(alone, new SetupDraft());
+        Assert.True(Assert.Single(rows).Ticked);
+        Assert.False(CodeBookRows.CanUntick(rows, rows[0]));
     }
 
     [Fact]

@@ -339,6 +339,7 @@ internal static class RevitMarks
             PhaseDemolished = Id(e.DemolishedPhaseId),
             Placement = e is Room room ? Placement(room) : null,
             LevelName = (e as Room)?.Level?.Name,
+            Area = (e as Room)?.Area,
             DesignOption = Id(e.DesignOption?.Id),
             Instance = Values(e),
             Type = type is null ? new Dictionary<Guid, MarkValue>() : Values(type),

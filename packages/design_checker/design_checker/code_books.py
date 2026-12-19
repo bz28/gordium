@@ -35,6 +35,10 @@ LEFT_OUT_WHY = ("The {title} was left out of the code books chosen for this chec
 ZONING_LEFT_OUT_WHY = ("Zoning ({title}) was left out of the code books chosen for this check: it wasn't checked, so "
                        "the design isn't said to comply with it. Check it by hand, or check again with it chosen")
 NOT_CHECKED_SHORT = "not checked"
+# a book the architect left out in Setup, as its one line and its section say it (GOD-21, the Setup redesign's code
+# books screen: "Its rules then show 'left out by you, not checked', never pass"); the lot fact code_books lists the
+# books chosen, so a book a place adds after a project chose its books reads as left out too (still never a pass)
+LEFT_OUT_SHORT = "left out by you, not checked"
 
 
 def place_of(facts: dict) -> Place:
@@ -171,13 +175,13 @@ def zoning_item(facts: dict, p) -> dict | None:
         words = no_zoning_words(p, (facts or {}).get("address"))
         return _item(ZONING_ID, "Local zoning: not checked", words, code_book=ZONING)
     title = next((b["title"] for b in books(p) if b["key"] == ZONING), zoning_title(p))
-    return _item(ZONING_ID, f"{zoning_title(p)}: not checked", ZONING_LEFT_OUT_WHY.format(title=title),
+    return _item(ZONING_ID, f"{zoning_title(p)}: {LEFT_OUT_SHORT}", ZONING_LEFT_OUT_WHY.format(title=title),
                  code_book=ZONING)
 
 
 def left_out_item(law: dict, title: str) -> dict:
     """The one item of a state book left out in Setup that would have run (egress.check): never a row of its rules."""
-    return {**_item(LEFT_OUT_ID + law["key"], f"{title}: not checked", LEFT_OUT_WHY.format(title=title),
+    return {**_item(LEFT_OUT_ID + law["key"], f"{title}: {LEFT_OUT_SHORT}", LEFT_OUT_WHY.format(title=title),
                     code_book=law["key"]),
             "group": present.LAW_GROUP, "law": law["title"], "law_short": law["short"], "law_key": law["key"],
             "code": None}

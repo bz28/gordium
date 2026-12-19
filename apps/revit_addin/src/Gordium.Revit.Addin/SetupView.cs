@@ -33,6 +33,12 @@ internal sealed record SetupHandlers(
     /// (<see cref="SetupSummary.ConfirmedKey"/>), then the next screen.</summary>
     public Action<SetupPage, bool> ConfirmBooks { get; init; } = (_, _) => { };
 
+    /// <summary>Selects elements as Select does, saying nothing at the pane's top: the screen says it beside what was
+    /// clicked (Ben's walkthrough of step 3, 2026-12-19: the long line pushed the screen down). The callback gets how many
+    /// were found and selected, and runs only when the selection was made (never while another document is active: the
+    /// pane's top says to switch; review round 2).</summary>
+    public Action<IReadOnlyList<string>, Action<int>> SelectHere { get; init; } = (_, _) => { };
+
     /// <summary>A room ticked or unticked in the Sleeping rooms tab (the draft only, written on Save).</summary>
     public Action<string, bool> TickRoom { get; init; } = (_, _) => { };
 
@@ -113,11 +119,10 @@ internal sealed class SetupView : C.StackPanel
         // (SetupFrame, GOD-21): its progress bar, "Step N of 4 · Name" and question; the summary for a project set up
         _controls = new SetupControls(screen, draft, handlers, open, SaveWords);
         _project = new ProjectStep(_controls);
-        var codes = new CodeBooksStep(_controls);
         _steps = new Dictionary<SetupPage, ISetupStep>
         {
             [SetupPage.Project] = _project,
-            [SetupPage.CodeBooks] = codes,
+            [SetupPage.CodeBooks] = new CodeBooksStep(_controls),
             [SetupPage.Rooms] = new RoomsStep(_controls),
             [SetupPage.MoreFacts] = new MoreFactsStep(_controls),
         };
@@ -135,10 +140,6 @@ internal sealed class SetupView : C.StackPanel
         else
         {
             Children.Add(_steps[Page].Body());
-            // today's "Checks against" card stays under the five facts that decide it, as on today's Project tab (part 2
-            // of GOD-21 redesigns the code books screen and decides where it goes)
-            if (Page == SetupPage.Project && codes.GoverningCard() is { } governing)
-                Children.Add(governing);
         }
         Footer = MakeFooter();
     }
@@ -247,18 +248,6 @@ internal sealed class SetupView : C.StackPanel
     /// heading over nothing).</summary>
     internal const string NoneChecked = "Gordium checks none of the codes here yet: check them yourself.";
 
-    /// <summary>The Codes tab's line under its heading: only the codes Gordium checks are listed, and others may apply.</summary>
-    internal const string OthersApply = SetupWords.OthersApply;
-
-    /// <summary>A code's tag (the renders count the rows by it).</summary>
-    internal const string CodeTag = "setup.code";
-
-    /// <summary>A code book's tick's tag (the renders and the live eval find the ticks by it).</summary>
-    internal const string CodeTickTag = "setup.code_tick";
-
-    /// <summary>The "Not checked" beside an unticked book's title (the renders find it by this).</summary>
-    internal const string CodeOffTag = "setup.code_off";
-
     /// <summary>The tick's name for screen readers and UI automation: "Check code book: " and the book's title.</summary>
     internal static string CodeTickName(CodeInForce c) => "Check code book: " + c.Title;
 
@@ -274,13 +263,6 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>The suggestions' and Accept all's tags (the renders find them by them).</summary>
     internal const string SuggestionTag = "setup.suggestion";
     internal const string AcceptAllTag = "setup.accept_all";
-    internal const string GoverningTag = "setup.governing";
-
-    internal const string GoverningKey = "governing";
-
-    /// <summary>The "Checks against" line's open key and tag.</summary>
-    internal const string ChecksAgainstKey = "checks_against";
-    internal const string ChecksAgainstTag = "setup.checks_against";
 
     /// <summary>The groups' box's tag, and each group's tick's (the renders find them).</summary>
     internal const string GroupsTag = "setup.groups";

@@ -72,64 +72,6 @@ internal sealed class SetupControls
         return box;
     }
 
-    /// <summary>A code's row; with <paramref name="ticked"/> given (a book that takes a tick), its tick beside its title,
-    /// which can't be taken off while it is the only book ticked (<paramref name="onlyOne"/>). An unticked book's title
-    /// and lines are faded, "Not checked" beside its title; its tick stays as clear as the others, to tick it again.</summary>
-    internal W.UIElement CodeRow(CodeInForce c, bool? ticked = null, bool onlyOne = false)
-    {
-        var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = CodeTag };
-        var title = Words(c.Title, Body, semibold: true, wrap: true);
-        if (c.Url is { } url)
-            title.ToolTip = url;
-        if (ticked is { } on)
-        {
-            var tick = new C.CheckBox
-            {
-                IsChecked = on, Tag = CodeTickTag, Margin = new W.Thickness(0, 1, 6, 0), VerticalAlignment = W.VerticalAlignment.Top,
-                // the only book ticked stays ticked (at least one checked): said on hover, never a click that does nothing
-                IsEnabled = !(on && onlyOne), ToolTip = on && onlyOne ? Tip(CodeBookTicks.LastOne) : null,
-            };
-            C.ToolTipService.SetShowOnDisabled(tick, true);
-            W.Automation.AutomationProperties.SetName(tick, CodeTickName(c));
-            var key = c.Key!;
-            tick.Click += (_, _) =>
-            {
-                if (CodeBookTicks.Tick(_screen, _draft, key, tick.IsChecked == true) is { } text)
-                    ChooseFrom(tick, Marks.CodeBooks, text);   // the form drawn again anchors on the tick
-                else
-                    tick.IsChecked = true;                      // refused (the last one): drawn as it is
-            };
-            var line = new C.DockPanel { LastChildFill = true };
-            C.DockPanel.SetDock(tick, C.Dock.Left);
-            line.Children.Add(tick);
-            if (!on)
-            {
-                var off = Words(CodeBookTicks.NotChecked, Caption);
-                off.Tag = CodeOffTag;
-                off.Margin = new W.Thickness(8, 1, 0, 0);
-                off.VerticalAlignment = W.VerticalAlignment.Top;
-                C.DockPanel.SetDock(off, C.Dock.Right);
-                line.Children.Add(off);
-            }
-            line.Children.Add(title);
-            box.Children.Add(line);
-        }
-        else
-            box.Children.Add(title);
-        var by = string.Join(" · ", new[] { c.By, c.Part }.Where(x => !string.IsNullOrWhiteSpace(x)));
-        if (by.Length > 0)
-            box.Children.Add(Muted(by, top: 1));
-        box.Children.Add(Muted(c.Covers, top: 1));
-        box.Children.Add(Words("Gordium checks: " + (c.CheckedPart ?? "its rules"), Caption, wrap: true, top: 1));
-        if (ticked == false)
-        {
-            title.Opacity = CodeBookTicks.Faded;
-            foreach (var line in box.Children.OfType<C.TextBlock>())
-                line.Opacity = CodeBookTicks.Faded;
-        }
-        return box;
-    }
-
     // ---- a project fact ------------------------------------------------------------------------------------------
 
     /// <summary>A step's field: its control, its problem; its help on the step title's hover.</summary>
@@ -449,15 +391,32 @@ internal sealed class SetupControls
             box.Children.Add(actions);
         // the count and "Why?" at its end, on one line where it fits (every numbered step above the fold of a docked
         // pane): what Gordium suggests is on Accept's hover and first under Why?, with each suggestion's basis
-        var whyKey = "why:" + l.Key;
-        var count = Muted(SetupSteps.LineCount(l) + " ", top: 3, wrap: true);
+        box.Children.Add(WhyLine(l, SetupSteps.LineCount(l)));
+        if (WhyBody(l) is { } more)
+            box.Children.Add(more);
+    }
+
+    /// <summary>A line's open key for its "Why?" fold.</summary>
+    internal static string WhyKey(ChecklistLine l) => "why:" + l.Key;
+
+    /// <summary><paramref name="countWords"/> and "Why?" (or "Hide why") at its end, which opens the line's fold.</summary>
+    internal C.TextBlock WhyLine(ChecklistLine l, string countWords)
+    {
+        var whyKey = WhyKey(l);
+        var count = Muted(countWords + " ", top: 3, wrap: true);
         var why = new W.Documents.Hyperlink(new W.Documents.Run(_open.Contains(whyKey) ? "Hide why" : "Why?"));
         why.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Accent);
         why.Click += (_, _) => Toggle(whyKey);
         count.Inlines.Add(why);
-        box.Children.Add(count);
-        if (!_open.Contains(whyKey))
-            return;
+        return count;
+    }
+
+    /// <summary>The line's "Why?" fold when open (null when folded): why it is asked, what blank means, what Gordium
+    /// suggests and each suggestion with its basis and its own Accept, then its notes.</summary>
+    internal C.StackPanel? WhyBody(ChecklistLine l)
+    {
+        if (!_open.Contains(WhyKey(l)))
+            return null;
         var more = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
         more.Children.Add(Muted(l.WhyAsked, wrap: true));
         if (!l.Done)
@@ -468,7 +427,7 @@ internal sealed class SetupControls
             more.Children.Add(SuggestionRow(sug));
         foreach (var n in l.Notes)
             more.Children.Add(Muted(n, top: 3, wrap: true));
-        box.Children.Add(more);
+        return more;
     }
 
     internal void Toggle(string key)

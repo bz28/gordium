@@ -203,6 +203,10 @@ public sealed record MarkedElement
     /// Revit).</summary>
     public RoomPlacement? Placement { get; init; }
 
+    /// <summary>A room's floor area as Revit computes it (<c>Room.Area</c>), in square feet (Revit's internal unit), or
+    /// null: not a room, or not read. Shown beside the room on Setup's Rooms &amp; marks list (GOD-21); never measured from.</summary>
+    public double? Area { get; init; }
+
     /// <summary>The instance marks, by the mark's GUID.</summary>
     public IReadOnlyDictionary<Guid, MarkValue> Instance { get; init; } = new Dictionary<Guid, MarkValue>();
 

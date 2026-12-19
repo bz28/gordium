@@ -32,7 +32,10 @@ Revit Setup form's Codes view) also gives `codes`, every code in force at the pl
 checks it (`design_checker/codes_in_force.py`), or `codes: null` with `codes_problem` (why the list couldn't be made);
 without it the answer is as before. Each code also says its `edition` and `in_force` (its rulebook source's own edition and
 in-force line, null where the source says none and for a code Gordium doesn't check: the Setup form's "Code that governs",
-2026-12-06); a client reading an older answer without them shows no edition, never a guess. And `options` with
+2026-12-06); a client reading an older answer without them shows no edition, never a guess. Each code also says its `scope` and `runs_for` (its law's own state.yaml words for which buildings a check runs it for:
+"residential_code" or "building_code", and "existing_building_work"; null for zoning and a code Gordium doesn't check): the
+Setup form's code books screen ticks each book from the building's facts by them (GOD-21); a client reading an older
+answer without them shows every book ticked, never one ticked off by a guess. And `options` with
 `"check_sets": true` also gives `check_sets`, the place's topics and phases (`{sets, presets}`, exactly the catalog every
 check answer carries as `view.check_sets`, `rule_format/check_sets.py` `catalog()`), so the Revit pane can show its topics
 card while the first check runs (2026-12-06); an older worker ignores the field and sends none.
