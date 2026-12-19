@@ -171,7 +171,21 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
 /// <param name="Name">It in the architect's words ("Bedroom 1 (101)").</param>
 /// <param name="Level">Its level's name, or null.</param>
 /// <param name="Value">What its mark holds: Yes, No, or null when blank (never read as No).</param>
-public sealed record YesNoElement(string Id, string Name, string? Level, bool? Value);
+public sealed record YesNoElement(string Id, string Name, string? Level, bool? Value)
+{
+    /// <summary>A window's or door's room it serves, by name (its boxes are grouped by it, not by level), or null: a room's
+    /// own line, grouped by <see cref="Level"/>; "" for an opening that serves no room.</summary>
+    public string? Room { get; init; }
+
+    /// <summary>The room it serves is a sleeping room (marked, or suggested by its name or room data): listed first.</summary>
+    public bool SleepingRoom { get; init; }
+
+    /// <summary>Its size in words ("3'-0\" × 5'-0\""), or null.</summary>
+    public string? Size { get; init; }
+
+    /// <summary>A door (else a window or a room).</summary>
+    public bool Door { get; init; }
+}
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
 /// <param name="Noun">The building in words ("house", "building").</param>
@@ -1754,6 +1768,17 @@ public static class SetupChecklist
         var clearNotes = ClearPrefills.Plan(model).Select(p => p.Line).ToList();
 
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
+        // each window and door asked, with the room it serves (sleeping rooms first), its size and what its mark holds, for
+        // the tick boxes (GOD-21 idea 2, extended to the openings: Ben 2026-12-19); never one not asked (MootMarks)
+        string? Served(MarkedElement o) => side.TryGetValue(o.UniqueId, out var s)
+            ? (s.FromRoom is { } f && roomById.ContainsKey(f) ? f : s.ToRoom is { } t && roomById.ContainsKey(t) ? t : null) : null;
+        List<YesNoElement> Openings(IEnumerable<MarkedElement> of, MarkDefinition m, HashSet<string> moot) =>
+            [.. of.Where(o => !moot.Contains(o.UniqueId)).Select(o => new YesNoElement(o.UniqueId, OpeningName(o), null, Yes(o, m))
+            {
+                Room = Served(o) is { } id ? RoomName(roomById[id]) : "", SleepingRoom = SleepingRoom(Served(o)),
+                Size = o.TypeWidth is not null || o.TypeHeight is not null ? $"{Feet(o.TypeWidth)} × {Feet(o.TypeHeight)}" : null,
+                Door = MarkReading.KindOf(o) == MarkedKind.Door,
+            })];
         var lines = new List<ChecklistLine>
         {
             new("sleeping_room", Marks.SleepingRoom, "Sleeping room", "rooms",
@@ -1767,14 +1792,14 @@ public static class SetupChecklist
                 WhyNotAsked("Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
                             escapeMoot.Count, MootMarks.EscapeWhy, n => n == 1 ? "window or door" : "windows and doors"),
                 Blank(Marks.EscapeOpening), escapeSuggestions, [])
-            { NotAsked = escapeMoot.Count },
+            { NotAsked = escapeMoot.Count, YesNo = Openings(openings, Marks.EscapeOpening, escapeMoot) },
             new("exit_door", Marks.ExitDoor, "Exit door", "doors",
                 doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
                 doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)).Select(d => d.UniqueId).ToList(), false, true,
                 WhyNotAsked($"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
                             exitMoot.Count, MootMarks.ExitWhy, n => n == 1 ? "door" : "doors"),
                 Blank(Marks.ExitDoor), exitSuggestions, [])
-            { NotAsked = exitMoot.Count },
+            { NotAsked = exitMoot.Count, YesNo = Openings(doors, Marks.ExitDoor, exitMoot) },
             new("operation", Marks.Operation, "Operation", "window and door types", opSet, types.Count, opUnset, true, false,
                 "Revit's families don't say how a window or door opens in a way Gordium can read, and the law measures each kind's opening its own way.",
                 Blank(Marks.Operation), opSuggestions, []),

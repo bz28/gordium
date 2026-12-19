@@ -185,7 +185,7 @@ internal sealed class RoomsStep : ISetupStep
         card.Children.Add(dot);
         var words = new C.StackPanel { Margin = new W.Thickness(0, 0, 8, 0) };
         var name = Words(i.Name, Body, semibold: true, wrap: true);
-        name.ToolTip = Tip(i.Tip + (l is { Notes.Count: > 0 } && !reviews ? Environment.NewLine + string.Join(Environment.NewLine, l.Notes) : ""));
+        name.ToolTip = Tip(i.Tip + (l is { Notes.Count: > 0 } && (!reviews || l.YesNo.Count > 0) ? Environment.NewLine + string.Join(Environment.NewLine, l.Notes) : ""));
         words.Children.Add(name);
         words.Children.Add(Muted(i.Status, top: 0, wrap: true));
         card.Children.Add(words);
@@ -340,6 +340,8 @@ internal sealed class RoomsStep : ISetupStep
     internal const string TakeBackTag = "setup.ticks_take_back";
     internal const string NoTag = "setup.ticks_no";
     internal const string SuggestedTag = "setup.ticks_suggested";
+    internal const string FoldedNosTag = "setup.ticks_folded_nos";
+    internal const string NoneMarkedTag = "setup.ticks_none_marked";
 
     /// <summary>A per-room Yes / No line as tick boxes (Ben, 2026-12-19): what a tick asks; the rooms by level, each level
     /// folding (its heading a button), two columns of boxes; a tick is Yes, an unticked box with "No" beside it is No, an
@@ -363,12 +365,13 @@ internal sealed class RoomsStep : ISetupStep
             var folded = _open.Contains(key);
             var head = new C.Button
             {
-                Content = Overline((folded ? "› " : "⌄ ") + (folded ? TickBoxes.FoldedLevel(level, boxes) : level).ToUpperInvariant(), top: 0),
+                Content = Overline((folded ? "› " : "⌄ ") + (folded ? TickBoxes.FoldedLevel(level, boxes, list.Openings) : level).ToUpperInvariant(), top: 0),
                 Tag = LevelTag, Cursor = System.Windows.Input.Cursors.Hand, HorizontalAlignment = W.HorizontalAlignment.Left,
-                Margin = new W.Thickness(0, 10, 0, 2), ToolTip = folded ? "Show this level's rooms" : "Fold this level",
+                Margin = new W.Thickness(0, 10, 0, 2),
+                ToolTip = list.Openings ? (folded ? "Show this room's openings" : "Fold this room") : folded ? "Show this level's rooms" : "Fold this level",
                 Template = Bare(),
             };
-            W.Automation.AutomationProperties.SetName(head, $"{level}: {(folded ? "folded, " + TickBoxes.FoldedLevel(level, boxes) : "open")}");
+            W.Automation.AutomationProperties.SetName(head, $"{level}: {(folded ? "folded, " + TickBoxes.FoldedLevel(level, boxes, list.Openings) : "open")}");
             head.Click += (_, _) => _c.Toggle(key);
             inside.Children.Add(head);
             if (folded)
@@ -377,22 +380,43 @@ internal sealed class RoomsStep : ISetupStep
             foreach (var b in boxes)
                 grid.Children.Add(Box(list, b));
             inside.Children.Add(grid);
+            // a sleeping room none of whose windows is ticked, by the architect, the model or a suggestion: it needs review
+            // until one is marked (never read as having none)
+            if (list.Key == "escape_opening" && boxes.Any(b => b.SleepingRoom) && !boxes.Any(b => b.Answer == TickAnswer.Yes))
+            {
+                var none = Ink(Words(TickBoxes.NoneMarked(list.Key), Caption, wrap: true, top: 2), PanelTokens.StatusReview);
+                none.Tag = NoneMarkedTag;
+                inside.Children.Add(none);
+            }
         }
+        if (list.FoldedNos.Count > 0 && line is not null)
+            inside.Children.Add(FoldedNos(list, line));
         if (list.NotAnswered > 0)
         {
             var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 10, 0, 0), Tag = NotAnsweredTag };
             amber.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
-            amber.Child = Ink(Words(TickBoxes.NotAnsweredLine(list.NotAnswered), Caption, wrap: true), PanelTokens.StatusReview);
-            W.Automation.AutomationProperties.SetName(amber, TickBoxes.NotAnsweredLine(list.NotAnswered));
+            amber.Child = Ink(Words(TickBoxes.NotAnsweredLine(list.NotAnswered, list.Openings), Caption, wrap: true), PanelTokens.StatusReview);
+            W.Automation.AutomationProperties.SetName(amber, TickBoxes.NotAnsweredLine(list.NotAnswered, list.Openings));
             inside.Children.Add(amber);
         }
         var buttons = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 2) };
+        // a window or door line: Accept all takes every suggestion (written now, one undo step), as before
+        if (list.Openings && line is { Suggestions.Count: > 0 })
+        {
+            var all = Button(RoomsMarks.AcceptAll(line.Suggestions.Count), primary: true,
+                             (SetupSteps.SuggestsLine(line) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
+            all.Tag = AcceptAllTag;
+            all.Margin = new W.Thickness(0, 0, 8, 0);
+            all.Click += (_, _) => _do.Accept(line.Suggestions);
+            buttons.Children.Add(all);
+        }
         var covers = TickBoxes.Covers(list, _open);
         if (list.NotAnswered > 0)
         {
-            var folded = list.NotAnswered - TickBoxes.Shown(list, _open).Count(b => b.Answer == TickAnswer.Blank);
-            var no = Button(TickBoxes.AllNo, primary: true, covers.Count == 0 ? "No room shown here is left to mark No: open a folded level, or untick a room yourself"
-                                                                               : TickBoxes.AllNoTip(covers.Count, folded));
+            var folded = list.Boxes.Count(b => b.Answer == TickAnswer.Blank && !b.Pending) - TickBoxes.Shown(list, _open).Count(b => b.Answer == TickAnswer.Blank && !b.Pending);
+            var no = Button(TickBoxes.AllNo, primary: !list.Openings, covers.Count == 0
+                ? $"No {(list.Openings ? "opening" : "room")} shown here is left to mark No: open a folded {(list.Openings ? "room" : "level")}, or untick one yourself"
+                : TickBoxes.AllNoTip(covers.Count, folded, list.Openings));
             no.Tag = AllNoTag;
             no.Margin = new W.Thickness(0, 0, 8, 0);
             no.IsEnabled = covers.Count > 0;
@@ -430,6 +454,36 @@ internal sealed class RoomsStep : ISetupStep
         return inside;
     }
 
+    /// <summary>The suggested Nos of windows and doors serving no sleeping room, folded into one line with its own Accept
+    /// (those alone, written now as one undo step); its › lists each with its reason.</summary>
+    private W.UIElement FoldedNos(TickList list, ChecklistLine line)
+    {
+        var key = $"rooms.folded_nos:{list.Key}";
+        var open = _open.Contains(key);
+        var panel = new C.StackPanel { Margin = new W.Thickness(0, 10, 0, 0), Tag = FoldedNosTag };
+        var row = new C.DockPanel { LastChildFill = true };
+        var accept = Button("Accept", primary: false, $"Writes these {list.FoldedNos.Count} suggested Nos now, as one undo step");
+        accept.Margin = new W.Thickness(8, 0, 0, 0);
+        accept.Click += (_, _) => _do.Accept(list.FoldedNos);
+        C.DockPanel.SetDock(accept, C.Dock.Right);
+        row.Children.Add(accept);
+        var words = TickBoxes.FoldedLine(list, line.YesNo);
+        var head = new C.Button
+        {
+            Content = Words((open ? "⌄ " : "› ") + words, Caption, wrap: true), Cursor = System.Windows.Input.Cursors.Hand,
+            HorizontalAlignment = W.HorizontalAlignment.Left, VerticalAlignment = W.VerticalAlignment.Center,
+            ToolTip = open ? "Hide the list" : "Show each one with its reason", Template = Bare(),
+        };
+        W.Automation.AutomationProperties.SetName(head, words);
+        head.Click += (_, _) => _c.Toggle(key);
+        row.Children.Add(head);
+        panel.Children.Add(row);
+        if (open)
+            foreach (var sug in list.FoldedNos)
+                panel.Children.Add(_c.SuggestionRow(sug));
+        return panel;
+    }
+
     /// <summary>Whether the list's "The unticked ones are No" covers any box now (Take back then shows).</summary>
     private bool Stated(TickList list, ChecklistLine? line) =>
         list.Key == RoomsMarks.SleepingKey ? SleepingRooms.Covered(_screen.Rooms, _draft).Count > 0
@@ -456,7 +510,8 @@ internal sealed class RoomsStep : ISetupStep
         row.Children.Add(tick);
         if (b.Answer == TickAnswer.No || b.Suggested)
         {
-            var tag = Muted(b.Suggested ? TickBoxes.SuggestedWord : TickBoxes.NoWord, wrap: false);
+            var tag = Muted(b.Pending && b.Answer == TickAnswer.No ? $"{TickBoxes.NoWord} · {TickBoxes.SuggestedWord}"
+                            : b.Suggested ? TickBoxes.SuggestedWord : TickBoxes.NoWord, wrap: false);
             tag.Tag = b.Suggested ? SuggestedTag : NoTag;
             tag.FontSize = 11;
             tag.VerticalAlignment = W.VerticalAlignment.Center;
@@ -464,7 +519,7 @@ internal sealed class RoomsStep : ISetupStep
             C.DockPanel.SetDock(tag, C.Dock.Right);
             row.Children.Add(tag);
         }
-        var name = Words(b.Name, Body, semibold: b.Answer == TickAnswer.Yes);
+        var name = Words(b.Detail is { } size ? $"{b.Name} · {size}" : b.Name, Body, semibold: b.Answer == TickAnswer.Yes && !b.Pending);
         name.TextTrimming = W.TextTrimming.CharacterEllipsis;
         name.VerticalAlignment = W.VerticalAlignment.Center;
         name.Cursor = System.Windows.Input.Cursors.Hand;
