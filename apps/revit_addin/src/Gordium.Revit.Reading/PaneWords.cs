@@ -282,7 +282,9 @@ public static class PaneWords
     public const string NoZone = "Choose the zoning district: nothing can be checked without it.";
 
     /// <summary>What the footer says while no address is given (Ben, 2026-12-08: it decides which codes apply).</summary>
-    public const string NoAddress = "Type the project's address: it decides which codes apply, so nothing can be checked without it.";
+    /// <summary>The footer while the address is missing: the line under the address box says why it is needed, the
+    /// footer says it once, short (Ben's walkthrough, 2026-12-19).</summary>
+    public const string NoAddress = "Add the address to continue.";
 
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
@@ -391,6 +393,9 @@ public static class PaneWords
             return save + (save.Length > 0 ? "Then checks;" : "Checks;") + " marks and rooms come later, in their topics.";
         // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, alone
         var blocking = SetupSteps.Blockers(open);
+        // the address missing: said alone (it comes first: the district and the codes wait for it; Ben, 2026-12-19)
+        if (blocking.FirstOrDefault(b => b.Step.Field?.Mark == Marks.Address) is { Words: { } first })
+            return save + first;
         if (blocking.Count > 0)
             return save + string.Join(" ", blocking.Select(b => b.Words));
         // the facts left and the facts to correct counted apart, as the count above says them ("5 facts and 1 to correct":

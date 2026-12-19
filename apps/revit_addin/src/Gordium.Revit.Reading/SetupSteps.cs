@@ -104,6 +104,14 @@ public static class SetupSteps
         return null;                                      // the five facts are asked of every building (decision 1)
     }
 
+    /// <summary>Whether the address is still to give (its step open): Setup's Continue waits for it, and the footer says
+    /// only <see cref="PaneWords.NoAddress"/>.</summary>
+    public static bool AddressMissing(IReadOnlyList<SetupTask> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        return steps.Any(s => s.Field?.Mark == Marks.Address && !s.Done);
+    }
+
     /// <summary>The open steps whose absence stops the whole check, never only their rules (said so in the footer):
     /// the address not given (it decides the place and its codes: Ben, 2026-12-08), the zoning district not chosen (it
     /// chooses the rules), or a kept street edge no longer on the lot (a check
@@ -127,6 +135,15 @@ public static class SetupSteps
         + " (a type's mark: Edit Type). Setup stays open here; where Properties shares its dock, it is the tab beside it.";
 
     /// <summary>A step's title: the architect's name for the fact.</summary>
+    /// <summary>The sprinklers' and the work's own labels, when the form draws their one step as two labelled rows
+    /// (Ben's walkthrough, 2026-12-19: one heading over two unlabelled dropdowns).</summary>
+    public const string SprinklersLabel = "Sprinklers", ProjectWorkLabel = "New or existing work";
+
+    /// <summary>The work's button word for one of its mark's words: "New" for a new building, "Existing" for work on an
+    /// existing building (null for any other).</summary>
+    public static string? ProjectWorkShort(string word) =>
+        word == ProjectWorkWords.Table.WordFor("new") ? "New" : word == ProjectWorkWords.Table.WordFor("existing") ? "Existing" : null;
+
     public static string Title(MarkDefinition m, string fallback) =>
         m == Marks.Address ? "Address"
         : m == Marks.Zone ? "Zoning district"
