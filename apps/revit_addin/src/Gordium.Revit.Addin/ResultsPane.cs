@@ -269,7 +269,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     internal static void FirstTime(UIApplication ui, Document doc)
     {
         _checked = doc;
-        View().FirstTime(() => Post(PaneWords.FirstTimeButton, app =>
+        View().FirstTime(doc.Title, DocKeys.Of(doc), () => Post(PaneWords.FirstTimeButton, app =>
         {
             if (doc.IsValidObject)
                 CheckProjectCommand.OpenDetails(app, doc);

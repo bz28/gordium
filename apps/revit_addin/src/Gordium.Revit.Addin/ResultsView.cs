@@ -1335,9 +1335,20 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>Check's first-time screen (a project never set up): one short card and one button, "Fill in project
-    /// details", which opens Project details at step 1 (<paramref name="fill"/>). The results held stay as they are.</summary>
-    internal void FirstTime(Action fill)
+    /// details", which opens Project details at step 1 (<paramref name="fill"/>). Another project's results are taken
+    /// down, as the Setup form takes them down (skeptic round 2: left held, an edit to this project greyed and showed
+    /// them again under their own name).</summary>
+    internal void FirstTime(string project, string key, Action fill)
     {
+        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        StaleStrip();
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();
+        _failed = false;
+        _detailId = null;
+        _placed = [];
+        _summary = null;
+        _title.Text = PaneWords.HeaderTitle(project);
         _missing.Children.Clear();
         var card = new C.StackPanel { Tag = FirstTimeTag };
         card.Children.Add(Typed(new C.TextBlock { Text = PaneWords.FirstTimeWords, TextWrapping = W.TextWrapping.Wrap }, Body));

@@ -162,7 +162,18 @@ public sealed class KeptCheckTests
         Assert.Contains("$\"{CheckRead.Settled(doc)}|{CheckRead.Bindings(doc)}|checked {RevitPhases.Checked(doc).Id}\"", project, StringComparison.Ordinal);
         Assert.Contains("KeptContext(doc) is { } context && context == readContext", project, StringComparison.Ordinal);
         Assert.Contains("readContext: check.ReadContext", project, StringComparison.Ordinal);
-        Assert.Contains("ReadContext = CheckProjectCommand.KeptContext(Doc);", Read("CheckRun.cs"), StringComparison.Ordinal);
+        // skeptic round 2: the context taken beside the copy's end on Revit's thread, never later (an option switched while
+        // the request is made off Revit's thread raises no change)
+        var read = Read("CheckRead.cs");
+        Assert.True(read.IndexOf("CheckRun.Flow.Copied(_check.Ticket);", StringComparison.Ordinal) is var copied and > 0
+                    && read.IndexOf("_check.ReadContext = CheckProjectCommand.KeptContext(_doc);", StringComparison.Ordinal) is var taken
+                    && taken > copied && taken < read.IndexOf("Task.Run(", copied, StringComparison.Ordinal));
+        Assert.DoesNotContain("ReadContext = ", Read("CheckRun.cs"), StringComparison.Ordinal);
+        // the first-time screen takes another project's results down (skeptic round 2)
+        var view = Read("ResultsView.cs");
+        var firstTime = view[view.IndexOf("internal void FirstTime(string project, string key, Action fill)", StringComparison.Ordinal)..];
+        Assert.Contains("_content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), \"\", \"\", Key: key);",
+                        firstTime[..firstTime.IndexOf("_missing.Children.Clear();", StringComparison.Ordinal)], StringComparison.Ordinal);
         var run = Read("CheckRun.cs");
         Assert.Contains("CheckProjectCommand.Kept.Forget();", run, StringComparison.Ordinal);
         var pane = Read("ResultsPane.cs");
