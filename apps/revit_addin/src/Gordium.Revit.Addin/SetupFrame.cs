@@ -76,10 +76,25 @@ internal static class SetupFrame
                 if (step != page)
                     go(step);
             };
+            // the pane's button style draws its own box and centres its content, which left the line 0 px wide (CI's
+            // render of part 1, 40f7b01): a bare template, the line filling the part
+            part.Template = BareTemplate;
             C.Grid.SetColumn(part, i);
             grid.Children.Add(part);
         }
         return grid;
+    }
+
+    /// <summary>A button drawn as its content alone (a bar part: the line is the whole button).</summary>
+    private static readonly C.ControlTemplate BareTemplate = MakeBare();
+
+    private static C.ControlTemplate MakeBare()
+    {
+        // a transparent box under the line: the whole part's height takes the click, not the 4 px line alone
+        var box = new W.FrameworkElementFactory(typeof(C.Border));
+        box.SetValue(C.Border.BackgroundProperty, W.Media.Brushes.Transparent);
+        box.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+        return new C.ControlTemplate(typeof(C.Button)) { VisualTree = box };
     }
 
     /// <summary>The summary screen: "Setup", its lead, and one row per step (its name, what it holds, Edit); a step that
