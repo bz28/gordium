@@ -9,9 +9,10 @@ using S = System.Windows.Shapes;
 
 namespace Gordium.Revit.Addin;
 
-/// <summary>Step 4, More facts (GOD-21): the building checklist, every optional fact, and the facts only topics turned off
-/// use. Today's cards and folds inside the step frame until GOD-21's third pull request redesigns them. Drawn through
-/// <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
+/// <summary>Step 4, More facts (GOD-21): first the optional facts (<see cref="MoreFacts"/>), each saying how many rules
+/// it settles, the most first, the top few shown and the rest under "N more facts", a map's answer with its source chip,
+/// and each yes/no a <see cref="YesNoSwitch"/> that starts unanswered; then the building checklist, and the facts only
+/// topics turned off use. Drawn through <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
 internal sealed class MoreFactsStep : ISetupStep
 {
     private readonly SetupControls _c;
