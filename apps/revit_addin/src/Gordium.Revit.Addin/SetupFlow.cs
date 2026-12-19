@@ -111,7 +111,7 @@ internal static class SetupRun
     private static AddressLookupState? _lookup;
 
     /// <summary>The facts already filled in by itself from a lookup, by the lookup (a new lookup fills again).</summary>
-    private static readonly HashSet<(AddressLookupState Lookup, string Mark)> Filled = [];
+    private static readonly HashSet<(AddressLookupState Lookup, MarkDefinition Mark)> Filled = [];
 
     private static bool AutoFill(SetupScreen screen)
     {
@@ -119,7 +119,7 @@ internal static class SetupRun
             return false;
         var any = false;
         foreach (var (mark, value, source) in ScreenOne.Fills(screen, Draft))
-            if (Filled.Add((lookup, mark.Name)))
+            if (Filled.Add((lookup, mark)))
             {
                 Draft.Choose(mark, value, source);
                 any = true;
@@ -529,6 +529,12 @@ internal static class SetupRun
     {
         if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
             return;
+        // what an earlier lookup filled in by itself and the architect left as it was goes with a new lookup: never one
+        // address's district kept for another, its chip naming the first map (review of screen 1)
+        foreach (var (_, mark) in Filled.ToList())
+            if (Draft.SourceOf(mark) is not null)
+                Draft.Forget(mark);
+        Filled.Clear();
         SetupFacts.LookingUp(Draft, _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)), sent);
         _lookup = new AddressLookupState(sent, null, null);
         Redraw();

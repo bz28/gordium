@@ -404,7 +404,9 @@ public static class ScreenOne
         if (screen.Lookup is not { Finding: { Found: true } found } lookup || !SetupFacts.LookupFor(lookup, AddressNow(screen, draft)))
             return [];
         return found.Offers(screen.ZoningLeftOut ? null : screen.Zones)
-                    .Where(o => draft.Chosen(o.Mark) is null && screen.Fields.FirstOrDefault(f => f.Mark == o.Mark)?.Current is null)
+                    .Where(o => draft.Chosen(o.Mark) is null
+                                && screen.Fields.FirstOrDefault(f => f.Mark == o.Mark) is var held
+                                && (held is null || held.Current is null && held.Problem is null))   // never over text it can't read
                     .Select(o => (o.Mark, o.Value, SetupSources.Found(found, o.Mark))).ToList();
     }
 
@@ -474,7 +476,8 @@ public static class ScreenOne
         ArgumentNullException.ThrowIfNull(finding);
         if (!finding.Found)
             return null;
-        var parts = new List<string> { finding.Address is { } a ? "Found " + a.Split(',')[0].Trim() : "Found the lot" };
+        // the address said as found only where the lookup stands by it; doubted, said so on the line itself (review)
+        var parts = new List<string> { finding.Address is { } a ? "Found " + a.Split(',')[0].Trim() + (finding.Sure("address") ? "" : " (not sure)") : "Found the lot" };
         if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
             parts.Add(zone);
         return string.Join(" · ", parts);

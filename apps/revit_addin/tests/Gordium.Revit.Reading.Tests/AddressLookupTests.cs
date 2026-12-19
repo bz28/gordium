@@ -190,7 +190,7 @@ public sealed class AddressLookupTests
         var screen = SetupScreen.Build(model, [], options, draft, lookup: lookup);
         var fills = ScreenOne.Fills(screen, draft);
         Assert.Equal([(Marks.Zone, "R-1b"), (Marks.CornerLot, "No")], fills.Select(x => (x.Mark, x.Value)));
-        Assert.All(fills, x => Assert.StartsWith("From ", x.Source, StringComparison.Ordinal));
+        Assert.Equal("From " + f.Sources["zone"], fills.Single(x => x.Mark == Marks.Zone).Source);   // the map named, never the fallback
         Assert.Null(ScreenOne.ZoneAsk(screen, draft));                      // sure and nothing held: filled, not asked
         // the architect's own district stands: never filled over, and the map's asked beside it
         var own = new SetupDraft();

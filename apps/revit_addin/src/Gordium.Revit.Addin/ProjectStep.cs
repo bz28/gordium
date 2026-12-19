@@ -185,7 +185,7 @@ internal sealed class ProjectStep : ISetupStep
             said.VerticalAlignment = W.VerticalAlignment.Center;
             head.Children.Add(said);
             var more = string.Join(System.Environment.NewLine, found.Lines.Where(l => !l.Doubt).Select(l => l.Words)
-                                              .Append(found.SourcesLine is { } from ? from + " Each is a suggestion: you choose it." : "")
+                                              .Append(found.SourcesLine is { } from ? from + " Filled in only where the map is sure; written on Save." : "")
                                               .Where(w => w.Length > 0));
             head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found, _screen.Place?.Name, !_screen.ZoningLeftOut), more));
             lines.Children.Add(head);
@@ -254,7 +254,7 @@ internal sealed class ProjectStep : ISetupStep
             Children.Add(Locked(Step(zone), open));
         else
             Children.Add(Locked(ZonePlaceholder(), open));
-        if (ScreenOne.ZoneAsk(_screen, _draft) is { } ask)
+        if (ScreenOne.ZoneAsk(_screen, _draft) is { } ask && !_c.Open.Contains(AskKey + ask.Value))
             Children.Add(Locked(Ask(ask.Value, ask.Words, ask.Source), open));
         var building = facts.Where(s => s.Field?.Mark is { } m && m != Marks.Zone && m != Marks.Address).ToList();
         if (building.Count > 0)
@@ -345,7 +345,7 @@ internal sealed class ProjectStep : ISetupStep
     internal const string ToCheckTag = "setup.tocheck", ToCheckKey = "setup.tocheck";
 
     /// <summary>A row asking about what the map shows, not filled in by itself.</summary>
-    internal const string AskTag = "setup.ask";
+    internal const string AskTag = "setup.ask", AskKey = "setup.ask.changed:";
 
     /// <summary>A row greyed (and not usable) until the lookup has answered; usable once it has, or failed.</summary>
     internal const string LockedTag = "setup.locked";
@@ -411,6 +411,7 @@ internal sealed class ProjectStep : ISetupStep
         change.Click += (_, _) =>
         {
             row.Visibility = W.Visibility.Collapsed;
+            _c.Open.Add(AskKey + value);                   // kept through redraws (review: it came back under the architect's pick)
             if (_stepParts.FirstOrDefault(p => p.Key == Marks.Zone.Name) is { } z
                 && First<C.ComboBox>(z.Row) is { } box)
             {
