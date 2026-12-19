@@ -78,6 +78,10 @@ internal sealed class RoomsStep : ISetupStep
     internal const string ShowTag = "setup.rooms_show";
     internal const string BlankNoteTag = "setup.rooms_blank_note";
     internal const string MoreSetTag = "setup.rooms_more_set";
+    internal const string SelectedTag = "setup.rooms_selected";
+
+    /// <summary>The last "Selected N" line drawn under a card (one at a time).</summary>
+    private C.TextBlock? _selected;
 
     /// <summary>The open set's keys: an item opened (its Review, or a set line's ›), and the set lines past the first two.</summary>
     internal static string OpenKey(string key) => "rooms.open:" + key;
@@ -108,28 +112,21 @@ internal sealed class RoomsStep : ISetupStep
         Children.Add(Muted(RoomsMarks.SubLine(needs.Count, done.Count), top: 0));
         if (needs.Count > 0)
         {
-            Children.Add(Ink(Overline(RoomsMarks.NeedsHeading(needs.Count), top: 14), PanelTokens.StatusReview));
+            Children.Add(Ink(Overline(RoomsMarks.NeedsHeading(needs.Count), top: 14), PanelTokens.TreeNeedsInk));
             foreach (var i in needs)
                 Card(i);
         }
         if (done.Count > 0)
         {
-            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.StatusPass));
+            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.TreePassInk));
             var showAll = done.Count <= 3 || _open.Contains(MoreSetKey);
             foreach (var i in showAll ? done : done.Take(2))
                 SetLine(i);
             if (!showAll)
             {
                 var rest = done.Skip(2).ToList();
-                var more = CauseCardsView.Link("", () => _c.Toggle(MoreSetKey));
-                var words = new C.StackPanel();
-                words.Children.Add(Words($"✓  {rest.Count} more, all set", Body));
-                words.Children.Add(Muted(string.Join(" · ", rest.Select(r => r.Name)), top: 0, wrap: true));
-                more.Content = words;
+                var more = SetRow($"{rest.Count} more, all set", string.Join(" · ", rest.Select(r => r.Name)), false, () => _c.Toggle(MoreSetKey));
                 more.Tag = MoreSetTag;
-                more.HorizontalAlignment = W.HorizontalAlignment.Stretch;
-                more.HorizontalContentAlignment = W.HorizontalAlignment.Left;
-                more.Margin = new W.Thickness(0, 6, 0, 0);
                 Children.Add(more);
             }
         }
@@ -156,13 +153,24 @@ internal sealed class RoomsStep : ISetupStep
         if (reviews)
             button.Click += (_, _) => _c.Toggle(OpenKey(i.Key));
         else if (l is { Unset.Count: > 0 })
-            button.Click += (_, _) => _do.Select(l.Unset);
+            button.Click += (_, _) =>
+            {
+                // said under the card, never at the pane's top (Ben's walkthrough, 2026-12-19)
+                _do.SelectHere(l.Unset);
+                if (_selected is { } old)
+                    (old.Parent as C.Panel)?.Children.Remove(old);
+                var said = Muted(RoomsMarks.SelectedLine(l), top: 2, wrap: true);
+                said.Tag = SelectedTag;
+                said.ToolTip = Tip(SetupSteps.SelectedWords(l.Unset.Count, opened: false));
+                (button.Parent as C.DockPanel)?.Children.OfType<C.StackPanel>().LastOrDefault()?.Children.Add(said);
+                _selected = said;
+            };
         else
             button.IsEnabled = false;
         C.DockPanel.SetDock(button, C.Dock.Right);
         card.Children.Add(button);
         var dot = new S.Ellipse { Width = 8, Height = 8, Margin = new W.Thickness(0, 0, 10, 0), VerticalAlignment = W.VerticalAlignment.Center };
-        dot.SetResourceReference(S.Shape.FillProperty, PanelTokens.StatusReview);
+        dot.SetResourceReference(S.Shape.FillProperty, PanelTokens.TreeNeeds);          // the tree's Needs you amber
         C.DockPanel.SetDock(dot, C.Dock.Left);
         card.Children.Add(dot);
         var words = new C.StackPanel { Margin = new W.Thickness(0, 0, 8, 0) };
@@ -215,25 +223,9 @@ internal sealed class RoomsStep : ISetupStep
     private void SetLine(Item i)
     {
         var open = _open.Contains(OpenKey(i.Key));
-        var head = CauseCardsView.Link("", () => _c.Toggle(OpenKey(i.Key)));
-        var row = new C.DockPanel { LastChildFill = true };
-        var chevron = Muted(open ? "⌄" : "›", top: 0);
-        C.DockPanel.SetDock(chevron, C.Dock.Right);
-        row.Children.Add(chevron);
-        var tick = Ink(Words("✓", Body, semibold: true), PanelTokens.StatusPass);
-        tick.Margin = new W.Thickness(0, 0, 10, 0);
-        C.DockPanel.SetDock(tick, C.Dock.Left);
-        row.Children.Add(tick);
-        var words = new C.StackPanel();
-        words.Children.Add(Words(i.Name, Body));
-        words.Children.Add(Muted(i.Status, top: 0, wrap: true));
-        row.Children.Add(words);
-        head.Content = row;
+        var head = SetRow(i.Name, i.Status, open, () => _c.Toggle(OpenKey(i.Key)));
         head.Tag = SetTag;
         head.ToolTip = Tip(i.Tip);
-        head.HorizontalAlignment = W.HorizontalAlignment.Stretch;
-        head.HorizontalContentAlignment = W.HorizontalAlignment.Stretch;
-        head.Margin = new W.Thickness(0, 6, 0, 0);
         W.Automation.AutomationProperties.SetName(head, $"{i.Name}: {i.Status}");
         Children.Add(head);
         if (!open)
@@ -248,6 +240,39 @@ internal sealed class RoomsStep : ISetupStep
                 inside.Children.Add(Muted(n, top: 3, wrap: true));
             Children.Add(inside);
         }
+    }
+
+    /// <summary>One row of SET FROM THE MODEL, on the cards' grid (Ben's walkthrough, 2026-12-19: the rows sat centred
+    /// and indented apart): ✓ at the left edge, the name over its count, › at the right edge; the whole row a button.</summary>
+    private static C.Button SetRow(string name, string count, bool open, Action click)
+    {
+        var row = new C.DockPanel { LastChildFill = true };
+        var chevron = Muted(open ? "⌄" : "›", top: 0);
+        chevron.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(chevron, C.Dock.Right);
+        row.Children.Add(chevron);
+        var tick = Ink(Words("✓", Body, semibold: true), PanelTokens.TreePassInk);
+        tick.Width = 18;
+        tick.VerticalAlignment = W.VerticalAlignment.Top;
+        C.DockPanel.SetDock(tick, C.Dock.Left);
+        row.Children.Add(tick);
+        var words = new C.StackPanel { Margin = new W.Thickness(0, 0, 8, 0) };
+        words.Children.Add(Words(name, Body, wrap: true));
+        words.Children.Add(Muted(count, top: 0, wrap: true));
+        row.Children.Add(words);
+        // a bare template: the row fills the pane's width and lines up with the cards above (padding as theirs)
+        var face = new W.FrameworkElementFactory(typeof(C.Border));
+        face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
+        face.SetValue(C.Border.PaddingProperty, new W.Thickness(12, 8, 12, 8));
+        face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+        var button = new C.Button
+        {
+            Content = row, Template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = face },
+            HorizontalAlignment = W.HorizontalAlignment.Stretch, HorizontalContentAlignment = W.HorizontalAlignment.Stretch,
+            Cursor = System.Windows.Input.Cursors.Hand, Margin = new W.Thickness(0, 2, 0, 0),
+        };
+        button.Click += (_, _) => click();
+        return button;
     }
 
     /// <summary>The rooms by level, each ticked as SleepingRooms ticks it, and the statement that the others aren't
