@@ -3889,11 +3889,17 @@ def _nearest_hard_clear(logic_, line, text, size, view, boxes, dims, shapes, rea
     for rows in ([text], logic_.label_lines(text)):
         w, h = max(logic_.label_width(r, size) for r in rows), logic_.label_height(len(rows), size)
         reach = reach_rows * h
+        breaks = {}     # (left, top) -> label_breaks_hard there: neighbouring spots share 3 px offsets (a pure function
+                        # of the box, every other argument fixed in this search), so each box is asked once
+
+        def clear(x, y):
+            if (x, y) not in breaks:
+                breaks[x, y] = logic_.label_breaks_hard(line, (x, y, w, h), view, boxes, dims, shapes, placed)
+            return not breaks[x, y]
         for top in range(int(min(ya, yb) - h - reach), int(max(ya, yb) + reach) + 1, step):
             for left in range(int(min(xa, xb) - w - reach), int(max(xa, xb) + reach) + 1, step):
                 gap = logic_.box_gap(line, (left, top, w, h))
-                if gap <= reach - 3 and all(not logic_.label_breaks_hard(line, (left + dx, top + dy, w, h), view, boxes,
-                                                                         dims, shapes, placed)
+                if gap <= reach - 3 and all(clear(left + dx, top + dy)
                                             for dx in (-3, 0, 3) for dy in (-3, 0, 3)):   # room, not a sliver
                     best = (gap, h) if best is None or gap < best[0] else best
     return best
