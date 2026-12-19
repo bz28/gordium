@@ -336,13 +336,20 @@ def _page_lines(j: Path, file: str) -> dict:
     """{(page, line): text} of one document's extracted text (2_extracted_text/<file stem>.jsonl). Kept by the
     file's content (its SHA-256), as _chart_cells is, never by folder name: after a re-extraction in a long Rhino
     session the next citation link searches the new text, not the old. Display only."""
+    return _lines_kept(j, file)[0]
+
+
+def _lines_kept(j: Path, file: str) -> tuple:
+    """(_page_lines' {(page, line): text}, {page: each of its lines' _searchable words, in that dict's order}, the
+    second filled a page at a time as links ask for it): both kept together by the file's content, so one is never
+    of other text than the other."""
     path = j / "2_extracted_text" / (Path(file).stem + ".jsonl")
     data = path.read_bytes() if path.exists() else b""
     key = (str(path), hashlib.sha256(data).digest())
     with _LINES_LOCK:
         found = _LINES.get(key)
     if found is None:
-        found = {(r["page"], r["line"]): r["text"] for r in _jsonl_rows(data) if "line" in r}
+        found = ({(r["page"], r["line"]): r["text"] for r in _jsonl_rows(data) if "line" in r}, {})
         with _LINES_LOCK:
             _LINES[key] = found
             while len(_LINES) > 16:
@@ -350,7 +357,20 @@ def _page_lines(j: Path, file: str) -> dict:
     return found
 
 
-_LINES: dict = {}                            # (file path, SHA-256 of its bytes) -> its {(page, line): text}
+def _page_words(j: Path, file: str, page) -> list:
+    """[_searchable(text) for each line of the page, in _page_lines' order]: worked out once per page of a file's
+    content, where each link scanned every line of the document and split its page's lines again."""
+    lines, pages = _lines_kept(j, file)
+    with _LINES_LOCK:
+        got = pages.get(page)
+    if got is None:
+        got = tuple(_searchable(t) for (pg, _), t in lines.items() if pg == page)
+        with _LINES_LOCK:
+            pages[page] = got
+    return [list(w) for w in got]
+
+
+_LINES: dict = {}                            # (file path, SHA-256 of its bytes) -> ({(page, line): text}, {page: words})
 _LINES_LOCK = threading.Lock()
 
 
@@ -373,9 +393,7 @@ def anchor_text(source: dict, j: Path) -> str:
 def link(source: dict, j: Path, documents: dict) -> str:
     """The page, plus the first words of what the source points at on it (anchor_text), so two sections never
     share a link."""
-    words = _unique_start(_searchable(anchor_text(source, j)),
-                          [_searchable(t) for (pg, _), t in _page_lines(j, source.get("file") or "").items()
-                           if pg == source.get("page")])
+    words = _unique_start(_searchable(anchor_text(source, j)), _page_words(j, source.get("file") or "", source.get("page")))
     base = page_link(j, documents, source["file"], source.get("page"))
     return base + ("&search=" + urllib.parse.quote(f'"{words}"') if words else "")
 
