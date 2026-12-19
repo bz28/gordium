@@ -291,6 +291,21 @@ public sealed class CodeBookRowsTests
         Assert.Equal(CodeBookRows.OnlyOne, CodeBookRows.KeptWords(rows, bc));
     }
 
+    // review round 3: with no zoning row (a state-wide place) and the code still decided at the check, both codes stay
+    // ticked, and neither is "the only book that applies"
+    [Fact]
+    public void Two_codes_the_check_decides_between_say_so_when_neither_can_come_off()
+    {
+        var rows = CodeBookRows.Of(Screen(Model("one_family_detached", "New building")), new SetupDraft())
+                               .Where(r => r.Book.Key != Zoning).ToList();
+        var rc = rows.Single(r => r.Book.Key == RC);
+        Assert.Equal(BookApplies.AtCheck, rc.Applies);
+        Assert.False(CodeBookRows.CanUntick(rows, rc));
+        Assert.Equal(CodeBookRows.BothAtCheck, CodeBookRows.KeptWords(rows, rc));
+        // a book that doesn't apply points to where the facts that decide it are: step 1, or this step's own fold
+        Assert.Contains("The facts that decide it", CodeBookRows.NotApplies, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void The_books_in_force_Gordium_doesnt_check_are_listed_apart_and_never_take_a_tick()
     {

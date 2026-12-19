@@ -78,8 +78,11 @@ public static class CodeBookRows
     /// <summary>The same, with no other book to tick: the one book that applies can't be left out.</summary>
     public const string OnlyOne = "The only code book that applies here: it can't be left out.";
 
+    /// <summary>The same for a code the check still decides between, with no other book to tick.</summary>
+    public const string BothAtCheck = "The check decides between this code and the other one here: both stay checked until it does.";
+
     /// <summary>Why a book that doesn't apply takes no tick, said on its tick's hover.</summary>
-    public const string NotApplies = "Doesn't apply to this building, as your answers stand: the check won't run it. Change the answers on step 1 if they're wrong.";
+    public const string NotApplies = "Doesn't apply to this building, as your answers stand: the check won't run it. Change your answers if they're wrong (on step 1, or under The facts that decide it).";
 
     /// <summary>R101.2's exception in the law's words, on the link's hover.</summary>
     public const string OverrideTip = "RCNYS R101.2 exception: a house the Residential Code covers may be built to the Building Code instead, provided all of the Building Code's provisions are applied.";
@@ -147,7 +150,7 @@ public static class CodeBookRows
     public static string KeptWords(IReadOnlyList<CodeBookRow> rows, CodeBookRow row)
     {
         ArgumentNullException.ThrowIfNull(rows);
-        return rows.Any(r => r != row && CanTick(r)) ? LastOne : OnlyOne;
+        return rows.Any(r => r != row && CanTick(r)) ? LastOne : row.Applies == BookApplies.AtCheck ? BothAtCheck : OnlyOne;
     }
 
     /// <summary>Whether the architect may tick <paramref name="row"/>: a book they left out (taking it back), or the

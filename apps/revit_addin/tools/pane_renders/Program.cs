@@ -693,6 +693,15 @@ internal static class Program
                                 Settle(p.View);
                                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("isn't covered yet", StringComparison.Ordinal)),
                                       "02j1: the edition taken back, nothing says it isn't covered");
+                                // review round 3: with no list of books (the checker not started, or its list failed) the
+                                // earlier edition is still said and still taken back here: never a check stuck with no way out
+                                var noList = SetupScreen.Build(am, asides, real with { Codes = null, CodesProblem = "the list failed" }, five,
+                                                               edition: new EditionChoice("2020"));
+                                p.Setup("Four-unit apartment", noList, five, kept);
+                                Settle(p.View);
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("isn't covered yet", StringComparison.Ordinal))
+                                      && FindAll<ComboBox>(p.View).Any(c => c.IsVisible && System.Windows.Automation.AutomationProperties.GetName(c) == "Code edition"),
+                                      "02j1: no list of books, the earlier edition is said and its list is in reach");
                             });
                             // GOD-7 (Ben, 2026-12-07): no "Which phase are you in?" card, ever; the form itself stays in view
                             // while the check runs, on whichever tab, to look at (read only), its progress and Cancel above it

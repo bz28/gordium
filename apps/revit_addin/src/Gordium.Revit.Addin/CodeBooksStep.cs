@@ -92,8 +92,12 @@ internal sealed class CodeBooksStep : ISetupStep
                 Children.Add(Muted(_screen.CodesProblem is { } problem
                     ? "The list couldn't be made: " + problem
                     : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
+            // the edition stays in reach with no list (review round 3: an earlier or unreadable edition is taken back here)
             if (_screen.Governing is { } early)
+            {
                 Deciding(early);
+                Edition(early);
+            }
             return;
         }
         var rows = CodeBookRows.Of(_screen, _draft);
@@ -120,15 +124,21 @@ internal sealed class CodeBooksStep : ISetupStep
         if (_screen.Governing is { } g)
         {
             Deciding(g);
-            Children.Add(Overline("EDITION", top: 14));
-            if (g.Code?.Said is { } edition)
-                Children.Add(Muted(edition, top: 0));
-            if (g.NotCovered is { } not)
-                Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 4));
-            Children.Add(EditionChoice(g));
+            Edition(g);
         }
         if (rows.Count > 1)
             Children.Add(Muted(CodeBookRows.UntickNote, top: 12));
+    }
+
+    /// <summary>The edition: in force since when, said plainly not covered when it isn't, and its list.</summary>
+    private void Edition(GoverningCode g)
+    {
+        Children.Add(Overline("EDITION", top: 14));
+        if (g.Code?.Said is { } edition)
+            Children.Add(Muted(edition, top: 0));
+        if (g.NotCovered is { } not)
+            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 4));
+        Children.Add(EditionChoice(g));
     }
 
     /// <summary>One book: its tick, title, reason; "Left out by you, not checked" when the architect left out a book that
