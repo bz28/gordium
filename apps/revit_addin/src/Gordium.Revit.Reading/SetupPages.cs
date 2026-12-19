@@ -186,7 +186,11 @@ public static class SetupSummary
         return string.Join(" · ", parts);
     }
 
-    /// <summary>Step 2's line: the books ticked, by title, or why none is listed yet.</summary>
+    /// <summary>Step 2's line: the books that apply, as the form can tell them, never a book ticked that doesn't apply to
+    /// this building (GOD-21 PR 2's review: a new R-2 apartment's row named the Residential Code). The place's own law
+    /// (zoning) when ticked, then the state code that governs as <see cref="GoverningCode"/> decides it (the last check's
+    /// decision, the use, or R101.2's exception), or that the check decides it; a book run only for some work is left to
+    /// the Code books step, which says why each applies. Never a book Gordium doesn't check.</summary>
     public static string BooksLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -195,9 +199,18 @@ public static class SetupSummary
         var books = CodeBookTicks.Books(screen);
         if (books.Count == 0)
             return screen.Codes.Any(c => c.Checks) ? "Known once the address places the project" : "Gordium checks none of the codes here yet";
+        if (screen.Edition.Blocked)
+            return PaneWords.Capital(screen.Governing?.BlockedChecks ?? "nothing yet: the edition isn't one Gordium checks");
         var ticked = CodeBookTicks.Ticked(screen, draft ?? new SetupDraft());
-        var titles = books.Where(b => ticked.Contains(b.Key!)).Select(b => b.Title).ToList();
-        return titles.Count == 0 ? "None ticked" : string.Join(" · ", titles);
+        var parts = books.Where(b => b.Part is null && ticked.Contains(b.Key!)).Select(b => b.Title).ToList();   // the place's own law
+        if (screen.Governing?.Code is { } code)
+        {
+            if (books.FirstOrDefault(b => b.Title == code.Title) is { } governs && ticked.Contains(governs.Key!))
+                parts.Add(governs.Title);
+        }
+        else if (books.Any(b => b.Part is not null && ticked.Contains(b.Key!)))
+            parts.Add("the state code, decided at the check");
+        return parts.Count == 0 ? "None ticked" : string.Join(" · ", parts);
     }
 
     /// <summary>Step 3's line: the sleeping rooms ticked, and the marks inside the building set.</summary>

@@ -142,17 +142,35 @@ public sealed class SetupPagesTests
     {
         var place = PlaceInfo.Ithaca;
         var screen = new SetupScreen("house", [], [], [], []) { Codes = Codes, Place = place };
-        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Residential Code of New York State (RCNYS) · " +
-                     "2025 Building Code of New York State (BCNYS)", SetupSummary.BooksLine(screen, null));
+        // the code that governs not known yet: never both state codes named, the check decides
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · the state code, decided at the check", SetupSummary.BooksLine(screen, null));
         var unticked = new SetupDraft();
-        unticked.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, unticked, RC, false)!);
-        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS)",
-                     SetupSummary.BooksLine(screen, unticked));
+        unticked.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, unticked, "zoning", false)!);
+        Assert.Equal("the state code, decided at the check", SetupSummary.BooksLine(screen, unticked));
         // the Plumbing Code isn't one Gordium checks: never named as checked
         Assert.DoesNotContain("Plumbing", SetupSummary.BooksLine(screen, null), StringComparison.Ordinal);
         Assert.Equal("Listed once Gordium's checker has started", SetupSummary.BooksLine(new SetupScreen("house", [], [], [], []), null));
         Assert.Equal("Known once the address places the project",
                      SetupSummary.BooksLine(new SetupScreen("house", [], [], [], []) { Codes = Codes }, null));
+    }
+
+    [Fact]
+    public void The_code_books_row_names_only_the_books_that_apply()
+    {
+        // GOD-21 PR 2's review: a new R-2 apartment's row named the Residential Code too. A multiple-family dwelling is the
+        // Building Code's by its use (Options.BuildingCodeUses): zoning and the Building Code, never the Residential Code
+        var placed = Options with { Place = PlaceInfo.Ithaca };
+        var apartment = SetupScreen.Build(Model(Saved(AllFive)), [], placed);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS)", SetupSummary.BooksLine(apartment, null));
+        // a house the last check put under the Residential Code: zoning and the Residential Code, never the Building Code
+        var house = SetupScreen.Build(Model(Saved((Marks.Zone, "R-1b"), (Marks.Use, "one_family_detached"), (Marks.OccupancyGroups, "R-3"),
+                                                  (Marks.StoriesAboveGradePlane, "2"), (Marks.SprinklerSystem, "None"), (Marks.ProjectWork, "New building"))),
+                                      [], placed, checkedUnder: new WhichCode("residential", "2025 Residential Code of New York State (RCNYS)", "R-3", null, []));
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Residential Code of New York State (RCNYS)", SetupSummary.BooksLine(house, null));
+        // the governing book unticked by the architect: not named as checked
+        var off = new SetupDraft();
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, BC, false)!);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", SetupSummary.BooksLine(apartment, off));
     }
 
     [Fact]
