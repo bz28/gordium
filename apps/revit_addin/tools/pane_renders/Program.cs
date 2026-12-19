@@ -2719,10 +2719,16 @@ internal static class Program
         var look = FindAll<Button>(view).First(b => b.IsVisible && b.Content is "Look up");
         var hint = FindAll<TextBlock>(view).First(t => t.IsVisible && TextOf(t) == "Address of the lot");
         var lineHeight = hint.FontSize * hint.FontFamily.LineSpacing;
-        Check(box.ActualWidth >= ProjectStep.AddressMinWidth - 1 && hint.ActualHeight <= lineHeight * 1.5,
-              $"{name}: the address box {box.ActualWidth:0} px wide (at least {ProjectStep.AddressMinWidth:0}), its hint on one line ({hint.ActualHeight:0} px)");
-        var below = look.TranslatePoint(new Point(0, 0), view).Y >= box.TranslatePoint(new Point(0, box.ActualHeight), view).Y;
-        Check(below != oneLine, $"{name}: Look up {(oneLine ? "beside" : "under")} the address box");
+        // the box whole inside the pane (a squeezed row clips it past the edge, its MinWidth still reported): review of the fix
+        var right = box.TranslatePoint(new Point(box.ActualWidth, 0), view).X;
+        Check(box.ActualWidth >= ProjectStep.AddressMinWidth - 1 && right <= view.ActualWidth,
+              $"{name}: the address box {box.ActualWidth:0} px wide (at least {ProjectStep.AddressMinWidth:0}), its right edge at {right:0} of {view.ActualWidth:0} px");
+        Check(hint.TextWrapping == TextWrapping.NoWrap && hint.ActualHeight <= lineHeight * 1.5,
+              $"{name}: the hint on one line, never broken letter by letter ({hint.ActualHeight:0} px)");
+        var lookAt = look.TranslatePoint(new Point(0, 0), view);
+        var below = lookAt.Y >= box.TranslatePoint(new Point(0, box.ActualHeight), view).Y;
+        var beside = lookAt.X >= right;            // never over the box (a squeezed box at its MinWidth runs under Look up)
+        Check(oneLine ? beside && !below : below, $"{name}: Look up {(oneLine ? "beside" : "under")} the address box, never over it");
     }
 
     internal static void Settle(FrameworkElement v)
