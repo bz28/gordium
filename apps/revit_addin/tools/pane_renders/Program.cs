@@ -532,7 +532,7 @@ internal static class Program
                                   $"05: the count line ({RoomsMarks.Count(screen.Rooms)})");
                             Check(said.Contains("132 sf") && said.Contains("▾ LEVEL 1") && said.Contains("▾ LEVEL 2"),
                                       "05: each room's area, under its level");
-                            Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.LaterTag)), "05: Do this later is offered");
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankNoteTag)), "05: a blank never passes, said above the footer");
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)),
                                   "05: the foot says Save marks the ticked rooms only");
                             Check(said.Any(t => t.StartsWith("Left blank after Save:", StringComparison.Ordinal)),

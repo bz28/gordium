@@ -44,12 +44,12 @@ public static class SetupPages
     /// <summary>Kept beside a step's key while it was opened by the summary's Edit: Back and Continue return there.</summary>
     public const string FromSummaryKey = "tab:from_summary";
 
-    /// <summary>A step's name: "The project", "Code books", "Rooms &amp; marks", "More facts" ("Setup" for the summary).</summary>
+    /// <summary>A step's name: "The project", "Code books", "Rooms &amp; openings", "More facts" ("Setup" for the summary).</summary>
     public static string Name(SetupPage page) => page switch
     {
         SetupPage.Project => "The project",
         SetupPage.CodeBooks => "Code books",
-        SetupPage.Rooms => "Rooms & marks",
+        SetupPage.Rooms => "Rooms & openings",
         SetupPage.MoreFacts => "More facts",
         _ => "Setup",
     };
@@ -59,7 +59,7 @@ public static class SetupPages
     {
         SetupPage.Project => "Where is it, and what is it?",
         SetupPage.CodeBooks => "Which codes apply",
-        SetupPage.Rooms => "Which rooms are for sleeping?",
+        SetupPage.Rooms => RoomsMarks.Question,
         SetupPage.MoreFacts => "More facts",
         _ => "Setup",
     };

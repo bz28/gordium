@@ -273,11 +273,11 @@ internal static class Interaction
             };
             view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h, null, open);
             Program.Settle(view);
-            var later = Program.FindAll<Button>(view).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.LaterTag));
-            later?.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, later));
-            var expected = fromSummary ? SetupPage.Summary : SetupPage.MoreFacts;
-            Program.Check(later is not null && went is { } w && w.Page == expected && w.FromSummary == fromSummary,
-                          $"rooms Do this later goes on to {expected} (from the summary: {fromSummary}), never step 1 ({went?.Page.ToString() ?? "nothing"})");
+            // GOD-21's step 3 redesign (Ben, 2026-12-19): "Do this later" is gone (it did what Continue does); the line
+            // that a blank never passes is said instead
+            var later = Program.FindAll<Button>(view).Any(b => b.IsVisible && Program.FindAll<TextBlock>(b).Any(t => t.Text == "Do this later"));
+            var note = Program.FindAll<TextBlock>(view).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankNoteTag));
+            Program.Check(!later && note && went is null, $"rooms: no Do this later, the blank note said (from the summary: {fromSummary})");
             window.Close();
         }
     }
