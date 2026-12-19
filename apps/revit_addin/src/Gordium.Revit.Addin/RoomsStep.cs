@@ -46,6 +46,8 @@ internal sealed class RoomsStep : ISetupStep
     internal const string ChipTag = "setup.rooms_chip";
     internal const string MarkTag = "setup.rooms_mark";
     internal const string LaterTag = "setup.rooms_later";
+    internal const string MarkWhyTag = "setup.rooms_mark_why";
+    internal const string AcceptAllTag = "setup.rooms_accept_all";
 
     /// <summary>One room row's height, as the design gives it (28 px).</summary>
     internal const double RowHeight = 28;
@@ -218,23 +220,36 @@ internal sealed class RoomsStep : ISetupStep
                 select.Click += (_, _) => _do.Select(l.Unset);
                 actions.Children.Add(select);
             }
-            if (l.Suggestions.Count > 0)
-            {
-                var accept = Button($"Accept {l.Suggestions.Count}", primary: false,
-                                    (SetupSteps.SuggestsLine(l) is { } what ? what + " " : "") + "Writes every suggestion as one undo step.");
-                accept.Margin = new W.Thickness(6, 2, 0, 2);
-                accept.Click += (_, _) => _do.Accept(l.Suggestions);
-                actions.Children.Add(accept);
-            }
             C.DockPanel.SetDock(actions, C.Dock.Right);
             row.Children.Add(actions);
             var words = new C.StackPanel { Margin = new W.Thickness(0, 0, 8, 0) };
             var title = Words(l.Title, Body);
             title.ToolTip = Tip(l.WhyAsked + (l.Done ? "" : " " + l.IfBlank));
             words.Children.Add(title);
-            words.Children.Add(Muted(RoomsMarks.MarkState(l), top: 0));
+            // a mark with suggestions or notes has its "Why?" fold, as step 4's lines had: each suggestion with what it
+            // is based on and its own Accept, the line's notes; Accept all only inside it, never a blind bulk write
+            // (the live eval of GOD-21: a room function's caveat, "a shared lounge or dining room is Assembly
+            // unconcentrated instead", was on no screen)
+            var hasWhy = l.Suggestions.Count > 0 || l.Notes.Count > 0;
+            words.Children.Add(hasWhy ? _c.WhyLine(l, RoomsMarks.MarkLine(l)) : Muted(RoomsMarks.MarkState(l), top: 0));
             row.Children.Add(words);
             Children.Add(row);
+            if (hasWhy && _c.WhyBody(l) is { } more)
+            {
+                more.Tag = MarkWhyTag;
+                more.Margin = new W.Thickness(0, 2, 0, 4);
+                if (l.Suggestions.Count > 0)
+                {
+                    var all = Button(RoomsMarks.AcceptAll(l.Suggestions.Count), primary: false,
+                                     (SetupSteps.SuggestsLine(l) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
+                    all.HorizontalAlignment = W.HorizontalAlignment.Left;
+                    all.Tag = AcceptAllTag;
+                    all.Click += (_, _) => _do.Accept(l.Suggestions);
+                    all.Margin = new W.Thickness(0, 6, 0, 2);
+                    more.Children.Add(all);                 // under every suggestion and its basis, never above them
+                }
+                Children.Add(more);
+            }
         }
     }
 }

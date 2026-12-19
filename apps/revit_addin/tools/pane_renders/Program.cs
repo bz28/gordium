@@ -498,7 +498,7 @@ internal static class Program
                                                         "Marked not a sleeping room" })
                                 Check(whys.Contains(why), $"05: \"{why}\" said on its room's hover");
                             var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ChipTag)).Select(b => TextOf((TextBlock)b.Child)).ToList();
-                            Check(chips.Count(c => c == "room name") == 3 && chips.Count(c => c == "bed drawn") == 1 && chips.Count(c => c == "saved") == 1,
+                            Check(chips.Count(c => c == "room name") == 3 && chips.Count(c => c == "bed drawn") == 1 && chips.Count == 4,
                                   $"05: each tick's source in its chip ({string.Join(", ", chips)})");
                             Check(said.Contains(RoomsMarks.Count(screen.Rooms)) && RoomsMarks.Count(screen.Rooms) == "4 of 9 rooms are sleeping rooms · 4 ticked from the model",
                                   $"05: the count line ({RoomsMarks.Count(screen.Rooms)})");
@@ -558,9 +558,51 @@ internal static class Program
                                 Check(expected.Count > 0 && marks.Count == expected.Count,
                                       $"05e: each mark the model can't show has its row under the rooms ({marks.Count} of {expected.Count})");
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(said.Contains(RoomsMarks.MarksHeading) && expected.All(l => said.Contains(l.Title) && said.Contains(RoomsMarks.MarkState(l))),
+                                Check(said.Contains(RoomsMarks.MarksHeading) && expected.All(l => said.Contains(l.Title) && said.Any(t => t.StartsWith(RoomsMarks.MarkLine(l), StringComparison.Ordinal))),
                                       "05e: each mark's title and state said");
                                 Check(expected.All(l => l.Key != SetupSteps.SleepingRoomsKey), "05e: the sleeping rooms are the list above, never a mark twice");
+                                // the live eval of GOD-21: no bulk Accept on a folded mark (never a blind write)
+                                Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a mark's Why?");
+                            });
+                            // every mark with suggestions opened: each suggestion listed with its basis and its own Accept,
+                            // the room function's caveat (a shared lounge or dining room is Assembly) said before any Accept
+                            // (the apartment's use and groups chosen: the room functions are the Building Code's, R-2's)
+                            var whyDraft = new SetupDraft();
+                            whyDraft.Choose(Marks.Zone, "R-3a");
+                            whyDraft.Choose(Marks.Use, "multiple_family");
+                            whyDraft.Choose(Marks.OccupancyGroups, "R-2");
+                            whyDraft.Choose(Marks.StoriesAboveGradePlane, "3");
+                            whyDraft.Choose(Marks.SprinklerSystem, "None");
+                            whyDraft.Choose(Marks.ProjectWork, "New building");
+                            // one unit's room named as its living room, as a drawn set names it (the caveat's case)
+                            var living = flatsModel with
+                            {
+                                Marked = [.. flatsModel.Marked.Select(e => e.Name == "APARTMENT SOUTH L1" ? e with { Name = "Living Room" } : e)],
+                            };
+                            var whyScreen = SetupScreen.Build(living, flatsSides, real, whyDraft);
+                            var opened = RoomsMarks.Marks(whyScreen).Where(l => l.Suggestions.Count > 0 || l.Notes.Count > 0).ToList();
+                            Check(opened.SelectMany(l => l.Suggestions).Any(s => s.Basis.Contains("Assembly unconcentrated", StringComparison.Ordinal)),
+                                  "05f: the apartment's rooms are suggested a function with its caveat (the fixture holds the case)");
+                            Step(make(theme, []), "05f_setup_marks_why_open_apartment", 1400, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, .. opened.Select(SetupControls.WhyKey)]);
+                                Settle(p.View);
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                var sugs = opened.SelectMany(l => l.Suggestions).ToList();
+                                Check(sugs.Count > 0 && sugs.All(s => said.Contains($"{s.Label}: {s.Words}") && said.Contains("Based on: " + s.Basis)),
+                                      $"05f: each suggestion listed with what it is based on ({sugs.Count})");
+                                Check(said.Any(t => t.Contains("a shared lounge or dining room is Assembly unconcentrated instead", StringComparison.Ordinal)),
+                                      "05f: the room function's caveat is said before any Accept");
+                                Check(opened.SelectMany(l => l.Notes).All(said.Contains), "05f: each mark's notes said");
+                                Check(FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, RoomsStep.MarkWhyTag)) == opened.Count,
+                                      "05f: each mark with suggestions or notes has its Why? fold");
+                                Check(FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)) == opened.Count(l => l.Suggestions.Count > 0),
+                                      "05f: Accept all inside each fold with suggestions");
+                                // Accept all is under the suggestions and their bases, never above them
+                                Check(FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, RoomsStep.MarkWhyTag)).All(f =>
+                                          f.Children.OfType<Button>().LastOrDefault(b => Equals(b.Tag, RoomsStep.AcceptAllTag)) is not { } all
+                                          || f.Children.IndexOf(all) > f.Children.Cast<UIElement>().Select((c, i) => c is DockPanel ? i : -1).Max()),
+                                      "05f: Accept all sits under every suggestion row");
                             });
                         }
                         var ticked = new SetupDraft();

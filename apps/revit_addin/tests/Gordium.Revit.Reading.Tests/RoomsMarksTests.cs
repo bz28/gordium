@@ -33,7 +33,7 @@ public sealed class RoomsMarksTests
         Assert.Equal(RoomTickSource.Marked, rows["loft"].Source);
         Assert.Equal(RoomTickSource.None, rows["closet"].Source);
         Assert.Equal(RoomTickSource.None, rows["living"].Source);
-        Assert.Equal(["room name", "bed drawn", "saved", "saved", null, null],
+        Assert.Equal(["room name", "bed drawn", null, null, null, null],
                      new[] { "bed1", "den", "office", "loft", "closet", "living" }.Select(id => RoomsMarks.Chip(rows[id])));
         // the architect's own tick over Gordium's: its chip says so
         var draft = new SetupDraft();
