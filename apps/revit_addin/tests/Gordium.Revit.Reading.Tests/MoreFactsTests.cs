@@ -122,6 +122,9 @@ public sealed class MoreFactsTests
         Assert.Contains("if (!_countsLaterSaid && BuildingChecklist.CountsLaterWords(_screen, items) is { } later)", ui, StringComparison.Ordinal);
         Assert.True(ui.IndexOf("            More();", StringComparison.Ordinal) < ui.IndexOf("            Checklist();", StringComparison.Ordinal));
         Assert.Contains("var count = Muted(rules, wrap: true);", ui, StringComparison.Ordinal);   // round 3: the count wraps
+        // round 4: the note only over facts, and a fact's switch named "Corner lot: Yes", not by its question
+        Assert.Contains("if (items.Count > 0)                       // the note speaks of facts", ui, StringComparison.Ordinal);
+        Assert.Contains("_c.Segmented(f, SetupSteps.Choices(f), stretch: false) : _c.Control(f, shown, chosen)", ui, StringComparison.Ordinal);
     }
 
     /// <summary>Review round 1: with nothing to ask the screen draws no card (never the note promising rules to settle

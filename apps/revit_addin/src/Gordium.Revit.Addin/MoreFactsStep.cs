@@ -222,10 +222,13 @@ internal sealed class MoreFactsStep : ISetupStep
         if (items.Count == 0 && lines.Count == 0)
             return;                                       // nothing to ask: no note promising rules to settle
         var card = new C.StackPanel { Tag = MoreFactsTag };
-        var note = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 6), Tag = MoreNoteTag };
-        note.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
-        note.Child = Words(MoreFacts.Note, Caption, wrap: true);
-        card.Children.Add(note);
+        if (items.Count > 0)                       // the note speaks of facts: never over only the model's lines (round 4)
+        {
+            var note = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 6), Tag = MoreNoteTag };
+            note.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+            note.Child = Words(MoreFacts.Note, Caption, wrap: true);
+            card.Children.Add(note);
+        }
         if (MoreFacts.CountsLaterWords(_screen, items) is { } later)
         {
             card.Children.Add(Muted(later, top: 6, wrap: true));
@@ -298,7 +301,7 @@ internal sealed class MoreFactsStep : ISetupStep
         var inline = f.Kind is FieldKind.YesNo or FieldKind.Number or FieldKind.Feet;
         if (inline)
         {
-            var control = (W.FrameworkElement)(f.Kind == FieldKind.YesNo ? _c.Segmented(f, SetupSteps.Choices(f), stretch: false, name: i.Title) : _c.Control(f, shown, chosen));
+            var control = (W.FrameworkElement)(f.Kind == FieldKind.YesNo ? _c.Segmented(f, SetupSteps.Choices(f), stretch: false) : _c.Control(f, shown, chosen));
             if (control is C.TextBox box)
                 box.Width = 64;
             control.Margin = new W.Thickness(8, 0, 0, 0);
