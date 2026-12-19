@@ -56,7 +56,8 @@ internal sealed record SetupHandlers(
     public Action ZoningOnly { get; init; } = () => { };
 
     /// <summary>A choice not saved taken back (the draft only): the fact shows what Project Information holds again, blank
-    /// if it holds nothing. A tap on a Yes / No's chosen side leaves it unanswered (GOD-21).</summary>
+    /// if it holds nothing. Nothing calls it yet: part 3 of GOD-21's Yes / No switch will, a tap on the chosen side taking
+    /// back an unsaved choice (a saved answer still shows, as Project Information holds it).</summary>
     public Action<MarkDefinition> Forget { get; init; } = _ => { };
 }
 
