@@ -107,7 +107,9 @@ try:
     # fields, so a ground_fall box override never reaches the facts: the lot is stated level after the start, then
     # checked)
     look_up_106(g, g.gordium_check)                      # GordiumStart: 106 Ithaca Rd looked up (recorded), drawn
-    g.save_facts(doc, dict(g.current_facts(doc), ground_fall=0.0))
+    # (stated level, not only assumed: the starting house drawn on the sloping lot stands at 35'-0", the limit, and
+    # on ground only assumed flat a height within 0.5 ft of a limit needs review and has no dimension, Z-01)
+    g.save_facts(doc, dict(g.current_facts(doc), ground_fall=0.0, ground_assumed=None))
     g.run_check(doc, report=False)
     # 106's starting house keeps clear of the rear yard's cautious band, so it has no coloured piece for phase 2 to
     # hide (5, 6): the house moved 6 ft away from the street, into that band (its rear yard needs review, coloured)

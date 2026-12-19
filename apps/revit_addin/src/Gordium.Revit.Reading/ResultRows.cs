@@ -188,8 +188,13 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
     /// <summary>The rooms whose use the checker read from their Function (UseReadings.Read): what the
-    /// Gordium: Use card's "Confirm the readings" shows and writes; empty when it sends none.</summary>
+    /// "Confirm the readings" on a Gordium: Use result's page shows and writes; empty when it sends none.</summary>
     public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
+
+    /// <summary>The elements still keeping the stairs from being all whose name alone suggests no stair (the check's own
+    /// read, InteriorReadResult.NotAStairSuggested): what a stair result's "Is this a stair?" shows and, confirmed, writes;
+    /// empty when there are none.</summary>
+    public IReadOnlyList<NotAStairSuggestion> NotAStairReadings { get; init; } = [];
 
     /// <summary>The same answer as "What to fix" and "By code" (<see cref="ResultViews.Build"/>; UI polish PR 3), or
     /// null for a model made without one (the pane then shows the plain list).</summary>
@@ -262,6 +267,7 @@ public static class ResultRows
             SetupFactsUnread = SetupSettles.ReadUnread(result.Raw),
             BasementShown = Reading.BasementShown.Read(result.Raw), HasNoneNotUsed = HasNone.ReadNotUsed(result.Raw),
             UseReadings = Reading.UseReadings.Read(result.Raw),
+            NotAStairReadings = inside?.NotAStairSuggested ?? [],
             CountsSaid = PaneWords.CountsSaid(rows.Values.Select(r => (r.Verdict, r.RuleKey)), result.Summary),
         };
     }

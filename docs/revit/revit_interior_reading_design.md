@@ -378,24 +378,34 @@ table above needed settling:
   Beside a flight, an element with only flat straight-edged faces is judged face by face (an upper floor's box spans
   its opening, so its box alone would stand it in the width). Every top group's height and extent is kept in the evidence.
 - *Generic Models*: under section 2's rule any Generic Model anywhere in a project stops stairs being read, unless it
-  is nested inside a window or door, the architect marks it `Gordium: Not a stair` (section 3), or its own family says
-  it is no stair (`StairReader.NotAStairByItsFamily`, 2026-12-08: every real permit model's stairs were kept from
+  is nested inside a window or door, the architect marks it `Gordium: Not a stair` (section 3), or its own geometry
+  shows it is no stair (`StairReader.NotAStairByItsFamily`, 2026-12-08: every real permit model's stairs were kept from
   being all by such families). Only a loadable family in Generic Models is ever cleared so (an in-place family, a
-  DirectShape, or anything in Stairs or Railings may be a stair modelled by hand), and only on evidence Revit gives
-  (`RevitInterior.FamilyOf`, each candidate's evidence in the log): nothing in it solid (a void cutting a wall);
-  smaller than 6 in along all three of its own axes (its own Z lies flat on a wall's face), too small to stand on (Gordium's reading: a foot is about 4 in
-  wide, an alternating tread device's or ship's ladder's tread about 7 in or more), and only where it holds no shared
-  nested family (whose geometry isn't its own); its type's OmniClass Number a door
-  or a window (23.30.10, 23.30.20); or its family or type name holding, as a whole word (or its plural), a fixture no one walks up
-  (drain, dispenser, eyewash, window, radiator, umbrella, shelving, shelf, detector, cooktop, hood, grab bar,
-  opening), unless it also holds a word of something walked up anywhere (stair, step, ladder, ramp, tread, riser,
-  landing, platform, deck, bleacher, seat, attic, access, hatch, stoop, porch, loft, mezz, walk, gallery, spiral, rung,
-  climb, tier, balcony, bridge). The live eval's families, as Revit's layer read them: a trench drain 24 x
-  5 x 4 in (Auburn x14), toilet paper dispensers 6 x 6 x 11 in (named a dispenser), an eyewash, glass block windows, industrial shelving
-  36 x 18 x 65 in (Europa x26), cast iron radiators, umbrellas, arched and cased openings (no solid; OmniClass
-  23.30.10.00), a grab bar, smoke detectors 10 x 10 x 3 in (named a detector), a cooktop, a range hood. Each one cleared is listed with
-  its reason ("Not a stair (its family): ...") beside the architect's own, every id in the log. A family none of
-  these clears ("36" x 84"" with no evidence read) still stops the stairs being all, and the stairs found are read.
+  DirectShape, or anything in Stairs or Railings may be a stair modelled by hand), only on evidence Revit gives
+  (`RevitInterior.FamilyOf`, each candidate's evidence in the log), and never one whose family or type name holds a
+  word of something walked up anywhere (stair, step, ladder, ramp, tread, riser, landing, platform, deck, bleacher,
+  seat, attic, access, hatch, stoop, porch, loft, mezz, walk, gallery, spiral, rung, climb, tier, balcony, bridge):
+  nothing in it solid (a void cutting a wall); or smaller than 6 in along all three of its own axes (its own Z lies
+  flat on a wall's face), too small to stand on (Gordium's reading: a foot is about 4 in wide, an alternating tread
+  device's or ship's ladder's tread about 7 in or more); each only where it holds no shared nested family (whose
+  geometry isn't its own). Each one cleared is listed with its reason ("Not a stair (its family): ...") beside the
+  architect's own, every id in the log.
+  **A name is only a suggestion (ST-16, Ben's rule of 2026-12-17: a name may pre-fill a suggestion answered in the
+  pane, or push toward needs review, never take anything out of checking).** A family its geometry doesn't clear
+  whose type's OmniClass Number is a door or a window (23.30.10, 23.30.20), or whose family or type name holds, as a
+  whole word (or its plural), a fixture no one walks up (drain, dispenser, eyewash, window, radiator, umbrella,
+  shelving, shelf, detector, cooktop, hood, grab bar, opening), still stops the stairs being all (`StairReader.NameSays`:
+  a real stair kit named for its maker's shelving line would otherwise go unchecked). Its blocker line says what its
+  name suggests, and the pane asks "Is this a stair?" of each (a button on the page of every result waiting
+on the stairs) (`NotAStairReadings`: the check's own
+  read, each "not a stair" pre-ticked); only a click on Confirm in that list writes `Gordium: Not a stair` Yes on the ones
+  ticked, then checks again; one unticked stays blank (never a No) and keeps the stair rules in review. The live
+  eval's families, as Revit's layer read them: a trench drain 24 x 5 x 4 in (Auburn x14), toilet paper dispensers
+  6 x 6 x 11 in (named a dispenser), an eyewash, glass block windows, industrial shelving 36 x 18 x 65 in (Europa x26),
+  cast iron radiators, umbrellas, a grab bar, smoke detectors 10 x 10 x 3 in (named a detector), a cooktop, a range
+  hood: each now asked, one click for all; arched and cased openings with nothing solid are still cleared by that. A
+  family none of these clears or suggests ("36" x 84"" with no evidence read) still stops the stairs being all, and
+  the stairs found are read.
 - *A stair sketched the old way* (Revit's legacy Stair by Sketch, the real permit models' 8 stairs; the live probe,
   Revit 2027.4, 2026-12-02): the API gives it as a plain element in Stairs, not a `Stairs`, so it has no
   `GetStairsRuns`; its treads, risers, stringers and landings are one fused solid (5 of the 8 with rounded nosings, so
@@ -1027,10 +1037,14 @@ trim isn't read, so a width can only come out short, never pass wrongly. Nothing
 them, or of them and pieces drawn in plan alone, needs review (`plan_piece_many`), and a story with 2 exits or more
 whose rooms hold any has no common path figure (`plan_piece_common_path`)); it shuts in no hole a person may
 stand in; drawn in plan alone, its plan drawing is read, never skipped as nothing (a refrigerator drawn as a box with
-its X is that box: equipment only). An open-ended category's (generic models, columns, the newer categories) is also
+its X is that box: equipment only; a plumbing fixture under 12 in both ways, a floor drain, is walked over, except in a
+room marked a corridor or with no use read, where a wall-hung eyewash can't be told from it: RT-32). An open-ended category's (generic models, columns, the newer categories) is also
 found standing by Revit's solid test and has no open tops 4 ft up or less, 24 in across both ways together (a
-platform or steps a person may stand on), nor stands wholly above 80 in (a loft); a closed category's tops are a
-furnishing's (a counter, a table, an appliance). Any other failed test refuses the room's obstructions. The category
+platform or steps a person may stand on), nor stands wholly above 80 in (a loft); one walked round whose flat top is
+higher than 4 ft, 24 in or more across both ways with nothing of it over it, and more than 24 in below the story over the
+room (the next level whose rooms stand over all of it, with a floor or roof at it over the whole room: never a helper level, nor a room drawn over an open-to-below void) (a loft drawn as one solid box, RT-28) sends the room's `high_top_reading`, so every figure on its story is
+Gordium's reading, to confirm (`RouteReader.HighTop`); a closed category's tops are a furnishing's (a counter, a
+table, an appliance). Any other failed test refuses the room's obstructions. The category
 decides, never the family's name. A low built-in drawn as a Floor (a shower seat, a plant shelf: GOD-14 B) stands in
 the room as shelving does where nothing of it is a surface a person may stand on: every top of it over the room flat
 and, together by their plan box, under 24 in across one way at least, at any height, something of it within 80 in of

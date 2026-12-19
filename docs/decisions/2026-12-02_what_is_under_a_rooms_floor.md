@@ -30,7 +30,7 @@ After [rooms left out of routes](2026-12-02_rooms_left_out_of_routes.md), Europa
 | No slab within a foot of the floor | "No floor slab is drawn under it": the room is left out |
 | Floor on no slab wholly within 1 in of the room's own boundary (its walls, a column it goes round) | A slab edge short of the finish face: walked. A gap anywhere else, however thin past 1/16 in, is never walked |
 | A slab standing above the floor inside the room | Refused, with its height: "a slab stands 6 in above this room's floor: is it a step or a platform?". One covering the whole room: "set the Room's Base Offset" |
-| Casework, furniture, equipment or a fixture drawn in plan only (and food service or medical equipment) | Superseded: its box hid floor round a U or a turned symbol (train 8's review). Its outline is now worked out from its plan drawing: [plan-symbol outlines](2026-12-02_plan_symbol_outlines.md). A plumbing fixture under 12 in both ways (a floor drain) is still walked over |
+| Casework, furniture, equipment or a fixture drawn in plan only (and food service or medical equipment) | Superseded: its box hid floor round a U or a turned symbol (train 8's review). Its outline is now worked out from its plan drawing: [plan-symbol outlines](2026-12-02_plan_symbol_outlines.md). A plumbing fixture under 12 in both ways (a floor drain) is still walked over, except in a room marked a corridor or with no use read (RT-32: there it is sent with its drawing) |
 
 ## Why this can't pass a design it shouldn't
 

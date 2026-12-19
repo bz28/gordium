@@ -865,6 +865,86 @@ internal static class Program
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "apartment: both views have entries");
                     Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix));
+                    // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
+                    // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
+                    // without the architect's click (the check's own read, as InteriorReader gives it)
+                    {
+                        NotAStairSuggestion[] named =
+                        [
+                            new("gm-drain", "OST_GenericModel", "6\" Wide", "Trench_Drain_3936", "named a drain"),
+                            new("gm-hood", "OST_GenericModel", "Canopy_Range_Hood_2309", "Canopy_Range_Hood_2309", "named a hood"),
+                        ];
+                        var asked = rows with { NotAStairReadings = named };
+                        // the pane the architect gets (check sets: the calm pane, no cards): a stair result's page carries
+                        // the button (review round 2)
+                        var stairRow = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => NotAStairReadings.AskedOn(views, r.Id, named) > 0);
+                        var plainRow = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => NotAStairReadings.AskedOn(views, r.Id, named) == 0
+                                                                                                  && r.Verdict == Verdict.NeedsReview);
+                        Check(stairRow is not null && plainRow is not null, "13s2: the apartment has a result waiting on the stairs, and one not");
+                        if (stairRow is not null && plainRow is not null)
+                        {
+                            Step(make(theme, []), "13s2_is_this_a_stair_detail_apartment", 900, dark, p =>
+                            {
+                                p.Show(title, when, asked, Labels(apartment));
+                                p.OpenResult(plainRow.Id);
+                                Settle(p.View);
+                                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
+                                      "13s2: the plain result's page is open (so its check below means something)");
+                                Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, NotAStairReadings.ButtonTag)),
+                                      "13s2: no Is this a stair? on a result that doesn't wait on the stairs");
+                                p.OpenResult(stairRow.Id);                                 // the picture: the stair result's page
+                                Settle(p.View);
+                                var ask = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, NotAStairReadings.ButtonTag)).ToList();
+                                Check(ask.Count == 1 && System.Windows.Automation.AutomationProperties.GetName(ask[0]) == NotAStairReadings.ButtonWords(2),
+                                      $"13s2: Is this a stair? (2 elements) on a stair result's page in the calm pane ({ask.Count} shown)");
+                            });
+                        }
+                    }
+                    // the room uses read from their Functions (make_apartment_answer.py four_unit_use_read; CI makes it): the
+                    // Gordium: Use card's "Confirm the readings" was only on that card, in a list the calm pane never shows;
+                    // like "Is this a stair?" (13s2) it is on each page of a result waiting on that card, and on no other
+                    var useReadPath = Path.Combine(answers, "four_unit_use_read_check_answer.json");
+                    if (!File.Exists(useReadPath))
+                    {
+                        const string noUseRead = "no use-read answer, so render 16u is left out (make it from the repository folder: " +
+                                                 "python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit_use_read)";
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, noUseRead);
+                        else
+                            Console.WriteLine(noUseRead);
+                    }
+                    else
+                    {
+                        var useRead = Load(useReadPath);
+                        var useRows = ResultRows.Build(useRead, "New Construction", [], null);
+                        var useViews = useRows.Views!;
+                        var useAll = useRows.Groups.SelectMany(g => g.AllRows).ToList();
+                        var useRow = useAll.FirstOrDefault(r => UseReadings.AskedOn(useViews, r.Id, useRows.UseReadings) > 0);
+                        var otherRow = useAll.FirstOrDefault(r => UseReadings.AskedOn(useViews, r.Id, useRows.UseReadings) == 0
+                                                                  && r.Verdict == Verdict.NeedsReview);
+                        Check(useRows.UseReadings.Count == 4, $"16u: the four apartments' uses read from their Functions ({useRows.UseReadings.Count})");
+                        Check(useRow is not null && otherRow is not null, "16u: a result waiting on the Gordium: Use card, and one not");
+                        // an unconfirmed reading never passes: the result asking to confirm it is in review
+                        Check(useRow is null || useRow.Verdict == Verdict.NeedsReview, "16u: the result waiting on the readings needs review");
+                        if (useRow is not null && otherRow is not null)
+                        {
+                            Step(make(theme, []), "16u_confirm_the_readings_detail_apartment", 900, dark, p =>
+                            {
+                                p.Show(title, when, useRows, Labels(useRead));
+                                p.OpenResult(otherRow.Id);
+                                Settle(p.View);
+                                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
+                                      "16u: the other result's page is open (so its check below means something)");
+                                Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, UseReadings.ButtonTag)),
+                                      "16u: no Confirm the readings on a result that doesn't wait on the room uses");
+                                p.OpenResult(useRow.Id);                                   // the picture: the room-use result's page
+                                Settle(p.View);
+                                var confirm = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, UseReadings.ButtonTag)).ToList();
+                                Check(confirm.Count == 1 && System.Windows.Automation.AutomationProperties.GetName(confirm[0]) == UseReadings.ButtonWords(4),
+                                      $"16u: Confirm the 4 readings on a room-use result's page in the calm pane ({confirm.Count} shown)");
+                            });
+                        }
+                    }
                     // GOD-7 (Ben, 2026-12-07): no phase and no pick that turns a topic off; the phase-filtered renders
                     // (13c-13f, the first-check card 13g-13q, 13k-13l, 02h-02i) are gone with them
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>

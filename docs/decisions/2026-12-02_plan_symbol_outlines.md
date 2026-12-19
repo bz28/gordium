@@ -29,7 +29,7 @@
 | A piece of the drawing (each connected outline, judged whole) 24 in or more across (its inscribed circle) with any line or fill inside it | lines alone can't tell a solid face from an enclosed void: a U kitchen closed across its mouth, a ring counter's well, a curbless shower's X to its drain, a door swing drawn in the fixture's own style may be floor a person stands on. Judged per piece, never per face |
 | Its drawing not read | as before |
 
-A plumbing fixture under 12 in both ways (a floor drain, a cleanout) is still walked over. A symbol whose box is wholly above the 80 in headroom (a ceiling light drawn in plan) stands nowhere.
+A plumbing fixture under 12 in both ways (a floor drain, a cleanout) is still walked over, except in a room marked a corridor or with no use read (RT-32, 2026-12-17): a plan symbol has no height, so a wall-hung eyewash 11.5 in deep can't be told from a drain, and walked over it a 44 in corridor read 44 in clear, 32.5 in really (BCNYS 1020.2, 1003.3.3). There it is sent with its drawing like any other symbol. A symbol whose box is wholly above the 80 in headroom (a ceiling light drawn in plan) stands nowhere.
 
 **The cost:** a counter 24 in or more deep with a sink or a hidden toe kick drawn in it, a table with chairs tucked under it, a bed with its pillows drawn, a U kitchen with its upper cabinets drawn overhead across its mouth are refused. That is the cautious side; the card tells the architect to draw it in 3D.
 

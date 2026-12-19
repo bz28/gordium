@@ -210,6 +210,35 @@ def test_side_lines_of_a_shallow_lot_are_not_frontage():
     assert v["edges"] == [0] and v["frontage_ft"] == 100.0 and facts["corner_lot"]["value"] == "no"
 
 
+def test_a_second_road_near_the_lot_that_the_street_match_misses_asks_about_a_corner_lot():
+    """Z-27 (2026-12-17): one street found answered "not a corner lot". B St, recorded 40 ft wide, its centreline 31 ft
+    from the lot's side line, is past the 20 + 10 ft reach a lot line is matched within; and an unnamed road was
+    never matched at all. Any other road within 60 ft of the lot now asks instead; none, and it is still "no"."""
+    def roads(*extra):
+        class Roads:
+            def city_roads_near(self, ring):
+                return [{"name": "TEST ST", "row_ft": 60, "paths": [[(-200, -30), (300, -30)]], "source": "city_roads"},
+                        *extra]
+        return Roads()
+    ring = [(0, 0), (100, 0), (100, 150), (0, 150)]
+    b_st = {"name": "B ST", "row_ft": 40, "paths": [[(131, -200), (131, 400)]], "source": "city_roads"}
+    for extra, name in ((b_st, "B ST"), ({**b_st, "name": None}, "a road with no name")):
+        facts, asks = {}, []
+        lookup_module._streets(roads(extra), ring, "TEST ST", "2026-12-17", facts, asks)
+        assert facts["street_side"]["value"]["street"] == "TEST ST"          # B St isn't matched as frontage
+        assert facts["corner_lot"]["value"] == "ask" and facts["corner_lot"]["status"] == "ask", name
+        assert name in facts["corner_lot"]["reason"] and any("corner lot" in a for a in asks)
+    # another lot and side: a road along the lot's rear on a 90 x 120 ft lot, 45 ft behind it, recorded 30 ft wide
+    rear = {"name": "C ALY", "row_ft": 30, "paths": [[(-200, 165), (300, 165)]], "source": "city_roads"}
+    facts, asks = {}, []
+    lookup_module._streets(roads(rear), [(0, 0), (90, 0), (90, 120), (0, 120)], "TEST ST", "2026-12-17", facts, asks)
+    assert facts["corner_lot"]["value"] == "ask" and "C ALY" in facts["corner_lot"]["reason"]
+    facts, asks = {}, []
+    far = {**b_st, "paths": [[(170, -200), (170, 400)]]}                     # 70 ft off: not near
+    lookup_module._streets(roads(far), ring, "TEST ST", "2026-12-17", facts, asks)
+    assert facts["corner_lot"]["value"] == "no" and not asks
+
+
 # ---- refusals and failures ---------------------------------------------------------------------------------
 
 def test_a_town_of_ithaca_address_is_refused():
@@ -261,7 +290,68 @@ def test_the_county_point_far_from_the_state_point_needs_review():
     assert both(r)["address"]["status"] == "needs_review" and "200 ft apart" in both(r)["address"]["reason"]
 
 
+def test_a_county_point_close_by_but_on_another_lot_needs_review():
+    """Z-25 (2026-12-17): the County point was only compared by distance (more than 50 ft apart), so one 35 ft away
+    on the neighbouring lot passed, and the lot (and its zone) was taken from the State point alone. Now the County
+    point must fall on the parcel chosen; one on the parcel itself, close by, leaves the address as it was."""
+    fx = load("106_ithaca_rd")
+    p = next(a for a in fx["answers"] if a["source"] == "geocoder")["body"]["candidates"][0]["location"]
+    ring = g.open_ring(next(a for a in fx["answers"] if a["source"] == "state_parcels")["body"]["features"][0]
+                       ["geometry"]["rings"][0])
+    off = next((p["x"] + dx, p["y"] + dy) for dx, dy in ((35, 0), (-35, 0), (0, 35), (0, -35))
+               if not g.inside((p["x"] + dx, p["y"] + dy), ring))
+    r = lookup(fx["address"], Fake(fx, county=off), NOW)
+    a = both(r)["address"]
+    assert a["status"] == "needs_review" and "another lot" in a["reason"]
+    assert both(r)["lot"]["status"] == "needs_review" and r.get("place") is None     # the lot may be the wrong one
+    on = lookup(fx["address"], Fake(fx, county=(p["x"], p["y"])), NOW)
+    assert both(on)["address"]["status"] == "suggested"
+    # points already said to be apart (200 ft, on another lot too) doubt the lot once, not twice (PR #519 CI)
+    far = lookup(fx["address"], Fake(fx, county=(p["x"] + 200, p["y"])), NOW)
+    why = both(far)["address"]["reason"]
+    assert "200 ft apart" in why and "another lot" not in why
+
+
 # ---- zoning ------------------------------------------------------------------------------------------------
+
+def test_a_corner_of_another_district_under_two_percent_still_asks():
+    """Z-26 (2026-12-17): a district under 2% of the lot's sample points was dropped unsaid. A 28 x 28 ft triangle of
+    R-1a in a corner of a 200 x 200 ft R-1b lot is 1% of it, yet reaches 19.8 ft in: more than the 5 ft the zoning map
+    and the tax map can disagree by (MAP_EDGE_FT), so it is kept and the architect picks the zone. A sliver only along
+    a lot line (2 ft wide, edge noise) is still dropped."""
+    x0, y0 = 700000.0, 860000.0                   # away from any rezoning on file
+    ring = [(x0, y0), (x0 + 200, y0), (x0 + 200, y0 + 200), (x0, y0 + 200)]
+
+    class Map:
+        def __init__(self, polys):
+            self.polys = polys
+
+        def zoning_near(self, ring, pad=0.0):
+            return self.polys
+
+        def zoning_last_edited(self):
+            return dt.date(2026, 6, 1)
+    whole = {"zone": "R-1b", "rings": [[(x0 - 50, y0 - 50), (x0 + 250, y0 - 50), (x0 + 250, y0 + 250), (x0 - 50, y0 + 250)]]}
+    corner = {"zone": "R-1a", "rings": [[(x0, y0), (x0 + 28, y0), (x0, y0 + 28)]]}
+    facts, asks = {}, []
+    lookup_module._zoning(Map([whole, corner]), ring, "TEST ST", facts, asks, "2026-12-17", None)
+    assert facts["zone"]["status"] == "ask" and set(facts["zone"]["value"]) == {"R-1a", "R-1b"}
+    assert any("R-1b and R-1a" in a for a in asks)
+    # another lot shape and district: a 60 x 250 ft lot turned 30 degrees, a 20 x 20 ft square of R-2a at its far end
+    import math as _m
+    c, s_ = _m.cos(_m.radians(30)), _m.sin(_m.radians(30))
+    turn = lambda x, y: (x0 + x * c - y * s_, y0 + x * s_ + y * c)
+    long_ring = [turn(0, 0), turn(60, 0), turn(60, 250), turn(0, 250)]
+    big = {"zone": "R-3a", "rings": [[turn(-50, -50), turn(110, -50), turn(110, 300), turn(-50, 300)]]}
+    square = {"zone": "R-2a", "rings": [[turn(40, 230), turn(60, 230), turn(60, 250), turn(40, 250)]]}
+    facts, asks = {}, []
+    lookup_module._zoning(Map([big, square]), long_ring, "TEST ST", facts, asks, "2026-12-17", None)
+    assert facts["zone"]["status"] == "ask" and set(facts["zone"]["value"]) == {"R-3a", "R-2a"}
+    strip = {"zone": "R-1a", "rings": [[(x0, y0), (x0 + 200, y0), (x0 + 200, y0 + 2), (x0, y0 + 2)]]}
+    facts, asks = {}, []
+    lookup_module._zoning(Map([whole, strip]), ring, "TEST ST", facts, asks, "2026-12-17", None)
+    assert facts["zone"]["value"] == "R-1b" and facts["zone"]["status"] == "suggested"
+
 
 def test_a_lot_in_two_zones_asks_which_applies():
     fx = load("106_ithaca_rd")

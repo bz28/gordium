@@ -1020,7 +1020,8 @@ def _question(state):
 # The MVP assumes flat ground (Ben, 2026-10-20): flat at the lot level and finished (with "assuming flat ground" on
 # the height and stories rows and in the report). Height and stories are checked on it only where the lookup found
 # the lot level (measure.flat_assumption_unsafe: a fall under 0.5 ft); a sloping lot, or one with no ground looked
-# up, gives them needs review (2026-10-29). The spot-grade, terrain and regrade paths stay, behind this one switch:
+# up, gives them needs review (2026-10-29); on a level lot a height within 0.5 ft of a limit, or a story the 6 ft test
+# could change, needs review too (the fall as a margin, Z-01, 2026-12-17: check._flat_margin). The spot-grade, terrain and regrade paths stay, behind this one switch:
 # set it to False to bring the Ground row back.
 FLAT_GROUND = True
 GROUND_POINTS = 3          # the fewest looked-up ground points a fall is read from (the lookup reads every corner + 1)

@@ -194,6 +194,67 @@ public sealed class FloorRoleTests
         }
     }
 
+    [Fact]
+    public void A_solid_box_with_a_high_top_is_walked_round_as_gordiums_reading()
+    {
+        // RT-28: a solid box standing in a room, its flat top higher than 4 ft and 24 in or more across both ways (a loft
+        // or a storage deck drawn as one generic model, reached by a stair), was walked round with nothing said: its top,
+        // where the story's most remote point may lie, is never measured (BCNYS 1017.3, 1006.2.1). Now the room says so
+        // (`high_top_reading`), and every figure on its story is to confirm. Not the worked example alone: a 6 by 5 ft
+        // generic model 6 ft tall, a 3 by 2.5 ft electrical fixture 9 ft tall. Fails on revert (no reading sent)
+        foreach (var (category, plan, high) in new[]
+                 {
+                     ("OST_GenericModel", new List<(double X, double Y)> { (12, 1), (18, 1), (18, 6), (12, 6) }, 6.0),
+                     ("OST_ElectricalFixtures", [(14, 1), (17, 1), (17, 3.5), (14, 3.5)], 9.0),
+                 })
+        {
+            var read = InteriorReader.Read(With(new NearbyElement("box", category, "Storage loft", Faces: new FakeFloor().Prism(plan, 0, high))).Model());
+            Assert.True(FakeFloor.Note(read, "A", "obstructions") is null, category + ": " + FakeFloor.Note(read, "A", "obstructions"));
+            Assert.True(TakenOut(Room(read, "A"), plan[0].X, plan[0].Y, plan[2].X, plan[2].Y), category);   // walked round, as before
+            var said = Room(read, "A")["high_top_reading"]?.GetValue<string>();
+            Assert.True(said is not null, category);
+            Assert.Contains($"has a flat top {high * 12:0} in above its floor, 24 in or more across, walked round", said);
+            Assert.Null(Room(read, "B")["high_top_reading"]);
+        }
+        // under 24 in one way (a tall shelf 18 in deep), no higher than 4 ft (StandingProblem's own platform test), or a
+        // closed category's (a wardrobe: a furnishing's top, never floor): nothing said
+        foreach (var (category, plan, high) in new[]
+                 {
+                     ("OST_GenericModel", new List<(double X, double Y)> { (12, 1), (18, 1), (18, 2.5), (12, 2.5) }, 7.0),
+                     ("OST_Furniture", [(12, 1), (15, 1), (15, 3.5), (12, 3.5)], 7.0),
+                 })
+        {
+            var read = InteriorReader.Read(With(new NearbyElement("box", category, "Tall piece", Faces: new FakeFloor().Prism(plan, 0, high))).Model());
+            Assert.True(Room(read, "A")["obstructions"] is not null, category);
+            Assert.True(Room(read, "A")["high_top_reading"] is null, category);
+        }
+        // a top within 24 in of the story over the room (a column or a chase box to the floor above: a level 10 ft up
+        // whose room stands over all of office A, and a slab at it over A): no room over it to stand
+        FakeFloor Chase(bool slab)
+        {
+            var below = With(new NearbyElement("box", "OST_GenericModel", "Chase", Faces: new FakeFloor().Prism([(12, 1), (15, 1), (15, 4), (12, 4)], 0, 9)));
+            below.Levels = [.. below.Levels!, new LevelRecord("level-2", "Level 2", below.Fake.Place(0, 0, 10).Z)];
+            var i = below.RoomIndex("A");
+            var a = below.Rooms[i];
+            below.Rooms.Add(a with { UniqueId = "uid-A2", LevelId = "level-2", Over = [], Inside = [] });
+            if (slab)
+                below.Rooms[i] = a with { Over = [.. a.Over ?? [], new NearbyElement("slab-up", "OST_Floors", "Floor above",
+                    Faces: below.Prism([(-1, -1), (51, -1), (51, 27), (-1, 27)], 9.6, 10)) { Banded = [] }] };
+            return below;
+        }
+        var chase = Room(InteriorReader.Read(Chase(slab: true).Model()), "A");
+        Assert.NotNull(chase["obstructions"]);
+        Assert.Null(chase["high_top_reading"]);
+        // round 2 of its review: Level 2's room drawn over a double-height void (no floor at 10 ft over A: Revit's rooms
+        // don't see a floor's openings) is no story over it: the 9 ft top may be a loft's deck, so it is said
+        Assert.NotNull(Room(InteriorReader.Read(Chase(slab: false).Model()), "A")["high_top_reading"]);
+        // round 1 of its review: a helper level holding no Room (a loft's own level at its deck, a top of plate) is no
+        // story over it: the 6 ft box with a level at its top still says so
+        var helper = With(new NearbyElement("box", "OST_GenericModel", "Storage loft", Faces: new FakeFloor().Prism([(12, 1), (18, 1), (18, 6), (12, 6)], 0, 6)));
+        helper.Levels = [.. helper.Levels!, new LevelRecord("level-loft", "Loft", helper.Fake.Place(0, 0, 6).Z)];
+        Assert.NotNull(Room(InteriorReader.Read(helper.Model()), "A")["high_top_reading"]);
+    }
+
     // ---- GOD-14 C: sleeping rooms --------------------------------------------------------------------------------
 
     /// <summary>Office A marked a sleeping room, with an element standing in it (found by Revit's solid test).</summary>
