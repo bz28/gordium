@@ -64,6 +64,14 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     /// its own rule (<see cref="RuleKey"/>). A rule checked in 3 places is 3 results of one rule (RuleCounts).</summary>
     public string? Rule { get; init; }
 
+    /// <summary>The part kind the result is of (the worker's <c>part.part</c>, its rule's for_each: "means_of_egress_door",
+    /// "stair"), or null for a rule of no part: what a group of results counts ("2 stair runs": <see cref="IssueGroups"/>).</summary>
+    public string? Part { get; init; }
+
+    /// <summary>How the result is fixed in the model (the worker's <c>fixed_on</c>): "type" (edit the element's type) or
+    /// "placement" (move or re-place this one), or null where the rule says neither. Display only (GOD-17).</summary>
+    public string? FixedOn { get; init; }
+
     /// <summary>The rule counted for this result: its <see cref="Rule"/>, else its own id.</summary>
     public string RuleKey => Rule ?? Id;
 
@@ -180,7 +188,7 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
     /// <summary>The rooms whose use the checker read from their Function (UseReadings.Read): what the
-    /// Gordium: Use card's "Confirm the readings" shows and writes; empty when it sends none.</summary>
+    /// "Confirm the readings" on a Gordium: Use result's page shows and writes; empty when it sends none.</summary>
     public IReadOnlyList<UseReading> UseReadings { get; init; } = [];
 
     /// <summary>The elements still keeping the stairs from being all whose name alone suggests no stair (the check's own
@@ -401,9 +409,13 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
         };
     }
+
+    // the kind of part a row of a rule for each part is of: its part's own "part" ({part, id, name}), or null
+    private static string? PartKind(JsonElement raw) =>
+        raw.ValueKind == JsonValueKind.Object && raw.TryGetProperty("part", out var p) && p.ValueKind == JsonValueKind.Object ? Text(p, "part") : null;
 
     // one of the figures a reason states, split into its measure, its figure and what it needs (the same words)
     // (a measure named with its words in brackets too, as Needs takes it: "exit remoteness (the exits' distance apart

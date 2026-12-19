@@ -155,9 +155,9 @@ def differ(item, name=None) -> str | None:
 
 def listed(description) -> list:
     """Every room of the description whose use Gordium reads from its function, each as a host's one confirm shows it
-    and writes it (Revit: "Confirm the readings" on the Gordium: Use card, writing each use word into the room's
-    Gordium: Use as if the architect had set it): {"id", "name", "use" (Gordium: Use's word), "function" (Gordium:
-    Function's)}, in the description's order, each room once. A room left out of it (a use stated, Pass through Yes, a
+    and writes it (Revit: "Confirm the readings" on the page of each result waiting on the Gordium: Use card, writing
+    each use word into the room's Gordium: Use as if the architect had set it): {"id", "name", "use" (Gordium: Use's
+    word), "function" (Gordium: Function's)}, in the description's order, each room once. A room left out of it (a use stated, Pass through Yes, a
     function no use is read from, a room with no text id) is never confirmed: nothing else is written."""
     from model_measurement.interior.read import name_of
     rooms = description.get("rooms") if isinstance(description, dict) else None

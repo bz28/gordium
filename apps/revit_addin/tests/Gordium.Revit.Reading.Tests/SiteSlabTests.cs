@@ -147,11 +147,14 @@ public sealed class SiteSlabTests(RealWorker worker) : IClassFixture<RealWorker>
         return result.Items.ToDictionary(i => i.Id);
     }
 
-    private static readonly string[] Yards =
-        ["R-1b.front_yard", "R-1b.side_yards#east", "R-1b.side_yards#west", "R-1b.rear_yard", "R-1b.yard_projections"];
+    /// <summary>The yards the slab stands in (east side 10 ft, rear 30 ft, and the eaves' 8 and 28 ft): it is sent with
+    /// its outline (protocol 1.4, Z-34), so only these wait on it; the front and west yards, which it stands clear of,
+    /// comply.</summary>
+    private static readonly string[] Yards = ["R-1b.side_yards#east", "R-1b.rear_yard", "R-1b.yard_projections"];
+    private static readonly string[] ClearOf = ["R-1b.front_yard", "R-1b.side_yards#west"];
 
     [Fact]
-    public async Task An_unmarked_slab_past_the_lot_line_needs_review_never_a_failure_naming_it()
+    public async Task An_unmarked_slab_past_the_lot_line_holds_the_yards_it_stands_in_never_a_failure_naming_it()
     {
         var items = await Check(null);
         foreach (var id in Yards.Append("R-1b.lot_coverage"))
@@ -159,17 +162,21 @@ public sealed class SiteSlabTests(RealWorker worker) : IClassFixture<RealWorker>
             Assert.Equal(Verdict.NeedsReview, items[id].Status);
             Assert.Contains(Concrete, items[id].Reason);
         }
+        foreach (var id in ClearOf)
+            Assert.Equal(Verdict.Complies, items[id].Status);
         Assert.DoesNotContain(items.Values, i => i.Status == Verdict.DoesNotComply);
         Assert.Contains("mark what it is", items["scope.not_included"].Reason);
     }
 
     [Fact]
-    public async Task A_patio_is_not_in_lot_coverage_but_the_yards_need_review()
+    public async Task A_patio_is_not_in_lot_coverage_but_the_yards_it_stands_in_need_review()
     {
         var items = await Check("Patio");
         Assert.Equal(Verdict.Complies, items["R-1b.lot_coverage"].Status);
         foreach (var id in Yards)
             Assert.Equal(Verdict.NeedsReview, items[id].Status);
+        foreach (var id in ClearOf)
+            Assert.Equal(Verdict.Complies, items[id].Status);
         Assert.False(items.ContainsKey("scope.not_included"));
         Assert.DoesNotContain(items.Values, i => i.Status == Verdict.DoesNotComply);
     }

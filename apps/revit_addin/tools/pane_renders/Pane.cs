@@ -19,6 +19,7 @@ internal sealed class Pane
                                 () => asked.Add("set up"), theme)
         {
             SaveSets = w => asked.Add("sets " + w),
+            EditTypeOf = (uid, _) => asked.Add("edit type " + uid),
             SaveTicks = saveTicks ?? ((_, _, _) => { }),
         };
     }
@@ -78,11 +79,12 @@ internal sealed class Pane
     /// CheckProject reads them with the check (blank words read as every topic), or null for an answer read without them.</summary>
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
                      IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
-                     bool chooseFirst = false, bool zoningOnly = false, CheckSetChoice? sets = null)
+                     bool chooseFirst = false, bool zoningOnly = false, CheckSetChoice? sets = null,
+                     IReadOnlyDictionary<string, ElementFacts>? facts = null)
     {
         _view.EndProgress();
         _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst,
-                                    ZoningOnly: zoningOnly, Sets: sets));
+                                    ZoningOnly: zoningOnly, Sets: sets) { Facts = facts ?? new Dictionary<string, ElementFacts>() });
         if (view is { } v)
             _view.UseView(v);
     }

@@ -623,6 +623,23 @@ draft_fixes:
   law: 'R320.5: "Handrail returns shall not form a gap more than 1/4 inch (6.4 mm) from the adjacent wall."'
   cases: []
   pinned_by: test_a_return_toward_a_wall_from_an_open_side_is_held_to_the_gap
+- cause: r315_5_2_1_width_at_or_above_the_handrail
+  verdict: draft_wrong
+  false_pass_risk: true
+  rules:
+  - general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail
+  why: >-
+    Found by the assumptions audit (ST-21), not by a worked example (the 20 in rule fails the same stair, so the
+    stair as a whole never passed). R315.5.2.1's 17 in is "at or above the handrail", but the rule read only
+    stair_clear_width, the width between the sides past the handrail: walls 18 in apart and a handrail reaching
+    3 1/2 in in leave 14 1/2 in at the handrail, and the 17 in row passed.
+  fixed: >-
+    Under 17 in at and below the handrail (stair_clear_width_at_handrail), or that width not measured, needs review
+    (a person checks whether the narrow point is at the handrail or below it); under 17 in between the sides still
+    fails; 17 in or more on both passes.
+  law: 'R315.5.2.1: "Stairways providing egress from a sleeping loft shall not be less than 17 inches (432 mm) in clear width at or above the handrail. The width below the handrail shall be not less than 20 inches (610 mm)."'
+  cases: []
+  pinned_by: test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row
 causes:
   r318_2_readily_openable_flag:
     verdict: drafts_stricter

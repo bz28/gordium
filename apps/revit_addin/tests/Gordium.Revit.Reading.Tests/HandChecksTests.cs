@@ -104,7 +104,7 @@ public sealed class HandChecksTests
         for (var i = 0; i < 8; i++)
             foreach (var e in CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!)
                 // and each section's "Checked by you" (GOD-12 item 2b), where the ticked rows are listed
-                if (e is CodeNodeEntry or RuleLineEntry or CheckedByYouEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                if (e is CodeNodeEntry or RuleLineEntry or CheckedByYouEntry or IssueGroupEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
                     open.Add(k);
         return CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
     }
@@ -512,7 +512,7 @@ public sealed class HandChecksTests
         PaneTree.Choose(open, PaneFilter.All);
         for (var i = 0; i < 8; i++)
             foreach (var e in CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!)
-                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                if (e is CodeNodeEntry or RuleLineEntry or IssueGroupEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
                     open.Add(k);
         open.UnionWith(groups);
         return [.. CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!];
@@ -620,7 +620,7 @@ public sealed class HandChecksTests
         // a result opened from elsewhere (the selection strip) while ticked, or ticked on its open page: its group opened
         // to it (review round 1 of PR 6: ticked on the page, the row left the list and the page lost it)
         var flat = results.Replace("\r\n", "\n", StringComparison.Ordinal);
-        Assert.Contains("&& entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou", flat, StringComparison.Ordinal);
+        Assert.Contains(": entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id))?.Key", flat, StringComparison.Ordinal);
         Assert.Contains("if (OpenByYouHolding(id, _entries) is { } byYou)\n        {\n            _openView.Add(byYou);", flat, StringComparison.Ordinal);
         // review round 2: opened first, before a fallback resets the filter or clears the search it is shown under
         var open = flat[flat.IndexOf("    internal void OpenResult(string id)", StringComparison.Ordinal)..];

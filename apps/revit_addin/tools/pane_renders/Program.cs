@@ -900,6 +900,51 @@ internal static class Program
                             });
                         }
                     }
+                    // the room uses read from their Functions (make_apartment_answer.py four_unit_use_read; CI makes it): the
+                    // Gordium: Use card's "Confirm the readings" was only on that card, in a list the calm pane never shows;
+                    // like "Is this a stair?" (13s2) it is on each page of a result waiting on that card, and on no other
+                    var useReadPath = Path.Combine(answers, "four_unit_use_read_check_answer.json");
+                    if (!File.Exists(useReadPath))
+                    {
+                        const string noUseRead = "no use-read answer, so render 16u is left out (make it from the repository folder: " +
+                                                 "python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit_use_read)";
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, noUseRead);
+                        else
+                            Console.WriteLine(noUseRead);
+                    }
+                    else
+                    {
+                        var useRead = Load(useReadPath);
+                        var useRows = ResultRows.Build(useRead, "New Construction", [], null);
+                        var useViews = useRows.Views!;
+                        var useAll = useRows.Groups.SelectMany(g => g.AllRows).ToList();
+                        var useRow = useAll.FirstOrDefault(r => UseReadings.AskedOn(useViews, r.Id, useRows.UseReadings) > 0);
+                        var otherRow = useAll.FirstOrDefault(r => UseReadings.AskedOn(useViews, r.Id, useRows.UseReadings) == 0
+                                                                  && r.Verdict == Verdict.NeedsReview);
+                        Check(useRows.UseReadings.Count == 4, $"16u: the four apartments' uses read from their Functions ({useRows.UseReadings.Count})");
+                        Check(useRow is not null && otherRow is not null, "16u: a result waiting on the Gordium: Use card, and one not");
+                        // an unconfirmed reading never passes: the result asking to confirm it is in review
+                        Check(useRow is null || useRow.Verdict == Verdict.NeedsReview, "16u: the result waiting on the readings needs review");
+                        if (useRow is not null && otherRow is not null)
+                        {
+                            Step(make(theme, []), "16u_confirm_the_readings_detail_apartment", 900, dark, p =>
+                            {
+                                p.Show(title, when, useRows, Labels(useRead));
+                                p.OpenResult(otherRow.Id);
+                                Settle(p.View);
+                                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
+                                      "16u: the other result's page is open (so its check below means something)");
+                                Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, UseReadings.ButtonTag)),
+                                      "16u: no Confirm the readings on a result that doesn't wait on the room uses");
+                                p.OpenResult(useRow.Id);                                   // the picture: the room-use result's page
+                                Settle(p.View);
+                                var confirm = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, UseReadings.ButtonTag)).ToList();
+                                Check(confirm.Count == 1 && System.Windows.Automation.AutomationProperties.GetName(confirm[0]) == UseReadings.ButtonWords(4),
+                                      $"16u: Confirm the 4 readings on a room-use result's page in the calm pane ({confirm.Count} shown)");
+                            });
+                        }
+                    }
                     // GOD-7 (Ben, 2026-12-07): no phase and no pick that turns a topic off; the phase-filtered renders
                     // (13c-13f, the first-check card 13g-13q, 13k-13l, 02h-02i) are gone with them
                     Step(make(theme, []), "13b_what_to_fix_card_open_apartment", 900, dark, p =>
@@ -1420,7 +1465,7 @@ internal static class Program
                                   && list.Items.OfType<CodeNodeItem>().Any(n => n.Entry.Counts is { NeedsYou: > 0 }),
                                   $"40b {tag}: the Questions filter is the tree, its books' lines counting what needs you, no flat list");
                             // opened, a question is asked on its row as in the other filters
-                            for (var i = 0; i < 40 && !list.Items.OfType<RowItem>().Any(r => r.Mark?.Status == RowStatus.NeedsYou); i++)
+                            for (var i = 0; i < 40 && !Results(list).Any(r => r.Status == RowStatus.NeedsYou); i++)
                             {
                                 var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open && n.Entry.Counts is { NeedsYou: > 0 });
                                 if (shut is null)
@@ -1429,11 +1474,11 @@ internal static class Program
                                 Settle(p.View);
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             }
-                            Check(list.Items.OfType<RowItem>().Any(r => r.Mark?.Status == RowStatus.NeedsYou) && list.Items.OfType<RowItem>().All(r => r.Mark?.Status is RowStatus.NeedsYou or RowStatus.Fail),
+                            Check(Results(list).Any(r => r.Status == RowStatus.NeedsYou) && Results(list).All(r => r.Status is RowStatus.NeedsYou or RowStatus.Fail),
                                   $"40b {tag}: opened, its rows wait on you (or fail)");
                             // no filter hides a fail
                             var fails = rows.Groups.SelectMany(g => g.AllRows).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).Distinct().Count();
-                            Check(list.Items.OfType<RowItem>().Where(r => r.Row.Row.Verdict == Verdict.DoesNotComply).Select(r => r.Row.Row.Id).Distinct().Count() == fails,
+                            Check(Results(list).Where(r => r.Verdict == Verdict.DoesNotComply).Select(r => r.Id).Distinct().Count() == fails,
                                   $"40b {tag}: every fail still listed under Questions ({fails})");
                         });
                         // a filter button pressed by a mouse click where it is drawn: the element WPF hits there takes the
@@ -1452,8 +1497,8 @@ internal static class Program
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fixes)), $"40d {tag}: the click chooses Fixes");
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                             var fixJobs = PaneJobs.Of(views);
-                            var shown = list.Items.OfType<RowItem>().ToList();
-                            Check(shown.All(r => r.Mark?.Status == RowStatus.Fail || fixJobs.Asks(r.Row.Row.Id, Job.Fix)),
+                            var shown = Results(list).ToList();
+                            Check(shown.All(r => r.Status == RowStatus.Fail || fixJobs.Asks(r.Id, Job.Fix)),
                                   $"40d {tag}: only results asking a fix, and fails, shown ({shown.Count})");
                             // pressed again, it lets go: everything shown
                             var again = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "fixes"));
@@ -1757,8 +1802,8 @@ internal static class Program
                                 if (PaneTree.JobOf(f) is { } job)
                                 {
                                     var tasks = PaneJobs.Of(views);
-                                    var shownRows = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<RowItem>().ToList();
-                                    Check(shownRows.All(r => r.Mark?.Status == RowStatus.Fail || tasks.Asks(r.Row.Row.Id, job)),
+                                    var shownRows = Results(FindAll<ListBox>(p.View).First(l => l.IsVisible)).ToList();
+                                    Check(shownRows.All(r => r.Status == RowStatus.Fail || tasks.Asks(r.Id, job)),
                                           $"40f {tag}: under {f} only results asking it, and fails ({shownRows.Count} rows)");
                                 }
                                 // at its edge too (x=1, in the face's border): filled to its edge, never a frame of the chosen style around it
@@ -1769,12 +1814,197 @@ internal static class Program
                             if (!rows.Groups.SelectMany(g => g.AllRows).Any(r => r.Verdict == Verdict.DoesNotComply))
                                 return;
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
+                            var fail = FirstFail(list);
                             var box = fail is null ? null : list.ItemContainerGenerator.ContainerFromItem(fail) as ListBoxItem;
                             var edge = box is null ? null : FindAll<System.Windows.Shapes.Rectangle>(box).FirstOrDefault(r => r.IsVisible && r.ActualWidth >= 3 && r.ActualHeight > 10);
                             Check(edge is not null && Coloured(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2), PaneTree.Colour(RowStatus.Fail), RowStatus.Fail, out _),
                                   $"40f {tag}: a fail's left edge is red ({(edge is null ? "none" : Seen(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2)))})");
                         });
+                        // GOD-17: a rule's repeated results with one cause are one row: under Fail, a group of fails red, its head
+                        // ("✕ Fail · 2 stair runs"), its worst case; its Show lists each result under it with its own Show in model;
+                        // Select all asks Revit for every element at once; the counts the same, folded or open
+                        var failGroup = PaneTree.Count(views).Marks.Where(kv => kv.Value.Status == RowStatus.Fail)
+                                                .GroupBy(kv => rows.Groups.SelectMany(g => g.AllRows).First(r => r.Id == kv.Key).RuleKey).Any(g => g.Count() > 1);
+                        var groupAsked = new List<string>();
+                        var facts = FactsOf(tag == "apartment" ? "four_unit_apartment" : "twelve_unit_apartment");
+                        Step(make(theme, groupAsked), $"41a_issue_groups_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels, facts: facts);
+                            if (!failGroup)
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.Fixes));
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            for (var i = 0; i < 40 && !list.Items.OfType<IssueGroupItem>().Any(); i++)
+                            {
+                                var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open);
+                                if (shut is null)
+                                    break;
+                                p.Toggle(shut.Entry.Key);
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            }
+                            var group = failGroup ? list.Items.OfType<IssueGroupItem>().FirstOrDefault(g => g.Entry.Group.Status == RowStatus.Fail)
+                                                  : list.Items.OfType<IssueGroupItem>().FirstOrDefault();
+                            Check(group is not null, $"41a {tag}: a rule's repeated results are one row ({(failGroup ? "fails" : "fixes")})");
+                            if (group is null)
+                                return;
+                            var g = group.Entry.Group;
+                            Check(g.Rows.Count >= 2 && g.Rows.All(r => PaneTree.Count(views).Marks[r.Id].Status == g.Status),
+                                  $"41a {tag}: the group holds {g.Rows.Count} results, every one {g.Status}");
+                            StatusCounts? Bar() => FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<FilterBarItem>().FirstOrDefault()?.Entry.Counts;
+                            var countsBefore = Bar();
+                            list.ScrollIntoView(group);
+                            Settle(p.View);
+                            var box = list.ItemContainerGenerator.ContainerFromItem(group) as ListBoxItem;
+                            Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == IssueGroups.Head(g, false)),
+                                  $"41a {tag}: its head drawn ({IssueGroups.Head(g, false)})");
+                            if (g.Status == RowStatus.Fail)
+                            {
+                                var edge = box is null ? null : FindAll<System.Windows.Shapes.Rectangle>(box).FirstOrDefault(r => r.IsVisible && r.ActualWidth >= 3 && r.ActualHeight > 10);
+                                Check(edge is not null && Coloured(p.View, edge, new Point(edge.ActualWidth / 2, edge.ActualHeight / 2), PaneTree.Colour(RowStatus.Fail), RowStatus.Fail, out _),
+                                      $"41a {tag}: a group of fails is red at its edge");
+                                Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t).StartsWith("worst ", StringComparison.Ordinal)),
+                                      $"41a {tag}: a group of fails says its worst case");
+                            }
+                            var show = box is null ? null : FindAll<Button>(box).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueShowTag));
+                            Check(show is not null, $"41a {tag}: Show {g.Rows.Count} drawn");
+                            show?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, show));
+                            Settle(p.View);
+                            list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            var opened = list.Items.OfType<IssueGroupItem>().FirstOrDefault(x => x.Entry.Key == group.Entry.Key);
+                            var under = opened is null ? [] : list.Items.Cast<object>().Skip(list.Items.IndexOf(opened) + 1).Take(g.Rows.Count).OfType<RowItem>().ToList();
+                            Check(opened is { Entry.Open: true } && under.Select(r => r.Row.Row.Id).SequenceEqual(g.Rows.Select(r => r.Id))
+                                  && under.All(r => r.Mark is { InGroup: true } && r.Mark.Status == g.Status),
+                                  $"41a {tag}: Show lists its {g.Rows.Count} results right under it, each its own row");
+                            Check(Equals(Bar(), countsBefore), $"41a {tag}: the counts the same, folded or open");
+                            if (opened is not null && list.ItemContainerGenerator.ContainerFromItem(opened) is ListBoxItem ob
+                                && FindAll<Button>(ob).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueSelectTag)) is { } all)
+                            {
+                                all.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, all));
+                                Settle(p.View);
+                                Check(groupAsked.Contains("zoom " + g.Rows[0].Id), $"41a {tag}: Select all asks Revit for them together ({string.Join(", ", groupAsked.TakeLast(2))})");
+                            }
+                            else
+                                Check(g.Elements.Count == 0, $"41a {tag}: Select all {g.Rows.Count} in model drawn");
+                            list.ScrollIntoView(opened ?? (object)list.Items[0]);
+                            Settle(p.View);
+                        });
+                        // GOD-17: a group whose rule is fixed on the element's type is split by Revit type: the type named, how far
+                        // an edit reaches ("this type: 40 doors · 18 here"), Edit type asking Revit for Type Properties on it; a group
+                        // fixed where it is placed is split by level, the level in its head
+                        var typeAsked = new List<string>();
+                        Step(make(theme, typeAsked), $"41b_issue_groups_by_type_{tag}", 900, dark, p =>
+                        {
+                            p.Show(title, when, rows, labels, facts: facts);
+                            p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                            Settle(p.View);
+                            var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            // every book, chapter, section and rule line opened (review round 2: stopping at the first type
+                            // group left the level groups folded away), then the groups looked for
+                            for (var i = 0; i < 400; i++)
+                            {
+                                var shut = list.Items.Cast<object>().FirstOrDefault(x => x is CodeNodeItem { Entry: { CanOpen: true, Open: false } } || x is RuleLineItem { Entry.Open: false });
+                                if (shut is null)
+                                    break;
+                                p.Toggle(shut is CodeNodeItem n ? n.Entry.Key : ((RuleLineItem)shut).Entry.Key);
+                                Settle(p.View);
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                            }
+                            var typed = list.Items.OfType<IssueGroupItem>().FirstOrDefault(g => g.Entry.Group.Split?.By == SplitBy.Type);
+                            var leveled = list.Items.OfType<IssueGroupItem>().Where(g => g.Entry.Group.Split?.By == SplitBy.Level).ToList();
+                            // the twelve-unit building has both (its doors' ratings fixed on their types, its rooms' egress
+                            // where they are): each must be drawn there, never a step passing with nothing checked
+                            Check(leveled.Count > 0 || tag != "twelve_unit", $"41b {tag}: a group split by level drawn");
+                            Check(leveled.All(g => IssueGroups.Head(g.Entry.Group, false).EndsWith(" · " + g.Entry.Group.Split!.Name, StringComparison.Ordinal)),
+                                  $"41b {tag}: a group split by level names its level ({leveled.Count} drawn)");
+                            Check(typed is not null || tag != "twelve_unit", $"41b {tag}: a group split by type drawn");
+                            if (typed is null)
+                            {
+                                Console.WriteLine($"41b {tag}: no group split by type in this building's tree");
+                                return;
+                            }
+                            var g = typed.Entry.Group;
+                            list.ScrollIntoView(typed);
+                            Settle(p.View);
+                            var box = list.ItemContainerGenerator.ContainerFromItem(typed) as ListBoxItem;
+                            var words = box is null ? [] : FindAll<TextBlock>(box).Select(TextOf).ToList();
+                            Check(words.Contains(IssueGroups.TypeWords(g)!) && (IssueGroups.ReachWords(g) is not { } reach || words.Contains(reach)),
+                                  $"41b {tag}: the type and how far an edit reaches drawn ({IssueGroups.TypeWords(g)}; {IssueGroups.ReachWords(g)})");
+                            // every button whole inside the list's visible area (a 340 px pane wraps them; never cut at its
+                            // edge), and a wrapped line apart from the one above it (focused review of the fix)
+                            var viewer = FindAll<ScrollViewer>(list).First();
+                            var (left, right) = (viewer.TranslatePoint(new Point(0, 0), p.View).X, viewer.TranslatePoint(new Point(0, 0), p.View).X + viewer.ViewportWidth);
+                            var shown = box is null ? [] : FindAll<Button>(box).Where(b => b.IsVisible).Select(b => (L: b.TranslatePoint(new Point(0, 0), p.View),
+                                                                                       W: b.ActualWidth, H: b.ActualHeight)).ToList();
+                            Check(shown.Count > 0 && shown.All(b => b.L.X >= left - 0.5 && b.L.X + b.W <= right + 0.5),
+                                  $"41b {tag}: the group's buttons are whole, inside the list");
+                            // the top line ends flush with the group's text column (focused review: a trailing gap left it 8 px short)
+                            var column = box is null ? null : FindAll<StackPanel>(box).FirstOrDefault(x => Equals(x.Tag, EntryView.IssueGroupTag));
+                            var top = shown.Count == 0 ? 0 : shown.Min(b => b.L.Y);
+                            Check(column is not null && shown.Count > 0
+                                  && Math.Abs(shown.Where(b => b.L.Y == top).Max(b => b.L.X + b.W) - (column.TranslatePoint(new Point(0, 0), p.View).X + column.ActualWidth)) <= 0.5,
+                                  $"41b {tag}: the group's first line of buttons ends flush with its column");
+                            // they do wrap at 340 px there (else the spacing below measures nothing)
+                            Check(tag != "twelve_unit" || shown.Select(b => b.L.Y).Distinct().Count() > 1, $"41b {tag}: the group's three buttons wrap at 340 px");
+                            Check(shown.All(a => shown.All(b => a == b || a.L.Y == b.L.Y || a.L.Y + a.H + 3.5 <= b.L.Y || b.L.Y + b.H + 3.5 <= a.L.Y)),
+                                  $"41b {tag}: a wrapped line of buttons stands apart from the one above it");
+                            var edit = box is null ? null : FindAll<Button>(box).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueEditTypeTag));
+                            Check(edit is not null && Equals(edit.Content, IssueGroups.EditTypeWords), $"41b {tag}: Edit type drawn");
+                            edit?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, edit));
+                            Settle(p.View);
+                            Check(typeAsked.Contains("edit type " + g.Split!.Element), $"41b {tag}: Edit type asks Revit for its type's properties");
+                        });
+                        // GOD-18: under All, what holds most results back is said once at the top: whose fix it is ("Your fix" or
+                        // "Gordium can't measure this yet", never a fix for Gordium's limit), its reach, and Open in Fixes pressing
+                        // that filter; the counts the same
+                        var blockers = Blockers.Of(views);
+                        if (blockers.Count > 0)
+                            Step(make(theme, []), $"42a_blockers_{tag}", 900, dark, p =>
+                            {
+                                p.Show(title, when, rows, labels, facts: facts);
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                Settle(p.View);
+                                var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var shown = list.Items.OfType<BlockerItem>().ToList();
+                                Check(shown.Count == Math.Min(Blockers.Shown, blockers.Count) && list.Items.OfType<BlockersHeadItem>().Count() == 1,
+                                      $"42a {tag}: the biggest blockers said once at the top ({shown.Count})");
+                                foreach (var b in shown)
+                                {
+                                    list.ScrollIntoView(b);
+                                    Settle(p.View);
+                                    var box = list.ItemContainerGenerator.ContainerFromItem(b) as ListBoxItem;
+                                    var words = box is null ? [] : FindAll<TextBlock>(box).Select(TextOf).ToList();
+                                    Check(words.Contains(Blockers.ReachWords(b.Entry.Blocker) is var r && b.Entry.Blocker.ElementWords is { } el ? el + " · " + r : Blockers.ReachWords(b.Entry.Blocker)),
+                                          $"42a {tag}: its reach drawn ({Blockers.ReachWords(b.Entry.Blocker)})");
+                                    if (b.Entry.Blocker.Owner is { } o)
+                                        Check(words.Contains(Blockers.Words(o)), $"42a {tag}: whose fix drawn ({Blockers.Words(o)})");
+                                    if (b.Entry.Blocker.Owner == BlockerOwner.Gordium)
+                                    {
+                                        Check(!words.Any(w => w.StartsWith("Fix the model", StringComparison.Ordinal)), $"42a {tag}: a Gordium limit never says Fix the model");
+                                        // the label said once, the headline under it without it (review rounds 2 and 3)
+                                        Check(words.Count(w => w.Contains(Blockers.GordiumLimit, StringComparison.Ordinal)) == 1 && words.Contains(Blockers.LineWords(b.Entry.Blocker)),
+                                              $"42a {tag}: \"{Blockers.GordiumLimit}\" said once, the headline as {Blockers.LineWords(b.Entry.Blocker)}");
+                                    }
+                                }
+                                var counts = list.Items.OfType<FilterBarItem>().First().Entry.Counts;
+                                var first = shown.FirstOrDefault();
+                                var open = first is null ? null : list.ItemContainerGenerator.ContainerFromItem(first) is ListBoxItem fb
+                                    ? FindAll<Button>(fb).FirstOrDefault(x => Equals(x.Tag, EntryView.BlockerOpenTag)) : null;
+                                Check(open is not null, $"42a {tag}: Open in drawn");
+                                list.ScrollIntoView(list.Items[0]);
+                                Settle(p.View);
+                                if (open is null || first is null)
+                                    return;
+                                var want = Blockers.FilterOf(first.Entry.Blocker.Job);
+                                open.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, open));
+                                Settle(p.View);
+                                Check(p.IsOpen(PaneTree.FilterKey(want)), $"42a {tag}: Open in presses {want}");
+                                Check(Equals(FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<FilterBarItem>().First().Entry.Counts, counts),
+                                      $"42a {tag}: the counts the same");
+                                // the picture: All again, the blockers at the top
+                                p.Toggle(PaneTree.FilterKey(PaneFilter.All));
+                                Settle(p.View);
+                            });
                         // "For you to check against the code's words" (plan A5): the fold at the foot opened, one line per section by
                         // chapter, every rule in exactly one line; a section's tick ticks its rules together, never a pass
                         if (NotCheckedYet.Sections(views) is { Count: > 0 } handSections)
@@ -2285,7 +2515,7 @@ internal static class Program
         // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart
         Check(!work.Told || jobs.ToDo == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{jobs.ToDo} to do", StringComparison.Ordinal)),
               $"{tag}: the line under the verdict says the {jobs.ToDo} things to do");
-        var failRows = FindAll<ListBox>(p.View).First(l => l.IsVisible).Items.OfType<RowItem>().Count(r => r.Mark?.Status == RowStatus.Fail);
+        var failRows = Results(FindAll<ListBox>(p.View).First(l => l.IsVisible)).Count(r => r.Status == RowStatus.Fail);
         Check(failRows > 0 == failing, $"{tag}: a fail shown at first exactly when something fails ({failing}, {failRows})");
         Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"{tag}: the code menu folded under Details");
         Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)), $"{tag}: no topics (GOD-7: by code book)");
@@ -2495,6 +2725,51 @@ internal static class Program
             .Invoke(null, [new WorkerAnswer(doc.RootElement.GetProperty("result"), About)])!;
     }
 
+    /// <summary>What Revit would say of each element of a test building (GOD-17: its type, how many of that type the
+    /// building holds, its level), from its request (test_data/test_sites/new_york/ithaca_city/&lt;folder&gt;): a door's,
+    /// window's or stair's type is its name without its mark ("Single-Flush: 36\" x 84\" (D01)" is of
+    /// "Single-Flush: 36\" x 84\""), its level its own (a door's), its room's (a window's), the level at its foot (a
+    /// stair's), as Revit reads them. Empty when the request isn't found.</summary>
+    internal static Dictionary<string, ElementFacts> FactsOf(string folder)
+    {
+        var facts = new Dictionary<string, ElementFacts>(StringComparer.Ordinal);
+        var dir = new DirectoryInfo(AppContext.BaseDirectory);
+        while (dir is not null && !Directory.Exists(Path.Combine(dir.FullName, "test_data")))
+            dir = dir.Parent;
+        var path = dir is null ? null : Path.Combine(dir.FullName, "test_data", "test_sites", "new_york", "ithaca_city", folder, "revit_check_site_request.json");
+        if (path is null || !File.Exists(path))
+            return facts;
+        var inside = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8)).RootElement.GetProperty("interior");
+        IEnumerable<JsonElement> All(string key) => inside.TryGetProperty(key, out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray() : [];
+        string? S(JsonElement e, string key) => e.TryGetProperty(key, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
+        var levels = All("levels").Select(l => (Id: S(l, "id"), Name: S(l, "name"), At: l.TryGetProperty("elevation", out var z) ? z.GetDouble() : 0)).ToList();
+        string? LevelName(string? id) => levels.FirstOrDefault(l => l.Id == id).Name;
+        var roomLevel = All("rooms").Where(r => S(r, "id") is not null).ToDictionary(r => S(r, "id")!, r => LevelName(S(r, "level")));
+        var elements = new List<(string Id, string Type, string? Level)>();
+        static string TypeOf(string name) => Regex.Replace(name, @"\s*\([^()]*\)$", "");
+        foreach (var d in All("doors"))
+            if (S(d, "id") is { } id && S(d, "name") is { } name)
+                elements.Add((id, TypeOf(name), LevelName(S(d, "level"))));
+        foreach (var w in All("openings"))
+            if (S(w, "id") is { } id && S(w, "name") is { } name)
+                elements.Add((id, TypeOf(name), S(w, "room") is { } room && roomLevel.TryGetValue(room, out var at) ? at : null));
+        foreach (var st in All("stairs"))
+            if (S(st, "id") is { } id && S(st, "name") is { } name)
+            {
+                var foot = st.TryGetProperty("bottom_elevation", out var b) ? b.GetDouble() : 0;
+                elements.Add((id, TypeOf(name), levels.Where(l => l.At <= foot + 0.01).OrderByDescending(l => l.At).FirstOrDefault().Name));
+            }
+        var counts = elements.GroupBy(e => e.Type).ToDictionary(g => g.Key, g => g.Count());
+        foreach (var (id, type, level) in elements)
+        {
+            var f = new ElementFacts("type:" + type, type, counts[type], level);
+            facts[id] = f;                                     // by its own UniqueId, as Revit's are (ElementFacts.UidOf)
+        }
+        foreach (var (id, level) in roomLevel)
+            facts.TryAdd(id, new ElementFacts(null, null, 0, level));
+        return facts;
+    }
+
     /// <summary>Each element a name, as the answer gives it (what Revit would label it).</summary>
     internal static Dictionary<string, string> Labels(CheckResult r)
     {
@@ -2550,13 +2825,24 @@ internal static class Program
         return Near(got.R, want.R) && Near(got.G, want.G) && Near(got.B, want.B) && hue;
     }
 
+    /// <summary>Every result the list shows, its own row or folded in an issue group (GOD-17: a group's results are listed
+    /// under it once it is opened), each with its status in the tree and its verdict.</summary>
+    internal static IEnumerable<(string Id, RowStatus? Status, Verdict Verdict)> Results(ListBox list) =>
+        list.Items.OfType<RowItem>().Select(r => (r.Row.Row.Id, r.Mark?.Status, r.Row.Row.Verdict))
+            .Concat(list.Items.OfType<IssueGroupItem>().Where(g => !g.Entry.Open)
+                        .SelectMany(g => g.Entry.Group.Rows.Select(r => (r.Id, (RowStatus?)g.Entry.Group.Status, r.Verdict))));
+
+    /// <summary>The first failing line the list shows: a fail's row, or a group of fails (GOD-17), whichever is first.</summary>
+    internal static object? FirstFail(ListBox list) =>
+        list.Items.Cast<object>().FirstOrDefault(i => i is RowItem { Mark.Status: RowStatus.Fail } || i is IssueGroupItem { Entry.Group.Status: RowStatus.Fail });
+
     /// <summary>The words drawn above the first failing row (the verdict, the buttons, the lines down to it): how much an
     /// architect reads before the first fail.</summary>
     internal static int WordsBeforeFirstFail(Pane p)
     {
         Settle(p.View);
         var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-        var fail = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark?.Status == RowStatus.Fail);
+        var fail = FirstFail(list);
         if (fail is null || list.ItemContainerGenerator.ContainerFromItem(fail) is not FrameworkElement box)
             return -1;
         var top = box.TranslatePoint(new Point(0, 0), p.View).Y;

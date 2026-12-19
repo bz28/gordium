@@ -1,0 +1,140 @@
+# How a result of a per-part rule is fixed in the model (GOD-17, Ben approved 2026-12-17): on the element's TYPE (edit
+# the type, and every instance of it changes: a door's clear width, its fire rating, a stair's riser height), or on its
+# PLACEMENT (move, flip or re-place this one: a door's swing, the rooms a route passes through, how far apart exits are).
+# The results pane groups a rule's repeated results by cause, then splits a group by Revit type (a `type` rule) or by
+# level (a `placement` rule); a rule with no tag is not split. Display only: no verdict reads it.
+#
+# Written and reviewed by engineers, like parts.yaml. Each rule's own `fixed_on:` (rule data) is this table's reading of
+# the part measures its `check` and `met_when` read (rule_format/fixed_on.py, derive): `type` when every one is in
+# `type` below, `placement` when none is, no tag when they mix (a window fall rule passes by a device on the window type
+# or by moving the sill: either fix) or the rule reads no part measure. The measures in `qualifiers` say which limit
+# applies or what kind of thing it is (a door that swings, the occupant load that triggers a swing rule, the rating a
+# wall asks of its door), not what is changed, so they never decide the tag. tests/test_fixed_on.py holds every rule's
+# tag to this table, so the two can't drift apart. A rule limiting a measure in `neither` (a room's rating, set by its
+# walls' types) is not split either. Why: docs/decisions/2026-12-17_group_repeated_results.md.
+
+# the part kinds whose parts are drawn elements a person edits (a story isn't: each story is its own level, one result
+# each, so there is nothing to split)
+kinds:
+  - means_of_egress_door
+  - egress_door
+  - exterior_door
+  - window
+  - emergency_escape_opening
+  - stair
+  - handrail
+  - open_side
+  - ramp
+  - alternating_tread_device
+  - ships_ladder
+  - space
+  - corridor
+  - sleeping_room
+  - sleeping_loft
+  - basement
+
+# measures set by the element's type in Revit (a door type's width, height and Fire Rating; a window type's opening; a
+# stair type's riser and tread; a railing type's height, profile and balusters): editing the type fixes every instance
+type:
+  # doors: size, leaves, rating, hardware (Revit's door type)
+  - moe_door_clear_width
+  - moe_door_clear_height
+  - moe_door_leaves
+  - moe_door_fire_rating_hours
+  - moe_door_fire_rating_minutes
+  - moe_door_latched
+  - moe_door_panic_hardware
+  - moe_door_electric_lock
+  - door_clear_width
+  - door_clear_height
+  - exterior_door_width
+  - door_side_hinged
+  # escape openings: the window or door type's clear opening, and how it operates (a window or door family's)
+  - opening_operable
+  - opening_door_hinged_or_sliding
+  - opening_net_clear_area
+  - opening_net_clear_height
+  - opening_net_clear_width
+  - window_admits_4_in_sphere
+  # stairs: riser and tread (Revit's stair type sets the maximum riser and least tread; the flight is uniform)
+  - stair_riser_height
+  - stair_tread_depth
+  - stair_riser_variation
+  - stair_tread_variation
+  - atd_tread_depth
+  - atd_projected_tread_depth
+  - atd_tread_width
+  - atd_riser_height
+  - ladder_tread_depth
+  - ladder_tread_plus_nosing
+  - ladder_riser_height
+  # handrails and guards: the railing type's height, profile and balusters
+  - handrail_height
+  - handrail_height_max
+  - handrail_circular
+  - handrail_diameter
+  - handrail_perimeter
+  - handrail_cross_section
+  - handrail_edge_radius
+  - handrail_recess_both_sides
+  - handrail_recess_start
+  - handrail_recess_depth
+  - handrail_recess_run
+  - handrail_recess_bottom
+  - handrail_width_above_recess
+  - guard_height
+  - guard_height_max
+  - guard_opening_sphere
+  - guard_triangle_sphere
+
+# measures that say which limit applies or what the part is, never what is changed to comply
+qualifiers:
+  - moe_door_swinging
+  - moe_door_exit
+  - moe_door_exterior
+  - moe_door_to_corridor
+  - moe_door_in_exit_enclosure
+  - moe_door_in_work_area
+  - moe_door_occupant_load
+  - moe_door_area_occupant_load
+  - moe_door_required_rating_hours
+  - moe_door_wall_rating_hours
+  - moe_door_corridor_rating_hours
+  - egress_door_given_as_exterior_door
+  - exterior_door_is_egress_door
+  - window_operable
+  - window_marked_escape
+  - window_room_sleeping
+  - window_room_basement
+  - opening_is_door
+  - opening_at_grade
+  - opening_room_fourth_or_higher
+  - opening_room_one_exit
+  - opening_room_door_to_outside
+  - opening_room_other_compliant
+  - stair_spiral
+  - stair_exterior
+  - stair_serves_sleeping_loft
+  - stair_required_egress
+  - stair_in_exit_enclosure
+  - open_side_on_stair
+  - guard_is_handrail
+  - corridor_in_work_area
+  - space_in_work_area
+  - space_is_exit
+
+# measures neither a type edit on the part nor a re-placement fixes: a room's or corridor's rating, set by the types of
+# the walls around it (no type of its own to split by, and nothing to move): a rule limiting any of them is not split
+neither:
+  - corridor_fire_rating_hours
+  - corridor_walls_smoke_partitions
+  - space_enclosure_rating_hours
+  - space_enclosure_rating_most_hours
+  - space_enclosure_walls_complete
+
+# a rule the measure lists read wrongly, by its id, and its tag (none: not split), each with why: a qualifier that is
+# itself the requirement in this one rule (the lists are for every rule at once)
+overrides:
+  # IBC 1008.1.2 requires the door to be a swinging one (its type) and to swing with egress at 50 or more (its
+  # placement): either fix, so not split (review round 2)
+  general.ibc_1008_1_2_door_swing: none
