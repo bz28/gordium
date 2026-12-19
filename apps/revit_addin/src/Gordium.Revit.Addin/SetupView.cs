@@ -242,18 +242,6 @@ internal sealed class SetupView : C.StackPanel
     /// heading over nothing).</summary>
     internal const string NoneChecked = "Gordium checks none of the codes here yet: check them yourself.";
 
-    /// <summary>The Codes tab's line under its heading: only the codes Gordium checks are listed, and others may apply.</summary>
-    internal const string OthersApply = SetupWords.OthersApply;
-
-    /// <summary>A code's tag (the renders count the rows by it).</summary>
-    internal const string CodeTag = "setup.code";
-
-    /// <summary>A code book's tick's tag (the renders and the live eval find the ticks by it).</summary>
-    internal const string CodeTickTag = "setup.code_tick";
-
-    /// <summary>The "Not checked" beside an unticked book's title (the renders find it by this).</summary>
-    internal const string CodeOffTag = "setup.code_off";
-
     /// <summary>The tick's name for screen readers and UI automation: "Check code book: " and the book's title.</summary>
     internal static string CodeTickName(CodeInForce c) => "Check code book: " + c.Title;
 

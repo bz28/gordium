@@ -203,6 +203,14 @@ public static class CodeBookRows
                && screen.Governing is { ExceptionOffered: true } && !screen.Edition.Blocked;
     }
 
+    /// <summary>What Gordium checks of <paramref name="book"/>, as the worker says it ("Gordium checks: Egress (NY State
+    /// Residential Code 2025)"): Gordium checks part of each book, never all of it unless the worker says so.</summary>
+    public static string ChecksWords(CodeInForce book)
+    {
+        ArgumentNullException.ThrowIfNull(book);
+        return "Gordium checks: " + (book.CheckedPart ?? "its rules");
+    }
+
     /// <summary>Whether <paramref name="row"/> is one of the two codes R101.2 decides between: by the law's scope words,
     /// or, only from an older worker that sends no scope for any book, a state law (a part of the state's rules) run for
     /// no work of its own. A current worker's state law with no scope runs for every building: never one of the pair.

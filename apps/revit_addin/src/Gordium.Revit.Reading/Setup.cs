@@ -1322,12 +1322,16 @@ public static class SetupWords
     public static bool? CodesZoning(PlaceInfo? place, bool listed) =>
         place is { Jurisdiction: null } ? null : place?.Zoning ?? (listed ? true : null);
 
-    /// <summary>The Codes tab's line under its heading once a place is known: only the codes Gordium checks are listed,
-    /// and others may apply (the calm Setup, GOD-7). It names no city's zoning (live eval of Buffalo's 288 Linwood: "the
-    /// city's zoning" headed a list with none).</summary>
-    public const string OthersApply = "The codes Gordium checks here, and what it checks of each. Other codes and local laws may apply too: check those yourself.";
+    /// <summary>The code books step's line under its lists: other codes and local laws may apply (the calm Setup, GOD-7;
+    /// GOD-21's code books step). It names no city's zoning (live eval of Buffalo's 288 Linwood: "the city's zoning"
+    /// headed a list with none).</summary>
+    public const string OthersMayApply = "Other codes and local laws may apply too: check those yourself.";
 
-    /// <summary>The Codes tab's lead line: <see cref="OthersApply"/>; null (no place known): <see cref="CodesLeadNowhere"/>,
+    /// <summary>The old Codes tab's lead once a place is known: only the codes Gordium checks are listed, and others may
+    /// apply (<see cref="OthersMayApply"/>).</summary>
+    public const string OthersApply = "The codes Gordium checks here, and what it checks of each. " + OthersMayApply;
+
+    /// <summary>The old Codes tab's lead line: <see cref="OthersApply"/>; null (no place known): <see cref="CodesLeadNowhere"/>,
     /// never a state's or a city's codes named.</summary>
     public static string CodesLead(bool? zoning) => zoning is null ? CodesLeadNowhere : OthersApply;
 

@@ -115,6 +115,14 @@ public sealed class CodeBookRowsTests
         Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS)", SetupSummary.BooksLine(Screen(model, draft), draft));
     }
 
+    // final review of GOD-21 PR 2: each book's row says which part Gordium checks, in the worker's words
+    [Fact]
+    public void Each_book_says_which_part_Gordium_checks()
+    {
+        Assert.Equal("Gordium checks: Egress", CodeBookRows.ChecksWords(IthacaCodes.Single(c => c.Key == BC)));
+        Assert.Equal("Gordium checks: its rules", CodeBookRows.ChecksWords(IthacaCodes.Single(c => c.Key == BC) with { CheckedPart = null }));
+    }
+
     // skeptic of the one-source change: a current worker's state law with no scope runs for every building (egress
     // runs a law with no scope), so the summary names it, never folds it into the two codes R101.2 decides between
     [Fact]

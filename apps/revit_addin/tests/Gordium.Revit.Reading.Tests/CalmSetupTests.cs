@@ -214,7 +214,10 @@ public sealed class CalmSetupTests
         // doesn't check yet apart, in grey, under their own heading, never with a tick (CodeBookRowsTests)
         Assert.Equal("IN FORCE, NOT CHECKED BY GORDIUM YET", CodeBookRows.NotYetHeading);
         Assert.Contains("Children.Add(Overline(CodeBookRows.NotYetHeading, top: 14));", setup, StringComparison.Ordinal);
-        Assert.Contains("Other codes and local laws may apply too: check those yourself.", SetupWords.OthersApply, StringComparison.Ordinal);
+        Assert.Equal("Other codes and local laws may apply too: check those yourself.", SetupWords.OthersMayApply);
+        Assert.EndsWith(SetupWords.OthersMayApply, SetupWords.OthersApply, StringComparison.Ordinal);
+        // final review of GOD-21 PR 2: the line is drawn on the code books step, never only defined
+        Assert.Contains("Muted(SetupWords.OthersMayApply, top: 8, wrap: true)", setup, StringComparison.Ordinal);
         // round 3: none checked is said, never a heading over nothing
         Assert.Contains("else\n            Children.Add(Muted(NoneChecked, top: 10));", setup, StringComparison.Ordinal);
     }

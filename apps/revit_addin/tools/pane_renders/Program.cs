@@ -576,6 +576,11 @@ internal static class Program
                             var notYet = codes.Codes!.Where(c => !c.Checks).Select(c => c.Title).ToList();
                             Check(notYet.Count > 0 && said.Contains(CodeBookRows.NotYetHeading) && notYet.All(said.Contains),
                                   "06: the books in force Gordium doesn't check yet are listed apart");
+                            Check(said.Contains(SetupWords.OthersMayApply), "06: the screen says other codes may apply, to check by hand");
+                            Check(said.Contains("Gordium checks: Egress (NY State Residential Code 2025)"), "06: what Gordium checks of a code is said");
+                            Check(FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, CodeBooksStep.RowTag))
+                                      .All(d => FindAll<TextBlock>(d).Any(t => Equals(t.Tag, CodeBooksStep.CheckedPartTag) && TextOf(t).StartsWith("Gordium checks: ", StringComparison.Ordinal))),
+                                  "06: every book Gordium checks says which part it checks");
                             Check(!FindAll<CheckBox>(p.View).Any(c => c.IsVisible && notYet.Any(t => (System.Windows.Automation.AutomationProperties.GetName(c) ?? "").EndsWith(t, StringComparison.Ordinal))),
                                   "06: a book Gordium doesn't check takes no tick");
                             Check(said.Contains(CodeBookRows.UntickNote), "06: what unticking does is said");

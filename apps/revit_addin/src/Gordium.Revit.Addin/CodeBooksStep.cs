@@ -45,6 +45,8 @@ internal sealed class CodeBooksStep : ISetupStep
     internal const string NotYetTag = "setup.book_not_yet";
     internal const string OverrideTag = "setup.book_override";
     internal const string ReasonTag = "setup.book_reason";
+    internal const string CheckedPartTag = "setup.book_checks";
+    internal const string OthersTag = "setup.books_others";
 
     public string Name => SetupPages.Name(SetupPage.CodeBooks);
 
@@ -120,6 +122,14 @@ internal sealed class CodeBooksStep : ISetupStep
                 Children.Add(line);
             }
         }
+        // never a list read as everything that applies (GOD-7): others may apply too (with none checked, NoneChecked
+        // above already says to check them yourself)
+        if (rows.Count > 0)
+        {
+            var others = Muted(SetupWords.OthersMayApply, top: 8, wrap: true);
+            others.Tag = OthersTag;
+            Children.Add(others);
+        }
         if (_screen.Governing is { } g)
         {
             Deciding(g);
@@ -172,6 +182,10 @@ internal sealed class CodeBooksStep : ISetupStep
         if (r.Book.Url is { } url)
             title.ToolTip = url;
         words.Children.Add(title);
+        // Gordium checks part of each book: which part, under its title (the worker's line: codes_in_force.py)
+        var part = Words(CodeBookRows.ChecksWords(r.Book), Caption, wrap: true, top: 1);
+        part.Tag = CheckedPartTag;
+        words.Children.Add(part);
         var reason = Muted(r.Reason, top: 1);
         reason.Tag = ReasonTag;
         // the code that governs: why, and the law's own words, on its reason's hover (what step 1's card said)
