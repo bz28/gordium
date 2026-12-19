@@ -25,9 +25,10 @@ concurrency:
 # Changing the number of parts: change `part` in the matrices, SHARDS and the job names in both ci.yml and
 # windows.yml together.
 # Why 8 (Ben, 2026-12-18): at 4 parts each Linux part took a median 29 minutes and a run 43; setup is about a minute
-# of a part. GitHub's free plan runs 20 jobs at once across the repository: a Linux run is 10 jobs at once (8 parts,
-# the checks, the Revit client) and a PR's Windows run 10 more, so one PR's two runs fit together; the nightly
-# Windows run on main (two Pythons, 19 jobs) fills the plan alone and anything started beside it waits its turn.
+# of a part. GitHub's free plan runs 20 jobs at once across the whole account (every repository): a Linux run is 10
+# jobs at once (8 parts, the checks, the Revit client) and a PR's Windows run 10 more, so one PR's two runs fit
+# together when nothing else runs; the nightly Windows run on main (two Pythons, 19 jobs) fills the plan alone, and
+# anything started beside it waits its turn.
 env:
   SHARDS: 8
 
