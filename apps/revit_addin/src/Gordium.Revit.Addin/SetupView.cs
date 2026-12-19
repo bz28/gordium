@@ -248,12 +248,6 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>A step row's tag (the renders count the steps by it).</summary>
     internal const string StepTag = "setup.step";
 
-    /// <summary>The count line above the steps ("Address and 5 facts: 0 of 6 set").</summary>
-    internal const string CountTag = "setup.count";
-
-    /// <summary>The width kept for the count's bar (and the gap before it) when the count's words wrap.</summary>
-    internal const double BarRoom = 64;
-
     /// <summary>A step title's tag where it carries its fact's help on hover (the renders find it by it).</summary>
     internal const string HelpTag = "setup.help";
 
@@ -413,8 +407,8 @@ internal sealed class SetupView : C.StackPanel
         // that decides them changed; Continue on the code books step confirms them)
         var confirm = SetupSummary.BooksNeedConfirm(_screen, _draft, _controls.Open);
         var start = SetupSteps.CanStart(_screen, _draft) && !confirm;
-        // the steps as typed: their circles, "Set", the count, its bar and the headline follow every keystroke, as Start
-        // does (eval of the UX stack: "4 of 5 set" and an open circle stood beside a typed fact and an enabled Start)
+        // the steps as typed: each row's "Set", its source chip and the address's "needed" line follow every keystroke, as
+        // Start does (eval of the UX stack: an unset row stood beside a typed fact and an enabled Start)
         var live = SetupSteps.Of(_screen, _draft);
         _project.Refresh(live);
         if (_undo is not null)
