@@ -186,6 +186,10 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
     public static string? FactOf(MarkDefinition mark) =>
         mark == Marks.Zone ? "zone" : mark == Marks.CornerLot ? "corner_lot" : null;
 
+    /// <summary>The map an offered fact came from, as the lookup names it ("City street centerlines"), or null.</summary>
+    public string? SourceOf(MarkDefinition mark) =>
+        FactOf(mark) is { } key && Sources.TryGetValue(key, out var source) && source.Length > 0 ? source : null;
+
     /// <summary>The button that chooses the offers: "Use R-1b and not a corner lot", or null for none.</summary>
     public static string? UseWords(IReadOnlyList<(MarkDefinition Mark, string Value, string Words)> offers) =>
         offers.Count == 0 ? null : "Use " + PaneWords.And(offers.Select(o => o.Words).ToList());

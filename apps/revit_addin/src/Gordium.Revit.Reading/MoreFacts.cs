@@ -65,14 +65,12 @@ public static class MoreFacts
         var fields = SetupSteps.MoreFields(screen).Where(f => !(screen.Governing?.Deciding.Contains(f.Mark) ?? false)).ToList();
         string? TitleOf(string fact) =>
             screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } f ? SetupSteps.Question(f) ?? f.Label : null;
-        var source = Sources(screen, draft);
         var items = new List<MoreFact>();
         foreach (var f in fields)
         {
             var item = new MoreFact(f, SetupSteps.Question(f) ?? f.Label);
-            var shown = draft.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current;
-            if (shown is not null && source.TryGetValue(f.Mark.Guid, out var map) && map.Value == shown)
-                item = item with { Source = map.Source };
+            if (draft.MapSource(f.Mark) is { } map)
+                item = item with { Source = map };
             // taken from the model by the last check: nothing for an answer to settle, so no count
             if (Key(f.Mark) is not { } fact || screen.ModelSettled.Contains(fact) || screen.SettleRules is not { } counts)
             {
@@ -120,19 +118,4 @@ public static class MoreFacts
         (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null && !screen.ResidentialHeld
         && (items ?? throw new ArgumentNullException(nameof(items))).Any(i => i.Field.Mark.Feeds.StartsWith("building.", StringComparison.Ordinal))
             ? CountsLater : null;
-
-    /// <summary>The answers a map gave, by mark: what the address lookup the form holds offers (its value and the map it
-    /// came from), only while the lookup is for the address in the box and stands by the fact (AddressFinding.Offers).</summary>
-    private static Dictionary<Guid, (string Value, string Source)> Sources(SetupScreen screen, SetupDraft draft)
-    {
-        var out_ = new Dictionary<Guid, (string, string)>();
-        var address = screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address);
-        var box = draft.Chosen(Marks.Address) ?? address?.Current ?? screen.ProjectAddress;
-        if (screen.Lookup is not { Finding: { Found: true } found } lookup || !SetupFacts.LookupFor(lookup, box))
-            return out_;
-        foreach (var (mark, value, _) in found.Offers(screen.ZoningLeftOut ? null : screen.Zones))
-            if (AddressFinding.FactOf(mark) is { } key && found.Sources.TryGetValue(key, out var source) && source.Length > 0)
-                out_[mark.Guid] = (value, source);
-        return out_;
-    }
 }

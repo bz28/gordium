@@ -275,6 +275,7 @@ internal static class Program
                             var counted = facts.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
                             Check(rows.Count == Math.Min(MoreFacts.Shown, facts.Count)
                                   && said.SequenceEqual(facts.Take(rows.Count).Select(MoreFacts.RulesWords))
+                                  && counted.Count > 0 && said.Any(w => w is not null)
                                   && counted.SequenceEqual(counted.OrderByDescending(n => n)),
                                   $"03m: the top {MoreFacts.Shown} facts shown, the most rules first, each saying it ({string.Join(" | ", said)})");
                             var fold = card is null ? null : FindAll<Expander>(card).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.MoreFoldTag));
@@ -285,7 +286,7 @@ internal static class Program
                             var blankSwitches = rows.Select((r, k) => (r, f: facts[k].Field))
                                 .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null)
                                 .Select(x => FindAll<Border>(x.r).SingleOrDefault(b => Equals(b.Tag, YesNoSwitch.Tag))).ToList();
-                            Check(blankSwitches.All(b => b is not null && FindAll<System.Windows.Controls.Primitives.ToggleButton>(b).All(t => t.IsChecked != true)),
+                            Check(blankSwitches.Count > 0 && blankSwitches.All(b => b is not null && FindAll<System.Windows.Controls.Primitives.ToggleButton>(b).All(t => t.IsChecked != true)),
                                   $"03m: every blank fact's Yes / No switch unanswered, neither side selected ({blankSwitches.Count} switches)");
                             scrollTo(p, card);
                         });

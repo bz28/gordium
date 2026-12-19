@@ -214,7 +214,11 @@ internal sealed class ProjectStep : ISetupStep
             var take = Button(use, primary: false, "Chooses them here, as yours; they are written only when you click Save");
             take.HorizontalAlignment = W.HorizontalAlignment.Left;
             take.Margin = new W.Thickness(0, 4, 0, 0);
-            take.Click += (_, _) => _do.ChooseAll(offers.Select(o => (o.Mark, o.Value)).ToList());
+            take.Click += (_, _) =>
+            {
+                _draft.FromMap(found, offers);              // GOD-21: each answer the map filled keeps its source chip
+                _do.ChooseAll(offers.Select(o => (o.Mark, o.Value)).ToList());
+            };
             lines.Children.Add(take);
         }
         if (found.SourcesLine is { } from)

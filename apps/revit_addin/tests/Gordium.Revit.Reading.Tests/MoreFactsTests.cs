@@ -87,19 +87,49 @@ public sealed class MoreFactsTests
     [Fact]
     public void A_fact_filled_from_a_map_keeps_its_source()
     {
+        // the lookup's "Use …" clicked: the map's answer chosen, its source noted
+        var lookup = Lookup("yes");
+        var found = lookup.Finding!;
+        var offers = found.Offers(null);
         var draft = new SetupDraft();
-        draft.Choose(Marks.CornerLot, "Yes");
-        var corner = Items(null, draft, Lookup("yes")).Single(i => i.Field.Mark == Marks.CornerLot);
+        draft.FromMap(found, offers);
+        foreach (var (mark, value, _) in offers)
+            draft.Choose(mark, value);
+        var corner = Items(null, draft, lookup).Single(i => i.Field.Mark == Marks.CornerLot);
         Assert.Equal("City street centerlines", corner.Source);
         Assert.Equal("from City street centerlines", MoreFacts.SourceWords(corner.Source!));
-        // the architect's other answer: not the map's, no chip
-        var other = new SetupDraft();
-        other.Choose(Marks.CornerLot, "No");
-        Assert.Null(Items(null, other, Lookup("yes")).Single(i => i.Field.Mark == Marks.CornerLot).Source);
-        // unanswered: nothing to credit (the map's answer is only offered until chosen)
-        Assert.Null(Items(null, new SetupDraft(), Lookup("yes")).Single(i => i.Field.Mark == Marks.CornerLot).Source);
-        // a lookup the map doubts, or one for another address: no chip
-        Assert.Null(Items(null, draft, Lookup("yes", status: "needs_review")).Single(i => i.Field.Mark == Marks.CornerLot).Source);
-        Assert.Null(Items(null, draft, Lookup("yes", address: "1 Elsewhere Rd, Ithaca, NY 14850")).Single(i => i.Field.Mark == Marks.CornerLot).Source);
+        // changed by hand since: the architect's own, no chip; taken back: no chip, even chosen again by hand
+        draft.Choose(Marks.CornerLot, "No");
+        Assert.Null(Items(null, draft, lookup).Single(i => i.Field.Mark == Marks.CornerLot).Source);
+        draft.Choose(Marks.CornerLot, "Yes");
+        draft.Forget(Marks.CornerLot);
+        draft.Choose(Marks.CornerLot, "Yes");
+        Assert.Null(Items(null, draft, lookup).Single(i => i.Field.Mark == Marks.CornerLot).Source);
+        // review round 1: the same answer chosen by hand, or saved before, while a lookup agrees, is never credited to
+        // the map (the chip says where the answer came from, not that the map agrees)
+        var byHand = new SetupDraft();
+        byHand.Choose(Marks.CornerLot, "Yes");
+        Assert.Null(Items(null, byHand, lookup).Single(i => i.Field.Mark == Marks.CornerLot).Source);
+        var saved = Model(new() { [Marks.CornerLot.Guid] = new(true, 1) });
+        Assert.Null(Items(null, new SetupDraft(), lookup, saved).Single(i => i.Field.Mark == Marks.CornerLot).Source);
+        // a lookup the map doubts offers nothing, so nothing is noted
+        var doubted = Lookup("yes", status: "needs_review").Finding!;
+        var none = new SetupDraft();
+        none.FromMap(doubted, doubted.Offers(null));
+        none.Choose(Marks.CornerLot, "Yes");
+        Assert.Null(none.MapSource(Marks.CornerLot));
+    }
+
+    /// <summary>Review round 1: with nothing to ask the screen draws no card (never the note promising rules to settle
+    /// over nothing).</summary>
+    [Fact]
+    public void Nothing_to_ask_draws_no_card()
+    {
+        var ui = Env.SetupUi;
+        var more = ui.IndexOf("    private void More()", StringComparison.Ordinal);
+        Assert.True(more >= 0);
+        var body = ui[more..ui.IndexOf("    private W.UIElement FactRow(", more, StringComparison.Ordinal)];
+        var early = body.IndexOf("if (items.Count == 0 && lines.Count == 0)\n            return;", StringComparison.Ordinal);
+        Assert.True(early >= 0 && early < body.IndexOf("MoreFacts.Note", StringComparison.Ordinal), "returns before the note is drawn");
     }
 }

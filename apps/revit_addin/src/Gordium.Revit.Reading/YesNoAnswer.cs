@@ -48,14 +48,14 @@ public static class YesNoAnswer
             return NotAnswered;
         var side = labelOf(shown);
         if (chosen is null)
-            return $"Saved as {side} in Project Information. Tap the other side to change it.";
+            return $"Saved as {side} in Project Information. Click another side to change it.";
         if (held is null || held == chosen)
             return held is null
-                ? $"{side}, saved when you click Save. Tap {side} again to leave it unanswered."
+                ? $"{side}, saved when you click Save. Click {side} again to leave it unanswered."
                 : $"{side}, as saved in Project Information.";
-        return $"{side}, saved when you click Save (saved now: {labelOf(held)}). Tap {side} again to keep {labelOf(held)}.";
+        return $"{side}, saved when you click Save (saved now: {labelOf(held)}). Click {side} again to keep {labelOf(held)}.";
     }
 
     /// <summary>The words of a switch with neither side selected.</summary>
-    public const string NotAnswered = "Not answered: the rules that need it say needs review. Tap one side to answer.";
+    public const string NotAnswered = "Not answered: the rules that need it say needs review. Click one side to answer.";
 }

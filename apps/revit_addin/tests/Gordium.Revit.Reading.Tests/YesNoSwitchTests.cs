@@ -114,4 +114,18 @@ public sealed class YesNoSwitchTests
         Assert.DoesNotContain("t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);", ui, StringComparison.Ordinal);
         Assert.Contains("case FieldKind.YesNo:\n                return Segmented(f, SetupSteps.Choices(f), stretch: f.Required);", ui, StringComparison.Ordinal);
     }
+
+    /// <summary>Review round 1: the hover words say "click" as the rest of the pane does (Revit is used with a mouse).</summary>
+    [Fact]
+    public void The_switch_words_say_click()
+    {
+        string Same(string v) => v;
+        var said = new[]
+        {
+            YesNoAnswer.Words(null, null, Same), YesNoAnswer.Words("Yes", null, Same), YesNoAnswer.Words(null, "No", Same),
+            YesNoAnswer.Words("Yes", "No", Same), YesNoAnswer.Words("No", "No", Same),
+        };
+        Assert.All(said, w => Assert.DoesNotContain("Tap", w, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains(said, w => w.Contains("Click", StringComparison.Ordinal));
+    }
 }

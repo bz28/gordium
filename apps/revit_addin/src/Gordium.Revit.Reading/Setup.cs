@@ -931,7 +931,27 @@ public sealed class SetupDraft
     {
         _chosen.Remove(mark.Guid);
         _noneOfTheOthers.Remove(mark.Guid);
+        _fromMap.Remove(mark.Guid);
     }
+
+    private readonly Dictionary<Guid, (string Value, string Source)> _fromMap = [];
+
+    /// <summary>The address lookup's answers the architect took with its "Use …" button, each with the map it came from
+    /// (AddressFinding.SourceOf), noted as the button is clicked (GOD-21: a fact filled from a map keeps its source).
+    /// Only what the lookup offered, with a map named; never an answer by itself (the button's choice makes it one).</summary>
+    public void FromMap(AddressFinding found, IEnumerable<(MarkDefinition Mark, string Value, string Words)> offers)
+    {
+        ArgumentNullException.ThrowIfNull(found);
+        ArgumentNullException.ThrowIfNull(offers);
+        foreach (var (mark, value, _) in offers)
+            if (found.SourceOf(mark) is { } source)
+                _fromMap[mark.Guid] = (value, source);
+    }
+
+    /// <summary>The map the fact's answer came from: only while the draft holds the very value the lookup's "Use …"
+    /// filled (an answer chosen by hand, even the same one before the click, or changed since, is the architect's own).</summary>
+    public string? MapSource(MarkDefinition mark) =>
+        _fromMap.TryGetValue((mark ?? throw new ArgumentNullException(nameof(mark))).Guid, out var m) && Chosen(mark) == m.Value ? m.Source : null;
 
     public string? Chosen(MarkDefinition mark) => _chosen.TryGetValue(mark.Guid, out var v) ? v : null;
 
@@ -1061,6 +1081,7 @@ public sealed class SetupDraft
     {
         _chosen.Clear();
         _noneOfTheOthers.Clear();
+        _fromMap.Clear();
         PickedWords = null;
         ForgetRooms();
     }
