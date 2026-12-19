@@ -98,6 +98,8 @@ public sealed class MoreFactsTests
         // changed by hand since: the architect's own, no chip; taken back: no chip, even chosen again by hand
         draft.Choose(Marks.CornerLot, "No");
         Assert.Null(Items(null, draft, lookup).Single(i => i.Field.Mark == Marks.CornerLot).Source);
+        draft.Choose(Marks.CornerLot, "Yes");                           // the map's value again, by hand: still no chip
+        Assert.Null(Items(null, draft, lookup).Single(i => i.Field.Mark == Marks.CornerLot).Source);
         draft.Forget(Marks.CornerLot);
         draft.Choose(Marks.CornerLot, "Yes");
         Assert.Null(Items(null, draft, lookup).Single(i => i.Field.Mark == Marks.CornerLot).Source);

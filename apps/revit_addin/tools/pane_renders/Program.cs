@@ -263,7 +263,7 @@ internal static class Program
                         var moreDraft = new SetupDraft();
                         Step(make(theme, []), "03m_setup_more_facts_counts_apartment", 900, dark, p =>
                         {
-                            p.Setup(title, rankedScreen, moreDraft);
+                            p.Setup(title, rankedScreen, moreDraft, [SetupPages.MoreFactsKey]);
                             Settle(p.View);
                             var form = FindAll<SetupView>(p.View).Single();
                             var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, MoreFactsStep.MoreFactsTag));

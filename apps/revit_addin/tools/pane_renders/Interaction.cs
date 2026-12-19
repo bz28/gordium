@@ -104,7 +104,7 @@ internal static class Interaction
     {
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         var window = Host(view, 740);
-        var open = new HashSet<string> { SetupView.MoreKey };
+        var open = new HashSet<string> { SetupView.MoreKey, SetupPages.MoreFactsKey };   // step 4, its "N more facts" open (GOD-21)
         SetupHandlers? h = null;
         // as SetupFlow does it: the choice in the draft, the form made again; the banner of a check refused goes (here
         // always, to move everything above the More facts)
