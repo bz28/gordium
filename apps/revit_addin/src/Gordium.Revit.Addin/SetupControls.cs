@@ -504,6 +504,7 @@ internal sealed class SetupControls
             if (control is C.TextBox box1)
             {
                 box1.Width = 70;
+                box1.MinWidth = 0;                       // the form's 90 px number field is the step's; here the row's 70 (review)
                 box1.Margin = new W.Thickness(0);
                 box1.VerticalAlignment = W.VerticalAlignment.Center;
             }

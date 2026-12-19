@@ -595,6 +595,7 @@ internal static class Program
                                 Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)) == 5, "02j: five steps");
                                 Check(FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)), "02j: the group is suggested, with Accept");
                                 ScreenOneAsApproved(p.View);
+
                                 Check(said.Any(t => t.StartsWith("This building: 2025 Building Code of New York State (BCNYS) · in force since 2025-12-31", StringComparison.Ordinal)),
                                       "02j: Code that governs says the code, its edition and since when, from the worker's list");
                                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Check without them"), "02j: Check without them is gone");
@@ -617,6 +618,23 @@ internal static class Program
                                 Check(shown.Any(t => t.StartsWith("Edition: 2025, in force since 2025-12-31 under 19 NYCRR Part", StringComparison.Ordinal))
                                       && !shown.Any(t => t.Contains("sibling folder", StringComparison.Ordinal) || t.Contains("README", StringComparison.Ordinal)),
                                       "02j: the edition said in the architect's words, never the source's notes");
+                            });
+                            // the stories counted from the model's levels (the grade plane known, every level told): suggested
+                            // with its chip beside Accept (Ben's walkthrough, 2026-12-19; review: the occupancy's alone was pinned)
+                            var levelled = am with
+                            {
+                                StoryLevels = [new StoryLevel("Level 1", 0, true, false), new StoryLevel("Level 2", 10, true, false), new StoryLevel("Level 3", 20, true, false)],
+                                GradePlane = 0,
+                            };
+                            var levelScreen = SetupScreen.Build(levelled, asides, real, five);
+                            Step(make(theme, []), "02j6_setup_stories_from_levels", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", levelScreen, five);
+                                Settle(p.View);
+                                var row = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)
+                                    && FindAll<Button>(w).Any(b => b.Content is "Accept 3"));
+                                Check(row is not null && FindAll<TextBlock>(row).Any(t => TextOf(t) == SetupSources.Levels),
+                                      "02j6: three levels counted: \"Accept 3\" with its chip From the model's levels");
                             });
                             // the calm Setup, review round 1 of PR B: an earlier edition opens "Checks against" by itself (its
                             // edition list under Why / Change in reach), says nothing is checked yet, never the 2025 code
