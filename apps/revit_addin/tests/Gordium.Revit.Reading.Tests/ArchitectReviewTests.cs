@@ -221,6 +221,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             if (Lay(m, new HashSet<string>()) is null || !v.Work.Told)
                 continue;
             var hand = HandSections.Of(v);
+            Assert.Null(hand.Other);            // every rule's rows sit under a code-book node (review round 3): none untickable
             var all = hand.All;
             Assert.Equal(HandSections.Rules(v).Order(StringComparer.Ordinal), all.SelectMany(s => s.Rules).Order(StringComparer.Ordinal));
             Assert.Equal(all.Sum(s => s.Rules.Count), all.SelectMany(s => s.Rules).Distinct().Count());     // each rule once
@@ -295,6 +296,10 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         Assert.True(checks.Has(place));
         Assert.False(checks.Has(place with { Verdict = Verdict.DoesNotComply, VerdictWords = "Does not comply" }), name);
         Assert.False(checks.Has(place with { Reason = place.Reason + " (changed)" }), name);
+        // the section's tick: done with every place as ticked, never once one of them has changed since
+        Assert.True(HandSections.Done(section, checks));
+        var changed = section with { Places = [place with { Verdict = Verdict.DoesNotComply, VerdictWords = "Does not comply" }, .. section.Places.Skip(1)] };
+        Assert.False(HandSections.Done(changed, checks), name);
         var rule = place.RuleKey;
         var failsNow = v.Work with { ByHand = v.Work.ByHand.Where(r => r != rule).ToHashSet(), Fails = v.Work.Fails.Append(rule).ToHashSet() };
         Assert.DoesNotContain(rule, HandChecks.DoneRules(failsNow, checks));

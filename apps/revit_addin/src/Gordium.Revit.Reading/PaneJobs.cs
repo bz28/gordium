@@ -229,7 +229,7 @@ public static class PaneJobs
     }
 
     /// <summary>What a law section of rules to check by hand is counted under (never a rule key: those have no unit separator).</summary>
-    private const string SectionItem = "section:";
+    private const string SectionItem = "\u001fsection:";
 
     /// <summary>"36 sections to check by hand" (GOD-20).</summary>
     public static string SectionsWords(int n) => n == 1 ? "1 section to check by hand" : $"{n} sections to check by hand";

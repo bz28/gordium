@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using Gordium.Revit.Reading;
@@ -1604,6 +1605,11 @@ internal static class Program
                                 Check(HandChecks.DoneRules(views.Work, ticks).SetEquals(section.Rules), $"40m {tag}: exactly its {section.Rules.Count} rules done");
                                 var after = PaneJobs.Of(views, ticks).Counts;
                                 Check(after.Sections == before.Sections - 1, $"40m {tag}: the section leaves the count once ({before.Sections} -> {after.Sections})");
+                                // the pane's own line after the click says it (never only the model recounted)
+                                Check(after.Sections == 0
+                                          ? !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("to check by hand", StringComparison.Ordinal))
+                                          : FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(PaneJobs.SectionsWords(after.Sections), StringComparison.Ordinal)),
+                                      $"40m {tag}: the line says {PaneJobs.SectionsWords(after.Sections)}");
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", StringComparison.Ordinal)),
                                       $"40m {tag}: the line says its rules checked by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
@@ -1611,7 +1617,27 @@ internal static class Program
                                 Check(passBefore == passAfter, $"40m {tag}: the Pass count never moves ({passBefore} / {passAfter})");
                                 Check(!Results(list).Any(r => section.Places.Any(x => x.Id == r.Id) && r.Status == RowStatus.Pass),
                                       $"40m {tag}: none of its places passes");
-                                list.ScrollIntoView(again!);
+                                // the keyboard (review round 3 of GOD-20: the list's key gate let no key reach the line): Enter
+                                // on the line unticks the section, Enter again ticks it back
+                                bool EnterOn(string key)
+                                {
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                    var line = list.Items.OfType<HandSectionTickItem>().FirstOrDefault(h => h.Entry.Key == key);
+                                    if (line is null)
+                                        return false;
+                                    list.ScrollIntoView(line);
+                                    Settle(p.View);
+                                    if (list.ItemContainerGenerator.ContainerFromItem(line) is not ListBoxItem at)
+                                        return false;
+                                    at.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(at)!, 0, Key.Enter) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+                                    Settle(p.View);
+                                    list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                    return list.Items.OfType<HandSectionTickItem>().FirstOrDefault(h => h.Entry.Key == key)?.Entry.Done == true;
+                                }
+                                Check(!EnterOn(item.Entry.Key), $"40m {tag}: Enter on the line unticks the section");
+                                Check(EnterOn(item.Entry.Key), $"40m {tag}: Enter on the line ticks it again");
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                list.ScrollIntoView(list.Items.OfType<HandSectionTickItem>().First(h => h.Entry.Key == item.Entry.Key));
                                 Settle(p.View);
                             });
                         // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): a section opened and two rules of one place
