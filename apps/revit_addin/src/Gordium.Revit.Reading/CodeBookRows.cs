@@ -281,7 +281,8 @@ public static class CodeBookRows
     /// (egress) · Not checked: plumbing, mechanical, fuel gas, fire, property maintenance, energy", from the books the
     /// check ran (the answer's own, <paramref name="ran"/> by key) and the books in force Gordium doesn't check (the
     /// place's codes list); null when the answer names no book (an older worker): never a book said checked that didn't run.</summary>
-    public static string? CoverageLine(IReadOnlyList<(string Key, string Title)> ran, IReadOnlyList<CodeInForce>? codes)
+    public static string? CoverageLine(IReadOnlyList<(string Key, string Title)> ran, IReadOnlyList<CodeInForce>? codes,
+                                       IReadOnlyList<(string Key, string Title)>? leftOut = null)
     {
         ArgumentNullException.ThrowIfNull(ran);
         if (ran.Count == 0)
@@ -298,34 +299,61 @@ public static class CodeBookRows
                 ? $"{name} ({part.ToLowerInvariant()})" : name;
         }).ToList();
         var line = "Checked: " + string.Join(", ", checkedNames);
-        var notChecked = (codes ?? []).Where(c => !c.Checks).Select(c => Name(c)).ToList();
+        // a book the architect left out first (the answer's own: chosen false), then those Gordium doesn't check
+        var notChecked = (leftOut ?? []).Select(b => ((codes ?? []).FirstOrDefault(c => c.Key == b.Key) is { } c ? Name(c) : b.Title) + " (left out by you)")
+                                        .Concat((codes ?? []).Where(c => !c.Checks).Select(c => Name(c))).ToList();
         return notChecked.Count == 0 ? line : line + " · Not checked: " + string.Join(", ", notChecked);
     }
 
-    /// <summary>The facts R101.2 and 101.2 decide the code by that are blank and still matter (GOD-21): only while the
-    /// code isn't decided (no use that puts the building under the Building Code, no exception taken, no last check's
-    /// decision, an edition Gordium checks), each a field the form holds that step 1 doesn't ask, in the law's order.
-    /// Asked under the books on the code books screen; a fact answered, or one that can't change the code (a use only the
-    /// Building Code covers: the code is then decided), is never shown. R101.2's exception is the Building Code's row,
-    /// never a fact here.</summary>
+    /// <summary>The use words the checker's R101.2 decision reads the deciding facts for (design_checker/code_scope.py:
+    /// HOUSES' two-unit dwellings, ATTACHED, BED_AND_BREAKFAST), each named as that file names it.</summary>
+    private static readonly HashSet<string> TwoUnits = new(StringComparer.Ordinal) { "two_family", "one_family_semi_detached" };
+    private const string Attached = "one_family_attached";
+    private const string BedAndBreakfastUse = "bed_and_breakfast_inn";
+
+    /// <summary>Whether a deciding fact matters for <paramref name="use"/>, and whether the check can't decide the code
+    /// while it is blank (code_scope.decide): Dwelling units and Care facility are read for every dwelling R101.2 may
+    /// cover, a blank taken as the use's own count and no care (a reading said to confirm, never blocking); a separate
+    /// means of egress decides a two-unit dwelling (blank: undecided) and is read for a townhouse; the units of the whole
+    /// attached building and whether each is a townhouse unit decide an attached dwelling; whether it is R202's bed and
+    /// breakfast dwelling decides a bed and breakfast. Any other fact doesn't change the code for this use.</summary>
+    private static (bool Shown, bool Blocks) Matters(MarkDefinition m, string use)
+    {
+        if (m == Marks.DwellingUnits || m == Marks.CareFacility)
+            return (true, false);
+        if (m == Marks.SeparateMeansOfEgress)
+            return TwoUnits.Contains(use) ? (true, true) : use == Attached ? (true, false) : (false, false);
+        if (m == Marks.TownhouseUnits || m == Marks.UnitsInAttachedBuilding)
+            return use == Attached ? (true, true) : (false, false);
+        if (m == Marks.BedAndBreakfast)
+            return use == BedAndBreakfastUse ? (true, true) : (false, false);
+        return (false, false);
+    }
+
+    /// <summary>The deciding facts that matter for this project and that the check can't decide the code without, left
+    /// blank: while one is, the two codes wait on it (<see cref="NeedsAnswer"/>).</summary>
     public static IReadOnlyList<SetupField> BlankDeciding(SetupScreen screen, SetupDraft draft) =>
-        [.. Deciding(screen, draft).Where(f => Value(screen, draft, f.Mark) is null)];
+        [.. Deciding(screen, draft).Where(x => x.Blocks && Value(screen, draft, x.Field.Mark) is null).Select(x => x.Field)];
 
-    /// <summary>The facts the screen asks: those blank (<see cref="BlankDeciding"/>), and those answered on it since it
-    /// opened (kept in reach, so an answer can be corrected where it was given).</summary>
+    /// <summary>Every deciding fact that matters for this project, answered or blank, asked inline under the books (Ben,
+    /// 2026-12-19: a saved answer seen and corrected where it is asked; nothing below the list for a fact that doesn't
+    /// matter): none where the use alone puts the building under the Building Code, none while the edition is one
+    /// Gordium doesn't check, none that step 1 asks.</summary>
     public static IReadOnlyList<SetupField> AskedDeciding(SetupScreen screen, SetupDraft draft) =>
-        [.. Deciding(screen, draft).Where(f => Value(screen, draft, f.Mark) is null || draft.Chose(f.Mark))];
+        [.. Deciding(screen, draft).Select(x => x.Field)];
 
-    private static IReadOnlyList<SetupField> Deciding(SetupScreen screen, SetupDraft draft)
+    private static IReadOnlyList<(SetupField Field, bool Blocks)> Deciding(SetupScreen screen, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
-        if (screen.Governing is not { Code: null } g || screen.Edition.Blocked)
+        // the use alone decides (no exception offered: GoverningCode's byUse), or the edition isn't one Gordium checks
+        if (screen.Governing is not { ExceptionOffered: true } g || screen.Edition.Blocked || Value(screen, draft, Marks.Use) is not { } use)
             return [];
-        return [.. g.Deciding.Where(m => m != Marks.FollowsBuildingCode)
-                             .Select(m => screen.Fields.FirstOrDefault(f => f.Mark == m))
-                             .OfType<SetupField>()
-                             .Where(f => !screen.Steps.Any(s => s.Field?.Mark == f.Mark))];
+        var marks = g.Deciding.Append(Marks.UnitsInAttachedBuilding).Distinct();
+        return [.. marks.Where(m => m != Marks.FollowsBuildingCode)
+                        .Select(m => (Field: screen.Fields.FirstOrDefault(f => f.Mark == m), Matters: Matters(m, use)))
+                        .Where(x => x.Field is not null && x.Matters.Shown && !screen.Steps.Any(s => s.Field?.Mark == x.Field.Mark))
+                        .Select(x => (x.Field!, x.Matters.Blocks))];
     }
 
     /// <summary>Whether <paramref name="row"/> waits on a blank fact that decides it (<see cref="BlankDeciding"/>): one of
@@ -334,8 +362,13 @@ public static class CodeBookRows
     public static bool NeedsAnswer(SetupScreen screen, SetupDraft draft, CodeBookRow row)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return row.Applies == BookApplies.AtCheck && row.Book.Scope is Residential or Building && BlankDeciding(screen, draft).Count > 0;
+        return row.Applies == BookApplies.AtCheck && !row.LeftOut && row.Book.Scope is Residential or Building
+               && BlankDeciding(screen, draft).Count > 0;
     }
+
+    /// <summary>Under the Building Code in the Add list while the last check put the house under the Residential Code:
+    /// ticking it is R101.2's exception, never a second code added.</summary>
+    public const string OverrideAddWords = "Ticking it designs this house to the Building Code instead of the Residential Code (R101.2 exception).";
 
     /// <summary>The words beside a book that waits on an answer.</summary>
     public const string NeedsAnswerWords = "needs an answer";

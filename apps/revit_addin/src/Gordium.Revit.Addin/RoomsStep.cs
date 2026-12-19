@@ -102,8 +102,10 @@ internal sealed class RoomsStep : ISetupStep
         _draft.SeeRooms(_screen.Rooms);
         var items = new List<Item>
         {
+            // no room drawn: the card says to place them (review round 1: the words were behind a Review never offered)
             new(RoomsMarks.SleepingKey, "Sleeping rooms", "Gordium: Sleeping room. " + SleepingRooms.TabSaveLine,
-                RoomsMarks.SleepingDone(_screen.Rooms, _draft), RoomsMarks.SleepingLine(_screen.Rooms, _draft), null),
+                RoomsMarks.SleepingDone(_screen.Rooms, _draft),
+                _screen.Rooms.Count == 0 ? RoomsMarks.NoRooms(_screen.Noun) : RoomsMarks.SleepingLine(_screen.Rooms, _draft), null),
         };
         items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), $"Gordium: {l.Mark.Name} ({l.Title}). {l.WhyAsked}",
                                                                       l.Done, l.Done ? RoomsMarks.DoneLine(l) : RoomsMarks.NeedsLine(l), l)));
@@ -211,10 +213,9 @@ internal sealed class RoomsStep : ISetupStep
             inside.Children.Add(_c.SuggestionRow(sug));
         foreach (var n in l.Notes)
             inside.Children.Add(Muted(n, top: 3, wrap: true));
-        // the line's Why fold (why it is asked, what blank leaves, the room function's caveats)
-        inside.Children.Add(_c.WhyLine(l, ""));
-        if (_c.WhyBody(l) is { } why)
-            inside.Children.Add(why);
+        // what a blank leaves (the Why fold's words; each suggestion's caveats are in its basis above: never listed twice)
+        if (!l.Done)
+            inside.Children.Add(Muted(l.IfBlank, top: 6, wrap: true));
         inside.Children.Add(Ink(Words(RoomsMarks.NoSuggestionNote, Caption, wrap: true, top: 6), PanelTokens.StatusReview));
         return inside;
     }
