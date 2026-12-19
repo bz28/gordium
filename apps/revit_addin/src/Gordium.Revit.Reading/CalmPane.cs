@@ -4,16 +4,18 @@ namespace Gordium.Revit.Reading;
 
 // The calm results pane (docs/decisions/2026-12-07_calm_pane.md; Ben approved the design on 2026-12-07, and on the same
 // day GOD-7: no phase and no topics view, the results by code book only), as one tree since 2026-12-14 (Ben approved
-// "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then five filter
-// buttons (Fail, Needs you, Check by hand, Pass, All) pruning one tree, code book → chapter → section → rule rows, in
-// the code's own order; then Details (folded): the full counts and the facts. Since plan A4 the buttons are the jobs;
-// GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view (no control opened it): "Answer N
-// questions" opens the Questions filter's tree. Every topic is always on (GOD-7: no
+// "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then the filter
+// buttons (since GOD-20: Fail, Needs input, Architect review, Pass, All) pruning one tree, code book → chapter → section →
+// rule rows, in the code's own order; then Details (folded): the full counts and the facts. Since plan A4 the buttons
+// are the jobs; GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view (no control opened
+// it): "Answer N questions" opens the Needs input filter's tree. Every topic is always on (GOD-7: no
 // phase or preset turns one off), but for "Check zoning only" (some of the five facts left blank): stamped partial, its
 // verdict never Complies, saying how to finish (PartWords). Revit-free and tested (CalmPaneTests, PaneTreeTests); the pane
 // only draws these entries. Its safety rules, each pinned by a test:
 //   1. the verdict is worked out over every rule (RuleWork: ticked and unticked topics, folded and open books), and
-//      the count line always says how many rules are to check by hand when any are;
+//      the count line always says what is left to check by hand when any is: in the pane, the law sections of rules
+//      checked against the code's words ("M sections to check by hand"), with the rules that hold a call among the
+//      "N to do"; in the Summary and Excel, the rules;
 //   2. "Complies" is said only when nothing fails, nothing waits on you, nothing is to check by hand or not checked,
 //      nothing is stale, every topic is on and the checker itself says the design complies;
 //   3. a fail is never hidden: no filter hides it, and its book opens down to it on first view;
@@ -58,7 +60,8 @@ public static class CalmPane
     }
 
     /// <summary>Whether an ask is a question for the architect (a fact about the project, or how the law reads here): what
-    /// the Questions filter keeps (marks, fixes in the model and what to measure or survey by hand are the others).</summary>
+    /// a result's "Answer N questions" goes to (marks, fixes in the model and what to measure or survey by hand are the
+    /// others).</summary>
     public static bool IsQuestion(FixKind kind) => kind is FixKind.Answer or FixKind.OpenQuestion;
 
 
@@ -85,12 +88,8 @@ public static class CalmPane
         var done = HandChecks.DoneRules(work, checks).Count;
         var tally = jobs && model.Views is { } v ? PaneJobs.Of(v, checks) : null;
         var tasks = tally?.Counts;
-        var handRules = tally is not null ? NotCheckedYet.Rules(model.Views!) : null;
-        var handOnly = handRules?.Count ?? 0;
-        var handDone = handRules is null ? 0 : HandChecks.DoneRules(work, checks).Count(handRules.Contains);
-        // a call ticked done leaves Your call but is still open: said in the line (A4's review round 2)
-        var callsDone = tally is not null ? HandChecks.DoneRules(work, checks).Count(PaneJobs.CallRules(model.Views!).Contains) : 0;
-        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, handOnly, callsDone, handDone) : CalmPane.CountLine(w, d);
+        // a rule ticked done leaves Architect review's count but is still open: said in the line (A4's review round 2)
+        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, d) : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -252,9 +251,7 @@ public static class CalmPane
         // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
         // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
         // (facts: what Revit read of the results' elements, their types and levels, that splits a group: GOD-17)
-        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts);
-        // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
-        NotCheckedYet.Entries(entries, model, open, checks, stale);
+        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts, checks);
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)
@@ -372,9 +369,9 @@ public static class CalmPane
     }
 
     /// <summary>Where a result's page's "Answer N questions" goes in the calm list (GOD-12 item 7): the filter of its
-    /// questions' job (Questions, else the Checklist where every question it asks is a checklist fact: review round 1),
-    /// opened down to the result (its book, chapter and section), the keyboard on the result's <see cref="AnswerFocus"/>;
-    /// null when the result asks no question there.</summary>
+    /// questions' job (Needs input, GOD-20: a fact about the project or a checklist line; an open question about the law
+    /// has no question here, so no way), opened down to the result (its book, chapter and section), the keyboard on the
+    /// result's <see cref="AnswerFocus"/>; null when the result asks no question there.</summary>
     public static (IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
                                                                         IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
     {
@@ -383,7 +380,7 @@ public static class CalmPane
         if (!Asks(model, fields, draft).Any(a => IsQuestion(a.Card.Kind) && a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId)))
             return null;
         var jobs = PaneJobs.Of(model);
-        PaneFilter? filter = jobs.Asks(rowId, Job.Question) ? PaneFilter.Questions : jobs.Asks(rowId, Job.Checklist) ? PaneFilter.Checklist : null;
+        PaneFilter? filter = jobs.Asks(rowId, Job.Question) || jobs.Asks(rowId, Job.Checklist) ? PaneFilter.NeedsInput : null;
         if (filter is not { } f)
             return null;
         var path = PathTo(model, rowId, fields, draft);

@@ -15,7 +15,7 @@ public sealed class HandChecksTests
     private static readonly DateTime At = new(2026, 12, 14, 9, 0, 0);
     private const string Bc = "2025 Building Code of New York State";
 
-    private static JsonObject In(string chapter, string rule, JsonObject item, string? ask = null)
+    internal static JsonObject In(string chapter, string rule, JsonObject item, string? ask = null)
     {
         item["rule"] = rule;
         item["check_set"] = "egress";
@@ -35,7 +35,7 @@ public sealed class HandChecksTests
         return item;
     }
 
-    private static CheckResult Answer(string state, params JsonObject[] items) => Answer(state, null, items);
+    internal static CheckResult Answer(string state, params JsonObject[] items) => Answer(state, null, items);
 
     /// <summary>An answer with the laws it lists (view.sections: key and state each), or none.</summary>
     private static CheckResult Answer(string state, (string Key, string State)[]? laws, params JsonObject[] items)
@@ -62,7 +62,7 @@ public sealed class HandChecksTests
         });
     }
 
-    private static ResultModel Model(CheckResult r) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
+    internal static ResultModel Model(CheckResult r) => UxAnswers.Model(r) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
 
     /// <summary>A rule that passes (W); a lock to check by hand at two doors (L: two places); a handrail to check by hand
     /// at one (H); and, with <paramref name="question"/>, a question (S); with <paramref name="fail"/>, a door too low (D).</summary>
@@ -109,6 +109,28 @@ public sealed class HandChecksTests
         return CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
     }
 
+    // ---- the fingerprint itself: ticks projects keep go on matching ---------------------------------------------
+
+    /// <summary>Two fingerprints pinned as origin/main's KeyOf made them (review round 6 of GOD-20), so the ticks
+    /// projects keep on Project Information go on matching: a confirm-only result and a place not checked yet. The
+    /// values were worked out apart from this code, by SHA-256 over main's bytes rebuilt in Python (each field then
+    /// U+001F, a missing one "␀" U+2400, UTF-8, elements in ordinal order, the first 8 bytes in lowercase hex), never
+    /// by running the code under test. A change to the tag, the fields' order, the separator or the encoding drops
+    /// every tick ever kept: it fails here.</summary>
+    [Fact]
+    public void The_fingerprints_of_a_confirm_and_a_place_not_checked_are_mains_so_kept_ticks_still_match()
+    {
+        var confirm = new ResultRow("general.l@-/d1", "Front door · Locks and latches", Verdict.NeedsReview, "Needs review", Tone.Review,
+                                    null, null, "readily openable from the egress side", "1010.2.4",
+                                    [new LawQuote("readily openable from the egress side without the use of a key", "1010.2.4, BCNYS 2025")],
+                                    ["b-0002", "a-0001"])
+        { Rule = "L", Asks = [new RowAsk("confirm", "confirm:general.l@-/d1")] };
+        Assert.Equal("434d1b642177538d", HandChecks.KeyOf(confirm));
+        var notChecked = new ResultRow("general.h@-/s1", "Handrail grip size", Verdict.NotChecked, "Not checked", Tone.Neutral,
+                                       null, null, null, null, [], []);
+        Assert.Equal("907faa1bbb8a71c5", HandChecks.KeyOf(notChecked));
+    }
+
     // ---- rule 1: a tick never makes a row pass -------------------------------------------------------------------
 
     [Fact]
@@ -127,13 +149,14 @@ public sealed class HandChecksTests
         }
         Assert.Equal(before.Total.Pass, after.Total.Pass);
         Assert.Equal(1, after.Total.Pass);
-        // drawn: each ticked row says "✎ Check by hand" and is offered the tick, never "✓ Pass"
+        // drawn: each ticked row keeps the by-hand mark (✎) and says what it is, architect review (GOD-20), never "✓ Pass"
         var rows = Layout(m, all).OfType<ListRowEntry>().ToList();
         Assert.Equal(3, rows.Count(r => r.Mark?.Done == true));
         foreach (var r in rows.Where(r => r.Mark?.Done == true))
         {
-            Assert.Equal("✎ Check by hand", PaneTree.StatusText(r.Mark!, stale: false));
-            Assert.StartsWith("Check by hand, done: you checked it: ", PaneTree.RowName(r.Mark!, false, r.Row.Row.Name), StringComparison.Ordinal);
+            Assert.Equal(RowStatus.ByHand, r.Mark!.Status);
+            Assert.Equal("✎ Architect review", PaneTree.StatusText(r.Mark!, stale: false));
+            Assert.StartsWith("Architect review, done: you checked it: ", PaneTree.RowName(r.Mark!, false, r.Row.Row.Name), StringComparison.Ordinal);
         }
         // the Pass filter shows no ticked row
         Assert.DoesNotContain(Layout(m, all, PaneFilter.Pass).OfType<ListRowEntry>(), r => r.Mark?.Done == true);
@@ -318,7 +341,7 @@ public sealed class HandChecksTests
         var tally = PaneTree.Count(m.Views!, h);
         Assert.Equal(new StatusCounts(0, 1, 2, 1) { Done = 1 }, tally.Total);
         Assert.Equal(["✕ Fail 0", "✓ Pass 1", "All"],                       // no Check by hand button since plan A5
-                     PaneTree.Filters.Where(f => PaneTree.JobOf(f) is null).Select(f => PaneTree.ChipWords(f, tally.Total)));
+                     PaneTree.Filters.Where(f => PaneTree.JobsOf(f) is null).Select(f => PaneTree.ChipWords(f, tally.Total)));
         Assert.Equal("✎ Check by hand 1 left · 1 done", PaneTree.ChipWords(PaneFilter.ByHand, tally.Total));
         var bc = m.Views!.Code.Single();
         Assert.Equal("? 1 · ✎ 1 left · 1 done · ✓ 1", tally.Counts[bc].Short);
@@ -616,7 +639,6 @@ public sealed class HandChecksTests
         Assert.Equal("k|byyou", ResultViewList.KeyToggles(new CheckedByYouEntry("k|byyou", 1, new HashSet<string>(), false, 1, false, "result"), "Right"));
         var results = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));", results, StringComparison.Ordinal);
-        Assert.Contains("FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));", results, StringComparison.Ordinal);
         // a result opened from elsewhere (the selection strip) while ticked, or ticked on its open page: its group opened
         // to it (review round 1 of PR 6: ticked on the page, the row left the list and the page lost it)
         var flat = results.Replace("\r\n", "\n", StringComparison.Ordinal);

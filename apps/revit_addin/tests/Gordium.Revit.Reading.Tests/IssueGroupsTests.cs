@@ -321,9 +321,9 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.StartsWith("worst ", risers.Group.Cause, StringComparison.Ordinal);
         // the door that fails stays its own row, red
         Assert.Contains(fails.OfType<ListRowEntry>(), e => e.Mark!.Status == RowStatus.Fail);
-        // under Fixes, opened everywhere but the groups: the lines drawn against the results they hold
-        var (before, _) = Opened(m, PaneFilter.Fixes, grouped: false, groups: false);
-        var (after, _) = Opened(m, PaneFilter.Fixes, grouped: true, groups: false);
+        // under Needs input (GOD-20; was Fixes), opened everywhere but the groups: the lines drawn against the results they hold
+        var (before, _) = Opened(m, PaneFilter.NeedsInput, grouped: false, groups: false);
+        var (after, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
         var rowsBefore = before.Count(e => e is ListRowEntry);
         var linesAfter = after.Count(e => e is ListRowEntry or IssueGroupEntry);
         Assert.True(linesAfter * 3 < rowsBefore * 2, $"{rowsBefore} rows, {linesAfter} lines grouped");
@@ -394,7 +394,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     public void A_group_says_its_job_and_count_and_select_all_names_every_element()
     {
         var m = Small();
-        var (folded, _) = Opened(m, PaneFilter.Questions, grouped: true, groups: false);
+        var (folded, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
         var groups = folded.OfType<IssueGroupEntry>().ToList();
         // the three doors of one cause, one line; the fourth, another cause, its own row; the two fails, one red line
         var swing = Assert.Single(groups, g => g.Group.Status == RowStatus.NeedsYou);
@@ -438,7 +438,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     {
         if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
             return;
-        var (folded, _) = Opened(m, PaneFilter.Fixes, grouped: true, groups: false);
+        var (folded, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
         var groups = folded.Select((e, i) => (e, i)).Where(x => x.e is IssueGroupEntry).Select(x => x.i).ToList();
         Assert.NotEmpty(groups);
         Assert.All(groups, i => Assert.True(ResultList.Stops(folded[i])));
@@ -473,7 +473,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     public void Answer_n_questions_puts_the_keyboard_on_the_group_holding_a_folded_result()
     {
         var m = Small();
-        var (folded, _) = Opened(m, PaneFilter.Questions, grouped: true, groups: false);
+        var (folded, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
         var g = folded.OfType<IssueGroupEntry>().Single(x => x.Group.Status == RowStatus.NeedsYou);
         Assert.Equal(folded.ToList().IndexOf(g), CalmPane.AnswerFocus(folded, "general.s@-/d2"));
     }

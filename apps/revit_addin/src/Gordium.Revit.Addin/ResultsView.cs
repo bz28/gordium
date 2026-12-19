@@ -89,9 +89,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// thread; nothing by default.</summary>
     internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
 
-    /// <summary>A section's ticks saved together (plan A5): the fingerprints, ticked or not, and what to do when the save
-    /// isn't kept: the section's fingerprints Project Information keeps (null when not known: Revit never ran it).</summary>
+    /// <summary>A section's ticks saved together (GOD-20's "I checked the by-hand rules here", as plan A5's): the fingerprints,
+    /// ticked or not, and what to do when the save isn't kept: the section's fingerprints Project Information keeps (null
+    /// when not known: Revit never ran it).</summary>
     internal Action<IReadOnlyList<string>, bool, Action<IReadOnlySet<string>?>> SaveTickSet { get; init; } = (_, _, _) => { };
+
     /// <summary>Writes the room uses confirmed (Gordium: Use, UseReadings.Writes) on Revit's thread, then checks again;
     /// nothing by default.</summary>
     internal Action<IReadOnlyList<MarkWrite>> ConfirmReadings { get; init; } = _ => { };
@@ -1984,19 +1986,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private string? _choosingAgain;
 
-    /// <summary>The keyboard on the "Done, I checked it" box of section <paramref name="key"/>'s line, once drawn again.</summary>
-    private void FocusSectionTick(string key)
-    {
-        var at = _items.FindIndex(i => i is HandSectionItem h && h.Entry.Section.Key == key);
-        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
-        {
-            FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(key)));
-            return;
-        }
-        FocusEntry(at);
-        if (at >= 0 && _list.ItemContainerGenerator.ContainerFromIndex(at) is C.ListBoxItem item)
-            Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
-    }
+    /// <summary>The keyboard on section <paramref name="key"/>'s "I checked the by-hand rules here" line, once drawn again: on the
+    /// line (never its box), so Enter or Space ticks it again and again (review round 4 of GOD-20: on the box, Enter did
+    /// nothing after the first).</summary>
+    private void FocusSectionTick(string key) => FocusEntry(_items.FindIndex(i => i is HandSectionTickItem h && h.Entry.Key == key));
 
     /// <summary>The keyboard on the "Done, I checked it" box of result <paramref name="id"/>'s row, once drawn again.</summary>
     private void FocusTick(string id)
@@ -2055,9 +2048,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         });
     }
 
-    /// <summary>A section's "Done, I checked it" in "For you to check against the code's words" (plan A5): every open place of its
-    /// rules ticked or not together, kept on Project Information in one save (one Ctrl+Z), as one row's tick is. A save
-    /// not kept puts the section back as Project Information keeps it. Never while stale; never a pass.</summary>
+    /// <summary>A section's "I checked the by-hand rules here" under Architect review (GOD-20, as plan A5's section line): every
+    /// open place of its rules to check by hand ticked or not together, kept on Project Information in one save (one
+    /// Ctrl+Z), as one row's tick is. A save not kept puts the section back as Project Information keeps it. Never while
+    /// stale; never a pass.</summary>
     public void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done)
     {
         ArgumentNullException.ThrowIfNull(rows);
@@ -2070,7 +2064,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _content = _content with { Ticks = ticks };
         // the keyboard back on the section's box it ticked (as a row's: review round 1 of A5)
         var keyboard = _list.IsKeyboardFocusWithin;
-        var section = rows.Count > 0 ? _items.OfType<HandSectionItem>().FirstOrDefault(h => h.Entry.Section.Places.SequenceEqual(rows))?.Entry.Section.Key : null;
+        var section = _items.OfType<HandSectionTickItem>().FirstOrDefault(h => h.Entry.Section.Places.SequenceEqual(rows))?.Entry.Key;
         Relayout();
         if (keyboard && section is not null)
             FocusSectionTick(section);
@@ -2235,14 +2229,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case DetailsEntry de:
                     items.Add(new DetailsItem(this, de));
                     break;
-                case NotCheckedYetEntry ne:
-                    items.Add(new NotCheckedYetItem(this, ne));
-                    break;
-                case HandSectionEntry he:
-                    items.Add(new HandSectionItem(this, he));
-                    break;
                 case CheckedByYouEntry ye:
                     items.Add(new CheckedByYouItem(this, ye));
+                    break;
+                case HandSectionTickEntry he:
+                    items.Add(new HandSectionTickItem(this, he));
                     break;
                 case IssueGroupEntry ge:
                     items.Add(new IssueGroupItem(this, ge));
@@ -2298,7 +2289,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
                 && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
-                && _list.SelectedItem is not (NotCheckedYetItem or HandSectionItem)
+                && _list.SelectedItem is not HandSectionTickItem                                    // a section's tick (GOD-20)
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem))
 
                 _list.SelectedItem = null;
@@ -2383,12 +2374,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
-                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem,
+                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem
+                                            or HandSectionTickItem,   // a section's "I checked the by-hand rules here": Enter or Space ticks it (GOD-20)
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
-        // (UI polish changes 22, 23: Up and Down choose in a dropdown, Space presses a button)
-        if (OwnKeys(e.OriginalSource))
+        // (UI polish changes 22, 23: Up and Down choose in a dropdown, Space presses a button); but Enter on a section's
+        // "I checked the by-hand rules here" box (a box does nothing on Enter) ticks it, as on its line (review round 4 of GOD-20)
+        if (OwnKeys(e.OriginalSource) && !(on is HandSectionTickItem && e.Key == I.Key.Enter && I.Keyboard.Modifiers == I.ModifierKeys.None))
             return;
         var ctrl = (I.Keyboard.Modifiers & I.ModifierKeys.Control) != 0;
         // a question: Enter or Space goes into its control; the card's foot: Enter or Space saves (review round 1)
@@ -2427,6 +2420,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var again = _items.FindIndex(i => i is SetToggleItem x && x.Entry.Key == toggle.Key);
             if (again >= 0)
                 FocusEntry(again);
+            e.Handled = true;
+            return;
+        }
+        // a section's "I checked the by-hand rules here" (GOD-20): Enter or Space ticks it or not, as a click on its box does, the
+        // keyboard kept on it (TickHandChecks); nothing while stale
+        if (!ctrl && at >= 0 && at < _entries.Count && _entries[at] is HandSectionTickEntry sectionTick && e.Key is I.Key.Enter or I.Key.Space)
+        {
+            if (!sectionTick.Stale)
+                TickHandChecks(sectionTick.Section.Places, !sectionTick.Done);
             e.Handled = true;
             return;
         }
@@ -2743,13 +2745,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         if (_content?.Model?.Views is not { } views || _detailId is not { } id)
             return;
-        // the calm pane: the Questions filter's tree opened down to the result, the keyboard on its question (GOD-12 item 7)
+        // the calm pane: the Needs input filter's tree opened down to the result, the keyboard on its question (GOD-12 item 7)
         if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
         {
             _detailId = null;
             _bodyHost.Child = _results;
             _view = ResultsViewKind.Topics;
-            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Questions filter
+            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Needs input filter
             _openView.UnionWith(calm.Keys);
             ShowSearch(false);
             Chips(Stale);

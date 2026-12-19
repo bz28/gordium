@@ -142,6 +142,10 @@ DEFERRED = re.compile(r"\b(approval|confirmation|review|reviews|check|checks|sig
 NEARBY_EXCUSE = re.compile(r"facts about their (own )?(site|design|project)|checked by hand by architects"
                            r"|answers? (the |any )?open questions", re.IGNORECASE)
 _WINDOW = 40
+# The Revit pane's filter button "Architect review" (GOD-20, docs/decisions/2026-12-18_filter_names.md) holds the places
+# the code leaves to the architect's judgment on their own project, not a review of Gordium's drafted rules: its name,
+# written in quotes, is not a promise. Unquoted, the same words are still caught.
+PANE_BUTTON_NAME = re.compile(r"[\"“]Architect review[\"”]")
 
 
 def _promises_architect_review(sentence: str) -> bool:
@@ -149,6 +153,7 @@ def _promises_architect_review(sentence: str) -> bool:
     An architect confirming their own project's facts, or answering open questions, is not that."""
     if DEFERRED.search(sentence):
         return False
+    sentence = PANE_BUTTON_NAME.sub("the button", sentence)
     return any(not NEARBY_EXCUSE.search(sentence[max(0, m.start() - _WINDOW):m.end() + _WINDOW])
                for m in ARCHITECT_REVIEW.finditer(sentence))
 
@@ -210,7 +215,9 @@ def test_the_architect_review_matcher():
                     "Architects need to approve each rule", "Architects have to review the labels",
                     "Architects are asked to review each rule",
                     "Architects review each rule, which would otherwise slip through",
-                    "Each rule needs an architect to approve it", "Each rule requires an architect to sign off"]:
+                    "Each rule needs an architect to approve it", "Each rule requires an architect to sign off",
+                    "Each drafted rule goes to architect review", "Architect review checks each drafted rule",
+                    'Pressing "Architect review" shows the rules; an architect reviews each drafted rule']:
         assert _promises_architect_review(promise), promise
     for fine in ["the architect confirms the facts about their site and design",
                  "Architects answer the open questions", "architect approval is deferred for now",
@@ -222,7 +229,10 @@ def test_the_architect_review_matcher():
                  "Architects would need to confirm each definition", "Architects may need to approve each rule",
                  "Each rule would need an architect to approve it", "A rule may need an architect to confirm it",
                  "This might require an architect to review it",
-                 "the reason names the open question for the architects, so the checker says NEEDS REVIEW"]:
+                 "the reason names the open question for the architects, so the checker says NEEDS REVIEW",
+                 'The buttons are Fail, Needs input, "Architect review" and Pass',
+                 '**"Architect review"** (was Your call): places where the code leaves the decision to the architect',
+                 "the rules are listed under “Architect review”"]:
         assert not _promises_architect_review(fine), fine
 
 
