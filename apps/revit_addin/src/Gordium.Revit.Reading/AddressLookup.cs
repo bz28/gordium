@@ -174,12 +174,17 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
         if (!Found)
             return [];
         var offers = new List<(MarkDefinition, string, string)>();
-        if (Zone is { } z && Sure("zone") && zones is not null && zones.Contains(z))
+        if (Zone is { } z && Sure(FactOf(Marks.Zone)!) && zones is not null && zones.Contains(z))
             offers.Add((Marks.Zone, z, z));
-        if (CornerLot is { } c && Sure("corner_lot"))
+        if (CornerLot is { } c && Sure(FactOf(Marks.CornerLot)!))
             offers.Add((Marks.CornerLot, c == "yes" ? "Yes" : "No", c == "yes" ? "a corner lot" : "not a corner lot"));
         return offers;
     }
+
+    /// <summary>The lookup's name for the fact an offer fills (its <c>details</c> and <c>labels</c> keys): "zone",
+    /// "corner_lot". Null for a mark the lookup never offers.</summary>
+    public static string? FactOf(MarkDefinition mark) =>
+        mark == Marks.Zone ? "zone" : mark == Marks.CornerLot ? "corner_lot" : null;
 
     /// <summary>The button that chooses the offers: "Use R-1b and not a corner lot", or null for none.</summary>
     public static string? UseWords(IReadOnlyList<(MarkDefinition Mark, string Value, string Words)> offers) =>
