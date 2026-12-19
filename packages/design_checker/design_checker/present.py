@@ -361,6 +361,10 @@ def _page_words(j: Path, file: str, page) -> list:
     """[_searchable(text) for each line of the page, in _page_lines' order]: worked out once per page of a file's
     content, where each link scanned every line of the document and split its page's lines again."""
     lines, pages = _lines_kept(j, file)
+    try:
+        hash(page)
+    except TypeError:                         # a page no key can be (a list): scanned as before, never kept
+        return [_searchable(t) for (pg, _), t in lines.items() if pg == page]
     with _LINES_LOCK:
         got = pages.get(page)
     if got is None:

@@ -73,3 +73,12 @@ def test_a_changed_file_gives_its_new_words(tmp_path):
 @pytest.mark.parametrize("missing", ["no such file.pdf"])
 def test_a_file_with_no_text_has_no_words(missing):
     assert present._page_words(CITY, missing, 1) == [] == _scanned(CITY, missing, 1)
+
+
+@pytest.mark.parametrize("page", [[1], {"p": 1}, None, "1", 1.0])
+def test_a_page_of_any_kind_gives_what_the_whole_document_scan_gives_and_a_link_never_fails(page):
+    """A page no key can be (a list, a dict) is scanned as before, not refused; any other kind is looked up as the
+    scan's == would match it (1.0 is page 1)."""
+    file, _ = _cited()[0]
+    assert present._page_words(CITY, file, page) == _scanned(CITY, file, page)
+    present.link({"file": file, "page": page, "quote": "x"}, CITY, {})
