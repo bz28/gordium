@@ -230,7 +230,7 @@ internal sealed class SetupControls
                 return grid;
             }
             case FieldKind.YesNo:
-                return Segmented(f, SetupSteps.Choices(f), shown, stretch: f.Required);
+                return Segmented(f, SetupSteps.Choices(f), stretch: f.Required);
             case FieldKind.StreetPick:
             {
                 var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
@@ -372,27 +372,18 @@ internal sealed class SetupControls
         return grid;
     }
 
-    /// <summary>A two-way switch: one button per choice, the one shown pressed; neither pressed is not stated.</summary>
-    internal W.UIElement Segmented(SetupField f, IReadOnlyList<FieldChoice> choices, string? shown, bool stretch, string? name = null)
+    /// <summary>A yes/no fact's switch (<see cref="YesNoSwitch"/>, GOD-21): neither side selected until the architect
+    /// taps one, the selected side tapped again takes their unsaved choice back; never a side the draft or the model
+    /// doesn't hold.</summary>
+    internal W.UIElement Segmented(SetupField f, IReadOnlyList<FieldChoice> choices, bool stretch, string? name = null) =>
+        YesNoSwitch.Make(name ?? SetupSteps.Title(f.Mark, f.Label), choices, _draft.Chosen(f.Mark), f.CurrentChoice?.Value ?? f.Current,
+                         (control, value) => ChooseFrom(control, f.Mark, value), control => ForgetFrom(control, f.Mark), stretch);
+
+    /// <summary>The architect's unsaved choice taken back, with the control it came from kept first (<see cref="Used"/>).</summary>
+    internal void ForgetFrom(W.FrameworkElement control, MarkDefinition mark)
     {
-        var grid = new C.Grid { Margin = new W.Thickness(0, 4, 0, 0) };
-        if (!stretch)
-            grid.HorizontalAlignment = W.HorizontalAlignment.Right;
-        for (var i = 0; i < choices.Count; i++)
-        {
-            grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = stretch ? new W.GridLength(1, W.GridUnitType.Star) : W.GridLength.Auto });
-            var c = choices[i];
-            var t = new C.Primitives.ToggleButton
-            {
-                Content = c.Label, IsChecked = shown == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(10, 3, 10, 3),
-                Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0),
-            };
-            W.Automation.AutomationProperties.SetName(t, $"{name ?? SetupSteps.Title(f.Mark, f.Label)}: {c.Label}");
-            t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);
-            C.Grid.SetColumn(t, i);
-            grid.Children.Add(t);
-        }
-        return grid;
+        Used = control;
+        _do.Forget(mark);
     }
 
     // ---- a fact inside the building ------------------------------------------------------------------------------
@@ -484,7 +475,7 @@ internal sealed class SetupControls
         if (f.Kind is FieldKind.YesNo or FieldKind.Number or FieldKind.Feet)
         {
             var row = new C.DockPanel();
-            var control = f.Kind == FieldKind.YesNo ? Segmented(f, f.Choices, shown, stretch: false) : Control(f, shown, chosen);
+            var control = f.Kind == FieldKind.YesNo ? Segmented(f, f.Choices, stretch: false) : Control(f, shown, chosen);
             if (control is C.TextBox box1)
             {
                 box1.Width = 70;

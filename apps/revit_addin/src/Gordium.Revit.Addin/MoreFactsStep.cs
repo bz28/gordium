@@ -44,8 +44,8 @@ internal sealed class MoreFactsStep : ISetupStep
         if (!_drawn)
         {
             _drawn = true;
-            Checklist();
             More();
+            Checklist();
             OffTopicFacts();
         }
         return _body;
@@ -158,7 +158,7 @@ internal sealed class MoreFactsStep : ISetupStep
     private W.UIElement ChecklistLine(ChecklistItem i)
     {
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
-        var control = _c.Segmented(i.Field, i.Choices, i.Shown(_draft), stretch: false, name: i.Title);
+        var control = _c.Segmented(i.Field, i.Choices, stretch: false, name: i.Title);
         ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
@@ -205,47 +205,132 @@ internal sealed class MoreFactsStep : ISetupStep
         return t;
     }
 
-    // ---- More facts (optional) -----------------------------------------------------------------------------------
+    // ---- More facts (GOD-21) ----------------------------------------------------------------------------------
 
+    /// <summary>The screen's own facts (<see cref="MoreFacts"/>): the note that blank is fine, then every optional fact
+    /// with how many rules its answer settles, the most first (the last check's own counts: a fact it gave none for shows
+    /// none), a fact filled from a map with its source; the top few shown and the rest under "N more facts". Then the
+    /// facts inside the building (moving to Rooms &amp; marks with GOD-21's second pull request).</summary>
     private void More()
     {
-        // the facts that decide the code are in Code that governs, never twice
-        var fields = SetupSteps.MoreFields(_screen).Where(f => !(_screen.Governing?.Deciding.Contains(f.Mark) ?? false)).ToList();
+        var items = MoreFacts.Items(_screen, _draft);
         var lines = SetupSteps.MoreLines(_screen);
-        if (fields.Count == 0 && lines.Count == 0)
-            return;
-        var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
-        foreach (var group in fields.GroupBy(f => f.Group))
+        var card = new C.StackPanel { Tag = MoreFactsTag };
+        var note = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 6), Tag = MoreNoteTag };
+        note.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        note.Child = Words(MoreFacts.Note, Caption, wrap: true);
+        card.Children.Add(note);
+        if (MoreFacts.CountsLaterWords(_screen, items) is { } later)
+            card.Children.Add(Muted(later, top: 6, wrap: true));
+        if (items.Count == 0 && lines.Count == 0)
+            card.Children.Add(Muted("Nothing else to answer.", top: 8));
+        foreach (var i in items.Take(MoreFacts.Shown))
+            card.Children.Add(FactRow(i));
+        if (items.Count > MoreFacts.Shown)
         {
-            inside.Children.Add(Overline(group.Key.ToUpperInvariant(), top: 10));
-            foreach (var f in group)
-                inside.Children.Add(_c.MoreField(f));
+            var rest = new C.StackPanel();
+            foreach (var i in items.Skip(MoreFacts.Shown))
+                rest.Children.Add(FactRow(i));
+            var fold = new C.Expander
+            {
+                Header = Words(MoreFacts.FoldWords(items.Count - MoreFacts.Shown), Body), IsExpanded = _open.Contains(MoreKey),
+                Content = rest, Margin = new W.Thickness(0, 10, 0, 0), Tag = MoreFoldTag,
+            };
+            fold.Header = Ink((C.TextBlock)fold.Header, PanelTokens.Accent);
+            fold.Expanded += (_, _) => _open.Add(MoreKey);
+            fold.Collapsed += (_, _) => _open.Remove(MoreKey);
+            card.Children.Add(fold);
         }
         if (lines.Count > 0)
         {
-            inside.Children.Add(Overline(SetupSteps.InModel, top: 10));
+            card.Children.Add(Overline(SetupSteps.InModel, top: 14));
             foreach (var l in lines)
             {
                 var box = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0) };
                 box.Children.Add(Words(l.Title, Body, semibold: true));
                 _c.LineBody(box, l);
-                inside.Children.Add(box);
+                card.Children.Add(box);
             }
         }
         var info = CauseCardsView.Link("Open Project Information", () => _do.ProjectInformation());
-        info.Margin = new W.Thickness(0, 10, 0, 0);
+        info.Margin = new W.Thickness(0, 12, 0, 0);
         info.HorizontalAlignment = W.HorizontalAlignment.Left;
-        inside.Children.Add(info);
-        inside.Children.Add(Muted("Each answer is saved to Project Information when you click Save. Blank is fine: Gordium says what it couldn't decide.", top: 6, wrap: true));
-        // one line folded (the calm Setup): what it holds on hover
-        var head = Words(SetupSteps.MoreTitle, Body, semibold: true);
-        head.ToolTip = Tip(SetupSteps.MoreSummary(_screen));
-        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(MoreKey), Content = inside };
-        W.Automation.AutomationProperties.SetHelpText(fold, SetupSteps.MoreSummary(_screen));     // review round 2 of PR B
-        fold.Expanded += (_, _) => _open.Add(MoreKey);
-        fold.Collapsed += (_, _) => _open.Remove(MoreKey);
-        Children.Add(Card(fold, top: 18));
+        card.Children.Add(info);
+        Children.Add(Card(card, top: 12));
     }
+
+    /// <summary>One fact: its question (the law on hover) over what it settles and where its answer came from; its answer
+    /// on the right (a Yes / No switch, a number box), or under it where it needs the width (a list, a text).</summary>
+    private W.UIElement FactRow(MoreFact i)
+    {
+        var f = i.Field;
+        var chosen = _draft.Chosen(f.Mark);
+        var shown = chosen ?? f.CurrentChoice?.Value ?? f.Current;
+        var row = new C.DockPanel { Margin = new W.Thickness(0, 10, 0, 0), Tag = MoreFactTag };
+        var said = new C.StackPanel { VerticalAlignment = W.VerticalAlignment.Center };
+        var title = Words(i.Title, Body, semibold: true, wrap: true);
+        title.ToolTip = Tip(f.Law);
+        said.Children.Add(title);
+        var under = new C.WrapPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        if (MoreFacts.RulesWords(i) is { } rules)
+        {
+            var count = Muted(rules, wrap: false);
+            count.Tag = MoreRulesTag;
+            count.VerticalAlignment = W.VerticalAlignment.Center;
+            count.Margin = new W.Thickness(0, 0, 6, 0);
+            under.Children.Add(count);
+        }
+        if (i.Source is { } source)
+            under.Children.Add(SourceChip(MoreFacts.SourceWords(source)));
+        if (under.Children.Count > 0)
+            said.Children.Add(under);
+        var inline = f.Kind is FieldKind.YesNo or FieldKind.Number or FieldKind.Feet;
+        if (inline)
+        {
+            var control = (W.FrameworkElement)(f.Kind == FieldKind.YesNo ? _c.Segmented(f, f.Choices, stretch: false, name: i.Title) : _c.Control(f, shown, chosen));
+            if (control is C.TextBox box)
+                box.Width = 64;
+            control.Margin = new W.Thickness(8, 0, 0, 0);
+            control.VerticalAlignment = W.VerticalAlignment.Center;
+            C.DockPanel.SetDock(control, C.Dock.Right);
+            row.Children.Add(control);
+            row.Children.Add(said);
+        }
+        else
+        {
+            var stack = new C.StackPanel();
+            stack.Children.Add(said);
+            stack.Children.Add(_c.Control(f, shown, chosen));
+            row.Children.Add(stack);
+        }
+        if (f.Problem is null || (chosen is not null && _draft.Changes(f)))
+            return row;
+        var withProblem = new C.StackPanel();
+        withProblem.Children.Add(row);
+        withProblem.Children.Add(Ink(Words(f.Problem, Caption, wrap: true, top: 2), PanelTokens.StatusReview));
+        return withProblem;
+    }
+
+    /// <summary>The small grey chip saying where an answer came from ("from City street centerlines").</summary>
+    private static C.Border SourceChip(string words)
+    {
+        var chip = new C.Border
+        {
+            CornerRadius = new W.CornerRadius(9), Padding = new W.Thickness(8, 1, 8, 1), BorderThickness = new W.Thickness(1),
+            Child = Words(words, Caption), Tag = MoreSourceTag, VerticalAlignment = W.VerticalAlignment.Center,
+        };
+        chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        chip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        return chip;
+    }
+
+    /// <summary>The screen's tags (the renders find them by them).</summary>
+    internal const string MoreFactsTag = "setup.more_facts";
+    internal const string MoreNoteTag = "setup.more_facts.note";
+    internal const string MoreFactTag = "setup.more_facts.fact";
+    internal const string MoreRulesTag = "setup.more_facts.rules";
+    internal const string MoreSourceTag = "setup.more_facts.source";
+    internal const string MoreFoldTag = "setup.more_facts.fold";
 
     /// <summary>The facts that settle only results of topics turned off (SetupSteps.OffTopicFields), folded apart under
     /// "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): never dropped, answered as

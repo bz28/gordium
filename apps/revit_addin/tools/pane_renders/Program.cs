@@ -257,6 +257,38 @@ internal static class Program
                                   "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
                             scrollTo(p, card);
                         });
+                        // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check
+                        // counted it, the most first, the top few shown and the rest under "N more facts"; each Yes / No
+                        // switch with neither side selected (nothing answered yet)
+                        var moreDraft = new SetupDraft();
+                        Step(make(theme, []), "03m_setup_more_facts_counts_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, rankedScreen, moreDraft);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, MoreFactsStep.MoreFactsTag));
+                            Check(card is not null && FindAll<TextBlock>(card).Any(t => TextOf(t) == MoreFacts.Note),
+                                  "03m: the More facts card, its note on top");
+                            var facts = MoreFacts.Items(rankedScreen, moreDraft);
+                            var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => d.IsVisible && Equals(d.Tag, MoreFactsStep.MoreFactTag)).ToList();
+                            var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreRulesTag)) is { } t ? TextOf(t) : null).ToList();
+                            var counted = facts.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
+                            Check(rows.Count == Math.Min(MoreFacts.Shown, facts.Count)
+                                  && said.SequenceEqual(facts.Take(rows.Count).Select(MoreFacts.RulesWords))
+                                  && counted.SequenceEqual(counted.OrderByDescending(n => n)),
+                                  $"03m: the top {MoreFacts.Shown} facts shown, the most rules first, each saying it ({string.Join(" | ", said)})");
+                            var fold = card is null ? null : FindAll<Expander>(card).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.MoreFoldTag));
+                            Check(facts.Count <= MoreFacts.Shown || fold is { IsExpanded: false } && fold.Header is TextBlock h
+                                  && TextOf(h) == MoreFacts.FoldWords(facts.Count - MoreFacts.Shown),
+                                  $"03m: the rest folded under \"{MoreFacts.FoldWords(facts.Count - MoreFacts.Shown)}\"");
+                            // a blank fact's switch: neither side selected (a held one shows what the model holds)
+                            var blankSwitches = rows.Select((r, k) => (r, f: facts[k].Field))
+                                .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null)
+                                .Select(x => FindAll<Border>(x.r).SingleOrDefault(b => Equals(b.Tag, YesNoSwitch.Tag))).ToList();
+                            Check(blankSwitches.All(b => b is not null && FindAll<System.Windows.Controls.Primitives.ToggleButton>(b).All(t => t.IsChecked != true)),
+                                  $"03m: every blank fact's Yes / No switch unanswered, neither side selected ({blankSwitches.Count} switches)");
+                            scrollTo(p, card);
+                        });
                     }
                     // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
                     // list them), suggested with what was found, a shaft none drawn said; "None of the others" never

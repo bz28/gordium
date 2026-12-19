@@ -35,9 +35,6 @@ public sealed record MoreFact(SetupField Field, string Title)
 /// <summary>What the More facts screen shows, from a <see cref="SetupScreen"/> and the draft.</summary>
 public static class MoreFacts
 {
-    /// <summary>The screen's name in the progress line and its question.</summary>
-    public const string Name = "More facts";
-
     /// <summary>The note at the top.</summary>
     public const string Note = "Each one settles more rules. Blank is fine: those rules say needs review.";
 
@@ -123,17 +120,6 @@ public static class MoreFacts
         (screen ?? throw new ArgumentNullException(nameof(screen))).SettleRules is null && !screen.ResidentialHeld
         && (items ?? throw new ArgumentNullException(nameof(items))).Any(i => i.Field.Mark.Feeds.StartsWith("building.", StringComparison.Ordinal))
             ? CountsLater : null;
-
-    /// <summary>The screen's line on the summary: "3 of 17 answered", or "Nothing else to answer".</summary>
-    public static string SummaryLine(IReadOnlyList<MoreFact> items, SetupDraft draft)
-    {
-        ArgumentNullException.ThrowIfNull(items);
-        ArgumentNullException.ThrowIfNull(draft);
-        if (items.Count == 0)
-            return "Nothing else to answer";
-        var answered = items.Count(i => (draft.Chosen(i.Field.Mark) ?? i.Field.CurrentChoice?.Value ?? i.Field.Current) is { Length: > 0 });
-        return $"{answered} of {items.Count} answered";
-    }
 
     /// <summary>The answers a map gave, by mark: what the address lookup the form holds offers (its value and the map it
     /// came from), only while the lookup is for the address in the box and stands by the fact (AddressFinding.Offers).</summary>

@@ -289,7 +289,11 @@ public sealed class EuropaSetupTests
     {
         var view = Env.SetupUi;
         Assert.Contains("ChooseFrom(combo, f.Mark, value);", view, StringComparison.Ordinal);
-        Assert.Contains("t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);", view, StringComparison.Ordinal);
+        // the Yes / No switch (GOD-21): its side named first, whether a tap chooses or takes the choice back
+        Assert.Contains("(control, value) => ChooseFrom(control, f.Mark, value), control => ForgetFrom(control, f.Mark)", view, StringComparison.Ordinal);
+        var forget = Method(view, "internal void ForgetFrom(");
+        Assert.True(forget.IndexOf("Used = control;", StringComparison.Ordinal) is var named and >= 0
+                    && named < forget.IndexOf("_do.Forget(mark);", StringComparison.Ordinal), "the side is named before the form is drawn again");
         Assert.Contains("ChooseFrom(text, f.Mark, text.Text);", view, StringComparison.Ordinal);
         Assert.Contains("(box, value) => ChooseFrom(box, f.Mark, value)", view, StringComparison.Ordinal);
         var choose = Method(view, "internal void ChooseFrom(");

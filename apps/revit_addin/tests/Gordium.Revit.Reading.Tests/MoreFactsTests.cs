@@ -102,15 +102,4 @@ public sealed class MoreFactsTests
         Assert.Null(Items(null, draft, Lookup("yes", status: "needs_review")).Single(i => i.Field.Mark == Marks.CornerLot).Source);
         Assert.Null(Items(null, draft, Lookup("yes", address: "1 Elsewhere Rd, Ithaca, NY 14850")).Single(i => i.Field.Mark == Marks.CornerLot).Source);
     }
-
-    [Fact]
-    public void The_summary_counts_answers_and_never_a_blank_as_one()
-    {
-        var draft = new SetupDraft();
-        var items = Items(null, draft);
-        Assert.Equal($"0 of {items.Count} answered", MoreFacts.SummaryLine(items, draft));
-        draft.Choose(Marks.CornerLot, "No");
-        Assert.Equal($"1 of {items.Count} answered", MoreFacts.SummaryLine(Items(null, draft), draft));
-        Assert.Equal("Nothing else to answer", MoreFacts.SummaryLine([], draft));
-    }
 }

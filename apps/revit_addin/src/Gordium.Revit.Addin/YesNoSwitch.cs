@@ -37,14 +37,13 @@ internal static class YesNoSwitch
         string LabelOf(string value) => choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
         var words = YesNoAnswer.Words(chosen, held, LabelOf);
         var grid = new C.Grid();
+        // the selected side in the panel's selected fill and accent outline (the ToggleButton style), never in heavier
+        // type: a side that grew on a tap would move the one beside it from under the pointer
         var sides = new List<(C.Primitives.ToggleButton Button, string Value)>();
         void Show(string? value)
         {
             foreach (var (b, v) in sides)
-            {
                 b.IsChecked = v == value;
-                b.FontWeight = v == value ? W.FontWeights.SemiBold : W.FontWeights.Normal;
-            }
         }
         for (var i = 0; i < choices.Count; i++)
         {
@@ -64,7 +63,6 @@ internal static class YesNoSwitch
                 Content = c.Label, IsChecked = selected == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(12, 3, 12, 3),
                 Margin = new W.Thickness(2), BorderThickness = new W.Thickness(1), BorderBrush = M.Brushes.Transparent,
                 Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = words,
-                FontWeight = selected == c.Value ? W.FontWeights.SemiBold : W.FontWeights.Normal,
             };
             W.Automation.AutomationProperties.SetName(side, $"{name}: {c.Label}");
             W.Automation.AutomationProperties.SetHelpText(side, words);

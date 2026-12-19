@@ -94,4 +94,24 @@ public sealed class YesNoSwitchTests
         Assert.StartsWith("No, saved when you click Save", YesNoAnswer.Words("Yes", null, Label), StringComparison.Ordinal);
         Assert.Equal(YesNoTap.Forget, YesNoAnswer.Tap("Yes", null, "Yes"));
     }
+
+    /// <summary>The switch on screen draws exactly this: its sides start from <see cref="YesNoAnswer.Selected"/> (no side
+    /// set any other way), a tap goes through <see cref="YesNoAnswer.Tap"/>, and every yes/no fact in Setup is drawn by it
+    /// with the draft's choice and the model's value kept apart (a "shown" value would hide which one a tap clears).</summary>
+    [Fact]
+    public void Every_yes_no_in_setup_is_the_switch_and_starts_from_what_is_held()
+    {
+        var ui = Env.SetupUi;
+        Assert.Contains("YesNoSwitch.Make(name ?? SetupSteps.Title(f.Mark, f.Label), choices, _draft.Chosen(f.Mark), f.CurrentChoice?.Value ?? f.Current,", ui, StringComparison.Ordinal);
+        Assert.Contains("var selected = YesNoAnswer.Selected(chosen, held);", ui, StringComparison.Ordinal);
+        Assert.Contains("IsChecked = selected == c.Value", ui, StringComparison.Ordinal);
+        Assert.Contains("switch (YesNoAnswer.Tap(chosen, held, value))", ui, StringComparison.Ordinal);
+        // no side checked by hand anywhere in the switch: only from what the draft or the model holds
+        var at = ui.IndexOf("internal static class YesNoSwitch", StringComparison.Ordinal);
+        Assert.True(at >= 0, "the switch is among Setup's files (Env.SetupUiFiles)");
+        Assert.DoesNotMatch(@"IsChecked\s*=\s*(true|false)\b", ui[at..]);
+        // every Yes / No control in Setup goes through it (no ToggleButton row of its own)
+        Assert.DoesNotContain("t.Click += (_, _) => ChooseFrom(t, f.Mark, c.Value);", ui, StringComparison.Ordinal);
+        Assert.Contains("case FieldKind.YesNo:\n                return Segmented(f, SetupSteps.Choices(f), stretch: f.Required);", ui, StringComparison.Ordinal);
+    }
 }
