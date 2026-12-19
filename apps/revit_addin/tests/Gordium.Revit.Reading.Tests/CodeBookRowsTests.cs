@@ -367,8 +367,9 @@ public sealed class CodeBookRowsTests
         Assert.True(decided.Single(r => r.Book.Key == BC).Override);
         Assert.False(CodeBookRows.CanUntick(decided, only));
         Assert.Equal(CodeBookRows.OnlyOne, CodeBookRows.KeptWords(decided, only));
-        // a book that doesn't apply points to where the facts that decide it are: step 1, or this step's own fold
-        Assert.Contains("The facts that decide it", CodeBookRows.NotApplies, StringComparison.Ordinal);
+        // a book that doesn't apply points to step 1, never to a fold that no longer exists (Ben's walkthrough, 2026-12-19)
+        Assert.Contains("step 1", CodeBookRows.NotApplies, StringComparison.Ordinal);
+        Assert.DoesNotContain("The facts that decide it", CodeBookRows.NotApplies, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -408,7 +409,6 @@ public sealed class CodeBookRowsTests
         Assert.Equal("NY Building Code 2025", CodeBookRows.Name(bc));
         // an earlier edition chosen: the book said by that year, never as the edition Gordium checks
         Assert.Equal("NY Building Code 2020", CodeBookRows.Name(bc, "2020"));
-        Assert.Equal("NY Building Code, an earlier edition…", CodeBookRows.EarlierEntry(bc));
         // no short name: the results heading's book, its own year replaced by the earlier one
         var headed = IthacaCodes.First(c => c.Key == BC) with { CheckedPart = "Egress (NY State Building Code 2025)" };
         Assert.Equal("NY State Building Code 2025", CodeBookRows.Name(headed));
@@ -489,8 +489,30 @@ public sealed class CodeBookRowsTests
         var screen = SetupScreen.Build(Model("one_family_detached", "New building"), [], Options(), edition: EditionChoice.Read("earlier:2020"));
         Assert.True(screen.Edition.Blocked);
         Assert.Empty(CodeBookRows.AskedDeciding(screen, new SetupDraft()));
-        // the Add list's earlier edition writes the very words the edition list wrote (no stored format changed)
-        Assert.Contains("_do.Edition(\"earlier:\" + y);", Env.SetupUi, StringComparison.Ordinal);
+        // a saved earlier edition is still read and said in one line, never offered (Ben's walkthrough, 2026-12-19);
+        // Use 2025 writes the blank the edition list wrote (no stored format changed)
+        Assert.Equal("Edition 2020: Gordium has no rules for it, not checked", CodeBookRows.EditionLine(screen.Edition));
+        Assert.Equal("Use 2025", CodeBookRows.UseEdition(["2025"]));
+        Assert.DoesNotContain("\"earlier:\"", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("_do.Edition(\"\");", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_book_the_facts_rule_out_can_be_added_by_hand_says_why_and_is_never_sent_as_chosen_or_checked()
+    {
+        // a new apartment building: the Residential and Existing Building codes don't apply
+        var screen = Screen(Model("multiple_family", "New building"));
+        var rows = Rows(screen);
+        var rc = rows[RC];
+        Assert.Equal(BookApplies.No, rc.Applies);
+        Assert.Equal("You added this. Only 1–2 family houses and townhouses, 3 stories or fewer (R101.2). The check runs only the codes your answers decide, so it isn't checked.",
+                     CodeBookRows.AddedWords(rc));
+        // adding it by hand is the form's own state: Gordium: Code books never changes (the check runs what it ran)
+        Assert.Contains("_c.Toggle(CodeBookRows.AddedKey(r.Book.Key!));", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("var canClick = added || (r.Ticked ? CodeBookRows.CanUntick(rows, r) : true);", Env.SetupUi, StringComparison.Ordinal);
+        // the governing code can still be left out only by the architect's untick, said left out (the checker then never
+        // says the design complies: design_checker test_any_one_book_left_out_by_the_architect_never_lets_the_design_pass)
+        Assert.Equal([(Marks.CodeBooks, SavedBooks.Write(screen.Place!.Jurisdiction!, [Zoning, RC, EB]))],
+                     CodeBookRows.Click(screen, new SetupDraft(), rows[BC], false));
     }
 }

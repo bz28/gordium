@@ -777,10 +777,12 @@ internal static class Program
                                 // apartments: the use decides the code, so no fact is asked (R101.2 can't apply)
                                 Check(!FindAll<StackPanel>(p.View).Any(x => x.IsVisible && Equals(x.Tag, CodeBooksStep.DecidingTag)),
                                       "02j0: no deciding fact asked where the use decides the code");
-                                var entries = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, CodeBooksStep.AddEntryTag))
-                                    .Select(c => System.Windows.Automation.AutomationProperties.GetName(c) ?? "").ToList();
-                                Check(entries.Any(e => e.EndsWith(", an earlier edition…", StringComparison.Ordinal)),
-                                      $"02j0: an earlier edition is an entry of the Add list ({string.Join(" | ", entries)})");
+                                // Ben's walkthrough (2026-12-19): every book not ticked is in the Add list and can be ticked
+                                // (full control); none greyed; no earlier-edition entry
+                                var added = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, CodeBooksStep.TickTag) && c.IsChecked != true).ToList();
+                                Check(added.Count > 0 && added.All(c => c.IsEnabled), "02j0: every book in the Add list can be ticked");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("earlier edition", StringComparison.Ordinal)),
+                                      "02j0: no earlier edition offered");
                                 Check(FindAll<ComboBox>(p.View).Where(c => c.IsVisible && c.SelectedIndex >= 0)
                                           .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
                                       "02j0: every chosen dropdown draws its choice");
@@ -811,18 +813,17 @@ internal static class Program
                                 p.Setup("Four-unit apartment", earlierScreen, five, kept);
                                 Settle(p.View);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(said.Any(t => t.StartsWith("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet", StringComparison.Ordinal)),
-                                      "02j1: an earlier edition is said plainly not covered on the code books step");
-                                Check(FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, CodeBooksStep.AddEntryTag)
-                                          && (System.Windows.Automation.AutomationProperties.GetName(c) ?? "").EndsWith(" 2025", StringComparison.Ordinal)),
-                                      "02j1: the edition Gordium checks is an entry of the Add list, to take it back");
+                                Check(said.Contains("Edition 2020: Gordium has no rules for it, not checked"),
+                                      "02j1: a saved earlier edition is said in one line, not checked");
+                                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, "Use 2025")),
+                                      "02j1: Use 2025 takes the edition Gordium checks back");
                                 Check(said.Any(t => t.EndsWith(" 2020", StringComparison.Ordinal)), "02j1: the book said by the 2020 edition chosen");
                                 Check(!FindAll<Button>(p.View).Any(t => t.IsVisible && Equals(t.Tag, CodeBooksStep.OverrideTag)),
                                       "02j1: no Building Code override while nothing is checked");
                                 // the edition taken back (the form drawn again, in force): the warning goes
                                 p.Setup("Four-unit apartment", fiveScreen, five, kept);
                                 Settle(p.View);
-                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("isn't covered yet", StringComparison.Ordinal)),
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("not checked", StringComparison.Ordinal) && TextOf(t).StartsWith("Edition", StringComparison.Ordinal)),
                                       "02j1: the edition taken back, nothing says it isn't covered");
                                 // review round 3: with no list of books (the checker not started, or its list failed) the
                                 // earlier edition is still said and still taken back here: never a check stuck with no way out
@@ -830,8 +831,8 @@ internal static class Program
                                                                edition: new EditionChoice("2020"));
                                 p.Setup("Four-unit apartment", noList, five, kept);
                                 Settle(p.View);
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("isn't covered yet", StringComparison.Ordinal))
-                                      && FindAll<Button>(p.View).Any(c => c.IsVisible && FindAll<TextBlock>(c).Any(t => TextOf(t).Contains("Use the edition Gordium checks", StringComparison.Ordinal))),
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Edition 2020: Gordium has no rules for it, not checked")
+                                      && FindAll<Button>(p.View).Any(c => c.IsVisible && Equals(c.Content, "Use the edition in force")),
                                       "02j1: no list of books, the earlier edition is said and its list is in reach");
                             });
                             // GOD-7 (Ben, 2026-12-07): no "Which phase are you in?" card, ever; the form itself stays in view
