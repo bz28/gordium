@@ -81,6 +81,9 @@ and `apps/revit_addin/tools/evals/building_checklist_eval.py` on the twelve-unit
 
 ## A4: count tasks, not rules
 
+**Superseded in part (GOD-20, 2026-12-18):** the buttons are now ✕ Fail · Needs input · Architect review · ✓ Pass · All
+(Checklist, Questions and Fixes are Needs input; Your call is Architect review): [2026-12-18_filter_names.md](2026-12-18_filter_names.md).
+
 1. **One row of buttons, as before, relabeled to jobs.** ✕ Fail · Checklist · Questions · Fixes · Your call · ✎ Check by
    hand · ✓ Pass · All (`PaneTree.Filters`). Fail and Pass count rules (`RuleWork`, as before); each job's button counts
    the checker's own asks (`PaneJobs.Of`): a checklist fact asked, each once (whatever rules ask it), another question,
@@ -112,6 +115,9 @@ exactly its results and every fail; the Summary's line unchanged), the renders (
 to do, a job's button filtering), and `tools/flow_metrics` before and after.
 
 ## A5: "For you to check against the code's words"
+
+**Superseded (GOD-20, 2026-12-18):** the section is removed; its rules are listed under Architect review:
+[2026-12-18_filter_names.md](2026-12-18_filter_names.md).
 
 1. **The rules left to the architect's own check** (in review, nothing asked, no call to make: the checker's "confirm"
    alone; `NotCheckedYet.Rules`, `RuleWork.ByHand` less the rules with a call, which are things to do) **leave the
