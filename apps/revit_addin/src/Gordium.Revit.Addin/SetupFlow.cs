@@ -217,7 +217,7 @@ internal static class SetupRun
         // project's gate asks with them (zoning unticked: no district asked) while the check reads the books saved
         // (review of #457: the form reopened asking for a district it hid)
         if (!ResultsPane.ShowsSetup())
-            return CodeBookTicks.Changed(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
+            return CodeBookTicks.Changed(Screen(), Draft) || TickBoxes.ChangesHeld(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
         // a fact typed or a box emptied only: what the check reads differs from what the form shows; a room's tick not
         // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
         // review, never a block for looking)

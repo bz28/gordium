@@ -622,7 +622,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
     public void The_view_says_the_check_ended_in_a_live_region_and_the_button_presses()
     {
         var view = Addin("ResultsView.cs");
-        var end = Between(view, "    internal void EndProgress()", "\n    }\n");
+        var end = Between(view, "    internal void EndProgress(bool cancelled = false)", "\n    }\n");
         Assert.Contains("_ended = _checkAgainState.Busy;", end[..end.IndexOf("_checkAgainState.Stop(", StringComparison.Ordinal)], StringComparison.Ordinal);
         var show = Between(view, "    internal void Show(PanelContent content)", "\n    }\n");
         // read before NewCheck takes the check as shown (the pinned "ChooseFirst = false" then NewCheck pair kept whole)
@@ -643,7 +643,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Equal(3, view.Split("ifChanged: true").Length - 1);                         // only the three redraws compare
         // the idle redraw after a check (review round 4): the line it keeps is said again only when it is new
         Assert.Contains("Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);",
-                        Between(view, "    internal void EndProgress()", "\n    }\n"), StringComparison.Ordinal);
+                        Between(view, "    internal void EndProgress(bool cancelled = false)", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
         Assert.Contains("ifChanged: true", Between(view, "    internal void ShowSetup(", "\n    }\n"), StringComparison.Ordinal);
         var save = Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");

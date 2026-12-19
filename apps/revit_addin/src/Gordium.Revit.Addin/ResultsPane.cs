@@ -500,7 +500,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>A check cancelled: the panel back to what it showed before it (<see cref="ResultsView.Restore"/>).</summary>
     internal static void Cancelled(PanelHad had, string? why)
     {
-        View().EndProgress();
+        View().EndProgress(cancelled: true);                    // the form a check moved away from kept for Restore
         View().Restore(had, why);
     }
 

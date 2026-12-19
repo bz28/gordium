@@ -371,7 +371,8 @@ internal sealed class RoomsStep : ISetupStep
                 ToolTip = list.Openings ? (folded ? "Show this room's openings" : "Fold this room") : folded ? "Show this level's rooms" : "Fold this level",
                 Template = Bare(),
             };
-            W.Automation.AutomationProperties.SetName(head, $"{level}: {(folded ? "folded, " + TickBoxes.FoldedLevel(level, boxes, list.Openings) : "open")}");
+            W.Automation.AutomationProperties.SetName(head, level);      // the same folded or open: the keyboard stays on it (review round 1)
+            W.Automation.AutomationProperties.SetItemStatus(head, folded ? "folded, " + TickBoxes.FoldedLevel(level, boxes, list.Openings) : "open");
             head.Click += (_, _) => _c.Toggle(key);
             inside.Children.Add(head);
             if (folded)
@@ -382,7 +383,8 @@ internal sealed class RoomsStep : ISetupStep
             inside.Children.Add(grid);
             // a sleeping room none of whose windows is ticked, by the architect, the model or a suggestion: it needs review
             // until one is marked (never read as having none)
-            if (list.Key == "escape_opening" && boxes.Any(b => b.SleepingRoom) && !boxes.Any(b => b.Answer == TickAnswer.Yes))
+            // (a suggestion not accepted is no answer: the model still holds a blank, review round 1)
+            if (list.Key == "escape_opening" && boxes.Any(b => b.SleepingRoom) && !boxes.Any(b => b.Answer == TickAnswer.Yes && !b.Pending))
             {
                 var none = Ink(Words(TickBoxes.NoneMarked(list.Key), Caption, wrap: true, top: 2), PanelTokens.StatusReview);
                 none.Tag = NoneMarkedTag;
@@ -450,7 +452,7 @@ internal sealed class RoomsStep : ISetupStep
         inside.Children.Add(buttons);
         if (list.Key == RoomsMarks.SleepingKey && SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)
             inside.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
-        inside.Children.Add(Muted(TickBoxes.Legend, top: 6, wrap: true));
+        inside.Children.Add(Muted(list.Openings ? TickBoxes.OpeningsLegend : TickBoxes.Legend, top: 6, wrap: true));
         return inside;
     }
 
@@ -499,6 +501,7 @@ internal sealed class RoomsStep : ISetupStep
         W.Automation.AutomationProperties.SetHelpText(row, b.Why);
         var tick = new C.CheckBox { IsChecked = b.Answer == TickAnswer.Yes, VerticalAlignment = W.VerticalAlignment.Center, Margin = new W.Thickness(0, 0, 6, 0) };
         W.Automation.AutomationProperties.SetName(tick, TickBoxes.BoxName(list, b));
+        W.Automation.AutomationProperties.SetItemStatus(tick, TickBoxes.BoxStatus(b));
         tick.Click += (_, _) =>
         {
             if (list.Key == RoomsMarks.SleepingKey)
@@ -510,7 +513,7 @@ internal sealed class RoomsStep : ISetupStep
         row.Children.Add(tick);
         if (b.Answer == TickAnswer.No || b.Suggested)
         {
-            var tag = Muted(b.Pending && b.Answer == TickAnswer.No ? $"{TickBoxes.NoWord} · {TickBoxes.SuggestedWord}"
+            var tag = Muted(b.Pending && b.Answer == TickAnswer.No ? TickBoxes.SuggestsNoWord
                             : b.Suggested ? TickBoxes.SuggestedWord : TickBoxes.NoWord, wrap: false);
             tag.Tag = b.Suggested ? SuggestedTag : NoTag;
             tag.FontSize = 11;

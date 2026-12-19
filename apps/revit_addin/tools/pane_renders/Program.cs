@@ -998,11 +998,12 @@ internal static class Program
                                 p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Save: the Codes tab
                                 p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-1), "doc-s");               // and the check begun
                                 Settle(p.View);
-                                Check(Codes() && !PhaseAsked(p), "07d: after Save, the codes in force in view, no phase card");
+                                // a check begun from Project details moves to the Results tab, its progress there (GOD-21 idea 3)
+                                Check(p.Tab == PaneTab.Results && !PhaseAsked(p), "07d: after Save, the check's progress on the Results tab, no phase card");
                                 p.Progress(CheckStage.Checking, DateTime.Now);
-                                p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Save's write read again
+                                p.Setup("Four-unit apartment", started, all5, [SetupView.CodesTab], key: "doc-s"); // Project details opened again
                                 Settle(p.View);
-                                Check(Codes() && !PhaseAsked(p), "07d: and when Save's own write shows the form again");
+                                Check(Codes() && !PhaseAsked(p), "07d: Project details opened during the check: the codes in force, no phase card");
                             });
                             // the two-fact draft (only zone and use): there only the edition hides Check zoning only (review round 7)
                             // eval of the UX stack (live, Revit 2027): the last of the five typed into its box, then Tab
@@ -1625,7 +1626,8 @@ internal static class Program
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)), "22: the progress card");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckSteps.Check), "22: the checking step");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).EndsWith(CheckSteps.Long, StringComparison.Ordinal)), "22: after 40 s, large models take longer");
-                        Check(FindAll<SetupView>(p.View).Any(v => v.IsVisible), "22: the form stays in view under the progress, to look at (GOD-7)");
+                        // begun from Project details: the Results tab, the progress there; the form a tab away (GOD-21 idea 3)
+                        Check(p.Tab == PaneTab.Results && !FindAll<SetupView>(p.View).Any(v => v.IsVisible), "22: the check's progress on the Results tab, the form a click away");
                     });
                     var failures = new (string Name, CheckFailure Failure)[]
                     {
@@ -1725,6 +1727,37 @@ internal static class Program
                             p.Cancelled(PanelHad.Missing);
                             Settle(p.View);
                             Check(p.Tab == PaneTab.Details, "27d: cancelled, the form back as it was");
+                            // a street edge being picked: a tab click leaves its card (with Cancel) as it is (review round 1)
+                            p.Picking(true);
+                            var before = asked2.Count;
+                            p.ClickTab(PaneTab.Results);
+                            Check(asked2.Count == before, $"27d: a tab click during a pick does nothing ({string.Join(", ", asked2)})");
+                            p.Picking(false);
+                            // Not checked yet's Check: its progress in the card's place, the button gone (review round 1)
+                            p.NotChecked(title, "house");
+                            p.Progress(CheckStage.Reading, DateTime.Now, "house");
+                            Settle(p.View);
+                            Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag))
+                                  && !FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, ResultsView.NotCheckedTag)),
+                                  "27d: Not checked yet's Check shows the progress in its place");
+                            p.Cancelled(PanelHad.Nothing);
+                        });
+                        // a check begun from Project details with results held, cancelled: the form back, the results kept
+                        // and read as the cancelled check's earlier ones (review round 1: they were wiped)
+                        Step(make(theme, []), "27e_tabs_cancel_with_results_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                            p.Setup(title, tabScreen, tabDraft, [], "apt");
+                            p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results, "27e: Check from Project details selects Results, the last results there");
+                            p.Cancelled(PanelHad.Missing);
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Details, "27e: cancelled, the form back");
+                            p.ClickTab(PaneTab.Results);
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results, "27e: the earlier results still on the Results tab");
+                            OutOfDate(p.View, "27e cancelled results stale");
                         });
                     }
                     Step(make(theme, []), "15_by_code_stale_apartment", 900, dark, p =>

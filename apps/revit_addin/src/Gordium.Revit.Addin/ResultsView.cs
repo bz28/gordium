@@ -406,7 +406,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             line.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Accent);
             // a bare template: the words and their underline only, the button's keyboard focus shown by WPF's own dashes
             var face = new W.FrameworkElementFactory(typeof(C.Border));
-            face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
+            face.SetValue(C.Border.BackgroundProperty, new M.SolidColorBrush());   // see-through (no colour): the whole tab takes the click
             face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
             var button = new C.Button
             {
@@ -452,6 +452,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// check's progress, else the first-time screen or "Not checked yet" (ResultsTabNone decides on Revit's thread).</summary>
     internal void ClickTab(PaneTab tab)
     {
+        if (_beforePick is not null)
+        {
+            UpdateTabs();                                       // a street edge being picked: its card (with Cancel) stays (review round 1)
+            return;
+        }
         if (tab == PaneTab.Details)
         {
             if (!ShowsSetup)
@@ -479,6 +484,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 break;
         }
         UpdateTabs();
+    }
+
+    /// <summary>The results shown changed in place (a by-hand tick, a sets choice): the copy the Results tab keeps (_last)
+    /// changes with them, never showing the old ticks when the tab is clicked again (review round 1).</summary>
+    private void Keep(PanelContent next)
+    {
+        if (ReferenceEquals(_last, _content))
+            _last = next;
+        _content = next;
     }
 
     /// <summary>The Results tab while a check runs and no results are held: the check's progress card as the body.</summary>
@@ -522,7 +536,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _title.Text = PaneWords.HeaderTitle(project);
         _checkingProject = project;
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Results, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
-        Say(_checkAgainState.Status(""), announce: true, ifChanged: true);
+        Say(_checkAgainState.Status(""), announce: true);
         _missing.Children.Clear();
         var card = new C.StackPanel { Tag = NotCheckedTag };
         card.Children.Add(Typed(new C.TextBlock { Text = PaneTabs.NotCheckedWords, TextWrapping = W.TextWrapping.Wrap }, Body));
@@ -1671,6 +1685,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Welcome(_checkAgainState.Line);
             Say("");
         }
+        else if (!ShowsSetup && ReferenceEquals(_bodyHost.Child, _missingScroll)
+                 && _missing.Children.OfType<C.Border>().Any(b => b.Child is C.StackPanel { Tag: NotCheckedTag }))
+        {
+            ProgressBody();                                     // "Not checked yet"'s Check: the progress in its place, its button gone (review round 1)
+            Say(_checkAgainState.Line);
+        }
         else if (ShowsSetup && stage == CheckStage.Reading && !ReferenceEquals(_formBehind, _content))
         {
             // a check begun from Project details (Check, Save and check): the Results tab at once, the progress there
@@ -1732,7 +1752,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The check ended (shown, failed, cancelled) or never began: the button Check again, usable, and the
     /// line a redraw held meanwhile (or a failure's words) shown.</summary>
-    internal void EndProgress()
+    internal void EndProgress(bool cancelled = false)
     {
         _ticks?.Stop();
         _ticks = null;
@@ -1742,7 +1762,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
-        _formBehind = null;                                     // the check over: a cancel's Restore has run first
+        if (!cancelled)
+            _formBehind = null;                                 // the check over (a cancel's Restore, next, uses it and lets go)
         _preview.Ended();                                       // no check runs: no form shows the topics card
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         FillSetupScroll();                                      // the form back as it was (no check runs)
@@ -1770,21 +1791,31 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void Restore(PanelHad had, string? why)
     {
         // what is actually restored (CheckFlow.Restored), and its words: never "the results below" with none below
-        var restored = CheckFlow.Restored(had, Had);
         _ended = false;                                         // cancelled: the earlier results never say "Checked"
         _preview.Forget();                                      // cancelled: the pick made while it ran applies to no later check
+        if (_formBehind is { } form && _setupPage is not null)
+        {
+            // a check begun from Project details (the pane moved to Results): back to the form as it was, whatever the
+            // Results tab showed meanwhile; the results kept read as the cancelled check's earlier ones (review round 1:
+            // the form never came back, and held results were wiped)
+            _formBehind = null;
+            if (_last is { Model: { Stale: null } kept } held)
+                _last = held with { Model = ResultRows.Stale(kept, held.When, CheckWords.CancelledStale(held.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" };
+            if (!ReferenceEquals(_bodyHost.Child, _setupPage))
+            {
+                _content = form;
+                _bodyHost.Child = _setupPage;
+                FillSetupScroll();
+            }
+            UpdateTabs();
+            Say(why ?? CheckWords.Cancelled(PanelHad.Missing));
+            return;
+        }
+        var restored = CheckFlow.Restored(had, Had);
         switch (restored)
         {
             case PanelHad.Results when _content is { Model: { } model } content:
                 Show(content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
-                break;
-            case PanelHad.Missing when _formBehind is { } form && _setupPage is not null && !ReferenceEquals(_bodyHost.Child, _setupPage):
-                // a check begun from Project details, cancelled with no results to show: the form back as it was
-                _content = form;
-                _formBehind = null;
-                _bodyHost.Child = _setupPage;
-                FillSetupScroll();
-                UpdateTabs();
                 break;
             case PanelHad.Missing:
                 // the results kept behind the form read as the cancelled check's earlier ones, never as current
@@ -2298,7 +2329,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var ticks = before.With(row, done);
         if (ticks.Words() == before.Words())
             return;
-        _content = _content with { Ticks = ticks };
+        Keep(_content with { Ticks = ticks });
         // the summary's verdict reads the content's ticks when drawn again: the list made again draws it; the keyboard
         // back on the box it ticked (review round 2: the list drawn again took the box with it)
         var keyboard = _list.IsKeyboardFocusWithin;
@@ -2323,7 +2354,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var back = now.Ticks.Refused(row, done, kept);
             if (ReferenceEquals(back, now.Ticks))
                 return;
-            _content = now with { Ticks = back };
+            Keep(now with { Ticks = back });
             Relayout();
             RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
@@ -2342,7 +2373,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var ticks = before.WithAll(rows, done);
         if (ticks.Words() == before.Words())
             return;
-        _content = _content with { Ticks = ticks };
+        Keep(_content with { Ticks = ticks });
         // the keyboard back on the section's box it ticked (as a row's: review round 1 of A5)
         var keyboard = _list.IsKeyboardFocusWithin;
         var section = _items.OfType<HandSectionTickItem>().FirstOrDefault(h => h.Entry.Section.Places.SequenceEqual(rows))?.Entry.Key;
@@ -2362,7 +2393,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var back = now.Ticks.RefusedAll(mine, done, kept, before);
             if (back.Words() == now.Ticks.Words())
                 return;
-            _content = now with { Ticks = back };
+            Keep(now with { Ticks = back });
             Relayout();
             RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
@@ -3389,7 +3420,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _chosen[_content.Key ?? _content.Project] = choice;
         // the choice is the content's own from here (a stale redraw or a restore shows it again, never the one read
         // with the check)
-        _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
+        Keep(_content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } });
         if (_headline is not null && _content.Model.Stale is null)
             _headline.Text = HeadlineWords(_content.Model);
         _sub.Text = SubWords(_content);                          // the header's time (or stale words) with the choice

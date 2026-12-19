@@ -150,10 +150,75 @@ public sealed class TickBoxesTests
     {
         Assert.Equal("3 not answered yet. Unticked rooms without “No” count as not answered, so their rules need review.", TickBoxes.NotAnsweredLine(3));
         var list = TickBoxes.Of(Locked(Apartment), new SetupDraft());
-        Assert.Equal("Corridor (corridor): can be locked, not answered", TickBoxes.BoxName(list, list.Boxes.Single(b => b.Id == "corridor")));
-        Assert.Equal("Living (living): can be locked, No", TickBoxes.BoxName(list, list.Boxes.Single(b => b.Id == "living")));
+        Assert.Equal("Corridor (corridor): can be locked", TickBoxes.BoxName(list, list.Boxes.Single(b => b.Id == "corridor")));
+        Assert.Equal("not answered", TickBoxes.BoxStatus(list.Boxes.Single(b => b.Id == "corridor")));
+        Assert.Equal("Living (living): can be locked", TickBoxes.BoxName(list, list.Boxes.Single(b => b.Id == "living")));
+        Assert.Equal("No", TickBoxes.BoxStatus(list.Boxes.Single(b => b.Id == "living")));
         Assert.Equal("Level 2 · 2 rooms, 2 not answered", TickBoxes.FoldedLevel("Level 2", list.Boxes.Where(b => b.Level == "Level 2").ToList()));
         Assert.Equal(TickBoxes.FoldKey("a", "Level 1"), TickBoxes.FoldKey("a", "Level 1"));
         Assert.NotEqual(TickBoxes.FoldKey("a", "Level 1"), TickBoxes.FoldKey("b", "Level 1"));    // each list folds its own
+    }
+
+    // the escape windows (Ben, 2026-12-19): bedroom 1 has a suggested Yes (WN01) and a suggested No (WN02); bedroom 2 has
+    // a blank with no suggestion (WN03); the living room's WN04 is a suggested No (folded); WN05 is saved No
+    private static ChecklistLine Escape()
+    {
+        static Suggestion S(string id, bool yes) =>
+            new(id, false, Marks.EscapeOpening, new MarkValue(true, yes ? 1 : 0), yes ? "Yes" : "No", id, yes ? "the largest operable" : "a smaller one");
+        return new ChecklistLine("escape_opening", Marks.EscapeOpening, "Escape windows", "window", 1, 5, ["WN01", "WN02", "WN03", "WN04"],
+                                 false, false, "Which opening…", "", [S("WN01", true), S("WN02", false), S("WN04", false)], [])
+        {
+            YesNo =
+            [
+                new("WN04", "WN04", null, null) { Room = "Living", Size = "6'-0\" × 4'-0\"" },
+                new("WN01", "WN01", null, null) { Room = "Bedroom 1", SleepingRoom = true, Size = "3'-0\" × 5'-0\"" },
+                new("WN02", "WN02", null, null) { Room = "Bedroom 1", SleepingRoom = true },
+                new("WN03", "WN03", null, null) { Room = "Bedroom 2", SleepingRoom = true },
+                new("WN05", "WN05", null, false) { Room = "Bedroom 2", SleepingRoom = true },
+            ],
+        };
+    }
+
+    [Fact]
+    public void An_opening_s_suggestion_shows_but_is_never_written_by_save_and_counts_not_answered()
+    {
+        var line = Escape();
+        var draft = new SetupDraft();
+        var list = TickBoxes.Of(line, draft);
+        Assert.True(list.Openings);
+        // grouped by the room served, sleeping rooms first; the living room's suggested No folded, never a box
+        Assert.Equal(["WN01", "WN02", "WN03", "WN05"], list.Boxes.Select(b => b.Id));
+        Assert.Equal(["Bedroom 1", "Bedroom 2"], TickBoxes.Levels(list).Select(l => l.Level));
+        Assert.Equal(["WN04"], list.FoldedNos.Select(x => x.Element));
+        var wn01 = list.Boxes.Single(b => b.Id == "WN01");
+        Assert.True(wn01 is { Answer: TickAnswer.Yes, Pending: true, Suggested: true, Coverable: false });
+        Assert.Equal("3'-0\" × 5'-0\"", wn01.Detail);
+        var wn02 = list.Boxes.Single(b => b.Id == "WN02");
+        Assert.True(wn02 is { Answer: TickAnswer.No, Pending: true });
+        Assert.Equal("No suggested, not accepted", TickBoxes.BoxStatus(wn02));
+        Assert.Equal(TickAnswer.No, list.Boxes.Single(b => b.Id == "WN05").Answer);      // saved No: never blank
+        // the suggestions and the blank all count not answered (WN01, WN02, WN03)
+        Assert.Equal(3, list.NotAnswered);
+        // Save writes nothing: a suggestion is taken only by Accept
+        Assert.Empty(TickBoxes.Writes(line, draft));
+        // "The unticked ones are No" covers the blank alone, never a suggestion
+        Assert.Equal(["WN03"], TickBoxes.Covers(list, new HashSet<string>()).Select(b => b.Id));
+        Assert.Equal("1 window opens only to rooms that aren't bedrooms: No (suggested)", TickBoxes.FoldedLine(list, line.YesNo));
+    }
+
+    [Fact]
+    public void An_opening_ticked_by_the_architect_is_theirs_and_an_unsaved_change_over_a_saved_value_blocks_the_check()
+    {
+        var line = Escape();
+        var draft = new SetupDraft();
+        draft.TickMark(Marks.EscapeOpening, "WN01", "WN01", true);       // the suggestion confirmed by a tick
+        var list = TickBoxes.Of(line, draft);
+        Assert.True(list.Boxes.Single(b => b.Id == "WN01") is { Answer: TickAnswer.Yes, Pending: false });
+        Assert.Equal(["WN01"], TickBoxes.Writes(line, draft).Select(w => w.Element));
+        var screen = new SetupScreen("building", [], [line], [], []);
+        Assert.False(TickBoxes.ChangesHeld(screen, draft));                 // over a blank: read blank, review, no block
+        draft.TickMark(Marks.EscapeOpening, "WN05", "WN05", true);       // a saved No ticked and not saved
+        Assert.True(TickBoxes.ChangesHeld(screen, draft));
+        Assert.True(SetupGate.Unsaved(screen, draft));
     }
 }

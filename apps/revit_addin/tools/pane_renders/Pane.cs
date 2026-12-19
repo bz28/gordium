@@ -47,8 +47,8 @@ internal sealed class Pane
     /// <summary>A check cancelled: the pane back to what it had (CheckFlow.Restored), the progress ended.</summary>
     public void Cancelled(PanelHad had)
     {
+        _view.EndProgress(cancelled: true);                 // as ResultsPane.Cancelled does, in its order (review round 1)
         _view.Restore(had, null);
-        _view.EndProgress();
     }
 
     /// <summary>A check ended with nothing sent (a fact still missing), as CheckProject ends it: the pane told, the

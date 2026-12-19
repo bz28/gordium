@@ -171,6 +171,16 @@ public static class TickBoxes
         return [.. SleepingRooms.Writes(screen.Rooms, draft), .. screen.Lines.Where(l => l.YesNo.Count > 0).SelectMany(l => Writes(l, draft))];
     }
 
+    /// <summary>Whether a box's answer not saved differs from a value its mark holds (a saved Yes unticked, a saved No
+    /// ticked): the check would read the saved value, not what the form shows, so it is refused until Save (review round 1:
+    /// an unsaved untick of Pass through over a saved Yes checked as Yes). A blank's answer not saved never blocks: the
+    /// check reads it blank, its rules in review. The sleeping rooms' ticks stay as before (SetupGate.Unsaved).</summary>
+    public static bool ChangesHeld(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        return screen.Lines.Where(l => l.YesNo.Count > 0).Any(l => Writes(l, draft).Any(w => l.YesNo.Any(e => e.Id == w.Element && e.Value is not null)));
+    }
+
     /// <summary>What Save does to the per-room Yes / No lines (not the sleeping rooms: SleepingRooms.SaveWords), in words
     /// ("Sets Can be locked on 3 rooms."), or null when it writes none.</summary>
     public static string? MarksSaveWords(SetupScreen screen, SetupDraft? draft)
@@ -261,6 +271,9 @@ public static class TickBoxes
     /// <summary>The key under the boxes.</summary>
     public const string Legend = "☑ = Yes · ☐ with “No” = No · ☐ alone = not answered.";
 
+    /// <summary>The key under a window or door line's boxes: a suggestion is saved only by Accept.</summary>
+    public const string OpeningsLegend = Legend + " “suggested” = Gordium's reading, saved only when you accept it.";
+
     /// <summary>The small word beside an unticked box answered No.</summary>
     public const string NoWord = "No";
 
@@ -278,22 +291,33 @@ public static class TickBoxes
         _ => "Tick each room where this is Yes",
     };
 
-    /// <summary>A box's name to a screen reader: the room, the question, and its answer ("Bedroom 2: sleeping room, not
-    /// answered").</summary>
+    /// <summary>A box's name to a screen reader: the room and the question ("Bedroom 2: sleeping room"), the same however
+    /// it is answered, so the keyboard stays on it when the list is drawn again (review round 1); its answer is
+    /// <see cref="BoxStatus"/>.</summary>
     public static string BoxName(TickList list, TickBox box)
     {
         ArgumentNullException.ThrowIfNull(list);
         ArgumentNullException.ThrowIfNull(box);
         var what = list.Key == RoomsMarks.SleepingKey ? "sleeping room" : Short(list.Mark).ToLowerInvariant();
         var name = box.Detail is { } d ? $"{box.Name} {d}" : box.Name;
-        var answer = box.Answer switch
+        return $"{name}: {what}";
+    }
+
+    /// <summary>A box's answer to a screen reader ("not answered", "Yes, suggested", "No suggested, not accepted").</summary>
+    public static string BoxStatus(TickBox box)
+    {
+        ArgumentNullException.ThrowIfNull(box);
+        return box.Answer switch
         {
             TickAnswer.Yes => box.Pending ? "Yes suggested, not accepted" : box.Suggested ? "Yes, suggested" : "Yes",
             TickAnswer.No => box.Pending ? "No suggested, not accepted" : "No",
             _ => "not answered",
         };
-        return $"{name}: {what}, {answer}";
     }
+
+    /// <summary>The tag beside a suggestion of No not accepted yet: never the grey "No" of an answer (a blank is never
+    /// shown as No: review round 1).</summary>
+    public const string SuggestsNoWord = "suggested No";
 
     /// <summary>A folded level's heading: "› Level 2 · 20 rooms, 3 not answered".</summary>
     public static string FoldedLevel(string level, IReadOnlyList<TickBox> boxes, bool openings = false)

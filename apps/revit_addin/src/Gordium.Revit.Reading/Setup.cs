@@ -1395,7 +1395,9 @@ public static class SetupGate
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(draft);
         // a code book ticked or unticked and not saved too: the check reads the books saved (review of the ticks)
-        return screen.Fields.Any(draft.Changes) || SetupFacts.PlaceChanged(screen, draft) || CodeBookTicks.Changed(screen, draft);
+        // a saved Yes or No ticked over and not saved too (TickBoxes.ChangesHeld): the check would read the saved one
+        return screen.Fields.Any(draft.Changes) || SetupFacts.PlaceChanged(screen, draft) || CodeBookTicks.Changed(screen, draft)
+               || TickBoxes.ChangesHeld(screen, draft);
     }
 
     /// <summary>After a write or an edit (a Save, an accept, a value set in Properties, an undo): the check runs by
