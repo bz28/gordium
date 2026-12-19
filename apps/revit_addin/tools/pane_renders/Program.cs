@@ -2823,7 +2823,8 @@ internal static class Program
         var right = box.TranslatePoint(new Point(box.ActualWidth, 0), view).X;
         Check(box.ActualWidth >= ProjectStep.AddressMinWidth - 1 && right <= view.ActualWidth,
               $"{name}: the address box {box.ActualWidth:0} px wide (at least {ProjectStep.AddressMinWidth:0}), its right edge at {right:0} of {view.ActualWidth:0} px");
-        Check(hint.TextWrapping == TextWrapping.NoWrap && hint.ActualHeight <= lineHeight * 1.5,
+        // one line: under two lines' height (CI: one Caption line is 22 px tall, its line spacing over 1.5 of the size)
+        Check(hint.TextWrapping == TextWrapping.NoWrap && hint.ActualHeight < lineHeight * 1.9,
               $"{name}: the hint on one line, never broken letter by letter ({hint.ActualHeight:0} px)");
         var lookAt = look.TranslatePoint(new Point(0, 0), view);
         var below = lookAt.Y >= box.TranslatePoint(new Point(0, box.ActualHeight), view).Y;
