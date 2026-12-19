@@ -267,10 +267,14 @@ public sealed class AddressDecidesCodesTests
         var noZone = new Dictionary<Guid, MarkValue>(marks);
         noZone.Remove(Marks.Zone.Guid);
         Assert.Equal("Add the address to continue.", PaneWords.FactsFooter(SetupScreen.Build(Model(noZone), [], null), new SetupDraft()));
-        // only that, a fact chosen too (never "Saves 1 fact..." before it: review of the walkthrough)
+        // a fact chosen too: the steps where Save is say what it writes, then the address alone; screen 1 says only the
+        // address (ScreenOne.ContinueWaits: no Save there)
         var chose = new SetupDraft();
         chose.Choose(Marks.SprinklerSystem, "NFPA 13");
-        Assert.Equal("Add the address to continue.", PaneWords.FactsFooter(SetupScreen.Build(Model(noZone), [], null), chose));
+        var chosen = SetupScreen.Build(Model(noZone), [], null, chose);
+        Assert.EndsWith(". Add the address to continue.", PaneWords.FactsFooter(chosen, chose), StringComparison.Ordinal);
+        Assert.StartsWith("Saves 1 fact", PaneWords.FactsFooter(chosen, chose), StringComparison.Ordinal);
+        Assert.Equal("Add the address to continue.", ScreenOne.ContinueWaits(chosen, chose, SetupSteps.Of(chosen, chose)));
         Assert.Equal(SetupStep.Show, SetupGate.Decide(screen.Needed, screen.Needed.ToHashSet()));
         // typed in the box (not saved yet): the step is done
         var draft = new SetupDraft();
