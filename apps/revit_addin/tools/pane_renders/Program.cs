@@ -2024,7 +2024,7 @@ internal static class Program
                             Check(typeAsked.Contains("edit type " + g.Split!.Element), $"41b {tag}: Edit type asks Revit for its type's properties");
                         });
                         // GOD-18: under All, what holds most results back is said once at the top: whose fix it is ("Your fix" or
-                        // "Gordium can't measure this yet", never a fix for Gordium's limit), its reach, and Open in Fixes pressing
+                        // "Gordium can't measure this yet", never a fix for Gordium's limit), its reach, and Open in Needs input pressing
                         // that filter; the counts the same
                         var blockers = Blockers.Of(views);
                         if (blockers.Count > 0)
@@ -2533,11 +2533,15 @@ internal static class Program
                          .Concat(rows.Views.Fix.SelectMany(g => g.Cards).SelectMany(c => c.Rows))
                          .DistinctBy(r => r.Id).ToDictionary(r => r.Id, r => r.RuleKey);
         var reviewRows = jobTally.RowJobs.Where(kv => kv.Value.Contains(Job.Review)).Select(kv => kv.Key).ToList();
-        var oneByOne = reviewRows.Where(ruleOf.ContainsKey).Select(id => ruleOf[id])
-                                 .Where(r => !hand.ByRule.ContainsKey(r)).Distinct(StringComparer.Ordinal).Count();
+        var oneByOneRules = reviewRows.Where(ruleOf.ContainsKey).Select(id => ruleOf[id])
+                                      .Where(r => !hand.ByRule.ContainsKey(r)).ToHashSet(StringComparer.Ordinal);
+        var oneByOne = oneByOneRules.Count;
+        // every rule to check by hand is counted: in a section counted once, or one by one (a rule with a call among those)
         Check(work.ByHand.Count == 0 || !work.Told
               || (reviewRows.All(ruleOf.ContainsKey) && jobCounts.Sections == handSections
-                  && jobCounts.Review == handSections + oneByOne && oneByOne >= callRules),
+                  && jobCounts.Review == handSections + oneByOne
+                  && HandSections.CallRules(rows.Views!).All(oneByOneRules.Contains)
+                  && work.ByHand.All(r => hand.ByRule.ContainsKey(r) || oneByOneRules.Contains(r))),
               $"{tag}: Architect review counts every rule to check by hand, by section ({jobCounts.Review}: "
               + $"{jobCounts.Sections} sections of {handSections}, {oneByOne} rules one by one ({callRules} with a call), "
               + $"of {work.ByHand.Count} rules to check by hand)");

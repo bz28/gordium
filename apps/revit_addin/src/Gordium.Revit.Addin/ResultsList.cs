@@ -1367,7 +1367,7 @@ public sealed class EntryView : C.Border
 
     /// <summary>One blocker (GOD-18): whose fix it is ("Your fix" in the Needs you amber; "Gordium can't measure this yet"
     /// muted, never a fix asked of the architect), its headline, the elements it names and its reach ("57 results wait on
-    /// this · settles all 57"), and "Open in Fixes", which presses that filter. Said once here, not on every row.</summary>
+    /// this · settles all 57"), and "Open in Needs input", which presses that filter. Said once here, not on every row.</summary>
     private static W.UIElement BlockerView(BlockerItem item)
     {
         var b = item.Entry.Blocker;

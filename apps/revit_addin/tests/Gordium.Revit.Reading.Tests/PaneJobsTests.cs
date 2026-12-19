@@ -105,6 +105,9 @@ public sealed class PaneJobsTests
         Assert.Equal([PaneFilter.Fail, PaneFilter.NeedsInput, PaneFilter.Review, PaneFilter.Pass, PaneFilter.All], PaneTree.Filters);
         Assert.Equal([Job.Checklist, Job.Question, Job.Fix], PaneTree.JobsOf(PaneFilter.NeedsInput));
         Assert.Equal([Job.Review], PaneTree.JobsOf(PaneFilter.Review));
+        // its hover says what it holds: the calls, the open questions about the law and the rules to check by hand, by section
+        foreach (var held in new[] { "leaves the decision to you", "questions where the law reads more than one way", "by section" })
+            Assert.Contains(held, PaneTree.FilterTip(PaneFilter.Review), StringComparison.Ordinal);
         foreach (var (name, m) in Real())
         {
             var jobs = PaneJobs.Of(m.Views!);
