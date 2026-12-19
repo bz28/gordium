@@ -79,6 +79,7 @@ internal sealed class RoomsStep : ISetupStep
     internal const string BlankNoteTag = "setup.rooms_blank_note";
     internal const string MoreSetTag = "setup.rooms_more_set";
     internal const string SelectedTag = "setup.rooms_selected";
+    internal const string SavedTag = "setup.rooms_saved";
 
     /// <summary>The last "Selected N" line drawn under a card (one at a time).</summary>
     private C.TextBlock? _selected;
@@ -231,16 +232,47 @@ internal sealed class RoomsStep : ISetupStep
         Children.Add(head);
         if (!open)
             return;
+        // the values saved on its elements as tags, and one Select in model (Ben, 2026-12-19); why the law needs it is the
+        // name's hover. The sleeping rooms' line is the checklist's own (its saved Yes and No), its rooms' ticks under it.
+        var line = i.Line ?? _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey);
+        if (line is not null)
+            Children.Add(Saved(line));
         if (i.Line is null)
             Children.Add(RoomsInside());
-        else
+    }
+
+    /// <summary>A set line opened: its saved values as small tags (only what the marks hold: a blank is never counted),
+    /// then Select in model, which selects the elements holding them and says so under it.</summary>
+    private W.UIElement Saved(ChecklistLine l)
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(42, 2, 12, 6), Tag = SavedTag };
+        var tags = new C.WrapPanel();
+        foreach (var v in l.Saved)
         {
-            var inside = new C.StackPanel { Margin = new W.Thickness(18, 2, 0, 6) };
-            inside.Children.Add(Muted(i.Line.WhyAsked, top: 0, wrap: true));
-            foreach (var n in i.Line.Notes)
-                inside.Children.Add(Muted(n, top: 3, wrap: true));
-            Children.Add(inside);
+            var tag = new C.Border { CornerRadius = new W.CornerRadius(10), Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 6, 6),
+                                     Child = Words(RoomsMarks.SavedTag(v), Caption) };
+            tag.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+            tags.Children.Add(tag);
         }
+        inside.Children.Add(tags);
+        if (l.SavedIds.Count > 0)
+        {
+            var select = Button("Select in model", primary: false, $"Selects the {l.SavedIds.Count} holding these values in Revit");
+            select.HorizontalAlignment = W.HorizontalAlignment.Left;
+            select.Click += (_, _) =>
+            {
+                _do.SelectHere(l.SavedIds);
+                if (_selected is { } old)
+                    (old.Parent as C.Panel)?.Children.Remove(old);
+                var said = Muted(RoomsMarks.SelectedLine(l, l.SavedIds.Count), top: 2, wrap: true);
+                said.Tag = SelectedTag;
+                said.ToolTip = Tip(SetupSteps.SelectedWords(l.SavedIds.Count, opened: false));
+                inside.Children.Add(said);
+                _selected = said;
+            };
+            inside.Children.Add(select);
+        }
+        return inside;
     }
 
     /// <summary>One row of SET FROM THE MODEL, on the cards' grid (Ben's walkthrough, 2026-12-19: the rows sat centred

@@ -850,7 +850,9 @@ internal static class Program
                                       "02j1: a saved earlier edition is said in one line, not checked");
                                 Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, "Use 2025")),
                                       "02j1: Use 2025 takes the edition Gordium checks back");
-                                Check(said.Any(t => t.EndsWith(" 2020", StringComparison.Ordinal)), "02j1: the book said by the 2020 edition chosen");
+                                Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, CodeBooksStep.RowTag)
+                                          && FindAll<TextBlock>(d).Any(t => TextOf(t).Contains("Building Code", StringComparison.Ordinal) || TextOf(t).Contains("Residential Code", StringComparison.Ordinal))),
+                                      "02j1: a state book of an edition Gordium doesn't check is never listed ticked");
                                 Check(!FindAll<Button>(p.View).Any(t => t.IsVisible && Equals(t.Tag, CodeBooksStep.OverrideTag)),
                                       "02j1: no Building Code override while nothing is checked");
                                 // the edition taken back (the form drawn again, in force): the warning goes

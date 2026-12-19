@@ -434,42 +434,72 @@ public sealed class CodeBookRowsTests
         // a book the codes list doesn't hold is said by the answer's own title; an answer naming no book says nothing
         Assert.StartsWith("Checked: Some Book", CodeBookRows.CoverageLine([("x", "Some Book")], null), StringComparison.Ordinal);
         Assert.Null(CodeBookRows.CoverageLine([], codes));
+        // a book the architect left out is said not checked, by them, ahead of those Gordium doesn't check
+        Assert.Equal("Checked: NY Building Code 2025 (egress) · Not checked: Ithaca Zoning (Ch. 325) (left out by you), plumbing, fire",
+                     CodeBookRows.CoverageLine([(BC, "BCNYS")], codes, [(Zoning, "Zoning")]));
     }
 
     [Theory]
-    [InlineData("one_family_detached")]
     [InlineData("two_family")]
+    [InlineData("one_family_attached")]
     public void A_blank_fact_that_decides_the_code_is_asked_and_the_two_codes_wait_on_it_never_ticked_as_decided(string use)
     {
         var screen = Screen(Model(use, "New building"));
         var draft = new SetupDraft();
         var blank = CodeBookRows.BlankDeciding(screen, draft);
         Assert.NotEmpty(blank);
-        Assert.Equal(blank.Select(f => f.Mark), CodeBookRows.AskedDeciding(screen, draft).Select(f => f.Mark));
+        var asked = CodeBookRows.AskedDeciding(screen, draft).Select(x => x.Mark).ToList();
+        Assert.All(blank, f => Assert.Contains(f.Mark, asked));
         // never the exception (the Building Code's row), never a fact step 1 asks
-        Assert.DoesNotContain(blank, f => f.Mark == Marks.FollowsBuildingCode);
-        Assert.DoesNotContain(blank, f => screen.Steps.Any(s => s.Field?.Mark == f.Mark));
+        Assert.DoesNotContain(Marks.FollowsBuildingCode, asked);
+        Assert.DoesNotContain(asked, m => screen.Steps.Any(s => s.Field?.Mark == m));
         var rows = Rows(screen);
         Assert.True(CodeBookRows.NeedsAnswer(screen, draft, rows[RC]));
         Assert.True(CodeBookRows.NeedsAnswer(screen, draft, rows[BC]));
-        // zoning and a book run for some work never wait on it
         Assert.False(CodeBookRows.NeedsAnswer(screen, draft, rows[Zoning]));
         // the screen draws a book waiting on it half-set, never a confident tick
-        Assert.Contains("IsChecked = waits ? null : r.Ticked,", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("IsChecked = waits ? null : r.Ticked || added,", Env.SetupUi, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void A_fact_answered_on_the_screen_stays_in_reach_and_no_longer_holds_the_books()
+    public void A_one_family_house_asks_only_what_its_code_reads_and_never_waits_on_a_reading_to_confirm()
     {
+        // code_scope.decide reads dwelling units and care for a house, a blank taken as a reading to confirm: shown, never
+        // holding the books; a townhouse's, a two-unit dwelling's and a bed and breakfast's facts aren't shown at all
         var screen = Screen(Model("one_family_detached", "New building"));
+        var draft = new SetupDraft();
+        var asked = CodeBookRows.AskedDeciding(screen, draft).Select(f => f.Mark).ToList();
+        Assert.Contains(Marks.DwellingUnits, asked);
+        Assert.Contains(Marks.CareFacility, asked);
+        Assert.DoesNotContain(Marks.BedAndBreakfast, asked);
+        Assert.DoesNotContain(Marks.TownhouseUnits, asked);
+        Assert.DoesNotContain(Marks.SeparateMeansOfEgress, asked);
+        Assert.Empty(CodeBookRows.BlankDeciding(screen, draft));
+        Assert.False(CodeBookRows.NeedsAnswer(screen, draft, Rows(screen)[RC]));
+    }
+
+    [Fact]
+    public void A_fact_answered_stays_asked_so_it_can_be_corrected_and_no_longer_holds_the_books()
+    {
+        var screen = Screen(Model("two_family", "New building"));
         var first = CodeBookRows.BlankDeciding(screen, new SetupDraft());
         var draft = new SetupDraft();
         foreach (var f in first)
-            draft.Choose(f.Mark, f.Kind == FieldKind.Number ? "1" : f.Choices.FirstOrDefault()?.Value ?? "No");
-        var after = Screen(Model("one_family_detached", "New building"), draft);
+            draft.Choose(f.Mark, f.Kind == FieldKind.Number ? "2" : f.Choices.FirstOrDefault()?.Value ?? "Yes");
+        var after = Screen(Model("two_family", "New building"), draft);
         Assert.Empty(CodeBookRows.BlankDeciding(after, draft));
-        Assert.Equal(first.Select(f => f.Mark), CodeBookRows.AskedDeciding(after, draft).Select(f => f.Mark));
+        var asked = CodeBookRows.AskedDeciding(after, draft).Select(f => f.Mark).ToList();
+        Assert.All(first, f => Assert.Contains(f.Mark, asked));
         Assert.False(CodeBookRows.NeedsAnswer(after, draft, Rows(after, draft)[RC]));
+    }
+
+    [Fact]
+    public void A_book_left_out_never_draws_as_waiting_on_an_answer()
+    {
+        var screen = Screen(Model("two_family", "New building", books: SavedBooks.Write(Ithaca, [Zoning, BC, EB])));
+        var rows = Rows(screen);
+        Assert.True(rows[RC].LeftOut);
+        Assert.False(CodeBookRows.NeedsAnswer(screen, new SetupDraft(), rows[RC]));
     }
 
     [Theory]
