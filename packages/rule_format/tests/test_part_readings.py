@@ -275,9 +275,10 @@ def test_a_mixed_result_says_its_open_question_in_words_never_a_tag(maine):
     assert "_" not in parts.reading_words([{"q_x": "a_b"}, {"q_x": "c"}], [{"q_x": "a_b"}], [{"q_x": "c"}])
     # every tag the route measuring names its readings by has its words and number
     from model_measurement.routes import areas, dead_ends
-    for tag in (dead_ends.QUESTION, areas.STORY_AREA_QUESTION, areas.ACCESSORY_AREA_QUESTION):
+    for tag in (dead_ends.QUESTION, dead_ends.GAPS_QUESTION, areas.STORY_AREA_QUESTION, areas.ACCESSORY_AREA_QUESTION):
         assert {"question", "number", "answers"} <= set(parts.READING_QUESTIONS[tag])
     assert set(parts.READING_QUESTIONS[dead_ends.QUESTION]["answers"]) == {dead_ends.WITH, dead_ends.WITHOUT}
+    assert set(parts.READING_QUESTIONS[dead_ends.GAPS_QUESTION]["answers"]) == {dead_ends.ADDED, dead_ends.NARROWER}
     assert outcome(rule, dead_end(30.0, 5.0), NEW_DAY_CARE, allowed)[0] == "needs_review"
 
 
@@ -479,3 +480,16 @@ def test_a_rows_readings_are_each_said_once_and_as_given_otherwise():
     assert said_once(["B", "A", "B"]) == ["B", "A"]
     assert said_once([s]) == [s]
     assert said_once([]) == []
+
+
+def test_a_doors_readings_say_their_figures_the_least_down_the_most_up():
+    """The live re-check of #520, finding 4: the pane named a door's two readings but never their numbers. The reason
+    says each reading's load, the least rounded down and the most up (never kinder than it is)."""
+    a = {"door_occupants_with_other_stories": "own_story_least"}
+    b = {"door_occupants_with_other_stories": "with_other_stories_most"}
+    words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 0.0},
+                                                    id(b): {"moe_door_occupant_load": 63.075}})
+    assert ": 0.0 occupants" in words and ": 63.1 occupants" in words, words
+    words = parts.reading_words([a, b], [a], [b], {id(a): {"moe_door_occupant_load": 49.96},
+                                                    id(b): {"moe_door_occupant_load": 50.01}})
+    assert ": 49.9 occupants" in words and ": 50.1 occupants" in words, words

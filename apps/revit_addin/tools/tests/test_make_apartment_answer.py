@@ -213,6 +213,32 @@ def test_the_use_conflict_building_is_the_four_units_request_stated_as_a_house_o
     assert not (tmp_path / "b.json").exists()
 
 
+def test_the_use_read_building_states_only_the_apartments_by_their_function_never_their_use(tmp_path):
+    """Render 16u's building: the four apartments (by their Revit ids, never their names) lose Gordium: Use and gain
+    Gordium: Function Residential, so the checker reads their uses and asks to confirm them; every other room, and the
+    request on disk, is left as it was."""
+    request, out = tool.BUILDINGS["four_unit_use_read"]
+    assert request == tool.REQUEST
+    assert out == REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/four_unit_use_read_check_answer.json"
+    before = request.read_text(encoding="utf-8")
+    sent = []
+    tool.write(tmp_path / "a.json", request, answer=lambda r: sent.append(r) or {"ok": True, "result": {}},
+               publish=lambda: [], change=tool.CHANGES["four_unit_use_read"])
+    rooms = {r["id"]: r for r in sent[0]["interior"]["rooms"]}
+    was = {r["id"]: r for r in json.loads(before)["interior"]["rooms"]}
+    assert set(rooms) == set(was) and tool.APARTMENT_ROOMS <= set(rooms)
+    for rid, room in rooms.items():
+        if rid in tool.APARTMENT_ROOMS:
+            assert "use" not in room and room["function"] == "residential"
+            assert {k: v for k, v in room.items() if k != "function"} == {k: v for k, v in was[rid].items() if k != "use"}
+        else:
+            assert room == was[rid]
+    assert request.read_text(encoding="utf-8") == before
+    # a request without those rooms is refused, never answered as if they were read
+    with pytest.raises(tool.CheckerFailed, match="APARTMENT_ROOMS"):
+        tool.CHANGES["four_unit_use_read"]({"interior": {"rooms": []}})
+
+
 def test_a_checker_error_names_which_buildings_request_it_was(tmp_path):
     """Both buildings' requests are named revit_check_site_request.json: an error names the request by its path in the
     repository, so a run of both says which one failed (review round 1)."""
