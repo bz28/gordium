@@ -433,8 +433,8 @@ internal static class SetupRun
             Refreshed(ui, doc, "");
         }),
         ZoningOnly = SaveAndCheck,
-        // a choice not saved taken back: the fact shows what Project Information holds again (GOD-21: a tap on a Yes / No's
-        // chosen side leaves it unanswered)
+        // a choice not saved taken back: the fact shows what Project Information holds again (GOD-21 part 3: a tap on a
+        // Yes / No's chosen side)
         Forget = mark =>
         {
             Draft.Forget(mark);

@@ -215,11 +215,13 @@ public static class SetupSummary
         return string.Join(" · ", parts);
     }
 
-    /// <summary>Step 4's line: how many of the other facts are answered ("3 of 17 answered").</summary>
+    /// <summary>Step 4's line: how many of the facts it shows are answered ("3 of 17 answered"); the facts that decide the
+    /// code are asked under the code books (MoreFactsStep leaves them out of its fold), so not counted here.</summary>
     public static string MoreLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        var fields = SetupSteps.MoreFields(screen).Concat(SetupSteps.OffTopicFields(screen))
+        var deciding = screen.Governing?.Deciding ?? [];
+        var fields = SetupSteps.MoreFields(screen).Where(f => !deciding.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
         return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered";
