@@ -273,7 +273,8 @@ internal sealed class ProjectStep : ISetupStep
         // (GOD-7, Ben 2026-12-07: the circled info icon beside the title did nothing when clicked, so it is gone); the
         // title takes the keyboard (its help shown on focus, as the icon's was) and shows it while the form is read only
         // during a check (review round 1 of the GOD-7 Setup)
-        var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
+        // (the work's help on its own label, below: review of the walkthrough)
+        var helps = new[] { step.Field }.OfType<SetupField>().ToList();
         var help = helps.Count > 0 ? string.Join("\n\n", helps.Select(f => _c.HelpOf(f))) : null;
         // the sprinklers and the work: one step, drawn as two labelled rows (Ben's walkthrough, 2026-12-19)
         var name = Words(step.Second is null ? step.Title : SetupSteps.SprinklersLabel, Body, semibold: true);
@@ -283,7 +284,7 @@ internal sealed class ProjectStep : ISetupStep
             name.Tag = HelpTag;
             name.Focusable = true;
             C.ToolTipService.SetShowOnDisabled(name, true);
-            W.Automation.AutomationProperties.SetName(name, step.Title);
+            W.Automation.AutomationProperties.SetName(name, name.Text);
             W.Automation.AutomationProperties.SetHelpText(name, help);
         }
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)

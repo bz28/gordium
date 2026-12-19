@@ -134,7 +134,6 @@ public static class SetupSteps
                 : $"Selected {count}: set them together in Properties")
         + " (a type's mark: Edit Type). Setup stays open here; where Properties shares its dock, it is the tab beside it.";
 
-    /// <summary>A step's title: the architect's name for the fact.</summary>
     /// <summary>The sprinklers' and the work's own labels, when the form draws their one step as two labelled rows
     /// (Ben's walkthrough, 2026-12-19: one heading over two unlabelled dropdowns).</summary>
     public const string SprinklersLabel = "Sprinklers", ProjectWorkLabel = "New or existing work";
@@ -144,6 +143,7 @@ public static class SetupSteps
     public static string? ProjectWorkShort(string word) =>
         word == ProjectWorkWords.Table.WordFor("new") ? "New" : word == ProjectWorkWords.Table.WordFor("existing") ? "Existing" : null;
 
+    /// <summary>A step's title: the architect's name for the fact.</summary>
     public static string Title(MarkDefinition m, string fallback) =>
         m == Marks.Address ? "Address"
         : m == Marks.Zone ? "Zoning district"
