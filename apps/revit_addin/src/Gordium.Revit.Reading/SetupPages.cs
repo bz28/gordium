@@ -374,7 +374,8 @@ public static class ScreenOne
 
     /// <summary>Whether the lookup has answered for the address the form holds (found it, or failed: the rows then open so
     /// the architect types the answers), or, with no lookup this session, the address the project holds, unchanged, is
-    /// already placed (a place is only ever found by a lookup of it: SetupFacts.LookedUp, saved with the project). An
+    /// already placed by a lookup of it (its saved place: SetupFacts.PlaceAt, never the worker's options, which may place
+    /// it by the address's words). An
     /// address typed and not looked up, or one never placed, is not settled: Look up first.</summary>
     public static bool Settled(SetupScreen screen, SetupDraft draft)
     {
@@ -388,7 +389,9 @@ public static class ScreenOne
             return false;
         if (screen.Lookup is { } lookup && SetupFacts.LookupFor(lookup, now))
             return !lookup.Running;
-        return !draft.Changes(field) && screen.Place?.Name is not null;
+        // a place saved for this very address (SavedPlace: only a lookup of it saves one, outside included), never the
+        // worker's options' place, which may come from the address's words alone (review: "NY 14850" placed New York State)
+        return !draft.Changes(field) && SetupFacts.PlaceAt(draft, screen.PlaceHeld, now) is not null;
     }
 
     /// <summary>The found facts the lookup stands by (<see cref="AddressFinding.Offers"/>: <see cref="AddressFinding.Sure"/>,

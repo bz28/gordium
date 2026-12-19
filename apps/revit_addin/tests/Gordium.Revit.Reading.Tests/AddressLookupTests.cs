@@ -244,6 +244,13 @@ public sealed class AddressLookupTests
         Assert.Null(ScreenOne.ContinueWaits(all, draft, SetupSteps.Of(all, draft)));
         draft.Choose(Marks.StoriesAboveGradePlane, "");
         Assert.Equal("Answer stories to continue.", ScreenOne.ContinueWaits(all, draft, SetupSteps.Of(all, draft)));
+        // review: an address placed only by the worker's options (its words: "NY 14850"), never looked up, is not settled;
+        // one whose place a lookup saved for it is
+        var revit = new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>(), ProjectAddress = "106 Ithaca Rd, Ithaca, NY 14850" };
+        var placedByWords = options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, null, null) };
+        Assert.False(ScreenOne.Settled(SetupScreen.Build(revit, [], placedByWords, new SetupDraft()), new SetupDraft()));
+        var saved = revit with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, revit.ProjectAddress)) } };
+        Assert.True(ScreenOne.Settled(SetupScreen.Build(saved, [], options, new SetupDraft()), new SetupDraft()));
         // no address at all: the address first, alone
         var blank = SetupScreen.Build(model, [], options, new SetupDraft());
         Assert.Equal(PaneWords.NoAddress, ScreenOne.ContinueWaits(blank, new SetupDraft(), SetupSteps.Of(blank, new SetupDraft())));

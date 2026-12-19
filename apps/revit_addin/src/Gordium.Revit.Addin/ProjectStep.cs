@@ -383,7 +383,10 @@ internal sealed class ProjectStep : ISetupStep
     {
         var body = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0) };
         body.Children.Add(Words(SetupSteps.Title(Marks.Zone, ""), Body, semibold: true));
+        // the lookup failed or found nothing: no place, so no district list; said, never a district guessed (review)
+        var failed = _screen.Lookup is { Finding: { Found: false } } && SetupFacts.PlaceAt(_draft, _screen.PlaceHeld, ScreenOne.AddressNow(_screen, _draft)) is null;
         body.Children.Add(Muted(_screen.ZoningLeftOut ? "Zoning not checked: unticked on the Code books step."
+                                : failed ? "The lookup didn't place the lot, so zoning can't be checked: Look up again, or the check leaves zoning out."
                                 : _screen.Place?.Name is { } place ? $"Gordium doesn't check {place}'s zoning: no district to choose."
                                 : "Chosen once the address is looked up: the place decides the districts.", top: 2, wrap: true));
         W.Automation.AutomationProperties.SetName(body, SetupSteps.Title(Marks.Zone, ""));
