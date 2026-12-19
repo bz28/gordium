@@ -18,6 +18,7 @@ import json
 import math
 from pathlib import Path
 
+from model_measurement.plugin_measuring import LEFT_OUT_OUTLINES
 from model_measurement.read_3dm import LAYERS
 from model_measurement.stops import STOPS, TOOL_WORDS, blanks, code_of, stop, words_of
 
@@ -35,7 +36,13 @@ BUILDING = {"id": True, "role": True, "layer": True, "name": False, "floor": Fal
 FACE = {"points": True, "holes": False}
 UNSENT = {"id": True, "layer": True, "kind": True, "problem": True}
 LEFT_OUT = {"id": True, "layer": True, "could_be_building": True, "touching": True, "ground_like": True,
-            "context": True, "slab": False, "name": False}
+            "context": True, "slab": False, "name": False, "outline": False}
+# Where a left-out object stands (left_out[].outline, protocol 1.4): its plan outline, in feet in the lot's own
+# coordinates, read as the convex hull of the points sent (so never smaller than what they outline). Absent: where it
+# stands isn't known, and every row it could change needs review as before. Read only for an object the yards may
+# need placed: one that could be a structure standing apart from the building, and a slab unmarked or marked a patio
+# (YARD_PLACED); with it, the checker holds a yard row only for an object not clearly outside every required yard the
+# row checks (present._clear_of_yards, with the measuring's LEFT_OUT_CLEARANCE).
 # What a site slab left out is (left_out[].slab, protocol 1.3): a slab on the ground the tool can't tell is part of a
 # building (Revit: a Floor under none of the house's walls or roofs), by what the architect marked it. A porch, deck,
 # landing or ramp is part of the building in the yards and lot coverage (§325-18A), so it is sent as a building, never
@@ -45,6 +52,7 @@ LEFT_OUT = {"id": True, "layer": True, "could_be_building": True, "touching": Tr
 # review; "parking": a parking area, parking space or driveway, which building area "shall not include" (§325-3B).
 SLAB_KINDS = ("unmarked", "patio", "parking")
 SLABS_EXEMPT = ("patio", "parking")       # not buildings: never in lot coverage, never "an object not measured"
+YARD_SLABS = ("unmarked", "patio")        # the slabs that may keep a required yard waiting (one above grade)
 SITE_SLABS = "site_slabs"                 # extras: the description's slabs, as for_measuring hands them to the view
 # extras: the left-out objects standing apart from the building (touching false) that could be a structure
 # (could_be_building true), each {id, name}, as for_measuring hands them to the view. A freestanding deck, porch,
@@ -253,6 +261,12 @@ def problems_of(doc) -> list[str]:
             c.no(f"{w}.slab", f"should be one of {', '.join(SLAB_KINDS)}, not {o['slab']!r}")
         if "name" in o:
             c.text(o["name"], f"{w}.name")
+        if "outline" in o:
+            points = c.items(o["outline"], f"{w}.outline")
+            for k, p in enumerate(points):
+                c.point(p, 2, f"{w}.outline[{k}]")
+            if isinstance(o["outline"], list) and not points:
+                c.no(f"{w}.outline", "has no points: send at least one, or leave the outline out")
     if "grade" in doc and c.fields(doc["grade"], "grade", "grade"):
         g = doc["grade"]
         if g.get("source") not in GRADE_SOURCES:
@@ -504,7 +518,20 @@ def for_measuring(site: dict, facts: dict, extras: dict | None = None) -> tuple[
     slabs = [{"id": o["id"], "slab": o["slab"], "name": o.get("name")} for o in left_out if o.get("slab")]
     if slabs:                                # absent when there are none: every request without one as before
         extras[SITE_SLABS] = slabs
-    return {"units": site["units"], "lot": site["lot"], "buildings": buildings, "problems": site["problems"]}, facts, extras
+    measuring = {"units": site["units"], "lot": site["lot"], "buildings": buildings, "problems": site["problems"]}
+    placed = {o["id"]: o["outline"] for o in left_out if "outline" in o and _yard_placed(o)}
+    if placed:                               # absent when none is sent: every measurement as before
+        measuring[LEFT_OUT_OUTLINES] = placed
+    return measuring, facts, extras
+
+
+def _yard_placed(o: dict) -> bool:
+    """Whether the yards may need a left-out object placed (its outline is then measured: LEFT_OUT_OUTLINES): one
+    that could be a structure standing apart from the building (STANDING_APART), or a slab unmarked or marked a patio
+    (present._cautious_for_site_slabs). One touching the building, or not known to, keeps the yards, height and
+    stories at needs review wherever it stands; a tree or a driveway keeps no yard waiting."""
+    return o.get("slab") in YARD_SLABS or (o["touching"] is False and o["could_be_building"]
+                                            and o.get("slab") not in SLABS_EXEMPT)
 
 
 def through_json(doc: dict) -> dict:

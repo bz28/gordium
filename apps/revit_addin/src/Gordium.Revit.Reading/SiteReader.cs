@@ -125,6 +125,8 @@ public static class SiteReader
                 // its name, so a row can say which: a slab's, and one standing apart's (it keeps the yards waiting)
                 if ((c.Slab is not null || d.Touching is false) && c.Name is { Length: > 0 } name)
                     entry["name"] = name;
+                if (Outline(c, d) is { } outline)   // where it stands (protocol 1.4): the yards it is clear of don't wait
+                    entry["outline"] = outline;
                 leftOut.Add(entry);
             }
         }
@@ -146,6 +148,36 @@ public static class SiteReader
             ["inventory_complete"] = read.InventoryComplete,
             ["problems"] = new JsonArray(problems.Select(p => (JsonNode)p).ToArray()),
         }, PhaseChecked.Of(model), OptionsChecked(model)) { PhaseWhy = PhaseChecked.WhyOf(model) };
+    }
+
+    /// <summary>Where a left-out object stands, for the description's <c>left_out[].outline</c> (protocol 1.4): the
+    /// convex hull (<see cref="WorkerLeftOut.Hull"/>, the worker's own <c>_hull</c>) of the very plan points sent to
+    /// <c>objects.left_out</c>, from which the worker decided it is on the lot and whether it touches the house, so one
+    /// outline serves every decision about it. Null (no outline: where it stands isn't known, and every yard waits on it
+    /// as before) when the worker found no box that covers all of it (<c>touching: null</c>: a nested part that gave
+    /// nothing, a linked model whose contents aren't read) or no plan points were sent.</summary>
+    internal static JsonArray? Outline(Candidate c, LeftOutDecision d)
+    {
+        if (d.Touching is null || c.Box is null || c.Sent["points"] is not JsonArray { Count: > 0 } sent)
+            return null;
+        var points = new List<(double X, double Y)>(sent.Count);
+        try
+        {
+            foreach (var p in sent)
+            {
+                if (p is not JsonArray { Count: 2 } xy)
+                    return null;
+                double x = xy[0]!.GetValue<double>(), y = xy[1]!.GetValue<double>();
+                if (!double.IsFinite(x) || !double.IsFinite(y))
+                    return null;
+                points.Add((x, y));
+            }
+        }
+        catch (Exception e) when (e is InvalidOperationException or FormatException or NullReferenceException)
+        {
+            return null;
+        }
+        return new JsonArray(WorkerLeftOut.Hull(points).Select(h => (JsonNode)new JsonArray(h.X, h.Y)).ToArray());
     }
 
     // ---- which elements: looked at, and on the lot in the design checked ---------------------------------------
