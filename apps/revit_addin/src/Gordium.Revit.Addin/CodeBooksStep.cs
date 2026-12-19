@@ -95,7 +95,8 @@ internal sealed class CodeBooksStep : ISetupStep
         }
         var rows = CodeBookRows.Of(_screen, _draft);
         Children.Add(Words(CodeBookRows.WeCheckHeading, Body, semibold: true, top: said is null ? 0 : 12));
-        var ticked = rows.Where(r => r.Ticked || Added(r)).ToList();
+        // an edition Gordium has no rules for: its books are said not checked on the edition's line, never listed ticked
+        var ticked = rows.Where(r => (r.Ticked || Added(r)) && !(_screen.Edition.Blocked && CodeBookRows.HasEdition(r.Book))).ToList();
         if (ticked.Count > 0)
             foreach (var r in ticked)
                 Children.Add(Row(rows, r));
@@ -135,7 +136,7 @@ internal sealed class CodeBooksStep : ISetupStep
     private void AddList(IReadOnlyList<CodeBookRow> rows)
     {
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
-        foreach (var r in rows.Where(r => !r.Ticked && !Added(r)))
+        foreach (var r in rows.Where(r => !r.Ticked && !Added(r) && !(_screen.Edition.Blocked && CodeBookRows.HasEdition(r.Book))))
             inside.Children.Add(Row(rows, r));
         if (inside.Children.Count == 0)
             return;
@@ -166,7 +167,12 @@ internal sealed class CodeBooksStep : ISetupStep
         use.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(use, C.Dock.Right);
         line.Children.Add(use);
-        line.Children.Add(Ink(Words(CodeBookRows.EditionLine(_screen.Edition), Caption, semibold: true, wrap: true), PanelTokens.StatusReview));
+        var said = Ink(Words(CodeBookRows.EditionLine(_screen.Edition), Caption, semibold: true, wrap: true), PanelTokens.StatusReview);
+        // the books it holds back, named on its hover (they are listed nowhere else while it stands)
+        var held = CodeBookTicks.Books(_screen).Where(CodeBookRows.HasEdition).Select(b => b.Title).ToList();
+        if (held.Count > 0)
+            said.ToolTip = Tip("Not checked: " + string.Join(", ", held) + ". " + (_screen.Governing?.NotCovered ?? ""));
+        line.Children.Add(said);
         Children.Add(line);
     }
 
@@ -229,6 +235,14 @@ internal sealed class CodeBooksStep : ISetupStep
             tip.Add(CodeBookRows.LeftOutWords);
         title.ToolTip = Tip(string.Join(Environment.NewLine, tip));
         words.Children.Add(title);
+        if (r.Override && !r.Ticked)
+        {
+            // R101.2's exception from the Add list: said, never read as a second code added (review round 1)
+            var swap = Muted(CodeBookRows.OverrideAddWords, top: 1, wrap: true);
+            swap.ToolTip = Tip(CodeBookRows.OverrideTip);
+            words.Children.Add(swap);
+            tick.ToolTip = Tip(CodeBookRows.OverrideTip);
+        }
         if (added)
         {
             var why = Muted(CodeBookRows.AddedWords(r), top: 1, wrap: true);

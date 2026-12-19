@@ -581,7 +581,8 @@ public sealed class CheckProjectCommand : IExternalCommand
             // Elevators or Shafts No the model's drawing overrules (features_drawn sent)
             NotUsed = HasNone.NotUsed(run.Prepared.Inside?.Ticks, model?.HasNoneNotUsed, run.Prepared.Inside?.DrawnShown),
             // the books the answer says ran, and the place's books in force Gordium doesn't check (GOD-21)
-            Coverage = CodeBookRows.CoverageLine([.. (model?.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], SetupRun.Codes),
+            Coverage = CodeBookRows.CoverageLine([.. (model?.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], SetupRun.Codes,
+                                                 [.. (model?.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))]),
         });
     }
 

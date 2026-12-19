@@ -247,6 +247,9 @@ public sealed record CheckSetsShown(CheckSetCatalog Catalog, CheckSetChoice Choi
     /// <summary>The code books the check ran, by name (<see cref="CodeBookRun.Of"/>): the code menu's lines.</summary>
     public IReadOnlyList<CodeBookRun> Books { get; init; } = [];
 
+    /// <summary>The code books the architect left out of the check (<see cref="CodeBookRun.LeftOutOf"/>): said not checked.</summary>
+    public IReadOnlyList<CodeBookRun> LeftOutBooks { get; init; } = [];
+
     /// <summary>The code books the fails left out of the view are in (<see cref="CodeBookRun.BookOf"/>), when one book is
     /// shown alone (<see cref="CheckSetChoice.Book"/>): the headline names them by book, never by a topic that is on
     /// (review round 1).</summary>
@@ -537,6 +540,7 @@ public static class ResultViews
                 OffRules = off.Select(r => r.Row.RuleKey).Distinct(StringComparer.Ordinal).Count(),
                 OffIds = off.Select(r => r.Row.Id).ToHashSet(StringComparer.Ordinal),
                 Books = CodeBookRun.Of(result.Raw),
+                LeftOutBooks = CodeBookRun.LeftOutOf(result.Raw),
             };
         }
         var model = new ResultViewsModel(SummaryOf(said.Select(r => r.Row), sets),

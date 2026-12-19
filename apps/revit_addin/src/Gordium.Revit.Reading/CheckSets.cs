@@ -339,6 +339,24 @@ public sealed record CodeBookRun(string Key, string Title)
         return out_;
     }
 
+    /// <summary>The books the answer says the architect left out (chosen false), in its order; empty from an older worker.</summary>
+    public static IReadOnlyList<CodeBookRun> LeftOutOf(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("view", out var view)
+            || view.ValueKind != JsonValueKind.Object || !view.TryGetProperty("code_books", out var books)
+            || books.ValueKind != JsonValueKind.Array)
+            return [];
+        var out_ = new List<CodeBookRun>();
+        foreach (var b in books.EnumerateArray())
+        {
+            if (b.ValueKind != JsonValueKind.Object || CheckSetCatalog.Text(b, "key") is not { } key || CheckSetCatalog.Text(b, "title") is not { } title)
+                return [];
+            if (b.TryGetProperty("chosen", out var c) && c.ValueKind == JsonValueKind.False)
+                out_.Add(new CodeBookRun(key, title));
+        }
+        return out_;
+    }
+
     /// <summary>The book a result line is of: the worker's <c>code_book</c> (a book not checked), else its law's key
     /// (<c>law_key</c>), else zoning (the place's own law's lines carry neither).</summary>
     public static string BookOf(JsonElement raw) =>
