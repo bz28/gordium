@@ -11,6 +11,16 @@ change can't land without a version and a word here (the rules for minor and maj
 and the command table together (`protocol.table()`: every command, part, field and default), pinned the same way
 by `packages/design_checker/tests/test_protocol.py` ([worker_protocol_v1.md](worker_protocol_v1.md#versions)).
 
+- **2026-12-17 · protocol 1.4 · site description `gordium.site/1`** (schema sha256 `02cad6a23ea1777e04cbc1282f6009cbb5310e02982ca43ad15e09efc18aa021`):
+  a left-out object may say where it stands (`outline`: its plan outline, `[x, y]` points in feet, read as their
+  convex hull), optional ([site_description_v1.md](site_description_v1.md#how-the-worker-uses-it)). With it, an
+  object that could be a structure standing apart, or a slab unmarked or marked a patio, keeps a required yard row
+  waiting only when it isn't clearly outside that row's required yards (measured with it read as part of the
+  building, §325-18A, grown by 0.1 ft; on the tax map, every lot line off by up to 2 ft), naming it; lot coverage,
+  the accessory buildings' rules and the "Objects on the lot not included" row wait on it as before. A minor version
+  under the same rule as 1.3: absent, every answer is exactly as before, and a 1.3 worker refuses a description
+  that has it (an unknown field), never drops it
+  (command table sha256 `04eafa4d2c106af5bdbaec63b218ce3559448cd7559c62d8c8afc07bd518191a`).
 - **2026-11-20 · protocol 1.3 · site description `gordium.site/1`** (schema sha256 `69e49d2db59ee4ab6d8ffae5cfe5d9ae50ff928fc16ad8a52c884a976ad909a1`):
   a left-out object may say it is a slab on the ground outside the building (`slab`: `unmarked`, `patio` or
   `parking`) and give its `name`, both optional
