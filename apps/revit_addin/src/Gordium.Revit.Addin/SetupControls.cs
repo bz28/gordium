@@ -371,15 +371,32 @@ internal sealed class SetupControls
             box.Children.Add(actions);
         // the count and "Why?" at its end, on one line where it fits (every numbered step above the fold of a docked
         // pane): what Gordium suggests is on Accept's hover and first under Why?, with each suggestion's basis
-        var whyKey = "why:" + l.Key;
-        var count = Muted(SetupSteps.LineCount(l) + " ", top: 3, wrap: true);
+        box.Children.Add(WhyLine(l, SetupSteps.LineCount(l)));
+        if (WhyBody(l) is { } more)
+            box.Children.Add(more);
+    }
+
+    /// <summary>A line's open key for its "Why?" fold.</summary>
+    internal static string WhyKey(ChecklistLine l) => "why:" + l.Key;
+
+    /// <summary><paramref name="countWords"/> and "Why?" (or "Hide why") at its end, which opens the line's fold.</summary>
+    internal C.TextBlock WhyLine(ChecklistLine l, string countWords)
+    {
+        var whyKey = WhyKey(l);
+        var count = Muted(countWords + " ", top: 3, wrap: true);
         var why = new W.Documents.Hyperlink(new W.Documents.Run(_open.Contains(whyKey) ? "Hide why" : "Why?"));
         why.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Accent);
         why.Click += (_, _) => Toggle(whyKey);
         count.Inlines.Add(why);
-        box.Children.Add(count);
-        if (!_open.Contains(whyKey))
-            return;
+        return count;
+    }
+
+    /// <summary>The line's "Why?" fold when open (null when folded): why it is asked, what blank means, what Gordium
+    /// suggests and each suggestion with its basis and its own Accept, then its notes.</summary>
+    internal C.StackPanel? WhyBody(ChecklistLine l)
+    {
+        if (!_open.Contains(WhyKey(l)))
+            return null;
         var more = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
         more.Children.Add(Muted(l.WhyAsked, wrap: true));
         if (!l.Done)
@@ -390,7 +407,7 @@ internal sealed class SetupControls
             more.Children.Add(SuggestionRow(sug));
         foreach (var n in l.Notes)
             more.Children.Add(Muted(n, top: 3, wrap: true));
-        box.Children.Add(more);
+        return more;
     }
 
     internal void Toggle(string key)

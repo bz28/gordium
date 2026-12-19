@@ -90,7 +90,20 @@ public static class RoomsMarks
         return $"{name} · {rooms}, {level.Ticked} TICKED";
     }
 
-    /// <summary>The chip beside a room: where its tick (or its untick) comes from, or null for none.</summary>
+    /// <summary>A mark's state with what Gordium suggests for it, folded ("not set yet · 10 suggested"), so a folded
+    /// mark still says it has suggestions to look at.</summary>
+    public static string MarkLine(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        return l.Suggestions.Count == 0 ? MarkState(l) : $"{MarkState(l)} · {l.Suggestions.Count} suggested";
+    }
+
+    /// <summary>The button that accepts every suggestion of a mark, inside its "Why?" fold under the list of them.</summary>
+    public static string AcceptAll(int count) => count == 1 ? "Accept the suggestion" : $"Accept all {count}";
+
+    /// <summary>The chip beside a room: where Gordium's tick (or the architect's change) comes from, or null where a chip
+    /// adds nothing (a room already saved in the model, or one nothing ticks: the live eval of GOD-21 had "saved" on
+    /// every row).</summary>
     public static string? Chip(SleepingRoomRow r)
     {
         ArgumentNullException.ThrowIfNull(r);
@@ -99,7 +112,6 @@ public static class RoomsMarks
             RoomTickSource.Name => "room name",
             RoomTickSource.Bed => "bed drawn",
             RoomTickSource.Note => "room data",
-            RoomTickSource.Marked => "saved",
             RoomTickSource.You => r.Ticked ? "you ticked" : "you unticked",
             _ => null,
         };
