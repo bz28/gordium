@@ -42,11 +42,8 @@ internal sealed class CodeBooksStep : ISetupStep
     internal const string RowTag = "setup.book";
     internal const string TickTag = "setup.book_tick";
     internal const string LeftOutTag = "setup.book_left_out";
-    internal const string NotYetTag = "setup.book_not_yet";
     internal const string OverrideTag = "setup.book_override";
     internal const string ReasonTag = "setup.book_reason";
-    internal const string CheckedPartTag = "setup.book_checks";
-    internal const string OthersTag = "setup.books_others";
 
     public string Name => SetupPages.Name(SetupPage.CodeBooks);
 
@@ -259,7 +256,8 @@ internal sealed class CodeBooksStep : ISetupStep
                 _draft.Choose(mark, value);
             _c.ChooseFrom(tick, choices[^1].Mark, choices[^1].Value);
         };
-        var words = new C.StackPanel();
+        // a book the architect left out: in the Add list, its hover says so (the renders find it by the tag)
+        var words = new C.StackPanel { Tag = r.SaysLeftOut ? LeftOutTag : null };
         // an edition Gordium doesn't check said in the book's name ("NY Building Code 2020")
         var title = Words(CodeBookRows.Name(r.Book, CodeBookRows.HasEdition(r.Book) ? _screen.Edition.Earlier : null), Body, wrap: true);
         title.Tag = ReasonTag;
@@ -302,8 +300,6 @@ internal sealed class CodeBooksStep : ISetupStep
             words.Children.Add(over);
         }
         var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 6, 0, 0), Tag = RowTag };
-        if (r.SaysLeftOut)
-            line.Tag = LeftOutTag;
         C.DockPanel.SetDock(tick, C.Dock.Left);
         line.Children.Add(tick);
         line.Children.Add(words);

@@ -44,7 +44,7 @@ public sealed class CodeBookRowsTests
             new Dictionary<string, IReadOnlyList<UseChoice>>())
         { Place = PlaceInfo.Ithaca, Codes = IthacaCodes, BuildingCodeUses = BuildingCodeUses };
 
-    private static RevitModel Model(string? use, string? work, bool? follows = null, string? books = null)
+    private static RevitModel Model(string? use, string? work, bool? follows = null, string? books = null, string? edition = null)
     {
         var marks = new Dictionary<Guid, MarkValue> { [Marks.Address.Guid] = new(true, Text: "408 Franklin St, Ithaca, NY 14850") };
         if (use is not null)
@@ -55,6 +55,8 @@ public sealed class CodeBookRowsTests
             marks[Marks.FollowsBuildingCode.Guid] = new(true, f ? 1 : 0);
         if (books is not null)
             marks[Marks.CodeBooks.Guid] = new(true, Text: books);
+        if (edition is not null)
+            marks[Marks.CodeEdition.Guid] = new(true, Text: edition);
         return new RevitModel { Document = "b.rvt", ProjectMarks = marks };
     }
 
@@ -396,4 +398,99 @@ public sealed class CodeBookRowsTests
     [InlineData("City of Ithaca Code, Chapter 325 Zoning", "City of Ithaca Code, Chapter 325 Zoning")]
     [InlineData("Energy Conservation Construction Code of New York State", "Energy Conservation Construction Code of New York State")]
     public void A_books_short_name_is_its_letters(string title, string shortName) => Assert.Equal(shortName, CodeBookRows.ShortName(title));
+
+    // ---- GOD-21's redesign (Ben, 2026-12-19): names, the Add list's editions, the results' coverage line, the facts asked ----
+
+    [Fact]
+    public void A_book_is_named_by_the_datas_short_name_with_its_edition_else_its_results_heading_else_its_title()
+    {
+        var bc = IthacaCodes.First(c => c.Key == BC) with { Short = "NY Building Code" };
+        Assert.Equal("NY Building Code 2025", CodeBookRows.Name(bc));
+        // an earlier edition chosen: the book said by that year, never as the edition Gordium checks
+        Assert.Equal("NY Building Code 2020", CodeBookRows.Name(bc, "2020"));
+        Assert.Equal("NY Building Code, an earlier edition…", CodeBookRows.EarlierEntry(bc));
+        // no short name: the results heading's book, its own year replaced by the earlier one
+        var headed = IthacaCodes.First(c => c.Key == BC) with { CheckedPart = "Egress (NY State Building Code 2025)" };
+        Assert.Equal("NY State Building Code 2025", CodeBookRows.Name(headed));
+        Assert.Equal("NY State Building Code 2020", CodeBookRows.Name(headed, "2020"));
+        // a place's own law takes no edition; one Gordium doesn't check is its short name alone
+        Assert.Equal("Ithaca Zoning (Ch. 325)", CodeBookRows.Name(IthacaCodes[0] with { Short = "Ithaca Zoning (Ch. 325)", Edition = "2026" }));
+        Assert.Equal("plumbing", CodeBookRows.Name(IthacaCodes.First(c => c.Title.Contains("Plumbing")) with { Short = "plumbing" }));
+        Assert.Equal("2025 Fire Code of New York State (FCNYS)", CodeBookRows.Name(IthacaCodes.First(c => c.Title.Contains("Fire"))));
+    }
+
+    [Fact]
+    public void The_results_coverage_line_names_only_the_books_the_check_ran_and_every_book_in_force_it_doesnt_check()
+    {
+        var codes = IthacaCodes.Select(c => c with
+        {
+            Short = c.Key switch { Zoning => "Ithaca Zoning (Ch. 325)", BC => "NY Building Code", RC => "NY Residential Code", _ => c.Key is null ? c.Title[5..c.Title.IndexOf(" Code", StringComparison.Ordinal)].ToLowerInvariant() : null },
+            CheckedPart = c.Key is Zoning ? "Zoning: the rules of the lot's district" : c.CheckedPart is null ? null : "Egress (NY State Building Code 2025)",
+        }).ToList();
+        var line = CodeBookRows.CoverageLine([(Zoning, "Zoning"), (BC, "2025 Building Code of New York State (BCNYS)")], codes);
+        Assert.Equal("Checked: Ithaca Zoning (Ch. 325), NY Building Code 2025 (egress) · Not checked: plumbing, fire", line);
+        // the Residential Code didn't run: never said checked
+        Assert.DoesNotContain("Residential", line, StringComparison.Ordinal);
+        // a book the codes list doesn't hold is said by the answer's own title; an answer naming no book says nothing
+        Assert.StartsWith("Checked: Some Book", CodeBookRows.CoverageLine([("x", "Some Book")], null), StringComparison.Ordinal);
+        Assert.Null(CodeBookRows.CoverageLine([], codes));
+    }
+
+    [Theory]
+    [InlineData("one_family_detached")]
+    [InlineData("two_family")]
+    public void A_blank_fact_that_decides_the_code_is_asked_and_the_two_codes_wait_on_it_never_ticked_as_decided(string use)
+    {
+        var screen = Screen(Model(use, "New building"));
+        var draft = new SetupDraft();
+        var blank = CodeBookRows.BlankDeciding(screen, draft);
+        Assert.NotEmpty(blank);
+        Assert.Equal(blank.Select(f => f.Mark), CodeBookRows.AskedDeciding(screen, draft).Select(f => f.Mark));
+        // never the exception (the Building Code's row), never a fact step 1 asks
+        Assert.DoesNotContain(blank, f => f.Mark == Marks.FollowsBuildingCode);
+        Assert.DoesNotContain(blank, f => screen.Steps.Any(s => s.Field?.Mark == f.Mark));
+        var rows = Rows(screen);
+        Assert.True(CodeBookRows.NeedsAnswer(screen, draft, rows[RC]));
+        Assert.True(CodeBookRows.NeedsAnswer(screen, draft, rows[BC]));
+        // zoning and a book run for some work never wait on it
+        Assert.False(CodeBookRows.NeedsAnswer(screen, draft, rows[Zoning]));
+        // the screen draws a book waiting on it half-set, never a confident tick
+        Assert.Contains("IsChecked = waits ? null : r.Ticked,", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_fact_answered_on_the_screen_stays_in_reach_and_no_longer_holds_the_books()
+    {
+        var screen = Screen(Model("one_family_detached", "New building"));
+        var first = CodeBookRows.BlankDeciding(screen, new SetupDraft());
+        var draft = new SetupDraft();
+        foreach (var f in first)
+            draft.Choose(f.Mark, f.Kind == FieldKind.Number ? "1" : f.Choices.FirstOrDefault()?.Value ?? "No");
+        var after = Screen(Model("one_family_detached", "New building"), draft);
+        Assert.Empty(CodeBookRows.BlankDeciding(after, draft));
+        Assert.Equal(first.Select(f => f.Mark), CodeBookRows.AskedDeciding(after, draft).Select(f => f.Mark));
+        Assert.False(CodeBookRows.NeedsAnswer(after, draft, Rows(after, draft)[RC]));
+    }
+
+    [Theory]
+    [InlineData("multiple_family")]
+    [InlineData("dormitory")]
+    public void A_use_only_the_Building_Code_covers_asks_no_deciding_fact_and_nothing_waits(string use)
+    {
+        // R101.2 can't apply: no blank fact changes which book is ticked, so none is shown
+        var screen = Screen(Model(use, "New building"));
+        Assert.Empty(CodeBookRows.AskedDeciding(screen, new SetupDraft()));
+        Assert.All(Rows(screen).Values, r => Assert.False(CodeBookRows.NeedsAnswer(screen, new SetupDraft(), r)));
+    }
+
+    [Fact]
+    public void An_earlier_edition_asks_no_deciding_fact_and_is_kept_as_the_edition_choice_always_was()
+    {
+        var screen = SetupScreen.Build(Model("one_family_detached", "New building"), [], Options(), edition: EditionChoice.Read("earlier:2020"));
+        Assert.True(screen.Edition.Blocked);
+        Assert.Empty(CodeBookRows.AskedDeciding(screen, new SetupDraft()));
+        // the Add list's earlier edition writes the very words the edition list wrote (no stored format changed)
+        Assert.Contains("_do.Edition(\"earlier:\" + y);", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("_do.Edition(\"\");", Env.SetupUi, StringComparison.Ordinal);
+    }
 }
