@@ -104,13 +104,13 @@ internal static class Interaction
     {
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         var window = Host(view, 740);
-        var open = new HashSet<string> { SetupView.MoreKey, SetupPages.MoreFactsKey };   // step 4, its fold open (GOD-21)
+        var open = new HashSet<string> { SetupView.MoreKey, SetupPages.MoreFactsKey };   // step 4, its "N more facts" open (GOD-21)
         SetupHandlers? h = null;
         // as SetupFlow does it: the choice in the draft, the form made again; the banner of a check refused goes (here
         // always, to move everything above the More facts)
         void Redraw() => view.RedrawSetup(SetupScreen.Build(model, sides, options, draft), draft, h!, null, open);
         h = new SetupHandlers((m, v) => { draft.Choose(m, v); Redraw(); }, (m, v) => draft.Choose(m, v), () => { }, () => { },
-                              _ => { }, _ => { }, () => { }, () => { }, () => { }, Redraw);
+                              _ => { }, _ => { }, () => { }, () => { }, () => { }, Redraw) { Forget = m => { draft.Forget(m); Redraw(); } };
         view.ShowSetup("Four-unit apartment", SetupScreen.Build(model, sides, options, draft), draft, h,
                        "Gordium couldn't check yet: set what is missing below, then check again.", open);
         Program.Settle(view);
@@ -137,6 +137,41 @@ internal static class Interaction
                           $"setup click {click + 1}: “{name}” stays under the pointer and keeps the keyboard after the form is made again " +
                           $"(under it now: {(under is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(under))}; keyboard on " +
                           $"{(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused) is { Length: > 0 } f ? f : focused.GetType().Name)})");
+        }
+        // GOD-21 (round 4): a Yes / No side clicked, then clicked again to take it back: the switch is unanswered again,
+        // and the side keeps the keyboard in its dashed ring, never the accent outline the selected side wears
+        {
+            var form = (SetupView)scroll.Content;
+            var side = Program.FindAll<ToggleButton>(form).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, YesNoSwitch.SideTag)
+                && t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y > 20 && y < scroll.ViewportHeight - 40
+                && Program.FindAll<ToggleButton>((FrameworkElement)t.Parent).All(o => o.IsChecked != true));
+            if (side is null)
+            {
+                // scroll the first unanswered switch into view
+                var any = Program.FindAll<ToggleButton>(form).First(t => t.IsVisible && Equals(t.Tag, YesNoSwitch.SideTag)
+                    && Program.FindAll<ToggleButton>((FrameworkElement)t.Parent).All(o => o.IsChecked != true));
+                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + any.TranslatePoint(new Point(0, 0), scroll).Y - 120);
+                Program.Settle(view);
+                side = any;
+            }
+            var name = System.Windows.Automation.AutomationProperties.GetName(side);
+            for (var click = 0; click < 2; click++)
+            {
+                var now = Program.FindAll<ToggleButton>((SetupView)scroll.Content).First(t => t.IsVisible && System.Windows.Automation.AutomationProperties.GetName(t) == name);
+                now.Focus();
+                now.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, now));
+                Program.Settle(view);
+            }
+            var back = Keyboard.FocusedElement as ToggleButton;
+            var ring = back?.Template.FindName(YesNoSwitch.FocusRing, back) as System.Windows.Shapes.Rectangle;
+            var frame = back?.Template.FindName("Frame", back) as Border;
+            var accent = (back?.TryFindResource(PanelTokens.Accent) as System.Windows.Media.SolidColorBrush)?.Color;
+            var edge = (frame?.BorderBrush as System.Windows.Media.SolidColorBrush)?.Color;
+            Program.Check(back is not null && System.Windows.Automation.AutomationProperties.GetName(back) == name
+                          && Program.FindAll<ToggleButton>((FrameworkElement)back.Parent).All(o => o.IsChecked != true)
+                          && ring is { IsVisible: true } && accent is not null && edge != accent,
+                          $"setup Yes / No “{name}” clicked twice: unanswered again, the keyboard on it in the dashed ring " +
+                          $"(ring {(ring?.IsVisible == true ? "shown" : "not shown")}), its edge not the accent (edge {edge}, accent {accent})");
         }
         // a box with the keyboard, its cursor at the end: Enter draws the form again; the box keeps the keyboard and its
         // cursor stays at the end, so the next key typed goes after the value (review round 1: it went to the start)

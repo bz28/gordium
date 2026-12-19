@@ -1,0 +1,156 @@
+using Gordium.Revit.Reading;
+using W = System.Windows;
+using C = System.Windows.Controls;
+using M = System.Windows.Media;
+
+namespace Gordium.Revit.Addin;
+
+/// <summary>
+/// The Yes / No switch Setup uses for every yes/no fact (GOD-21, Ben approved 2026-12-19): one rounded frame split in
+/// two, [ Yes | No ], styled like an iPhone segmented control. Neither side is selected until the architect taps one;
+/// the selected side tapped again takes their unsaved choice back (unanswered where nothing is saved). Never a toggle
+/// that starts at No: a No the architect never gave can turn a fail into a pass. What each tap does is decided by
+/// <see cref="YesNoAnswer"/> (Gordium.Revit.Reading, tested); this only draws it and passes the tap on. Works for any
+/// short list of sides (a "has none" line's No / Yes, smokeproof enclosures' All / Some / None).
+/// </summary>
+internal static class YesNoSwitch
+{
+    /// <summary>The switch's frame's tag, and each side's (the renders find them).</summary>
+    internal const string Tag = "setup.yes_no";
+    internal const string SideTag = "setup.yes_no.side";
+
+    /// <summary>A side's look: the panel's ToggleButton (PanelStyles.xaml) but for keyboard focus, a dashed ring in the
+    /// muted ink inside the side, never the accent outline the selected side wears. A side just clicked to take its
+    /// answer back keeps the keyboard, and in the accent it would look half selected on a switch left unanswered.</summary>
+    internal static readonly Lazy<C.ControlTemplate> SideTemplate = new(() =>
+    {
+        var frame = new W.FrameworkElementFactory(typeof(C.Border), "Frame");
+        frame.SetValue(C.Border.BackgroundProperty, new W.TemplateBindingExtension(C.Control.BackgroundProperty));
+        frame.SetValue(C.Border.BorderBrushProperty, new W.TemplateBindingExtension(C.Control.BorderBrushProperty));
+        frame.SetValue(C.Border.BorderThicknessProperty, new W.TemplateBindingExtension(C.Control.BorderThicknessProperty));
+        frame.SetValue(C.Border.PaddingProperty, new W.TemplateBindingExtension(C.Control.PaddingProperty));
+        frame.SetValue(C.Border.CornerRadiusProperty, new W.CornerRadius(4));
+        var words = new W.FrameworkElementFactory(typeof(C.ContentPresenter));
+        words.SetValue(W.FrameworkElement.HorizontalAlignmentProperty, W.HorizontalAlignment.Center);
+        words.SetValue(W.FrameworkElement.VerticalAlignmentProperty, W.VerticalAlignment.Center);
+        words.SetValue(C.ContentPresenter.RecognizesAccessKeyProperty, true);
+        frame.AppendChild(words);
+        var focus = new W.FrameworkElementFactory(typeof(System.Windows.Shapes.Rectangle), FocusRing);
+        focus.SetValue(W.UIElement.VisibilityProperty, W.Visibility.Collapsed);
+        focus.SetValue(W.FrameworkElement.MarginProperty, new W.Thickness(3));
+        focus.SetValue(System.Windows.Shapes.Rectangle.RadiusXProperty, 3.0);
+        focus.SetValue(System.Windows.Shapes.Rectangle.RadiusYProperty, 3.0);
+        focus.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, 1.0);
+        focus.SetValue(System.Windows.Shapes.Shape.StrokeDashArrayProperty, new M.DoubleCollection([2.0, 2.0]));
+        focus.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
+        focus.SetValue(W.UIElement.IsHitTestVisibleProperty, false);
+        var root = new W.FrameworkElementFactory(typeof(C.Grid));
+        root.AppendChild(frame);
+        root.AppendChild(focus);
+        var template = new C.ControlTemplate(typeof(C.Primitives.ToggleButton)) { VisualTree = root };
+        W.Trigger On(W.DependencyProperty p, object value, params W.Setter[] setters)
+        {
+            var t = new W.Trigger { Property = p, Value = value };
+            foreach (var x in setters)
+                t.Setters.Add(x);
+            return t;
+        }
+        W.Setter Token(W.DependencyProperty p, string key, string? target) =>
+            target is null ? new(p, new W.DynamicResourceExtension(key)) : new(p, new W.DynamicResourceExtension(key), target);
+        template.Triggers.Add(On(W.UIElement.IsMouseOverProperty, true, Token(C.Border.BackgroundProperty, PanelTokens.BgHover, "Frame")));
+        template.Triggers.Add(On(C.Primitives.ToggleButton.IsCheckedProperty, true,
+                                 Token(C.Border.BackgroundProperty, PanelTokens.BgSelected, "Frame"),
+                                 Token(C.Border.BorderBrushProperty, PanelTokens.Accent, "Frame")));
+        // keyboard focus: the dashed ring, never the accent (the selected look)
+        template.Triggers.Add(On(W.UIElement.IsKeyboardFocusedProperty, true, new W.Setter(W.UIElement.VisibilityProperty, W.Visibility.Visible, FocusRing)));
+        template.Triggers.Add(On(W.UIElement.IsEnabledProperty, false, Token(C.Control.ForegroundProperty, PanelTokens.TextMuted, null)));
+        template.Seal();
+        return template;
+    });
+
+    /// <summary>The name of a side's keyboard focus ring in <see cref="SideTemplate"/> (the renders look for it).</summary>
+    internal const string FocusRing = "FocusRing";
+
+    /// <summary>The switch for a fact.</summary>
+    /// <param name="name">The fact's name, as a screen reader says it ("Corner lot: Yes").</param>
+    /// <param name="choices">The sides, in order: each a label and the value it chooses.</param>
+    /// <param name="chosen">The architect's choice not saved yet (the draft), or null.</param>
+    /// <param name="held">What Project Information holds now, or null (blank).</param>
+    /// <param name="choose">A side chosen: the side's control (kept where it is on screen) and its value.</param>
+    /// <param name="forget">The architect's unsaved choice taken back (SetupDraft.Forget).</param>
+    /// <param name="stretch">Fill the width (a required fact's own row), else as narrow as its words, on the right.</param>
+    internal static C.Border Make(string name, IReadOnlyList<FieldChoice> choices, string? chosen, string? held,
+                                  Action<W.FrameworkElement, string> choose, Action<W.FrameworkElement> forget, bool stretch)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        ArgumentNullException.ThrowIfNull(choose);
+        ArgumentNullException.ThrowIfNull(forget);
+        var selected = YesNoAnswer.Selected(chosen, held);
+        string LabelOf(string value) => choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
+        var words = YesNoAnswer.Words(chosen, held, LabelOf);
+        var grid = new C.Grid();
+        // the selected side in the panel's selected fill and accent outline (the ToggleButton style), never in heavier
+        // type: a side that grew on a tap would move the one beside it from under the pointer
+        var sides = new List<(C.Primitives.ToggleButton Button, string Value)>();
+        void Show(string? value)
+        {
+            foreach (var (b, v) in sides)
+                b.IsChecked = v == value;
+        }
+        for (var i = 0; i < choices.Count; i++)
+        {
+            var c = choices[i];
+            if (i > 0)
+            {
+                // the hairline between two sides
+                grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1) });
+                var line = new C.Border { Width = 1, Margin = new W.Thickness(0, 4, 0, 4) };
+                line.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.Line);
+                C.Grid.SetColumn(line, grid.ColumnDefinitions.Count - 1);
+                grid.Children.Add(line);
+            }
+            grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = stretch ? new W.GridLength(1, W.GridUnitType.Star) : W.GridLength.Auto });
+            var side = new C.Primitives.ToggleButton
+            {
+                Content = c.Label, IsChecked = selected == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(12, 3, 12, 3),
+                Margin = new W.Thickness(2), BorderThickness = new W.Thickness(1), BorderBrush = M.Brushes.Transparent,
+                Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = words, Template = SideTemplate.Value,
+            };
+            W.Automation.AutomationProperties.SetName(side, $"{name}: {c.Label}");
+            W.Automation.AutomationProperties.SetHelpText(side, words);
+            var value = c.Value;
+            side.Click += (_, _) =>
+            {
+                // a ToggleButton flips itself on a click: the sides are set to what the tap means first, so nothing on
+                // screen ever shows an answer the draft doesn't hold, even before the form is drawn again
+                switch (YesNoAnswer.Tap(chosen, held, value))
+                {
+                    case YesNoTap.Choose:
+                        Show(value);
+                        choose(side, value);
+                        break;
+                    case YesNoTap.Forget:
+                        Show(held);
+                        forget(side);
+                        break;
+                    default:
+                        Show(selected);                       // saved: kept as it is
+                        break;
+                }
+            };
+            C.Grid.SetColumn(side, grid.ColumnDefinitions.Count - 1);
+            grid.Children.Add(side);
+            sides.Add((side, value));
+        }
+        var frame = new C.Border
+        {
+            Child = grid, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(6), Tag = Tag,
+            Margin = new W.Thickness(0, 4, 0, 0), ToolTip = words,
+            HorizontalAlignment = stretch ? W.HorizontalAlignment.Stretch : W.HorizontalAlignment.Right,
+        };
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        W.Automation.AutomationProperties.SetName(frame, name);
+        W.Automation.AutomationProperties.SetHelpText(frame, words);
+        return frame;
+    }
+}

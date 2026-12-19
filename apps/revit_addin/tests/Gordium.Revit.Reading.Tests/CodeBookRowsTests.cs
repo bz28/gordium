@@ -581,7 +581,7 @@ public sealed class CodeBookRowsTests
         var listed = Screen(Model("one_family_attached", "New building"));
         Assert.NotEmpty(CodeBookRows.AskedUnderBooks(listed, null));
         Assert.True(Total(SetupSummary.MoreLine(screen, null)) > Total(SetupSummary.MoreLine(listed, null)));
-        Assert.Contains("CodeBookRows.AskedUnderBooks(_screen, _draft)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("CodeBookRows.AskedUnderBooks(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "MoreFacts.cs")), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -589,6 +589,8 @@ public sealed class CodeBookRowsTests
     {
         var (screen, draft) = Answered("one_family_attached");
         Assert.Contains(Marks.UnitsInAttachedBuilding, Marks_(CodeBookRows.AskedDeciding(screen, draft)));
+        // step 4's items leave out what the code books ask (MoreFacts.Items, PR 3's list of step 4)
+        Assert.DoesNotContain(MoreFacts.Items(screen, draft), i => i.Field.Mark == Marks.UnitsInAttachedBuilding);
         Assert.Contains(Marks.UnitsInAttachedBuilding, CodeBookRows.AskedUnderBooks(screen, draft));
         Assert.Contains("CodeBookRows.AskedUnderBooks(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs")), StringComparison.Ordinal);
     }

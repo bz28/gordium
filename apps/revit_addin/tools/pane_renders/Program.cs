@@ -280,6 +280,39 @@ internal static class Program
                                   "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
                             scrollTo(p, card);
                         });
+                        // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check
+                        // counted it, the most first, the top few shown and the rest under "N more facts"; each Yes / No
+                        // switch with neither side selected (nothing answered yet)
+                        var moreDraft = new SetupDraft();
+                        Step(make(theme, []), "03m_setup_more_facts_counts_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, rankedScreen, moreDraft, [SetupPages.MoreFactsKey]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, MoreFactsStep.MoreFactsTag));
+                            Check(card is not null && FindAll<TextBlock>(card).Any(t => TextOf(t) == MoreFacts.Note),
+                                  "03m: the More facts card, its note on top");
+                            var facts = MoreFacts.Items(rankedScreen, moreDraft);
+                            var rows = card is null ? [] : FindAll<DockPanel>(card).Where(d => d.IsVisible && Equals(d.Tag, MoreFactsStep.MoreFactTag)).ToList();
+                            var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreRulesTag)) is { } t ? TextOf(t) : null).ToList();
+                            var counted = facts.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
+                            Check(rows.Count == Math.Min(MoreFacts.Shown, facts.Count)
+                                  && said.SequenceEqual(facts.Take(rows.Count).Select(MoreFacts.RulesWords))
+                                  && counted.Count > 0 && said.Any(w => w is not null)
+                                  && counted.SequenceEqual(counted.OrderByDescending(n => n)),
+                                  $"03m: the top {MoreFacts.Shown} facts shown, the most rules first, each saying it ({string.Join(" | ", said)})");
+                            var fold = card is null ? null : FindAll<Expander>(card).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.MoreFoldTag));
+                            Check(facts.Count <= MoreFacts.Shown || fold is { IsExpanded: false } && fold.Header is TextBlock h
+                                  && TextOf(h) == MoreFacts.FoldWords(facts.Count - MoreFacts.Shown),
+                                  $"03m: the rest folded under \"{MoreFacts.FoldWords(facts.Count - MoreFacts.Shown)}\"");
+                            // a blank fact's switch: neither side selected (a held one shows what the model holds)
+                            var blankSwitches = rows.Select((r, k) => (r, f: facts[k].Field))
+                                .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null)
+                                .Select(x => FindAll<Border>(x.r).SingleOrDefault(b => Equals(b.Tag, YesNoSwitch.Tag))).ToList();
+                            Check(blankSwitches.Count > 0 && blankSwitches.All(b => b is not null && FindAll<System.Windows.Controls.Primitives.ToggleButton>(b).All(t => t.IsChecked != true)),
+                                  $"03m: every blank fact's Yes / No switch unanswered, neither side selected ({blankSwitches.Count} switches)");
+                            scrollTo(p, card);
+                        });
                     }
                     // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
                     // list them), suggested with what was found, a shaft none drawn said; "None of the others" never
@@ -2462,13 +2495,17 @@ internal static class Program
                         Check(blank.Steps.All(st => st.Line is null), $"02 {tag}: the marks in the model are no step (Ben's decision 1 of 2026-12-06)");
                         NoAmberOnEmptyFields(p.View, $"02 {tag}");
                     });
-                    // what Gordium suggests for a line drawn in the model: under its Why?, never on the count's line (the
-                    // marks are in More facts now, no step of the form (decision 1), so the count may wrap)
-                    if (blank.Lines.FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null) is { } suggested)
-                        Step(make(theme, []), $"02b_setup_why_open_{tag}", 1000, dark, p =>
+                    // what Gordium suggests for a mark drawn in the model: in its Why? fold on step 3, Rooms & marks (GOD-21: the
+                    // marks are step 3's alone, never on step 4 too), on the Accept all under the suggestions; folded, the
+                    // mark's line says how many are suggested, never the suggestion's words
+                    var suggestedMark = RoomsMarks.Marks(blank).FirstOrDefault(l => SetupSteps.SuggestsLine(l) is not null);
+                    if (tag == "childcare")                     // its doors and windows drawn: never skipped without a word
+                        Check(suggestedMark is not null, $"02b {tag}: a mark Gordium suggests for, on step 3");
+                    if (suggestedMark is { } suggested)
+                        Step(make(theme, []), $"02b_setup_mark_suggested_{tag}", 1000, dark, p =>
                         {
-                            p.Setup(title, blank, new SetupDraft(), [SetupView.MoreKey, SetupPages.MoreFactsKey, "why:" + suggested.Key]);   // the marks are in More (decision 1)
-                            SuggestionsUnderWhy(p.View, $"02b {tag}", suggested);
+                            p.Setup(title, blank, new SetupDraft(), [SetupPages.RoomsKey, RoomsStep.OpenKey(suggested.Key)]);
+                            SuggestionsOnAccept(p.View, $"02b {tag}", suggested);
                         });
                     // c: the form filled in, then the check running
                     var draft = Filled(blank, tag);
@@ -2711,16 +2748,22 @@ internal static class Program
 
     /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the
     /// count's line (where it once wrapped the count to three lines).</summary>
-    private static void SuggestionsUnderWhy(FrameworkElement view, string what, ChecklistLine line)
+    private static void SuggestionsOnAccept(FrameworkElement view, string what, ChecklistLine line)
     {
+        // step 3's NEEDS YOU card (GOD-21's redesign): its plain name and the count suggested, never the suggestion's
+        // words; its Review opened, the Accept all's hover says what Gordium suggests
         Settle(view);
         var form = FindAll<SetupView>(view).Single();
         var said = SetupSteps.SuggestsLine(line)!;
-        var texts = FindAll<TextBlock>(form).Where(t => t.IsVisible).ToList();
-        var count = texts.Single(t => TextOf(t).StartsWith(SetupSteps.LineCount(line), StringComparison.Ordinal));
-        var under = texts.Count(t => TextOf(t) == said);
-        Check(under == 1 && !TextOf(count).Contains(said, StringComparison.Ordinal),
-              $"{what}: \"{said}\" said {under} time(s), under Why?, not on the count's line (\"{TextOf(count)}\")");
+        var card = FindAll<DockPanel>(form).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag)
+            && FindAll<TextBlock>(d).Any(t => TextOf(t) == RoomsMarks.PlainName(line)));
+        var counted = card is not null && FindAll<TextBlock>(card).Any(t => TextOf(t) == RoomsMarks.NeedsLine(line)
+            && !TextOf(t).Contains(said, StringComparison.Ordinal));
+        var all = FindAll<Button>(form).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)
+            && b.Content is string c && c == RoomsMarks.AcceptAll(line.Suggestions.Count));
+        Check(counted && all?.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal),
+              $"{what}: step 3's “{RoomsMarks.PlainName(line)}” card says “{RoomsMarks.NeedsLine(line)}” and, in its Review, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”"
+              + (card is null ? " (no card)" : counted ? "" : " (no status line)") + (all is null ? " (no Accept all)" : ""));
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for
