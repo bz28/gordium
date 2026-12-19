@@ -430,7 +430,7 @@ public sealed class CalmPaneTests
     /// question. The checklist's "no ramps" tick (Marks.NoRamps, a has_none mark) asks no question:
     /// it is set on Project Information, so it has no Answer way at all.</summary>
     [Fact]
-    public void A_checklist_only_result_opens_the_checklist_filter_on_its_question()
+    public void A_checklist_only_result_opens_the_needs_input_filter_on_its_question()
     {
         JsonObject Asking(string id, MarkDefinition mark)
         {

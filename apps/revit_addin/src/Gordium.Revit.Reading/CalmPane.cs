@@ -4,11 +4,11 @@ namespace Gordium.Revit.Reading;
 
 // The calm results pane (docs/decisions/2026-12-07_calm_pane.md; Ben approved the design on 2026-12-07, and on the same
 // day GOD-7: no phase and no topics view, the results by code book only), as one tree since 2026-12-14 (Ben approved
-// "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then five filter
-// buttons (Fail, Needs you, Check by hand, Pass, All) pruning one tree, code book → chapter → section → rule rows, in
-// the code's own order; then Details (folded): the full counts and the facts. Since plan A4 the buttons are the jobs;
-// GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view (no control opened it): "Answer N
-// questions" opens the Questions filter's tree. Every topic is always on (GOD-7: no
+// "Gordium results pane: one tree by code book": PaneTree): the verdict in one line and one count line, then the filter
+// buttons (since GOD-20: Fail, Needs input, Architect review, Pass, All) pruning one tree, code book → chapter → section →
+// rule rows, in the code's own order; then Details (folded): the full counts and the facts. Since plan A4 the buttons
+// are the jobs; GOD-12 item 7 retired "Needs you"'s flat list of questions and fixes, and its view (no control opened
+// it): "Answer N questions" opens the Needs input filter's tree. Every topic is always on (GOD-7: no
 // phase or preset turns one off), but for "Check zoning only" (some of the five facts left blank): stamped partial, its
 // verdict never Complies, saying how to finish (PartWords). Revit-free and tested (CalmPaneTests, PaneTreeTests); the pane
 // only draws these entries. Its safety rules, each pinned by a test:
@@ -367,8 +367,8 @@ public static class CalmPane
     }
 
     /// <summary>Where a result's page's "Answer N questions" goes in the calm list (GOD-12 item 7): the filter of its
-    /// questions' job (Needs input for a fact about the project or a checklist line, GOD-20; else Architect review, an
-    /// open question about the law), opened down to the result (its book, chapter and section), the keyboard on the
+    /// questions' job (Needs input, GOD-20: a fact about the project or a checklist line; an open question about the law
+    /// has no question here, so no way), opened down to the result (its book, chapter and section), the keyboard on the
     /// result's <see cref="AnswerFocus"/>; null when the result asks no question there.</summary>
     public static (IReadOnlyList<string> Keys, string? Focus)? AnswerWay(ResultViewsModel model, string rowId,
                                                                         IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null)
@@ -378,8 +378,7 @@ public static class CalmPane
         if (!Asks(model, fields, draft).Any(a => IsQuestion(a.Card.Kind) && a.Question is not null && a.Card.Rows.Any(r => r.Id == rowId)))
             return null;
         var jobs = PaneJobs.Of(model);
-        PaneFilter? filter = jobs.Asks(rowId, Job.Question) || jobs.Asks(rowId, Job.Checklist) ? PaneFilter.NeedsInput
-                           : jobs.Asks(rowId, Job.Review) ? PaneFilter.Review : null;
+        PaneFilter? filter = jobs.Asks(rowId, Job.Question) || jobs.Asks(rowId, Job.Checklist) ? PaneFilter.NeedsInput : null;
         if (filter is not { } f)
             return null;
         var path = PathTo(model, rowId, fields, draft);

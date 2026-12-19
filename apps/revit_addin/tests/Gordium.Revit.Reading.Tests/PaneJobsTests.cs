@@ -355,15 +355,23 @@ public sealed class PaneJobsTests
         Assert.Equal("1 to do · 1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
     }
 
-    /// <summary>Review round 1: an answer that tells nothing apart (an older checker) counts no job.</summary>
+    /// <summary>An answer that tells nothing apart (an older checker) asks nothing to put in the model; review round 1 of
+    /// GOD-20: each of its results in review is architect review, one per rule (they were reachable under All alone),
+    /// and its line still says its rules in review.</summary>
     [Fact]
-    public void An_answer_that_tells_nothing_apart_counts_no_job()
+    public void An_answer_that_tells_nothing_apart_has_each_result_in_review_under_architect_review()
     {
         var m = Real().First().Model;
         var v = m.Views! with { Work = m.Views!.Work with { Told = false } };
         var jobs = PaneJobs.Of(v);
-        Assert.Equal(0, jobs.Counts.ToDo);
-        Assert.Empty(jobs.RowJobs);
+        var waiting = v.Code.SelectMany(RowsUnder).Where(r => r.Verdict == Verdict.NeedsReview && !v.Work.LawsDown.Contains(r.RuleKey)).ToList();
+        Assert.NotEmpty(waiting);
+        Assert.Equal(waiting.Select(r => r.Id).ToHashSet(), jobs.RowJobs.Keys.ToHashSet());
+        Assert.All(jobs.RowJobs.Values, j => Assert.Equal([Job.Review], j));
+        Assert.Equal(0, jobs.Counts.NeedsInput);
+        Assert.Equal(waiting.Select(r => r.RuleKey).Distinct().Count(), jobs.Counts.Review);
+        Assert.Contains("need review", PaneJobs.Line(v.Work, jobs.Counts), StringComparison.Ordinal);
+        Assert.DoesNotContain("to do", PaneJobs.Line(v.Work, jobs.Counts), StringComparison.Ordinal);
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));

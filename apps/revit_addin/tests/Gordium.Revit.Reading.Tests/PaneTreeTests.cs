@@ -387,7 +387,7 @@ public sealed class PaneTreeTests
         SetupScreen.Build(new RevitModel { Document = "apartment.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue>() }, [], null).Fields;
 
     /// <summary>Review round 1 of GOD-12 PR 7: a result asking two questions or more has each drawn in the tree
-    /// "Answer N questions" opens (the Questions filter at the result), each once on its own line, the keyboard on the
+    /// "Answer N questions" opens (the Needs input filter at the result; the Questions filter before GOD-20), each once on its own line, the keyboard on the
     /// first; only its first was drawn, and with the flat list gone the second could be reached nowhere.</summary>
     [Fact]
     public void Every_question_a_result_asks_is_in_the_tree_answer_opens()
@@ -581,7 +581,23 @@ public sealed class PaneTreeTests
         var needs = Layout(m, AllOpen(m));                      // under All: no Needs you view since GOD-12 item 7
         Assert.Equal(["a1", "b1"], needs.OfType<ListRowEntry>().Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
         Assert.Contains(needs, e => e is ListRowEntry { Mark.Status: RowStatus.Fail });
+        // review round 1 of GOD-20: each is under Architect review too (it was reachable under All alone), the fail too
+        var review = Layout(m, AllOpen(m, PaneFilter.Review)).OfType<ListRowEntry>().ToList();
+        Assert.Equal(["a1", "b1"], review.Where(e => e.Mark!.Status == RowStatus.NeedsYou).Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        Assert.Contains(review, e => e.Mark!.Status == RowStatus.Fail);
         AssertAddsUp(m);
+    }
+
+    /// <summary>Review round 1 of GOD-20: a place of a rule to check by hand that isn't checked yet is listed under
+    /// Architect review (nothing hidden), yet keeps its own word: only a row itself waiting on the architect says
+    /// "Architect review".</summary>
+    [Fact]
+    public void A_place_not_checked_yet_keeps_its_own_word_under_architect_review()
+    {
+        Assert.Equal(PaneTree.ReviewWord, PaneTree.RowWord(new TreeMark(RowStatus.ByHand, null, 0) { Ask = Job.Review }));
+        Assert.Equal(PaneTree.ReviewWord, PaneTree.RowWord(new TreeMark(RowStatus.NeedsYou, null, 0) { Ask = Job.Review }));
+        Assert.Equal(PaneTree.Word(RowStatus.NotChecked), PaneTree.RowWord(new TreeMark(RowStatus.NotChecked, null, 0) { Ask = Job.Review }));
+        Assert.Equal(PaneTree.Word(RowStatus.Pass), PaneTree.RowWord(new TreeMark(RowStatus.Pass, null, 0) { Ask = Job.Review }));
     }
 
     [Fact]

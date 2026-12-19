@@ -185,7 +185,9 @@ public static class PaneTree
         Job.Question => "Question",
         // whose fix (GOD-18): the architect's, or a limit of Gordium's own (never "Fix" for that)
         Job.Fix => mark.Limit ? Blockers.GordiumLimit : Blockers.YourFix,
-        Job.Review => ReviewWord,
+        // only a row itself waiting on the architect says it: a place of a rule to check by hand that isn't checked yet
+        // is listed under the filter (nothing hidden) but keeps its own word, "Not checked" (review round 1 of GOD-20)
+        Job.Review when mark.Status is RowStatus.NeedsYou or RowStatus.ByHand => ReviewWord,
         _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : Word(mark.Status),
     };
 

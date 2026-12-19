@@ -100,6 +100,10 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
                 listed[f] = rows.Select(e => e.Row.Row.Id).ToHashSet(StringComparer.Ordinal);
                 // only labels and grouping change: a result's status under any filter is its own (its verdict's)
                 Assert.All(rows, e => Assert.Equal(tally.Marks[e.Row.Row.Id].Status, e.Mark!.Status));
+                // only a row waiting on the architect says "Architect review"; a place not checked yet keeps its word
+                // (review round 1)
+                Assert.All(rows.Where(e => e.Mark!.Status is not (RowStatus.NeedsYou or RowStatus.ByHand)),
+                           e => Assert.NotEqual(PaneTree.ReviewWord, PaneTree.RowWord(e.Mark!)));
             }
             string Missing(IEnumerable<ResultRow> rows, PaneFilter f) =>
                 string.Join(", ", rows.Where(r => !listed[f].Contains(r.Id)).Take(5).Select(r => r.Id));

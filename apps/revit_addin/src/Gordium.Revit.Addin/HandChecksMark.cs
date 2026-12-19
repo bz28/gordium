@@ -28,7 +28,7 @@ internal static class HandChecksMark
     /// is written). Null when written (or nothing changed), else why not, for the pane to say.</summary>
     internal static string? Write(Document doc, RevitApplication app, string key, bool done)
     {
-        // a section's line (plan A5) sends its results' fingerprints apart by spaces: all of them in the one write
+        // a key may hold several results' fingerprints apart by spaces (the stored words' own form): all in the one write
         var words = Read(doc).WithKeys(key.Split(' ', StringSplitOptions.RemoveEmptyEntries), done).Words();
         var step = MarkSetup.StepFor(Marks.HandChecks, RevitMarks.Bindings(doc));
         if (step.Action == MarkSetupAction.Conflict)

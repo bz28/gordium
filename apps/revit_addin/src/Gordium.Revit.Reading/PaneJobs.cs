@@ -56,7 +56,8 @@ public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes
 /// <summary>The results' jobs: each counted (<see cref="JobCounts"/>) and each result's jobs, so a filter button shows the
 /// results of its jobs in the code-book tree.</summary>
 /// <param name="Counts">The jobs counted.</param>
-/// <param name="RowJobs">Each result in review's jobs, by result id (a result may ask several things).</param>
+/// <param name="RowJobs">Each result's jobs, by result id (a result may ask several things): every result in review, and
+/// every open place of a rule to check by hand (a place not checked yet too: architect review).</param>
 public sealed record JobTally(JobCounts Counts, IReadOnlyDictionary<string, IReadOnlySet<Job>> RowJobs)
 {
     public static JobTally None { get; } = new(JobCounts.Zero, new Dictionary<string, IReadOnlySet<Job>>());
@@ -132,13 +133,13 @@ public static class PaneJobs
     /// rules, one per rule: a rule whose every place is ticked "Done, I checked it" (<paramref name="checks"/>:
     /// <see cref="HandChecks.DoneRules"/>) is done, never counted as to do (review round 1 of A4), yet its results stay
     /// under the filter (in their section's "Checked by you"). An answer that tells nothing apart (an older checker:
-    /// <see cref="RuleWork.Told"/> false, every row a card of its own, none to check by hand) counts no job.</summary>
+    /// <see cref="RuleWork.Told"/> false, every row a card of its own, none to check by hand) asks nothing the pane can
+    /// tell apart: each of its results in review is architect review (review round 1 of GOD-20: they were reachable
+    /// under All alone), its line still saying its rules in review (<see cref="Line"/>).</summary>
     public static JobTally Of(ResultViewsModel model, HandChecks? checks = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Work;
-        if (!work.Told)
-            return new JobTally(JobCounts.Zero with { Fail = work.Fails.Count, Pass = work.Complies }, new Dictionary<string, IReadOnlySet<Job>>());
         var done = HandChecks.DoneRules(work, checks);
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var keys = new Dictionary<Job, HashSet<string>>();
@@ -161,7 +162,8 @@ public static class PaneJobs
             if (job == Job.Review && !done.Contains(r.RuleKey))
                 Keys(Job.Review).Add(r.RuleKey);
         }
-        foreach (var g in model.WholeFix ?? model.Fix)
+        IEnumerable<FixGroup> groups = work.Told ? model.WholeFix ?? model.Fix : [];   // untold: no ask told apart
+        foreach (var g in groups)
             foreach (var c in g.Cards)
             {
                 if (JobOf(c) is not { } job || !seen.Add(c.Kind + "|" + c.Key))
