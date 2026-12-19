@@ -5,6 +5,7 @@ against the new on every formula of every rulebook in the repo, each with values
 
 import ast
 import random
+import re
 from pathlib import Path
 
 import pytest
@@ -131,3 +132,42 @@ def test_a_float_value_still_makes_a_float_whatever_was_kept_for_the_text():
     assert type(formula.evaluate(text, {"a": 1.0, "b": 2}, kinds)) is float
     assert type(formula.evaluate(text, {"a": 1, "b": 2}, kinds)) is int
     assert type(formula.evaluate("a / 1", {"a": 2}, kinds)) is float          # a division, written in the text
+
+
+TYPES = [formula.NUMBER, formula.TEXT, formula.BOOL, "list of number", "list of text", formula.ANY_LIST, "other"]
+RULES = ["arithmetic", "minus", "min/max", "ordering", "equality", "membership", "not", "and/or", "if", "list", "x"]
+
+
+def test_each_operator_kind_check_kept_is_the_type_rules_own_for_every_kind_of_operand():
+    """_checked keeps result_type's answer by the rule and its operands' kinds (_result_kept): for every rule and
+    every list of up to three kinds, the same kind, or the same mismatch in the same words."""
+    import itertools
+    for rule in RULES:
+        for n in range(4):
+            for kinds in itertools.product(TYPES, repeat=n):
+                try:
+                    want = (formula.result_type(rule, list(kinds)), None)
+                except formula._Mismatch as e:
+                    want = (None, str(e))
+                except Exception as e:              # too few operands for the rule: the same error, never kept
+                    with pytest.raises(type(e), match=re.escape(str(e))):
+                        formula._result_kept(rule, kinds)
+                    continue
+                assert formula._result_kept(rule, kinds) == want, (rule, kinds)
+
+
+def test_a_number_made_exact_is_the_decimal_it_is_written_as_whatever_was_kept_before():
+    """_exact keeps a float's or an int's Fraction by its type and value: the same as Fraction(repr(x)) or
+    Fraction(x) every time, 0.0 and -0.0 alike, an int never a float's, and anything else as it is."""
+    from fractions import Fraction
+    rng = random.Random(7)
+    values = [0.0, -0.0, 0.1, 0.2, 1.0, 1, 2, 10 ** 30, 2.5, 1e-7, 123456.789, True, False, "a", None]
+    values += [rng.uniform(-1e6, 1e6) for _ in range(2000)] + [rng.randint(-10 ** 9, 10 ** 9) for _ in range(500)]
+    for x in values * 2:                                   # twice: the second from what was kept
+        got = formula._exact(x)
+        if type(x) is float:
+            assert type(got) is Fraction and got == Fraction(repr(x)), x
+        elif type(x) is int:
+            assert type(got) is Fraction and got == Fraction(x), x
+        else:
+            assert got is x, x

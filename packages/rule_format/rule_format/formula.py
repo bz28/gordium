@@ -399,10 +399,20 @@ def _value_type(x) -> str:
 def _checked(rule: str, operands: list):
     """The result kind of `rule` on these operand values, by the type rules (a defence: type_of has checked
     them); EvaluationError if they don't fit."""
+    kind, why = _result_kept(rule, tuple(_value_type(x) for x in operands))
+    if why is not None:
+        raise EvaluationError(why) from None
+    return kind
+
+
+@lru_cache(maxsize=None)
+def _result_kept(rule: str, kinds: tuple) -> tuple:
+    """(result_type(rule, kinds), None), or (None, its mismatch's words): kept by the rule and the operands' kinds,
+    a few hundred at most (eleven rules, seven kinds, two or three operands), so each is worked out once."""
     try:
-        return result_type(rule, [_value_type(x) for x in operands])
+        return result_type(rule, list(kinds)), None
     except _Mismatch as e:
-        raise EvaluationError(str(e)) from None
+        return None, str(e)
 
 
 def _shown(x):
@@ -420,11 +430,19 @@ def _unknown(*xs):
 
 def _exact(x):
     """A number as the decimal it is written as (a float by its shortest repr: 0.2 -> 1/5), else as it is."""
-    if type(x) is float:
-        return Fraction(repr(x))
-    if type(x) is int:
-        return Fraction(x)
+    if type(x) is float or type(x) is int:
+        return _exact_number(type(x), x)
     return x
+
+
+EXACT_KEPT = 65536         # numbers made exact kept (a check's constants and measurements; each a few hundred bytes)
+
+
+@lru_cache(maxsize=EXACT_KEPT)
+def _exact_number(kind: type, x):
+    """_exact of a float or an int, kept by its type and value: a Fraction can't be changed, and two floats equal as
+    keys (0.0 and -0.0) give equal Fractions. Fraction(repr(x)) read the float's text again on every evaluation."""
+    return Fraction(repr(x)) if kind is float else Fraction(x)
 
 
 def _plain(x, floats: bool):
