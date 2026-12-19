@@ -1318,7 +1318,6 @@ public sealed class EntryView : C.Border
         return Edged(box, RowStatus.ByHand, e.Stale);
     }
 
-
     /// <summary>A line with its status's edge at its left (the one tree: a red edge always leads to a fail).</summary>
     private static C.DockPanel Edged(W.UIElement content, RowStatus edge, bool stale)
     {
