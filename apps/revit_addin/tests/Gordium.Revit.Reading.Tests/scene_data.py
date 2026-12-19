@@ -20,7 +20,9 @@ def main() -> int:
                 "lot_arcs": {str(k): a for k, a in c.lot_arcs(scene).items()}, "others": c.others(scene),
                 "open_lots": sorted(c.open_lots(scene)), "picked": c.picked(scene), "group": bool(scene.get("group")),
                 "spots": c.spot_grades(scene), "facts": c.facts(scene),
-                "steps": {step: {"solids": c.solids(scene, step), "verdicts": c.expected_verdicts(scene, step)}
+                "steps": {step: {"solids": c.solids(scene, step), "verdicts": c.expected_verdicts(scene, step),
+                                 # a host that says where each left-out object stands (left_out[].outline)
+                                 "verdicts_placed": c.expected_verdicts(scene, step, placed=True)}
                           for step in c.steps(scene)}}
         sys.stdout.write(json.dumps(line, allow_nan=False) + "\n")
     return 0

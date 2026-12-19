@@ -504,9 +504,52 @@ def common_verdicts() -> dict:
     return yaml.safe_load(COMMON.read_text(encoding="utf-8"))["verdicts"]
 
 
-def expected_verdicts(scene: dict, step: str = STEPS[0]) -> dict:
-    own = scene["expected"] if step == STEPS[0] else scene["then"]["expected"]
-    return {**common_verdicts(), **own}
+def expected_verdicts(scene: dict, step: str = STEPS[0], placed: bool = False) -> dict:
+    """The scene's hand-worked verdicts. `placed`: for a host that says where each left-out object stands
+    (left_out[].outline, protocol 1.4), with the rows that then change (the scene's `placed`: a yard an object stands
+    clear of no longer waits on it)."""
+    at = scene if step == STEPS[0] else scene["then"]
+    return {**common_verdicts(), **at["expected"], **((at.get("placed") or {}) if placed else {})}
+
+
+def placed(doc: dict) -> bool:
+    """Whether a description says where any left-out object stands (left_out[].outline)."""
+    return any(isinstance(o, dict) and "outline" in o for o in doc.get("left_out") or [])
+
+
+def footprint(scene: dict, oid: str, step: str = STEPS[0]) -> list | None:
+    """Where a scene's left-out object stands, in plan: its outline's corners, or for a block holding buildings, every
+    corner of the solids in it; None for one with nothing in it to stand anywhere."""
+    for o in others(scene):
+        if o["id"] != oid:
+            continue
+        if "outline" in o:
+            return [list(p[:2]) for p in o["outline"]]
+        held = [list(p[:2]) for s in solids(scene, step) if s.get("in_block") == oid for p in s["outline"]]
+        return held or None
+    return None
+
+
+def outline_differences(scene: dict, doc: dict, ids: dict | None = None, step: str = STEPS[0]) -> list[str]:
+    """Why the outlines a host sends (left_out[].outline) can't be trusted: each must cover where its object stands
+    (every corner of it within TOL of the outline's convex hull: the checker reads the hull, so a smaller one could
+    clear a yard the object stands in, a false pass); one for an object that stands nowhere (an empty block) is
+    refused. A host may leave an outline out (its verdicts are then the cautious ones)."""
+    from shapely.geometry import MultiPoint, Point
+    out = []
+    for o in rename(doc, ids or {}).get("left_out") or []:
+        if not isinstance(o, dict) or "outline" not in o:
+            continue
+        want = footprint(scene, o.get("id"), step)
+        if want is None:
+            out.append(f"left out {o.get('id')}: an outline sent for an object with nothing in it to place")
+            continue
+        hull = MultiPoint([tuple(p) for p in o["outline"]]).convex_hull
+        far = [p for p in want if hull.distance(Point(p)) > TOL]
+        if far:
+            out.append(f"left out {o.get('id')}: its outline leaves out {len(far)} corner(s) of where it stands "
+                       f"(first {far[0]}): a false-pass risk")
+    return out
 
 
 def verdicts(doc: dict, scene_facts: dict) -> dict:
@@ -528,11 +571,12 @@ def conformance(scene: dict, doc: dict, ids: dict | None = None, step: str = STE
                       list(lot_arcs(scene).values()) if has_model(scene) else [])
     if any(d.startswith("not a valid description") for d in out):
         return out
+    out += outline_differences(scene, doc, ids, step)
     try:
         got = verdicts(doc, facts(scene))
     except (SiteRefused, ValueError) as e:
         return out + [f"check_site refused it: {e}"]
-    return out + [f"verdict {d}" for d in verdict_differences(got, expected_verdicts(scene, step))]
+    return out + [f"verdict {d}" for d in verdict_differences(got, expected_verdicts(scene, step, placed(doc)))]
 
 
 # ---- recordings: a host's descriptions, recorded on its own machine ---------------------------------------------

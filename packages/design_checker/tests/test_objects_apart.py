@@ -19,8 +19,9 @@ The law (Chapter 325, 2026-10 text):
 So an object that could be a structure (`could_be_building: true`), standing apart, keeps every required yard (to
 the walls and to the eaves) at needs review, naming it; one that can't be (`could_be_building: false`: a Revit tree
 or entourage, or an element the architect marked "Not a structure") doesn't. The check never sees where it stands
-(the description has no outline for it), so every yard waits, not only the one it may stand in. Lot coverage already
-waits on any object left out (unchanged here).
+(here the description has no outline for it), so every yard waits, not only the one it may stand in. With its
+outline sent (protocol 1.4), only the yards it stands in wait: test_left_out_outlines.py. Lot coverage already waits
+on any object left out (unchanged here).
 
 The house is conformance scene 01's box house (every zoning row it measures complies)."""
 
