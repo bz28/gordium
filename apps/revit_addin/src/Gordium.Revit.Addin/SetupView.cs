@@ -33,6 +33,10 @@ internal sealed record SetupHandlers(
     /// (<see cref="SetupSummary.ConfirmedKey"/>), then the next screen.</summary>
     public Action<SetupPage, bool> ConfirmBooks { get; init; } = (_, _) => { };
 
+    /// <summary>Selects elements as Select does, saying nothing at the pane's top: the screen says it beside what was
+    /// clicked (Ben's walkthrough of step 3, 2026-12-19: the long line pushed the screen down).</summary>
+    public Action<IReadOnlyList<string>> SelectHere { get; init; } = _ => { };
+
     /// <summary>A room ticked or unticked in the Sleeping rooms tab (the draft only, written on Save).</summary>
     public Action<string, bool> TickRoom { get; init; } = (_, _) => { };
 

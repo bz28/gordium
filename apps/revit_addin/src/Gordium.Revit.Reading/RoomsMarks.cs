@@ -52,7 +52,7 @@ public static class RoomsMarks
         ["exit_door"] = ("Unit entry doors", "each dwelling’s own exit door"),
         ["exit"] = ("Building exits", "the doors that leave the building"),
         ["operation"] = ("How windows open", "how each window and door type opens"),
-        ["clear_opening"] = ("Clear opening size", "confirmed from the maker’s sizes"),
+        ["clear_opening"] = ("Clear opening size", "from the maker’s sizes"),
         ["room_use"] = ("Room use", "where an escape route may pass"),
         ["can_be_locked"] = ("Locked rooms", "rooms locked against those passing through"),
         ["pass_through"] = ("Rooms you pass through", "rooms a route may pass through"),
@@ -71,10 +71,28 @@ public static class RoomsMarks
     public static string NeedsLine(ChecklistLine l)
     {
         ArgumentNullException.ThrowIfNull(l);
+        var left = Math.Max(0, l.Total - l.Set);
+        // a stamp confirmed per type from the maker's tables: "2 window and door types to confirm from the maker's sizes"
+        if (l.Suggestions.Count == 0 && l.Key == ConfirmedKey && Plain.TryGetValue(l.Key, out var c))
+            return $"{left} {l.Noun} to confirm {c.For}";
         var state = l.Suggestions.Count > 0 ? $"{l.Suggestions.Count} suggested"
             : l.CountWords is not null ? MarkState(l).TrimEnd('.')
-            : $"{Math.Max(0, l.Total - l.Set)} of {l.Total} {l.Noun} not set";
+            : $"{left} of {l.Total} {l.Noun} not set";
         return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
+    /// <summary>The line confirmed per type from the makers' tables (the clear opening's stamp).</summary>
+    private const string ConfirmedKey = "clear_opening";
+
+    /// <summary>The short line under a card after Show: "Selected 33 rooms. Set them in Properties." (a type's mark: "Set
+    /// their types in Edit Type."); the long words (<see cref="SetupSteps.SelectedWords"/>) on its hover.</summary>
+    public static string SelectedLine(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var n = l.Unset.Count;
+        var what = n == 1 ? "Selected 1" : l.PerType ? $"Selected {n} elements" : $"Selected {n} {l.Noun}";
+        return what + (l.PerType ? (n == 1 ? ". Set its type in Edit Type." : ". Set their types in Edit Type.")
+                                 : (n == 1 ? ". Set it in Properties." : ". Set them in Properties."));
     }
 
     /// <summary>A done line's short count ("7 doors", "12 of 12 window and door types").</summary>
