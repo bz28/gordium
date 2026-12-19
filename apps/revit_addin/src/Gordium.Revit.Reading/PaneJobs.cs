@@ -236,7 +236,8 @@ public static class PaneJobs
         else if (jobs.ToDo > 0)
             parts.Add($"{jobs.ToDo} to do");
         else if (work.FromYou.Count > 0)
-            // rules waiting on the architect with no ask this pane counts as a job: said as rules, never hidden
+            // a safety net: since GOD-20 every result waiting on the architect has a job, so this shouldn't be reached;
+            // were one ever left without, its rules are said, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
         if (reviewDone > 0)
             parts.Add($"{RuleCounts.RulesWords(reviewDone)} checked by you");
