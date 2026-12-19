@@ -2523,12 +2523,24 @@ internal static class Program
         // GOD-20: the rules left to the architect's own check are Architect review's, counted on its button: a rule with a
         // call one by one, the others one per law section (each section with an open place once), and no section at the
         // foot lists them apart
-        var jobCounts = PaneJobs.Of(rows.Views!).Counts;
-        var handSections = HandSections.Of(rows.Views!).All.Count(s => s.Places.Count > 0);
+        var jobTally = PaneJobs.Of(rows.Views!);
+        var jobCounts = jobTally.Counts;
+        var hand = HandSections.Of(rows.Views!);
+        var handSections = hand.All.Count(s => s.Places.Count > 0);
         var callRules = HandSections.CallRules(rows.Views!).Count;
-        Check(work.ByHand.Count == 0 || !work.Told || (jobCounts.Sections == handSections && jobCounts.Review >= handSections + callRules),
+        IEnumerable<ResultRow> TreeRows(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(TreeRows));
+        var ruleOf = rows.Views!.Code.SelectMany(TreeRows)
+                         .Concat(rows.Views.Fix.SelectMany(g => g.Cards).SelectMany(c => c.Rows))
+                         .DistinctBy(r => r.Id).ToDictionary(r => r.Id, r => r.RuleKey);
+        var reviewRows = jobTally.RowJobs.Where(kv => kv.Value.Contains(Job.Review)).Select(kv => kv.Key).ToList();
+        var oneByOne = reviewRows.Where(ruleOf.ContainsKey).Select(id => ruleOf[id])
+                                 .Where(r => !hand.ByRule.ContainsKey(r)).Distinct(StringComparer.Ordinal).Count();
+        Check(work.ByHand.Count == 0 || !work.Told
+              || (reviewRows.All(ruleOf.ContainsKey) && jobCounts.Sections == handSections
+                  && jobCounts.Review == handSections + oneByOne && oneByOne >= callRules),
               $"{tag}: Architect review counts every rule to check by hand, by section ({jobCounts.Review}: "
-              + $"{jobCounts.Sections} sections of {handSections}, {callRules} rules with a call, of {work.ByHand.Count} rules to check by hand)");
+              + $"{jobCounts.Sections} sections of {handSections}, {oneByOne} rules one by one ({callRules} with a call), "
+              + $"of {work.ByHand.Count} rules to check by hand)");
         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check against the code's words", StringComparison.Ordinal)),
               $"{tag}: no section at the foot says the code's words");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its

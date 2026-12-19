@@ -31,8 +31,9 @@ public enum Job
 /// <param name="Checklist">The building checklist's facts asked (each once, whatever rules ask it).</param>
 /// <param name="Questions">The questions about the project (each once).</param>
 /// <param name="Fixes">The fixes in the model, each cause once (<see cref="PaneJobs.CauseOf"/>).</param>
-/// <param name="Review">What is left to the architect's review (GOD-20): each call to make or open question one per rule,
-/// and the rules to check by hand one per law section (<see cref="Sections"/>), less those ticked done.</param>
+/// <param name="Review">What is left to the architect's review (GOD-20): each rule under review that isn't to check by hand
+/// against the code's words (a call to make, an open question, any other result in review asking nothing to put in the
+/// model) one per rule, and the rules to check by hand one per law section (<see cref="Sections"/>), less those ticked done.</param>
 /// <param name="Pass">The rules that comply everywhere (<see cref="RuleWork.Complies"/>).</param>
 public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes, int Review, int Pass)
 {

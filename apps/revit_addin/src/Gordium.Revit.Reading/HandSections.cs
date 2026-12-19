@@ -78,7 +78,9 @@ public static class HandSections
     /// <summary>Each section holding a place of a rule of <see cref="Rules"/>, by its node in the code books (the deepest
     /// node with rows of its own or rule nodes: a rule node's rows are its section's); each rule in the first such section
     /// in the code's order, so in exactly one. A rule found under no section (no place in the code books) is in a section
-    /// of its own (<see cref="Sectioned.Other"/>), never dropped.</summary>
+    /// of its own (<see cref="Sectioned.Other"/>), still counted, never dropped from the count; it has no tick, as its
+    /// rows sit under no node of the tree (the code books' tree places every row, so none is found there:
+    /// ArchitectReviewTests pins it).</summary>
     public static Sectioned Of(ResultViewsModel model)
     {
         ArgumentNullException.ThrowIfNull(model);

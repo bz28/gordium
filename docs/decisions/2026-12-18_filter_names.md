@@ -40,7 +40,7 @@ section at the list's foot, "For you to check against the code's words" (the twe
    "Architect review" counts a call or an open question one per rule (as Your call did), and the rules to check by hand
    one per law section, less those ticked done (a section once every place of its rules is ticked). The line under the
    verdict says the two buttons' counts as "N to do" and, the sections among them, "M sections to check by hand" (the
-   four-unit building: "1 fail · 110 to do · 36 sections to check by hand", the saved live answer), and "N rules checked by you" for rules
+   twelve-unit building's held answer: "2 fail · 113 to do · 36 sections to check by hand · 8 not checked yet"), and "N rules checked by you" for rules
    ticked done, which are still open. The Summary, Excel and the ribbon's badge keep the rule counts, as before.
 5. **Only labels and grouping change.** No status, colour, verdict or rule count moves: a result's status is its
    verdict's under every filter, no filter hides a fail, and every result stays listed under All. Every result waiting

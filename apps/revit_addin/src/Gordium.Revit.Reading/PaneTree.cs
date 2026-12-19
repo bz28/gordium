@@ -160,7 +160,7 @@ public static class PaneTree
     public static string? FilterTip(PaneFilter f) => f switch
     {
         PaneFilter.NeedsInput => "Something to add, mark or measure in the model before Gordium can check the rule. Not a failure. (Every fail stays shown.)",
-        PaneFilter.Review => "Places where the code leaves the decision to you, and rules Gordium leaves to you to check against the code's words, by section, each with its own tick. A tick never makes a rule pass. (Every fail stays shown.)",
+        PaneFilter.Review => "Places where the code leaves the decision to you, questions where the law reads more than one way, and rules Gordium leaves to you to check against the code's words, by section, each with its own tick. A tick never makes a rule pass. (Every fail stays shown.)",
         _ => null,
     };
 
