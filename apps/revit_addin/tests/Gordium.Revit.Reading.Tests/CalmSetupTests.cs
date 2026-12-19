@@ -101,6 +101,10 @@ public sealed class CalmSetupTests
         var model = new RevitModel { Document = "b.rvt", Marked = [], ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.StoriesAboveGradePlane.Guid] = new(true, held) } };
         var draft = new SetupDraft();
         draft.Choose(Marks.StoriesAboveGradePlane, typed);
+        // no address given: the footer says only the address after the emptied box (Ben's walkthrough, 2026-12-19)
+        var noAddress = PaneWords.FactsFooter(SetupScreen.Build(model, [], null, draft), draft);
+        Assert.Equal($"Stories above grade plane left blank: the model holds {held}. {PaneWords.NoAddress}", noAddress);
+        model = model with { ProjectAddress = "408 Franklin St, Ithaca, NY 14850" };      // the rest as before, an address given
         var screen = SetupScreen.Build(model, [], null, draft);
         var box = screen.Fields.Single(f => f.Mark == Marks.StoriesAboveGradePlane);
         Assert.True(draft.Emptied(box));

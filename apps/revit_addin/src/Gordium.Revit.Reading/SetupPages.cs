@@ -395,7 +395,8 @@ public static class ScreenOne
 
     /// <summary>Whether the lookup has answered for the address the form holds (found it, or failed: the rows then open so
     /// the architect types the answers), or, with no lookup this session, the address the project holds, unchanged, is
-    /// already placed (a place is only ever found by a lookup of it: SetupFacts.LookedUp, saved with the project). An
+    /// already placed by a lookup of it (its saved place: SetupFacts.PlaceAt, never the worker's options, which may place
+    /// it by the address's words). An
     /// address typed and not looked up, or one never placed, is not settled: Look up first.</summary>
     public static bool Settled(SetupScreen screen, SetupDraft draft)
     {
@@ -409,7 +410,9 @@ public static class ScreenOne
             return false;
         if (screen.Lookup is { } lookup && SetupFacts.LookupFor(lookup, now))
             return !lookup.Running;
-        return !draft.Changes(field) && screen.Place?.Name is not null;
+        // a place saved for this very address (SavedPlace: only a lookup of it saves one, outside included), never the
+        // worker's options' place, which may come from the address's words alone (review: "NY 14850" placed New York State)
+        return !draft.Changes(field) && SetupFacts.PlaceAt(draft, screen.PlaceHeld, now) is not null;
     }
 
     /// <summary>The found facts the lookup stands by (<see cref="AddressFinding.Offers"/>: <see cref="AddressFinding.Sure"/>,
@@ -422,7 +425,9 @@ public static class ScreenOne
         if (screen.Lookup is not { Finding: { Found: true } found } lookup || !SetupFacts.LookupFor(lookup, AddressNow(screen, draft)))
             return [];
         return found.Offers(screen.ZoningLeftOut ? null : screen.Zones)
-                    .Where(o => draft.Chosen(o.Mark) is null && screen.Fields.FirstOrDefault(f => f.Mark == o.Mark)?.Current is null)
+                    .Where(o => draft.Chosen(o.Mark) is null
+                                && screen.Fields.FirstOrDefault(f => f.Mark == o.Mark) is var held
+                                && (held is null || held.Current is null && held.Problem is null))   // never over text it can't read
                     .Select(o => (o.Mark, o.Value, SetupSources.Found(found, o.Mark))).ToList();
     }
 
@@ -492,7 +497,8 @@ public static class ScreenOne
         ArgumentNullException.ThrowIfNull(finding);
         if (!finding.Found)
             return null;
-        var parts = new List<string> { finding.Address is { } a ? "Found " + a.Split(',')[0].Trim() : "Found the lot" };
+        // the address said as found only where the lookup stands by it; doubted, said so on the line itself (review)
+        var parts = new List<string> { finding.Address is { } a ? "Found " + a.Split(',')[0].Trim() + (finding.Sure("address") ? "" : " (not sure)") : "Found the lot" };
         if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
             parts.Add(zone);
         return string.Join(" · ", parts);
