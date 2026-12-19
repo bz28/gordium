@@ -306,7 +306,9 @@ public sealed class CodeBookTicksTests
         Assert.True(SetupScreen.Build(model, [], Options(Ithaca, IthacaCodes), elsewhere).ZoningLeftOut);
         var ticked = new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>(marks) { [Marks.CodeBooks.Guid] = new(false) } };
         Assert.False(SetupScreen.Build(ticked, [], Options(Ithaca, IthacaCodes), new SetupDraft()).ZoningLeftOut);
-        var view = Env.SetupUi;
-        Assert.Contains("found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones)", view, StringComparison.Ordinal);
+        // zoning unticked, no district filled in from a lookup nor asked (ScreenOne: Ben's walkthrough moved the offer there)
+        var reading = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "SetupPages.cs"));
+        Assert.Contains("found.Offers(screen.ZoningLeftOut ? null : screen.Zones)", reading, StringComparison.Ordinal);
+        Assert.Contains("if (screen.ZoningLeftOut || screen.Zones is not { } zones", reading, StringComparison.Ordinal);
     }
 }

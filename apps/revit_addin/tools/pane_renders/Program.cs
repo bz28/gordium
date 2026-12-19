@@ -128,10 +128,15 @@ internal static class Program
                         var greyed = !next.IsEnabled;
                         typedBox.Text = "408 Franklin St, Ithaca, NY 14850";
                         Settle(p.View);
-                        var ready = next.IsEnabled;
+                        // typed, not looked up yet: Continue still waits, and says for what (Ben's walkthrough, 2026-12-19)
+                        var waits = !next.IsEnabled && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ScreenOne.LookUpFirst);
                         typedBox.Text = "";
                         Settle(p.View);
-                        Check(greyed && ready && !next.IsEnabled, "02 no address: Continue greyed while the address is missing, usable once one is typed");
+                        Check(greyed && waits && !next.IsEnabled, "02 no address: Continue greyed until the address is given and looked up, the footer says which");
+                        // the zoning row always there, and it and the building rows greyed until the lookup answers
+                        var said0 = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said0.Contains(SetupSteps.Title(Marks.Zone, "")), "02 no address: the zoning district's row is on screen");
+                        Check(rows.All(r => !r.IsEnabled), $"02 no address: the rows greyed until the lookup answers ({rows.Count(r => r.IsEnabled)} open)");
                     });
                     // its Codes tab: no state's or city's codes named, and why said once (cold review of the blank address)
                     Step(make(theme, []), "02_setup_codes_no_address", 600, dark, p =>
@@ -421,16 +426,31 @@ internal static class Program
                     {
                         var typed = new SetupDraft();
                         typed.Choose(Marks.Address, "106 Ithaca Rd");
-                        var found = SetupScreen.Build(hm, hs, real, typed, lookup: new AddressLookupState("106 Ithaca Rd", null, house106));
+                        var lookup106 = new AddressLookupState("106 Ithaca Rd", null, house106);
+                        // what the lookup stands by, filled in by itself as the flow does (SetupFlow.AutoFill: Ben's walkthrough)
+                        foreach (var (m, v, src) in ScreenOne.Fills(SetupScreen.Build(hm, hs, real, typed, lookup: lookup106), typed))
+                            typed.Choose(m, v, src);
+                        var found = SetupScreen.Build(hm, hs, real, typed, lookup: lookup106);
                         Step(make(theme, []), "02d_setup_address_found_house", 740, dark, p =>
                         {
                             p.Setup(title, found, typed);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                            Check(said.Contains("The City's zoning map shows R-1b."), "02d: the lookup's district said as the map's");
+                            // Ben's walkthrough, 2026-12-19: one short found line with a maps chip, no Use button, the sure
+                            // district filled in with its map's chip, the rows open (the lookup answered)
+                            Check(said.Any(t => t.StartsWith("Found 106 Ithaca R", StringComparison.Ordinal) && t.EndsWith(" · R-1b", StringComparison.Ordinal)),
+                                  $"02d: one found line, the address and the district ({said.FirstOrDefault(t => t.StartsWith("Found", StringComparison.Ordinal))})");
+                            Check(!said.Any(t => t.StartsWith("The City's zoning map shows", StringComparison.Ordinal) || t.StartsWith("Found: ", StringComparison.Ordinal)),
+                                  "02d: the long found lines are in the chip's hover, not on the form");
+                            var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, SetupFrame.ChipTag)).ToList();
+                            Check(chips.Any(c => c.ToolTip is TextBlock tip && TextOf(tip).Contains("checked", StringComparison.Ordinal)),
+                                  "02d: the maps named on the found chip's hover");
                             var use = FindAll<Button>(p.View).Where(b => b.IsVisible).Select(b => b.Content as string).ToList();
-                            Check(use.Contains("Use R-1b and not a corner lot"), $"02d: the district offered, chosen only by a click ({string.Join(" | ", use)})");
-                            Check(found.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done == false, "02d: found, the zoning district is still not set (never taken unchosen)");
+                            Check(!use.Any(u => (u ?? "").StartsWith("Use ", StringComparison.Ordinal)), $"02d: no Use button ({string.Join(" | ", use)})");
+                            Check(found.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done && typed.SourceOf(Marks.Zone) is { } zs && zs.StartsWith("From ", StringComparison.Ordinal),
+                                  "02d: the district the lookup stands by filled in, with its map as source (written on Save)");
+                            Check(FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).All(d => d.IsEnabled),
+                                  "02d: the lookup answered, the rows are open");
                             var box = FindAll<TextBox>(p.View).Single(t => Equals(t.Tag, SetupView.AddressTag));
                             Check(box.Text == "106 Ithaca Rd", "02d: the address is the form's first input, as typed");
                             Check(box.TranslatePoint(new Point(0, 0), p.View).Y < FindAll<DockPanel>(p.View).First(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)).TranslatePoint(new Point(0, 0), p.View).Y,
@@ -439,7 +459,7 @@ internal static class Program
                         var used = new SetupDraft();
                         used.Choose(Marks.Address, "106 Ithaca Rd");
                         foreach (var (m, v, _) in house106.Offers(real.Zones))
-                            used.Choose(m, v);                      // as the Use button chooses them
+                            used.Choose(m, v);                      // as they are filled in by itself
                         var chosen = SetupScreen.Build(hm, hs, real, used, lookup: new AddressLookupState("106 Ithaca Rd", null, house106));
                         Step(make(theme, []), "02e_setup_address_used_house", 740, dark, p =>
                         {
@@ -454,8 +474,33 @@ internal static class Program
                             var left = chosen.Steps.Count(st => !st.Done);
                             Check(!save.IsEnabled && left > 0 && (save.Content as string) == (left == 1 ? "1 step left to set" : $"{left} steps left to set"),
                                   $"02e: Start says what it waits for ({save.Content})");
-                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Saves 3 facts to Project Information", StringComparison.Ordinal)),
-                                  "02e: Save writes the address, the district and the corner lot");
+                            // screen 1's footer names what Continue waits for (Ben's walkthrough, 2026-12-19); Save is on the last step
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Answer use", StringComparison.Ordinal) && TextOf(t).EndsWith(" to continue.", StringComparison.Ordinal)),
+                                  "02e: the footer names the answers Continue waits for");
+                        });
+                    }
+                    // a district the lookup isn't sure of: never filled in, asked on its own row (Ben's walkthrough, 2026-12-19)
+                    if (god.House is { } unsure)
+                    {
+                        var doubted = unsure with { Statuses = new Dictionary<string, string>(unsure.Statuses) { ["zone"] = "needs_review" } };
+                        var asked = new SetupDraft();
+                        asked.Choose(Marks.Address, "106 Ithaca Rd");
+                        var askLookup = new AddressLookupState("106 Ithaca Rd", null, doubted);
+                        var none = ScreenOne.Fills(SetupScreen.Build(hm, hs, real, asked, lookup: askLookup), asked);
+                        var askScreen = SetupScreen.Build(hm, hs, real, asked, lookup: askLookup);
+                        Step(make(theme, []), "02d2_setup_address_unsure_house", 740, dark, p =>
+                        {
+                            p.Setup(title, askScreen, asked);
+                            Settle(p.View);
+                            Check(none.All(f => f.Mark != Marks.Zone) && !askScreen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done,
+                                  "02d2: an unsure district is never filled in");
+                            var ask = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.AskTag));
+                            Check(ask is not null && FindAll<TextBlock>(ask).Any(t => TextOf(t) == "Map shows R-1b, not sure. Accept?")
+                                  && FindAll<Button>(ask).Select(b => b.Content as string).SequenceEqual(["Accept", "Change"]),
+                                  "02d2: asked on its own row: Map shows R-1b, not sure. Accept? [Accept] [Change]");
+                            var fold = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, ProjectStep.ToCheckTag));
+                            Check(fold is { Header: TextBlock h } && TextOf(h).EndsWith(" to review", StringComparison.Ordinal),
+                                  "02d2: what to review folded under one line (\"N things to review\")");
                         });
                     }
                     // the address changed after the lookup: what was found is said as another address's, nothing offered
@@ -983,7 +1028,7 @@ internal static class Program
                                     Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Saves 1 fact", StringComparison.Ordinal)),
                                           "02j5: the footer never says Save writes the emptied box");
                                     Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Stories above grade plane left blank: the model holds 0.", StringComparison.Ordinal)
-                                                                               && TextOf(t).Contains("to start the check", StringComparison.Ordinal)),
+                                                                               && TextOf(t).EndsWith("Answer stories to continue.", StringComparison.Ordinal)),
                                           "02j5: the footer says why, as it is typed, and still what the check waits for");
                                     var foot5 = FindAll<Border>(p.View).Single(b => b.IsVisible && Equals(b.Tag, SetupView.FootTag));
                                     // the foot's buttons and three lines (what Save writes, the emptied box, what waits), as any
