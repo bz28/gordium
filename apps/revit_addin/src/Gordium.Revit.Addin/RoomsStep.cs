@@ -359,6 +359,9 @@ internal sealed class RoomsStep : ISetupStep
             count.ToolTip = Tip(SleepingRooms.TabSaveLine);
             inside.Children.Add(count);
         }
+        // the boxes in a drop-down under a face saying the line in short (the Occupancy groups' control on step 1:
+        // SetupControls.GroupTicks; Ben, 2026-12-19): the groups, their boxes and the line's buttons inside it
+        var drop = new C.StackPanel { Margin = new W.Thickness(10, 4, 10, 8) };
         foreach (var (level, boxes) in TickBoxes.Levels(list))
         {
             var key = TickBoxes.FoldKey(list.Key, level);
@@ -374,13 +377,13 @@ internal sealed class RoomsStep : ISetupStep
             W.Automation.AutomationProperties.SetName(head, level);      // the same folded or open: the keyboard stays on it (review round 1)
             W.Automation.AutomationProperties.SetItemStatus(head, folded ? "folded, " + TickBoxes.FoldedLevel(level, boxes, list.Openings) : "open");
             head.Click += (_, _) => _c.Toggle(key);
-            inside.Children.Add(head);
+            drop.Children.Add(head);
             if (folded)
                 continue;
-            var grid = new C.Primitives.UniformGrid { Columns = 2 };
+            var grid = new C.Primitives.UniformGrid { Columns = list.Openings ? 3 : 4 };
             foreach (var b in boxes)
                 grid.Children.Add(Box(list, b));
-            inside.Children.Add(grid);
+            drop.Children.Add(grid);
             // a sleeping room none of whose windows is ticked, by the architect, the model or a suggestion: it needs review
             // until one is marked (never read as having none)
             // (a suggestion not accepted is no answer: the model still holds a blank, review round 1)
@@ -388,11 +391,12 @@ internal sealed class RoomsStep : ISetupStep
             {
                 var none = Ink(Words(TickBoxes.NoneMarked(list.Key), Caption, wrap: true, top: 2), PanelTokens.StatusReview);
                 none.Tag = NoneMarkedTag;
-                inside.Children.Add(none);
+                drop.Children.Add(none);
             }
         }
         if (list.FoldedNos.Count > 0 && line is not null)
-            inside.Children.Add(FoldedNos(list, line));
+            drop.Children.Add(FoldedNos(list, line));
+        inside.Children.Add(Drop(list, drop));
         if (list.NotAnswered > 0)
         {
             var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 10, 0, 0), Tag = NotAnsweredTag };
@@ -444,16 +448,92 @@ internal sealed class RoomsStep : ISetupStep
                     (old.Parent as C.Panel)?.Children.Remove(old);
                 var said = Muted(needs && line is not null ? RoomsMarks.SelectedLine(line, n) : line is not null ? RoomsMarks.SelectedSavedLine(line, n) : RoomsMarks.NoneFound, top: 2, wrap: true);
                 said.Tag = SelectedTag;
-                inside.Children.Add(said);
+                drop.Children.Add(said);
                 _selected = said;
             });
             buttons.Children.Add(sel);
         }
-        inside.Children.Add(buttons);
+        drop.Children.Add(buttons);
         if (list.Key == RoomsMarks.SleepingKey && SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)
-            inside.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
-        inside.Children.Add(Muted(list.Openings ? TickBoxes.OpeningsLegend : TickBoxes.Legend, top: 6, wrap: true));
+            drop.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
+        drop.Children.Add(Muted(list.Openings ? TickBoxes.OpeningsLegend : TickBoxes.Legend, top: 6, wrap: true));
         return inside;
+    }
+
+    internal const string TicksFaceTag = "setup.ticks_face";
+
+    /// <summary>The line's drop-down: a face the width of the card saying the line in short (TickBoxes.Summary) with ▾,
+    /// opening <paramref name="drop"/> in a popup. It stays open while the form is drawn again under it (each tick, Accept
+    /// or statement draws it anew: the open key kept in the frame's open set), and closes on a click outside or Escape.</summary>
+    private W.UIElement Drop(TickList list, C.StackPanel drop)
+    {
+        var key = TickBoxes.DropKey(list.Key);
+        var summary = TickBoxes.Summary(list);
+        var said = new C.TextBlock { Text = summary, TextTrimming = W.TextTrimming.CharacterEllipsis, VerticalAlignment = W.VerticalAlignment.Center };
+        var arrow = new C.TextBlock { Text = "▾", Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center };
+        C.DockPanel.SetDock(arrow, C.Dock.Right);
+        var faceInside = new C.DockPanel { LastChildFill = true };
+        faceInside.Children.Add(arrow);
+        faceInside.Children.Add(said);
+        var face = new C.Primitives.ToggleButton
+        {
+            Content = faceInside, HorizontalContentAlignment = W.HorizontalAlignment.Stretch, Padding = new W.Thickness(8, 3, 6, 3),
+            Margin = new W.Thickness(0, 6, 0, 0), Tag = TicksFaceTag, ToolTip = summary,
+        };
+        W.Automation.AutomationProperties.SetName(face, TickBoxes.Ask(list.Key));        // the same name when drawn again
+        W.Automation.AutomationProperties.SetItemStatus(face, summary);
+        var frame = new C.Border { BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4) };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        frame.Child = new C.ScrollViewer { Content = drop, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto, MaxHeight = 460 };
+        var popup = new C.Primitives.Popup
+        {
+            Child = frame, PlacementTarget = face, Placement = C.Primitives.PlacementMode.Bottom, StaysOpen = false, AllowsTransparency = false,
+        };
+        popup.Opened += (_, _) =>
+        {
+            frame.Width = Math.Max(face.ActualWidth, 360);
+            face.IsChecked = true;
+            face.IsHitTestVisible = false;                   // a click on the face while open closes it (the click outside)
+        };
+        popup.Closed += (_, _) =>
+        {
+            face.IsChecked = false;
+            face.IsHitTestVisible = true;
+            // closed by the architect (a click outside, Escape) while still on screen: shut for good; closed because the
+            // form was drawn again under it: the new one opens again (the face gone from the window by then)
+            face.Dispatcher.BeginInvoke(() =>
+            {
+                if (W.PresentationSource.FromVisual(face) is not null)
+                    _open.Remove(key);
+            }, W.Threading.DispatcherPriority.Background);
+        };
+        face.Click += (_, _) =>
+        {
+            if (face.IsChecked == true)
+                _open.Add(key);
+            popup.IsOpen = face.IsChecked == true;
+        };
+        frame.PreviewKeyDown += (_, e) =>
+        {
+            if (e.Key == System.Windows.Input.Key.Escape)
+            {
+                popup.IsOpen = false;
+                e.Handled = true;
+            }
+        };
+        var grid = new C.Grid();
+        grid.Children.Add(face);
+        grid.Children.Add(popup);
+        grid.SizeChanged += (_, _) => faceInside.Width = Math.Max(0, grid.ActualWidth - face.Margin.Left - face.Margin.Right
+                                                                   - face.Padding.Left - face.Padding.Right - face.BorderThickness.Left - face.BorderThickness.Right);
+        grid.Loaded += (_, _) =>
+        {
+            if (_open.Contains(key))
+                popup.IsOpen = true;                         // open before the redraw: open again
+        };
+        grid.Unloaded += (_, _) => popup.IsOpen = false;
+        return grid;
     }
 
     /// <summary>The suggested Nos of windows and doors serving no sleeping room, folded into one line with its own Accept

@@ -250,6 +250,36 @@ public static class TickBoxes
     public static IReadOnlyList<TickBox> Covers(TickList list, IReadOnlySet<string> open) =>
         [.. Shown(list, open).Where(b => b.Answer == TickAnswer.Blank && b.Coverable && !b.Pending)];
 
+    /// <summary>The open key of a line's drop-down (kept in the frame's open set while it is open).</summary>
+    public static string DropKey(string list) => $"rooms.drop:{list}";
+
+    /// <summary>A line's drop-down face, in short: "21 ticked · 3 not answered"; the escape windows "15 suggested · 6
+    /// bedrooms without one". A suggestion is never counted ticked; a blank never counted No.</summary>
+    public static string Summary(TickList list)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var ticked = list.Boxes.Count(b => b.Answer == TickAnswer.Yes && !b.Pending);
+        var suggested = list.Boxes.Count(b => b.Pending && b.Answer == TickAnswer.Yes);
+        var no = list.Boxes.Count(b => b.Answer == TickAnswer.No && !b.Pending);
+        var blank = list.Boxes.Count(b => b.Answer == TickAnswer.Blank);
+        var parts = new List<string>();
+        if (ticked > 0)
+            parts.Add($"{ticked} ticked");
+        if (suggested > 0)
+            parts.Add($"{suggested} suggested");
+        if (list.Key == "escape_opening")
+        {
+            var without = Levels(list).Count(g => g.Boxes.Any(b => b.SleepingRoom) && !g.Boxes.Any(b => b.Answer == TickAnswer.Yes));
+            if (without > 0)
+                parts.Add(without == 1 ? "1 bedroom without one" : $"{without} bedrooms without one");
+        }
+        if (blank > 0)
+            parts.Add($"{blank} not answered");
+        if (parts.Count == 0 || ticked + suggested + blank == 0)
+            parts.Add(no == 0 ? "Nothing to tick" : $"{no} No");
+        return string.Join(" · ", parts);
+    }
+
     /// <summary>The button that turns the not-answered boxes shown into No.</summary>
     public const string AllNo = "The unticked ones are No";
 
