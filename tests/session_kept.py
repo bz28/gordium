@@ -34,9 +34,11 @@ import re
 import sys
 from collections import OrderedDict
 
-# the packages whose code a kept answer may run (the routes read model_measurement and rule_format's part kinds; the
-# checker holds the measure): any name of theirs changed is a stand-in, so nothing is kept
-PACKAGES = ("model_measurement", "rule_format", "design_checker")
+# the code a kept answer may run, watched for stand-ins: the routes (all of model_measurement), the part kinds they
+# read (rule_format.parts) and the checker module that holds the measure (design_checker.egress). Only these: the
+# rest of rule_format and design_checker fill and change their own module settings as they work (a rulebook check
+# notes the repo's file names), which the routes never read
+WATCHED = ("model_measurement", "rule_format.parts", "design_checker.egress")
 # a name a module fills itself when first used (None until then): taken as the session's own only when it holds what
 # the module's own filler gives
 LAZY_FILLS = {("rule_format.parts", ("_REGISTRY",)): "load_registry"}
@@ -58,7 +60,8 @@ _MODULE_STANDS_IN: dict = {}        # a test module's file -> whether its source
 
 
 def _watched():
-    return [(n, m) for n, m in list(sys.modules.items()) if m is not None and n.split(".")[0] in PACKAGES]
+    return [(n, m) for n, m in list(sys.modules.items())
+            if m is not None and any(n == w or n.startswith(w + ".") for w in WATCHED)]
 
 
 def _names(module):

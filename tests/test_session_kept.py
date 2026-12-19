@@ -14,10 +14,14 @@ def clean(tmp_path):
     test that can't, that it may keep; and leaves nothing kept behind."""
     plain = tmp_path / "test_plain.py"
     plain.write_text("def test_x():\n    pass\n", encoding="utf-8")
-    saved = session_kept._KEPT.copy(), set(session_kept._CHECKED)
+    saved = session_kept._KEPT.copy(), set(session_kept._CHECKED), dict(session_kept._SEEN)
+    session_kept._SEEN.clear()                  # a fresh first look: whatever ran before on this worker aside
+    session_kept.baseline()
     session_kept.starting([], str(plain))
     yield
     session_kept.ending()
+    session_kept._SEEN.clear()
+    session_kept._SEEN.update(saved[2])
     session_kept._KEPT.clear()
     session_kept._KEPT.update(saved[0])
     session_kept._CHECKED.clear()
@@ -256,3 +260,17 @@ def test_conftests_hook_marks_each_test_and_marks_nothing_kept_once_it_is_over(t
             assert session_kept._STATE["may_stand_in"] is True
     finally:
         session_kept._STATE["may_stand_in"] = saved
+
+
+def test_a_rulebook_check_filling_its_own_settings_leaves_keeping_on(clean):
+    """rule_format.rulebook notes the repo's file names when first asked (None until then): not code the routes read,
+    so not a stand-in (review round 4: every keeping test failed after a rulebook check on the same worker)."""
+    from rule_format import rulebook
+    assert session_kept.keeping()
+    saved = rulebook._repo_file_names
+    try:
+        rulebook._repo_file_names = None
+        rulebook._in_repo("conftest.py")
+        assert session_kept.keeping()
+    finally:
+        rulebook._repo_file_names = saved
