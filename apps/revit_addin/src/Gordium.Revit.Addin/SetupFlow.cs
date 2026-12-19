@@ -110,6 +110,23 @@ internal static class SetupRun
     /// is shown or another address is looked up).</summary>
     private static AddressLookupState? _lookup;
 
+    /// <summary>The facts already filled in by itself from a lookup, by the lookup (a new lookup fills again).</summary>
+    private static readonly HashSet<(AddressLookupState Lookup, MarkDefinition Mark)> Filled = [];
+
+    private static bool AutoFill(SetupScreen screen)
+    {
+        if (_lookup is not { Finding: not null } lookup)
+            return false;
+        var any = false;
+        foreach (var (mark, value, source) in ScreenOne.Fills(screen, Draft))
+            if (Filled.Add((lookup, mark)))
+            {
+                Draft.Choose(mark, value, source);
+                any = true;
+            }
+        return any;
+    }
+
     /// <summary>The building facts each project's last check said can still settle a row (its answer's setup_facts),
     /// by project: the form asks only those, its always-asked facts and what is set. None kept: every fact.</summary>
     private static readonly Dictionary<string, (IReadOnlySet<string>? Facts, string Basis, IReadOnlyDictionary<string, IReadOnlySet<string>>? Sets,
@@ -222,8 +239,9 @@ internal static class SetupRun
     {
         screen ??= Read(doc);
         _noticeFor = screen.Needed;                         // a new notice (or none): made for the facts missing now
-        ShowTab("");                                        // opened afresh: the project's facts first (the tabs are kept
-                                                            // only while it stays open)
+        // opened afresh: the summary for a project already set up, else step 1 (GOD-21; the screen shown is kept only
+        // while the form stays open)
+        SetupPages.Show(Open, SetupPages.Opening(screen, notice));
         ShowKept(ui, doc, screen, notice, fresh: true);    // opened afresh: at its top (round 3 of the GOD-7 Setup)
     }
 
@@ -246,6 +264,10 @@ internal static class SetupRun
         if (_model is null || _doc is null || !_doc.IsValidObject)
             return;
         _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
+        // what the lookup stands by, filled in by itself once (Ben's walkthrough, 2026-12-19): chosen in the draft with its
+        // source's chip, written only on Save; never again for the same lookup once the architect clears or changes it
+        if (AutoFill(_shown))
+            _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for
@@ -377,7 +399,10 @@ internal static class SetupRun
         {
             Draft.Clear();
             _lookup = null;                                  // its finding went with the place it chose (review round 5)
-            ShowTab("");
+            if (_model is not null)
+                SetupPages.Show(Open, SetupPages.Opening(Screen(), null));
+            else
+                ShowTab("");
             Redraw();
         },
         Accept: accepted => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
@@ -398,6 +423,20 @@ internal static class SetupRun
         Tab = tab =>
         {
             ShowTab(tab);
+            Redraw();
+        },
+        // a screen of the flow (GOD-21): Back, Continue, a progress bar part, the summary's Edit; nothing written
+        Page = (page, fromSummary) =>
+        {
+            SetupPages.Show(Open, page, fromSummary);
+            Redraw();
+        },
+        // Continue on the code books: confirmed with the facts as they are now (the summary's highlight goes, Save wakes)
+        ConfirmBooks = (page, fromSummary) =>
+        {
+            if (_model is not null)
+                Open.Add(SetupSummary.ConfirmedKey(Screen(), Draft));
+            SetupPages.Show(Open, page, fromSummary);
             Redraw();
         },
         // the five facts' suggestions: chosen in the form only by this click, written on Save (Ben's tweak)
@@ -432,7 +471,7 @@ internal static class SetupRun
         UseModel = chosen =>
         {
             foreach (var (mark, value) in chosen)
-                Draft.Choose(mark, value);
+                Draft.Choose(mark, value, SetupSources.Model);
             Redraw();
         },
         // the building checklist's statement covers exactly the lines blank on the form now (never one shown later, nor
@@ -461,20 +500,16 @@ internal static class SetupRun
             if (SetupFacts.LookupShown(_lookup, Draft, PlaceSaved(), AddressNow()) is { Finding: not null } done
                 && SavedPlace.SameAddress(AddressNow(), done.Address))
                 foreach (var (mark, value) in chosen)
-                    Draft.Choose(mark, value);
+                    Draft.Choose(mark, value, SetupSources.Found(done.Finding, mark));
             Redraw();
         },
     };
 
-    /// <summary>Shows a tab of the form (kept with the folds open): "" Project, or the rooms or the codes. Showing the
-    /// rooms notes the rooms drawn in it as shown when it is drawn (SeenRooms).</summary>
-    private static void ShowTab(string tab)
-    {
-        Open.Remove(SetupView.RoomsTab);
-        Open.Remove(SetupView.CodesTab);
-        if (tab.Length > 0)
-            Open.Add(tab);
-    }
+    /// <summary>Shows a screen of the form by its old tab's key (kept with the folds open): "" step 1, or the rooms or
+    /// the code books (<see cref="SetupPages.Show"/>). Showing the rooms notes the rooms drawn in it as shown when it is
+    /// drawn (SeenRooms).</summary>
+    private static void ShowTab(string tab) =>
+        SetupPages.Show(Open, tab == SetupView.RoomsTab ? SetupPage.Rooms : tab == SetupView.CodesTab ? SetupPage.CodeBooks : SetupPage.Project);
 
     /// <summary>The rooms the Sleeping rooms tab shows now, noted as shown (only they can be written on Save), when it
     /// is the tab drawn; the screen made again after it (its footer counts what Save writes).</summary>
@@ -494,6 +529,12 @@ internal static class SetupRun
     {
         if (_lookup is { Running: true } || AddressLookupRun.Sendable(address) is not { } sent)
             return;
+        // what an earlier lookup filled in by itself and the architect left as it was goes with a new lookup: never one
+        // address's district kept for another, its chip naming the first map (review of screen 1)
+        foreach (var (_, mark) in Filled.ToList())
+            if (Draft.SourceOf(mark) is not null)
+                Draft.Forget(mark);
+        Filled.Clear();
         SetupFacts.LookingUp(Draft, _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)), sent);
         _lookup = new AddressLookupState(sent, null, null);
         Redraw();

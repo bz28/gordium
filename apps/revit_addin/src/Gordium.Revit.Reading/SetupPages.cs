@@ -186,7 +186,11 @@ public static class SetupSummary
         return string.Join(" · ", parts);
     }
 
-    /// <summary>Step 2's line: the books ticked, by title, or why none is listed yet.</summary>
+    /// <summary>Step 2's line: the books that apply, as the form can tell them, never a book ticked that doesn't apply to
+    /// this building (GOD-21 PR 2's review: a new R-2 apartment's row named the Residential Code). The place's own law
+    /// (zoning) when ticked, then the state code that governs as <see cref="GoverningCode"/> decides it (the last check's
+    /// decision, the use, or R101.2's exception), or that the check decides it; a book run only for some work is left to
+    /// the Code books step, which says why each applies. Never a book Gordium doesn't check.</summary>
     public static string BooksLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -195,9 +199,22 @@ public static class SetupSummary
         var books = CodeBookTicks.Books(screen);
         if (books.Count == 0)
             return screen.Codes.Any(c => c.Checks) ? "Known once the address places the project" : "Gordium checks none of the codes here yet";
+        if (screen.Edition.Blocked)
+            return PaneWords.Capital(screen.Governing?.BlockedChecks ?? "nothing yet: the edition isn't one Gordium checks");
         var ticked = CodeBookTicks.Ticked(screen, draft ?? new SetupDraft());
-        var titles = books.Where(b => ticked.Contains(b.Key!)).Select(b => b.Title).ToList();
-        return titles.Count == 0 ? "None ticked" : string.Join(" · ", titles);
+        var parts = books.Where(b => b.Part is null && ticked.Contains(b.Key!)).Select(b => b.Title).ToList();   // the place's own law
+        if (screen.Governing?.Code is { } code)
+        {
+            if (books.FirstOrDefault(b => b.Title == code.Title) is { } governs && ticked.Contains(governs.Key!))
+                parts.Add(governs.Title);
+        }
+        else if (books.Where(b => b.Part is not null).ToList() is { Count: > 0 } state && state.Any(b => ticked.Contains(b.Key!)))
+            // one left out: the check may decide that one, and then no state code is checked (skeptic of the fix)
+            parts.Add(state.All(b => ticked.Contains(b.Key!)) ? "the state code, decided at the check"
+                                                             : "the state code, decided at the check, if it is one ticked");
+        // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
+        return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
+            : books.Any(b => ticked.Contains(b.Key!)) ? "None ticked that applies" : "None ticked";
     }
 
     /// <summary>Step 3's line: the sleeping rooms ticked, and the marks inside the building set.</summary>
@@ -242,14 +259,239 @@ public static class SetupSummary
     /// <summary>The open set's key for the code books confirmed with the facts as they are now.</summary>
     public static string ConfirmedKey(SetupScreen screen, SetupDraft? draft) => ConfirmedPrefix + Basis(screen, draft);
 
-    /// <summary>Whether the code books row is highlighted, to confirm again before the next check: a fact the code choice
-    /// reads changed since the last check (in Revit, or chosen here and not saved), and the books haven't been
-    /// confirmed (Continue on the code books step) with the facts as they are now.</summary>
+    /// <summary>Whether the code books row is highlighted, to confirm again before the next check: the project was checked
+    /// before (<see cref="SetupScreen.CheckedBefore"/>: a first setup walks through the books in order), a fact the code
+    /// choice reads changed since (in Revit, or chosen here and not saved), and the books haven't been confirmed (Continue
+    /// on the code books step) with the facts as they are now.</summary>
     public static bool BooksNeedConfirm(SetupScreen screen, SetupDraft? draft, IReadOnlyCollection<string> open)
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(open);
-        var changed = screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(draft.Chose);
+        // chosen here and different from what Project Information holds (SetupDraft.Changes: the same value chosen again,
+        // or an unchanged answer given on step 4, changes nothing: review round 1 of part 1)
+        var changed = screen.CheckedBefore && (screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(m =>
+            screen.Fields.FirstOrDefault(f => f.Mark == m) is { } f ? draft.Changes(f) : draft.Chose(m)));
         return changed && !open.Contains(ConfirmedKey(screen, draft));
     }
+}
+
+/// <summary>Where an answer on the Setup form came from, said in a small chip beside it (GOD-21: every value Gordium
+/// found is shown with its source; a value typed or chosen by hand has none). Only while the value chosen is still the
+/// one that came from there (<see cref="SetupDraft.SourceOf"/>), and only until Save (Project Information then holds it).</summary>
+public static class SetupSources
+{
+    /// <summary>A suggestion with no more particular source.</summary>
+    public const string Suggested = "Suggested by Gordium";
+
+    /// <summary>The occupancy group from the use (<see cref="GroupSuggestion"/>: the Building Code names that use in one group).</summary>
+    public const string Use = "From the use";
+
+    /// <summary>The stories from the model's levels (<see cref="StoryCount"/>).</summary>
+    public const string Levels = "From the model's levels";
+
+    /// <summary>What the model shows, taken on the building checklist.</summary>
+    public const string Model = "From the model";
+
+    /// <summary>A found fact whose map the lookup didn't name.</summary>
+    public const string Lookup = "From the address lookup";
+
+    /// <summary>The lookup's name for each fact it offers (<see cref="AddressFinding.Offers"/>), by the fact's mark.</summary>
+    private static string? FactName(MarkDefinition mark) =>
+        mark == Marks.Zone ? "zone" : mark == Marks.CornerLot ? "corner_lot" : null;
+
+    /// <summary>The source of <paramref name="mark"/>'s value in <paramref name="finding"/>: the map the lookup names for
+    /// it ("From City of Ithaca zoning map, used live"), else <see cref="Lookup"/>.</summary>
+    public static string Found(AddressFinding finding, MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        ArgumentNullException.ThrowIfNull(mark);
+        return FactName(mark) is { } name && finding.Sources.TryGetValue(name, out var s) && s.Length > 0 ? "From " + s : Lookup;
+    }
+
+    /// <summary>The one line a Look up found, under the address: the place, the district and the corner lot, each only
+    /// when the lookup stands by it (<see cref="AddressFinding.Sure"/>), joined by " · "; null when it found none of them
+    /// (its own lines say why). The place only where the lookup stands by the address it found it at (as
+    /// SetupScreen's place is taken); the district only with zoning checked (<paramref name="zoning"/>: zoning unticked,
+    /// no district is offered).</summary>
+    public static string? FoundLine(AddressFinding finding, string? placeName, bool zoning = true)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        if (!finding.Found)
+            return null;
+        var parts = new List<string>();
+        foreach (var (_, words) in Said(finding, placeName, zoning))
+            parts.Add(words);
+        return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    /// <summary>What the found line says, each with the lookup's name for its fact: the place (where the lookup stands
+    /// by the address it found it at, as <see cref="SetupFacts"/> takes the place: its status "suggested"), the district
+    /// (with zoning ticked), the corner lot.</summary>
+    private static IEnumerable<(string Fact, string Words)> Said(AddressFinding finding, string? placeName, bool zoning)
+    {
+        if (finding.Place is not null && finding.Statuses.TryGetValue("address", out var a) && a == "suggested"
+            && !string.IsNullOrWhiteSpace(placeName))
+            yield return ("address", placeName);
+        if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
+            yield return ("zone", "district " + zone);
+        if (finding.CornerLot is { } corner && finding.Sure("corner_lot"))
+            yield return ("corner_lot", corner == "yes" ? "a corner lot" : "not a corner lot");
+    }
+
+    /// <summary>The found line's chip: the one source of what it says by name ("From City of Ithaca zoning map, used
+    /// live"), "From N maps" for several (each named on its hover, <see cref="AddressFinding.SourcesLine"/>), or
+    /// <see cref="Lookup"/>. Only the facts the line says count (the address the place was found at, the district, the
+    /// corner lot), never the lot's area or parcel.</summary>
+    public static string FoundChip(AddressFinding finding, string? placeName = null, bool zoning = true)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        var sources = Said(finding, placeName, zoning).Select(x => finding.Sources.TryGetValue(x.Fact, out var s) ? s : "").Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        return sources.Count switch
+        {
+            0 => Lookup,
+            1 => "From " + sources[0],
+            var n => $"From {n.ToString(System.Globalization.CultureInfo.InvariantCulture)} maps",
+        };
+    }
+}
+
+/// <summary>Screen 1 as Ben approved it in his live walkthrough (2026-12-19): what the address lookup found said in one
+/// line; a found fact the lookup stands by filled in by itself (chosen in the draft with its source's chip, written only
+/// on Save, as every choice), one it isn't sure of asked on its own row, never filled; the zoning and building rows
+/// greyed until the lookup has answered (or failed, so the architect types them); Continue greyed until every answer on
+/// the screen is in, the footer naming what is missing. A blank still never passes: these decide only what the form
+/// shows and when Continue opens.</summary>
+public static class ScreenOne
+{
+    /// <summary>The address the form holds now: the one typed or chosen, else Gordium's saved one, else Revit's.</summary>
+    public static string? AddressNow(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var held = screen.Fields.FirstOrDefault(f => f.Mark == Marks.Address)?.Current;
+        return draft.Chosen(Marks.Address) is { } typed ? typed : held ?? screen.ProjectAddress;
+    }
+
+    /// <summary>Whether the lookup has answered for the address the form holds (found it, or failed: the rows then open so
+    /// the architect types the answers), or, with no lookup this session, the address the project holds, unchanged, is
+    /// already placed by a lookup of it (its saved place: SetupFacts.PlaceAt, never the worker's options, which may place
+    /// it by the address's words). An
+    /// address typed and not looked up, or one never placed, is not settled: Look up first.</summary>
+    public static bool Settled(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        var field = screen.Fields.FirstOrDefault(f => f.Mark == Marks.Address);
+        if (field is null)
+            return true;                                   // no address asked: nothing to wait for
+        var now = AddressNow(screen, draft);
+        if (string.IsNullOrWhiteSpace(now))
+            return false;
+        if (screen.Lookup is { } lookup && SetupFacts.LookupFor(lookup, now))
+            return !lookup.Running;
+        // a place saved for this very address (SavedPlace: only a lookup of it saves one, outside included), never the
+        // worker's options' place, which may come from the address's words alone (review: "NY 14850" placed New York State)
+        return !draft.Changes(field) && SetupFacts.PlaceAt(draft, screen.PlaceHeld, now) is not null;
+    }
+
+    /// <summary>The found facts the lookup stands by (<see cref="AddressFinding.Offers"/>: <see cref="AddressFinding.Sure"/>,
+    /// a district Gordium has rules for, zoning ticked) that nothing holds yet (no choice, no value in the model), each
+    /// with its source: filled in by itself. Never a fact the lookup doubts, never over a value held or chosen.</summary>
+    public static IReadOnlyList<(MarkDefinition Mark, string Value, string Source)> Fills(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (screen.Lookup is not { Finding: { Found: true } found } lookup || !SetupFacts.LookupFor(lookup, AddressNow(screen, draft)))
+            return [];
+        return found.Offers(screen.ZoningLeftOut ? null : screen.Zones)
+                    .Where(o => draft.Chosen(o.Mark) is null
+                                && screen.Fields.FirstOrDefault(f => f.Mark == o.Mark) is var held
+                                && (held is null || held.Current is null && held.Problem is null))   // never over text it can't read
+                    .Select(o => (o.Mark, o.Value, SetupSources.Found(found, o.Mark))).ToList();
+    }
+
+    /// <summary>The district the map shows that is not filled in by itself, asked on its own row: the lookup not sure of
+    /// it ("Map shows CBD-60, not sure. Accept?"), or the model holding another ("Map shows R-1b; the project holds R-2.
+    /// Accept?"). Null when there is none to ask, or the district shown is already the map's.</summary>
+    public static (string Value, string Words, string Source)? ZoneAsk(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (screen.ZoningLeftOut || screen.Zones is not { } zones
+            || screen.Lookup is not { Finding: { Found: true, Zone: { } zone } found } lookup || !SetupFacts.LookupFor(lookup, AddressNow(screen, draft))
+            || !zones.Contains(zone))
+            return null;
+        var shown = draft.Chosen(Marks.Zone) ?? screen.Fields.FirstOrDefault(f => f.Mark == Marks.Zone)?.Current;
+        if (shown == zone)
+            return null;
+        var source = SetupSources.Found(found, Marks.Zone);
+        if (!found.Sure("zone"))
+            return (zone, $"Map shows {zone}, not sure. Accept?", source);
+        return shown is null ? null : (zone, $"Map shows {zone}; the project holds {shown}. Accept?", source);
+    }
+
+    /// <summary>The short words for each screen 1 answer still missing, in the form's order ("stories", "sprinklers").</summary>
+    public static IReadOnlyList<string> Missing(IReadOnlyList<SetupTask> live, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(live);
+        var words = new List<string>();
+        foreach (var s in live.Where(s => SetupSteps.IsFact(s) && s.Field is { } f && f.Mark != Marks.Address))
+        {
+            if (!SetupSteps.Done(s.Field!, draft))
+                words.Add(Short(s.Field!.Mark));
+            if (s.Second is { } second && !SetupSteps.Done(second, draft))
+                words.Add(Short(second.Mark));
+        }
+        return words;
+    }
+
+    private static string Short(MarkDefinition m) =>
+        m == Marks.Zone ? "zoning district" : m == Marks.Use ? "use" : m == Marks.OccupancyGroups ? "occupancy groups"
+        : m == Marks.StoriesAboveGradePlane ? "stories" : m == Marks.SprinklerSystem ? "sprinklers"
+        : m == Marks.ProjectWork ? "new or existing" : SetupSteps.Title(m, m.Name).ToLowerInvariant();
+
+    /// <summary>What screen 1's Continue waits for, said under it; null once every answer is in (Continue opens).</summary>
+    public static string? ContinueWaits(SetupScreen screen, SetupDraft draft, IReadOnlyList<SetupTask> live)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        if (SetupSteps.AddressMissing(live))
+            return PaneWords.NoAddress;
+        if (!Settled(screen, draft))
+            return LookUpFirst;
+        var missing = Missing(live, draft);
+        // a number box emptied over a held value said first, as it is typed (the final pass's review round: never only
+        // after a refused Save), as the check's footer says it
+        var emptied = string.Concat(screen.Fields.Where(draft.Emptied).Select(f => SetupDraft.EmptiedShort(f) + " "));
+        return missing.Count == 0 ? null : $"{emptied}Answer {PaneWords.And(missing)} to continue.";
+    }
+
+    /// <summary>The footer while an address is typed but not looked up yet.</summary>
+    public const string LookUpFirst = "Look up the address to continue.";
+
+    /// <summary>The found line: "Found 109 E Seneca St · CBD-60", the street address as the State's geocoder writes it
+    /// (up to its first comma), the district only where the lookup stands by it and zoning is ticked; null when nothing
+    /// was found.</summary>
+    public static string? FoundShort(AddressFinding finding, bool zoning)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        if (!finding.Found)
+            return null;
+        // the address said as found only where the lookup stands by it; doubted, said so on the line itself (review)
+        var parts = new List<string> { finding.Address is { } a ? "Found " + a.Split(',')[0].Trim() + (finding.Sure("address") ? "" : " (not sure)") : "Found the lot" };
+        if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
+            parts.Add(zone);
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>The lines to review, folded under one amber line ("2 things to review"): every line the
+    /// lookup doubts or asks, kept, none dropped.</summary>
+    public static IReadOnlyList<string> ToCheck(AddressFinding finding)
+    {
+        ArgumentNullException.ThrowIfNull(finding);
+        return finding.Found ? finding.Lines.Where(l => l.Doubt).Select(l => l.Words).ToList() : [];
+    }
+
+    /// <summary>The fold's line: "1 thing to review", "3 things to review" (Ben, 2026-12-19: the results' "Check by hand"
+    /// is another thing, a rule's status).</summary>
+    public static string ToCheckLine(int n) => n == 1 ? "1 thing to review" : $"{n.ToString(System.Globalization.CultureInfo.InvariantCulture)} things to review";
 }

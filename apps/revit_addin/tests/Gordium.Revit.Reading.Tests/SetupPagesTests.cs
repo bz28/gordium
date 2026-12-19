@@ -142,17 +142,43 @@ public sealed class SetupPagesTests
     {
         var place = PlaceInfo.Ithaca;
         var screen = new SetupScreen("house", [], [], [], []) { Codes = Codes, Place = place };
-        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Residential Code of New York State (RCNYS) · " +
-                     "2025 Building Code of New York State (BCNYS)", SetupSummary.BooksLine(screen, null));
+        // the code that governs not known yet: never both state codes named, the check decides
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · the state code, decided at the check", SetupSummary.BooksLine(screen, null));
         var unticked = new SetupDraft();
-        unticked.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, unticked, RC, false)!);
-        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS)",
-                     SetupSummary.BooksLine(screen, unticked));
+        unticked.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, unticked, "zoning", false)!);
+        Assert.Equal("The state code, decided at the check", SetupSummary.BooksLine(screen, unticked));
+        // a state code left out while the check still decides: said it may be that one (then none is checked)
+        var noRc = new SetupDraft();
+        noRc.Choose(Marks.CodeBooks, CodeBookTicks.Tick(screen, noRc, RC, false)!);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · the state code, decided at the check, if it is one ticked",
+                     SetupSummary.BooksLine(screen, noRc));
         // the Plumbing Code isn't one Gordium checks: never named as checked
         Assert.DoesNotContain("Plumbing", SetupSummary.BooksLine(screen, null), StringComparison.Ordinal);
         Assert.Equal("Listed once Gordium's checker has started", SetupSummary.BooksLine(new SetupScreen("house", [], [], [], []), null));
         Assert.Equal("Known once the address places the project",
                      SetupSummary.BooksLine(new SetupScreen("house", [], [], [], []) { Codes = Codes }, null));
+    }
+
+    [Fact]
+    public void The_code_books_row_names_only_the_books_that_apply()
+    {
+        // GOD-21 PR 2's review: a new R-2 apartment's row named the Residential Code too. A multiple-family dwelling is the
+        // Building Code's by its use (Options.BuildingCodeUses): zoning and the Building Code, never the Residential Code
+        var placed = Options with { Place = PlaceInfo.Ithaca };
+        var apartment = SetupScreen.Build(Model(Saved(AllFive)), [], placed);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Building Code of New York State (BCNYS)", SetupSummary.BooksLine(apartment, null));
+        // a house the last check put under the Residential Code: zoning and the Residential Code, never the Building Code
+        var house = SetupScreen.Build(Model(Saved((Marks.Zone, "R-1b"), (Marks.Use, "one_family_detached"), (Marks.OccupancyGroups, "R-3"),
+                                                  (Marks.StoriesAboveGradePlane, "2"), (Marks.SprinklerSystem, "None"), (Marks.ProjectWork, "New building"))),
+                                      [], placed, checkedUnder: new WhichCode("residential", "2025 Residential Code of New York State (RCNYS)", "R-3", null, []));
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning · 2025 Residential Code of New York State (RCNYS)", SetupSummary.BooksLine(house, null));
+        // the governing book unticked by the architect: not named as checked
+        var off = new SetupDraft();
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, BC, false)!);
+        Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", SetupSummary.BooksLine(apartment, off));
+        // zoning unticked too, the Residential Code still ticked: it doesn't apply, so no book is said checked
+        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, "zoning", false)!);
+        Assert.Equal("None ticked that applies", SetupSummary.BooksLine(apartment, off));
     }
 
     [Fact]
@@ -196,23 +222,33 @@ public sealed class SetupPagesTests
     public void The_code_books_ask_to_be_confirmed_again_when_a_fact_deciding_them_changes()
     {
         var open = new HashSet<string>(StringComparer.Ordinal);
-        var saved = SetupScreen.Build(Model(Saved(AllFive)), [], Options);
+        var decided = new WhichCode("building", "2025 Building Code of New York State (BCNYS)", "R-2", null, []);
+        SetupScreen Checked(SetupDraft? d = null) => SetupScreen.Build(Model(Saved(AllFive)), [], Options, d, checkedUnder: decided);
+        var saved = Checked();
         Assert.False(SetupSummary.BooksNeedConfirm(saved, new SetupDraft(), open));       // nothing changed
         // a fact the code choice reads chosen and not saved: confirm again
         var four = Draft((Marks.StoriesAboveGradePlane, "4"));
-        var changed = SetupScreen.Build(Model(Saved(AllFive)), [], Options, four);
+        var changed = Checked(four);
         Assert.True(SetupSummary.BooksNeedConfirm(changed, four, open));
         // confirmed with the facts as they are: no longer
         open.Add(SetupSummary.ConfirmedKey(changed, four));
         Assert.False(SetupSummary.BooksNeedConfirm(changed, four, open));
         // changed again after that: asked again
         var five = Draft((Marks.StoriesAboveGradePlane, "5"));
-        Assert.True(SetupSummary.BooksNeedConfirm(SetupScreen.Build(Model(Saved(AllFive)), [], Options, five), five, open));
+        Assert.True(SetupSummary.BooksNeedConfirm(Checked(five), five, open));
+        // the saved value chosen again changes nothing: never asks (review round 1 of part 1)
+        var same = Draft((Marks.StoriesAboveGradePlane, "3"), (Marks.Use, "multiple_family"));
+        Assert.False(SetupSummary.BooksNeedConfirm(Checked(same), same, new HashSet<string>(StringComparer.Ordinal)));
         // a fact that doesn't decide the code books (corner lot) never asks
         var corner = Draft((Marks.CornerLot, "Yes"));
-        Assert.False(SetupSummary.BooksNeedConfirm(SetupScreen.Build(Model(Saved(AllFive)), [], Options, corner), corner, open));
+        Assert.False(SetupSummary.BooksNeedConfirm(Checked(corner), corner, open));
         // changed in Revit since the last check decided the code: asked too
         Assert.True(SetupSummary.BooksNeedConfirm(saved with { DecidingChangedSince = true }, new SetupDraft(), open));
+        // a first setup (no check kept) walks through the books in order: never asked to confirm them again
+        var fresh = new HashSet<string>(StringComparer.Ordinal);
+        Assert.False(SetupSummary.BooksNeedConfirm(SetupScreen.Build(Model(Saved(AllFive)), [], Options, four), four, fresh));
+        Assert.False(SetupScreen.Build(Model(Saved(AllFive)), [], Options).CheckedBefore);
+        Assert.True(saved.CheckedBefore);
     }
 
     [Fact]

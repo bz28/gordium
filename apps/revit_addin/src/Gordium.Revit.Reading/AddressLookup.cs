@@ -6,8 +6,9 @@ namespace Gordium.Revit.Reading;
 // The Setup form's address (GOD-6: "There needs to be a place to type in your address. It should be the first
 // input."): the architect types it, Look up asks the City's and State's maps (design_checker.lookup_box, the same lookup
 // the Rhino start box runs: site_lookup, plain code, no AI), and the form shows what they say. Every fact found is a
-// suggestion, never written by the lookup: the zoning district is chosen only by the architect's own click (Use R-1b),
-// then written with the other facts on Save (Marks.Zone: Gordium never fills the district from a lookup). Read
+// suggestion, never written by the lookup: a fact it stands by is filled into the form's choices with its map's chip
+// (ScreenOne.Fills: Ben's walkthrough, 2026-12-19), one it doubts asked, never filled; written with the other facts
+// only on Save. Read
 // tolerantly: a field missing or of another kind is as if not found, never a guess.
 
 /// <summary>What one address lookup found (design_checker.lookup_box's last line), in the form's words.</summary>

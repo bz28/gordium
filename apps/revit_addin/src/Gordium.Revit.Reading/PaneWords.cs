@@ -189,12 +189,12 @@ public static class PaneWords
     public const string WelcomeTitle = "Check this design against the code";
 
     /// <summary>The welcome's one sentence on what Gordium does: true at every place, since it shows before a project
-    /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Codes tab names the
-    /// place's own books.</summary>
+    /// is read (the demo filming, 2026-12-08: "against Ithaca zoning" on a Buffalo house); the Code books step names the
+    /// place's own books (GOD-21: the Code books step, step 2 of Setup).</summary>
     public const string WelcomeIntro =
         "Gordium measures your model and checks it, rule by rule, against parts of the codes at the project's address: " +
         "egress in New York State's building codes (outside New York City), and zoning where Gordium has that city's or town's " +
-        "rulebook (so far, the City of Ithaca). Setup's Codes tab lists what it checks and what it doesn't.";
+        "rulebook (so far, the City of Ithaca). Setup's Code books step lists what it checks and what it doesn't.";
 
     /// <summary>The welcome's three lines, each with its icon (<see cref="PaneIcon"/>): the code's own words, never a
     /// false pass, nothing written without a click.</summary>
@@ -281,8 +281,9 @@ public static class PaneWords
 
     public const string NoZone = "Choose the zoning district: nothing can be checked without it.";
 
-    /// <summary>What the footer says while no address is given (Ben, 2026-12-08: it decides which codes apply).</summary>
-    public const string NoAddress = "Type the project's address: it decides which codes apply, so nothing can be checked without it.";
+    /// <summary>The footer while the address is missing: the line under the address box says why it is needed, the
+    /// footer says it once, short (Ben's walkthrough, 2026-12-19).</summary>
+    public const string NoAddress = "Add the address to continue.";
 
     /// <summary>What the footer says while the street edge kept is no longer an edge of the lot.</summary>
     public const string NoStreet = "Pick the street edge again: nothing can be checked until then.";
@@ -299,6 +300,14 @@ public static class PaneWords
     /// count above says them; review round 1 of the eval fixes: "facts left to check" read as Gordium's), or the edition to choose.</summary>
     public static string StartWaits(int left, bool editionBlocked) =>
         editionBlocked ? "Choose the edition in force" : left == 1 ? "1 step left to set" : $"{left} steps left to set";
+
+    /// <summary>Start's words while a fact deciding the code books changed and they aren't confirmed again (GOD-21:
+    /// Continue on the code books step confirms them; <see cref="SetupSummary.BooksNeedConfirm"/>).</summary>
+    public const string ConfirmBooksFirst = "Confirm the code books first";
+
+    /// <summary>The footer's line while only that waits: why, and how to confirm them.</summary>
+    public const string ConfirmBooksWhy =
+        "A fact that decides the code books changed since the last check: confirm them on the Code books step (its Continue or Done), then check.";
 
     /// <summary>The footer's words for a form and its draft: what Save writes (<see cref="Unsaved"/>: the same count
     /// the button says), and each numbered step still not set once it has, by its title (a fact to set, a mark to set
@@ -383,6 +392,11 @@ public static class PaneWords
             return save + (save.Length > 0 ? "Then checks;" : "Checks;") + " marks and rooms come later, in their topics.";
         // a step whose absence stops the whole check (the zoning district, a street edge off the lot) says so, alone
         var blocking = SetupSteps.Blockers(open);
+        // the address missing: said alone (it comes first: the district and the codes wait for it; Ben, 2026-12-19)
+        // alone among what blocks, after what Save writes (the rooms ticked, a box emptied: said on every step where Save
+        // is; screen 1's own footer is ScreenOne.ContinueWaits, the address alone: SleepingRoomsTests, CalmSetupTests)
+        if (blocking.FirstOrDefault(b => b.Step.Field?.Mark == Marks.Address) is { Words: { } first })
+            return save + first;
         if (blocking.Count > 0)
             return save + string.Join(" ", blocking.Select(b => b.Words));
         // the facts left and the facts to correct counted apart, as the count above says them ("5 facts and 1 to correct":
@@ -402,9 +416,6 @@ public static class PaneWords
 
     /// <summary>What a met-as-stated result means, said once where such results are counted.</summary>
     public const string MetAsStatedMeans = "Met (as you stated): Gordium didn't verify these; they rest on what you stated on Project Information.";
-
-    /// <summary>The form's one line on why it is shown (the Save promise is in the footer).</summary>
-    public const string SetupWhy = "Design decisions Gordium can't see in the model.";
 
     // ---- the results' top (change 7) ---------------------------------------------------------------------------
 

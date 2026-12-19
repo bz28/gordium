@@ -170,4 +170,89 @@ public sealed class AddressLookupTests
     [InlineData("106 Ithaca Rd\r\nIthaca, NY 14850", "106 Ithaca Rd, Ithaca, NY 14850")]   // Revit's Project Address, two lines
     [InlineData("106 Ithaca Rd\n\n  Ithaca ", "106 Ithaca Rd, Ithaca")]
     public void Only_an_address_is_sent(string? typed, string? sent) => Assert.Equal(sent, AddressLookupRun.Sendable(typed));
+
+    // ---- screen 1 after the lookup (Ben's walkthrough, 2026-12-19) -----------------------------------------------------
+
+    private static (RevitModel Model, PlaceOptions Options) House() =>
+        (new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>() },
+         new PlaceOptions(Zones, [("one_family_detached", "One-family dwelling, detached")], new Dictionary<string, IReadOnlyList<UseChoice>>()));
+
+    /// <summary>What the lookup stands by fills in by itself (with its map as source), never a fact it doubts, never over a
+    /// value chosen or held; a district it isn't sure of is asked on its own row, never filled.</summary>
+    [Fact]
+    public void Sure_facts_fill_in_unsure_ones_are_asked_never_filled()
+    {
+        var f = Looked("106 Ithaca Rd", "106_ithaca_rd");
+        var (model, options) = House();
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Address, "106 Ithaca Rd");
+        var lookup = new AddressLookupState("106 Ithaca Rd", null, f);
+        var screen = SetupScreen.Build(model, [], options, draft, lookup: lookup);
+        var fills = ScreenOne.Fills(screen, draft);
+        Assert.Equal([(Marks.Zone, "R-1b"), (Marks.CornerLot, "No")], fills.Select(x => (x.Mark, x.Value)));
+        Assert.Equal("From " + f.Sources["zone"], fills.Single(x => x.Mark == Marks.Zone).Source);   // the map named, never the fallback
+        Assert.Null(ScreenOne.ZoneAsk(screen, draft));                      // sure and nothing held: filled, not asked
+        // the architect's own district stands: never filled over, and the map's asked beside it
+        var own = new SetupDraft();
+        own.Choose(Marks.Address, "106 Ithaca Rd");
+        own.Choose(Marks.Zone, "R-2a");
+        var ownScreen = SetupScreen.Build(model, [], options with { }, own, lookup: lookup);
+        Assert.DoesNotContain(ScreenOne.Fills(ownScreen, own), x => x.Mark == Marks.Zone);
+        // the lookup not sure of the district: never filled, asked "Map shows R-1b, not sure. Accept?"
+        var doubted = f with { Statuses = new Dictionary<string, string>(f.Statuses) { ["zone"] = "needs_review" } };
+        var asked = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, doubted));
+        Assert.DoesNotContain(ScreenOne.Fills(asked, draft), x => x.Mark == Marks.Zone);
+        Assert.Equal(("R-1b", "Map shows R-1b, not sure. Accept?"), ScreenOne.ZoneAsk(asked, draft) is { } a ? (a.Value, a.Words) : default);
+        // a lookup for another address fills nothing
+        var moved = new SetupDraft();
+        moved.Choose(Marks.Address, "110 Ithaca Rd");
+        Assert.Empty(ScreenOne.Fills(SetupScreen.Build(model, [], options, moved, lookup: lookup), moved));
+        // the found line, short; every line to check kept, folded under one
+        Assert.StartsWith("Found 106 Ithaca R", ScreenOne.FoundShort(f, zoning: true), StringComparison.Ordinal);
+        Assert.EndsWith(" · R-1b", ScreenOne.FoundShort(f, zoning: true), StringComparison.Ordinal);
+        Assert.DoesNotContain("R-1b", ScreenOne.FoundShort(f, zoning: false), StringComparison.Ordinal);
+        Assert.Equal(f.Lines.Where(l => l.Doubt).Select(l => l.Words), ScreenOne.ToCheck(f));
+        Assert.Equal("1 thing to review", ScreenOne.ToCheckLine(1));
+        Assert.Equal("3 things to review", ScreenOne.ToCheckLine(3));
+    }
+
+    /// <summary>The rows open once the lookup answers (found or failed), never while it runs or before it; Continue waits
+    /// for every screen 1 answer and the footer names what is missing.</summary>
+    [Fact]
+    public void Screen_one_waits_for_the_lookup_and_every_answer()
+    {
+        var (model, options) = House();
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Address, "106 Ithaca Rd");
+        var none = SetupScreen.Build(model, [], options, draft);
+        Assert.False(ScreenOne.Settled(none, draft));                       // typed, not looked up
+        Assert.Equal(ScreenOne.LookUpFirst, ScreenOne.ContinueWaits(none, draft, SetupSteps.Of(none, draft)));
+        var running = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", "Reading the map…", null));
+        Assert.False(ScreenOne.Settled(running, draft));
+        var failed = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, AddressFinding.Failed("The lookup failed: set the facts by hand.")));
+        Assert.True(ScreenOne.Settled(failed, draft));                     // failed: the rows open to type the answers
+        var found = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, Looked("106 Ithaca Rd", "106_ithaca_rd")));
+        Assert.True(ScreenOne.Settled(found, draft));
+        var waits = ScreenOne.ContinueWaits(found, draft, SetupSteps.Of(found, draft));
+        Assert.StartsWith("Answer zoning district, use, occupancy groups, stories", waits, StringComparison.Ordinal);
+        Assert.EndsWith("sprinklers and new or existing to continue.", waits, StringComparison.Ordinal);
+        // every answer in: Continue opens
+        foreach (var (m, v) in new[] { (Marks.Zone, "R-1b"), (Marks.Use, "one_family_detached"), (Marks.OccupancyGroups, "R-3"),
+                                       (Marks.StoriesAboveGradePlane, "2"), (Marks.SprinklerSystem, "None"), (Marks.ProjectWork, "New building") })
+            draft.Choose(m, v);
+        var all = SetupScreen.Build(model, [], options, draft, lookup: found.Lookup);
+        Assert.Null(ScreenOne.ContinueWaits(all, draft, SetupSteps.Of(all, draft)));
+        draft.Choose(Marks.StoriesAboveGradePlane, "");
+        Assert.Equal("Answer stories to continue.", ScreenOne.ContinueWaits(all, draft, SetupSteps.Of(all, draft)));
+        // review: an address placed only by the worker's options (its words: "NY 14850"), never looked up, is not settled;
+        // one whose place a lookup saved for it is
+        var revit = new RevitModel { Document = "house.rvt", ProjectMarks = new Dictionary<Guid, MarkValue>(), ProjectAddress = "106 Ithaca Rd, Ithaca, NY 14850" };
+        var placedByWords = options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, null, null) };
+        Assert.False(ScreenOne.Settled(SetupScreen.Build(revit, [], placedByWords, new SetupDraft()), new SetupDraft()));
+        var saved = revit with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, revit.ProjectAddress)) } };
+        Assert.True(ScreenOne.Settled(SetupScreen.Build(saved, [], options, new SetupDraft()), new SetupDraft()));
+        // no address at all: the address first, alone
+        var blank = SetupScreen.Build(model, [], options, new SetupDraft());
+        Assert.Equal(PaneWords.NoAddress, ScreenOne.ContinueWaits(blank, new SetupDraft(), SetupSteps.Of(blank, new SetupDraft())));
+    }
 }

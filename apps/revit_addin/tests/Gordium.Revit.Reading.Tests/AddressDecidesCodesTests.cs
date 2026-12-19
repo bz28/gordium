@@ -261,11 +261,26 @@ public sealed class AddressDecidesCodesTests
         Assert.False(SetupSteps.ZoningOnly(screen));                        // the district is set: still not without the address
         Assert.True(SetupGate.NeverSent(screen.Needed));                    // never "Check now anyway" without it
         Assert.Equal(PaneWords.NoAddress, PaneWords.FactsFooter(screen, new SetupDraft()));   // the footer: the address first, alone
+        // Ben's walkthrough, 2026-12-19: said once, short (the line under the box says why); Continue waits for it
+        Assert.Equal("Add the address to continue.", PaneWords.NoAddress);
+        Assert.True(SetupSteps.AddressMissing(screen.Steps));
+        var noZone = new Dictionary<Guid, MarkValue>(marks);
+        noZone.Remove(Marks.Zone.Guid);
+        Assert.Equal("Add the address to continue.", PaneWords.FactsFooter(SetupScreen.Build(Model(noZone), [], null), new SetupDraft()));
+        // a fact chosen too: the steps where Save is say what it writes, then the address alone; screen 1 says only the
+        // address (ScreenOne.ContinueWaits: no Save there)
+        var chose = new SetupDraft();
+        chose.Choose(Marks.SprinklerSystem, "NFPA 13");
+        var chosen = SetupScreen.Build(Model(noZone), [], null, chose);
+        Assert.EndsWith(". Add the address to continue.", PaneWords.FactsFooter(chosen, chose), StringComparison.Ordinal);
+        Assert.StartsWith("Saves 1 fact", PaneWords.FactsFooter(chosen, chose), StringComparison.Ordinal);
+        Assert.Equal("Add the address to continue.", ScreenOne.ContinueWaits(chosen, chose, SetupSteps.Of(chosen, chose)));
         Assert.Equal(SetupStep.Show, SetupGate.Decide(screen.Needed, screen.Needed.ToHashSet()));
         // typed in the box (not saved yet): the step is done
         var draft = new SetupDraft();
         draft.Choose(Marks.Address, "408 Franklin St, Ithaca, NY 14850");
         Assert.True(SetupSteps.Of(screen, draft)[0].Done);
+        Assert.False(SetupSteps.AddressMissing(SetupSteps.Of(screen, draft)));
         // Revit's own Project Address counts; its placeholder doesn't
         Assert.DoesNotContain(SetupScreen.Build(Model(marks, "408 Franklin St, Ithaca, NY 14850"), [], null).Steps, s => s.Field?.Mark == Marks.Address);
         Assert.DoesNotContain(Marks.Address.Name, SetupScreen.Build(Model(marks, "408 Franklin St, Ithaca, NY 14850"), [], null).Needed);

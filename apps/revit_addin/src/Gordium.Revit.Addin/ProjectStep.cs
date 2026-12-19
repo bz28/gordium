@@ -4,13 +4,11 @@ using static Gordium.Revit.Addin.SetupControls;
 using static Gordium.Revit.Addin.SetupView;
 using W = System.Windows;
 using C = System.Windows.Controls;
-using M = System.Windows.Media;
-using S = System.Windows.Shapes;
 
 namespace Gordium.Revit.Addin;
 
 /// <summary>Step 1, The project (GOD-21): the address, what a Look up found, and the facts that decide which laws apply,
-/// each a numbered step whose circle turns ✓ once set (docs/decisions/2026-11-22_setup_form.md). Drawn through
+/// each a plain row saying Set once answered, under one THE BUILDING heading (docs/decisions/2026-11-22_setup_form.md). Drawn through
 /// <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
 internal sealed class ProjectStep : ISetupStep
 {
@@ -53,9 +51,9 @@ internal sealed class ProjectStep : ISetupStep
     /// <summary>A box typed in: the footer and the steps follow it (SetupView.SaveWords).</summary>
     private void SaveWords() => _c.Typed();
 
-    /// <summary>The steps as typed (<paramref name="live"/>: SetupSteps.Of with the draft now): their circles, "Set", the
-    /// count, its bar and the headline follow every keystroke, as Start does (eval of the UX stack: "4 of 5 set" and an
-    /// open circle stood beside a typed fact and an enabled Start).</summary>
+    /// <summary>The rows as typed (<paramref name="live"/>: SetupSteps.Of with the draft now): each row's "Set", its
+    /// source chip and the address's "needed" line follow every keystroke, as Start does (eval of the UX stack: an unset
+    /// row stood beside a typed fact and an enabled Start).</summary>
     internal void Refresh(IReadOnlyList<SetupTask> live)
     {
         foreach (var part in _stepParts)
@@ -63,46 +61,28 @@ internal sealed class ProjectStep : ISetupStep
             if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || now.Done == part.Done)
                 continue;
             part.Done = now.Done;
-            part.Slot.Child = Circle(part.Number, now.Done);
             part.Set.Visibility = now.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
-            W.Automation.AutomationProperties.SetName(part.Row, $"Step {part.Number}: {part.Title}{(now.Done ? ", set" : "")}");
+            W.Automation.AutomationProperties.SetName(part.Row, $"{part.Title}{(now.Done ? ", set" : "")}");
         }
-        if (_count is not null && live.Count > 0)
-            _count.Text = SetupSteps.Progress(live);
-        if (_bar is not null && live.Count > 0)
-            _bar.Child = ProgressBar(live.Count(s => s.Done), live.Count);
-        if (_headline is not null)
-            _headline.Text = _screen.Edition.Blocked ? _screen.Headline : SetupSteps.Headline(live, _screen.FactCount);
+        // the address's "needed" line goes once one is typed (review of screen 1: it stayed under a typed address)
+        if (_addressAsk is not null)
+            _addressAsk.Visibility = live.Any(s => s.Section == SetupSteps.Where && !s.Done) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        foreach (var (mark, chip) in _chips)
+            chip.Visibility = _draft.SourceOf(mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
     }
 
-    // ---- the head: what is left, as a task (never a warning) -------------------------------------------------------
+    // ---- the head: the address and what was found (GOD-21) ----------------------------------------------------------
 
     private void Head()
     {
         var card = new C.StackPanel();
         Address(card);
-        var headline = Words(_screen.Headline, "type.title", wrap: true, top: 6);
-        _headline = headline;
-        headline.ToolTip = PaneWords.SetupWhy;            // the why on hover: every numbered step stays above the fold
-        card.Children.Add(headline);
-        var steps = _screen.Steps;
-        if (steps.Count > 0)
+        // GOD-21 (the design's screen 1): no headline nor count line here; the frame's step bar is the progress, and the
+        // footer says what the check waits for (Start's words). The address, when the check waits for it, says why
+        if (SetupSteps.AddressStep(_screen) is { } where && !SetupSteps.Done(where, _draft))
         {
-            // "0 of 7 set" and its bar on one line, so every numbered step fits above the fold of a docked pane; the
-            // words wrap, never clip, in a narrow pane ("Address, 5 facts and 3 to correct: 0 of 9 set": review round 5
-            // of the honest counts), leaving the bar at least BarRoom beside them
-            var progress = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0) };
-            var count = Words(SetupSteps.Progress(steps), Caption, semibold: true, wrap: true);
-            count.Tag = CountTag;
-            _count = count;
-            count.Margin = new W.Thickness(0, 0, 8, 0);
-            count.VerticalAlignment = W.VerticalAlignment.Center;
-            C.DockPanel.SetDock(count, C.Dock.Left);
-            progress.SizeChanged += (_, e) => count.MaxWidth = Math.Max(0, e.NewSize.Width - BarRoom);
-            progress.Children.Add(count);
-            _bar = new C.Border { VerticalAlignment = W.VerticalAlignment.Center, Child = ProgressBar(steps.Count(s => s.Done), steps.Count) };
-            progress.Children.Add(_bar);
-            card.Children.Add(progress);
+            _addressAsk = Muted(SetupSteps.AddressAsk, top: 4, wrap: true);
+            card.Children.Add(_addressAsk);
         }
         // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
         if (_screen.Suggestions.Count > 1)
@@ -113,27 +93,11 @@ internal sealed class ProjectStep : ISetupStep
             all.Margin = new W.Thickness(0, 8, 0, 0);
             all.Tag = AcceptAllTag;
             all.Click += (_, _) => _do.AcceptFacts(_screen.Suggestions);
-            card.Children.Add(all);
+            card.Children.Add(Locked(all, ScreenOne.Settled(_screen, _draft)));   // as the rows it fills
         }
         foreach (var p in _screen.FixFirst)
             card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(p, Caption, wrap: true), bottom: 0, top: 8));
         Children.Add(Card(card, top: 4));
-    }
-
-    /// <summary>"4 of 6 set" as a bar of segments, one per step, the set ones in the marked colour (never the pass green).</summary>
-    private static C.Grid ProgressBar(int done, int total)
-    {
-        var grid = new C.Grid { Height = 5 };
-        for (var i = 0; i < total; i++)
-        {
-            grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
-            var seg = new C.Border { CornerRadius = new W.CornerRadius(2), Margin = new W.Thickness(i == 0 ? 0 : 2, 0, 0, 0) };
-            seg.SetResourceReference(C.Border.BackgroundProperty, i < done ? PanelTokens.Marked : PanelTokens.Line);
-            C.Grid.SetColumn(seg, i);
-            grid.Children.Add(seg);
-        }
-        W.Automation.AutomationProperties.SetName(grid, $"{done} of {total} set");
-        return grid;
     }
 
     // ---- the address: the form's first input (GOD-6) ---------------------------------------------------------
@@ -148,7 +112,7 @@ internal sealed class ProjectStep : ISetupStep
         var chosen = _draft.Chosen(f.Mark);
         var shown = chosen ?? f.Current ?? _screen.ProjectAddress;
         var row = new C.DockPanel();
-        // the label on the box's own line: every numbered step stays above the fold of a docked pane
+        // the label on the box's own line: every fact row stays above the fold of a docked pane
         var label = Words("Address", Body, semibold: true);
         label.Margin = new W.Thickness(0, 0, 8, 0);
         label.VerticalAlignment = W.VerticalAlignment.Center;
@@ -183,10 +147,15 @@ internal sealed class ProjectStep : ISetupStep
         hint.Margin = new W.Thickness(6, 4, 0, 0);
         hint.Visibility = (shown ?? "").Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
         box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
-        var field = new C.Grid();
+        hint.TextWrapping = W.TextWrapping.NoWrap;         // never broken letter by letter: cut with "…" if it must be
+        hint.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        var field = new C.Grid { MinWidth = AddressMinWidth };
         field.Children.Add(box);
         field.Children.Add(hint);
         row.Children.Add(field);
+        // a narrow pane: the label above the box and Look up under it, so the box keeps the full width (GOD-21)
+        row.SizeChanged += (_, _) => Stack(row, label, look);
+        row.Loaded += (_, _) => Stack(row, label, look);
         card.Children.Add(row);
         if (chosen is null && f.Current is null && _screen.ProjectAddress is not null)
             card.Children.Add(Muted("From Revit's Project Address. Look up keeps it for Gordium.", top: 2));
@@ -206,34 +175,102 @@ internal sealed class ProjectStep : ISetupStep
             card.Children.Add(lines);
             return;
         }
-        foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
-            lines.Children.Add(line.Doubt ? Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview) : Words(line.Words, Caption, wrap: true));
-        var offers = found.Offers(_screen.ZoningLeftOut ? null : _screen.Zones);   // zoning unticked: no district offered (review round 2 of the ticks)
-        if (AddressFinding.UseWords(offers) is { } use && offers.Any(o => (_draft.Chosen(o.Mark) ?? _screen.Fields.FirstOrDefault(x => x.Mark == o.Mark)?.Current) != o.Value))
+        // Ben's walkthrough, 2026-12-19: one short line said found ("Found 109 E Seneca St · CBD-60"), its maps in a chip
+        // ("From 2 maps", each named on its hover with what else was found); no Use button (what the lookup stands by is
+        // filled in by itself: SetupFlow, ScreenOne.Fills); every line to check folded under one amber line
+        if (ScreenOne.FoundShort(found, zoning: !_screen.ZoningLeftOut) is { } summary)
         {
-            var take = Button(use, primary: false, "Chooses them here, as yours; they are written only when you click Save");
-            take.HorizontalAlignment = W.HorizontalAlignment.Left;
-            take.Margin = new W.Thickness(0, 4, 0, 0);
-            take.Click += (_, _) => _do.ChooseAll(offers.Select(o => (o.Mark, o.Value)).ToList());
-            lines.Children.Add(take);
+            var head = new C.WrapPanel { Margin = new W.Thickness(0, 0, 0, 2) };
+            var said = Words(summary, Body, semibold: true, wrap: true);
+            said.VerticalAlignment = W.VerticalAlignment.Center;
+            head.Children.Add(said);
+            var more = string.Join(System.Environment.NewLine, found.Lines.Where(l => !l.Doubt).Select(l => l.Words)
+                                              .Append(found.SourcesLine is { } from ? from + " Filled in only where the map is sure; written on Save." : "")
+                                              .Where(w => w.Length > 0));
+            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found, _screen.Place?.Name, !_screen.ZoningLeftOut), more));
+            lines.Children.Add(head);
         }
-        if (found.SourcesLine is { } from)
-            lines.Children.Add(Muted(from + " Each is a suggestion: you choose it.", top: 3));
+        else
+        {
+            // not found (or the lookup failed): said in full, in the review colour; the rows open to type the answers
+            foreach (var line in found.Lines)
+                lines.Children.Add(Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview));
+        }
+        var check = ScreenOne.ToCheck(found);
+        if (check.Count > 0)
+        {
+            var inside = new C.StackPanel { Margin = new W.Thickness(12, 2, 0, 0) };
+            foreach (var w in check)
+                inside.Children.Add(Ink(Words("• " + w, Caption, wrap: true), PanelTokens.StatusReview));
+            var fold = new C.Expander
+            {
+                Header = Ink(Words(ScreenOne.ToCheckLine(check.Count), Caption, semibold: true), PanelTokens.StatusReview),
+                Content = inside, IsExpanded = _c.Open.Contains(ToCheckKey), Margin = new W.Thickness(0, 2, 0, 0), Tag = ToCheckTag,
+            };
+            fold.Expanded += (_, _) => _c.Open.Add(ToCheckKey);
+            fold.Collapsed += (_, _) => _c.Open.Remove(ToCheckKey);
+            lines.Children.Add(fold);
+        }
         card.Children.Add(lines);
     }
 
-    // ---- the numbered steps --------------------------------------------------------------------------------------
+    /// <summary>The address box's narrowest: wide enough for its "Address of the lot" hint and a short street number and name; the docked default (340 px) keeps one line.</summary>
+    internal const double AddressMinWidth = 120;
+
+    /// <summary>The label, the box and Look up on one line when the box still gets <see cref="AddressMinWidth"/>;
+    /// otherwise the label above the box and Look up under it. Measured on the row's own width, which its
+    /// parent sets, so moving them never changes it back.</summary>
+    private static void Stack(C.DockPanel row, W.FrameworkElement label, W.FrameworkElement look)
+    {
+        label.Measure(new W.Size(double.PositiveInfinity, double.PositiveInfinity));
+        look.Measure(new W.Size(double.PositiveInfinity, double.PositiveInfinity));
+        static double Bare(W.FrameworkElement e) => e.DesiredSize.Width - e.Margin.Left - e.Margin.Right;
+        // the one-line margins (8 + 6) counted either way, so the choice never flips on its own margins
+        var oneLine = row.ActualWidth >= Bare(label) + 8 + Bare(look) + 6 + AddressMinWidth;
+        var labelDock = oneLine ? C.Dock.Left : C.Dock.Top;
+        if (C.DockPanel.GetDock(label) == labelDock)
+            return;
+        C.DockPanel.SetDock(label, labelDock);
+        C.DockPanel.SetDock(look, oneLine ? C.Dock.Right : C.Dock.Bottom);
+        label.Margin = oneLine ? new W.Thickness(0, 0, 8, 0) : new W.Thickness(0, 0, 0, 2);
+        look.Margin = oneLine ? new W.Thickness(6, 0, 0, 0) : new W.Thickness(0, 4, 0, 0);
+        look.HorizontalAlignment = oneLine ? W.HorizontalAlignment.Stretch : W.HorizontalAlignment.Left;
+        label.HorizontalAlignment = oneLine ? W.HorizontalAlignment.Stretch : W.HorizontalAlignment.Left;
+    }
+
+    // ---- the fact rows (GOD-21: no numbers) -----------------------------------------------------------------------------------
 
     private void Steps()
     {
-        var n = 0;
-        foreach (var section in _screen.Steps.GroupBy(s => s.Section))
+        // GOD-21: the address is the box above (never a second row); the zoning district right under it (it belongs with
+        // where the lot is); then one "THE BUILDING" heading over the other facts, each a clean row (no numbers); any fact
+        // to correct under its own heading
+        // Ben's walkthrough, 2026-12-19: the zoning and building rows greyed until the lookup has answered (or failed:
+        // they open to type the answers), the zoning district's row always on screen
+        var open = ScreenOne.Settled(_screen, _draft);
+        var facts = _screen.Steps.Where(SetupSteps.IsFact).ToList();
+        var zone = facts.FirstOrDefault(s => s.Field?.Mark == Marks.Zone);
+        if (zone is not null)
+            Children.Add(Locked(Step(zone), open));
+        else
+            Children.Add(Locked(ZonePlaceholder(), open));
+        if (ScreenOne.ZoneAsk(_screen, _draft) is { } ask && !_c.Open.Contains(AskKey + ask.Value))
+            Children.Add(Locked(Ask(ask.Value, ask.Words, ask.Source), open));
+        var building = facts.Where(s => s.Field?.Mark is { } m && m != Marks.Zone && m != Marks.Address).ToList();
+        if (building.Count > 0)
         {
-            Children.Add(Overline(section.Key, top: 8));
-            if (section.Key == SetupSteps.Building && SetupSteps.BuildingNote(_screen) is { } note)
+            Children.Add(Overline(SetupSteps.Building, top: 8));
+            if (SetupSteps.BuildingNote(_screen) is { } note)
                 Children.Add(Muted(note, top: 0, bottom: 2));
-            foreach (var step in section)
-                Children.Add(Step(++n, step));
+            foreach (var step in building)
+                Children.Add(Locked(Step(step), open));
+        }
+        var correct = _screen.Steps.Where(SetupSteps.IsCorrection).ToList();
+        if (correct.Count > 0)
+        {
+            Children.Add(Overline(SetupSteps.ToCorrect, top: 8));
+            foreach (var step in correct)
+                Children.Add(Step(step));
         }
         var already = SetupSteps.AlreadySet(_screen);
         if (already.Count > 0)
@@ -244,11 +281,11 @@ internal sealed class ProjectStep : ISetupStep
                                $": none is drawn. Egress waits until the {_screen.Noun}'s rooms, windows and doors are drawn.", top: 8));
     }
 
-    private W.UIElement Step(int number, SetupTask step)
+    private W.UIElement Step(SetupTask step)
     {
         var body = new C.StackPanel();
         var title = new C.DockPanel();
-        // "Set" and the circle follow what is typed (SaveWords): made always, shown as the step stands
+        // "Set" follows what is typed (SaveWords): made always, shown as the step stands
         var set = Muted("Set");
         set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
         C.DockPanel.SetDock(set, C.Dock.Right);
@@ -257,75 +294,148 @@ internal sealed class ProjectStep : ISetupStep
         // (GOD-7, Ben 2026-12-07: the circled info icon beside the title did nothing when clicked, so it is gone); the
         // title takes the keyboard (its help shown on focus, as the icon's was) and shows it while the form is read only
         // during a check (review round 1 of the GOD-7 Setup)
-        var helps = new[] { step.Field, step.Second }.OfType<SetupField>().ToList();
+        // (the work's help on its own label, below: review of the walkthrough)
+        var helps = new[] { step.Field }.OfType<SetupField>().ToList();
         var help = helps.Count > 0 ? string.Join("\n\n", helps.Select(f => _c.HelpOf(f))) : null;
-        var name = Words(step.Title, Body, semibold: true);
+        // the sprinklers and the work: one step, drawn as two labelled rows (Ben's walkthrough, 2026-12-19)
+        var name = Words(step.Second is null ? step.Title : SetupSteps.SprinklersLabel, Body, semibold: true);
         if (help is not null)
         {
             name.ToolTip = Tip(help);
             name.Tag = HelpTag;
             name.Focusable = true;
             C.ToolTipService.SetShowOnDisabled(name, true);
-            W.Automation.AutomationProperties.SetName(name, step.Title);
+            W.Automation.AutomationProperties.SetName(name, name.Text);
             W.Automation.AutomationProperties.SetHelpText(name, help);
+        }
+        // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
+        if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
+        {
+            var chip = SetupFrame.Chip(_draft.SourceOf(sourced.Mark)!);
+            C.DockPanel.SetDock(chip, C.Dock.Right);
+            chip.Margin = new W.Thickness(6, 0, 6, 0);
+            title.Children.Add(chip);
+            _chips.Add((sourced.Mark, chip));
         }
         title.Children.Add(name);
         body.Children.Add(title);
-        if (step.Field is { Mark: var am } && am == Marks.Address)
-            body.Children.Add(Muted(SetupSteps.AddressAsk, top: 2));     // the box is the form's first input, above
-        else if (step.Field is { } f)
+        if (step.Field is { } f)
             _c.FieldBody(body, f);
         if (step.Second is { } second)
+        {
+            var label = Words(SetupSteps.ProjectWorkLabel, Body, semibold: true, top: 8);
+            label.ToolTip = Tip(_c.HelpOf(second));
+            body.Children.Add(label);
             _c.FieldBody(body, second);
+        }
         if (step.Field is null && step.Line is { } l)
             _c.LineBody(body, l);
-        var row = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = StepTag };
-        var slot = new C.Border { Child = Circle(number, step.Done), VerticalAlignment = W.VerticalAlignment.Top };
-        C.DockPanel.SetDock(slot, C.Dock.Left);
-        row.Children.Add(slot);
+        var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = StepTag };
         row.Children.Add(body);
-        W.Automation.AutomationProperties.SetName(row, $"Step {number}: {step.Title}{(step.Done ? ", set" : "")}");
+        W.Automation.AutomationProperties.SetName(row, $"{step.Title}{(step.Done ? ", set" : "")}");
         if (help is not null)
             W.Automation.AutomationProperties.SetHelpText(row, help);
-        _stepParts.Add(new StepParts(step.Key, step.Title, number, row, slot, set, step.Done));
+        _stepParts.Add(new StepParts(step.Key, step.Title, row, set, step.Done));
         return row;
     }
 
-    /// <summary>A step's circle: its number, or ✓ once set (in the marked colour, never the pass green).</summary>
-    private static W.FrameworkElement Circle(int number, bool done)
-    {
-        var b = new C.Border { Width = 20, Height = 20, CornerRadius = new W.CornerRadius(10), Margin = new W.Thickness(0, 0, 10, 0), VerticalAlignment = W.VerticalAlignment.Top };
-        if (done)
-        {
-            b.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.MarkedFill);
-            var tick = new S.Path { Data = M.Geometry.Parse("M 5.5,10 L 8.5,13 L 14.5,7"), StrokeThickness = 1.6, StrokeStartLineCap = M.PenLineCap.Round, StrokeEndLineCap = M.PenLineCap.Round };
-            tick.SetResourceReference(S.Shape.StrokeProperty, PanelTokens.Marked);
-            b.Child = tick;
-        }
-        else
-        {
-            b.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-            var t = Words(number.ToString(System.Globalization.CultureInfo.InvariantCulture), Caption, semibold: true);
-            t.HorizontalAlignment = W.HorizontalAlignment.Center;
-            t.VerticalAlignment = W.VerticalAlignment.Center;
-            b.Child = Ink(t, PanelTokens.TextMuted);
-        }
-        return b;
-    }
-
-    private C.TextBlock? _headline;
-    private C.TextBlock? _count;
-    private C.Border? _bar;
     private readonly List<StepParts> _stepParts = [];
 
-    /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its circle and "Set".</summary>
-    private sealed class StepParts(string key, string title, int number, C.DockPanel row, C.Border slot, W.UIElement set, bool done)
+    /// <summary>The fold of the lines a lookup leaves to review, and its open key.</summary>
+    internal const string ToCheckTag = "setup.tocheck", ToCheckKey = "setup.tocheck";
+
+    /// <summary>A row asking about what the map shows, not filled in by itself.</summary>
+    internal const string AskTag = "setup.ask", AskKey = "setup.ask.changed:";
+
+    /// <summary>A row greyed (and not usable) until the lookup has answered; usable once it has, or failed.</summary>
+    internal const string LockedTag = "setup.locked";
+
+    private static W.UIElement Locked(W.UIElement row, bool open)
+    {
+        if (!open && row is W.FrameworkElement e)
+        {
+            e.IsEnabled = false;
+            e.Opacity = 0.55;
+            e.ToolTip ??= "Look up the address first: what it finds fills these in";
+            C.ToolTipService.SetShowOnDisabled(e, true);
+            if (e.Tag is null)
+                e.Tag = LockedTag;
+        }
+        return row;
+    }
+
+    private static T? First<T>(W.DependencyObject root) where T : W.DependencyObject
+    {
+        for (var i = 0; i < W.Media.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var child = W.Media.VisualTreeHelper.GetChild(root, i);
+            if (child is T t)
+                return t;
+            if (First<T>(child) is { } deeper)
+                return deeper;
+        }
+        return null;
+    }
+
+    /// <summary>The zoning district's row where no district is asked yet: its place not known until the address is
+    /// looked up, or a place whose zoning Gordium doesn't check (the row always on screen: Ben's walkthrough).</summary>
+    private W.UIElement ZonePlaceholder()
+    {
+        var body = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0) };
+        body.Children.Add(Words(SetupSteps.Title(Marks.Zone, ""), Body, semibold: true));
+        // the lookup failed, found nothing, or doubted the lot: no place, so no district list; said, never a district guessed,
+        // nor the state's place read off the address's words (review)
+        var failed = _screen.Lookup is { Running: false } && SetupFacts.PlaceAt(_draft, _screen.PlaceHeld, ScreenOne.AddressNow(_screen, _draft)) is null;
+        body.Children.Add(Muted(_screen.ZoningLeftOut ? "Zoning not checked: unticked on the Code books step."
+                                : failed ? "The lookup didn't place the lot, so zoning can't be checked: Look up again, or the check leaves zoning out."
+                                : _screen.Place?.Name is { } place ? $"Gordium doesn't check {place}'s zoning: no district to choose."
+                                : "Chosen once the address is looked up: the place decides the districts.", top: 2, wrap: true));
+        W.Automation.AutomationProperties.SetName(body, SetupSteps.Title(Marks.Zone, ""));
+        return body;
+    }
+
+    /// <summary>"Map shows CBD-60, not sure. Accept?" [Accept] [Change]: Accept chooses it with its source; Change leaves the
+    /// district to choose in its dropdown (never filled in by itself).</summary>
+    private W.UIElement Ask(string value, string words, string source)
+    {
+        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = AskTag };
+        var said = Ink(Words(words, Caption, wrap: true), PanelTokens.StatusReview);
+        said.VerticalAlignment = W.VerticalAlignment.Center;
+        said.Margin = new W.Thickness(0, 0, 8, 0);
+        row.Children.Add(said);
+        var accept = Button("Accept", primary: false, $"Chooses {value} here ({source}); it is written only when you click Save");
+        accept.Margin = new W.Thickness(0, 0, 6, 0);
+        accept.Click += (_, _) => _do.ChooseAll([(Marks.Zone, value)]);
+        row.Children.Add(accept);
+        var change = Button("Change", primary: false, "Choose the district yourself in the box above");
+        change.Click += (_, _) =>
+        {
+            row.Visibility = W.Visibility.Collapsed;
+            _c.Open.Add(AskKey + value);                   // kept through redraws (review: it came back under the architect's pick)
+            if (_stepParts.FirstOrDefault(p => p.Key == Marks.Zone.Name) is { } z
+                && First<C.ComboBox>(z.Row) is { } box)
+            {
+                box.Focus();
+                box.IsDropDownOpen = true;
+            }
+        };
+        row.Children.Add(change);
+        return row;
+    }
+
+    /// <summary>The line under the address box saying why it is needed, while none is given (null otherwise).</summary>
+    private C.TextBlock? _addressAsk;
+
+    /// <summary>The source chips drawn, by their fact: a value typed over goes without its chip at once (Refresh), the
+    /// form not drawn again while typing (review round 1 of part 1).</summary>
+    private readonly List<(MarkDefinition Mark, W.UIElement Chip)> _chips = [];
+
+    /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its "Set".</summary>
+    private sealed class StepParts(string key, string title, C.DockPanel row, W.UIElement set, bool done)
     {
         public string Key { get; } = key;
         public string Title { get; } = title;
-        public int Number { get; } = number;
         public C.DockPanel Row { get; } = row;
-        public C.Border Slot { get; } = slot;
         public W.UIElement Set { get; } = set;
         public bool Done { get; set; } = done;
     }

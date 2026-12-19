@@ -13,7 +13,11 @@ namespace Gordium.Revit.Reading;
 // City's map). Sprinklers and new or existing work: Revit can't show them, so no suggestion.
 
 /// <summary>One suggestion: the fact, the value it would choose, what the form says, and why (its source).</summary>
-public sealed record FactSuggestion(MarkDefinition Mark, string Value, string Words, string Basis);
+public sealed record FactSuggestion(MarkDefinition Mark, string Value, string Words, string Basis)
+{
+    /// <summary>Where it comes from, as the form's chip says it beside Accept and once accepted (<see cref="SetupSources"/>).</summary>
+    public string Source { get; init; } = SetupSources.Suggested;
+}
 
 public static class FactSuggestions
 {
@@ -29,10 +33,10 @@ public static class FactSuggestions
                                        && string.IsNullOrWhiteSpace(draft?.Chosen(m));
         var use = draft?.Chosen(Marks.Use) ?? fields.FirstOrDefault(f => f.Mark == Marks.Use)?.Current;
         if (Open(Marks.OccupancyGroups) && GroupSuggestion.For(use) is { } g)
-            list.Add(new FactSuggestion(Marks.OccupancyGroups, g.Group, g.Words, g.Basis));
+            list.Add(new FactSuggestion(Marks.OccupancyGroups, g.Group, g.Words, g.Basis) { Source = SetupSources.Use });
         if (Open(Marks.StoriesAboveGradePlane) && stories?.Suggested is { } n && stories.Words is { } words)
             list.Add(new FactSuggestion(Marks.StoriesAboveGradePlane, n.ToString(System.Globalization.CultureInfo.InvariantCulture), words,
-                                        string.Join("\n", stories.Lines.Select(l => l.Words)) + "\n\n" + StoryCount.Law));
+                                        string.Join("\n", stories.Lines.Select(l => l.Words)) + "\n\n" + StoryCount.Law) { Source = SetupSources.Levels });
         return list;
     }
 
@@ -42,6 +46,6 @@ public static class FactSuggestions
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(accepted);
         foreach (var s in accepted)
-            draft.Choose(s.Mark, s.Value);
+            draft.Choose(s.Mark, s.Value, s.Source);
     }
 }
