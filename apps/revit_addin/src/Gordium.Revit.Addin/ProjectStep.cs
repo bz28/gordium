@@ -341,7 +341,7 @@ internal sealed class ProjectStep : ISetupStep
 
     private readonly List<StepParts> _stepParts = [];
 
-    /// <summary>The fold of the lines a lookup leaves to check by hand, and its open key.</summary>
+    /// <summary>The fold of the lines a lookup leaves to review, and its open key.</summary>
     internal const string ToCheckTag = "setup.tocheck", ToCheckKey = "setup.tocheck";
 
     /// <summary>A row asking about what the map shows, not filled in by itself.</summary>
