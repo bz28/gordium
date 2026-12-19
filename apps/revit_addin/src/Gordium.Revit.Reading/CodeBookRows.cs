@@ -361,10 +361,11 @@ public static class CodeBookRows
     public static IReadOnlyList<SetupField> BlankDeciding(SetupScreen screen, SetupDraft draft) =>
         [.. Deciding(screen, draft).Where(x => x.Blocks && Value(screen, draft, x.Field.Mark) is null).Select(x => x.Field)];
 
-    /// <summary>Every deciding fact that matters for this project, answered or blank, asked inline under the books (Ben,
-    /// 2026-12-19: a saved answer seen and corrected where it is asked; nothing below the list for a fact that doesn't
-    /// matter): none where the use alone puts the building under the Building Code, none while the edition is one
-    /// Gordium doesn't check, none that step 1 asks.</summary>
+    /// <summary>Every deciding fact that matters for this project, answered or blank, plus any that has an answer (saved,
+    /// or typed in the form for a fact step 4 never asks), asked inline under the books (Ben, 2026-12-19: an answer seen
+    /// and corrected where it is asked; nothing below the list for a blank fact that doesn't matter): none where the use
+    /// alone puts the building under the Building Code, none while the edition is one Gordium doesn't check or there is no
+    /// list of books, none that step 1 asks.</summary>
     public static IReadOnlyList<SetupField> AskedDeciding(SetupScreen screen, SetupDraft draft) =>
         [.. Deciding(screen, draft).Select(x => x.Field)];
 

@@ -102,13 +102,14 @@ internal sealed class CodeBooksStep : ISetupStep
                 Children.Add(Row(rows, r));
         else
             Children.Add(Muted(NoneChecked, top: 6));
-        // a blank fact that decides between the two codes and still matters, asked here, before the ticks are trusted
-        var blank = CodeBookRows.AskedDeciding(_screen, _draft);
-        if (blank.Count > 0)
+        // every fact that decides between the two codes for this project, answered or blank, asked here, before the ticks
+        // are trusted (CodeBookRows.AskedDeciding)
+        var asked = CodeBookRows.AskedDeciding(_screen, _draft);
+        if (asked.Count > 0)
         {
             var ask = new C.StackPanel { Margin = new W.Thickness(0, 10, 0, 0), Tag = DecidingTag };
             ask.Children.Add(Words(CodeBookRows.DecidingLead(rows), Caption, semibold: true, wrap: true));
-            foreach (var f in blank)
+            foreach (var f in asked)
                 ask.Children.Add(_c.MoreField(f));
             Children.Add(ask);
         }
@@ -116,7 +117,7 @@ internal sealed class CodeBooksStep : ISetupStep
         AddList(rows);
     }
 
-    /// <summary>The tag of the blank facts that decide the code.</summary>
+    /// <summary>The tag of the facts that decide the code, asked under the books.</summary>
     internal const string DecidingTag = "setup.codes_deciding";
 
     /// <summary>The tag of a book's "needs an answer".</summary>

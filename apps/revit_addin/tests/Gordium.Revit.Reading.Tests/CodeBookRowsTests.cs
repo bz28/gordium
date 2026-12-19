@@ -576,6 +576,11 @@ public sealed class CodeBookRowsTests
         Assert.Empty(CodeBookRows.BlankDeciding(screen, new SetupDraft()));
         // and step 4 leaves nothing out for it, the facts that decide the code included (review round 4)
         Assert.Empty(CodeBookRows.AskedUnderBooks(screen, null));
+        // step 4's line counts them all then: more facts than when the list stands and the code books ask the deciding ones
+        static int Total(string line) => int.Parse(line.Split(" of ")[1].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
+        var listed = Screen(Model("one_family_attached", "New building"));
+        Assert.NotEmpty(CodeBookRows.AskedUnderBooks(listed, null));
+        Assert.True(Total(SetupSummary.MoreLine(screen, null)) > Total(SetupSummary.MoreLine(listed, null)));
         Assert.Contains("CodeBookRows.AskedUnderBooks(_screen, _draft)", Env.SetupUi, StringComparison.Ordinal);
     }
 
