@@ -45,6 +45,8 @@ public sealed class YesNoSwitchTests
             // what the switch would show for a field nobody touched: what the field holds (as SetupControls.Segmented
             // passes it), so nothing; the drawn switch itself is checked on screen by render 03m
             Assert.Null(YesNoAnswer.Selected(new SetupDraft().Chosen(f.Mark), f.CurrentChoice?.Value ?? f.Current));
+            // and every side of it is one click from answered: none is already the selected one
+            Assert.All(SetupSteps.Choices(f), c => Assert.Equal(YesNoTap.Choose, YesNoAnswer.Tap(null, f.CurrentChoice?.Value ?? f.Current, c.Value)));
         });
     }
 

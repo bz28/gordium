@@ -281,7 +281,7 @@ internal sealed class MoreFactsStep : ISetupStep
         var under = new C.WrapPanel { Margin = new W.Thickness(0, 2, 0, 0) };
         if (MoreFacts.RulesWords(i) is { } rules)
         {
-            var count = Muted(rules, wrap: false);
+            var count = Muted(rules, wrap: true);              // "settles 62 rules; 1 more with …" wraps, never cut (round 3)
             count.Tag = MoreRulesTag;
             count.VerticalAlignment = W.VerticalAlignment.Center;
             count.Margin = new W.Thickness(0, 0, 6, 0);

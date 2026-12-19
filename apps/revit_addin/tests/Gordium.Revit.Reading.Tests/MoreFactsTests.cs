@@ -121,6 +121,7 @@ public sealed class MoreFactsTests
         Assert.Contains("_countsLaterSaid = true;", ui, StringComparison.Ordinal);
         Assert.Contains("if (!_countsLaterSaid && BuildingChecklist.CountsLaterWords(_screen, items) is { } later)", ui, StringComparison.Ordinal);
         Assert.True(ui.IndexOf("            More();", StringComparison.Ordinal) < ui.IndexOf("            Checklist();", StringComparison.Ordinal));
+        Assert.Contains("var count = Muted(rules, wrap: true);", ui, StringComparison.Ordinal);   // round 3: the count wraps
     }
 
     /// <summary>Review round 1: with nothing to ask the screen draws no card (never the note promising rules to settle
