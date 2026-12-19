@@ -186,7 +186,11 @@ public static class SetupSummary
         return string.Join(" · ", parts);
     }
 
-    /// <summary>Step 2's line: the books ticked, by title, or why none is listed yet.</summary>
+    /// <summary>Step 2's line: the books that apply, as the form can tell them, never a book ticked that doesn't apply to
+    /// this building (GOD-21 PR 2's review: a new R-2 apartment's row named the Residential Code). The place's own law
+    /// (zoning) when ticked, then the state code that governs as <see cref="GoverningCode"/> decides it (the last check's
+    /// decision, the use, or R101.2's exception), or that the check decides it; a book run only for some work is left to
+    /// the Code books step, which says why each applies. Never a book Gordium doesn't check.</summary>
     public static string BooksLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -195,9 +199,22 @@ public static class SetupSummary
         var books = CodeBookTicks.Books(screen);
         if (books.Count == 0)
             return screen.Codes.Any(c => c.Checks) ? "Known once the address places the project" : "Gordium checks none of the codes here yet";
+        if (screen.Edition.Blocked)
+            return PaneWords.Capital(screen.Governing?.BlockedChecks ?? "nothing yet: the edition isn't one Gordium checks");
         var ticked = CodeBookTicks.Ticked(screen, draft ?? new SetupDraft());
-        var titles = books.Where(b => ticked.Contains(b.Key!)).Select(b => b.Title).ToList();
-        return titles.Count == 0 ? "None ticked" : string.Join(" · ", titles);
+        var parts = books.Where(b => b.Part is null && ticked.Contains(b.Key!)).Select(b => b.Title).ToList();   // the place's own law
+        if (screen.Governing?.Code is { } code)
+        {
+            if (books.FirstOrDefault(b => b.Title == code.Title) is { } governs && ticked.Contains(governs.Key!))
+                parts.Add(governs.Title);
+        }
+        else if (books.Where(b => b.Part is not null).ToList() is { Count: > 0 } state && state.Any(b => ticked.Contains(b.Key!)))
+            // one left out: the check may decide that one, and then no state code is checked (skeptic of the fix)
+            parts.Add(state.All(b => ticked.Contains(b.Key!)) ? "the state code, decided at the check"
+                                                             : "the state code, decided at the check, if it is one ticked");
+        // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
+        return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
+            : books.Any(b => ticked.Contains(b.Key!)) ? "None ticked that applies" : "None ticked";
     }
 
     /// <summary>Step 3's line: the sleeping rooms ticked, and the marks inside the building set.</summary>
@@ -250,7 +267,10 @@ public static class SetupSummary
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(open);
-        var changed = screen.CheckedBefore && (screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(draft.Chose));
+        // chosen here and different from what Project Information holds (SetupDraft.Changes: the same value chosen again,
+        // or an unchanged answer given on step 4, changes nothing: review round 1 of part 1)
+        var changed = screen.CheckedBefore && (screen.DecidingChangedSince || draft is not null && GoverningCode.StaleFacts.Any(m =>
+            screen.Fields.FirstOrDefault(f => f.Mark == m) is { } f ? draft.Changes(f) : draft.Chose(m)));
         return changed && !open.Contains(ConfirmedKey(screen, draft));
     }
 }
@@ -290,28 +310,42 @@ public static class SetupSources
 
     /// <summary>The one line a Look up found, under the address: the place, the district and the corner lot, each only
     /// when the lookup stands by it (<see cref="AddressFinding.Sure"/>), joined by " · "; null when it found none of them
-    /// (its own lines say why).</summary>
-    public static string? FoundLine(AddressFinding finding, string? placeName)
+    /// (its own lines say why). The place only where the lookup stands by the address it found it at (as
+    /// SetupScreen's place is taken); the district only with zoning checked (<paramref name="zoning"/>: zoning unticked,
+    /// no district is offered).</summary>
+    public static string? FoundLine(AddressFinding finding, string? placeName, bool zoning = true)
     {
         ArgumentNullException.ThrowIfNull(finding);
         if (!finding.Found)
             return null;
         var parts = new List<string>();
-        if (finding.Place is not null && !string.IsNullOrWhiteSpace(placeName))
-            parts.Add(placeName);
-        if (finding.Zone is { } zone && finding.Sure("zone"))
-            parts.Add("district " + zone);
-        if (finding.CornerLot is { } corner && finding.Sure("corner_lot"))
-            parts.Add(corner == "yes" ? "a corner lot" : "not a corner lot");
+        foreach (var (_, words) in Said(finding, placeName, zoning))
+            parts.Add(words);
         return parts.Count == 0 ? null : string.Join(" · ", parts);
     }
 
-    /// <summary>The found line's chip: its one source by name ("From City of Ithaca zoning map, used live"), "From N maps"
-    /// for several (each named on its hover, <see cref="AddressFinding.SourcesLine"/>), or <see cref="Lookup"/>.</summary>
-    public static string FoundChip(AddressFinding finding)
+    /// <summary>What the found line says, each with the lookup's name for its fact: the place (where the lookup stands
+    /// by the address it found it at, as <see cref="SetupFacts"/> takes the place: its status "suggested"), the district
+    /// (with zoning ticked), the corner lot.</summary>
+    private static IEnumerable<(string Fact, string Words)> Said(AddressFinding finding, string? placeName, bool zoning)
+    {
+        if (finding.Place is not null && finding.Statuses.TryGetValue("address", out var a) && a == "suggested"
+            && !string.IsNullOrWhiteSpace(placeName))
+            yield return ("address", placeName);
+        if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
+            yield return ("zone", "district " + zone);
+        if (finding.CornerLot is { } corner && finding.Sure("corner_lot"))
+            yield return ("corner_lot", corner == "yes" ? "a corner lot" : "not a corner lot");
+    }
+
+    /// <summary>The found line's chip: the one source of what it says by name ("From City of Ithaca zoning map, used
+    /// live"), "From N maps" for several (each named on its hover, <see cref="AddressFinding.SourcesLine"/>), or
+    /// <see cref="Lookup"/>. Only the facts the line says count (the address the place was found at, the district, the
+    /// corner lot), never the lot's area or parcel.</summary>
+    public static string FoundChip(AddressFinding finding, string? placeName = null, bool zoning = true)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        var sources = finding.Sources.Values.Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        var sources = Said(finding, placeName, zoning).Select(x => finding.Sources.TryGetValue(x.Fact, out var s) ? s : "").Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
         return sources.Count switch
         {
             0 => Lookup,

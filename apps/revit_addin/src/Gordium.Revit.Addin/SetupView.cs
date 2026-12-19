@@ -130,7 +130,7 @@ internal sealed class SetupView : C.StackPanel
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(notice, Body, wrap: true), bottom: 4, top: 6));
         if (Page == SetupPage.Summary)
-            Children.Add(SetupFrame.Summary(SetupPages.Steps.Select(p => (p, _steps[p])).ToList(), p => _do.Page(p, true)));
+            Children.Add(_tabs = SetupFrame.Summary(SetupPages.Steps.Select(p => (p, _steps[p])).ToList(), p => _do.Page(p, true)));
         else
         {
             Children.Add(_steps[Page].Body());
@@ -156,7 +156,8 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>The Code books step is shown (a check's progress then leaves it in view: ResultsView.Progress).</summary>
     internal bool ShowsCodes { get; }
 
-    /// <summary>The frame's head (its progress bar, usable while a check runs), or null on the summary.</summary>
+    /// <summary>The frame's head (its progress bar), or the summary (its rows, Edit only going to a screen): usable while a
+    /// check runs, every screen can be looked at (review round 1 of part 1).</summary>
     private readonly C.StackPanel? _tabs;
 
     /// <summary>Read only while a check runs (GOD-7: the facts can be looked at during the check): every field, button and
@@ -442,7 +443,9 @@ internal sealed class SetupView : C.StackPanel
             _zoningOnly.Visibility = Page == SetupPage.Project && SetupSteps.ZoningOnly(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         if (_footWords is not null)
         {
-            var said = PaneWords.FactsFooter(_screen, _draft);
+            // waiting only for the code books to be confirmed again: said so, never "Saves N facts... Then checks" under a
+            // greyed button (review round 1 of part 1)
+            var said = confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy : PaneWords.FactsFooter(_screen, _draft);
             _footWords.Text = said;
             _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
             // ready, the sentence already says what Save writes and that it checks; waiting, it says why, then what Save does

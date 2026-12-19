@@ -304,6 +304,10 @@ public static class PaneWords
     /// Continue on the code books step confirms them; <see cref="SetupSummary.BooksNeedConfirm"/>).</summary>
     public const string ConfirmBooksFirst = "Confirm the code books first";
 
+    /// <summary>The footer's line while only that waits: why, and how to confirm them.</summary>
+    public const string ConfirmBooksWhy =
+        "A fact that decides the code books changed since the last check: confirm them on the Code books step (its Continue or Done), then check.";
+
     /// <summary>The footer's words for a form and its draft: what Save writes (<see cref="Unsaved"/>: the same count
     /// the button says), and each numbered step still not set once it has, by its title (a fact to set, a mark to set
     /// on elements).</summary>
