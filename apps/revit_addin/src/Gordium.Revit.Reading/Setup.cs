@@ -150,6 +150,15 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
 
     /// <summary>The line's own count words, or null.</summary>
     public string? CountWords { get; init; }
+
+    /// <summary>The values saved on its elements (or types), each in words with how many hold it ("Bedroom", 21), in the
+    /// order first met: only a value the mark holds, never a blank and never a suggestion (GOD-21's step 3, a set line
+    /// opened). Empty when not read.</summary>
+    public IReadOnlyList<(string Words, int Count)> Saved { get; init; } = [];
+
+    /// <summary>The elements holding a saved value (a type's every instance), by UniqueId: what "Select in model" selects
+    /// on a set line.</summary>
+    public IReadOnlyList<string> SavedIds { get; init; } = [];
 }
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
@@ -1725,7 +1734,41 @@ public static class SetupChecklist
         }
         if (buildingCode)
             lines.Add(FunctionLine(model, rooms, doors, side, groupsTyped, projectUse ?? Marks.Text(SetupFacts.Get(model, Marks.Use))));
-        return lines;
+        // each line's saved values, counted from the marks on its elements (a type's once), never a blank
+        IReadOnlyList<MarkedElement> Counted(ChecklistLine l) => l.Key switch
+        {
+            "escape_opening" or "operation" or "clear_opening" => openings,
+            "exit_door" or "exit" => doors,
+            _ => rooms,
+        };
+        return [.. lines.Select(l => WithSaved(l, Counted(l)))];
+    }
+
+    /// <summary><paramref name="l"/> with its saved values (<see cref="ChecklistLine.Saved"/>) read from
+    /// <paramref name="elements"/>: a Yes / No mark said Yes or No (a sleeping room "Sleeping" or "Not sleeping"), a word
+    /// as the mark holds it (its first letter capital), the clear opening's stamp "Confirmed"; a type's mark counted once
+    /// per type, its every instance selected.</summary>
+    private static ChecklistLine WithSaved(ChecklistLine l, IReadOnlyList<MarkedElement> elements)
+    {
+        string? Words(MarkedElement e)
+        {
+            var v = MarkReading.Value(e, l.Mark);
+            if (Marks.YesNo(v) is { } yes)
+                return l.Mark == Marks.SleepingRoom ? (yes ? "Sleeping" : "Not sleeping") : yes ? "Yes" : "No";
+            if (Marks.Text(v) is not { } text)
+                return null;
+            return l.Mark == Marks.ClearConfirmed ? "Confirmed" : char.ToUpperInvariant(text[0]) + text[1..];
+        }
+        var groups = l.PerType
+            ? elements.Where(o => o.TypeUniqueId is not null).GroupBy(o => o.TypeUniqueId!, StringComparer.Ordinal)
+                      .Select(t => (Words: Words(t.First()), Ids: t.Select(e => e.UniqueId).ToList())).ToList()
+            : elements.Select(e => (Words: Words(e), Ids: new List<string> { e.UniqueId })).ToList();
+        var saved = groups.Where(g => g.Words is not null).ToList();
+        return l with
+        {
+            Saved = [.. saved.GroupBy(g => g.Words!, StringComparer.Ordinal).Select(g => (g.Key, g.Count()))],
+            SavedIds = [.. saved.SelectMany(g => g.Ids)],
+        };
     }
 
     /// <summary>The rooms' Table 1004.5 functions (the Building Code's occupant loads), with a suggestion from each unset

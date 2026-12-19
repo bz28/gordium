@@ -89,11 +89,20 @@ public static class RoomsMarks
     public static string SelectedLine(ChecklistLine l)
     {
         ArgumentNullException.ThrowIfNull(l);
-        var n = l.Unset.Count;
+        return SelectedLine(l, l.Unset.Count);
+    }
+
+    /// <summary>The same for <paramref name="n"/> elements of <paramref name="l"/>'s kind (a set line's saved ones).</summary>
+    public static string SelectedLine(ChecklistLine l, int n)
+    {
+        ArgumentNullException.ThrowIfNull(l);
         var what = n == 1 ? "Selected 1" : l.PerType ? $"Selected {n} elements" : $"Selected {n} {l.Noun}";
         return what + (l.PerType ? (n == 1 ? ". Set its type in Edit Type." : ". Set their types in Edit Type.")
                                  : (n == 1 ? ". Set it in Properties." : ". Set them in Properties."));
     }
+
+    /// <summary>A saved value's tag: "Bedroom 21".</summary>
+    public static string SavedTag((string Words, int Count) v) => $"{v.Words} {v.Count}";
 
     /// <summary>A done line's short count ("7 doors", "12 of 12 window and door types").</summary>
     public static string DoneLine(ChecklistLine l)
