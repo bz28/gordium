@@ -66,9 +66,9 @@ internal static class God6Data
 {
     internal static RevitModel RoomsModel()
     {
-        static MarkedElement Room(string id, string name, string number, string level, bool? sleeping = null) => new()
+        static MarkedElement Room(string id, string name, string number, string level, bool? sleeping = null, double? area = null) => new()
         {
-            UniqueId = id, BuiltInCategory = Marks.Rooms, Name = name, Number = number, LevelName = level, Placement = RoomPlacement.Placed,
+            UniqueId = id, BuiltInCategory = Marks.Rooms, Name = name, Number = number, LevelName = level, Placement = RoomPlacement.Placed, Area = area,
             Instance = sleeping is { } s ? new Dictionary<Guid, MarkValue> { [Marks.SleepingRoom.Guid] = new(true, s ? 1 : 0) } : new Dictionary<Guid, MarkValue>(),
         };
         return new RevitModel
@@ -76,10 +76,11 @@ internal static class God6Data
             Document = "two-storey house",
             Marked =
             [
-                Room("living", "Living", "101", "Level 1"), Room("kitchen", "Kitchen", "102", "Level 1"), Room("den", "Den", "103", "Level 1"),
-                Room("office", "Office", "104", "Level 1", sleeping: false),
-                Room("bed1", "Bedroom 1", "201", "Level 2"), Room("bed2", "BR 2", "202", "Level 2"), Room("closet", "Bedroom 1 closet", "203", "Level 2"),
-                Room("nursery", "Nursery", "204", "Level 2"), Room("bath", "Bath", "205", "Level 2"),
+                Room("living", "Living", "101", "Level 1", area: 240.4), Room("kitchen", "Kitchen", "102", "Level 1", area: 110.2),
+                Room("den", "Den", "103", "Level 1", area: 96.5), Room("office", "Office", "104", "Level 1", sleeping: false, area: 88),
+                Room("bed1", "Bedroom 1", "201", "Level 2", area: 132.3), Room("bed2", "BR 2", "202", "Level 2", area: 118),
+                Room("closet", "Bedroom 1 closet", "203", "Level 2", area: 18.6), Room("nursery", "Nursery", "204", "Level 2", area: 101),
+                Room("bath", "Bath", "205", "Level 2", area: 52),
             ],
             Beds = [new BedInRoom("den", "Bunk Bed", "Twin")],
             ProjectMarks = new Dictionary<Guid, MarkValue>(),

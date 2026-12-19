@@ -103,7 +103,7 @@ def test_a_book_left_out_in_setup_is_never_run_and_is_said_not_checked():
     assert run == {BC}                                                      # no line of a book left out
     left = [i for i in v["items"] if i.get("code_not_checked") and i["group"] == present.LAW_GROUP]
     assert [(i["law_key"], i["status"]) for i in left] == [(RC, present.NOT_CHECKED), (EB, present.NOT_CHECKED)]
-    assert left[0]["name"] == "2025 Residential Code of New York State (RCNYS): not checked"
+    assert left[0]["name"] == "2025 Residential Code of New York State (RCNYS): left out by you, not checked"
     # every other line is the full check's, exactly: the full check less the lines of the books left out (the interior
     # drawing's problems, numbered in turn, are the full check's less those only a book left out raised)
     # (the lines of the whole check, which law covers the building and the drawing's problems, are numbered by the laws
@@ -117,8 +117,8 @@ def test_a_book_left_out_in_setup_is_never_run_and_is_said_not_checked():
         {k: x for k, x in whole.items() if not k[1].startswith(shared)}
     assert {x for k, x in mine.items() if k[1].startswith(shared)} <= {x for k, x in whole.items() if k[1].startswith(shared)}
     assert v["state"] != present.COMPLIES
-    assert v["summary"].endswith("· 2025 Residential Code of New York State (RCNYS): not checked · "
-                                 "2025 Existing Building Code of New York State (EBCNYS): not checked")
+    assert v["summary"].endswith("· 2025 Residential Code of New York State (RCNYS): left out by you, not checked · "
+                                 "2025 Existing Building Code of New York State (EBCNYS): left out by you, not checked")
     assert [(b["key"], b["chosen"], b["ran"]) for b in v["code_books"]] == [(RC, False, False), (BC, True, True),
                                                                             (EB, False, False)]
 
@@ -424,3 +424,25 @@ def test_a_buffalo_check_names_a_hotel_in_the_state_s_words_on_the_row_it_reache
     said = json.dumps(check_description(d["site"], facts, None, None, interior=interior)["view"])
     assert set(re.findall(r"the building's stated use, ([^,]+(?:, [^,]+)?), is a hotel", said)) == {"Hotel or motel"}
     assert "Hotel, motel" not in said
+
+
+@pytest.mark.parametrize("left", [RC, BC, EB, code_books.ZONING])
+def test_any_one_book_left_out_by_the_architect_never_lets_the_design_pass(left):
+    """GOD-21: the architect may untick a book on the code books screen; its rules then say "left out by you, not
+    checked", never pass. Each book left out alone, at Ithaca: the design is never said to comply, the book that would
+    have run says so in one line, and no line of its rules is in the answer."""
+    d = _request("288_linwood_ave")                     # recorded with an Ithaca district: every book can run here
+    keys = [b["key"] for b in code_books.books(code_books.place_of(d["facts"]))]
+    facts = {**d["facts"], "code_books": [k for k in keys if k != left]}
+    v = check_description(d["site"], facts, None, None, interior=d["interior"])["view"]
+    assert v["state"] != present.COMPLIES
+    mine = [i for i in v["items"] if i.get("code_book") == left]
+    ran = [i for i in v["items"] if not i.get("code_not_checked")
+           and (i.get("law_key") == left or (left == code_books.ZONING and i["group"] != present.LAW_GROUP))]
+    assert not ran                                       # none of its rules is run, so none can pass
+    full = check_description(d["site"], d["facts"], None, None, interior=d["interior"])["view"]
+    would = next(b["ran"] for b in full["code_books"] if b["key"] == left)
+    if would:                                            # a book that would have run says it was left out by you
+        assert len(mine) == 1 and mine[0]["status"] == present.NOT_CHECKED
+        assert mine[0]["name"].endswith(": " + code_books.LEFT_OUT_SHORT)
+        assert present.state(v["items"]) != present.COMPLIES

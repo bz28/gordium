@@ -333,7 +333,7 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
             items.append(code_books.left_out_item(law, book))
             ids.add(items[-1]["id"])
             sections.append({"key": law["key"], "title": law["title"], "state": present.NOT_CHECKED,
-                             "summary": f"{code_books.NOT_CHECKED_SHORT}: left out in Setup", "rules": len(law["rules"]),
+                             "summary": code_books.LEFT_OUT_SHORT, "rules": len(law["rules"]),
                              "rulebook": _shown(law["rulebook"]), "problems": []})
     routes_memo = {}                    # the routes measured once per check for every law asking the same (_routes_once)
     settle = None                       # the Setup facts that can still settle a row (setup_facts.py), or None: all

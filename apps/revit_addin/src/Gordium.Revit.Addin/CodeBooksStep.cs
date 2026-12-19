@@ -9,10 +9,16 @@ using S = System.Windows.Shapes;
 
 namespace Gordium.Revit.Addin;
 
-/// <summary>Step 2, Code books (GOD-21): the codes in force at the address that Gordium checks, a tick each where there
-/// is a choice, and the code that governs this building with the facts that decide it. Today's Codes tab and "Checks
-/// against" card, inside the step frame until GOD-21's second pull request redesigns them. Drawn through
-/// <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
+/// <summary>
+/// Step 2, Code books, "Which codes apply" (Linear GOD-21, Ben approved 2026-12-19). Every book Gordium checks at the
+/// place, a tick each, ticked from the building's facts on step 1 with a one-line reason (<see cref="CodeBookRows"/>: the
+/// worker's own words for which buildings each law runs for, and the code that governs as GoverningCode says it); then the
+/// books in force Gordium doesn't check yet, in grey; then the edition. The architect may untick a book that applies: it is
+/// left out (Gordium: Code books) and its rules say "left out by you, not checked", never pass. The one book ticked by
+/// hand is the Building Code for a house the Residential Code covers (R101.2's exception: Gordium: Follows the Building
+/// Code). Every choice is the draft's until the last screen saves. Replaces the old Codes tab and step 1's "Checks against"
+/// card: the code's law words on its reason's hover, the facts that decide it in a fold, the edition last.
+/// </summary>
 internal sealed class CodeBooksStep : ISetupStep
 {
     private readonly SetupControls _c;
@@ -32,10 +38,22 @@ internal sealed class CodeBooksStep : ISetupStep
         _open = controls.Open;
     }
 
+    /// <summary>The tags the renders find the parts by.</summary>
+    internal const string RowTag = "setup.book";
+    internal const string TickTag = "setup.book_tick";
+    internal const string LeftOutTag = "setup.book_left_out";
+    internal const string NotYetTag = "setup.book_not_yet";
+    internal const string OverrideTag = "setup.book_override";
+    internal const string ReasonTag = "setup.book_reason";
+    internal const string CheckedPartTag = "setup.book_checks";
+    internal const string OthersTag = "setup.books_others";
+
     public string Name => SetupPages.Name(SetupPage.CodeBooks);
 
     public string Question => SetupPages.Question(SetupPage.CodeBooks);
 
+    /// <summary>The books that apply, as this step's rows say them (<see cref="SetupSummary.BooksLine"/>, read from
+    /// <see cref="CodeBookRows"/>): never a book that doesn't apply (a new R-2 building's Residential Code).</summary>
     public string SummaryLine => SetupSummary.BooksLine(_screen, _draft);
 
     public bool NeedsConfirm => SetupSummary.BooksNeedConfirm(_screen, _draft, _open);
@@ -45,32 +63,21 @@ internal sealed class CodeBooksStep : ISetupStep
         if (!_drawn)
         {
             _drawn = true;
-            CodesPage();
+            Books();
         }
         return _body;
     }
 
     private C.UIElementCollection Children => _body.Children;
 
-    // ---- the Codes tab (GOD-6) -------------------------------------------------------------------------------
+    // ---- the books -------------------------------------------------------------------------------------------------
 
-    /// <summary>The codes in force at the address that Gordium checks, from the worker's list (and which part of each);
-    /// the ones it doesn't check aren't listed (GOD-7, Ben 2026-12-07), and the heading says other codes and local laws
-    /// may apply, to check by hand.</summary>
-    private void CodesPage()
+    private void Books()
     {
-        // at the address only when the lookup found that lot in the place; else the place's own list, by its name
+        Children.Add(Muted(CodeBookRows.Lead(_screen), top: 0));
+        // what the address decides, said plainly first (Ben's adjustment 6): no place yet, an address Gordium can't
+        // place, no zoning here; never a code shown as checked that isn't
         var where = _draft.Chosen(Marks.Address) ?? _screen.Fields.FirstOrDefault(x => x.Mark == Marks.Address)?.Current ?? _screen.ProjectAddress;
-        // the place the address is in (the worker's: never the City of Ithaca for an address elsewhere), else the city's own
-        var place = _screen.Place?.Name ?? _screen.Codes?.FirstOrDefault(c => c.Part is null)?.By;
-        var found = _screen.Lookup is { Finding.Found: true } && SetupFacts.LookupFor(_screen.Lookup, where);
-        var head = new C.StackPanel();
-        head.Children.Add(Words(found ? "Codes in force at " + where : place is null ? "Codes in force" : "Codes in force in " + place, "type.title", wrap: true));
-        // no place known yet: names no state's or city's codes (#456); else only the codes Gordium checks, others may apply
-        head.Children.Add(Muted(SetupWords.CodesLead(SetupWords.CodesZoning(_screen.Place, _screen.Codes is not null)), top: 3));
-        Children.Add(Card(head, top: 4));
-        // what the address decides (Ben's adjustment 6): local zoning not checked where Gordium has none, an address it
-        // can't place, or no address yet; each said plainly, never a code shown as checked that isn't
         var said = _screen.Place?.Problem ?? (_screen.Place is { Zoning: false } p ? p.NoZoningWords : null) ?? _screen.Place?.Why;
         if (said is not null)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
@@ -79,92 +86,179 @@ internal sealed class CodeBooksStep : ISetupStep
             && _screen.Place is not { Zoning: false })
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview,
                                 Words(outside.Message, Caption, wrap: true), bottom: 0, top: 8));
-        if (_screen.Codes is not { } codes)
+        if (_screen.Codes is null)
         {
             // the banner above already says why (the address needed, or one Gordium can't place): never twice
             if (_screen.CodesProblem is not { } shown || shown != said)
                 Children.Add(Muted(_screen.CodesProblem is { } problem
                     ? "The list couldn't be made: " + problem
                     : "The list comes from Gordium's checker: it shows once the checker has started.", top: 10));
+            // the edition stays in reach with no list (review round 3: an earlier or unreadable edition is taken back here)
+            if (_screen.Governing is { } early)
+            {
+                Deciding(early);
+                Edition(early);
+            }
             return;
         }
-        var checks = codes.Where(c => c.Checks).ToList();
-        if (checks.Count == 0)
-            Children.Add(Muted(NoneChecked, top: 10));
-        else
+        var rows = CodeBookRows.Of(_screen, _draft);
+        if (rows.Count > 0)
         {
-            Children.Add(Overline("GORDIUM CHECKS", top: 12));
-            // a tick per code book Gordium checks here (Linear GOD-7 item 4): all ticked until one is unticked, at least
-            // one always; the choice is the draft's until Save writes it (Gordium: Code books)
-            // one book alone takes no tick: it can't be unticked, and nothing else could be ticked (review of #457)
-            var tickable = CodeBookTicks.Books(_screen) is { Count: > 1 } several ? several : [];
-            var ticked = CodeBookTicks.Ticked(_screen, _draft);
-            if (tickable.Count > 0)
-                Children.Add(Muted(CodeBookTicks.Lead, top: 2));
-            foreach (var c in checks)
-                Children.Add(_c.CodeRow(c, tickable.Contains(c) ? ticked.Contains(c.Key!) : null, ticked.Count == 1));
-            Children.Add(Muted(_screen.BuildingCode
-                ? "As set up (its use, or designed to the Building Code), the NY Building Code governs this building's egress."
-                : "Which of the Residential and Building Codes governs this building is decided when it is checked (R101.2): its results say which.", top: 6));
+            Children.Add(Overline(CodeBookRows.CheckedHeading, top: 12));
+            foreach (var r in rows)
+                Children.Add(Row(rows, r));
         }
+        else
+            Children.Add(Muted(NoneChecked, top: 10));
+        var notYet = CodeBookRows.NotYet(_screen);
+        if (notYet.Count > 0)
+        {
+            Children.Add(Overline(CodeBookRows.NotYetHeading, top: 14));
+            foreach (var c in notYet)
+            {
+                var line = Muted(c.Title, top: 1);
+                line.Tag = NotYetTag;
+                line.ToolTip = Tip(c.Covers);
+                Children.Add(line);
+            }
+        }
+        // never a list read as everything that applies (GOD-7): others may apply too (with none checked, NoneChecked
+        // above already says to check them yourself)
+        if (rows.Count > 0)
+        {
+            var others = Muted(SetupWords.OthersMayApply, top: 8, wrap: true);
+            others.Tag = OthersTag;
+            Children.Add(others);
+        }
+        if (_screen.Governing is { } g)
+        {
+            Deciding(g);
+            Edition(g);
+        }
+        if (rows.Count > 1)
+            Children.Add(Muted(CodeBookRows.UntickNote, top: 12));
     }
 
-    // ---- Code that governs (Ben's tweak of 2026-12-06: never an unexplained assumption) ---------------------------
-
-    /// <summary>The code, its edition and basis, why, the law's words; under Why / Change the facts that decide it (each a
-    /// field) and the one legal choice, R101.2's exception (offered only where it can only make the code stronger); the
-    /// edition's list (the editions Gordium has here, or an earlier one, which is said plainly not covered).</summary>
-    internal W.UIElement? GoverningCard()
+    /// <summary>The edition: in force since when, said plainly not covered when it isn't, and its list.</summary>
+    private void Edition(GoverningCode g)
     {
-        if (_screen.Governing is not { } g)
-            return null;
-        // the calm Setup (docs/decisions/2026-12-07_calm_pane.md): one line naming the code, "Checks against: 2025 Building
-        // Code of New York State (BCNYS) ›", opening the card as it was; an edition Gordium doesn't cover is said always
-        var card = new C.StackPanel { Tag = GoverningTag };
-        var whole = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
-        whole.Children.Add(Words(g.Headline, Body, semibold: true, wrap: true));
-        whole.Children.Add(Muted(g.Why, top: 2, wrap: true));
-        foreach (var law in g.Law)
-            whole.Children.Add(Muted(law, top: 2, wrap: true));
-        if (g.Plus is { } plus)
-            whole.Children.Add(Muted("Plus " + plus + ".", top: 2, wrap: true));
-        // an edition Gordium doesn't check opens it, and it stays open once the edition is taken back (review round 2 of
-        // PR B: opened only while blocked, it snapped shut on the very choice made in it)
-        if (_screen.Edition.Blocked)
-        {
-            _open.Add(ChecksAgainstKey);
-            _open.Add(GoverningKey);          // and Why / Change, where the edition's list is (review round 3 of PR B)
-        }
-        var line = new C.Expander
-        {
-            Header = Words(g.ChecksAgainst, Body, wrap: true), IsExpanded = _open.Contains(ChecksAgainstKey), Content = whole, Tag = ChecksAgainstTag,
-        };
-        // an edition Gordium doesn't check opens it, so the edition's list (under Why / Change) is in sight to take it back
-        // (review round 1 of PR B)
-        line.Expanded += (_, _) => _open.Add(ChecksAgainstKey);
-        line.Collapsed += (_, _) => _open.Remove(ChecksAgainstKey);
-        card.Children.Add(line);
+        Children.Add(Overline("EDITION", top: 14));
+        if (g.Code?.Said is { } edition)
+            Children.Add(Muted(edition, top: 0));
         if (g.NotCovered is { } not)
-            card.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 6));
-        var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };
-        // the edition in the architect's words, from the list's fields; never the source's provenance note (eval of the
-        // UX stack: it read "sibling folder new_york_state/" and "README")
-        if (g.Code?.Said is { } said)
-            inside.Children.Add(Muted("Edition: " + said, top: 2, wrap: true));
-        inside.Children.Add(Overline("THE FACTS THAT DECIDE IT", top: 8));
-        foreach (var m in g.Deciding.Where(m => m != Marks.FollowsBuildingCode || g.ExceptionOffered))
-            if (_screen.Fields.FirstOrDefault(f => f.Mark == m) is { } f && !_screen.Steps.Any(s => s.Field?.Mark == m))
-                inside.Children.Add(_c.MoreField(f));
-        if (!g.ExceptionOffered)
-            inside.Children.Add(Muted("The use already puts it under the Building Code: no weaker code can be chosen.", top: 4, wrap: true));
-        inside.Children.Add(Overline("EDITION", top: 8));
-        inside.Children.Add(EditionChoice(g));
-        var head = Words("Why / Change", Caption, semibold: true);
-        var fold = new C.Expander { Header = head, IsExpanded = _open.Contains(GoverningKey), Content = inside, Margin = new W.Thickness(0, 4, 0, 0) };
-        fold.Expanded += (_, _) => _open.Add(GoverningKey);
-        fold.Collapsed += (_, _) => _open.Remove(GoverningKey);
-        whole.Children.Add(fold);
-        return Card(card, top: 12);
+            Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 4));
+        Children.Add(EditionChoice(g));
+    }
+
+    /// <summary>One book: its tick, title, reason; "Left out by you, not checked" when the architect left out a book that
+    /// applies; R101.2's exception as a link while the check decides the code.</summary>
+    private W.UIElement Row(IReadOnlyList<CodeBookRow> rows, CodeBookRow r)
+    {
+        var canClick = r.Ticked ? CodeBookRows.CanUntick(rows, r) : CodeBookRows.CanTick(r);
+        var tick = new C.CheckBox
+        {
+            IsChecked = r.Ticked, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
+            VerticalAlignment = W.VerticalAlignment.Top,
+            // a tick that can't be clicked says why on hover, never a click that does nothing
+            ToolTip = canClick ? null : Tip(r.Ticked ? CodeBookRows.KeptWords(rows, r) : CodeBookRows.NotApplies),
+        };
+        C.ToolTipService.SetShowOnDisabled(tick, true);
+        W.Automation.AutomationProperties.SetName(tick, CodeTickName(r.Book));
+        tick.Click += (_, _) =>
+        {
+            var choices = CodeBookRows.Click(_screen, _draft, r, tick.IsChecked == true);
+            if (choices.Count == 0)
+            {
+                tick.IsChecked = r.Ticked;                      // refused: drawn as it is
+                return;
+            }
+            // every choice but the last straight into the draft; the last through the form, which draws it again
+            foreach (var (mark, value) in choices.Take(choices.Count - 1))
+                _draft.Choose(mark, value);
+            _c.ChooseFrom(tick, choices[^1].Mark, choices[^1].Value);
+        };
+        var words = new C.StackPanel();
+        var title = Words(r.Book.Title, Body, semibold: true, wrap: true);
+        if (r.Book.Url is { } url)
+            title.ToolTip = url;
+        words.Children.Add(title);
+        // Gordium checks part of each book: which part, under its title (the worker's line: codes_in_force.py)
+        var part = Words(CodeBookRows.ChecksWords(r.Book), Caption, wrap: true, top: 1);
+        part.Tag = CheckedPartTag;
+        words.Children.Add(part);
+        var reason = Muted(r.Reason, top: 1);
+        reason.Tag = ReasonTag;
+        // the code that governs: why, and the law's own words, on its reason's hover (what step 1's card said)
+        if (_screen.Governing is { Code: { } gc } gov && gc.Title == r.Book.Title && !r.LeftOut)
+        {
+            var law = new List<string> { gov.Why };
+            law.AddRange(gov.Law);
+            if (gov.Plus is { } plus)
+                law.Add("Plus " + plus + ".");
+            reason.ToolTip = Tip(string.Join(Environment.NewLine, law));
+        }
+        words.Children.Add(reason);
+        if (r.SaysLeftOut)
+        {
+            var off = Ink(Words(CodeBookRows.LeftOutWords, Caption, semibold: true, wrap: true, top: 1), PanelTokens.StatusReview);
+            off.Tag = LeftOutTag;
+            words.Children.Add(off);
+        }
+        if (r.Applies == BookApplies.No && !r.Override)
+            title.Opacity = CodeBookTicks.Faded;            // a book that doesn't apply reads as out at a glance
+        if (CodeBookRows.OffersOverride(_screen, r))
+        {
+            // the link is the tick's own click: a Building Code left out is put back with the choice (review round 1)
+            var over = CauseCardsView.Link(CodeBookRows.OverrideLink, () =>
+            {
+                var choices = CodeBookRows.BuildingCode(_screen, _draft, r);
+                foreach (var (mark, value) in choices.Take(choices.Count - 1))
+                    _draft.Choose(mark, value);
+                _c.ChooseFrom(tick, choices[^1].Mark, choices[^1].Value);
+            });
+            over.Tag = OverrideTag;
+            over.HorizontalAlignment = W.HorizontalAlignment.Left;
+            over.Margin = new W.Thickness(0, 2, 0, 0);
+            over.ToolTip = Tip(CodeBookRows.OverrideTip);
+            words.Children.Add(over);
+        }
+        var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 6, 0, 0), Tag = RowTag };
+        C.DockPanel.SetDock(tick, C.Dock.Left);
+        line.Children.Add(tick);
+        line.Children.Add(words);
+        return line;
+    }
+
+    // ---- the facts that decide the code (Ben's tweak of 2026-12-06: never an unexplained assumption) -------------
+
+    /// <summary>The fold's open key and tag.</summary>
+    internal const string DecidingKey = "codes.deciding";
+    internal const string DecidingTag = "setup.codes_deciding";
+
+    /// <summary>The facts R101.2 and 101.2 decide the code by that step 1 doesn't ask (dwelling units, a separate means
+    /// of egress, townhouse units, a care facility, a bed and breakfast), each a field, in a fold: the "Checks against"
+    /// card that held them on step 1 is gone (GOD-21), and More facts leaves them out (<see cref="GoverningCode.Deciding"/>),
+    /// so this is their one place. R101.2's exception is the Building Code's row, never a field here.</summary>
+    private void Deciding(GoverningCode g)
+    {
+        var fields = g.Deciding.Where(m => m != Marks.FollowsBuildingCode)
+                              .Select(m => _screen.Fields.FirstOrDefault(f => f.Mark == m))
+                              .OfType<SetupField>()
+                              .Where(f => !_screen.Steps.Any(s => s.Field?.Mark == f.Mark))
+                              .ToList();
+        if (fields.Count == 0)
+            return;
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        foreach (var f in fields)
+            inside.Children.Add(_c.MoreField(f));
+        var fold = new C.Expander
+        {
+            Header = Overline(CodeBookRows.DecidingHeading(fields.Count), top: 0), IsExpanded = _open.Contains(DecidingKey),
+            Content = inside, Margin = new W.Thickness(0, 14, 0, 0), Tag = DecidingTag,
+        };
+        fold.Expanded += (_, _) => _open.Add(DecidingKey);
+        fold.Collapsed += (_, _) => _open.Remove(DecidingKey);
+        Children.Add(fold);
     }
 
     /// <summary>The edition: a list of the editions Gordium has rulebooks for here (typing a letter jumps to it), and "An

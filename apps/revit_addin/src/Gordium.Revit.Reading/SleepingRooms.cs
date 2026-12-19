@@ -22,6 +22,35 @@ public sealed record SleepingRoomRow(string Id, string Name, string? Level, bool
 {
     /// <summary>Save changes its mark: not set yet, or set to the other answer.</summary>
     public bool Writes => Marked != Ticked;
+
+    /// <summary>Where its tick comes from (the chip beside it on Setup's Rooms &amp; marks list, GOD-21).</summary>
+    public RoomTickSource Source { get; init; } = RoomTickSource.None;
+
+    /// <summary>Its floor area in square feet as Revit computes it, or null when not read.</summary>
+    public double? Area { get; init; }
+}
+
+/// <summary>Where a room's tick comes from: what <see cref="SleepingRooms.Rows"/> read it by (the same reading as its
+/// <see cref="SleepingRoomRow.Why"/>).</summary>
+public enum RoomTickSource
+{
+    /// <summary>Nothing says sleeping: not ticked, no chip.</summary>
+    None,
+
+    /// <summary>Its name says it ("Bedroom 2").</summary>
+    Name,
+
+    /// <summary>A bed is drawn in it.</summary>
+    Bed,
+
+    /// <summary>With no name of its own, its Revit Occupancy or Department says so.</summary>
+    Note,
+
+    /// <summary>Its Gordium: Sleeping room mark holds the answer already.</summary>
+    Marked,
+
+    /// <summary>The architect ticked or unticked it here (not saved yet).</summary>
+    You,
 }
 
 /// <summary>What a room's name says: the sleeping word as written in it ("Bedroom", "BR"), and the word that says it is
@@ -120,24 +149,25 @@ public static class SleepingRooms
             var said = Read(r.Name);
             if (draft?.RoomTick(r.UniqueId) is { } mine)
             {
-                rows.Add(new(r.UniqueId, name, r.LevelName, mine, marked, mine ? "Ticked by you" : "Unticked by you", true));
+                rows.Add(new(r.UniqueId, name, r.LevelName, mine, marked, mine ? "Ticked by you" : "Unticked by you", true)
+                         { Source = RoomTickSource.You, Area = r.Area });
                 continue;
             }
-            var (ticked, why) = marked switch
+            var (ticked, why, source) = marked switch
             {
-                true => (true, "Marked a sleeping room"),
-                false when NameSays(r.Name) is { } word => (false, $"Marked not a sleeping room, though its name says {word}"),
-                false when beds.TryGetValue(r.UniqueId, out var b) => (false, $"Marked not a sleeping room, though a bed is drawn in it ({BedLabel(b)})"),
-                false => (false, "Marked not a sleeping room"),
-                null when NameSays(r.Name) is { } word => (true, $"Ticked because its name says {word}"),
-                null when beds.TryGetValue(r.UniqueId, out var b) => (true, $"Ticked because a bed is drawn in it ({BedLabel(b)})"),
-                null when RevitNotes.Sleeping(r) is { } note => (true, $"Ticked because {note.Basis}"),
-                null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}"),
-                null => (false, "Not ticked: nothing in its name or furniture says sleeping"),
+                true => (true, "Marked a sleeping room", RoomTickSource.Marked),
+                false when NameSays(r.Name) is { } word => (false, $"Marked not a sleeping room, though its name says {word}", RoomTickSource.Marked),
+                false when beds.TryGetValue(r.UniqueId, out var b) => (false, $"Marked not a sleeping room, though a bed is drawn in it ({BedLabel(b)})", RoomTickSource.Marked),
+                false => (false, "Marked not a sleeping room", RoomTickSource.Marked),
+                null when NameSays(r.Name) is { } word => (true, $"Ticked because its name says {word}", RoomTickSource.Name),
+                null when beds.TryGetValue(r.UniqueId, out var b) => (true, $"Ticked because a bed is drawn in it ({BedLabel(b)})", RoomTickSource.Bed),
+                null when RevitNotes.Sleeping(r) is { } note => (true, $"Ticked because {note.Basis}", RoomTickSource.Note),
+                null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}", RoomTickSource.None),
+                null => (false, "Not ticked: nothing in its name or furniture says sleeping", RoomTickSource.None),
             };
             if (!ticked && marked is null && draft?.StatedNot(r.UniqueId, name) == true)
                 why += "; you said it isn't one";
-            rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false));
+            rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false) { Source = source, Area = r.Area });
         }
         return rows;
     }

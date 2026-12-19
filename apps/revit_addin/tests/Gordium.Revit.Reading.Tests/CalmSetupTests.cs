@@ -209,12 +209,16 @@ public sealed class CalmSetupTests
         // the form's tab as it was built, never read live from the shared open set (round 2: always the new tab then)
         Assert.Contains("internal bool ShowsRooms { get; }", setup, StringComparison.Ordinal);
         Assert.Contains("internal bool ShowsCodes { get; }", setup, StringComparison.Ordinal);
-        // C: the Codes tab lists only the codes Gordium checks, and says others may apply
-        Assert.DoesNotContain("NOT CHECKED BY GORDIUM YET", setup, StringComparison.Ordinal);
-        Assert.Contains("Other codes and local laws may apply too: check those yourself.", SetupWords.OthersApply, StringComparison.Ordinal);
-        Assert.Contains("head.Children.Add(Muted(SetupWords.CodesLead(", setup, StringComparison.Ordinal);
+        // C: GOD-7 (Ben, 2026-12-07) listed only the codes Gordium checks. The code books screen Ben approved on 2026-12-19
+        // (Linear GOD-21, "Settled with Ben": "plus the books it doesn't check yet in grey") lists the books in force it
+        // doesn't check yet apart, in grey, under their own heading, never with a tick (CodeBookRowsTests)
+        Assert.Equal("IN FORCE, NOT CHECKED BY GORDIUM YET", CodeBookRows.NotYetHeading);
+        Assert.Contains("Children.Add(Overline(CodeBookRows.NotYetHeading, top: 14));", setup, StringComparison.Ordinal);
+        Assert.Equal("Other codes and local laws may apply too: check those yourself.", SetupWords.OthersMayApply);
+        Assert.EndsWith(SetupWords.OthersMayApply, SetupWords.OthersApply, StringComparison.Ordinal);
+        // final review of GOD-21 PR 2: the line is drawn on the code books step, never only defined
+        Assert.Contains("Muted(SetupWords.OthersMayApply, top: 8, wrap: true)", setup, StringComparison.Ordinal);
         // round 3: none checked is said, never a heading over nothing
-        Assert.Contains("if (checks.Count == 0)\n            Children.Add(Muted(NoneChecked, top: 10));", setup, StringComparison.Ordinal);
-        Assert.DoesNotContain("Not checked by Gordium yet", setup, StringComparison.Ordinal);
+        Assert.Contains("else\n            Children.Add(Muted(NoneChecked, top: 10));", setup, StringComparison.Ordinal);
     }
 }
