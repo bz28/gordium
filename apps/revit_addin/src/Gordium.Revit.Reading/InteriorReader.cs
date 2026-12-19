@@ -58,6 +58,10 @@ public sealed record InteriorReadResult(JsonObject Interior, IReadOnlyList<strin
 
     /// <summary>Each Revit stair or railing marked <c>Gordium: Not a stair</c> Yes (the mark doesn't count).</summary>
     public IReadOnlyList<string> NotAStairConflicts { get; init; } = [];
+
+    /// <summary>Each element still stopping the stairs being all whose name or OmniClass alone suggests it is no stair
+    /// (<see cref="StairReader.NotAStairSuggestions"/>): what the pane's "Is this a stair?" asks of.</summary>
+    public IReadOnlyList<NotAStairSuggestion> NotAStairSuggested { get; init; } = [];
 }
 
 /// <summary>
@@ -234,6 +238,11 @@ public static class InteriorReader
             openingsNotRead = ["No windows or doors are drawn: no escape opening is read (never read as a house with none)"];
         if (openingsNotRead.Count == 0)
             interior["openings"] = openings;
+        // Table 601 (Chapters 5 and 6's B4): the walls' and floors' ratings, the walls' from the read the doors use
+        if (FireRatings.Of(model) is { } fireRatings)
+            interior["fire_ratings"] = fireRatings;
+        else if (records is not null && FireRatings.NotRead(model) is { Count: > 0 } ratingsWhy)
+            interior["fire_ratings_not_read"] = new JsonArray(ratingsWhy.Select(w => (JsonNode?)w).ToArray());
 
         // step 4: the stairs, one flight per run, only on the architect's tick and with nothing that could be a stair
         // the reader doesn't walk; nothing found is never "none": that is the tick "this house has no stairs" (step 6),
@@ -346,6 +355,7 @@ public static class InteriorReader
             DrawnShown = ChecklistFromModel.Shown(model),
             UnknownSpaces = unknown.Count > 0 ? UnknownAreaWords(model) : [], LevelConflicts = LevelConflicts(model),
             NotAStair = [.. StairReader.NotAStairLines(model), .. StairReader.NotAStairByFamilyLines(model)], NotAStairConflicts = StairReader.NotAStairConflicts(model),
+            NotAStairSuggested = StairReader.NotAStairSuggestions(model),
         };
     }
 

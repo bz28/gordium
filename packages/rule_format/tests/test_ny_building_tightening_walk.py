@@ -71,7 +71,11 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            # B3 part 2: covered areas without walls, read only by Table 506.2's rules (their walk is chapter 5's)
            "unwalled_covered_areas",
            # B3 part 3: the height's two bounds, measured, read only by Table 504.3's rules (their walk is chapter 5's)
-           "building_height_most_ft", "building_height_least_ft")
+           "building_height_most_ft", "building_height_least_ft",
+           # B4: Table 601's ratings, measured, read only by Table 601's rules (their walk: test_ny_building_chapter_6.py)
+           "table_601_exterior_walls_least_hours", "table_601_exterior_bearing_walls_least_hours",
+           "table_601_interior_walls_least_hours", "table_601_interior_bearing_walls_least_hours",
+           "table_601_floors_least_hours", "table_601_upper_floors_least_hours")
 
 
 def _given(group, sprinkler, facts):

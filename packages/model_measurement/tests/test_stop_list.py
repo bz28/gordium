@@ -11,7 +11,7 @@ from pathlib import Path
 import pytest
 import rhino3dm as r
 
-from model_measurement.places.ithaca_city.measure import MAX_COMBINATIONS, MAX_UNCLEAR_EDGES, measure
+from model_measurement.places.ithaca_city.measure import MAX_COMBINATIONS, MAX_UNCLEAR_EDGES, flat_near, measure
 from model_measurement.read_3dm import read_site
 from model_measurement.stops import STOPS, TOOL_WORDS, stop
 
@@ -292,6 +292,12 @@ CASES = {
     "existing_grade": _plain(grade_is="existing"),
     "flat_sloped": _plain(ground_assumed="flat", ground_fall=14.2),       # 106 Ithaca Rd's looked-up fall
     "flat_unknown": _plain(ground_assumed="flat"),                        # no lookup ground at all
+    # the checker's margin (design_checker.check._flat_margin) gives this one: the record it builds, here directly
+    "flat_near": lambda tmp_path: flat_near("building_height", {"value": 34.8, "readings": []},
+                                            {**FACTS, "ground_assumed": "flat", "ground_fall": 0.4})["reason"],
+    # a 6 ft floor block standing on the ground: ground 0.4 ft higher would make it a basement under the 6 ft test
+    "flat_story_near": _plain(buildings=[floor(10, 25, 35, 65, 0, 6, id="floor 1")], ground_assumed="flat",
+                              ground_fall=0.4, stories=None),
     "grade_with_others": _plain(buildings=[box(10, 25, 35, 65, id="house"), box(40, 75, 48, 90, 0, 12, id="shed")],
                                 grade_points=[[22, 24, 0], [22, 66, 0], [9, 45, 0], [36, 45, 0], [44, 74.5, 0]],
                                 main_building="house",          # one spot grade at the shed: not at all its walls

@@ -132,7 +132,8 @@ def _footprint(shape: Polygon, around: float, allowed, front_line: float, front_
 
 def largest_legal_building(site: dict, facts: dict, measured: dict, rules: list[dict], uses=None,
                            floor_to_floor: float | None = None, keep_back: float = 0.0,
-                           coverage_scale: float = 1.0, verdict=None, larger_side: str | None = None) -> dict:
+                           coverage_scale: float = 1.0, verdict=None, larger_side: str | None = None,
+                           height_back: float = 0.0) -> dict:
     """{"floors": [{"outline": [[x, y], ...], "base": z, "top": z}, ...], "stories", "height", "area",
     "coverage_allowed", "side_split", "notes"}: the starting building, or no floors and the notes that say why.
 
@@ -142,7 +143,8 @@ def largest_legal_building(site: dict, facts: dict, measured: dict, rules: list[
     every yard line that much further in (the tax-map tolerance, a design buffer); `coverage_scale` scales the
     coverage allowed (below 1: sized for the smallest lot the tax map allows). `verdict`: the checker's own result
     for one rule (design_checker.check.verdict, which also counts a rule that fails under every reading); the
-    checker passes it, since this package can't import the checker.
+    checker passes it, since this package can't import the checker. `height_back` (ft) draws it that much under
+    the height limit (assumed flat ground's margin: a house at the limit on it needs review).
 
     Unequal side yards (R-2b: one 5 ft, the other 10 ft): the house takes the larger yard on one side only, the
     side that gives the larger house; on a tie the left as seen from the street (on a corner lot, once the envelope
@@ -154,7 +156,11 @@ def largest_legal_building(site: dict, facts: dict, measured: dict, rules: list[
     sized, drawn = _as_drawn(measured)       # coverage on a lot not yet surveyed: from the lot as drawn (said below)
     # the rectangle's sides lie on straight yard lines, so the exact region is used (no rounding margin): the yards
     # come out at their limits, 25'-0" and 10'-0", not a hair over
-    env = envelope(site, facts, sized, rules, margin=0.0)
+    def lowered(e):                      # the height limit less height_back (never below nothing)
+        if not height_back or e.get("height") is None:
+            return e
+        return dict(e, height=e["height"] - height_back) if e["height"] > height_back else dict(e, height=None)
+    env = lowered(envelope(site, facts, sized, rules, margin=0.0))
     args = (site, facts, sized, drawn, rules, uses, floor_to_floor, keep_back, coverage_scale, verdict)
     split = env.get("side_split")
     lot = Lot(site, facts) if split and env["outline"] else None
@@ -167,7 +173,8 @@ def largest_legal_building(site: dict, facts: dict, measured: dict, rules: list[
     for side in ("left", "right") if larger_side is None else (larger_side,):
         other = {"left": "right", "right": "left"}[side]
         sides = {side: split["larger"], other: split["smaller"], "x": x}
-        ways[side] = _building(envelope(site, facts, sized, rules, margin=0.0, sides=sides), *args, prove=False)
+        ways[side] = _building(lowered(envelope(site, facts, sized, rules, margin=0.0, sides=sides)), *args,
+                               prove=False)
     if larger_side is None:              # the larger house first; a tie: away from the street (a corner), else left
         tie = _tie_side(lot, facts, angle, origin)
         order = sorted(ways, key=lambda k: (-round(ways[k]["area"] or 0.0, 2), k != tie))
@@ -336,10 +343,13 @@ def _failing(site: dict, facts: dict, floors: list[dict], rules: list[dict], use
 
     def fails(buildings):
         measured = measuring(facts.get("jurisdiction")).measure({**site, "buildings": buildings}, facts)
-        values = {k: v["value"] for k, v in measured.items()}
-        return [r["id"] for r in rules if judged(r, measured) == "fail"], values
+        return [r["id"] for r in rules if judged(r, measured) == "fail"], measured
 
     lot_own = set(fails([])[0])
-    failing, values = fails(floor_solids(floors))
-    unread = [k for k in ("building_area", "building_height") if not values.get(k)]
+    failing, measured = fails(floor_solids(floors))
+    # not measurable: no value and no readings. Readings (the grade plane read two ways on a slope, S-12) are
+    # measured: the verdict counts a rule failing under every one of them, and the envelope's height plane is drawn
+    # from the lower grade plane (measure._grade_under), the strictest reading
+    unread = [k for k in ("building_area", "building_height")
+              if not (measured.get(k) or {}).get("value") and not (measured.get(k) or {}).get("readings")]
     return [f"{k} (not measurable)" for k in unread] + [i for i in failing if i not in lot_own]

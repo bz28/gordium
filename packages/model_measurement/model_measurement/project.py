@@ -182,6 +182,11 @@ def project(model_path: Path, facts: dict) -> dict:
     problems = fact_problems(facts)
     if problems:
         raise ValueError("lot facts: " + "; ".join(problems))
+    if facts.get("ground_assumed") is not None:
+        # flat ground only the host assumed decides a height only clear of every limit, which needs the rulebook
+        # (design_checker.check._flat_margin, Z-01): this project file has none, so it never takes such ground
+        raise ValueError("lot facts: ground_assumed is the Rhino and Revit hosts' own assumption, checked there; "
+                         "state the ground here (ground_is_flat and grade_elevation, or grade_points)")
     measured = measuring(facts.get("jurisdiction")).measure(read_site(model_path, facts), facts)   # the lot's place's
     return {"title": facts.get("title") or Path(model_path).stem, "jurisdiction": facts.get("jurisdiction"),
             "zone": facts.get("zone"),

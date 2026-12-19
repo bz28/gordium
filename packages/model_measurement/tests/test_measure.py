@@ -372,6 +372,20 @@ def sloped_roof_box(x0, y0, x1, y1, low, high, id):
                                 {"points": [[x, y, top[(x, y)]] for x, y in base]}, *walls], "problems": []}
 
 
+def test_a_low_slope_roof_is_also_read_as_flat_to_its_highest_level():
+    """Z-37 (2026-12-17): §325-3 HEIGHT OF BUILDING measures "a flat or mansard roof" to its highest level and "a
+    pitched ... roof" to its average height, and doesn't say which a low-slope roof (under 2 in 12: IBC 2024 §202
+    LOW SLOPE) is. A shed roof 33.4 -> 36.6 ft over 40 ft (0.96 in/ft) read only at its midpoint was 35.0 ft, a
+    PASS against R-1b's 35 ft; now it is also read to its top, 36.6 ft, so the readings differ: needs review."""
+    from model_measurement.places.ithaca_city.measure import LOW_SLOPE_QUESTION
+    m = measure(site(RECT, sloped_roof_box(10, 25, 35, 65, 33.4, 36.6, "house")), FACTS)["building_height"]
+    assert m["value"] is None and sorted({r["value"] for r in m["readings"]}) == [35.0, 36.6]
+    assert "low-slope, read as flat: to its highest level" in [r["reading"] for r in m["readings"]]
+    assert LOW_SLOPE_QUESTION in m["reason"]
+    steep = measure(site(RECT, sloped_roof_box(10, 25, 35, 65, 26, 34, "house")), FACTS)["building_height"]
+    assert steep["value"] == 30.0           # 2.4 in 12: pitched, at its midpoint, as before
+
+
 def test_a_roof_with_a_drainage_slope_is_flat_and_measured_to_its_highest_point():
     m = measure(site(RECT, sloped_roof_box(10, 25, 35, 65, 29.8, 30, "house")), FACTS)   # 1/4 inch per foot
     assert m["building_height"]["value"] == 30.0
@@ -845,8 +859,8 @@ def test_the_grade_plane_is_the_main_buildings_own_walls_never_a_detached_garage
     at_garage = [[44, 74, 12], [44, 91, 12], [39, 82, 12], [49, 82, 12]]
     facts = {**FACTS, "ground_is_flat": None, "grade_elevation": None, "main_building": "house"}
     h = measure(site(RECT, house, garage), {**facts, "grade_points": at_house + at_garage})["building_height"]
-    by = {r["reading"]: r["value"] for r in h["readings"]}
-    assert by["the main building only"] == 41.0                  # its own walls: was 35 with the garage averaged in
+    alone = {r["value"] for r in h["readings"] if r["reading"].startswith("the main building only")}
+    assert alone == {41.0}                                       # its own walls: was 35 with the garage averaged in
     assert h["value"] is None                                    # the readings differ: never a pass at 35
     # spots only at the house: the reading with the garage as part of the building has no ground at its walls
     h = measure(site(RECT, house, garage), {**facts, "grade_points": at_house})["building_height"]
@@ -2246,6 +2260,22 @@ def test_a_level_looked_up_lot_and_stated_flat_ground_are_unchanged():
     assert got["building_height"]["value"] is None and got["stories"]["value"] is None
 
 
+def test_a_story_the_6_ft_test_could_change_on_assumed_flat_ground_needs_review():
+    """Z-01 (2026-12-17): §325-3 STORY counts a basement once the floor above is more than 6 ft above the grade
+    plane. On ground only assumed flat (a fall under 0.5 ft, read as level), a floor block standing on it with the
+    floor above within 6 ft + 0.5 ft could be a basement under real ground a few inches higher: the count needs
+    review (R-2c's "stories >= 2" would otherwise pass a 1-story house plus a 6 ft cellar). A taller first story, or
+    flat ground the architect stated, is counted as before."""
+    from model_measurement.stops import stop
+    low = [floor(10, 25, 35, 65, 0, 6.3, id="f1"), floor(10, 25, 35, 65, 6.3, 16.3, id="f2")]
+    flat = {**DRAWN, "ground_assumed": "flat", "ground_fall": 0.2}
+    got = measure(site(RECT, *low), flat)["stories"]
+    assert got["value"] is None and got["measured_as_is"] == 2
+    assert got["reason"] == stop("flat_story_near", what="f1", margin="0.5")
+    assert measure(site(RECT, *low), DRAWN)["stories"]["value"] == 2                     # stated flat: counted
+    assert measure(site(RECT, *_floors()), flat)["stories"]["value"] == 3                # a 10 ft first story
+
+
 def test_a_fall_that_is_not_a_fall_never_reads_as_level():
     """Review round 2: measure() called directly (no fact_problems guard) with a NaN, negative or infinite fall
     read the lot as level (only `fall >= 0.5` was unsafe). Level is now only a fall shown to be 0 <= fall < 0.5."""
@@ -2269,3 +2299,95 @@ def test_a_ground_fall_must_be_feet():
     assert "ground_fall must be a number of feet, 0 or more" in fact_problems({**FACTS, "ground_fall": -1})
     assert "ground_fall must be a number of feet, 0 or more" in fact_problems({**FACTS, "ground_fall": "14"})
     assert not [p for p in fact_problems({**FACTS, "ground_fall": 0.0}) if "ground_fall" in p]
+
+
+# ---- S-12: how the grade plane averages the walls (§325-3 GRADE PLANE; open question grade_plane#1) ----------------
+SLOPED = {**FACTS, "ground_is_flat": None, "grade_elevation": None}
+GRADE_TAG = "grade_plane#1"
+
+
+def _bay_house(top=38.0):
+    """A 25 x 40 ft house with a 2 ft wide, 4 ft deep bay on its rear (uphill) wall, as a closed outline."""
+    return prism([(10, 25), (35, 25), (35, 65), (23, 65), (23, 69), (21, 69), (21, 65), (10, 65)], 0, top)
+
+
+# one spot grade at each wall: the street-side, east and west walls at 0, the rear walls and the bay's three at +6
+BAY_SPOTS = [[22.5, 24, 0], [36, 45, 0], [9, 45, 0], [29, 66, 6], [24, 67, 6], [22, 70, 6], [20, 67, 6], [15, 66, 6]]
+
+
+def test_a_small_bay_on_the_uphill_wall_never_passes_the_height_by_counting_as_much_as_a_long_wall():
+    """S-12: every wall counting the same, the bay's three short walls (2 to 4 ft) count as much as the 40 ft side
+    walls: the grade plane 3.75, the height 34.25 ft (under R-1b's 35). Each wall weighted by its length (the other
+    reading research lists: grade_plane#1), the grade plane is 1.43 and the height 36.57 ft. The readings differ, so
+    there is no value: the readings are shown, named, and the height needs review, never a pass at 34.25. Fails on
+    revert (one reading only: the value 34.25)."""
+    h = measure(site(RECT, _bay_house()), {**SLOPED, "grade_points": BAY_SPOTS})["building_height"]
+    assert h["value"] is None and "how the grade plane averages" in h["reason"], h
+    by = {r["named"][GRADE_TAG]: r["value"] for r in h["readings"]}
+    assert by == {"simple_average_per_side": 34.25, "wall_length_weighted": pytest.approx(38 - 6 * 33 / 138, abs=1e-6)}
+    assert max(by.values()) > 35.0
+
+
+def test_an_l_shaped_house_on_a_cross_slope_is_read_both_ways():
+    """Unlike the bay: no short walls, an L-shaped house (a 30 x 20 ft main block, a 12 x 18 ft wing) on ground
+    falling about 8 ft from west to east, one spot grade at each of its six walls (lengths 30, 20, 18, 18, 12 and 38
+    ft; levels 4, 0, 2, 5, 7 and 8 ft). Worked by hand: every wall the same, the grade plane is 26/6 = 4.33; by
+    length, 662/136 = 4.87; the 30 ft flat roof is 25.67 or 25.13 ft above it. Two readings, named, no value."""
+    outline = [(10, 20), (40, 20), (40, 40), (22, 40), (22, 58), (10, 58)]
+    house = prism(outline, 0, 30)
+    # walls in order: south (10,20)-(40,20) 30 ft; east (40,20)-(40,40) 20 ft; inner north (40,40)-(22,40) 18 ft;
+    # wing east (22,40)-(22,58) 18 ft; north (22,58)-(10,58) 12 ft; west (10,58)-(10,20) 38 ft
+    spots = [[25, 19, 4], [41, 30, 0], [31, 41, 2], [23, 49, 5], [16, 59, 7], [9, 39, 8]]
+    levels, lengths = [4, 0, 2, 5, 7, 8], [30, 20, 18, 18, 12, 38]
+    simple = sum(levels) / 6
+    weighted = sum(a * n for a, n in zip(levels, lengths)) / sum(lengths)
+    m = measure(site(RECT, house), {**SLOPED, "grade_points": spots, "stories": None})
+    h = m["building_height"]
+    by = {r["named"][GRADE_TAG]: r["value"] for r in h["readings"]}
+    assert h["value"] is None
+    assert by == {"simple_average_per_side": pytest.approx(30 - simple, abs=1e-6),
+                  "wall_length_weighted": pytest.approx(30 - weighted, abs=1e-6)}
+
+
+def test_level_ground_gives_one_value_unchanged():
+    """Every spot grade at one level: both readings give the same grade plane, so the height is one value, with no
+    readings and no question (and the measuring runs once)."""
+    h = measure(site(RECT, _bay_house()), {**SLOPED, "grade_points": [[x, y, 2.0] for x, y, _ in BAY_SPOTS]})
+    h = h["building_height"]
+    assert h["value"] == 36.0 and h["readings"] == [] and h["reason"] is None
+
+
+def test_an_answer_from_the_architects_picks_one_reading(monkeypatch):
+    """An answer outranks both readings (interpretations.question): only that reading is measured, so the value is
+    given. Simulated by the data's answer state."""
+    from model_measurement.places.ithaca_city import measure as mod
+    real = mod.law.question
+
+    def answered(facts, entry, ids):
+        if entry == "grade_plane":
+            return {"tag": "grade_plane:answered", "state": "answered", "readings": ("wall_length_weighted",), "by": "x"}
+        return real(facts, entry, ids)
+    monkeypatch.setattr(mod.law, "question", answered)
+    h = measure(site(RECT, _bay_house()), {**SLOPED, "grade_points": BAY_SPOTS})["building_height"]
+    assert h["value"] == pytest.approx(38 - 6 * 33 / 138, abs=1e-6)
+
+
+def test_with_the_question_gone_from_the_data_a_sloped_grade_plane_is_never_picked(monkeypatch):
+    """The data no longer has the question (answered without naming a reading, or removed): where the readings
+    differ the grade plane stops (law_missing), never one reading picked; level ground is still measured."""
+    from model_measurement.places.ithaca_city import measure as mod
+    real = mod.law.question
+    monkeypatch.setattr(mod.law, "question", lambda f, e, i: {"tag": None, "state": "missing", "readings": (), "by": None}
+                        if e == "grade_plane" else real(f, e, i))
+    h = measure(site(RECT, _bay_house()), {**SLOPED, "grade_points": BAY_SPOTS})["building_height"]
+    assert h["value"] is None and not h["readings"] and "no longer have how the grade plane is averaged" in h["reason"]
+    h = measure(site(RECT, _bay_house()), {**SLOPED, "grade_points": [[x, y, 2.0] for x, y, _ in BAY_SPOTS]})
+    assert h["building_height"]["value"] == 36.0
+
+
+def test_the_envelope_grade_is_the_lower_reading():
+    """Outside a measuring (the envelope's height plane, envelope_grade) the lower grade plane: the stricter for the
+    height and the stories alike, so a starting building drawn from it passes under both readings."""
+    from model_measurement.places.ithaca_city.measure import envelope_grade
+    grade, why = envelope_grade([_bay_house()], {**SLOPED, "grade_points": BAY_SPOTS})
+    assert why is None and grade == pytest.approx(6 * 33 / 138, abs=1e-6)
