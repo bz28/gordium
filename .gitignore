@@ -47,3 +47,6 @@ regulations/jurisdictions/.publishing.lock
 .cache/
 # and the two apartments with the five facts stated (make_five_facts_answers.py; the flow metrics)
 apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/*_five_facts_check_answer.json
+
+# uv is not used (pip + pyproject.toml); a stray lock came in with e29cafdf8 (2026-12-19)
+uv.lock
