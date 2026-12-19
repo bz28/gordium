@@ -347,7 +347,7 @@ public sealed class SleepingRoomsTests
         // unticked by the architect, or ticked: no longer left out
         draft.TickRoom("closet", true);
         Assert.Null(SleepingRooms.LeftOutWords(SleepingRooms.Rows(model, draft), draft));
-        var setup = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        var setup = Env.SetupUi;
         Assert.Contains("if (SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)", setup, StringComparison.Ordinal);
     }
 }

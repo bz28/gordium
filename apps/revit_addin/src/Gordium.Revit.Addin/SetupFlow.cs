@@ -415,6 +415,13 @@ internal static class SetupRun
             Refreshed(ui, doc, "");
         }),
         ZoningOnly = SaveAndCheck,
+        // a choice not saved taken back: the fact shows what Project Information holds again (GOD-21: a tap on a Yes / No's
+        // chosen side leaves it unanswered)
+        Forget = mark =>
+        {
+            Draft.Forget(mark);
+            Redraw();
+        },
         TickRoom = (room, ticked) =>
         {
             Draft.TickRoom(room, ticked);

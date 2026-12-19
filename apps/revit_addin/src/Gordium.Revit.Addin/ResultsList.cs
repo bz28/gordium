@@ -668,7 +668,7 @@ public sealed class EntryView : C.Border
         {
             case FieldKind.Choice when f.Many:
                 // the occupancy groups, ticked as in the Setup form (a list of groups, never one chosen for them all)
-                return SetupView.GroupTicks(name, f.Choices, shown, (_, value) =>
+                return SetupControls.GroupTicks(name, f.Choices, shown, (_, value) =>
                 {
                     host.Answers.Choose(f.Mark, value);
                     host.Answered(f.Mark);                  // #447: the question's other copies (another open topic) redrawn
