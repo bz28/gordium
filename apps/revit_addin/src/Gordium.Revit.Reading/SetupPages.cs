@@ -477,7 +477,7 @@ public static class ScreenOne
         return string.Join(" · ", parts);
     }
 
-    /// <summary>The lines to check by hand, folded under one amber line ("2 things to check by hand"): every line the
+    /// <summary>The lines to review, folded under one amber line ("2 things to review"): every line the
     /// lookup doubts or asks, kept, none dropped.</summary>
     public static IReadOnlyList<string> ToCheck(AddressFinding finding)
     {
@@ -485,6 +485,7 @@ public static class ScreenOne
         return finding.Found ? finding.Lines.Where(l => l.Doubt).Select(l => l.Words).ToList() : [];
     }
 
-    /// <summary>The fold's line: "1 thing to check by hand", "3 things to check by hand".</summary>
-    public static string ToCheckLine(int n) => n == 1 ? "1 thing to check by hand" : $"{n.ToString(System.Globalization.CultureInfo.InvariantCulture)} things to check by hand";
+    /// <summary>The fold's line: "1 thing to review", "3 things to review" (Ben, 2026-12-19: the results' "Check by hand"
+    /// is another thing, a rule's status).</summary>
+    public static string ToCheckLine(int n) => n == 1 ? "1 thing to review" : $"{n.ToString(System.Globalization.CultureInfo.InvariantCulture)} things to review";
 }

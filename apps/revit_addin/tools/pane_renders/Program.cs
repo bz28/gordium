@@ -464,8 +464,8 @@ internal static class Program
                                   && FindAll<Button>(ask).Select(b => b.Content as string).SequenceEqual(["Accept", "Change"]),
                                   "02d2: asked on its own row: Map shows R-1b, not sure. Accept? [Accept] [Change]");
                             var fold = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, ProjectStep.ToCheckTag));
-                            Check(fold is { Header: TextBlock h } && TextOf(h).EndsWith("to check by hand", StringComparison.Ordinal),
-                                  "02d2: what to check by hand folded under one line");
+                            Check(fold is { Header: TextBlock h } && TextOf(h).EndsWith(" to review", StringComparison.Ordinal),
+                                  "02d2: what to review folded under one line (\"N things to review\")");
                         });
                     }
                     // the address changed after the lookup: what was found is said as another address's, nothing offered

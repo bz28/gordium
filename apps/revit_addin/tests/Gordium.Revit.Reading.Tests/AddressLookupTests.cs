@@ -212,8 +212,8 @@ public sealed class AddressLookupTests
         Assert.EndsWith(" · R-1b", ScreenOne.FoundShort(f, zoning: true), StringComparison.Ordinal);
         Assert.DoesNotContain("R-1b", ScreenOne.FoundShort(f, zoning: false), StringComparison.Ordinal);
         Assert.Equal(f.Lines.Where(l => l.Doubt).Select(l => l.Words), ScreenOne.ToCheck(f));
-        Assert.Equal("1 thing to check by hand", ScreenOne.ToCheckLine(1));
-        Assert.Equal("3 things to check by hand", ScreenOne.ToCheckLine(3));
+        Assert.Equal("1 thing to review", ScreenOne.ToCheckLine(1));
+        Assert.Equal("3 things to review", ScreenOne.ToCheckLine(3));
     }
 
     /// <summary>The rows open once the lookup answers (found or failed), never while it runs or before it; Continue waits
