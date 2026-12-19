@@ -475,3 +475,40 @@ def test_a_return_toward_a_wall_from_an_open_side_is_held_to_the_gap(ctx, key, d
         return [r for r in rules if r["id"] in ("general.r320_5_handrail_returns", "general.r320_5_handrail_return_gap")]
     assert piece_result(gap(key), "R320.5", design, {}, ctx) == piece_result(gap(drafts), "R320.5", design, {}, ctx) == "fail"
     assert piece_result(gap(as_drafted), "R320.5", design, {}, ctx) == "not_applicable"
+
+
+# ---- the loft stair's 17 in at the handrail (ST-21, 2026-12-17) -----------------------------------------------
+
+@pytest.mark.parametrize("between, at_handrail, want", [
+    (18, 14.5, "needs_review"), (18, None, "needs_review"), (18, 16.9, "needs_review"), (18, 17, "pass"), (18, 18, "pass"),
+    # not only the worked example: any width between the sides at or over 17 in, against the width at the handrail
+    (17, 16.99, "needs_review"), (30, 12, "needs_review"), (36, None, "needs_review"), (24, 22, "pass"), (17, 17, "pass")])
+def test_a_loft_stair_narrow_at_its_handrail_never_passes_the_17_in_row(ctx, drafts, as_drafted, between, at_handrail,
+                                                                        want):
+    """Cause r315_5_2_1_width_at_or_above_the_handrail: R315.5.2.1's 17 in is "at or above the handrail". Walls 18 in
+    apart and a handrail reaching 3 1/2 in in leave 14 1/2 in at the handrail: the 17 in row needs review (it can't
+    tell whether the measure's narrow point is at the handrail or below it), as it does when that width isn't
+    measured; 17 in or more at and below the handrail passes. The AI's own rule passed the 14 1/2 in stair. Read on
+    the 17 in rule's own row (the stair's 20 in row fails it anyway, which hid the false pass)."""
+    from rule_format import parts
+    rid = "general.r315_5_2_1_sleeping_loft_stair_clear_width_at_or_above_handrail"
+    m = {"stair_serves_sleeping_loft": True, "stair_spiral": False, "stair_clear_width": between}
+    if at_handrail is not None:
+        m["stair_clear_width_at_handrail"] = at_handrail
+    design = {"stair": [{"id": "s1", "measures": m}]}
+
+    def row(rules):
+        rule = next(r for r in rules if r["id"] == rid)
+        return {r["outcome"] for r in parts.rows(rule, design, {}, ctx.allowed()) if r.get("id") == "s1"}
+    assert row(drafts) == {want}
+    assert row(as_drafted) == {"pass"}                   # the AI's rule passed every one of them
+    narrow = {"stair": [{"id": "s1", "measures": dict(m, stair_clear_width=16.5)}]}   # narrow between the sides: fails
+    rule = next(r for r in drafts if r["id"] == rid)
+    assert {r["outcome"] for r in parts.rows(rule, narrow, {}, ctx.allowed()) if r.get("id") == "s1"} == {"fail"}
+    # review round 1: its reason is shown only where the width is measured under 17 in (a missing width names the
+    # missing measure instead), so it never claims to cover an unmeasured one
+    band = next(r for r in rule["review_when"] if "stair_clear_width_at_handrail" in r["when"])
+    assert "not measured" not in band["reason"]
+    # review round 2: the reason is the architect's to read, in plain words (no engineer's key such as a measure name)
+    from rule_format import rulebook
+    assert not rulebook._ENGINEER_KEY.findall(band["reason"])

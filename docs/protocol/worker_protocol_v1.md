@@ -1,4 +1,4 @@
-# The worker protocol, version 1 (`1.3`)
+# The worker protocol, version 1 (`1.4`)
 
 **Purpose:** how a design tool (Rhino now, Revit later) talks to Gordium's checker: the message format, every command, and how versions change.\
 **For:** engineers writing a design-tool add-in; reviewers checking that the worker answers exactly what the tool's own copy of the logic would.\
@@ -12,7 +12,7 @@ description, has its own page: [site_description_v1.md](site_description_v1.md).
 
 ## Messages
 
-A request is one JSON object on one line: `{"id": 7, "cmd": "box.view", "protocol": "1.3", ...its fields}`
+A request is one JSON object on one line: `{"id": 7, "cmd": "box.view", "protocol": "1.4", ...its fields}`
 (a tool written for `1.0` may keep sending `"1.0"`: the same major version, answered the same).
 
 - `id`: any value; the answer carries it back.
@@ -329,7 +329,7 @@ The same rule as the site description ([site_description_v1.md](site_description
   old behaviour.
   A new optional site field is minor too, even when it can change a verdict, provided every older worker refuses
   it as unknown (site_json's strict field check) and never drops it, and its absence means exactly the old
-  behaviour (1.3's `left_out[].slab`).
+  behaviour (1.3's `left_out[].slab`, 1.4's `left_out[].outline`).
 - **Major** (`2.0`): anything else: a rename, a removal, a change of meaning or units, a new required field.
 - Each side refuses a different major version.
 

@@ -39,6 +39,10 @@ STREET_MARGIN_FT = 10.0                  # an edge faces a street within ROW/2 +
 PARALLEL_MAX_DEG = 30.0                  # ... and runs within this angle of the street (side lines don't)
 UNKNOWN_ROW_FT = 50.0                    # right-of-way when the road layer doesn't say (State streets)
 WIDEST_ROW_FT = 100.0                    # a road without a width this close to the lot could touch it
+# Any other road whose centreline is this close to the lot asks before "not a corner lot" (Z-27): the farthest a
+# street's own lot line can be from its centreline is half the widest right-of-way plus the margin a lot line is
+# matched within, so a road nearer than that may be a street the lot touches, whatever width the layer records.
+OTHER_ROAD_FT = WIDEST_ROW_FT / 2 + STREET_MARGIN_FT
 COUNTY_POINT_TOLERANCE_FT = 50.0
 ZONE_SHARE_MIN = 0.02                    # a zone covering less than 2% of the lot is ignored (edge noise)
 
@@ -161,7 +165,7 @@ def _lookup(address: str, f: Fetcher, today: str, result: dict, say=lambda text:
                                            f"{math.dist(cp, c['point']):.0f} ft apart: check the lot.",
                      key="address_points")
     except (Offline, ServiceError):
-        pass                                                   # a cross-check only; the State point stands
+        cp = None                                              # a cross-check only; the State point stands
     # ---- 2. point -> parcel (the State copy is the stored outline; the City's adds City-only flags) ---------
     say(STEPS["parcel"])
     try:
@@ -195,6 +199,13 @@ def _lookup(address: str, f: Fetcher, today: str, result: dict, say=lambda text:
                       matches=sorted({p["id"] for p in in_city}))
         return
     parcel = in_city[0]
+    # the County's point for the address must fall on the parcel the State's point picked, however close the two
+    # points are (Z-25, 2026-12-17: 35 ft apart, under the 50 ft above, they can sit on two neighbouring lots, and the
+    # lot, its zone and every fact after it would be the neighbour's). Points already said to be apart (above) already
+    # doubt the lot, so the address and the lot say that doubt once (CI, PR #519)
+    if cp and not math.dist(cp, c["point"]) > COUNTY_POINT_TOLERANCE_FT and not g.inside_any(cp, parcel["rings"]):
+        escalate(addr, "needs_review", "The County places this address on another lot than the State does: check the "
+                                       "lot.", key="address_points")
     # the one fact that places the lot in the City (Ben, 2026-12-08: never the address's words): its own parcel, by
     # its SWIS code. The Revit add-in saves it with the project for this address, and its zoning is checked. Only
     # with the address point sure: a point the lookup doubts (along the street, another match unplaced, the State and
@@ -323,7 +334,20 @@ def _streets(f: Fetcher, ring, address_street: str, today: str, facts: dict, ask
                                    "Road widths weren't available: is this a corner lot?", key=key, lot=lot)
         asks.append("Road widths weren't available: check the street side and say if it's a corner lot.")
     else:
-        facts["corner_lot"] = fact("no", src["name"], src["url"], today, key=key, lot=lot)
+        # before "not a corner lot": any other road, named or not, within OTHER_ROAD_FT of the lot asks instead (Z-27,
+        # 2026-12-17: a side street recorded 40 ft wide whose centreline is 31 ft from the lot line is past its reach
+        # above, and an unnamed road is never matched at all; a corner lot's rules, §325-19C, would then be skipped)
+        lot_shape = _shape(ring)
+        other = sorted({r["name"] or "a road with no name" for r in roads if r["paths"] and r["name"] != front
+                        and any(lot_shape.distance(_line(path)) <= OTHER_ROAD_FT for path in r["paths"])})
+        if other:
+            facts["corner_lot"] = fact("ask", src["name"], src["url"], today, "ask",
+                                       f"{front} is the only street found along the lot, but {', '.join(other)} "
+                                       f"{'is' if len(other) == 1 else 'are'} within {OTHER_ROAD_FT:.0f} ft of it: "
+                                       "is this a corner lot?", key=key, lot=lot)
+            asks.append(f"Another road ({', '.join(other)}) runs near the lot: say if it's a corner lot.")
+        else:
+            facts["corner_lot"] = fact("no", src["name"], src["url"], today, key=key, lot=lot)
 
 
 def _ground(f: Fetcher, ring, origin, today: str, facts: dict, lot: dict | None = None) -> None:
@@ -398,6 +422,12 @@ def _zoning(f: Fetcher, ring, address_street: str, facts: dict, asks: list, toda
     inner = _shape(ring).buffer(-MAP_EDGE_FT)
     strange = sorted({z["zone"] for z in polys if z["zone"] not in OVERLAYS and district(z["zone"])[1] == "unknown"
                       and z["rings"] and _shape_of(z["rings"]).intersects(inner)}, key=str)
+    # a district under the 2% share that still reaches more than the edge noise into the lot (a corner of another
+    # district, Z-26, 2026-12-17: a 28 x 28 ft triangle on a 200 x 200 ft lot is 1%, and was dropped unsaid) is a lot in
+    # two districts: kept, so the architect is asked which applies (the same test as an unknown code, above)
+    zones += sorted({district(z["zone"])[0] for z in polys if z["zone"] not in OVERLAYS and z["rings"]
+                     and district(z["zone"])[1] != "unknown" and _shape_of(z["rings"]).intersects(inner)} - set(zones),
+                    key=str)
     if strange:
         map_overlays.append(f"Overlays on the City's zoning map: couldn't check ({', '.join(map(str, strange))} drawn on "
                             "this lot isn't a district or overlay Gordium knows)")
@@ -454,6 +484,12 @@ def _zoning(f: Fetcher, ring, address_street: str, facts: dict, asks: list, toda
 # not a lot off the map. Farther in, the map doesn't cover the lot, and its overlays can't be said to be none.
 MAP_EDGE_FT = 5.0
 OVERLAY_MARGIN_FT = TAX_MAP_TOLERANCE_FT   # an overlay this close to the tax-map lot may be on the real one
+
+
+def _line(path):
+    """A road's path as a shapely line (a single point as a point)."""
+    from shapely.geometry import LineString, Point
+    return LineString(path) if len(path) > 1 else Point(path[0])
 
 
 def _shape(ring):

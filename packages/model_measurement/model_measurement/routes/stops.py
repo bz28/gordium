@@ -223,6 +223,9 @@ STOPS = {
     "not_measured_yet": "Gordium doesn't measure this yet",
     "readings": "given as two readings for open question {question} of the route note ({words}): a rule reading it "
                 "complies only if it complies under both, fails only if it fails under both, else needs review",
+    "readings_both": "given as four readings, for open questions 7 and 13 of the route note ({words}): a rule reading "
+                     "it complies only if it complies under every one, fails only if it fails under every one, else "
+                     "needs review",
     "room_not_measured": "the room {name} isn't read: {reason}",
     # a room's floor area (_floor_area: the occupant load's area, BCNYS 1004.5), measured whether or not its story's
     # routes are; the host's outline at the finished wall faces, never a guess
@@ -500,9 +503,15 @@ STOPS = {
                                "which doors its occupants pass isn't known",
     "door_load_no_way_out": "the door {name} joins rooms with no way out at all ({names}): whose egress passes through "
                             "it isn't known",
-    "door_load_other_levels": "another story's occupants may pass through the door {name} (a stair, ramp or other way "
-                              "between stories may stand in {rooms}, or an exit stair may discharge through it: "
-                              "1004.2.3, 1005.4, 1005.6), so its story's rooms alone don't give its occupant load",
+    "door_load_other_levels": "another story's occupants may pass through the door {name}: it is on the path from "
+                              "where they arrive ({rooms}: a stair stands or may stand there, or an exit stair discharges through "
+                              "it) to an exit or its discharge (1004.2.3, 1005.4, 1005.6, 1028.2), so its story's rooms "
+                              "alone don't give its occupant load",
+    "door_load_other_levels_unplaced": "another story's occupants may pass through the door {name}: {ways} isn't ruled "
+                                       "out, and any of them may stand in a room whose way out passes it ({rooms}), so its story's "
+                                       "rooms alone don't give its occupant load (1004.2.3, 1005.6): where the "
+                                       "building has none, the tick named says so",
+    "door_load_from_levels": "; they may come from {levels}",
     "door_operation_not_given": "the door {name} doesn't say how it operates (side-hinged, sliding, folding, pocket)",
     "door_operation_other": "the door {name}'s operation is given as other: whether it is a pivoted or balanced door "
                             "(swinging) or another kind isn't known",

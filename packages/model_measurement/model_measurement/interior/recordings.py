@@ -476,7 +476,7 @@ def drawing(name: str) -> dict:
 
 ROOM_GAP = 10.0                 # ft: a room drawn clear of the room it is within the height of (a loft)
 RAIL = 1.5 / 12                 # ft: a drawn rail's width (and height): a handrail, a guard's rails and balusters' depth
-HANDRAIL_TOP = 3.0              # ft: a drawn handrail's top over the line of nosings (R318.7.8: 34 to 38 in)
+HANDRAIL_TOP = 3.0              # ft: a drawn handrail's top over the line of nosings (R320.2: 34 to 38 in)
 DOOR_WIDTH = 3.0                # ft: a door drawn with no stops (a sliding door): the family's width
 DOOR_HEIGHT = 80 / 12           # ft: and its height with no threshold or head stop drawn
 

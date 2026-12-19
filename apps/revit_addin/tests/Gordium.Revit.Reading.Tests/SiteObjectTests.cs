@@ -142,18 +142,63 @@ public sealed class SiteObjectTests(RealWorker worker) : IClassFixture<RealWorke
 
     // ---- the checks ----------------------------------------------------------------------------------------------
 
+    /// <summary>Z-34: where it stands is sent (<c>left_out[].outline</c>, protocol 1.4), so only the yards it stands in
+    /// wait on it. Behind the house at y 90 to 110 on the 120 ft deep lot, it is in the 30 ft rear yard (and the rear
+    /// yard to the eaves, 28 ft): those two rows need review naming it; it is 20 ft from the west line, 20 from the east
+    /// and 90 from the street, clear of every other required yard, which comply.</summary>
     [Fact]
-    public async Task One_standing_apart_keeps_every_yard_needing_review_naming_it_never_a_failure()
+    public async Task One_standing_apart_holds_only_the_yards_it_stands_in_naming_it_never_a_failure()
     {
         var items = await Check(House(Thing("deck")));
-        foreach (var id in Yards)
+        foreach (var id in new[] { "R-1b.rear_yard", "R-1b.yard_projections" })
         {
             Assert.Equal(Verdict.NeedsReview, items[id].Status);
             Assert.Contains($"\"{DeckName}\" (deck)", items[id].Reason);
             Assert.Contains("§325-18A", items[id].Reason);
+            Assert.Contains("not clearly outside the required yards", items[id].Reason);
         }
-        Assert.Equal(Verdict.NeedsReview, items["R-1b.lot_coverage"].Status);
+        foreach (var id in new[] { "R-1b.front_yard", "R-1b.side_yards#east", "R-1b.side_yards#west", "R-1b.height" })
+            Assert.Equal(Verdict.Complies, items[id].Status);
+        Assert.Equal(Verdict.NeedsReview, items["R-1b.lot_coverage"].Status);       // it may still be a building
+        Assert.Equal(Verdict.NeedsReview, items["scope.not_included"].Status);
         Assert.DoesNotContain(items.Values, i => i.Status == Verdict.DoesNotComply);
+    }
+
+    /// <summary>Z-34: the outline sent is the convex hull of the plan points the worker placed it by (on the lot, touching
+    /// or not), counterclockwise from its lowest x (the worker's own <c>_hull</c>).</summary>
+    [Fact]
+    public async Task One_standing_apart_sends_where_it_stands()
+    {
+        var deck = LeftOut(await Site(House(Thing("deck"))), "deck");
+        Assert.Equal("[[20,90],[40,90],[40,110],[20,110]]", deck["outline"]!.ToJsonString());
+    }
+
+    /// <summary>Z-34: one clear of every required yard (a planter 6 x 4 ft, 32 ft from the rear line, 20 ft from the west)
+    /// keeps no yard waiting; it is still an object on the lot that may be a building (lot coverage, the row of objects not
+    /// included). Moved 2 ft back, into the rear yard, the rear yard waits again.</summary>
+    [Fact]
+    public async Task One_clear_of_every_required_yard_keeps_no_yard_waiting()
+    {
+        RevitElement Planter(double y0) => FakeRevit.Family("planter", [Block(20, y0, 26, y0 + 4)]) with { Name = "Planter" };
+        var items = await Check(House(Planter(84)));
+        foreach (var id in Yards)
+            Assert.Equal(Verdict.Complies, items[id].Status);
+        Assert.Equal(Verdict.NeedsReview, items["R-1b.lot_coverage"].Status);
+        Assert.Equal(Verdict.NeedsReview, items["scope.not_included"].Status);
+        var back = await Check(House(Planter(86.5)));
+        Assert.Equal(Verdict.NeedsReview, back["R-1b.rear_yard"].Status);
+        Assert.Contains("\"Planter\" (planter)", back["R-1b.rear_yard"].Reason);
+    }
+
+    /// <summary>Z-34: where the worker found no box that covers all of it (a nested family that gives nothing:
+    /// <c>touching: null</c>), no outline is sent: where it stands isn't known, so every yard waits, as before.</summary>
+    [Fact]
+    public async Task One_whose_place_cant_be_told_sends_no_outline()
+    {
+        var gone = FakeRevit.Family("gone", [Block(20, 84, 26, 88), new InstanceItem(null)]);
+        var o = LeftOut(await Site(House(gone)), "gone");
+        Assert.Null(o["touching"]);
+        Assert.False(o.ContainsKey("outline"));
     }
 
     [Theory]

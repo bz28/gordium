@@ -94,6 +94,16 @@ ADU_STORIES = 2           # §325-28C(7)(c)[2]: a new detached ADU's "maximum he
 LOT_LINE_MEASURES = ("lot_width", "lot_depth") + YARDS + EAVE_YARDS + ACCESSORY_YARDS + ADU_YARDS + (ADU_FRONT,)
 STREAM_SETBACK = 20       # ft: §325-26, the only distance stream_near_lot is asked about ("within 20 ft of the lot")
 TOUCH = 0.1               # ft: a solid this close to the main building (in plan) is part of it (a porch, steps)
+# An object on the lot the design tool left out of the check (the site description's left_out[].outline: its plan
+# outline, read as the convex hull of its points) is placed against the required yards grown by this much in plan, so
+# one that reaches into a required yard, or comes within this of one, is never read as clear of it ("inside or
+# touching a yard": needs review). The same 0.1 ft as TOUCH (a solid this close to the main building is part of it)
+# and as the worker's host_core.left_out.ON_LOT_REACH (how far into the lot an object must reach to be on it): one
+# meaning of "touching" for every placement Gordium makes.
+LEFT_OUT_CLEARANCE = TOUCH
+LEFT_OUT_OUTLINES = "left_out_outlines"   # the measuring site's {left-out object id: [[x, y], ...]} (site_json)
+WITH_LEFT_OUT = "with_left_out"           # a yard record's {left-out object id: the same yard with it read as part
+                                          # of the building} (_yards; the checker's present._clear_of_yards)
 
 
 def _r(x: float) -> float:
@@ -470,6 +480,16 @@ EAVE_WORDS = {"lowest_eave": "the underside of the lowest eave", "wall_plate": "
               "drip_edge": "the roof edge, or drip line"}
 ROOF_KIND = ("whether a roof with both a level part and sloped sides at its top is a mansard roof (to its highest "
              "level) or a pitched or hip roof (to its average height) is an open question for the architects")
+# A roof under 2:12 is a low-slope roof (IBC 2024 Section 202, which the NY 2025 Building Code adopts: LOW SLOPE,
+# "a roof slope less than 2 units vertical in 12 units horizontal"; STEEP SLOPE, 2:12 or greater). §325-3 HEIGHT OF
+# BUILDING names only "flat or mansard" (to the highest level) and "pitched, gabled, hip or gambrel" (to the average
+# height): it doesn't say which a low-slope roof is, so one is read both ways and must pass both (Z-37, 2026-12-17).
+LOW_SLOPE = math.cos(math.atan2(2, 12))    # a roof face flatter than 2 in 12 (and steeper than FLAT): low-slope
+LOW_SLOPE_TAG = "height_of_building#low_slope"    # its readings, named: "flat" and "pitched" (check.every_reading
+#                                                 combines them, so a roof passing both ways complies)
+LOW_SLOPE_QUESTION = ("whether a low-slope roof (under 2 in 12) is measured as a flat roof, to its highest level, or as "
+                      "a pitched roof, to its average height (§325-3 HEIGHT OF BUILDING names neither) is an open "
+                      "question for the architects")
 ABOVE_ROOF = ("something rises above the main roof (a parapet, chimney, bulkhead or a higher part of the "
               "building): whether it counts in the height (§325-3 leaves out bulkheads, chimneys and similar "
               "constructions) is an open question for the architects")
@@ -791,6 +811,10 @@ def _roof_readings(roof: list[dict], top: float, grade: float, building: dict, f
     pitched = _both(PITCHED, EAVE_QUESTION if open_eave else "") if eave_open else ""
     if len(sloped) < len(highest):            # a level part at the top too
         return ([("mansard: to its highest level", top - grade, {})] + readings, _both(ROOF_KIND, pitched), basis)
+    if any(_normal_z(g[0]["points"]) > LOW_SLOPE for g in sloped):     # a low-slope roof: flat, as well (Z-37)
+        as_pitched = [(w, v, {**x, "named": {**x.get("named", {}), LOW_SLOPE_TAG: "pitched"}}) for w, v, x in readings]
+        return ([("low-slope, read as flat: to its highest level", top - grade, {"named": {LOW_SLOPE_TAG: "flat"}})]
+                + as_pitched, _both(LOW_SLOPE_QUESTION, pitched), basis)
     return readings, pitched, basis
 
 
@@ -1517,9 +1541,9 @@ def tax_map_lot_area(polygon) -> dict:
 # NYS Residential Code R401.3 asks finished ground to fall at least 6 in in the first 10 ft from a house, so real
 # grading at the walls can move the grade plane by that much on a lot the lookup reads level.) A fall of
 # FLAT_FALL_FT or more, or no whole reading of the ground, and height and stories need review.
-# What it leaves (said in the PR, for Ben): under 0.5 ft the flat assumption still decides, so a house drawn at the
-# limit on a lot falling 0.4 ft could be up to that much over, the same residual as assuming any lot flat; and the
-# fall is read at the lot's corners and middle only (a dip between them isn't seen).
+# Under 0.5 ft the flat assumption decides only clear of a limit: within FLAT_FALL_FT of one, height and stories need
+# review too (Z-01, flat_margin below). What it leaves: the fall is read at the lot's corners and middle only (a dip
+# between them isn't seen).
 FLAT_FALL_FT = 0.5
 
 
@@ -1533,6 +1557,68 @@ def flat_assumption_unsafe(facts: dict) -> str | None:
     if not isinstance(fall, (int, float)) or isinstance(fall, bool) or not 0 <= fall < math.inf:
         return stop("flat_unknown")                   # no fall, or one that isn't a fall (NaN, negative, infinite)
     return None if fall < FLAT_FALL_FT else stop("flat_sloped", fall=f"{fall:g}")   # level only when shown level
+
+
+# Under FLAT_FALL_FT the flat assumption decides, but never at the limit (Z-01, 2026-12-17): a fall the lookup reads as
+# under 0.5 ft (0.4 ft, rounded from 5 points) still leaves the grade plane up to about that much off where the
+# drawing stands, so a 34.8 ft house on it could be 35.2 ft. The fall is a margin, not a switch: a height within
+# FLAT_FALL_FT of a limit needs review (the checker tries each rule with the height that much lower and higher:
+# design_checker.check._flat_margin), and so does a story count the 6 ft test could change (_story_near_ground).
+FLAT_MARGIN_NAMES = ("building_height", "adu_height")      # the heights measured from the assumed grade plane
+STORY_TEST_FT = 6.0     # §325-3 STORY: a basement is a story when the floor next above is more than 6 ft above grade
+
+
+def flat_margin(facts: dict) -> float | None:
+    """How far the assumed flat ground may be off, in feet, when it decides height and stories (assumed, finished,
+    and shown level by the lookup: flat_assumption_unsafe is None); None when it doesn't decide them (ground the
+    architect gave, existing ground, or a lot the lookup shows sloping, which already needs review)."""
+    if facts.get("ground_assumed") != "flat" or facts.get("grade_is") == "existing" or flat_assumption_unsafe(facts):
+        return None
+    return FLAT_FALL_FT
+
+
+def flat_near(name: str, record: dict, facts: dict) -> dict:
+    """A height measured on assumed flat ground that is within the flat ground's margin of a limit: needs review,
+    with what the drawing gives kept to show (never deciding), as for a lot that slopes. `flat_margin` marks it."""
+    as_is = record.get("value")
+    as_is_readings = sorted({r["value"] for r in record.get("readings") or [] if r.get("value") is not None})
+    out = dict(_missing(name, stop("flat_near", margin=f"{FLAT_FALL_FT:g}")), flat_margin=True)
+    if as_is is not None:
+        out["measured_as_is"] = as_is
+    elif as_is_readings:
+        out["measured_as_is_readings"] = as_is_readings
+    return out
+
+
+def _story_near_ground(stacks: list[dict], ids, grade: float, margin: float) -> list[str]:
+    """The floor blocks (Gordium's, each one story) among `ids` whose story the 6 ft test could change when the
+    ground is up to `margin` off: the block starts within `margin` of the ground (so the real ground may stand above
+    its floor, making it a basement) and the floor next above it, its top, is within STORY_TEST_FT + `margin` of the
+    ground (so it may not be more than 6 ft above the grade plane, §325-3 STORY). A block starting further up, or
+    standing taller, is a story whichever way the ground is; one already below the ground is refused on its own
+    (basement_story). A plain solid is never one: it is counted by its height (7 ft a story, R305.1), so 6 ft of
+    it below the ground leaves it no story either way."""
+    ids = set(ids)
+    out = []
+    for b in stacks:
+        for part, (lo, hi), floor in zip(b.get("parts") or [], b.get("spans") or [], b.get("floor") or []):
+            if floor and part in ids and lo < grade + margin - TOL and hi <= grade + STORY_TEST_FT + margin + TOL:
+                out.append(part)
+    return out
+
+
+def _story_margin(record: dict, name: str, stacks: list[dict], grade, facts: dict) -> dict:
+    """The story count `record`, or needs review (the measured count kept to show) when assumed flat ground decides
+    it and the 6 ft test could go either way within the ground's margin (_story_near_ground)."""
+    margin = flat_margin(facts)
+    if margin is None or grade is None or (record.get("value") is None and not record.get("readings")):
+        return record
+    near = _story_near_ground(stacks, record.get("objects") or [], grade, margin)
+    if not near:
+        return record
+    out = flat_near(name, record, facts)
+    out["reason"] = stop("flat_story_near", what=", ".join(near), margin=f"{margin:g}")
+    return out
 
 
 SPOT_REACH = 2.0     # ft: a spot grade this close to a wall (in plan) is the ground level at that wall
@@ -2204,6 +2290,8 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
                 out[name]["measured_as_is"] = as_is
             elif as_is_readings:
                 out[name]["measured_as_is_readings"] = as_is_readings
+    if "stories" in out:                # level ground shown: the 6 ft test within the ground's margin (Z-01)
+        out["stories"] = _story_margin(out["stories"], "stories", buildings, grade, facts)
 
     # the accessory buildings (§325-25): every solid standing apart from the main building (one touching it, a
     # porch, deck, steps or an attached garage, is part of it). Counted even without a lot outline.
@@ -2350,7 +2438,7 @@ def _measure(site: dict, facts: dict) -> dict[str, dict]:
             # only the main building is off the lot: an accessory building on it is still measured on its own
             _accessory_yards(out, lot, lines, facts, detached, views)
         return out
-    _yards(out, lot, lines, facts, main, parts_of, detached, views)
+    _yards(out, lot, lines, facts, main, parts_of, detached, views, site.get(LEFT_OUT_OUTLINES))
     if why_acc_off:                              # an accessory building wholly off the lot: its own rule waits
         for name in ACCESSORY_YARDS:
             out[name] = dict(_missing(name, why_acc_off), objects=unplaced_ids(detached))
@@ -2447,6 +2535,8 @@ def _adu_building(out: dict, adu: dict | None, why: str | None, buildings: list[
                 out[name]["measured_as_is"] = as_is
             else:
                 out[name]["measured_as_is_readings"] = as_is_readings
+    elif not why_g:                      # level ground shown: the 6 ft test within the ground's margin (Z-01)
+        out["adu_stories"] = _story_margin(out["adu_stories"], "adu_stories", [adu], g, facts)
     # its distances to the lot lines: _adu_yards, once the lot lines are known (else the lot's own reason)
 
 
@@ -2975,7 +3065,8 @@ def _width(lot: Lot, facts: dict, lines) -> dict:
     return _decide("lot_width", width, "the length of the lot line(s) on the street (frontage)", [lot.id], question)
 
 
-def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: list, detached: list, views: dict):
+def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: list, detached: list, views: dict,
+           left_out: dict | None = None):
     """The front, side and rear yards, the same yards to the eaves, and the accessory buildings' distances.
 
     Each yard is measured to the nearest part of the building, its eaves left out: the law (yards_to_nearest_part,
@@ -3042,6 +3133,36 @@ def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: 
                          "a freestanding deck (part of the building, §325-18A): list the accessory buildings "
                          "(accessory_buildings)")
     objects = [lot.id, *_parts(main), *[i for b in parts_of for i in _parts(b)]]
+    _yards_to(out, lot, lines, shapes, eave_shapes, walls_of, objects, questions, basis)
+    for name in YARDS + ("building_height",):
+        if name in out:
+            out[name]["eave_candidates"] = eave_candidates
+    # each object left out that the check may need placed against the yards (site_json.for_measuring hands their
+    # outlines): the same yards, measured the same way, with it read as part of the building (§325-18A), its outline
+    # grown by LEFT_OUT_CLEARANCE; each side yard to the very side lot line the building's own is measured to (the
+    # building's walls say which side is the narrower, as for its eaves), so a row named for one side is held only by
+    # an object in that side's required yard. The checker reads them to tell whether it is clear of every required
+    # yard a row checks (present._clear_of_yards); never a value of its own, never a change to the yards above
+    for oid, outline in (left_out or {}).items():
+        grown = shapely.MultiPoint([tuple(p) for p in outline]).convex_hull.buffer(LEFT_OUT_CLEARANCE)
+
+        def plus(group, grown=grown):
+            return [(w, s.union(grown), n) for w, s, n in group]
+        got = {}
+        _yards_to(got, lot, lines, plus(shapes), plus(eave_shapes), walls_of, [*objects, oid], questions, basis,
+                  sides_by=shapes)
+        for name in YARDS + EAVE_YARDS:
+            out[name].setdefault(WITH_LEFT_OUT, {})[oid] = got[name]
+    _accessory_yards(out, lot, lines, facts, detached, views)
+
+
+def _yards_to(out: dict, lot: Lot, lines: dict, shapes: list, eave_shapes: list, walls_of: list, objects: list,
+              questions: list, basis: dict, sides_by: list | None = None):
+    """The front, side and rear yards to `shapes` (each reading: its words, its shape, its named readings) and the
+    same yards to the eaves to `eave_shapes`, into `out` (_yards' own measuring, once for the building and once for
+    each object left out read as part of it). `walls_of`: for each eave shape, the wall readings that say which
+    side is the narrower. `sides_by`: for each of `shapes`, the shape whose side yards say which side lot line is
+    the narrower side's (the building's own, when an object is read with it); None, each shape's own."""
     streets = lot.line(lot.street)
     lot_question = lines["question"]
     for suffix, group in (("", shapes), ("_eaves", eave_shapes)):
@@ -3067,8 +3188,10 @@ def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: 
                 else:
                     # each side yard keeps the lot line it was measured to, so one reading (an eave) can be set
                     # against another (not an eave) to the same line, never to the other side's (review round 15)
-                    found = [(*_distance(lot.line(g), s), list(g)) for g in r["sides"]]
+                    found = [(*_distance(lot.line(g), sides_by[k][1] if sides_by else s), list(g)) for g in r["sides"]]
                     (a, pa, la), (b, pb, lb) = _two_sides(found)
+                    if sides_by:            # to the building's own narrower and wider side lot lines
+                        (a, pa), (b, pb) = _distance(lot.line(la), s), _distance(lot.line(lb), s)
                     small.append((_both(words, w), a, {"points": pa, "named": n, "line": la}))
                     large.append((_both(words, w), b, {"points": pb, "named": n, "line": lb}))
                 d, p = _distance(lot.line(r["rear"]), s)
@@ -3086,10 +3209,6 @@ def _yards(out: dict, lot: Lot, lines: dict, facts: dict, main: dict, parts_of: 
         out["rear_yard" + suffix] = _decide("rear_yard" + suffix, rear,
                                             "the least distance from the rear lot line to the main building" + eaves,
                                             objects, q, basis["rear"])
-    for name in YARDS + ("building_height",):
-        if name in out:
-            out[name]["eave_candidates"] = eave_candidates
-    _accessory_yards(out, lot, lines, facts, detached, views)
 
 
 def _accessory_yards(out: dict, lot: Lot, lines: dict, facts: dict, detached: list, views: dict):
