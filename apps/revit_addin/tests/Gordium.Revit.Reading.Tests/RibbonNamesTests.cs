@@ -5,20 +5,22 @@ using Xunit;
 namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>The ribbon's renames (UI polish change 48: "Mark facts" became "Set up", "Panel" became "Results", and the
-/// results window is "the Gordium pane") reach every word the add-in shows, not only the ribbon (review round 5: four
+/// results window is "the Gordium pane"; the GOD-21 ribbon, Ben 2026-12-19: "Set up" and the Setup screens became
+/// "Project details", so no message names Setup or sends the architect to Set up) reach every word the add-in shows, not only the ribbon (review round 5: four
 /// messages still sent the architect to a "Mark facts" button that no longer exists). Every string literal in the
 /// add-in's code is read, comments left out and pieces joined with + read as one, so a name split across two lines is
 /// caught too.</summary>
 public sealed class RibbonNamesTests
 {
     /// <summary>The names the ribbon no longer has: a sentence naming one points at nothing.</summary>
-    private static readonly Regex Retired = new(@"\bmark\s+facts\b|\bpanel\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static readonly Regex Retired = new(@"\bmark\s+facts\b|\bpanel\b|\bsetup\b|\b(click|in)\s+set\s+up\b|\bset\s+up\s+(lists|checks)\b",
+                                                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     [Fact]
     public void No_message_names_a_button_the_ribbon_no_longer_has()
     {
         var buttons = RibbonPlan.Buttons(trial: true).Select(b => b.Name).ToList();
-        Assert.Contains("Set up", buttons);
+        Assert.Contains("Project details", buttons);
         Assert.DoesNotContain(buttons, b => Retired.IsMatch(b));
         var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src");
         var found = new List<string>();

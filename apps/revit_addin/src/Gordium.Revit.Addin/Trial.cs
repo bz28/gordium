@@ -41,7 +41,7 @@ internal static class Trial
         var note = Path.Combine(Path.GetDirectoryName(Assembly.GetExecutingAssembly().Location)!, "gordium_python.txt");
         var python = File.Exists(note) ? File.ReadAllText(note).Trim() : Path.Combine(clone, ".venv", "Scripts", "python.exe");
         if (!File.Exists(python))
-            throw new InvalidOperationException($"No venv Python at {python}: run the setup list (runbook section 2)");
+            throw new InvalidOperationException($"No venv Python at {python}: run the install list (runbook section 2)");
         return python;
     }
 
