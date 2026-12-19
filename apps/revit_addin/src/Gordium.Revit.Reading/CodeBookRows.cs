@@ -82,7 +82,7 @@ public static class CodeBookRows
     public const string BothAtCheck = "The check decides between this code and the other one here: both stay checked until it does.";
 
     /// <summary>Why a book that doesn't apply takes no tick, said on its tick's hover.</summary>
-    public const string NotApplies = "Doesn't apply to this building, as your answers stand: the check won't run it. Change your answers if they're wrong (on step 1, or under The facts that decide it).";
+    public const string NotApplies = "Doesn't apply to this building, as your answers stand: the check won't run it. Change your answers on step 1 if they're wrong.";
 
     /// <summary>R101.2's exception in the law's words, on the link's hover.</summary>
     public const string OverrideTip = "RCNYS R101.2 exception: a house the Residential Code covers may be built to the Building Code instead, provided all of the Building Code's provisions are applied.";
@@ -246,16 +246,36 @@ public static class CodeBookRows
         return book.Checks && book.Part is not null && book.Edition is not null;
     }
 
-    /// <summary>The Add list's entry for an earlier edition of <paramref name="book"/> ("NY Building Code, an earlier
-    /// edition"): its year typed, kept as today's edition choice (earlier:YYYY), which Gordium doesn't check: nothing is
-    /// checked against the wrong edition.</summary>
-    public static string EarlierEntry(CodeInForce book) => Name(book, "").TrimEnd() + ", an earlier edition…";
+    /// <summary>The one line a project kept under an edition Gordium has no rules for says (Gordium: Code edition
+    /// earlier:YYYY, or words it can't read): nothing is checked, never a pass. The screen no longer offers one to choose
+    /// (Ben, 2026-12-19); a saved one is still read and said.</summary>
+    public static string EditionLine(EditionChoice edition)
+    {
+        ArgumentNullException.ThrowIfNull(edition);
+        return edition.Earlier is { } y ? $"Edition {y}: Gordium has no rules for it, not checked"
+            : $"Edition “{edition.Unreadable}”: Gordium can't read it, not checked";
+    }
 
-    /// <summary>The hover of an earlier edition's entry.</summary>
-    public const string EarlierTip = "For a permit applied for under an earlier edition. Gordium has no rules for it: nothing is checked against the wrong edition, and the check waits until the edition is one Gordium checks.";
+    /// <summary>The button that takes the edition Gordium checks back ("Use 2025"; with no edition listed, the edition in force).</summary>
+    public static string UseEdition(IReadOnlyList<string> editions)
+    {
+        ArgumentNullException.ThrowIfNull(editions);
+        return editions.Count > 0 ? "Use " + editions[0] : "Use the edition in force";
+    }
 
     /// <summary>The hover of the entry that takes the edition Gordium checks back.</summary>
     public const string InForceTip = "The edition Gordium has rules for: choosing it lets the check run again.";
+
+    /// <summary>The open set's key of a book the architect added by hand on this screen though the facts rule it out.</summary>
+    public static string AddedKey(string bookKey) => "codes.added:" + bookKey;
+
+    /// <summary>The grey line under a book added by hand that the facts rule out: the law's reason, and that the check
+    /// runs only the code the facts decide, so it isn't checked (never a pass).</summary>
+    public static string AddedWords(CodeBookRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return $"You added this. {row.Reason.TrimEnd('.')}. The check runs only the codes your answers decide, so it isn't checked.";
+    }
 
     /// <summary>The line under the results' verdict (GOD-21): "Checked: Ithaca Zoning (Ch. 325), NY Building Code 2025
     /// (egress) · Not checked: plumbing, mechanical, fuel gas, fire, property maintenance, energy", from the books the

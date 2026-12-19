@@ -545,9 +545,13 @@ internal static class Program
                         var screen = SetupScreen.Build(rooms, [], real, seen);
                         Step(make(theme, []), "05_setup_sleeping_rooms_house", 900, dark, p =>
                         {
-                            p.Setup(title, screen, seen, [SetupView.RoomsTab]);
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                             Settle(p.View);
-                            // GOD-21's Rooms & marks: one 28 px row a room, by level, why on its hover, the tick's source in a chip
+                            // GOD-21's Rooms & openings: the sleeping rooms an item (a NEEDS YOU card while a room is left blank),
+                            // its Review the rooms by level, one 28 px row a room, why on its hover, the tick's source in a chip
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Sleeping rooms")
+                                  && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.ReviewTag)),
+                                  "05: the sleeping rooms are a card with Review while a room is left blank");
                             var roomRows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
                             var rows = roomRows.Count;
                             Check(rows == screen.Rooms.Count && rows == 9, $"05: every room drawn has its row ({rows})");
@@ -563,7 +567,7 @@ internal static class Program
                                   $"05: each tick's source in its chip ({string.Join(", ", chips)})");
                             Check(said.Contains(RoomsMarks.Count(screen.Rooms)) && RoomsMarks.Count(screen.Rooms) == "4 of 9 rooms are sleeping rooms · 4 ticked from the model",
                                   $"05: the count line ({RoomsMarks.Count(screen.Rooms)})");
-                            Check(said.Contains("132 sf") && said.Contains("▾ LEVEL 1") && said.Contains("▾ LEVEL 2"),
+                            Check(said.Contains("132 sf") && said.Contains("LEVEL 1") && said.Contains("LEVEL 2"),
                                       "05: each room's area, under its level");
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankNoteTag)), "05: a blank never passes, said above the footer");
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)),
@@ -579,7 +583,7 @@ internal static class Program
                         var both = SetupScreen.Build(rooms, [], real, stated);
                         Step(make(theme, []), "05c_setup_sleeping_rooms_stated_house", 900, dark, p =>
                         {
-                            p.Setup(title, both, stated, [SetupView.RoomsTab]);
+                            p.Setup(title, both, stated, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
@@ -590,19 +594,21 @@ internal static class Program
                         {
                             var folded = new SetupDraft();
                             var foldedScreen = SetupScreen.Build(rooms, [], real, folded);
-                            Step(make(theme, []), "05d_setup_rooms_level_folded_house", 700, dark, p =>
+                            Step(make(theme, []), "05d_setup_rooms_every_level_shown_house", 700, dark, p =>
                             {
-                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab, RoomsMarks.FoldKey("Level 1")]);
+                                // GOD-21's step 3 redesign: no level folds; the statement that the others aren't sleeping
+                                // rooms is drawn only with every room listed above it (never a No for a room out of sight)
+                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                                 Settle(p.View);
                                 var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag));
-                                Check(rows == 5, $"05d: Level 1 folded, Level 2's 5 rooms shown ({rows})");
-                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(said.Contains("▸ LEVEL 1 · 4 ROOMS, 1 TICKED"), "05d: the folded level says what it holds");
-                                // review round 1 of GOD-21 PR 2: "the others aren't sleeping rooms" covers a folded level's
-                                // rooms too, so it can't be stated while one is folded (never a No for a room out of sight)
+                                Check(rows == foldedScreen.Rooms.Count, $"05d: every room listed, no level folded ({rows})");
                                 var others = FindAll<CheckBox>(p.View).SingleOrDefault(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag));
-                                Check(others is { IsEnabled: false, IsChecked: false } && others.ToolTip is TextBlock ot && TextOf(ot) == RoomsMarks.OpenLevelsFirst,
-                                      "05d: the others' statement waits for every level open");
+                                Check(others is { IsEnabled: true, IsChecked: false }, "05d: the others' statement in reach, never made for the architect");
+                                // closed, no room is drawn and no statement can be made
+                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab]);
+                                Settle(p.View);
+                                Check(!FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, SetupView.OthersTag)),
+                                      "05d: closed, the statement isn't drawn");
                             });
                         }
                         // the apartment's rooms and its doors and windows: the marks the model can't show, under the rooms
@@ -615,15 +621,18 @@ internal static class Program
                                 p.Setup("Four-unit apartment", marksScreen, marksDraft, [SetupView.RoomsTab]);
                                 Settle(p.View);
                                 var expected = RoomsMarks.Marks(marksScreen);
-                                var marks = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.MarkTag)).ToList();
-                                Check(expected.Count > 0 && marks.Count == expected.Count,
-                                      $"05e: each mark the model can't show has its row under the rooms ({marks.Count} of {expected.Count})");
+                                var sleepingDone = RoomsMarks.SleepingDone(marksScreen.Rooms, marksDraft);
+                                var needs = expected.Count(l => !l.Done) + (sleepingDone ? 0 : 1);
+                                var cards = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag));
+                                Check(expected.Count > 0 && cards == needs, $"05e: one NEEDS YOU card per item not done ({cards} of {needs})");
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(said.Contains(RoomsMarks.MarksHeading) && expected.All(l => said.Contains(l.Title) && said.Any(t => t.StartsWith(RoomsMarks.MarkLine(l), StringComparison.Ordinal))),
-                                      "05e: each mark's title and state said");
-                                Check(expected.All(l => l.Key != SetupSteps.SleepingRoomsKey), "05e: the sleeping rooms are the list above, never a mark twice");
-                                // the live eval of GOD-21: no bulk Accept on a folded mark (never a blind write)
-                                Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a mark's Why?");
+                                Check(said.Contains(RoomsMarks.NeedsHeading(needs)) && said.Contains(RoomsMarks.Question) is false
+                                      && expected.Where(l => !l.Done).All(l => said.Contains(RoomsMarks.PlainName(l)) && said.Contains(RoomsMarks.NeedsLine(l))),
+                                      "05e: each card by its plain name and its one status line");
+                                Check(expected.All(l => l.Key != SetupSteps.SleepingRoomsKey), "05e: the sleeping rooms are their own item, never a mark twice");
+                                // nothing accepted from a closed card (never a blind write)
+                                Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)), "05e: Accept all only inside a Review");
+                                Check(!said.Contains("Do this later") && said.Contains(RoomsMarks.BlankNote), "05e: no Do this later; a blank never passes, said");
                             });
                             // every mark with suggestions opened: each suggestion listed with its basis and its own Accept,
                             // the room function's caveat (a shared lounge or dining room is Assembly) said before any Accept
@@ -641,12 +650,13 @@ internal static class Program
                                 Marked = [.. flatsModel.Marked.Select(e => e.Name == "APARTMENT SOUTH L1" ? e with { Name = "Living Room" } : e)],
                             };
                             var whyScreen = SetupScreen.Build(living, flatsSides, real, whyDraft);
-                            var opened = RoomsMarks.Marks(whyScreen).Where(l => l.Suggestions.Count > 0 || l.Notes.Count > 0).ToList();
+                            // each card with suggestions opened (its Review: suggestions, notes, the Why fold)
+                            var opened = RoomsMarks.Marks(whyScreen).Where(l => !l.Done && l.Suggestions.Count > 0).ToList();
                             Check(opened.SelectMany(l => l.Suggestions).Any(s => s.Basis.Contains("Assembly unconcentrated", StringComparison.Ordinal)),
                                   "05f: the apartment's rooms are suggested a function with its caveat (the fixture holds the case)");
                             Step(make(theme, []), "05f_setup_marks_why_open_apartment", 1400, dark, p =>
                             {
-                                p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, .. opened.Select(SetupControls.WhyKey)]);
+                                p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, .. opened.Select(SetupControls.WhyKey), .. opened.Select(l => RoomsStep.OpenKey(l.Key))]);
                                 Settle(p.View);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                 var sugs = opened.SelectMany(l => l.Suggestions).ToList();
@@ -656,14 +666,10 @@ internal static class Program
                                       "05f: the room function's caveat is said before any Accept");
                                 Check(opened.SelectMany(l => l.Notes).All(said.Contains), "05f: each mark's notes said");
                                 Check(FindAll<StackPanel>(p.View).Count(s => s.IsVisible && Equals(s.Tag, RoomsStep.MarkWhyTag)) == opened.Count,
-                                      "05f: each mark with suggestions or notes has its Why? fold");
+                                      "05f: each card with suggestions has its Review open");
                                 Check(FindAll<Button>(p.View).Count(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)) == opened.Count(l => l.Suggestions.Count > 0),
-                                      "05f: Accept all inside each fold with suggestions");
-                                // Accept all is under the suggestions and their bases, never above them
-                                Check(FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, RoomsStep.MarkWhyTag)).All(f =>
-                                          f.Children.OfType<Button>().LastOrDefault(b => Equals(b.Tag, RoomsStep.AcceptAllTag)) is not { } all
-                                          || f.Children.IndexOf(all) > f.Children.Cast<UIElement>().Select((c, i) => c is DockPanel ? i : -1).Max()),
-                                      "05f: Accept all sits under every suggestion row");
+                                      "05f: Accept all inside each Review");
+                                Check(said.Count(t => t == RoomsMarks.NoSuggestionNote) == opened.Count, "05f: each Review says one with no suggestion stays needs review");
                             });
                         }
                         var ticked = new SetupDraft();
@@ -673,7 +679,7 @@ internal static class Program
                         var changed = SetupScreen.Build(rooms, [], real, ticked);
                         Step(make(theme, []), "05b_setup_sleeping_rooms_changed_house", 900, dark, p =>
                         {
-                            p.Setup(title, changed, ticked, [SetupView.RoomsTab]);
+                            p.Setup(title, changed, ticked, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.ChipTag)).Select(b => TextOf((TextBlock)b.Child)).ToList();
@@ -804,10 +810,12 @@ internal static class Program
                                 // apartments: the use decides the code, so no fact is asked (R101.2 can't apply)
                                 Check(!FindAll<StackPanel>(p.View).Any(x => x.IsVisible && Equals(x.Tag, CodeBooksStep.DecidingTag)),
                                       "02j0: no deciding fact asked where the use decides the code");
-                                var entries = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, CodeBooksStep.AddEntryTag))
-                                    .Select(c => System.Windows.Automation.AutomationProperties.GetName(c) ?? "").ToList();
-                                Check(entries.Any(e => e.EndsWith(", an earlier edition…", StringComparison.Ordinal)),
-                                      $"02j0: an earlier edition is an entry of the Add list ({string.Join(" | ", entries)})");
+                                // Ben's walkthrough (2026-12-19): every book not ticked is in the Add list and can be ticked
+                                // (full control); none greyed; no earlier-edition entry
+                                var added = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, CodeBooksStep.TickTag) && c.IsChecked != true).ToList();
+                                Check(added.Count > 0 && added.All(c => c.IsEnabled), "02j0: every book in the Add list can be ticked");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("earlier edition", StringComparison.Ordinal)),
+                                      "02j0: no earlier edition offered");
                                 Check(FindAll<ComboBox>(p.View).Where(c => c.IsVisible && c.SelectedIndex >= 0)
                                           .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
                                       "02j0: every chosen dropdown draws its choice");
@@ -838,18 +846,17 @@ internal static class Program
                                 p.Setup("Four-unit apartment", earlierScreen, five, kept);
                                 Settle(p.View);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(said.Any(t => t.StartsWith("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet", StringComparison.Ordinal)),
-                                      "02j1: an earlier edition is said plainly not covered on the code books step");
-                                Check(FindAll<CheckBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, CodeBooksStep.AddEntryTag)
-                                          && (System.Windows.Automation.AutomationProperties.GetName(c) ?? "").EndsWith(" 2025", StringComparison.Ordinal)),
-                                      "02j1: the edition Gordium checks is an entry of the Add list, to take it back");
+                                Check(said.Contains("Edition 2020: Gordium has no rules for it, not checked"),
+                                      "02j1: a saved earlier edition is said in one line, not checked");
+                                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Content, "Use 2025")),
+                                      "02j1: Use 2025 takes the edition Gordium checks back");
                                 Check(said.Any(t => t.EndsWith(" 2020", StringComparison.Ordinal)), "02j1: the book said by the 2020 edition chosen");
                                 Check(!FindAll<Button>(p.View).Any(t => t.IsVisible && Equals(t.Tag, CodeBooksStep.OverrideTag)),
                                       "02j1: no Building Code override while nothing is checked");
                                 // the edition taken back (the form drawn again, in force): the warning goes
                                 p.Setup("Four-unit apartment", fiveScreen, five, kept);
                                 Settle(p.View);
-                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("isn't covered yet", StringComparison.Ordinal)),
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("not checked", StringComparison.Ordinal) && TextOf(t).StartsWith("Edition", StringComparison.Ordinal)),
                                       "02j1: the edition taken back, nothing says it isn't covered");
                                 // review round 3: with no list of books (the checker not started, or its list failed) the
                                 // earlier edition is still said and still taken back here: never a check stuck with no way out
@@ -857,8 +864,8 @@ internal static class Program
                                                                edition: new EditionChoice("2020"));
                                 p.Setup("Four-unit apartment", noList, five, kept);
                                 Settle(p.View);
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("isn't covered yet", StringComparison.Ordinal))
-                                      && FindAll<Button>(p.View).Any(c => c.IsVisible && FindAll<TextBlock>(c).Any(t => TextOf(t).Contains("Use the edition Gordium checks", StringComparison.Ordinal))),
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Edition 2020: Gordium has no rules for it, not checked")
+                                      && FindAll<Button>(p.View).Any(c => c.IsVisible && Equals(c.Content, "Use the edition in force")),
                                       "02j1: no list of books, the earlier edition is said and its list is in reach");
                             });
                             // GOD-7 (Ben, 2026-12-07): no "Which phase are you in?" card, ever; the form itself stays in view
