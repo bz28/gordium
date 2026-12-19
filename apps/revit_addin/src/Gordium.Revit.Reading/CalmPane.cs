@@ -227,7 +227,8 @@ public static class CalmPane
     public static IReadOnlyList<ListEntry>? Layout(ResultViewsModel model, IReadOnlyList<ListRow> placed, IReadOnlySet<string> open,
                                                    string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
                                                    IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
-                                                   HandChecks? checks = null)
+                                                   HandChecks? checks = null, bool grouped = true,
+                                                   IReadOnlyDictionary<string, ElementFacts>? facts = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(placed);
@@ -246,8 +247,12 @@ public static class CalmPane
         // per rule), filtering the same tree
         var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
+        // what holds most results back, said once with its reach and whose fix it is (GOD-18), under All
+        Blockers.Entries(entries, model, filter, stale);
         // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
-        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs);
+        // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
+        // (facts: what Revit read of the results' elements, their types and levels, that splits a group: GOD-17)
+        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts);
         // the rules Gordium leaves to the architect's own check, at the foot, folded (plan A5), whatever the filter
         NotCheckedYet.Entries(entries, model, open, checks, stale);
         var detailsOpen = open.Contains(DetailsKey);
@@ -405,6 +410,10 @@ public static class CalmPane
                 return i;
         for (var i = 0; i < entries.Count; i++)
             if (entries[i] is ListRowEntry r && r.Row.Row.Id == rowId)
+                return i;
+        // folded in its issue group (GOD-17 review round 1): the group's line, whose question is asked under it
+        for (var i = 0; i < entries.Count; i++)
+            if (entries[i] is IssueGroupEntry g && g.Group.Holds.Contains(rowId))
                 return i;
         return -1;
     }

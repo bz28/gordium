@@ -46,6 +46,10 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
     /// with the check; a tick changed in the pane is the content's own from then on.</summary>
     public HandChecks Ticks { get; init; } = HandChecks.None;
 
+    /// <summary>What Revit said of the results' elements when the check ran (their types, how many of each type the model
+    /// holds, their levels), by UniqueId: what splits an issue group by type or level (GOD-17); empty when not read.</summary>
+    public IReadOnlyDictionary<string, ElementFacts> Facts { get; init; } = new Dictionary<string, ElementFacts>();
+
     /// <summary>Why each "has none" tick stated Yes wasn't used by this check, by its mark (HasNone.NotUsed: not sent by
     /// the add-in, or refused by the checker): What changed says it beside the tick, never as used (U2).</summary>
     public IReadOnlyDictionary<Guid, string> NotUsed { get; init; } = new Dictionary<Guid, string>();
@@ -77,6 +81,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly Action _moreTime;                        // "Try again with more time" (UI polish change 15)
     /// <summary>Keeps the check sets chosen on Project Information (their words), on Revit's thread; nothing by default.</summary>
     internal Action<string> SaveSets { get; init; } = _ => { };
+    /// <summary>An issue group's Edit type (GOD-17): the element (its UniqueId, the first argument) selected in Revit and
+    /// Revit's Type Properties opened on its type (its name, the second, said when it is selected), on Revit's thread;
+    /// nothing by default.</summary>
+    internal Action<string, string> EditTypeOf { get; init; } = (_, _) => { };
     /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
     internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
@@ -688,12 +696,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// the one view offered with check sets (ResultViewList.Switch); it lists the results by code book (GOD-7).</summary>
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
 
-    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b) holding result <paramref name="id"/> when
-    /// <paramref name="entries"/> don't show its row, else null (the calm pane only).</summary>
+    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b), or the folded issue group (GOD-17), holding
+    /// result <paramref name="id"/> when <paramref name="entries"/> don't show its row, else null (the calm pane only):
+    /// opened, so every way to a result (its page, the selection strip, Show) finds its row.</summary>
     private string? OpenByYouHolding(string? id, IReadOnlyList<ListEntry> entries) =>
-        id is not null && Calm && !entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id)
-        && entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id)) is { } byYou
-            ? byYou.Key : null;
+        id is null || !Calm || entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id) ? null
+        : entries.OfType<CheckedByYouEntry>().FirstOrDefault(y => !y.Open && y.Holds.Contains(id))?.Key
+          ?? entries.OfType<IssueGroupEntry>().FirstOrDefault(g => !g.Open && g.Group.Holds.Contains(id))?.Key;
 
     /// <summary>The list's entries as the view shown lays them out (the calm pane's in Topics).</summary>
     private IReadOnlyList<ListEntry> LayoutNow()
@@ -704,7 +713,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),
                                          _summary is not null && AllCards.Count > 0, _filter, _search.Text);
         if (_view == ResultsViewKind.Topics
-            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks) is { } calm)
+            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks,
+                               facts: _content?.Facts) is { } calm)
             return calm;
         return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);
     }
@@ -2234,6 +2244,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case CheckedByYouEntry ye:
                     items.Add(new CheckedByYouItem(this, ye));
                     break;
+                case IssueGroupEntry ge:
+                    items.Add(new IssueGroupItem(this, ge));
+                    break;
+                case BlockerEntry be:
+                    items.Add(new BlockerItem(this, be));
+                    break;
+                case BlockersHeadEntry bh:
+                    items.Add(new BlockersHeadItem(this, bh));
+                    break;
                 case DetailsTopEntry:
                     items.Add(new DetailsTopItem(this, DetailsTop));
                     break;
@@ -2280,7 +2299,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
                 && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
                 && _list.SelectedItem is not (NotCheckedYetItem or HandSectionItem)
-                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem))
+                && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem))
 
                 _list.SelectedItem = null;
             return;
@@ -2364,7 +2383,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or CheckSetsItem or SetToggleItem or OffFailsItem or ChapterItem or ClauseItem or ClauseMoreItem
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
-                                            or OffTopicsItem or RuleLineItem or FilterBarItem or DetailsItem or DetailsTopItem,
+                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem,
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2431,6 +2450,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 break;
             case I.Key.Space when SelectedRow is { } row:
                 ShowRow(row);
+                e.Handled = true;
+                break;
+            case I.Key.Space when !ctrl && _list.SelectedItem is IssueGroupItem group:   // Select all N in model (GOD-17)
+                SelectAll(group.Entry.Group);
+                e.Handled = true;
+                break;
+            case I.Key.E when !ctrl && _list.SelectedItem is IssueGroupItem { Entry.Group.Split.By: SplitBy.Type } typed:   // Edit type
+                EditType(typed.Entry.Group);
                 e.Handled = true;
                 break;
             case I.Key.C when ctrl && SelectedRow is { } row:
@@ -2526,6 +2553,28 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!_opened.Remove(section))
             _opened.Add(section);
         Relayout();
+    }
+
+    /// <summary>A type group's "Edit type" (GOD-17, or E on its line): Revit's Type Properties for its type.</summary>
+    public void EditType(IssueGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        if (group.Split is not { By: SplitBy.Type, Element: { } uid, Name: var type })
+            return;
+        EditTypeOf(uid, type);
+    }
+
+    /// <summary>An issue group's "Select all N in model" (GOD-17): its results' elements, each once, selected together in
+    /// Revit and zoomed to, as one row's Show does.</summary>
+    public void SelectAll(IssueGroup group)
+    {
+        ArgumentNullException.ThrowIfNull(group);
+        if (group.Elements.Count == 0)
+        {
+            Say($"{group.RuleName}: these name no element in the model to select.");
+            return;
+        }
+        _zoom(group.Rows[0] with { Name = $"{group.CountWords} · {group.RuleName}", Elements = group.Elements });
     }
 
     /// <summary>Show (or Space): the row selected and its elements zoomed to.</summary>
@@ -3186,13 +3235,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _openView.Add(byYou);
             Relayout();
         }
-        // the calm pane: a fail opens in its code book, the way to it opened (the one tree: a fail is never folded away)
+        // the calm pane: a fail opens in its code book, the way to it opened (the one tree), and the issue group holding it
+        // opened too (GOD-17: repeated fails of one cause are one red line), so the filter it is shown under is kept
         if (Calm && _content?.Model?.Views is { } calmViews && _search.Text.Length == 0
             && _placed.FirstOrDefault(p => p.Row.Id == id)?.Row.Verdict == Gordium.Worker.Verdict.DoesNotComply
             && CalmPane.PathTo(calmViews, id, _content?.Questions, _answers) is { Count: > 0 } failWay && !failWay.All(_openView.Contains))
         {
             _openView.UnionWith(failWay);
             Relayout();
+            if (OpenByYouHolding(id, _entries) is { } failGroup)          // (GOD-17 review round 1)
+            {
+                _openView.Add(failGroup);
+                Relayout();
+            }
         }
         // a filter may prune the result (a fail never): the tree shows everything again to reach it
         if (Calm && !_entries.OfType<ListRowEntry>().Any(e => e.Row.Row.Id == id) && PaneTree.FilterOf(_openView) != PaneFilter.All)

@@ -43,7 +43,7 @@ public sealed class PaneJobsTests
         PaneTree.Choose(open, filter);
         for (var i = 0; i < 8; i++)
             foreach (var e in Layout(m, open))
-                if (e is CodeNodeEntry or RuleLineEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                if (e is CodeNodeEntry or RuleLineEntry or IssueGroupEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
                     open.Add(k);
         return open;
     }
@@ -164,7 +164,9 @@ public sealed class PaneJobsTests
                 if (mark.Ask is { } j)
                 {
                     said.Add(j);
-                    Assert.EndsWith(j == Job.Question ? "Question" : j == Job.Fix ? "Fix" : PaneTree.JobWord(j), text, StringComparison.Ordinal);
+                    // a fix says whose (GOD-18): "Your fix", or "Gordium can't measure this yet" where every fix it asks is Gordium's limit
+                    Assert.EndsWith(j == Job.Question ? "Question" : j == Job.Fix ? (mark.Limit ? Blockers.GordiumLimit : Blockers.YourFix) : PaneTree.JobWord(j), text, StringComparison.Ordinal);
+                    Assert.Equal(j == Job.Fix && jobs.GordiumFix.Contains(e.Row.Row.Id), mark.Limit);
                 }
                 else
                     Assert.Equal($"{PaneTree.Icon(mark.Status)} {(mark.Status == RowStatus.NeedsYou ? PaneTree.ToDoWord : PaneTree.Word(mark.Status))}", text);
@@ -187,7 +189,7 @@ public sealed class PaneJobsTests
                 if (ask is not { } j)
                     continue;
                 lineSaid.Add(j);
-                var word = j == Job.Question ? "Question" : j == Job.Fix ? "Fix" : PaneTree.JobWord(j);
+                var word = j == Job.Question ? "Question" : j == Job.Fix ? (l.Mark.Limit ? Blockers.GordiumLimit : Blockers.YourFix) : PaneTree.JobWord(j);
                 Assert.EndsWith(word, PaneTree.StatusText(l.Mark, false), StringComparison.Ordinal);
                 Assert.StartsWith(word + ": ", PaneTree.RowName(l.Mark, false, l.Name), StringComparison.Ordinal);
             }

@@ -42,6 +42,10 @@ public sealed record JobTally(JobCounts Counts, IReadOnlyDictionary<string, IRea
 {
     public static JobTally None { get; } = new(JobCounts.Zero, new Dictionary<string, IReadOnlySet<Job>>());
 
+    /// <summary>The results whose every fix asked is a limit of Gordium's own (GOD-18: each fix card's owner Gordium):
+    /// said "Gordium can't measure this yet", never "Your fix".</summary>
+    public IReadOnlySet<string> GordiumFix { get; init; } = new HashSet<string>(StringComparer.Ordinal);
+
     /// <summary>Whether the result asks a job of <paramref name="job"/>.</summary>
     public bool Asks(string rowId, Job job) => RowJobs.TryGetValue(rowId, out var jobs) && jobs.Contains(job);
 }
@@ -126,6 +130,7 @@ public static class PaneJobs
         var seen = new HashSet<string>(StringComparer.Ordinal);
         var keys = new Dictionary<Job, HashSet<string>>();
         var rows = new Dictionary<string, HashSet<Job>>(StringComparer.Ordinal);
+        var fixOwners = new Dictionary<string, HashSet<BlockerOwner?>>(StringComparer.Ordinal);  // each result's fixes' owners
         foreach (var g in model.WholeFix ?? model.Fix)
             foreach (var c in g.Cards)
             {
@@ -148,11 +153,21 @@ public static class PaneJobs
                     if (!rows.TryGetValue(r.Id, out var mine))
                         rows[r.Id] = mine = [];
                     mine.Add(job);
+                    if (job == Job.Fix)
+                    {
+                        if (!fixOwners.TryGetValue(r.Id, out var owners))
+                            fixOwners[r.Id] = owners = [];
+                        owners.Add(c.Owner);
+                    }
                 }
             }
         int N(Job j) => keys.TryGetValue(j, out var s) ? s.Count : 0;
         return new JobTally(new JobCounts(work.Fails.Count, N(Job.Checklist), N(Job.Question), N(Job.Fix), N(Job.YourCall), work.Complies),
-                            rows.ToDictionary(kv => kv.Key, kv => (IReadOnlySet<Job>)kv.Value, StringComparer.Ordinal));
+                            rows.ToDictionary(kv => kv.Key, kv => (IReadOnlySet<Job>)kv.Value, StringComparer.Ordinal))
+        {
+            // a result said Gordium's limit only where every fix it asks is one (one of the architect's: "Your fix")
+            GordiumFix = fixOwners.Where(kv => kv.Value.All(o => o == BlockerOwner.Gordium)).Select(kv => kv.Key).ToHashSet(StringComparer.Ordinal),
+        };
     }
 
     /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 your calls": a job's count in words.</summary>

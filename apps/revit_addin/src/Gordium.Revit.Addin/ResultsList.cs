@@ -55,6 +55,13 @@ internal interface IListHost
     /// <summary>A section's "Done, I checked it" in "For you to check against the code's words" (plan A5): every open place of its
     /// rules ticked or not, together.</summary>
     void TickHandChecks(IReadOnlyList<ResultRow> rows, bool done);
+
+    /// <summary>An issue group's "Select all N in model" (GOD-17): every element its results name, selected together in
+    /// Revit and zoomed to.</summary>
+    void SelectAll(IssueGroup group);
+
+    /// <summary>A type group's "Edit type" (GOD-17): Revit's Type Properties for its type (every instance of it changes).</summary>
+    void EditType(IssueGroup group);
 }
 
 /// <summary>One item of the list's ItemsSource: what <see cref="EntryView"/> draws.</summary>
@@ -306,6 +313,34 @@ internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) 
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>A rule's repeated results with one cause, as one row (GOD-17: IssueGroupEntry).</summary>
+internal sealed class IssueGroupItem(IListHost host, IssueGroupEntry entry) : ListItem(host)
+{
+    internal IssueGroupEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => IssueGroups.Tip;
+}
+
+/// <summary>One blocker at the tree's top (GOD-18: BlockerEntry), opening the filter that lists it.</summary>
+internal sealed class BlockerItem(IListHost host, BlockerEntry entry) : ListItem(host)
+{
+    internal BlockerEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+
+    internal override string? Tip => Entry.Blocker.Owner is { } o ? Blockers.OwnerTip(o) : null;
+}
+
+/// <summary>"What holds most results back", over the blockers (GOD-18).</summary>
+internal sealed class BlockersHeadItem(IListHost host, BlockersHeadEntry entry) : ListItem(host)
+{
+    internal BlockersHeadEntry Entry { get; } = entry;
+
+    internal override string? Spoken => Blockers.HeadWords;
+}
+
 /// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
@@ -377,6 +412,8 @@ internal sealed class EntryStyles : C.StyleSelector
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
             NotCheckedYetItem or HandSectionItem => "list.opener",                 // "For you to check against the code's words" (plan A5)
             CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
+            IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
+            BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",
@@ -437,6 +474,9 @@ public sealed class EntryView : C.Border
             NotCheckedYetItem n => Folded(n.Host, n.Entry.Key, n.Entry.Open, NotCheckedYet.Words(n.Entry), NotCheckedYet.Sub, NotCheckedYetTag),
             HandSectionItem h => HandSectionView(h),
             CheckedByYouItem y => CheckedByYouView(y),
+            IssueGroupItem g => IssueGroupView(g),
+            BlockerItem b => BlockerView(b),
+            BlockersHeadItem h => BlockersHeadView(h),
             DetailsTopItem t => DetailsTopView(t),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
@@ -1183,7 +1223,7 @@ public sealed class EntryView : C.Border
         var word = Typed(new C.TextBlock { Text = PaneTree.StatusText(mark, stale), FontWeight = W.FontWeights.SemiBold }, Caption);
         Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
         line.Children.Add(word);
-        if (mark.Tag is { } tag)
+        if (PaneTree.ShownTag(mark) is { } tag)
         {
             var t = Typed(new C.TextBlock { Text = PaneTree.TagWord(tag), Padding = new W.Thickness(4, 0, 4, 0) }, Caption);
             Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
@@ -1291,6 +1331,170 @@ public sealed class EntryView : C.Border
         words.Children.Add(name);
         line.Children.Add(words);
         return Edged(line, RowStatus.ByHand, e.Stale);
+    }
+
+    /// <summary>The tags of a blocker's line, its owner chip and its button (the renders find them by them).</summary>
+    internal const string BlockerTag = "pane.blocker";
+    internal const string BlockerOwnerTag = "pane.blocker_owner";
+    internal const string BlockerOpenTag = "pane.blocker_open";
+
+    /// <summary>"What holds most results back": an overline over the blockers, never selected.</summary>
+    private static W.UIElement BlockersHeadView(BlockersHeadItem item)
+    {
+        var t = Typed(new C.TextBlock { Text = Blockers.HeadWords.ToUpperInvariant(), TextWrapping = W.TextWrapping.Wrap,
+                                        Margin = new W.Thickness(8, 10, 8, 2) }, "type.overline");
+        Ink(t, PanelTokens.TextMuted);
+        t.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return t;
+    }
+
+    /// <summary>One blocker (GOD-18): whose fix it is ("Your fix" in the Needs you amber; "Gordium can't measure this yet"
+    /// muted, never a fix asked of the architect), its headline, the elements it names and its reach ("57 results wait on
+    /// this · settles all 57"), and "Open in Fixes", which presses that filter. Said once here, not on every row.</summary>
+    private static W.UIElement BlockerView(BlockerItem item)
+    {
+        var b = item.Entry.Blocker;
+        var stale = item.Entry.Stale;
+        var text = new C.StackPanel { Margin = new W.Thickness(8, 4, 8, 4), Tag = BlockerTag };
+        if (b.Owner is { } owner)
+        {
+            var chip = Typed(new C.TextBlock { Text = Blockers.Words(owner), FontWeight = W.FontWeights.SemiBold, Tag = BlockerOwnerTag,
+                                               ToolTip = Blockers.OwnerTip(owner) }, Caption);
+            Ink(chip, stale || owner == BlockerOwner.Gordium ? PanelTokens.TextMuted : PaneTree.Ink(RowStatus.NeedsYou));
+            text.Children.Add(chip);
+        }
+        text.Children.Add(Typed(new C.TextBlock { Text = Blockers.LineWords(b), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap,
+                                                   Margin = new W.Thickness(0, 2, 0, 0) }, Body));
+        text.Children.Add(Muted((b.ElementWords is { } el ? el + " · " : "") + Blockers.ReachWords(b), top: 1));
+        var open = new C.Button
+        {
+            Content = Blockers.OpenWords(b), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(0, 4, 0, 0),
+            HorizontalAlignment = W.HorizontalAlignment.Right, Focusable = false, Tag = BlockerOpenTag,
+            ToolTip = $"Show the results that wait on this under {PaneTree.JobWord(b.Job)}",
+        };
+        open.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(item.Entry.Key);
+        };
+        text.Children.Add(open);
+        var line = Edged(text, b.Owner == BlockerOwner.Gordium ? RowStatus.NotChecked : RowStatus.NeedsYou, stale);
+        line.SetResourceReference(C.Panel.BackgroundProperty, PanelTokens.BgPane);
+        line.MouseLeftButtonDown += (_, a) => a.Handled = true;              // its button opens it; the line is never selected
+        W.Automation.AutomationProperties.SetName(line, Blockers.Spoken(item.Entry));
+        return line;
+    }
+
+    /// <summary>The tags of an issue group's line and its two buttons (the renders find them by them).</summary>
+    internal const string IssueGroupTag = "pane.issue_group";
+    internal const string IssueShowTag = "pane.issue_show";
+    internal const string IssueSelectTag = "pane.issue_select_all";
+    internal const string IssueEditTypeTag = "pane.issue_edit_type";
+
+    /// <summary>A rule's repeated results with one cause, as one row (GOD-17, the mockup "GOD-17 · Group repeats"): its
+    /// status and count ("✕ Fail · 2 stair runs") in its colour, the rule once, the cause once (a fail's worst case), the
+    /// code's words once, then "▸ Show N" (its results listed under it, each with its own Show in model) and "Select all N
+    /// in model". Its edge is its status's colour: a group never mixes statuses, so a red edge always holds fails only.</summary>
+    private static W.UIElement IssueGroupView(IssueGroupItem item)
+    {
+        var e = item.Entry;
+        var g = e.Group;
+        var stale = e.Status == PanelStatus.Stale;
+        var text = new C.StackPanel { Margin = new W.Thickness(8 + 14 * e.Mark.Depth, 6, 8, 6), Tag = IssueGroupTag };
+        var head = Typed(new C.TextBlock { Text = IssueGroups.Head(g, stale), FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Caption);
+        Ink(head, stale ? PanelTokens.TextMuted : PaneTree.Ink(g.Status));
+        text.Children.Add(head);
+        text.Children.Add(Typed(new C.TextBlock { Text = g.RuleName, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap,
+                                                   Margin = new W.Thickness(0, 2, 0, 0) }, Body));
+        if (g.Cause is { Length: > 0 } cause)
+        {
+            var c = Typed(new C.TextBlock { Text = cause, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 0) },
+                          g.Status == RowStatus.Fail ? "type.figure" : Caption);
+            if (g.Status != RowStatus.Fail)
+            {
+                Ink(c, PanelTokens.TextMuted);
+                c.TextTrimming = W.TextTrimming.CharacterEllipsis;
+                c.MaxHeight = 3 * 1.4 * PanelTokens.TypeOf(Caption).Size;
+                c.ToolTip = cause;
+            }
+            text.Children.Add(c);
+        }
+        // a group split by Revit type (its rule fixed on the type): the type, and how far an edit to it reaches
+        if (IssueGroups.TypeWords(g) is { } type)
+        {
+            var t = Typed(new C.TextBlock { Text = type, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 0) }, Caption);
+            Ink(t, PanelTokens.Text);
+            text.Children.Add(t);
+            if (IssueGroups.ReachWords(g) is { } reach)
+                text.Children.Add(Muted(reach, top: 1));
+        }
+        // the code's own words, once for the group (a fail's, as its row shows them)
+        if (g.Status == RowStatus.Fail && g.Rows[0].Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
+        {
+            var q = Muted("“" + (quote.Length > QuoteLength ? quote[..QuoteLength].TrimEnd() + "…" : quote) + "”", top: 2);
+            q.FontStyle = W.FontStyles.Italic;
+            q.ToolTip = quote;
+            text.Children.Add(q);
+        }
+        // its buttons wrap onto a second line in a narrow pane, never cut (Show, Select all and Edit type side by side
+        // ran past a 340 px pane's edge: the pane renders of PR 516)
+        var buttons = new C.WrapPanel { Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right,
+                                        Margin = new W.Thickness(-8, 4, 0, 0) };
+        var show = new C.Button
+        {
+            Content = (e.Open ? "▾ " : "▸ ") + IssueGroups.ShowWords(g, e.Open), Padding = new W.Thickness(8, 0, 8, 0),
+            Focusable = false, Tag = IssueShowTag,
+            ToolTip = e.Open ? "Fold the list (Left)" : $"List the {g.CountWords}, each with its own Show in model (Right)",
+        };
+        show.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(e.Key);
+        };
+        buttons.Children.Add(show);
+        if (g.Elements.Count > 0)
+        {
+            var all = new C.Button
+            {
+                Content = IssueGroups.SelectWords(g), Padding = new W.Thickness(8, 0, 8, 0),
+                Focusable = false, Tag = IssueSelectTag, ToolTip = "Select them together in Revit and zoom to them",
+            };
+            all.Click += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.SelectAll(g);
+            };
+            buttons.Children.Add(all);
+        }
+        if (g.Split is { By: SplitBy.Type, Element: not null })
+        {
+            var edit = new C.Button
+            {
+                Content = IssueGroups.EditTypeWords, Padding = new W.Thickness(8, 0, 8, 0),
+                Focusable = false, Tag = IssueEditTypeTag, ToolTip = IssueGroups.EditTypeTip(g),
+            };
+            edit.Click += (_, a) =>
+            {
+                a.Handled = true;
+                item.Host.EditType(g);
+            };
+            buttons.Children.Add(edit);
+        }
+        // 8 px before each and 4 below, the panel pulled back by the same 8: every wrapped line starts flush, the line
+        // ends flush right, and no trailing gap wraps a button early (focused reviews of the wrap)
+        foreach (W.FrameworkElement b in buttons.Children)
+            b.Margin = new W.Thickness(8, 0, 0, 4);
+        text.Children.Add(buttons);
+        var line = Edged(text, g.Status, stale);
+        line.SetResourceReference(C.Panel.BackgroundProperty, PanelTokens.BgPane);   // the whole line takes the click
+        line.Cursor = I.Cursors.Hand;
+        line.MouseLeftButtonDown += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ToggleOpen(e.Key);
+        };
+        W.Automation.AutomationProperties.SetName(line, IssueGroups.Spoken(e));
+        return line;
     }
 
     /// <summary>A section's line in "For you to check against the code's words": its title and rules' count, then its "Done, I
@@ -1437,7 +1641,9 @@ public sealed class EntryView : C.Border
         first.Children.Add(glyph);
         if (mark is not null)
             glyph.Visibility = W.Visibility.Collapsed;          // the status words above say it
-        first.Children.Add(Typed(new C.TextBlock { Text = r.Name, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Body));
+        // a result under its issue group (GOD-17): its place alone ("Level 1 › Door D47"), the rule said once above
+        var named = mark is { InGroup: true } && IssueGroups.PlaceOf(r) is { Length: > 0 } place ? place : r.Name;
+        first.Children.Add(Typed(new C.TextBlock { Text = named, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Body));
         text.Children.Add(first);
 
         // line 2: what the heading doesn't say, then the figures in full (never cut: the limit and how far off are a
@@ -1458,7 +1664,7 @@ public sealed class EntryView : C.Border
             text.Children.Add(cause);
         }
         // a fail's short quote of the code's own words; a row not checked says why where its own words don't
-        if (mark is { Status: RowStatus.Fail } && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
+        if (mark is { Status: RowStatus.Fail, InGroup: false } && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
         {
             var q = Muted("“" + (quote.Length > QuoteLength ? quote[..QuoteLength].TrimEnd() + "…" : quote) + "”", top: 2);
             q.FontStyle = W.FontStyles.Italic;

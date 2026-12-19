@@ -1526,6 +1526,7 @@ rules:
     reason: 'One egress doorway on a story with one exit: exception 2 permits it where the work area is served by a single
       exit per 804.5.1.1, a person''s check.'
   for_each: space
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.existing.2025.pdf
@@ -1673,6 +1674,7 @@ rules:
     reason: 'A door to outside that isn''t an exit, in a building whose occupants use outdoor areas (stated, or not ruled
       out): which way egress travel goes through it isn''t known: a person checks.'
   for_each: means_of_egress_door
+  fixed_on: placement
   when_none: needs_review
   sources:
   - file: gov.ny.existing.2025.pdf
@@ -2231,6 +2233,7 @@ rules:
       part held to the limits on its own length (ICC interpretation 68-23 of 1020.5), and a door may never narrow it (then
       exception 3 may hold); which way the door swings and whether it is signed aren''t read: a person checks.'
   for_each: corridor
+  fixed_on: placement
   when_none: not_applicable
   sources:
   - file: gov.ny.existing.2025.pdf

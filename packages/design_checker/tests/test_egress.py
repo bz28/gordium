@@ -300,7 +300,7 @@ def _refuse_rule_checks(monkeypatch, problem="a quote isn't at its lines"):
     """A rulebook that fails the rule checks: such a law is never published (publish refuses it), so the check reads
     what compile_law says of it, live, here (rule_format/published.py)."""
     monkeypatch.setattr(published, "rulebook_file_problems", lambda path, ctx: [problem])
-    monkeypatch.setattr(egress, "frozen", lambda f, b: {**published.compile_law(f, b), "book": None})
+    monkeypatch.setattr(egress, "frozen", lambda f, b, **_: {**published.compile_law(f, b), "book": None})
 
 
 def test_a_law_is_validated_the_same_with_or_without_the_code_cache_and_a_check_validates_nothing(monkeypatch,
@@ -351,7 +351,7 @@ def test_a_check_takes_the_frozen_validation_as_it_is_and_compile_law_never_rais
     found = egress.laws(ITHACA)["laws"][0]
     assert {k: found[k] for k in good} == good and found["rules"] and found["section_of"] and not found["unpublished"]
     stale = "regulations/x/general.published.json is stale (input changed: y): run python -m rule_format publish"
-    monkeypatch.setattr(egress, "frozen", lambda f, b: {"problems": [stale], "documents": {}, "kinds": {}, "book": None})
+    monkeypatch.setattr(egress, "frozen", lambda f, b, **_: {"problems": [stale], "documents": {}, "kinds": {}, "book": None})
     refused = egress.laws(ITHACA)["laws"][0]
     assert refused["problems"] == [stale] and refused["rules"] == [] and refused["section_of"] is None
     assert refused["unpublished"] and refused["documents"] == {} and refused["kinds"] == {}
@@ -457,7 +457,7 @@ def test_a_bad_state_settings_file_needs_review_never_takes_zoning_down(settings
         monkeypatch.setattr(sl, "load", bad)
     # a state.yaml edited so is a changed input: its law is refused (its certificate is stale, or never published:
     # the validation, compile_law, finds the problem), so here the check reads what compile_law says, live
-    monkeypatch.setattr(egress, "frozen", lambda f, b: {**published.compile_law(f, b), "book": None})
+    monkeypatch.setattr(egress, "frozen", lambda f, b, **_: {**published.compile_law(f, b), "book": None})
     result = check_site(SITE, dict(FACTS), interior=sill_too_high())
     assert result["sections"][0]["key"] == "zoning"
     # every state.yaml is the bad one here, so none says which buildings it covers or that it runs only for work on

@@ -12,10 +12,23 @@ from rule_format.rulebook import REPO
 
 def test_forget_empties_every_answer_kept_by_geometry():
     for module, name in speed.GEOMETRY_KEPT:
-        getattr(importlib.import_module(module), name)[("filled by", module, name)] = "kept"
+        kept = getattr(importlib.import_module(module), name)
+        if hasattr(kept, "cache_clear"):          # a function kept by functools.lru_cache: one answer kept
+            kept("filled by the test")
+            assert kept.cache_info().currsize, (module, name)
+        else:
+            kept[("filled by", module, name)] = "kept"
     speed.forget()
     for module, name in speed.GEOMETRY_KEPT:
-        assert not getattr(importlib.import_module(module), name), (module, name)
+        kept = getattr(importlib.import_module(module), name)
+        assert not (kept.cache_info().currsize if hasattr(kept, "cache_clear") else kept), (module, name)
+
+
+def test_an_asks_why_is_forgotten_with_the_model():
+    """An ask's why names the model's rooms and doors ({room}, {name} in routes/stops.py), so the route reason found
+    for it is kept by the model's content and let go before a "new model" run (focused review of #518: it was listed
+    as kept by the route reasons' table, so the new-model column reused it)."""
+    assert ("design_checker.blockers", "stop_of") in speed.GEOMETRY_KEPT
 
 
 # module-level caches kept by something other than a model's content, each with what it is kept by
@@ -44,6 +57,10 @@ NOT_BY_THE_MODEL = {
     ("design_checker.present", "tag_pattern"): "nothing (made from law_question_keys)",
     ("rule_format.formula", "parse"): "a formula's text",
     ("rule_format.formula", "_names"): "a formula's text",
+    ("rule_format.formula", "_fixed"): "a formula's text",
+    ("rule_format.formula", "_typed"): "a formula's text and the kinds of the measures it names",
+    ("rule_format.formula", "_result_kept"): "an operator's rule and its operands' kinds",
+    ("rule_format.formula", "_exact_number"): "a number's type and value",
     ("rule_format.place", "_compiled"): "a place's settings",
     ("rule_format.place", "_read"): "a place's settings file",
 }

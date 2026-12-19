@@ -1452,3 +1452,43 @@ def test_the_building_codes_not_checked_yet_line_never_says_egress_for_its_heigh
     house = egress._not_yet_items({**laws["new_york/new_york_state"], "coverage_problem": None,
                                    "not_checked_yet": [{"name": "General", "section": "R301.1"}]})[0]
     assert "so it never says egress complies" in house["reason"], house
+
+
+def test_a_row_of_a_rule_for_each_part_says_how_it_is_fixed(apartment):
+    """GOD-17: the pane groups a rule's repeated results and splits a group by Revit type or by level, from the rule's
+    fixed_on (rule data, rule_format/fixed_on.py), and names what a group counts from the row's own part ({part, id,
+    name}, never overwritten); display only, every other field as it was."""
+    from rule_format import fixed_on
+    items = apartment["view"]["items"]
+    by_rule = {}
+    for i in items:
+        by_rule.setdefault(str(i.get("rule")).split(".", 1)[-1], []).append(i)
+    for rule, part, tag in (("bc_1010_1_1_door_width", "means_of_egress_door", "type"),
+                            ("bc_1010_1_2_1_direction_of_swing", "means_of_egress_door", "placement")):
+        assert by_rule.get(rule), rule
+        for i in by_rule[rule]:
+            assert i["fixed_on"] == tag, rule
+            assert i["part"] is None or i["part"]["part"] == part and i["part"]["id"], rule
+    # a rule of no part (zoning's, a building's) carries none; a rule for each story none (nothing to split)
+    assert all("fixed_on" not in i for i in items if i.get("group") != "law")
+    stories = [i for i in items if isinstance(i.get("part"), dict) and i["part"].get("part") == "story"]
+    assert stories and all("fixed_on" not in i for i in stories)
+    assert {i.get("fixed_on") for i in items} <= {None, *fixed_on.VALUES}
+
+
+def test_every_blocker_says_whose_fix_it_is_and_a_gordium_limit_is_never_a_fix_of_the_model(apartment):
+    """GOD-18: each ask that blocks a row (a mark, a model fix, a survey, a measure) says "you" or "gordium" (the reviewed
+    table, blockers.yaml); a Gordium limit's headline never tells the architect to fix or mark the model; a decision or
+    a question of the law has none."""
+    from design_checker import blockers
+    seen = set()
+    for i in apartment["view"]["items"]:
+        for a in i.get("asks") or []:
+            if a["kind"] in ("mark", "fix_model", "survey", "measure"):
+                assert a.get("owner") in blockers.OWNERS, (i["id"], a["key"])
+                seen.add(a["owner"])
+                if a["owner"] == "gordium":
+                    assert not a["headline"].startswith(("Fix the model", "Mark the")), (i["id"], a["headline"])
+            else:
+                assert "owner" not in a, (i["id"], a["key"])
+    assert seen == {"you", "gordium"}

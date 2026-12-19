@@ -49,6 +49,11 @@ public sealed record FixCard(string Key, FixKind Kind, string Headline, string? 
     /// <summary>On a card of the code's words to check (<see cref="FixKind.Confirm"/>), the section of the code it
     /// holds, as the checker names it ("Chapter 7 · 716 Opening Protectives": the ask's <c>topic</c>), else null.</summary>
     public string? Topic { get; init; }
+
+    /// <summary>Whose fix it is (GOD-18: the ask's <c>owner</c>, the checker's reviewed table): the architect's (the model
+    /// to fix, a fact to state) or Gordium's limit (Gordium can't measure this yet); null for a decision, a question of
+    /// the law, or an older checker that says neither.</summary>
+    public BlockerOwner? Owner { get; init; }
 }
 
 /// <summary>A follow-up question's parent (an ask's <c>depends_on</c>, docs/revit/checker_ui_data.md): the fact of the
@@ -847,9 +852,10 @@ public static class ResultViews
         var order = new List<(FixKind, string)>();
         var parents = new Dictionary<(FixKind, string), DependsOn>();
         var topics = new Dictionary<(FixKind, string), string>();
+        var owners = new Dictionary<(FixKind, string), BlockerOwner>();
         var mixed = new HashSet<(FixKind, string)>();             // cards whose asks give different whys
         void Add(FixKind kind, string key, string headline, string? why, string? field, IEnumerable<string> elements, ResultRow row,
-                 DependsOn? dependsOn = null, string? topic = null)
+                 DependsOn? dependsOn = null, string? topic = null, BlockerOwner? owner = null)
         {
             if (!cards.TryGetValue((kind, key), out var c))
             {
@@ -863,6 +869,10 @@ public static class ResultViews
                 parents.TryAdd((kind, key), dependsOn);              // the first ask with the key that names one
             if (topic is not null)
                 topics.TryAdd((kind, key), topic);
+            // whose fix (GOD-18): Gordium's only where every ask of the key says so, so a fix of the architect's is
+            // never said to be Gordium's
+            if (owner is { } o)
+                owners[(kind, key)] = owners.TryGetValue((kind, key), out var had) && had != o ? BlockerOwner.You : o;
             foreach (var e in elements)
                 if (!c.Elements.Contains(e))
                     c.Elements.Add(e);
@@ -891,7 +901,7 @@ public static class ResultViews
                 continue;
             }
             foreach (var a in asks)
-                Add(KindOf(a.Kind, a.Field), a.Key, a.Headline, a.Why, a.Field, a.Elements, row, a.DependsOn, a.Topic);
+                Add(KindOf(a.Kind, a.Field), a.Key, a.Headline, a.Why, a.Field, a.Elements, row, a.DependsOn, a.Topic, a.Owner);
         }
         return order.GroupBy(k => k.Item1).OrderBy(g => g.Key).Select(g =>
         {
@@ -904,6 +914,7 @@ public static class ResultViews
                         {
                             DependsOn = parents.GetValueOrDefault(x.k),
                             Topic = topics.GetValueOrDefault(x.k),
+                            Owner = owners.TryGetValue(x.k, out var who) ? who : null,
                         })
                         .OrderByDescending(c => c.Rows.Count).ToList();   // stable: ties keep the answer's order
             // cards of the group headed by the same words: each named by the rule its results are about, or, where two
@@ -1018,7 +1029,7 @@ public static class ResultViews
     /// <summary>One ask as the checker sent it (<c>asks[]</c>): its kind, key, headline, why, field and elements, and
     /// on a follow-up question the question it hangs on (<c>depends_on</c>), else null.</summary>
     public sealed record Ask(string Kind, string Key, string Headline, string? Why, string? Field, IReadOnlyList<string> Elements,
-                             DependsOn? DependsOn = null, string? Topic = null);
+                             DependsOn? DependsOn = null, string? Topic = null, BlockerOwner? Owner = null);
 
     /// <summary>A row's asks; an ask without a key or a headline is not one the pane can show, so it is left out here
     /// and the row, if that leaves it none, is shown for a person to decide (never dropped).</summary>
@@ -1035,7 +1046,7 @@ public static class ResultViews
                 ? es.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Distinct().ToList()
                 : [];
             list.Add(new Ask(Str(a, "kind") ?? "decide", key, headline, Str(a, "why"), Str(a, "field"), elements, DependsOnOf(a),
-                             Str(a, "topic") is { Length: > 0 } topic ? topic : null));
+                             Str(a, "topic") is { Length: > 0 } topic ? topic : null, Blockers.OwnerOf(Str(a, "owner"))));
         }
         return list;
     }

@@ -194,7 +194,7 @@ NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This house has no baseme
 
 
 @pytest.mark.parametrize("stated", ["as sent", "no basement", "no basement, four stories"])
-def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth(stated):
+def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth(stated, result):
     """README finding 8: 1023.2 asks 2 hours only of an enclosure connecting four stories or more, basements counted.
     As sent (3 stories above grade plane, a basement not ruled out) the stories connected aren't known; stated no
     basement, three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
@@ -205,7 +205,8 @@ def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_m
         request["interior"]["has_none"] = NO_BASEMENT
     if stated.endswith("four stories"):
         request["interior"]["building"]["stories_above_grade_plane"] = 4
-    rows = _enclosure_rows(_answer(request))
+    # as sent, the request is REQUEST itself: this module's one check of it (`result`), never a second
+    rows = _enclosure_rows(result if stated == "as sent" else _answer(request))
     assert len(rows) == 6 and {r["outcome"] for r in rows} == {"needs_review"}
     # the rated ones (Level 3's and Level 1's Stair 2 carry no ratings: README finding 8)
     rated = [r for r in rows if r["values"].get("space_enclosure_rating_hours") is not None]

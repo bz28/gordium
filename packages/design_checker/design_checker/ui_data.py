@@ -11,6 +11,10 @@ New fields on an item:
   asks        (C1, C2, C3, C5) on a row in review: one entry per thing it asks of the architect, in order, each
               {kind, key, headline, why, elements, field?, fields?, measure?, rooms?, questions?, depends_on?}.
               depends_on: on a follow-up question, the question it hangs on (depends_on() below).
+              owner (GOD-18), on an ask that blocks the row (a mark, a model fix, a survey, a measure): "you" (the
+              model to fix or a fact to state) or "gordium" (Gordium can't measure this yet: its headline says so,
+              never "Fix the model"), from the reviewed table blockers.yaml; stop: the route reason its words carry
+              (model_measurement/routes/stops.py), where they carry one. None on a decision or a question of the law.
               kind: "mark" (state a fact or set a mark: `field` names the description's field that answers it, so a
               host names its own mark; a field starting "facts." or "building." is a project question), "fix_model"
               (the model, as `why` says: `elements` the element ids to show), "survey" (the lot needs a survey),
@@ -39,6 +43,10 @@ New fields on an item:
               stood under "Other results" with Zoning off). Left out for any other row of no rule, which the pane
               always shows. Words only: the pane filters what it lists first by it; nothing reads it for a verdict
               (docs/decisions/2026-11-29_check_sets.md).
+  fixed_on    on a row of a rule for each part that carries one: how the result is fixed in the model, "type" (edit the
+              element's type: every instance changes) or "placement" (move, flip or re-place this one); the pane splits a
+              group of repeated results by Revit type or by level (GOD-17, rule_format/fixed_on.py), and names what a
+              group counts from the row's own `part` ({part, id, name}: "2 stair runs"). Display only.
 
 New fields on the view:
 
@@ -58,7 +66,7 @@ import re
 
 from rule_format import check_sets, formula
 
-from design_checker import code_scope, occupant_load, panel_data, present
+from design_checker import blockers, code_scope, occupant_load, panel_data, present
 
 MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM = ("mark", "fix_model", "survey", "decide",
                                                                   "measure", "open_question", "confirm")
@@ -624,6 +632,12 @@ def asks_of(item: dict, ctx: dict) -> list[dict] | None:
     return _zoning_asks(item, ctx)
 
 
+def _owned(ask: dict, rule_kind: str | None) -> dict:
+    """An ask with its owner (blockers.label): "you" or "gordium", its headline a Gordium limit's where it is one."""
+    m = ask.get("measure")
+    return blockers.label(ask, _measure_name(m, rule_kind) if isinstance(m, str) else None)
+
+
 def _not_yet_line(item: dict) -> str | None:
     """A law's "not checked yet" line's headline (egress._not_yet_items: known by its id's tail, a twin's "#<law key>"
     taken off as present.law_causes does, or by the sections it opens), or None for any other item: NOT_YET_HEADLINE
@@ -794,6 +808,8 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
                         why = str(a.get("why") or "").rstrip()      # a sentence of its own (marks PR round 2)
                         a["why"] = (why + ("" if not why or why[-1] in ".?!" else ".") + " " + high_rise_hint).strip()
                         a["hint"] = high_rise_hint
+            # each with whose fix it is (GOD-18: blockers.py), a Gordium limit never said as a fix of the model
+            got = [_owned(a, rule_kinds.get(item.get("rule"))) for a in got]
             for a in got:                # a follow-up question names the one it hangs on
                 parent = depends_on(a.get("field"))
                 if parent is not None:
@@ -813,6 +829,8 @@ def add(view: dict, *, rules_by_id: dict, laws: list[dict], site: dict | None, v
             pass
         if where:
             item["in_code"] = where
+        if isinstance(rule, dict) and isinstance(rule.get("for_each"), str) and rule.get("fixed_on") in ("type", "placement"):
+            item["fixed_on"] = rule["fixed_on"]      # how it is fixed (GOD-17): the pane splits a group by type or level
         try:                         # the check set the pane sorts it by (never a verdict)
             got_set = _check_set(item, rule, law, folders, sets_data)
             if got_set:

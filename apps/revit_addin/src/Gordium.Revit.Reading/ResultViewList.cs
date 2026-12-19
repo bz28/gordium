@@ -792,9 +792,16 @@ public static class ResultViewList
             DetailsEntry d => (d.Key, d.Open, true),
             NotCheckedYetEntry n => (n.Key, n.Open, true),
             CheckedByYouEntry y => (y.Key, y.Open, true),
+            IssueGroupEntry g => (g.Key, g.Open, true),
             _ => ((string?)null, false, false),
         };
+        if (e is BlockerEntry b)         // a blocker opens the filter that lists it (GOD-18): Enter or Space only
+            return key is "Enter" or "Return" or "Space" ? b.Key : null;
         if (k is null || !canOpen)
+            return null;
+        // an issue group: Space selects its elements together in Revit, as a row's Space shows its own (GOD-17 review
+        // round 1: Select all was a mouse's alone); Enter, Right and Left open and fold it
+        if (e is IssueGroupEntry && key == "Space")
             return null;
         // a question with a control: Enter and Space go into its control (EntersControl), Right and Left open its results
         if (e is QuestionEntry { Question.Field: not null } && key is "Enter" or "Return" or "Space")
@@ -1075,6 +1082,9 @@ public static class ResultViewList
         NotCheckedYetEntry n => NotCheckedYet.Words(n) + (n.Open ? ", open" : ", folded"),
         HandSectionEntry h => NotCheckedYet.LineWords(h.Section) + (h.Done ? ", done: you checked it" : ""),
         CheckedByYouEntry y => CheckedByYou.Spoken(y),
+        IssueGroupEntry g => IssueGroups.Spoken(g),
+        BlockerEntry b => Blockers.Spoken(b),
+        BlockersHeadEntry h => Blockers.HeadWords,
         DetailsTopEntry => DetailsTopEntry.Spoken,
 
         _ => null,
@@ -1118,6 +1128,7 @@ public static class ResultViewList
         SetToggleEntry t => t.Count.Set.Covers,
         CheckSetsEntry => SetsTip,
         ClauseEntry c => c.Clause.About.Count == 0 ? null : string.Join("\n", c.Clause.About),
+        IssueGroupEntry => IssueGroups.Tip,
         _ => null,
     };
 
