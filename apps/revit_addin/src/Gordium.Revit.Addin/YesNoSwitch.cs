@@ -19,6 +19,58 @@ internal static class YesNoSwitch
     internal const string Tag = "setup.yes_no";
     internal const string SideTag = "setup.yes_no.side";
 
+    /// <summary>A side's look: the panel's ToggleButton (PanelStyles.xaml) but for keyboard focus, a dashed ring in the
+    /// muted ink inside the side, never the accent outline the selected side wears. A side just clicked to take its
+    /// answer back keeps the keyboard, and in the accent it would look half selected on a switch left unanswered.</summary>
+    internal static readonly Lazy<C.ControlTemplate> SideTemplate = new(() =>
+    {
+        var frame = new W.FrameworkElementFactory(typeof(C.Border), "Frame");
+        frame.SetValue(C.Border.BackgroundProperty, new W.TemplateBindingExtension(C.Control.BackgroundProperty));
+        frame.SetValue(C.Border.BorderBrushProperty, new W.TemplateBindingExtension(C.Control.BorderBrushProperty));
+        frame.SetValue(C.Border.BorderThicknessProperty, new W.TemplateBindingExtension(C.Control.BorderThicknessProperty));
+        frame.SetValue(C.Border.PaddingProperty, new W.TemplateBindingExtension(C.Control.PaddingProperty));
+        frame.SetValue(C.Border.CornerRadiusProperty, new W.CornerRadius(4));
+        var words = new W.FrameworkElementFactory(typeof(C.ContentPresenter));
+        words.SetValue(W.FrameworkElement.HorizontalAlignmentProperty, W.HorizontalAlignment.Center);
+        words.SetValue(W.FrameworkElement.VerticalAlignmentProperty, W.VerticalAlignment.Center);
+        words.SetValue(C.ContentPresenter.RecognizesAccessKeyProperty, true);
+        frame.AppendChild(words);
+        var focus = new W.FrameworkElementFactory(typeof(System.Windows.Shapes.Rectangle), FocusRing);
+        focus.SetValue(W.UIElement.VisibilityProperty, W.Visibility.Collapsed);
+        focus.SetValue(W.FrameworkElement.MarginProperty, new W.Thickness(3));
+        focus.SetValue(System.Windows.Shapes.Rectangle.RadiusXProperty, 3.0);
+        focus.SetValue(System.Windows.Shapes.Rectangle.RadiusYProperty, 3.0);
+        focus.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, 1.0);
+        focus.SetValue(System.Windows.Shapes.Shape.StrokeDashArrayProperty, new M.DoubleCollection([2.0, 2.0]));
+        focus.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
+        focus.SetValue(W.UIElement.IsHitTestVisibleProperty, false);
+        var root = new W.FrameworkElementFactory(typeof(C.Grid));
+        root.AppendChild(frame);
+        root.AppendChild(focus);
+        var template = new C.ControlTemplate(typeof(C.Primitives.ToggleButton)) { VisualTree = root };
+        W.Trigger On(W.DependencyProperty p, object value, params W.Setter[] setters)
+        {
+            var t = new W.Trigger { Property = p, Value = value };
+            foreach (var x in setters)
+                t.Setters.Add(x);
+            return t;
+        }
+        W.Setter Token(W.DependencyProperty p, string key, string? target) =>
+            target is null ? new(p, new W.DynamicResourceExtension(key)) : new(p, new W.DynamicResourceExtension(key), target);
+        template.Triggers.Add(On(W.UIElement.IsMouseOverProperty, true, Token(C.Border.BackgroundProperty, PanelTokens.BgHover, "Frame")));
+        template.Triggers.Add(On(C.Primitives.ToggleButton.IsCheckedProperty, true,
+                                 Token(C.Border.BackgroundProperty, PanelTokens.BgSelected, "Frame"),
+                                 Token(C.Border.BorderBrushProperty, PanelTokens.Accent, "Frame")));
+        // keyboard focus: the dashed ring, never the accent (the selected look)
+        template.Triggers.Add(On(W.UIElement.IsKeyboardFocusedProperty, true, new W.Setter(W.UIElement.VisibilityProperty, W.Visibility.Visible, FocusRing)));
+        template.Triggers.Add(On(W.UIElement.IsEnabledProperty, false, Token(C.Control.ForegroundProperty, PanelTokens.TextMuted, null)));
+        template.Seal();
+        return template;
+    });
+
+    /// <summary>The name of a side's keyboard focus ring in <see cref="SideTemplate"/> (the renders look for it).</summary>
+    internal const string FocusRing = "FocusRing";
+
     /// <summary>The switch for a fact.</summary>
     /// <param name="name">The fact's name, as a screen reader says it ("Corner lot: Yes").</param>
     /// <param name="choices">The sides, in order: each a label and the value it chooses.</param>
@@ -62,7 +114,7 @@ internal static class YesNoSwitch
             {
                 Content = c.Label, IsChecked = selected == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(12, 3, 12, 3),
                 Margin = new W.Thickness(2), BorderThickness = new W.Thickness(1), BorderBrush = M.Brushes.Transparent,
-                Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = words,
+                Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = words, Template = SideTemplate.Value,
             };
             W.Automation.AutomationProperties.SetName(side, $"{name}: {c.Label}");
             W.Automation.AutomationProperties.SetHelpText(side, words);

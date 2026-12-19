@@ -133,4 +133,18 @@ public sealed class YesNoSwitchTests
         Assert.All(said, w => Assert.DoesNotContain("Tap", w, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(said, w => w.Contains("Click", StringComparison.Ordinal));
     }
+
+    /// <summary>Round 4: a side with the keyboard (one just clicked to take its answer back keeps it) shows a dashed ring
+    /// in the muted ink, never the accent outline the selected side wears; the accent is the selected side's alone.</summary>
+    [Fact]
+    public void A_focused_side_never_looks_selected()
+    {
+        var ui = Env.SetupUi;
+        Assert.Contains("Template = SideTemplate.Value,", ui, StringComparison.Ordinal);
+        Assert.Contains("template.Triggers.Add(On(W.UIElement.IsKeyboardFocusedProperty, true, new W.Setter(W.UIElement.VisibilityProperty, W.Visibility.Visible, FocusRing)));", ui, StringComparison.Ordinal);
+        Assert.Contains("focus.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);", ui, StringComparison.Ordinal);
+        Assert.Contains("focus.SetValue(System.Windows.Shapes.Shape.StrokeDashArrayProperty", ui, StringComparison.Ordinal);
+        var template = ui[ui.IndexOf("SideTemplate = new(", StringComparison.Ordinal)..ui.IndexOf("template.Seal();", StringComparison.Ordinal)];
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(template, @"PanelTokens\.Accent"));   // only IsChecked's
+    }
 }
