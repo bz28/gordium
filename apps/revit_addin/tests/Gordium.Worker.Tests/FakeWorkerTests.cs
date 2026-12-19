@@ -26,35 +26,44 @@ public sealed class FakeWorkerTests
         }
     }
 
+    /// <summary>The silence limit of the timing tests: far longer than any gap between the stand-in's lines (0.1 s,
+    /// 0.25 s), so a slow machine's pause is never read as silence. At 1 s, a Windows runner once paused the stand-in
+    /// that long and the silence limit stopped a worker that was talking (CI, PR #526, 2026-12-18).</summary>
+    private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(5);
+
     /// <summary>UI polish change 15: with a silence limit the worker is asked for its progress lines, each starts the
-    /// silence again (a 2 s check answers within a 1 s silence limit), and each is handed on; the answer is read as
-    /// ever.</summary>
+    /// silence again (a 6 s check, a line every 0.25 s, answers within a 5 s silence limit), and each is handed on;
+    /// the answer is read as ever.</summary>
     [Fact]
     public async Task A_long_check_that_keeps_talking_is_never_stopped()
     {
         using var client = await Start("beats");
         var said = new Said();
         var clock = Stopwatch.StartNew();
-        var result = await client.CheckSiteAsync(Site, Facts, silence: TimeSpan.FromSeconds(1), step: said);
-        Assert.True(clock.Elapsed > TimeSpan.FromSeconds(1.5), $"took {clock.Elapsed}: the lines weren't asked for");
+        var result = await client.CheckSiteAsync(Site, Facts, silence: Quiet, step: said);
+        // longer than the silence limit: only the lines can have kept it going (and they were asked for)
+        Assert.True(clock.Elapsed > Quiet, $"took {clock.Elapsed}: the check ended inside one silence");
         Assert.Equal(Verdict.Complies, Assert.Single(result.Items).Status);
-        Assert.Equal(4, said.Lines.Count);
+        Assert.Equal(24, said.Lines.Count);
         Assert.All(said.Lines, l => Assert.Equal("Measuring the building…", l));
         Assert.False(client.IsStopped);
     }
 
     /// <summary>Review round 1: a worker that keeps saying the same stage forever (alive, but getting nowhere) is still
-    /// stopped at the ceiling on the whole answer, and the error says it wasn't silence.</summary>
+    /// stopped at the ceiling on the whole answer, and the error says it wasn't silence. The ceiling (8 s) is past the
+    /// silence limit (5 s), so the worker outlived a whole silence on its lines alone before the ceiling stopped it.</summary>
     [Fact]
     public async Task A_check_that_talks_forever_is_stopped_at_the_ceiling()
     {
         using var client = await Start("beats_forever");
+        var ceiling = TimeSpan.FromSeconds(8);
         var clock = Stopwatch.StartNew();
         var e = await Assert.ThrowsAsync<WorkerTimeoutException>(() =>
-            client.CheckSiteAsync(Site, Facts, silence: TimeSpan.FromSeconds(1), total: TimeSpan.FromSeconds(2)));
+            client.CheckSiteAsync(Site, Facts, silence: Quiet, total: ceiling));
+        Assert.True(clock.Elapsed > Quiet, $"took {clock.Elapsed}: stopped inside one silence");
         Assert.True(clock.Elapsed < TimeSpan.FromSeconds(20), $"took {clock.Elapsed}");
         Assert.False(e.Silent);
-        Assert.Equal(TimeSpan.FromSeconds(2), e.Limit);
+        Assert.Equal(ceiling, e.Limit);
         Assert.True(client.IsStopped);
     }
 
