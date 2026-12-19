@@ -927,9 +927,12 @@ public sealed class SetupDraft
     {
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(value);
+        // a hand answer that changes the value is the architect's, even one equal to a map's (a box's Enter over the same
+        // value keeps where it came from: review round 2 of part 1)
+        if (!(_chosen.TryGetValue(mark.Guid, out var was) && was == value))
+            _sources.Remove(mark.Guid);
         _chosen[mark.Guid] = value;
         _noneOfTheOthers.Remove(mark.Guid);               // a hand answer ends "None of the others"' claim on the line
-        _sources.Remove(mark.Guid);                       // a hand answer is the architect's, even one equal to a map's
     }
 
     /// <summary>The architect chose <paramref name="value"/> for <paramref name="mark"/> from what Gordium found there

@@ -67,6 +67,8 @@ internal sealed class ProjectStep : ISetupStep
             part.Set.Visibility = now.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
             W.Automation.AutomationProperties.SetName(part.Row, $"Step {part.Number}: {part.Title}{(now.Done ? ", set" : "")}");
         }
+        foreach (var (mark, chip) in _chips)
+            chip.Visibility = _draft.SourceOf(mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
         if (_count is not null && live.Count > 0)
             _count.Text = SetupSteps.Progress(live);
         if (_bar is not null && live.Count > 0)
@@ -207,13 +209,13 @@ internal sealed class ProjectStep : ISetupStep
             return;
         }
         // the one line it found (the place, the district, the corner lot: GOD-21), with its source's chip
-        if (SetupSources.FoundLine(found, _screen.Place?.Name) is { } summary)
+        if (SetupSources.FoundLine(found, _screen.Place?.Name, zoning: !_screen.ZoningLeftOut) is { } summary)
         {
             var head = new C.WrapPanel { Margin = new W.Thickness(0, 0, 0, 2) };
             var said = Words(summary, Body, semibold: true, wrap: true);
             said.VerticalAlignment = W.VerticalAlignment.Center;
             head.Children.Add(said);
-            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found), found.SourcesLine));
+            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found, _screen.Place?.Name, !_screen.ZoningLeftOut), found.SourcesLine));
             lines.Children.Add(head);
         }
         foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
@@ -280,12 +282,13 @@ internal sealed class ProjectStep : ISetupStep
             W.Automation.AutomationProperties.SetHelpText(name, help);
         }
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
-        if (helps.Select(f => _draft.SourceOf(f.Mark)).FirstOrDefault(x => x is not null) is { } source)
+        if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
         {
-            var chip = SetupFrame.Chip(source);
+            var chip = SetupFrame.Chip(_draft.SourceOf(sourced.Mark)!);
             C.DockPanel.SetDock(chip, C.Dock.Right);
             chip.Margin = new W.Thickness(6, 0, 6, 0);
             title.Children.Add(chip);
+            _chips.Add((sourced.Mark, chip));
         }
         title.Children.Add(name);
         body.Children.Add(title);
@@ -335,6 +338,10 @@ internal sealed class ProjectStep : ISetupStep
     private C.TextBlock? _count;
     private C.Border? _bar;
     private readonly List<StepParts> _stepParts = [];
+
+    /// <summary>The source chips drawn, by their fact: a value typed over goes without its chip at once (Refresh), the
+    /// form not drawn again while typing (review round 1 of part 1).</summary>
+    private readonly List<(MarkDefinition Mark, W.UIElement Chip)> _chips = [];
 
     /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its circle and "Set".</summary>
     private sealed class StepParts(string key, string title, int number, C.DockPanel row, C.Border slot, W.UIElement set, bool done)

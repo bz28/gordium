@@ -1684,10 +1684,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         SetupPage? tab = _setup?.Page;
         _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
-        if (tab is { } was && was != _setup.Page)
+        var otherPage = tab is { } was && was != _setup.Page;
+        if (otherPage)
         {
-            _setupPad = 0;                                      // another tab: its page starts at the top, no gap
+            _setupPad = 0;                                      // another screen: its page starts at the top, no gap
             _setupBelow = 0;
+            offset = 0;                                         // at its top, its step line and question in view (GOD-21:
+            anchor = null;                                      // Continue and Back are in the footer, never in the form)
         }
         _setup.Gap = _setupPad;                                 // the gap kept from the redraw before, until given back
         _setup.BottomGap = _setupBelow;
