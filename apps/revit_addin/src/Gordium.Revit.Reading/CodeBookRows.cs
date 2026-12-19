@@ -69,6 +69,9 @@ public static class CodeBookRows
     /// <summary>The note at the foot: what unticking does.</summary>
     public const string UntickNote = "Untick a book and its rules say “left out by you, not checked”, never pass.";
 
+    /// <summary>The fold of the facts that decide the code that step 1 doesn't ask ("THE FACTS THAT DECIDE IT · 5").</summary>
+    public static string DecidingHeading(int count) => $"THE FACTS THAT DECIDE IT · {count}";
+
     /// <summary>The words beside a tick that can't be taken off: the only book that applies still ticked.</summary>
     public const string LastOne = "At least one code book that applies is checked: tick another before unticking this one.";
 

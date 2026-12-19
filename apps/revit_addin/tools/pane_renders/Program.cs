@@ -184,7 +184,7 @@ internal static class Program
                         Settle(p.View);
                         var form = FindAll<SetupView>(p.View).Single();
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
-                        // More facts' fold (Code that governs has its own Why / Change fold above it)
+                        // More facts' fold (the only fold open)
                         var more = FindAll<Expander>(form).Single(e => e.IsExpanded);
                         scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
@@ -622,56 +622,73 @@ internal static class Program
                             var fiveScreen = SetupScreen.Build(am, asides, real, five);
                             Step(make(theme, []), "02j_setup_five_facts_apartment", 900, dark, p =>
                             {
-                                p.Setup("Four-unit apartment", fiveScreen, five, [SetupView.ChecksAgainstKey, SetupView.GoverningKey]);
+                                p.Setup("Four-unit apartment", fiveScreen, five, []);
                                 Settle(p.View);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                 Check(said.Contains("5 facts decide which laws apply"), "02j: the five facts' heading, never a count that grows");
                                 Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)) == 5, "02j: five steps");
                                 Check(FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)), "02j: the group is suggested, with Accept");
-                                Check(said.Any(t => t.StartsWith("This building: 2025 Building Code of New York State (BCNYS) · in force since 2025-12-31", StringComparison.Ordinal)),
-                                      "02j: Code that governs says the code, its edition and since when, from the worker's list");
+                                // GOD-21: step 1 holds the five facts only; the code's card is gone from it (02j0 has the code books step)
+                                Check(!said.Any(t => t.StartsWith("Checks against", StringComparison.Ordinal) || t.StartsWith("This building:", StringComparison.Ordinal)),
+                                      "02j: no Checks against card on step 1 (GOD-21: the code books step says the code)");
                                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Check without them"), "02j: Check without them is gone");
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly), "02j: Check zoning only, the district known");
                                 var start = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag));
                                 Check(!start.IsEnabled, "02j: Start waits for the five facts");
+                            });
+                            // GOD-21 (Ben, 2026-12-19): the code books step holds what step 1's "Checks against" card held:
+                            // the code's why and law words on its reason's hover, the facts that decide it in a fold, the edition
+                            Step(make(theme, []), "02j0_setup_codes_edition_apartment", 900, dark, p =>
+                            {
+                                p.Setup("Four-unit apartment", fiveScreen, five, [SetupView.CodesTab, CodeBooksStep.DecidingKey]);
+                                Settle(p.View);
+                                var governs = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, CodeBooksStep.RowTag))
+                                    .Select(d => FindAll<TextBlock>(d).FirstOrDefault(t => Equals(t.Tag, CodeBooksStep.ReasonTag)))
+                                    .FirstOrDefault(t => t?.ToolTip is not null);
+                                Check(governs?.ToolTip is TextBlock why && TextOf(why).Contains("R101.2", StringComparison.Ordinal),
+                                      $"02j0: the code that governs says why, in the law's words, on its reason's hover ({(governs?.ToolTip is TextBlock w ? TextOf(w) : "none")})");
+                                var deciding = FindAll<Expander>(p.View).SingleOrDefault(x => Equals(x.Tag, CodeBooksStep.DecidingTag));
+                                Check(deciding is { IsVisible: true, IsExpanded: true, Header: TextBlock dh } && TextOf(dh).StartsWith("THE FACTS THAT DECIDE IT · ", StringComparison.Ordinal),
+                                      "02j0: the facts that decide the code are on the code books step, each a field (More facts leaves them out)");
+                                Check(deciding?.Content is StackPanel { Children.Count: > 0 },
+                                      "02j0: the deciding facts are fields to set");
                                 // eval of the UX stack (live, Revit 2027): the edition box was editable, and the pane's
                                 // dropdown template draws SelectionBoxItem, which WPF fills only for a box that isn't, so
                                 // "2025 (Gordium checks it)" was chosen but never drawn: every chosen dropdown shows it
                                 var edition = FindAll<ComboBox>(p.View).SingleOrDefault(c => c.IsVisible
                                     && System.Windows.Automation.AutomationProperties.GetName(c) == "Code edition");
                                 Check(edition is { SelectedIndex: >= 0 } && edition.SelectionBoxItem is string { Length: > 0 },
-                                      "02j: the edition chosen is drawn in its box (Why / Change open)");
+                                      "02j0: the edition chosen is drawn in its box");
                                 Check(FindAll<ComboBox>(p.View).Where(c => c.IsVisible && c.SelectedIndex >= 0)
                                           .All(c => c.SelectionBoxItem is string { Length: > 0 } || c.SelectionBoxItem is not (null or string)),
-                                      "02j: every chosen dropdown draws its choice");
-                                // eval of the UX stack: Why / Change said the edition in the source's maintainers' words
-                                // (the real worker's list: "sibling folder new_york_state/", "README"); the architect's now
+                                      "02j0: every chosen dropdown draws its choice");
+                                // eval of the UX stack: the edition was said in the source's maintainers' words (the real
+                                // worker's list: "sibling folder new_york_state/", "README"); the architect's now
                                 var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(shown.Any(t => t.StartsWith("Edition: 2025, in force since 2025-12-31 under 19 NYCRR Part", StringComparison.Ordinal))
+                                Check(shown.Any(t => t.StartsWith("2025, in force since 2025-12-31 under 19 NYCRR Part", StringComparison.Ordinal))
                                       && !shown.Any(t => t.Contains("sibling folder", StringComparison.Ordinal) || t.Contains("README", StringComparison.Ordinal)),
-                                      "02j: the edition said in the architect's words, never the source's notes");
+                                      "02j0: the edition said in the architect's words, never the source's notes");
                             });
-                            // the calm Setup, review round 1 of PR B: an earlier edition opens "Checks against" by itself (its
-                            // edition list under Why / Change in reach), says nothing is checked yet, never the 2025 code
+                            // the calm Setup, review round 1 of PR B: an earlier edition says nothing is checked yet, its list in
+                            // reach to take it back (GOD-21: on the code books step, never a fold to open)
                             var earlierScreen = SetupScreen.Build(am, asides, real, five, edition: new EditionChoice("2020"));
                             Step(make(theme, []), "02j1_setup_earlier_edition_apartment", 900, dark, p =>
                             {
-                                var kept = new HashSet<string>();     // nothing opened: the blocked edition opens what it needs
+                                var kept = new HashSet<string> { SetupView.CodesTab };
                                 p.Setup("Four-unit apartment", earlierScreen, five, kept);
                                 Settle(p.View);
-                                var line = FindAll<Expander>(p.View).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));
-                                Check(line is { IsVisible: true, IsExpanded: true, Header: TextBlock h }
-                                      && TextOf(h) == "Checks against: nothing yet: the 2020 edition isn't one Gordium checks",
-                                      $"02j1: an earlier edition opens Checks against by itself, said not checked ({(line?.Header is TextBlock hh ? TextOf(hh) : "missing")})");
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                Check(said.Any(t => t.StartsWith("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet", StringComparison.Ordinal)),
+                                      "02j1: an earlier edition is said plainly not covered on the code books step");
                                 Check(FindAll<ComboBox>(p.View).Any(c => c.IsVisible && System.Windows.Automation.AutomationProperties.GetName(c) == "Code edition"),
                                       "02j1: the edition's list is in reach to take it back");
-                                // review round 2 of PR B: the edition taken back (the form drawn again, in force), the line
-                                // stays open on the choice just made, now naming the code
+                                Check(!FindAll<Button>(p.View).Any(t => t.IsVisible && Equals(t.Tag, CodeBooksStep.OverrideTag)),
+                                      "02j1: no Building Code override while nothing is checked");
+                                // the edition taken back (the form drawn again, in force): the warning goes
                                 p.Setup("Four-unit apartment", fiveScreen, five, kept);
                                 Settle(p.View);
-                                var back = FindAll<Expander>(p.View).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));
-                                Check(back is { IsVisible: true, IsExpanded: true, Header: TextBlock bh } && !TextOf(bh).Contains("nothing yet", StringComparison.Ordinal),
-                                      "02j1: the edition taken back, Checks against stays open, naming the code");
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("isn't covered yet", StringComparison.Ordinal)),
+                                      "02j1: the edition taken back, nothing says it isn't covered");
                             });
                             // GOD-7 (Ben, 2026-12-07): no "Which phase are you in?" card, ever; the form itself stays in view
                             // while the check runs, on whichever tab, to look at (read only), its progress and Cancel above it
@@ -894,7 +911,7 @@ internal static class Program
                             var earlier = SetupScreen.Build(am, asides, real, five, edition: EditionChoice.Read("earlier:2020"));
                             Step(make(theme, []), "02k_setup_earlier_edition_apartment", 900, dark, p =>
                             {
-                                p.Setup("Four-unit apartment", earlier, five, [SetupView.GoverningKey]);
+                                p.Setup("Four-unit apartment", earlier, five, []);
                                 Settle(p.View);
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Gordium checks the 2025 codes only; this project's 2020 code isn't covered yet", StringComparison.Ordinal)),
                                       "02k: an earlier edition is said plainly not covered");
@@ -2523,12 +2540,9 @@ internal static class Program
               $"{what}: {helps.Count} facts' help on their titles' hover ({steps} steps)");
         Check(!FindAll<TextBlock>(form).Any(t => t.IsVisible && TextOf(t).Contains('ⓘ', StringComparison.Ordinal)),
               $"{what}: no ⓘ in the form (GOD-7)");
-        // the code's card drawn (the place has a codes list): its line is there, folded, at most two lines at this width
-        var card = FindAll<StackPanel>(form).Any(x => Equals(x.Tag, SetupView.GoverningTag));
-        var code = FindAll<Expander>(form).FirstOrDefault(x => Equals(x.Tag, SetupView.ChecksAgainstTag));
-        Check(!card || code is { IsVisible: true, IsExpanded: false, Header: TextBlock h } && TextOf(h).StartsWith("Checks against: ", StringComparison.Ordinal)
-                       && h.ActualHeight <= h.FontSize * 2.9,
-              $"{what}: the code is one line, folded ({(code?.Header is TextBlock hh ? $"{hh.ActualHeight:0} px: {TextOf(hh)}" : card ? "missing" : "no card")})");
+        // GOD-21: the code's card is gone from step 1 (the code books step says the code)
+        Check(!FindAll<TextBlock>(form).Any(t => t.IsVisible && TextOf(t).StartsWith("Checks against", StringComparison.Ordinal)),
+              $"{what}: no Checks against line on step 1");
     }
 
     /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the

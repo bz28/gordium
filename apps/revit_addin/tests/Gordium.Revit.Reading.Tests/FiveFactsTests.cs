@@ -556,7 +556,7 @@ public sealed class FiveFactsTests
         Assert.True(SetupGate.NeverSent(s.Needed));
         Assert.False(SetupSteps.CanStart(s));
         Assert.False(SetupSteps.ZoningOnly(s));
-        Assert.Equal($"Gordium can't read “{words}” in Gordium: Code edition. Choose the edition under Why / Change: nothing is checked until then.",
+        Assert.Equal($"Gordium can't read “{words}” in Gordium: Code edition. Choose the edition on the Code books step: nothing is checked until then.",
                      s.Governing!.NotCovered);
         Assert.False(EditionChoice.Read("").Blocked);
         Assert.False(EditionChoice.Read("  ").Blocked);

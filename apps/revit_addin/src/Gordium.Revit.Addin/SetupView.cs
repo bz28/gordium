@@ -113,11 +113,10 @@ internal sealed class SetupView : C.StackPanel
         // (SetupFrame, GOD-21): its progress bar, "Step N of 4 · Name" and question; the summary for a project set up
         _controls = new SetupControls(screen, draft, handlers, open, SaveWords);
         _project = new ProjectStep(_controls);
-        var codes = new CodeBooksStep(_controls);
         _steps = new Dictionary<SetupPage, ISetupStep>
         {
             [SetupPage.Project] = _project,
-            [SetupPage.CodeBooks] = codes,
+            [SetupPage.CodeBooks] = new CodeBooksStep(_controls),
             [SetupPage.Rooms] = new RoomsStep(_controls),
             [SetupPage.MoreFacts] = new MoreFactsStep(_controls),
         };
@@ -135,10 +134,6 @@ internal sealed class SetupView : C.StackPanel
         else
         {
             Children.Add(_steps[Page].Body());
-            // today's "Checks against" card stays under the five facts that decide it, as on today's Project tab (part 2
-            // of GOD-21 redesigns the code books screen and decides where it goes)
-            if (Page == SetupPage.Project && codes.GoverningCard() is { } governing)
-                Children.Add(governing);
         }
         Footer = MakeFooter();
     }
@@ -279,13 +274,6 @@ internal sealed class SetupView : C.StackPanel
     /// <summary>The suggestions' and Accept all's tags (the renders find them by them).</summary>
     internal const string SuggestionTag = "setup.suggestion";
     internal const string AcceptAllTag = "setup.accept_all";
-    internal const string GoverningTag = "setup.governing";
-
-    internal const string GoverningKey = "governing";
-
-    /// <summary>The "Checks against" line's open key and tag.</summary>
-    internal const string ChecksAgainstKey = "checks_against";
-    internal const string ChecksAgainstTag = "setup.checks_against";
 
     /// <summary>The groups' box's tag, and each group's tick's (the renders find them).</summary>
     internal const string GroupsTag = "setup.groups";
