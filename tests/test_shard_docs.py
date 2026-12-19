@@ -49,6 +49,29 @@ def test_record_lists_a_test_by_its_run_at_its_whole_time_and_never_one_slow_onl
     assert cs.listed(seconds, run) == {"a::run": 12.5}
 
 
+def test_record_reads_a_test_id_with_spaces_whole_and_a_saved_github_log():
+    """PR #530 (2026-12-19): the recording read an id only up to its first space, so every parametrized id holding a
+    space (`[no basement, four stories]`, `[- a list\\n]`) was dropped from the list, three of them over 150 s, and two
+    Linux parts failed for them. GitHub's saved log starts each line with its time; a Windows log ends it with \\r."""
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("check_shards", ROOT / "tests" / "check_shards.py")
+    cs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cs)
+    spaced = "a/t.py::test_x[no basement, four stories]"
+    escaped = "a/t.py::test_y[- a list\\n]"
+    text = ("============================= slowest durations =============================\n"
+            f"204.66s call     {spaced}\n"
+            f"0.50s setup    {spaced}\r\n"
+            f"2026-12-19T05:33:03.9730583Z 43.02s call     {escaped}\n"
+            "2026-12-19T05:33:03.9730583Z 3.00s call     a/t.py::plain\n"
+            "(1200 durations < 1s hidden.  Use -vv to show these durations.)\n")
+    seconds, run = cs.durations(text)
+    import pytest
+    assert seconds == pytest.approx({spaced: 205.16, escaped: 43.02, "a/t.py::plain": 3.0})
+    assert run == {spaced: 204.66, escaped: 43.02, "a/t.py::plain": 3.0}
+    assert set(cs.listed(seconds, run)) == {spaced, escaped, "a/t.py::plain"}
+
+
 def test_every_test_listed_as_slow_is_still_a_real_test_id_shape_and_a_second_or_more():
     import json
     listed = json.loads((ROOT / "tests" / "test_durations.json").read_text(encoding="utf-8"))
