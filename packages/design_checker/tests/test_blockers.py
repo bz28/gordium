@@ -19,6 +19,9 @@ def test_every_route_reason_is_decided_once():
 @pytest.mark.parametrize("key, blanks, owner", [
     # the brief's: another story's occupants may pass through a door, which Gordium doesn't work out: not the model's
     ("door_load_other_levels", {"name": "D01", "rooms": "STAIR 1"}, "gordium"),
+    # (main's #519/#520: a way between stories that may stand anywhere, and the four readings of two open questions)
+    ("door_load_other_levels_unplaced", {"name": "D01", "ways": "an elevator", "rooms": "HALL 1"}, "gordium"),
+    ("readings_both", {"words": "the exit stair's door"}, "gordium"),
     ("egress_side_unclear", {"name": "D01"}, "gordium"),
     ("exits_not_traced", {"names": "STAIR 1"}, "gordium"),
     ("not_measured_yet", {}, "gordium"),
@@ -32,6 +35,19 @@ def test_a_route_reason_is_known_by_its_words_and_owned_as_the_table_says(key, b
     for kind in ("fix_model", "mark"):
         ask = {"kind": kind, "why": f"door occupant load not measured: {words}", "headline": "Fix the model so x can be measured"}
         assert blockers.owner(ask) == (owner, key)
+
+
+def test_the_levels_a_door_load_comes_from_keep_its_reason():
+    """The door load's reason with the levels they may come from added (routes/doors.py other_levels_reason): the
+    reason found is still the door load's, Gordium's limit (merge of main's #519 into GOD-18)."""
+    from model_measurement.routes.doors import other_levels_reason
+    from types import SimpleNamespace as NS
+    for placed, unplaced, key in ((["r1"], [], "door_load_other_levels"),
+                                  ([], ["an elevator"], "door_load_other_levels_unplaced")):
+        got = NS(placed=placed, unplaced=unplaced, other_levels=["r1"], above=[["L2"]], below=[], beside=[])
+        why = other_levels_reason("D01", got, {"r1": {"name": "HALL 1"}}, {"L2": "Level 2"})
+        assert "they may come from Level 2" in why, why
+        assert blockers.owner({"kind": "measure", "why": why}) == ("gordium", key)
 
 
 def test_every_route_reason_found_by_its_own_words():
