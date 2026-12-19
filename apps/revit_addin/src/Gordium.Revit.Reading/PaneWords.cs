@@ -411,9 +411,6 @@ public static class PaneWords
     /// <summary>What a met-as-stated result means, said once where such results are counted.</summary>
     public const string MetAsStatedMeans = "Met (as you stated): Gordium didn't verify these; they rest on what you stated on Project Information.";
 
-    /// <summary>The form's one line on why it is shown (the Save promise is in the footer).</summary>
-    public const string SetupWhy = "Design decisions Gordium can't see in the model.";
-
     // ---- the results' top (change 7) ---------------------------------------------------------------------------
 
     /// <summary>The first sentence under the state: where to start (what fails, then fix 1).</summary>

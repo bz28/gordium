@@ -109,6 +109,14 @@ internal static class Program
                               "02 no address: the address is the box at the top, no row repeats it");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SetupSteps.AddressAsk),
                               "02 no address: it says the address is needed to know which codes apply");
+                        // typed (no redraw while typing), the line saying it is needed goes (review of screen 1)
+                        var typedBox = FindAll<TextBox>(p.View).First(t => t.IsVisible && Equals(t.Tag, SetupView.AddressTag));
+                        typedBox.Text = "408 Franklin St, Ithaca, NY 14850";
+                        Settle(p.View);
+                        Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == SetupSteps.AddressAsk),
+                              "02 no address: typed, the line saying it is needed goes");
+                        typedBox.Text = "";
+                        Settle(p.View);
                         Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02 no address: the check waits for it");
                         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly),
                               "02 no address: no Check zoning only");
@@ -154,9 +162,10 @@ internal static class Program
                             Settle(p.View);
                             // GOD-21: no count line (the step bar is the progress); the three to correct under their own
                             // heading, the facts under THE BUILDING (the district first, under the address), no row repeating it
-                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.CountTag)), "02 narrow: no count line");
-                            var headings = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf)
-                                           .Where(t => t is SetupSteps.ToCorrect or SetupSteps.Building || t.EndsWith("FACTS DECIDE WHICH LAWS APPLY", StringComparison.Ordinal)).ToList();
+                            var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(!said.Any(t => t.Contains(" set", StringComparison.Ordinal) && t.Contains(" of ", StringComparison.Ordinal) && t.EndsWith(" set", StringComparison.Ordinal)),
+                                  "02 narrow: no count line (\"N of M set\")");
+                            var headings = said.Where(t => t is SetupSteps.ToCorrect or SetupSteps.Building).ToList();
                             var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag));
                             Check(headings.SequenceEqual([SetupSteps.Building, SetupSteps.ToCorrect]) && rows == 5 + 3,
                                   $"02 narrow: five facts, three to correct under their own heading ({string.Join(" / ", headings)}; {rows} rows)");
@@ -742,12 +751,12 @@ internal static class Program
                                           && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("Then checks;", StringComparison.Ordinal)),
                                           "02j2: Start's tooltip says the check starts; no line under it");
                                     Check(start.IsEnabled, "02j2: Start wakes with the last fact typed, as the footer says, without Enter");
-                                    // eval of the UX stack: the count, the step's circle and "Set" follow the typing too
+                                    // eval of the UX stack: each row's "Set" follows the typing too
                                     var saidNow = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                     Check(!saidNow.Any(t => t.EndsWith(" of 5 set", StringComparison.Ordinal)), "02j2: no count line (GOD-21: the step bar is the progress)");
                                     Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)
                                               && System.Windows.Automation.AutomationProperties.GetName(d).EndsWith(", set", StringComparison.Ordinal)) == 5,
-                                          "02j2: every step's circle says set, the typed one too");
+                                          "02j2: every row says set, the typed one too");
                                     bool ZoningLink() => FindAll<FrameworkElement>(p.View).Any(e => e.IsVisible && Equals(e.Tag, SetupView.ZoningOnlyTag));
                                     Check(!ZoningLink(), "02j2: Check zoning only goes as Start wakes (never both)");
                                     stories.Text = "";

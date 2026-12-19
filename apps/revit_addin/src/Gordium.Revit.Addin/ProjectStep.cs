@@ -4,13 +4,11 @@ using static Gordium.Revit.Addin.SetupControls;
 using static Gordium.Revit.Addin.SetupView;
 using W = System.Windows;
 using C = System.Windows.Controls;
-using M = System.Windows.Media;
-using S = System.Windows.Shapes;
 
 namespace Gordium.Revit.Addin;
 
 /// <summary>Step 1, The project (GOD-21): the address, what a Look up found, and the facts that decide which laws apply,
-/// each a numbered step whose circle turns ✓ once set (docs/decisions/2026-11-22_setup_form.md). Drawn through
+/// each a plain row saying Set once answered, under one THE BUILDING heading (docs/decisions/2026-11-22_setup_form.md). Drawn through
 /// <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
 internal sealed class ProjectStep : ISetupStep
 {
@@ -53,9 +51,9 @@ internal sealed class ProjectStep : ISetupStep
     /// <summary>A box typed in: the footer and the steps follow it (SetupView.SaveWords).</summary>
     private void SaveWords() => _c.Typed();
 
-    /// <summary>The steps as typed (<paramref name="live"/>: SetupSteps.Of with the draft now): their circles, "Set", the
-    /// count, its bar and the headline follow every keystroke, as Start does (eval of the UX stack: "4 of 5 set" and an
-    /// open circle stood beside a typed fact and an enabled Start).</summary>
+    /// <summary>The rows as typed (<paramref name="live"/>: SetupSteps.Of with the draft now): each row's "Set", its
+    /// source chip and the address's "needed" line follow every keystroke, as Start does (eval of the UX stack: an unset
+    /// row stood beside a typed fact and an enabled Start).</summary>
     internal void Refresh(IReadOnlyList<SetupTask> live)
     {
         foreach (var part in _stepParts)
@@ -66,11 +64,14 @@ internal sealed class ProjectStep : ISetupStep
             part.Set.Visibility = now.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
             W.Automation.AutomationProperties.SetName(part.Row, $"{part.Title}{(now.Done ? ", set" : "")}");
         }
+        // the address's "needed" line goes once one is typed (review of screen 1: it stayed under a typed address)
+        if (_addressAsk is not null)
+            _addressAsk.Visibility = live.Any(s => s.Section == SetupSteps.Where && !s.Done) ? W.Visibility.Visible : W.Visibility.Collapsed;
         foreach (var (mark, chip) in _chips)
             chip.Visibility = _draft.SourceOf(mark) is null ? W.Visibility.Collapsed : W.Visibility.Visible;
     }
 
-    // ---- the head: what is left, as a task (never a warning) -------------------------------------------------------
+    // ---- the head: the address and what was found (GOD-21) ----------------------------------------------------------
 
     private void Head()
     {
@@ -79,7 +80,10 @@ internal sealed class ProjectStep : ISetupStep
         // GOD-21 (the design's screen 1): no headline nor count line here; the frame's step bar is the progress, and the
         // footer says what the check waits for (Start's words). The address, when the check waits for it, says why
         if (SetupSteps.AddressStep(_screen) is { } where && !SetupSteps.Done(where, _draft))
-            card.Children.Add(Muted(SetupSteps.AddressAsk, top: 4, wrap: true));
+        {
+            _addressAsk = Muted(SetupSteps.AddressAsk, top: 4, wrap: true);
+            card.Children.Add(_addressAsk);
+        }
         // the suggestions together: one Accept (Ben's tweak: only ever a suggestion until the architect accepts it)
         if (_screen.Suggestions.Count > 1)
         {
@@ -108,7 +112,7 @@ internal sealed class ProjectStep : ISetupStep
         var chosen = _draft.Chosen(f.Mark);
         var shown = chosen ?? f.Current ?? _screen.ProjectAddress;
         var row = new C.DockPanel();
-        // the label on the box's own line: every numbered step stays above the fold of a docked pane
+        // the label on the box's own line: every fact row stays above the fold of a docked pane
         var label = Words("Address", Body, semibold: true);
         label.Margin = new W.Thickness(0, 0, 8, 0);
         label.VerticalAlignment = W.VerticalAlignment.Center;
@@ -192,7 +196,7 @@ internal sealed class ProjectStep : ISetupStep
         card.Children.Add(lines);
     }
 
-    // ---- the numbered steps --------------------------------------------------------------------------------------
+    // ---- the fact rows (GOD-21: no numbers) -----------------------------------------------------------------------------------
 
     private void Steps()
     {
@@ -231,7 +235,7 @@ internal sealed class ProjectStep : ISetupStep
     {
         var body = new C.StackPanel();
         var title = new C.DockPanel();
-        // "Set" and the circle follow what is typed (SaveWords): made always, shown as the step stands
+        // "Set" follows what is typed (SaveWords): made always, shown as the step stands
         var set = Muted("Set");
         set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
         C.DockPanel.SetDock(set, C.Dock.Right);
@@ -280,11 +284,14 @@ internal sealed class ProjectStep : ISetupStep
 
     private readonly List<StepParts> _stepParts = [];
 
+    /// <summary>The line under the address box saying why it is needed, while none is given (null otherwise).</summary>
+    private C.TextBlock? _addressAsk;
+
     /// <summary>The source chips drawn, by their fact: a value typed over goes without its chip at once (Refresh), the
     /// form not drawn again while typing (review round 1 of part 1).</summary>
     private readonly List<(MarkDefinition Mark, W.UIElement Chip)> _chips = [];
 
-    /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its circle and "Set".</summary>
+    /// <summary>A step as drawn, what SaveWords redraws of it as the architect types: its "Set".</summary>
     private sealed class StepParts(string key, string title, C.DockPanel row, W.UIElement set, bool done)
     {
         public string Key { get; } = key;
