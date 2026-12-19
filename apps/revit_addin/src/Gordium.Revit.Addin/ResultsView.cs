@@ -472,15 +472,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 Show(_last!);
                 break;
             case ResultsTabShows.Progress:
-                _detailId = null;
-                _placed = [];
-                _summary = null;
-                _missing.Children.Clear();
-                var progress = Progressing();
-                progress.Margin = new W.Thickness(0, 0, 0, 12);
-                _missing.Children.Add(progress);
-                _bodyHost.Child = _missingScroll;
-                Relayout();
+                ProgressBody();
                 break;
             default:
                 ResultsTabNone();                               // decided on Revit's thread: first time, or not checked
@@ -488,6 +480,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         UpdateTabs();
     }
+
+    /// <summary>The Results tab while a check runs and no results are held: the check's progress card as the body.</summary>
+    private void ProgressBody()
+    {
+        _detailId = null;
+        _placed = [];
+        _summary = null;
+        _missing.Children.Clear();
+        var progress = Progressing();
+        progress.Margin = new W.Thickness(0, 0, 0, 12);
+        _missing.Children.Add(progress);
+        _bodyHost.Child = _missingScroll;
+        Relayout();
+    }
+
+    /// <summary>The setup form's content when a check begun from it moved the pane to the Results tab: a cancelled check
+    /// with no results to go back to brings the form back as it was (Restore).</summary>
+    private PanelContent? _formBehind;
 
     /// <summary>Whether the Results tab's own content is on screen already (a check's results, the first-time screen,
     /// "Not checked yet", a failure, the welcome): a click on it changes nothing.</summary>
@@ -1661,8 +1671,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Welcome(_checkAgainState.Line);
             Say("");
         }
+        else if (ShowsSetup && stage == CheckStage.Reading && !ReferenceEquals(_formBehind, _content))
+        {
+            // a check begun from Project details (Check, Save and check): the Results tab at once, the progress there
+            // (GOD-21 idea 3: Check selects Results), the last results under it when held, else the progress card
+            _formBehind = _content;
+            var key = _content is { } c ? c.Key ?? c.Project : null;
+            if (_last is { } last && key is not null && (last.Key ?? last.Project) == key)
+                Show(last);
+            else
+                ProgressBody();
+            Say(_checkAgainState.Line);
+            UpdateTabs();
+        }
         else if (ShowsSetup)
         {
+            // Project details opened again while the check runs: its progress over the form, as before
             var card = Progressing();
             card.Margin = new W.Thickness(12, 8, 12, 12);
             _setupFoot.Child = card;
@@ -1718,6 +1742,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
+        _formBehind = null;                                     // the check over: a cancel's Restore has run first
         _preview.Ended();                                       // no check runs: no form shows the topics card
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         FillSetupScroll();                                      // the form back as it was (no check runs)
@@ -1752,6 +1777,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             case PanelHad.Results when _content is { Model: { } model } content:
                 Show(content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
+                break;
+            case PanelHad.Missing when _formBehind is { } form && _setupPage is not null && !ReferenceEquals(_bodyHost.Child, _setupPage):
+                // a check begun from Project details, cancelled with no results to show: the form back as it was
+                _content = form;
+                _formBehind = null;
+                _bodyHost.Child = _setupPage;
+                FillSetupScroll();
+                UpdateTabs();
                 break;
             case PanelHad.Missing:
                 // the results kept behind the form read as the cancelled check's earlier ones, never as current
@@ -1849,6 +1882,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
                                          PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
         _setupNotice = notice;
+        _formBehind = null;
         // the results stay behind the form for the Results tab (GOD-21 idea 3), only this project's
         if ((_last?.Key ?? _last?.Project) != (key ?? project))
             _last = null;
