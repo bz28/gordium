@@ -27,8 +27,8 @@ public sealed class FakeWorkerTests
     }
 
     /// <summary>The silence limit of the timing tests: far longer than any gap between the stand-in's lines (0.1 s,
-    /// 0.25 s), so a slow machine's pause is read as silence only if it lasts the whole 5 s. At 1 s, a Windows runner once paused the stand-in
-    /// that long and the silence limit stopped a worker that was talking (CI, PR #526, 2026-12-18).</summary>
+    /// 0.25 s), so a slow machine's pause is read as silence only if it lasts the whole 5 s. At 1 s, a Windows runner
+    /// once paused the stand-in that long and the silence limit stopped a worker that was talking (CI, PR #526, 2026-12-18).</summary>
     private static readonly TimeSpan Quiet = TimeSpan.FromSeconds(5);
 
     /// <summary>UI polish change 15: with a silence limit the worker is asked for its progress lines, each starts the
