@@ -302,24 +302,33 @@ public static class SetupSources
         if (!finding.Found)
             return null;
         var parts = new List<string>();
-        if (finding.Place is not null && finding.Sure("address") && !string.IsNullOrWhiteSpace(placeName))
-            parts.Add(placeName);
-        if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
-            parts.Add("district " + zone);
-        if (finding.CornerLot is { } corner && finding.Sure("corner_lot"))
-            parts.Add(corner == "yes" ? "a corner lot" : "not a corner lot");
+        foreach (var (_, words) in Said(finding, placeName, zoning))
+            parts.Add(words);
         return parts.Count == 0 ? null : string.Join(" · ", parts);
+    }
+
+    /// <summary>What the found line says, each with the lookup's name for its fact: the place (where the lookup stands
+    /// by the address it found it at, as <see cref="SetupFacts"/> takes the place: its status "suggested"), the district
+    /// (with zoning ticked), the corner lot.</summary>
+    private static IEnumerable<(string Fact, string Words)> Said(AddressFinding finding, string? placeName, bool zoning)
+    {
+        if (finding.Place is not null && finding.Statuses.TryGetValue("address", out var a) && a == "suggested"
+            && !string.IsNullOrWhiteSpace(placeName))
+            yield return ("address", placeName);
+        if (zoning && finding.Zone is { } zone && finding.Sure("zone"))
+            yield return ("zone", "district " + zone);
+        if (finding.CornerLot is { } corner && finding.Sure("corner_lot"))
+            yield return ("corner_lot", corner == "yes" ? "a corner lot" : "not a corner lot");
     }
 
     /// <summary>The found line's chip: the one source of what it says by name ("From City of Ithaca zoning map, used
     /// live"), "From N maps" for several (each named on its hover, <see cref="AddressFinding.SourcesLine"/>), or
     /// <see cref="Lookup"/>. Only the facts the line says count (the address the place was found at, the district, the
     /// corner lot), never the lot's area or parcel.</summary>
-    public static string FoundChip(AddressFinding finding)
+    public static string FoundChip(AddressFinding finding, string? placeName = null, bool zoning = true)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        var sources = new[] { "address", "zone", "corner_lot" }.Where(finding.Sure)
-            .Select(k => finding.Sources.TryGetValue(k, out var s) ? s : "").Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
+        var sources = Said(finding, placeName, zoning).Select(x => finding.Sources.TryGetValue(x.Fact, out var s) ? s : "").Where(s => s.Length > 0).Distinct(StringComparer.Ordinal).ToList();
         return sources.Count switch
         {
             0 => Lookup,

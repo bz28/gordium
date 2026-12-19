@@ -215,7 +215,7 @@ internal sealed class ProjectStep : ISetupStep
             var said = Words(summary, Body, semibold: true, wrap: true);
             said.VerticalAlignment = W.VerticalAlignment.Center;
             head.Children.Add(said);
-            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found), found.SourcesLine));
+            head.Children.Add(SetupFrame.Chip(SetupSources.FoundChip(found, _screen.Place?.Name, !_screen.ZoningLeftOut), found.SourcesLine));
             lines.Children.Add(head);
         }
         foreach (var line in found.Lines)                  // a doubt or a question in the review colour: one to check
