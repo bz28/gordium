@@ -536,7 +536,7 @@ public sealed class SetupTests
     }
 
     /// <summary>R1 #5: the form's "Nothing was checked" is in plain words from what is missing: never Gordium's stored
-    /// words or "when Check project asks".</summary>
+    /// words or "when Check asks".</summary>
     [Fact]
     public void Nothing_sent_is_said_in_plain_words()
     {
@@ -544,7 +544,7 @@ public sealed class SetupTests
         Assert.StartsWith("Choose the zoning district first: it decides which rules apply.", words, StringComparison.Ordinal);
         Assert.Contains("use, street edge", words, StringComparison.Ordinal);
         Assert.DoesNotContain("one_family_detached", words, StringComparison.Ordinal);
-        Assert.DoesNotContain("Check project asks", words, StringComparison.Ordinal);
+        Assert.DoesNotContain("Check asks", words, StringComparison.Ordinal);
         Assert.StartsWith("The property line changed, so the street edge needs picking again.", SetupWords.NothingSent(StreetRefusal.NoLongerAnEdge, [], "house"), StringComparison.Ordinal);
         var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
         Assert.Contains("notice: clear + SetupWords.NothingSent(prepared.StreetRefused, notSet,", check, StringComparison.Ordinal);

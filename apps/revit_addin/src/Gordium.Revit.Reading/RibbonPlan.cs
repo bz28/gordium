@@ -15,7 +15,7 @@ namespace Gordium.Revit.Reading;
 public sealed record RibbonButton(string Id, string Text, string ToolTip, IReadOnlyList<string> LongDescription, string Icon,
                                   bool AnyTime = false)
 {
-    /// <summary>The button's words on one line ("Show pane").</summary>
+    /// <summary>The button's words on one line ("Project details").</summary>
     public string Name => Text.Replace('\n', ' ');
 
     /// <summary>The long description as Revit takes it: its lines joined by line breaks.</summary>

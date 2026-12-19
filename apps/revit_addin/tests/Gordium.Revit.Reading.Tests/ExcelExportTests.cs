@@ -52,16 +52,16 @@ public sealed class ExcelExportTests
     [Fact]
     public void It_is_refused_saying_why_unless_the_check_stands_and_its_workbook_was_written()
     {
-        Assert.Equal("Nothing has been checked in this session yet: click Check project, then Export to Excel.",
+        Assert.Equal("Nothing has been checked in this session yet: click Check, then Export to Excel.",
                      ExcelExport.Refusal(null, At, written: true));
-        Assert.Equal("The model changed after the check at 14:32, so its results may not hold: click Check project, then Export to Excel.",
+        Assert.Equal("The model changed after the check at 14:32, so its results may not hold: click Check, then Export to Excel.",
                      ExcelExport.Refusal(ResultRows.Stale(Checked(), At), At, written: true));
-        Assert.Equal("The checker couldn't save this check's workbook: click Check project, then Export to Excel.",
+        Assert.Equal("The checker couldn't save this check's workbook: click Check, then Export to Excel.",
                      ExcelExport.Refusal(Checked(), At, written: false));
         Assert.Null(ExcelExport.Refusal(Checked(), At, written: true));
         // review round 1, finding 5: the checker's own reason, when it gave one, is said
         Assert.Equal("The checker couldn't save this check's workbook (the Excel export couldn't be made: KeyError: 'status'): " +
-                     "click Check project, then Export to Excel.",
+                     "click Check, then Export to Excel.",
                      ExcelExport.Refusal(Checked(), At, written: false, error: "the Excel export couldn't be made: KeyError: 'status'\n"));
     }
 

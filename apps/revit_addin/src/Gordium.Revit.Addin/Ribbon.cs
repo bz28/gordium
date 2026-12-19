@@ -243,7 +243,7 @@ public sealed class AnyTime : IExternalCommandAvailability
     public bool IsCommandAvailable(UIApplication applicationData, CategorySet selectedCategories) => true;
 }
 
-/// <summary>"Show pane": shows the Gordium pane, or hides it when it is showing. Revit keeps where it is docked.</summary>
+/// <summary>The pane toggle (on the ribbon until the GOD-21 ribbon; Check and Project details open the pane now): shows the Gordium pane, or hides it when it is showing. Revit keeps where it is docked.</summary>
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class TogglePanelCommand : IExternalCommand
 {

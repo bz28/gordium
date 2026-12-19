@@ -157,7 +157,7 @@ public static class CheckFailures
 
     /// <summary>The project being checked was closed before the answer.</summary>
     public static CheckFailure Closed(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
-        "Nothing was checked. Open it and click Check project.", null, FailureAction.None, details);
+        "Nothing was checked. Open it and click Check.", null, FailureAction.None, details);
 
     /// <summary>Revit didn't take the check's next step (its ExternalEvent was refused).</summary>
     public static CheckFailure NotStarted(string details, bool afterRead = false) => afterRead

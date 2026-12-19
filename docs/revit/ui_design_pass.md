@@ -141,24 +141,26 @@ never edited to settle it.)
 ### 2.2 Ribbon
 
 **Built as changed** (the GOD-21 ribbon, Ben approved 2026-12-19; mockup
-[Proposed](https://claude.ai/artifact/UryYAhdZb9f338cKaavQtK), `RibbonPlan.cs`):
+[Proposed](https://claude.ai/artifact/UryYAhdZb9f338cKaavQtK), changed by Ben the same day: two large buttons, no Show
+pane; `RibbonPlan.cs`):
 
 ```
 Gordium tab
- ┌ Gordium ────────────────────────┐ ┌ Results ───┐ ┌ Help ─────┐
- │ [  ✓   ]  ☐ Project details     │ │ [  ⇩   ]   │ │ ⓘ About   │
- │ [Check ]  ▯ Show pane           │ │ [Export▾]  │ │           │
- └─────────────────────────────────┘ └────────────┘ └───────────┘
+ ┌ Gordium ─────────────────┐ ┌ Results ───┐ ┌ Help ─────┐
+ │ [  ☐     ] [  ✓   ]       │ │ [  ⇩   ]   │ │ ⓘ About   │
+ │ [Project ] [Check ]       │ │ [Export▾]  │ │           │
+ │ [details ]                │ │            │ │           │
+ └──────────────────────────┘ └────────────┘ └───────────┘
  Export ▾: Summary (print or save as PDF) · Excel workbook
  (Trial pull-down on Help: only in a trial build, or with GORDIUM_TRIAL=1)
 ```
 
-- **Check** is the one large button: the thing the architect came for. A project never set up opens Project details
-  first (the address or one of the five facts missing shows the form), and its Save and check runs the check; after
-  that Check just checks. This replaces GOD-6's "Set up left of Check" (Ben, 2026-11-30).
-- **Project details** (was Set up) and **Show pane** (was Results: shows or hides the Gordium pane, where Project
-  details and the results live) are small, stacked beside Check: change answers later, or bring the pane back. The
-  Setup screens carry the same name: "Project details · Step 2 of 4", and the summary's title.
+- **Project details** (was Set up) and **Check**: two large buttons of the same size, in work order (GOD-6's Set up
+  left of Check, Ben 2026-11-30, kept). Both open the Gordium pane when it was closed, so there is no Show pane button.
+  The Setup screens carry the same name: "Project details · Step 2 of 4", and the summary's title.
+- **Check** shows Project details instead of a check whenever a fact it needs is missing. A project not set up (the
+  address or one of the five facts with no value on Project Information) goes there before any progress is drawn
+  (`SetupGate.ShowBeforeRead`: no "Reading the model..." flash); its Save and check runs the check.
 - **Results** holds one **Export** pull-down: the summary (named "Summary (print or save as PDF)" until a real PDF
   exists, so nothing over-promises; it still saves the printable web page) and the Excel workbook.
 - **Help**: About, small. No Settings button: there is nothing to set yet.

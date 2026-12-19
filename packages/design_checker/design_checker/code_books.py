@@ -86,7 +86,7 @@ def place_of(facts: dict) -> Place:
         zip_code = state_zip(address)[1]
         if zip_code not in (p.addresses.get("zip_codes") or []):
             raise ValueError(f"lot facts: the address {address!r} has the ZIP code {zip_code}, which isn't one of "
-                             f"{p.name}'s: look the address up again in Setup, so the codes of the address are used")
+                             f"{p.name}'s: look the address up again in Project details, so the codes of the address are used")
     return p
 
 
@@ -125,7 +125,7 @@ def chosen(facts: dict, p) -> set[str]:
         raise ValueError(f"lot facts: {FACT} names {', '.join(unknown)}, which Gordium doesn't check at {p.name} "
                          f"(it checks {', '.join(keys)})")
     if not given:
-        raise ValueError("lot facts: no code book chosen: tick at least one in Setup (Codes)")
+        raise ValueError("lot facts: no code book chosen: tick at least one in Project details (Code books)")
     return set(given)
 
 

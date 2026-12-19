@@ -56,7 +56,7 @@ public static class ProjectCheck
         ArgumentNullException.ThrowIfNull(asker);
         if (SameDesign(outside, inside) is { } differs)
             throw new ReadRefusedException("the outside and the inside weren't read in the same design (" + differs +
-                                           "): nothing is sent; click Check project again");
+                                           "): nothing is sent; click Check again");
         var read = ProjectFacts.Read(inside, place);
         var building = BuildingFacts.Read(inside);
         IReadOnlyList<string> missing = [.. read.Missing, .. building.Missing];
@@ -532,7 +532,7 @@ public static class ProjectFacts
         }
         else if ((edges = StreetEdges.Parse(street)) is null && zoning)
             missing.Add($"{Marks.StreetEdge.Name} holds \"{street}\", which isn't an edge Gordium wrote: clear it, then " +
-                        "click the lot edge along the street when Check project asks.");
+                        "click the lot edge along the street when Check asks.");
         return new ProjectFactsRead(facts, edges, missing) { Zoning = zoning };
     }
 
@@ -801,7 +801,7 @@ public static class StreetEdges
     public static IReadOnlyList<string> FromSetup => [OpenAPlanFromSetup, SwitchToItFromSetup, NoPropertyLineFromSetup, NonePickedFromSetup];
 
     /// <summary>What to fill in, as the panel lists it: when the view couldn't show the property line, the street
-    /// edge's "click when Check project asks" replaced by <see cref="OpenAPlan"/> (a kept edge's own reason kept,
+    /// edge's "click when Check asks" replaced by <see cref="OpenAPlan"/> (a kept edge's own reason kept,
     /// <see cref="OpenAPlan"/> after it).</summary>
     public static IReadOnlyList<string> MissingAsShown(IReadOnlyList<string> missing, StreetAsk ask)
     {
@@ -956,7 +956,7 @@ public static class StreetEdges
                 matches++;
             }
             // what will happen is said: the button asks for the edge again at once; a request file has no pick
-            const string again = " Check project asks you to click the lot edge along the street again (from a request " +
+            const string again = " Check asks you to click the lot edge along the street again (from a request " +
                                  "file: give the Gordium: Street edge mark again); nothing is checked until then.";
             if (matches > 1)
                 return new(null, $"{Marks.StreetEdge.Name}: the street edge kept matches more than one lot edge (two share its " +

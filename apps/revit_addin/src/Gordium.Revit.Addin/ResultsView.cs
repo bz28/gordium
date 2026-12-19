@@ -398,7 +398,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (checking is null)
         {
-            var go = CauseCardsView.Primary("Check project", () => _checkAgain());
+            var go = CauseCardsView.Primary("Check", () => _checkAgain());
             go.HorizontalAlignment = W.HorizontalAlignment.Left;
             go.Margin = new W.Thickness(0, 14, 0, 0);
             card.Children.Add(go);

@@ -13,7 +13,7 @@ namespace Gordium.Revit.Reading.Tests;
 public sealed class RibbonNamesTests
 {
     /// <summary>The names the ribbon no longer has: a sentence naming one points at nothing.</summary>
-    private static readonly Regex Retired = new(@"\bmark\s+facts\b|\bpanel\b|\bsetup\b|\b(click|in)\s+set\s+up\b|\bset\s+up\s+(lists|checks)\b",
+    private static readonly Regex Retired = new(@"\bmark\s+facts\b|\bpanel\b|\bsetup\b|\b(click|in)\s+set\s+up\b|\bset\s+up\s+(lists|checks)\b|\bcheck\s+project\b|\bshow\s+pane\b",
                                                 RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     [Fact]
