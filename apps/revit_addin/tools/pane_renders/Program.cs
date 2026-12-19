@@ -2520,11 +2520,15 @@ internal static class Program
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
         Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
         var work = rows.Views!.Work;
-        // GOD-20: the rules left to the architect's own check are Architect review's, counted on its button (one per
-        // rule), and no section at the foot lists them apart
+        // GOD-20: the rules left to the architect's own check are Architect review's, counted on its button: a rule with a
+        // call one by one, the others one per law section (each section with an open place once), and no section at the
+        // foot lists them apart
         var jobCounts = PaneJobs.Of(rows.Views!).Counts;
-        Check(work.ByHand.Count == 0 || jobCounts.Review >= work.ByHand.Count,
-              $"{tag}: Architect review counts every rule to check by hand ({jobCounts.Review} for {work.ByHand.Count})");
+        var handSections = HandSections.Of(rows.Views!).All.Count(s => s.Places.Count > 0);
+        var callRules = HandSections.CallRules(rows.Views!).Count;
+        Check(work.ByHand.Count == 0 || !work.Told || (jobCounts.Sections == handSections && jobCounts.Review >= handSections + callRules),
+              $"{tag}: Architect review counts every rule to check by hand, by section ({jobCounts.Review}: "
+              + $"{jobCounts.Sections} sections of {handSections}, {callRules} rules with a call, of {work.ByHand.Count} rules to check by hand)");
         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("check against the code's words", StringComparison.Ordinal)),
               $"{tag}: no section at the foot says the code's words");
         // the one tree (2026-12-14): the filter buttons count what the verdict line counts; a fail is shown at first, its

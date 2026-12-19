@@ -82,8 +82,14 @@ public sealed class PaneJobsTests
             var fixCards = cards.Where(c => PaneJobs.JobOf(c) == Job.Fix).ToList();
             Assert.Equal(fixCards.Select(PaneJobs.CauseOf).Distinct().Count(), jobs.Counts.Fixes);
             Assert.True(jobs.Counts.Fixes <= fixCards.Count);
-            // architect review is one per rule (the checker keys a decide ask per place: the live eval's U9)
-            Assert.Equal(review.Count, jobs.Counts.Review);
+            // architect review counts a call or an open question one per rule (the checker keys a decide ask per place: the
+            // live eval's U9), and the rules to check by hand one per law section (GOD-20: HandSections), each section once
+            var hand = HandSections.Of(v);
+            var sections = review.Where(hand.ByRule.ContainsKey).Select(r => hand.ByRule[r].Key).ToHashSet(StringComparer.Ordinal);
+            Assert.Equal(sections.Count, jobs.Counts.Sections);
+            Assert.Equal(review.Count(r => !hand.ByRule.ContainsKey(r)) + sections.Count, jobs.Counts.Review);
+            // every section of rules to check by hand with an open place is counted, none twice
+            Assert.Equal(hand.All.Count(s => s.Places.Count > 0), jobs.Counts.Sections);
             Assert.Equal(jobs.Counts.Checklist + jobs.Counts.Questions + jobs.Counts.Fixes, jobs.Counts.NeedsInput);
             Assert.Equal(jobs.Counts.NeedsInput + jobs.Counts.Review, jobs.Counts.ToDo);
             Assert.Equal(cards.Where(c => PaneJobs.JobOf(c) == Job.Question).Select(c => c.Key).Distinct().Count(), jobs.Counts.Questions);
@@ -321,12 +327,17 @@ public sealed class PaneJobsTests
             var after = PaneJobs.Of(v, checks);
             var done = HandChecks.DoneRules(v.Work, checks);
             Assert.True(done.SetEquals(v.Work.ByHand), name);
-            // the rules done leave the count; nothing else moves, and every result keeps its jobs
-            Assert.Equal(before.Counts.Review - before.RowJobs.Where(kv => kv.Value.Contains(Job.Review))
-                                                    .Select(kv => v.Work.ByHandPlaces.Values.SelectMany(p => p).FirstOrDefault(r => r.Id == kv.Key)?.RuleKey)
-                                                    .OfType<string>().Distinct().Count(),
-                         after.Counts.Review);
-            Assert.Equal(before.Counts with { Review = after.Counts.Review }, after.Counts);
+            // the rules done leave the count (GOD-20: a call rule one by one, and each law section of rules to check by hand
+            // once all of its rules are done): what is left is exactly the rules under review that aren't to check by hand;
+            // nothing else moves, and every result keeps its jobs
+            var rows = v.Code.SelectMany(RowsUnder).Concat((v.WholeFix ?? v.Fix).SelectMany(g => g.Cards).SelectMany(c => c.Rows))
+                        .DistinctBy(r => r.Id).ToDictionary(r => r.Id, r => r.RuleKey);
+            var reviewRules = before.RowJobs.Where(kv => kv.Value.Contains(Job.Review)).Select(kv => rows[kv.Key]).ToHashSet(StringComparer.Ordinal);
+            Assert.True(before.Counts.Sections > 0, name);
+            Assert.Equal(0, after.Counts.Sections);
+            Assert.Equal(reviewRules.Count(r => !v.Work.ByHand.Contains(r)), after.Counts.Review);
+            Assert.True(after.Counts.Review < before.Counts.Review, name);
+            Assert.Equal(before.Counts with { Review = after.Counts.Review, Sections = 0 }, after.Counts);
             Assert.Equal(before.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))),
                          after.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))));
             var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);

@@ -268,7 +268,10 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             var before = PaneTree.Count(v);
             var after = PaneTree.Count(v, checks);
             Assert.All(after.Marks, kv => Assert.Equal(before.Marks[kv.Key].Status, kv.Value.Status));
-            Assert.Equal(before.Total, after.Total);
+            // the rule counts never move; only the rules done, which stay to check by hand (ByHand), are said done
+            Assert.Equal(0, before.Total.Done);
+            Assert.Equal(section.Rules.Count, after.Total.Done);
+            Assert.Equal(before.Total with { Done = section.Rules.Count }, after.Total);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
             Assert.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
