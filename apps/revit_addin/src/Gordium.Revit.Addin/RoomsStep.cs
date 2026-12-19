@@ -140,7 +140,8 @@ internal sealed class RoomsStep : ISetupStep
         row.Children.Add(tick);
         if (RoomsMarks.Chip(r) is { } chip)
         {
-            var c = Chip(chip);
+            var c = SetupFrame.Chip(chip);         // the frame's one chip style (GOD-21)
+            c.Tag = ChipTag;                        // a room's chip, found apart from the facts' sources
             C.DockPanel.SetDock(c, C.Dock.Right);
             row.Children.Add(c);
         }
@@ -159,21 +160,6 @@ internal sealed class RoomsStep : ISetupStep
         name.MouseLeftButtonUp += (_, _) => _do.Select([r.Id]);        // the room selected in Revit
         row.Children.Add(name);
         return row;
-    }
-
-    /// <summary>A small grey pill saying where a tick came from ("bed drawn", "room name").</summary>
-    private static C.Border Chip(string words)
-    {
-        var t = Ink(Words(words, Caption), PanelTokens.TextMuted);
-        var b = new C.Border
-        {
-            Child = t, CornerRadius = new W.CornerRadius(8), BorderThickness = new W.Thickness(1), Tag = ChipTag,
-            Padding = new W.Thickness(7, 0, 7, 1), Margin = new W.Thickness(6, 0, 0, 0), VerticalAlignment = W.VerticalAlignment.Center,
-        };
-        b.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-        b.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
-        W.Automation.AutomationProperties.SetName(b, words);
-        return b;
     }
 
     /// <summary>The architect's own statement that the rooms not ticked are not sleeping rooms: only with it is an
