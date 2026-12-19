@@ -29,6 +29,7 @@ public static class RibbonIcons
     public const string About = "about";
     public const string Summary = "summary";
     public const string Excel = "excel";
+    public const string Export = "export";
     public const string TrialTool = "trial_tool";
 
     /// <summary>The two sizes Revit's ribbon shows: Image (16) and LargeImage (32).</summary>
@@ -95,6 +96,13 @@ public static class RibbonIcons
             Line(P(6.5, 2.5), P(6.5, 13.5)),
             Mark(P(8.5, 8.5), P(11.5, 8.5)),
             Mark(P(8.5, 11), P(11.5, 11)),
+        ]),
+        // an arrow down into a tray, the arrow in the accent: the Export pull-down (the summary and the workbook)
+        new IconShape(Export,
+        [
+            Line(P(2.5, 9.5), P(2.5, 13.5), P(13.5, 13.5), P(13.5, 9.5)),
+            Mark(P(7.5, 2.5), P(7.5, 10.5)),
+            Mark(P(4.5, 7.5), P(7.5, 10.5), P(10.5, 7.5)),
         ]),
         // an i in a circle
         new IconShape(About,

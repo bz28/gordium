@@ -21,7 +21,7 @@ internal static class SetupFrame
     /// <summary>One of the progress bar's four parts: a button to that screen.</summary>
     internal const string SegmentTag = "setup.frame.segment";
 
-    /// <summary>"Step 1 of 4 · The project".</summary>
+    /// <summary>"Project details · Step 1 of 4".</summary>
     internal const string StepTag = "setup.frame.step";
 
     /// <summary>The screen's question, in large type.</summary>
@@ -36,7 +36,7 @@ internal static class SetupFrame
     internal static readonly string SummaryLead = $"Your answers. Edit any one, then {CheckWords.RunAgain}.";
 
     /// <summary>The head of a step: its progress bar (the parts up to this screen in the marked colour, each a button to
-    /// its screen, so every screen can be looked at, a check running or not), "Step N of 4 · Name", and its question.</summary>
+    /// its screen, so every screen can be looked at, a check running or not), "Project details · Step N of 4", and its question.</summary>
     internal static C.StackPanel Head(SetupPage page, ISetupStep step, Action<SetupPage> go)
     {
         ArgumentNullException.ThrowIfNull(step);
@@ -63,7 +63,7 @@ internal static class SetupFrame
             grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
             var line = new C.Border { Height = 4, CornerRadius = new W.CornerRadius(2), VerticalAlignment = W.VerticalAlignment.Center };
             line.SetResourceReference(C.Border.BackgroundProperty, (int)step <= (int)page ? PanelTokens.Marked : PanelTokens.Line);
-            var name = SetupPages.StepWords(step);
+            var name = SetupPages.StepName(step);
             var part = new C.Button
             {
                 Content = line, Height = 14, Padding = new W.Thickness(0), BorderThickness = new W.Thickness(0), Background = null,
@@ -97,7 +97,7 @@ internal static class SetupFrame
         return new C.ControlTemplate(typeof(C.Button)) { VisualTree = box };
     }
 
-    /// <summary>The summary screen: "Setup", its lead, and one row per step (its name, what it holds, Edit); a step that
+    /// <summary>The summary screen: "Project details", its lead, and one row per step (its name, what it holds, Edit); a step that
     /// must be confirmed again (<see cref="ISetupStep.NeedsConfirm"/>) highlighted in the marked colour with why, its link
     /// "Confirm". <paramref name="edit"/> opens a step from the summary.</summary>
     internal static C.StackPanel Summary(IReadOnlyList<(SetupPage Page, ISetupStep Step)> steps, Action<SetupPage> edit)

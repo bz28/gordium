@@ -528,7 +528,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     });
 
     /// <summary>The results' "Set up the facts" (a check sent anyway): the Setup form for the project checked.</summary>
-    private static void SetUp() => Post("Set up the facts", ui =>
+    private static void SetUp() => Post("Open project details", ui =>
     {
         if (_checked is { IsValidObject: true } doc)
             SetupRun.Show(ui, doc);

@@ -1553,7 +1553,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         var open = new C.Button
         {
-            Content = "Set up the facts", Padding = new W.Thickness(10, 3, 10, 3), Margin = new W.Thickness(0, 4, 0, 4),
+            Content = "Open project details", Padding = new W.Thickness(10, 3, 10, 3), Margin = new W.Thickness(0, 4, 0, 4),
             HorizontalAlignment = W.HorizontalAlignment.Left,
         };
         open.Click += (_, _) => _setUp();
@@ -1632,7 +1632,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
         _again.IsEnabled = _checkAgainState.Enabled;
         _title.Text = PaneWords.HeaderTitle(project);
-        _sub.Text = _everShown ? "Setup" : PaneWords.NotCheckedYet;
+        _sub.Text = _everShown ? SetupPages.Title : PaneWords.NotCheckedYet;
         _checkingProject = project;
         Say(_checkAgainState.Status(""), announce: true, ifChanged: true);   // a redraw
         _setupScroll = new C.ScrollViewer

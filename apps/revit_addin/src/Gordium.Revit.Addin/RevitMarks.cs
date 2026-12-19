@@ -611,7 +611,7 @@ public sealed class MarkForEgressCommand : IExternalCommand
         var doc = commandData.Application.ActiveUIDocument?.Document;
         if (doc is null || doc.IsFamilyDocument)
         {
-            TaskDialog.Show("Gordium: Set up", "Open a project (not a family) to set it up.");
+            TaskDialog.Show("Gordium: Project details", "Open a project (not a family) to fill in its details.");
             return Result.Cancelled;
         }
         var log = new Dictionary<string, object?> { ["document"] = doc.Title };
@@ -669,7 +669,7 @@ public sealed class MarkForEgressCommand : IExternalCommand
         {
             log["error"] = $"{e.GetType().Name}: {e.Message}";
             Trial.Log("mark_for_egress", log);
-            TaskDialog.Show("Gordium: Set up", $"Failed: {e.GetType().Name}\n{e.Message}");
+            TaskDialog.Show("Gordium: Project details", $"Failed: {e.GetType().Name}\n{e.Message}");
             message = e.Message;
             return Result.Failed;
         }

@@ -330,7 +330,7 @@ internal sealed class SetupView : C.StackPanel
         var line = new C.WrapPanel();                           // the links under Save in a narrow pane
         if (SetupPages.Back(Page, FromSummary) is { } back)
         {
-            var b = Button(back == SetupPage.Summary ? "Back to summary" : "Back", primary: false, "Goes to " + SetupPages.StepWords(back) + "; nothing is written");
+            var b = Button(back == SetupPage.Summary ? "Back to summary" : "Back", primary: false, "Goes to " + SetupPages.StepName(back) + "; nothing is written");
             b.Padding = new W.Thickness(10, 0, 10, 1);
             b.Margin = new W.Thickness(0, 0, 8, 2);
             b.Tag = BackTag;
@@ -340,7 +340,7 @@ internal sealed class SetupView : C.StackPanel
         if (SetupPages.Next(Page, FromSummary) is { } next)
         {
             var words = next == SetupPage.Summary ? "Done" : "Continue";
-            var c = Button(words, primary: true, "Goes to " + SetupPages.StepWords(next) + "; nothing is written until Save and check");
+            var c = Button(words, primary: true, "Goes to " + SetupPages.StepName(next) + "; nothing is written until Save and check");
             c.Padding = new W.Thickness(10, 0, 10, 1);
             c.Margin = new W.Thickness(0, 0, 12, 2);
             c.Tag = ContinueTag;

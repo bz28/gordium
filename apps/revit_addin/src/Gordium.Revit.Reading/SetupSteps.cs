@@ -132,7 +132,7 @@ public static class SetupSteps
     public static string SelectedWords(int count, bool opened) =>
         (opened ? $"Selected {count} and opened Properties: set them together there"
                 : $"Selected {count}: set them together in Properties")
-        + " (a type's mark: Edit Type). Setup stays open here; where Properties shares its dock, it is the tab beside it.";
+        + " (a type's mark: Edit Type). Project details stays open here; where Properties shares its dock, it is the tab beside it.";
 
     /// <summary>The sprinklers' and the work's own labels, when the form draws their one step as two labelled rows
     /// (Ben's walkthrough, 2026-12-19: one heading over two unlabelled dropdowns).</summary>

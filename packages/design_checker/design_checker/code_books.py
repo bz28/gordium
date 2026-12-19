@@ -149,7 +149,7 @@ def zoning_title(p) -> str:
     return f"Zoning ({p.name})" if p.has_zoning else "Local zoning"
 
 
-LOOK_UP_WORDS = (" If the lot is in the {name}, look its address up in Gordium's Setup: Gordium checks the {name}'s "
+LOOK_UP_WORDS = (" If the lot is in the {name}, look its address up in Gordium's Project details: Gordium checks the {name}'s "
                  "zoning only once the {name}'s own parcel map finds the lot (its ZIP code {zip} is shared with the "
                  "towns around it)")
 

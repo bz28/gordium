@@ -391,7 +391,7 @@ public static class ProjectFacts
     /// <summary>No address (neither Gordium: Address nor Revit's Project Address): what the check waits for (Ben,
     /// 2026-12-08: it decides which codes apply, and Gordium never assumes a place).</summary>
     public static readonly string AddressNeeded = $"{Marks.Address.Name}: needed to know which codes apply. Type the " +
-                                                  "project's address, with its town, state and ZIP code, in Set up.";
+                                                  "project's address, with its town, state and ZIP code, in Project details.";
 
     /// <summary>Revit's own Project Address placeholder: no address given.</summary>
     public const string RevitPlaceholder = "Enter address here";

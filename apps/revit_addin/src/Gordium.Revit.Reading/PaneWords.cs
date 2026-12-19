@@ -194,7 +194,7 @@ public static class PaneWords
     public const string WelcomeIntro =
         "Gordium measures your model and checks it, rule by rule, against parts of the codes at the project's address: " +
         "egress in New York State's building codes (outside New York City), and zoning where Gordium has that city's or town's " +
-        "rulebook (so far, the City of Ithaca). Setup's Code books step lists what it checks and what it doesn't.";
+        "rulebook (so far, the City of Ithaca). Project details' Code books step lists what it checks and what it doesn't.";
 
     /// <summary>The welcome's three lines, each with its icon (<see cref="PaneIcon"/>): the code's own words, never a
     /// false pass, nothing written without a click.</summary>
@@ -218,7 +218,7 @@ public static class PaneWords
     public const string PickFormStays = "The form stays as you left it.";
 
     /// <summary>Under the welcome's button.</summary>
-    public const string WelcomeAlso = "Also on the ribbon: Gordium › Check project";
+    public const string WelcomeAlso = "Also on the ribbon: Gordium › Check";
 
     /// <summary>The header's title before any project is known (the project's name once it is).</summary>
     public static string HeaderTitle(string? project) => string.IsNullOrWhiteSpace(project) ? RibbonPlan.PaneTitle : project.Trim();
@@ -346,7 +346,7 @@ public static class PaneWords
 
     /// <summary>Check project or Check again over a form holding changes not saved (SetupRun.Unsaved): nothing checked,
     /// never a check of what the model holds while the form shows otherwise.</summary>
-    public const string CheckUnsaved = "The Setup form shows facts not saved: the check would read what the model holds. Save and check them in the form, or Undo changes. Nothing was checked.";
+    public const string CheckUnsaved = "Project details shows facts not saved: the check would read what the model holds. Save and check them in the form, or Undo changes. Nothing was checked.";
 
     /// <summary>The results' foot (PR 7 of the redesign of 2026-12-06): what Summary and Excel say of the results shown,
     /// each as it prints it: the Summary stamps "Partial check" with topics off; the Excel workbook is the checker's own,

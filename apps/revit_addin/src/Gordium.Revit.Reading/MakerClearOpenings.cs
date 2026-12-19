@@ -258,7 +258,7 @@ public static class ClearPrefills
           "then their clear opening needs review.\n\n"
         : filled == 0 ? ""
         : $"Gordium filled the maker's clear opening of {(filled == 1 ? "1 window type" : $"{filled} window types")} " +
-          "as a draft: confirm each (Set up lists them); none is sent before.\n\n";
+          "as a draft: confirm each (Project details lists them); none is sent before.\n\n";
 
     /// <summary><see cref="Head"/>'s words (or a status line holding them) as a failure card shows them: the reason a
     /// write failed, which can be Revit's own exception text, left to the log and Copy details (UI polish change 14).</summary>

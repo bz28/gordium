@@ -12,8 +12,9 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// The Gordium tab, built from <see cref="RibbonPlan"/> (docs/revit/ui_design_pass.md section 2.2; UI polish change
-/// 48): Check (Set up, Check project), Results (Results, Summary, Export to Excel), Help (About, and the Trial pull-down only in a trial
-/// build or with <c>GORDIUM_TRIAL=1</c>). Each button's 16 and 32 px icons are drawn by <see cref="RibbonIcons"/> in Revit's theme;
+/// 48; the GOD-21 ribbon, Ben 2026-12-19): Gordium (Check large; Project details and Show pane stacked small beside it),
+/// Results (one Export pull-down: Summary (print or save as PDF), Excel workbook), Help (About small, and the Trial
+/// pull-down only in a trial build or with <c>GORDIUM_TRIAL=1</c>). Each button's 16 and 32 px icons are drawn by <see cref="RibbonIcons"/> in Revit's theme;
 /// Revit doesn't switch an add-in's images by theme, so they are swapped on ThemeChanged (as Autodesk's own sample
 /// does: The Building Coder, "Dark Icons", 2023). The request files the trial runs by (App's Idling handler) never
 /// depend on a button: they work with or without the Trial panel.
@@ -32,7 +33,7 @@ internal static class Ribbon
     private static readonly Dictionary<string, Type> Commands = new(StringComparer.Ordinal)
     {
         [RibbonPlan.CheckProject] = typeof(CheckProjectCommand),
-        [RibbonPlan.MarkFacts] = typeof(MarkForEgressCommand),        // opens the Setup form in the pane
+        [RibbonPlan.MarkFacts] = typeof(MarkForEgressCommand),        // Project details: opens the Setup form in the pane
         [RibbonPlan.Panel] = typeof(TogglePanelCommand),
         [RibbonPlan.Summary] = typeof(SaveSummaryCommand),
         [RibbonPlan.ExportExcel] = typeof(ExportExcelCommand),
@@ -76,6 +77,7 @@ internal static class Ribbon
             var panel = app.CreateRibbonPanel(RibbonPlan.Tab, plan.Name);
             foreach (var b in plan.Buttons)
                 Add(b, data => panel.AddItem(data) as PushButton);
+            AddSmall(panel, plan.Small);
             if (plan.Pulldown is { } menu)
             {
                 try
@@ -104,21 +106,86 @@ internal static class Ribbon
         });
     }
 
+    /// <summary>A panel's small buttons: two or three stacked one under the other (Revit's AddStackedItems); one alone is
+    /// added as a panel button and then drawn small (<see cref="DrawSmall"/>). A stack that can't be made falls back to
+    /// one button each, never none.</summary>
+    private static void AddSmall(Autodesk.Revit.UI.RibbonPanel panel, IReadOnlyList<Gordium.Revit.Reading.RibbonButton> small)
+    {
+        if (small.Count == 1)
+        {
+            Add(small[0], data => panel.AddItem(data) as PushButton);
+            DrawSmall(panel.Name, small[0].Id);
+            return;
+        }
+        if (small.Count is 2 or 3)
+        {
+            try
+            {
+                var data = small.Select(Data).ToList();
+                var made = data.Count == 2 ? panel.AddStackedItems(data[0], data[1]) : panel.AddStackedItems(data[0], data[1], data[2]);
+                foreach (var (item, b) in made.Zip(small))
+                    if (item is PushButton button)
+                        Made.Add((button, b.Icon));
+                return;
+            }
+            catch (Exception x)       // a stack that can't be made: each button on its own, as before
+            {
+                Trial.Log("ribbon", new Dictionary<string, object?> { ["stack"] = panel.Name, ["error"] = $"{x.GetType().Name}: {x.Message}" });
+            }
+        }
+        foreach (var b in small)
+            Add(b, data => panel.AddItem(data) as PushButton);
+    }
+
+    /// <summary>A lone panel button drawn small (its 16 px icon, its words beside it), as a stacked one is. Revit's API
+    /// makes a lone panel button large and has no size of its own, so this goes through the ribbon's own controls
+    /// (AdWindows, where Revit draws its ribbon; Autodesk's samples and The Building Coder use it the same way). Never
+    /// throws: a button it can't find or change stays large, and the log says why.</summary>
+    private static void DrawSmall(string panel, string id)
+    {
+        try
+        {
+            // Revit names an add-in's control "CustomCtrl_%CustomCtrl_%{tab}%{panel}%{button id}"
+            var suffix = $"%{RibbonPlan.Tab}%{panel}%{id}";
+            var item = Autodesk.Windows.ComponentManager.Ribbon?.Tabs.FirstOrDefault(t => t.Id == RibbonPlan.Tab)?.Panels
+                .SelectMany(p => p.Source.Items).FirstOrDefault(i => i.Id?.EndsWith(suffix, StringComparison.Ordinal) == true);
+            if (item is null)
+            {
+                Trial.Log("ribbon", new Dictionary<string, object?> { ["small"] = id, ["error"] = "not found on the ribbon: drawn large" });
+                return;
+            }
+            item.Size = Autodesk.Windows.RibbonItemSize.Standard;
+            item.ShowText = true;
+            if (item is Autodesk.Windows.RibbonButton button)
+                button.Orientation = System.Windows.Controls.Orientation.Horizontal;
+        }
+        catch (Exception x)       // a button left large is still a button
+        {
+            Trial.Log("ribbon", new Dictionary<string, object?> { ["small"] = id, ["error"] = $"{x.GetType().Name}: {x.Message}" });
+        }
+    }
+
+    /// <summary>A button's data for Revit: its command, words, tooltips and icons.</summary>
+    private static PushButtonData Data(Gordium.Revit.Reading.RibbonButton b)
+    {
+        var data = new PushButtonData(b.Id, b.Text, Assembly.GetExecutingAssembly().Location, Commands[b.Id].FullName)
+        {
+            ToolTip = b.ToolTip,
+            LongDescription = b.LongDescriptionText,
+            Image = Image(b.Icon, 16, _theme),
+            LargeImage = Image(b.Icon, 32, _theme),
+        };
+        if (b.AnyTime)
+            data.AvailabilityClassName = typeof(AnyTime).FullName;
+        return data;
+    }
+
     /// <summary>One push button made by <paramref name="add"/> (a panel's AddItem, or a pull-down's AddPushButton).</summary>
     private static void Add(Gordium.Revit.Reading.RibbonButton b, Func<PushButtonData, PushButton?> add)
     {
         try
         {
-            var data = new PushButtonData(b.Id, b.Text, Assembly.GetExecutingAssembly().Location, Commands[b.Id].FullName)
-            {
-                ToolTip = b.ToolTip,
-                LongDescription = b.LongDescriptionText,
-                Image = Image(b.Icon, 16, _theme),
-                LargeImage = Image(b.Icon, 32, _theme),
-            };
-            if (b.AnyTime)
-                data.AvailabilityClassName = typeof(AnyTime).FullName;
-            if (add(data) is { } made)
+            if (add(Data(b)) is { } made)
                 Made.Add((made, b.Icon));
         }
         catch (Exception x)       // one button that can't be made never takes the others (or the add-in) down
@@ -176,7 +243,7 @@ public sealed class AnyTime : IExternalCommandAvailability
     public bool IsCommandAvailable(UIApplication applicationData, CategorySet selectedCategories) => true;
 }
 
-/// <summary>"Results": shows the Gordium results pane, or hides it when it is showing. Revit keeps where it is docked.</summary>
+/// <summary>"Show pane": shows the Gordium pane, or hides it when it is showing. Revit keeps where it is docked.</summary>
 [Transaction(TransactionMode.ReadOnly)]
 public sealed class TogglePanelCommand : IExternalCommand
 {
