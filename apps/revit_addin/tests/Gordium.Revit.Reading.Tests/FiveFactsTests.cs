@@ -400,6 +400,7 @@ public sealed class FiveFactsTests
         var s = Screen(Draft((Marks.Use, "multiple_family")), Model(levels: [L("Level 1", 0), L("Level 2", 10), L("Level 3", 20)], grade: 0));
         var st = s.Suggestions.Single(x => x.Mark == Marks.StoriesAboveGradePlane);
         Assert.Equal("3", st.Value);
+        Assert.Equal(SetupSources.Levels, st.Source);                                  // its chip: from the model's levels
         Assert.Contains("Level 3 (20'-0\"): counted", st.Basis, StringComparison.Ordinal);
         Assert.Contains("STORY ABOVE GRADE PLANE", st.Basis, StringComparison.Ordinal);
         Assert.False(s.Steps.Single(x => x.Field?.Mark == Marks.StoriesAboveGradePlane).Done);

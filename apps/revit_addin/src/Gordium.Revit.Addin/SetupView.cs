@@ -320,6 +320,9 @@ internal sealed class SetupView : C.StackPanel
     internal const string FootTag = "setup.foot";
 
     private C.Button? _save;
+
+    /// <summary>Continue (or Done), when this screen has one: greyed while the address is missing (SaveWords).</summary>
+    private C.Button? _continue;
     private C.TextBlock? _footWords;
     private W.FrameworkElement? _undo;
     /// <summary>The Undo changes link's tag (the renders find it by it).</summary>
@@ -359,6 +362,7 @@ internal sealed class SetupView : C.StackPanel
             c.Padding = new W.Thickness(10, 0, 10, 1);
             c.Margin = new W.Thickness(0, 0, 12, 2);
             c.Tag = ContinueTag;
+            _continue = c;
             // Continue on the code books confirms them with the facts as they are (the summary's highlight goes)
             c.Click += (_, _) =>
             {
@@ -435,6 +439,10 @@ internal sealed class SetupView : C.StackPanel
         // Start does (eval of the UX stack: an unset row stood beside a typed fact and an enabled Start)
         var live = SetupSteps.Of(_screen, _draft);
         _project.Refresh(live);
+        // Continue looks and is disabled while the address is missing: every later step waits for it, as the footer says
+        // (Ben's walkthrough, 2026-12-19: an accent Continue stood over "Add the address to continue")
+        if (_continue is not null)
+            _continue.IsEnabled = !SetupSteps.AddressMissing(live);
         if (_undo is not null)
             _undo.Visibility = PaneWords.AnyUnsaved(_screen, _draft) ? W.Visibility.Visible : W.Visibility.Collapsed;
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)

@@ -121,8 +121,17 @@ internal static class Program
                         Check(!FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.SaveTag)).IsEnabled, "02 no address: the check waits for it");
                         Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.CheckZoningOnly),
                               "02 no address: no Check zoning only");
-                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith(PaneWords.NoAddress, StringComparison.Ordinal)),
-                              "02 no address: the footer says the address comes first");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.NoAddress),
+                              "02 no address: the footer says only \"Add the address to continue.\" (Ben's walkthrough)");
+                        // Continue greyed until an address is typed, normal once one is (Ben's walkthrough, 2026-12-19)
+                        var next = FindAll<Button>(p.View).Single(b => Equals(b.Tag, SetupView.ContinueTag));
+                        var greyed = !next.IsEnabled;
+                        typedBox.Text = "408 Franklin St, Ithaca, NY 14850";
+                        Settle(p.View);
+                        var ready = next.IsEnabled;
+                        typedBox.Text = "";
+                        Settle(p.View);
+                        Check(greyed && ready && !next.IsEnabled, "02 no address: Continue greyed while the address is missing, usable once one is typed");
                     });
                     // its Codes tab: no state's or city's codes named, and why said once (cold review of the blank address)
                     Step(make(theme, []), "02_setup_codes_no_address", 600, dark, p =>
@@ -585,6 +594,7 @@ internal static class Program
                                       "02j: one THE BUILDING heading, no headline nor count over the facts (GOD-21)");
                                 Check(FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, SetupView.StepTag)) == 5, "02j: five steps");
                                 Check(FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag)), "02j: the group is suggested, with Accept");
+                                ScreenOneAsApproved(p.View);
                                 Check(said.Any(t => t.StartsWith("This building: 2025 Building Code of New York State (BCNYS) · in force since 2025-12-31", StringComparison.Ordinal)),
                                       "02j: Code that governs says the code, its edition and since when, from the worker's list");
                                 Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Check without them"), "02j: Check without them is gone");
@@ -2708,6 +2718,33 @@ internal static class Program
             if (ReferenceEquals(d, target))
                 return true;
         return false;
+    }
+
+    /// <summary>Screen 1 as Ben approved it in his live walkthrough (2026-12-19): the sprinklers and the work as two
+    /// labelled rows, the work New | Existing with nothing pressed; the stories box as wide as a number field; the group
+    /// ticks' words at the box's left in regular type; a suggestion's source chip beside its Accept.</summary>
+    private static void ScreenOneAsApproved(FrameworkElement view)
+    {
+        var said = FindAll<TextBlock>(view).Where(t => t.IsVisible).Select(TextOf).ToList();
+        Check(said.Contains(SetupSteps.SprinklersLabel) && said.Contains(SetupSteps.ProjectWorkLabel) && !said.Contains("Sprinklers and new or existing"),
+              "02j: Sprinklers and New or existing work, each its own label");
+        var work = FindAll<System.Windows.Controls.Primitives.ToggleButton>(view)
+            .Where(t => t.IsVisible && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith(SetupSteps.ProjectWorkLabel + ":", StringComparison.Ordinal)).ToList();
+        Check(work.Select(t => t.Content as string).SequenceEqual(["New", "Existing"]) && work.All(t => t.IsChecked != true),
+              $"02j: the work is New | Existing, nothing pressed until clicked ({string.Join(" | ", work.Select(t => $"{t.Content}={t.IsChecked}"))})");
+        Check(!FindAll<ComboBox>(view).Any(c => c.IsVisible && System.Windows.Automation.AutomationProperties.GetName(c) == SetupSteps.Title(Marks.ProjectWork, "")),
+              "02j: no dropdown for the work");
+        var stories = FindAll<TextBox>(view).SingleOrDefault(t => t.IsVisible && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+        Check(stories is { ActualWidth: >= 89 }, $"02j: the stories box reads as a number field ({stories?.ActualWidth:0} px wide)");
+        var ticks = FindAll<System.Windows.Controls.Primitives.ToggleButton>(view).Single(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
+        var words = FindAll<TextBlock>(ticks).First(t => t.IsVisible && TextOf(t) != "▾");
+        var left = words.TranslatePoint(new Point(0, 0), ticks).X;
+        Check(left <= ticks.Padding.Left + 2 && words.FontStyle == FontStyles.Normal,
+              $"02j: the group ticks' words at the box's left ({left:0} px in), regular, as a dropdown's");
+        var chip = FindAll<WrapPanel>(view).Where(w => w.IsVisible && Equals(w.Tag, SetupView.SuggestionTag))
+            .SelectMany(w => FindAll<Border>(w)).FirstOrDefault(b => Equals(b.Tag, SetupFrame.ChipTag));
+        Check(chip is not null && FindAll<TextBlock>(chip).Any(t => TextOf(t) == SetupSources.Use),
+              "02j: the suggestion says where it comes from (From the use) beside its Accept");
     }
 
     /// <summary>The address box keeps its minimum width and its "Address of the lot" hint stays on one line, never
