@@ -282,6 +282,53 @@ public static class CodeBookRows
         return notChecked.Count == 0 ? line : line + " · Not checked: " + string.Join(", ", notChecked);
     }
 
+    /// <summary>The facts R101.2 and 101.2 decide the code by that are blank and still matter (GOD-21): only while the
+    /// code isn't decided (no use that puts the building under the Building Code, no exception taken, no last check's
+    /// decision, an edition Gordium checks), each a field the form holds that step 1 doesn't ask, in the law's order.
+    /// Asked under the books on the code books screen; a fact answered, or one that can't change the code (a use only the
+    /// Building Code covers: the code is then decided), is never shown. R101.2's exception is the Building Code's row,
+    /// never a fact here.</summary>
+    public static IReadOnlyList<SetupField> BlankDeciding(SetupScreen screen, SetupDraft draft) =>
+        [.. Deciding(screen, draft).Where(f => Value(screen, draft, f.Mark) is null)];
+
+    /// <summary>The facts the screen asks: those blank (<see cref="BlankDeciding"/>), and those answered on it since it
+    /// opened (kept in reach, so an answer can be corrected where it was given).</summary>
+    public static IReadOnlyList<SetupField> AskedDeciding(SetupScreen screen, SetupDraft draft) =>
+        [.. Deciding(screen, draft).Where(f => Value(screen, draft, f.Mark) is null || draft.Chose(f.Mark))];
+
+    private static IReadOnlyList<SetupField> Deciding(SetupScreen screen, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (screen.Governing is not { Code: null } g || screen.Edition.Blocked)
+            return [];
+        return [.. g.Deciding.Where(m => m != Marks.FollowsBuildingCode)
+                             .Select(m => screen.Fields.FirstOrDefault(f => f.Mark == m))
+                             .OfType<SetupField>()
+                             .Where(f => !screen.Steps.Any(s => s.Field?.Mark == f.Mark))];
+    }
+
+    /// <summary>Whether <paramref name="row"/> waits on a blank fact that decides it (<see cref="BlankDeciding"/>): one of
+    /// the two codes R101.2 decides between, still decided at the check. Drawn as needing an answer, never as a confident
+    /// tick; the check, sent without the fact, says the code needs review (code_scope.decide), never pass.</summary>
+    public static bool NeedsAnswer(SetupScreen screen, SetupDraft draft, CodeBookRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row.Applies == BookApplies.AtCheck && row.Book.Scope is Residential or Building && BlankDeciding(screen, draft).Count > 0;
+    }
+
+    /// <summary>The words beside a book that waits on an answer.</summary>
+    public const string NeedsAnswerWords = "needs an answer";
+
+    /// <summary>The line over the blank facts: "To choose between NY Residential Code 2025 and NY Building Code 2025:",
+    /// by the books' own names.</summary>
+    public static string DecidingLead(IReadOnlyList<CodeBookRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var pair = rows.Where(r => r.Book.Scope is Residential or Building).Select(r => Name(r.Book)).ToList();
+        return pair.Count == 2 ? $"To choose between {pair[0]} and {pair[1]}:" : "To decide which code applies:";
+    }
+
     /// <summary>Whether <paramref name="row"/> is one of the two codes R101.2 decides between: by the law's scope words,
     /// or, only from an older worker that sends no scope for any book, a state law (a part of the state's rules) run for
     /// no work of its own. A current worker's state law with no scope runs for every building: never one of the pair.

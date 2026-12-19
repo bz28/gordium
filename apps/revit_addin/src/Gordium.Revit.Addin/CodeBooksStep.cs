@@ -112,11 +112,27 @@ internal sealed class CodeBooksStep : ISetupStep
                 Children.Add(Row(rows, r));
         else
             Children.Add(Muted(NoneChecked, top: 6));
+        // a blank fact that decides between the two codes and still matters, asked here, before the ticks are trusted
+        var blank = CodeBookRows.AskedDeciding(_screen, _draft);
+        if (blank.Count > 0)
+        {
+            var ask = new C.StackPanel { Margin = new W.Thickness(0, 10, 0, 0), Tag = DecidingTag };
+            ask.Children.Add(Words(CodeBookRows.DecidingLead(rows), Caption, semibold: true, wrap: true));
+            foreach (var f in blank)
+                ask.Children.Add(_c.MoreField(f));
+            Children.Add(ask);
+        }
         // an edition Gordium has no rules for, or words it can't read: said plainly, nothing is checked until one it checks
         if (_screen.Governing?.NotCovered is { } not)
             Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, Words(not, Caption, wrap: true), bottom: 0, top: 8));
         AddList(rows);
     }
+
+    /// <summary>The tag of the blank facts that decide the code.</summary>
+    internal const string DecidingTag = "setup.codes_deciding";
+
+    /// <summary>The tag of a book's "needs an answer".</summary>
+    internal const string NeedsAnswerTag = "setup.book_needs_answer";
 
     /// <summary>The fold's open key and tags.</summary>
     internal const string AddKey = "codes.add";
@@ -218,9 +234,11 @@ internal sealed class CodeBooksStep : ISetupStep
     private W.UIElement Row(IReadOnlyList<CodeBookRow> rows, CodeBookRow r)
     {
         var canClick = r.Ticked ? CodeBookRows.CanUntick(rows, r) : CodeBookRows.CanTick(r);
+        // a book that waits on a blank fact never looks decided: its tick drawn half-set, "needs an answer" beside it
+        var waits = CodeBookRows.NeedsAnswer(_screen, _draft, r);
         var tick = new C.CheckBox
         {
-            IsChecked = r.Ticked, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
+            IsChecked = waits ? null : r.Ticked, Tag = TickTag, IsEnabled = canClick, Margin = new W.Thickness(0, 2, 8, 0),
             VerticalAlignment = W.VerticalAlignment.Top,
             // a tick that can't be clicked says why on hover, never a click that does nothing
             ToolTip = canClick ? null : Tip(r.Ticked ? CodeBookRows.KeptWords(rows, r) : r.Reason + Environment.NewLine + CodeBookRows.NotApplies),
@@ -229,10 +247,11 @@ internal sealed class CodeBooksStep : ISetupStep
         W.Automation.AutomationProperties.SetName(tick, CodeTickName(r.Book));
         tick.Click += (_, _) =>
         {
-            var choices = CodeBookRows.Click(_screen, _draft, r, tick.IsChecked == true);
+            // a click flips the row's own state (a half-set tick goes to ticked on its own click, never meant as a tick)
+            var choices = CodeBookRows.Click(_screen, _draft, r, !r.Ticked);
             if (choices.Count == 0)
             {
-                tick.IsChecked = r.Ticked;                      // refused: drawn as it is
+                tick.IsChecked = waits ? null : r.Ticked;       // refused: drawn as it is
                 return;
             }
             // every choice but the last straight into the draft; the last through the form, which draws it again
@@ -258,6 +277,12 @@ internal sealed class CodeBooksStep : ISetupStep
             tip.Add(CodeBookRows.LeftOutWords);
         title.ToolTip = Tip(string.Join(Environment.NewLine, tip));
         words.Children.Add(title);
+        if (waits)
+        {
+            var need = Ink(Words(CodeBookRows.NeedsAnswerWords, Caption, semibold: true, wrap: true, top: 1), PanelTokens.StatusReview);
+            need.Tag = NeedsAnswerTag;
+            words.Children.Add(need);
+        }
         if (r.Applies == BookApplies.No && !r.Override)
             title.Opacity = CodeBookTicks.Faded;            // a book that doesn't apply reads as out at a glance
         if (CodeBookRows.OffersOverride(_screen, r))
