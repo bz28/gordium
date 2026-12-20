@@ -421,8 +421,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             // exactly the district the check sends (ProjectFacts.Read, the one rule): one it sets aside (the saved books
             // leave zoning out, or the saved place has none) is held by no check, never doubted, never blocking one
             // (review round 6 of #542); the form's unsaved edits never count, the options for a typed address included,
-            // as Read takes a place only for the saved address (round 7)
-            ZoneHeld = ProjectFacts.Read(model, options?.Place).Facts["zone"]?.GetValue<string>(),
+            // as Read takes a place only for the saved address (round 7); the place as the check sends it, its books
+            // included (CodeBookTicks.PlaceSent, round 8)
+            ZoneHeld = ProjectFacts.Read(model, CodeBookTicks.PlaceSent(options)).Facts["zone"]?.GetValue<string>(),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         // a district the lookup isn't sure of, shown and not confirmed: the form waits for it, and no check is sent on it,

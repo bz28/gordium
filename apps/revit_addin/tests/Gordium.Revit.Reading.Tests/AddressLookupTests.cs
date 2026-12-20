@@ -278,7 +278,7 @@ public sealed class AddressLookupTests
         Assert.Equal("R-1b", Screen().ZoneHeld);
         // Zoning unticked in the form, not saved: the district row goes, and changes nothing: the check was sent with the
         // saved books and the saved, doubted district (review round 5 of #542)
-        var ithaca = options with { Place = PlaceInfo.Ithaca with { Books = [CodeBookTicks.Zoning, "new_york/new_york_state_residential"] },
+        var ithaca = options with { Place = PlaceInfo.Ithaca,                 // no books, as the worker sends it: PlaceSent fills them
                                     Codes = [new("City of Ithaca Code, Chapter 325 Zoning", "City of Ithaca", null, "covers", "checks", "Zoning", null) { Key = CodeBookTicks.Zoning },
                                              new("2025 Residential Code of New York State (RCNYS)", "New York State", null, "covers", "checks", "Egress", null) { Key = "new_york/new_york_state_residential" }] };
         var untick = new SetupDraft();
@@ -293,7 +293,7 @@ public sealed class AddressLookupTests
             [Marks.CodeBooks.Guid] = new(true, Text: SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/new_york_state_residential"])),
             [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, "106 Ithaca Rd")),
         } };
-        Assert.Null(ProjectFacts.Read(savedOut, ithaca.Place).Facts["zone"]);    // the check itself sends no district
+        Assert.Null(ProjectFacts.Read(savedOut, CodeBookTicks.PlaceSent(ithaca)).Facts["zone"]);    // the check itself sends no district
         var outScreen = SetupScreen.Build(savedOut, [], ithaca, new SetupDraft(), lookup: lookup);
         Assert.Null(outScreen.ZoneHeld);
         Assert.False(ScreenOne.HeldDoubted(outScreen, null));
@@ -301,12 +301,22 @@ public sealed class AddressLookupTests
         // sent with the saved address and R-1b, so its results stay in doubt (review round 7 of #542)
         var typedB = new SetupDraft();
         typedB.Choose(Marks.Address, "953 Danby Rd");
-        var stateWide = options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null) };
+        var stateWide = options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null) { Address = "953 Danby Rd" } };   // the worker names the address it placed
         var typedScreen = SetupScreen.Build(held, [], stateWide, typedB, lookup: lookup);
         Assert.Equal("R-1b", typedScreen.ZoneHeld);
         Assert.True(ScreenOne.HeldDoubted(typedScreen, typedB));
         // and the zone sent is exactly the check's own (one rule, never two copies)
-        Assert.Equal((string?)ProjectFacts.Read(savedOut, ithaca.Place).Facts["zone"], outScreen.ZoneHeld);
+        Assert.Equal((string?)ProjectFacts.Read(savedOut, CodeBookTicks.PlaceSent(ithaca)).Facts["zone"], outScreen.ZoneHeld);
+        // saved books none of which is a book here any more: the check sends every book, zoning with them, and R-1b; the
+        // form holds R-1b too, in doubt (review round 8 of #542: the form read the books unfiltered and held none)
+        var retired = savedOut with { ProjectMarks = new Dictionary<Guid, MarkValue>(savedOut.ProjectMarks)
+        {
+            [Marks.CodeBooks.Guid] = new(true, Text: SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/retired_key"])),
+        } };
+        Assert.Equal("R-1b", (string?)ProjectFacts.Read(retired, CodeBookTicks.PlaceSent(ithaca)).Facts["zone"]);
+        var retiredScreen = SetupScreen.Build(retired, [], ithaca, new SetupDraft(), lookup: lookup);
+        Assert.Equal("R-1b", retiredScreen.ZoneHeld);
+        Assert.True(ScreenOne.HeldDoubted(retiredScreen, null));
         // another address typed (not saved) changes nothing: the check was sent with the saved one (review round 3)
         var typed = new SetupDraft();
         typed.Choose(Marks.Address, "953 Danby Rd");
