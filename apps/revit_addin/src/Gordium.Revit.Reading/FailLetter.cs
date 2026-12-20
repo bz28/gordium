@@ -48,10 +48,19 @@ public sealed record FailHeadEntry(string Book, int Count, bool Stale) : ListEnt
 /// <summary>One numbered fail of the letter (<see cref="FailItem"/>).</summary>
 public sealed record FailItemEntry(FailItem Fail, bool Stale) : ListEntry;
 
-/// <summary>"No rules fail.": the Fail filter's one line where nothing fails.</summary>
-public sealed record NoFailsEntry : ListEntry
+/// <summary>The Fail filter's one line where the letter has no item: "No rules fail.", or why a design that doesn't
+/// comply has none to list (review round 1: never "No rules fail." under "Does not comply").</summary>
+public sealed record NoFailsEntry(string Words, bool Stale) : ListEntry
 {
-    public const string Words = "No rules fail.";
+    public const string NoneWords = "No rules fail.";
+
+    /// <summary>The checker says the design does not comply, with no failing rule the pane can list.</summary>
+    public const string CheckerWords = "No failing rule to list here, but the checker says the design does not comply: see Details.";
+
+    /// <summary>The line's words: the fails in parts not shown said where any are (CheckSetsShown.OffFailsWords),
+    /// the checker's own "does not comply" said where it says so, else "No rules fail.".</summary>
+    public static string WordsFor(bool checkerFails, string? offFails) =>
+        offFails is { Length: > 0 } off ? $"No failing rule shown here. {off}" : checkerFails ? CheckerWords : NoneWords;
 }
 
 /// <summary>The overline over the letter ("Fails, in section order") or over the tree ("By code book · counts are
@@ -179,7 +188,9 @@ public static class FailLetter
             var said = rows.Select(r => Figure(r)?.Words).Distinct(StringComparer.Ordinal).ToList();
             figure = said is [{ } one] ? Figure(rows[0]) : null;
         }
-        var figures = figure is null ? rows.Select(r => r.Figures).FirstOrDefault(f => f is not null) : null;
+        // the checker's figures as it said them, only where every place says the same (review round 1: the first place's
+        // were said as the rule's, maybe not its worst)
+        var figures = figure is null && rows.Select(r => r.Figures).Distinct(StringComparer.Ordinal).ToList() is [{ } same] ? same : null;
         return new FailItem(number, book, name, figure, figures, section, place, rows);
     }
 

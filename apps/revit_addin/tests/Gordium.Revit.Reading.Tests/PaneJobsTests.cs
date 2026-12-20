@@ -304,7 +304,7 @@ public sealed class PaneJobsTests
             Assert.Equal(CalmPane.CountLine(m.Views!.Work), summary.Line);
             // the counts add up on screen (Ben, 2026-12-20): "N to do" is exactly Needs input's and Architect review's
             // buttons added, the law sections of rules to check by hand among them, never said apart
-            Assert.Contains($"{jobs.NeedsInput + jobs.Review} to do", pane.Line, StringComparison.Ordinal);
+            Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
             Assert.DoesNotContain("sections to check by hand", pane.Line, StringComparison.Ordinal);
             if (m.Views.Work.Fails.Count > 0)
                 Assert.StartsWith($"{m.Views.Work.Fails.Count} fail", pane.Line, StringComparison.Ordinal);

@@ -175,7 +175,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(reviewRules.Count(r => !hand.ByRule.ContainsKey(r)) + sections.Count, jobs.Review);
             var pane = CalmPane.Verdict(m, At, jobs: true);
             // the counts add up on screen (Ben, 2026-12-20): "N to do" is the two job buttons' counts added, sections included
-            Assert.Contains($"{jobs.NeedsInput + jobs.Review} to do", pane.Line, StringComparison.Ordinal);
+            Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
             Assert.DoesNotContain("sections to check by hand", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
             Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);

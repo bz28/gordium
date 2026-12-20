@@ -236,7 +236,7 @@ public static class CalmPane
                                                    string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
                                                    IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
                                                    HandChecks? checks = null, bool grouped = true,
-                                                   IReadOnlyDictionary<string, ElementFacts>? facts = null)
+                                                   IReadOnlyDictionary<string, ElementFacts>? facts = null, bool checkerFails = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(placed);
@@ -260,7 +260,7 @@ public static class CalmPane
         // the fails as a numbered comment letter (the pane redesign, 2026-12-20), above the tree under All and alone under
         // Fail: every failing rule once, the letter's count the verdict's
         if (filter is PaneFilter.All or PaneFilter.Fail)
-            Letter(entries, model, filter, stale);
+            Letter(entries, model, filter, stale, checkerFails);
         // every other filter prunes the one tree, its results under flat "Book · section" headings, and a grey line for
         // each book it shows nothing of; under All the full tree, by book, chapter and section (GOD-12 item 7: no flat
         // list of questions and fixes)
@@ -286,13 +286,13 @@ public static class CalmPane
 
     /// <summary>The fails' letter (FailLetter): its overline, then each item, under a book heading where two books fail;
     /// under the Fail filter with nothing failing, "No rules fail.".</summary>
-    private static void Letter(List<ListEntry> entries, ResultViewsModel model, PaneFilter filter, bool stale)
+    private static void Letter(List<ListEntry> entries, ResultViewsModel model, PaneFilter filter, bool stale, bool checkerFails)
     {
         var fails = FailLetter.Of(model);
         if (fails.Count == 0)
         {
             if (filter == PaneFilter.Fail)
-                entries.Add(new NoFailsEntry());
+                entries.Add(new NoFailsEntry(NoFailsEntry.WordsFor(checkerFails, model.Sets?.OffFailsWords), stale));
             return;
         }
         entries.Add(new OverlineEntry(OverlineEntry.FailsWords));

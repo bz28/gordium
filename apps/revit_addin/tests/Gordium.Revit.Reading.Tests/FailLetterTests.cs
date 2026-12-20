@@ -120,6 +120,12 @@ public sealed class FailLetterTests
         var b = Row("b", "B · r", Verdict.DoesNotComply, "r") with { FigureLines = [new FigureLine(null, "30%", "measured", "≤ 25%")] };
         var letter = FailLetter.Of(Model(Node(CodeLevel.Document, null, "Zoning", [Node(CodeLevel.Section, "1", "S", rows: [a, b])])));
         Assert.Null(letter.Single().Figure);
+        // nor the checker's own figure words of one place said as the rule's (review round 1: the first place's were,
+        // maybe not its worst); said once only where every place says the same
+        var (a2, b2) = (a with { Figures = "28% · ≤ 25%" }, b with { Figures = "30% · ≤ 25%" });
+        Assert.Null(FailLetter.Of(Model(Node(CodeLevel.Document, null, "Zoning", [Node(CodeLevel.Section, "1", "S", rows: [a2, b2])]))).Single().Figures);
+        Assert.Equal("28% · ≤ 25%", FailLetter.Of(Model(Node(CodeLevel.Document, null, "Zoning", [Node(CodeLevel.Section, "1", "S",
+            rows: [a2, b2 with { Figures = "28% · ≤ 25%" }])]))).Single().Figures);
     }
 
     [Fact]
@@ -190,6 +196,30 @@ public sealed class FailLetterTests
 
     private static void Output(string line) => Console.WriteLine(line);
 
+    /// <summary>Review round 1: with nothing to list, the Fail filter never says "No rules fail." under "Does not comply"
+    /// (the checker's own) nor while fails sit in parts not shown; said as the last check's once stale.</summary>
+    [Fact]
+    public void With_no_fail_to_list_the_fail_filter_never_reassures_wrongly()
+    {
+        Assert.Equal(NoFailsEntry.NoneWords, NoFailsEntry.WordsFor(false, null));
+        Assert.Equal(NoFailsEntry.CheckerWords, NoFailsEntry.WordsFor(true, null));
+        Assert.DoesNotContain("No rules fail", NoFailsEntry.CheckerWords, StringComparison.Ordinal);
+        Assert.Equal("No failing rule shown here. 2 rules fail in sets you've turned off", NoFailsEntry.WordsFor(false, "2 rules fail in sets you've turned off"));
+        Assert.Equal("Last check: No rules fail.", ResultViewList.Spoken(new NoFailsEntry(NoFailsEntry.NoneWords, true)));
+        Assert.Equal("Last check: BCNYS · 2 fail", ResultViewList.Spoken(new FailHeadEntry("BCNYS", 2, true)));
+        // the pane passes the checker's own verdict in
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("checkerFails: _content?.Model?.State == Gordium.Worker.Verdict.DoesNotComply", view, StringComparison.Ordinal);
+        foreach (var (name, m) in Real().Where(r => r.Model.Views!.Work.Fails.Count == 0))
+        {
+            var fail = new HashSet<string>();
+            PaneTree.Choose(fail, PaneFilter.Fail);
+            var said = CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false, checkerFails: true)!.OfType<NoFailsEntry>().Single();
+            Assert.Equal(NoFailsEntry.CheckerWords, said.Words);
+            Output($"{name}: {said.Words}");
+        }
+    }
+
     [Fact]
     public void A_hidden_books_line_says_what_the_filter_hides()
     {
@@ -259,5 +289,8 @@ public sealed class FailLetterTests
         Assert.Contains("private bool ExportEnabled => !_checkAgainState.Busy;", view, StringComparison.Ordinal);
         Assert.DoesNotContain("Content = \"Export to Excel\"", view, StringComparison.Ordinal);
         Assert.DoesNotContain("new C.Button { Content = \"Summary\"", view, StringComparison.Ordinal);
+        // review round 1: the menu in the pane's theme (dark too), and which check it exports said on the button
+        Assert.Contains("menu.SetResourceReference(C.Control.BackgroundProperty, PanelTokens.BgSurface);", view, StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetName(_exportButton, \"Export: \" + words);", view, StringComparison.Ordinal);
     }
 }

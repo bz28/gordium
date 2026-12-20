@@ -1500,7 +1500,7 @@ public sealed class EntryView : C.Border
     /// <summary>"No rules fail.": the Fail filter's one line where nothing fails (plain: never the pass green).</summary>
     private static W.UIElement NoFailsView(NoFailsItem item)
     {
-        var t = Typed(new C.TextBlock { Text = NoFailsEntry.Words, Margin = new W.Thickness(8, 6, 8, 6) }, Body);
+        var t = Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(8, 6, 8, 6) }, Body);
         Ink(t, PanelTokens.Text);
         t.MouseLeftButtonDown += (_, a) => a.Handled = true;
         return t;

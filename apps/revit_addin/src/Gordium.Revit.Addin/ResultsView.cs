@@ -155,20 +155,28 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         excel.Click += (_, _) => ExportExcel();
         menu.Items.Add(summary);
         menu.Items.Add(excel);
+        string? from = null;
         if (_content is { Model: { } m } c)
         {
+            from = PaneWords.ExportFrom(c.When, CalmPane.Verdict(m, c.When, c.Ticks).Title, Stale, m.StaleKind ?? StaleReason.ModelChanged);
             menu.Items.Add(new C.Separator());
-            menu.Items.Add(new C.MenuItem
-            {
-                Header = PaneWords.ExportFrom(c.When, CalmPane.Verdict(m, c.When, c.Ticks).Title, Stale, m.StaleKind ?? StaleReason.ModelChanged),
-                IsEnabled = false, Tag = ExportFromTag,
-            });
+            menu.Items.Add(new C.MenuItem { Header = from, IsEnabled = false, Tag = ExportFromTag });
         }
+        // the pane's theme on the menu, light or dark (review round 1: the add-in's styles have no menu, so it drew in
+        // the system's light colours over a dark pane)
+        menu.SetResourceReference(C.Control.BackgroundProperty, PanelTokens.BgSurface);
+        menu.SetResourceReference(C.Control.BorderBrushProperty, PanelTokens.Line);
+        menu.SetResourceReference(C.Control.ForegroundProperty, PanelTokens.Text);
+        foreach (var mi in menu.Items.OfType<C.MenuItem>())
+            mi.SetResourceReference(C.Control.ForegroundProperty, mi.IsEnabled ? PanelTokens.Text : PanelTokens.TextMuted);
         _exportButton.ContextMenu = menu;
         menu.PlacementTarget = _exportButton;
         menu.Placement = C.Primitives.PlacementMode.Top;
-        _exportButton.ToolTip = PaneWords.ExportWords(sets, Stale);
-        W.Automation.AutomationProperties.SetName(_exportButton, "Export: " + PaneWords.ExportWords(sets, Stale));
+        // which check it exports said on the button too, on hover and to a screen reader (review round 1: only in the
+        // menu's greyed line, which the keyboard can't reach)
+        var words = from is null ? PaneWords.ExportWords(sets, Stale) : $"{from}. {PaneWords.ExportWords(sets, Stale)}";
+        _exportButton.ToolTip = words;
+        W.Automation.AutomationProperties.SetName(_exportButton, "Export: " + words);
         _exportButton.IsEnabled = ExportEnabled;
         C.DockPanel.SetDock(_exportButton, C.Dock.Right);
         if (_exportButton.Parent is C.Panel old)
@@ -971,7 +979,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                          _summary is not null && AllCards.Count > 0, _filter, _search.Text);
         if (_view == ResultsViewKind.Topics
             && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks,
-                               facts: _content?.Facts) is { } calm)
+                               facts: _content?.Facts, checkerFails: _content?.Model?.State == Gordium.Worker.Verdict.DoesNotComply) is { } calm)
             return calm;
         return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);
     }
