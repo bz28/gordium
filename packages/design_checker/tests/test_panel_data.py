@@ -108,6 +108,9 @@ def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(
     # a figure that meets its limit never reads as missing it once rounded: said to the places that tell them apart
     ([32.006], [32.005], ast.GtE, "in", "32.006 in measured · ≥ 32.005 in needed"),
     ([6.994], [6.995], ast.LtE, "in", "6.994 in measured · ≤ 6.995 in allowed"),
+    # under a strict limit too, however close (review round 1: four places said 3.99996 as "4 in")
+    ([3.99996], [4.0], ast.Lt, "in", "3.99996 in measured · < 4 in allowed"),
+    ([0.00003], [0.0], ast.Gt, "sf", "0.00003 sq ft measured · > 0 sq ft needed"),
     # one that misses it stays rounded the stricter way (it already reads as missing it)
     ([31.999], [32.0], ast.GtE, "in", "31.99 in measured · ≥ 32 in needed"),
 ])
@@ -825,3 +828,15 @@ def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_ow
     assert panel_data.same_fix(f"the door {door}'s type gives no Fire Rating", {"name": door}) == \
         "the door {part}'s type gives no Fire Rating"
     assert panel_data.same_fix(None, {"name": door}) == ""
+
+
+@pytest.mark.parametrize("check,values,want", [
+    ("ok and a <= 2", {"a": 3, "ok": True}, "a"),                        # an `and`: its one comparison decides
+    ("b >= 5 or a <= 2", {"a": 1, "b": 1}, "a"),                          # an `or`: the one branch not worked out false
+    ("a <= 2 and b <= 3", {"a": 1, "b": 1}, None),                       # two comparisons: no one margin
+])
+def test_a_compound_check_still_finds_its_one_comparison(check, values, want):
+    """GOD-28 review round 1: the figure's own helper once shadowed `_holds`, so every `and` / `or` check (Tables 504.4
+    and 506.2) lost its how-far and figure silently (the caller swallows the error)."""
+    got = panel_data._one_compare(check, values, {"a": "number", "b": "number", "x": "number", "ok": "boolean"})
+    assert (got[0] if got else None) == want

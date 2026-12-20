@@ -398,26 +398,36 @@ def figure(values: list, limits: list, op, unit: str) -> dict:
     got, limit = float(values[worst]), float(limits[worst])
     shown = _ceil(got) if maximum else _floor(got)
     need = _floor(limit) if maximum else _ceil(limit)
-    amount = _amount
+    said_got, said_need = _amount(shown, unit), _amount(need, unit)
     # rounding the stricter way can only make a figure that meets its limit read as missing it ("32 in measured · ≥
-    # 32.01 in needed" of 32.006 against 32.005): then both are said as measured, to the places that tell them apart
-    if _holds(op, got, limit) and not _holds(op, shown, need):
-        shown, need, amount = got, limit, _amount_exact
+    # 32.01 in needed" of 32.006 against 32.005; "4 in measured · < 4 in allowed" of 3.99996 under a strict limit):
+    # then both are said as measured, to the fewest places that still tell them apart the way the comparison did
+    if _meets(op, got, limit) and not _meets(op, shown, need):
+        said_got, said_need = _apart(got, limit, op, unit)
     sign = SIGNS[op]
-    words = (("worst " if len(values) > 1 else "") + amount(shown, unit) + " measured · " + sign + " "
-             + amount(need, unit) + (" allowed" if maximum else " needed"))
+    words = (("worst " if len(values) > 1 else "") + said_got + " measured · " + sign + " "
+             + said_need + (" allowed" if maximum else " needed"))
     return {"measured": got, "limit": limit, "unit": UNIT_WORDS[unit], "sign": sign, "readings": len(values),
             "words": words}
 
 
-def _holds(op, value: float, limit: float) -> bool:
+def _meets(op, value: float, limit: float) -> bool:
     return {ast.GtE: value >= limit, ast.Gt: value > limit, ast.LtE: value <= limit, ast.Lt: value < limit}[op]
 
 
-def _amount_exact(x: float, unit: str) -> str:
-    """An amount to four places (as few as it needs): only where two-place rounding would blur a figure and its limit."""
-    text = f"{x:,.4f}".rstrip("0").rstrip(".")
+def _amount_to(x: float, unit: str, places: int) -> str:
+    text = f"{x:,.{places}f}".rstrip("0").rstrip(".")
     return f"{text} {UNIT_WORDS.get(unit, unit)}".rstrip() if unit else text
+
+
+def _apart(got: float, limit: float, op, unit: str) -> tuple[str, str]:
+    """A figure that meets its limit and its limit, each to the fewest places (3 and up) whose said numbers still meet
+    it the way the comparison did; at the most, every digit (repr) of both."""
+    for places in range(3, 13):
+        a, b = round(got, places), round(limit, places)
+        if _meets(op, a, b):
+            return _amount_to(got, unit, places), _amount_to(limit, unit, places)
+    return (f"{got!r} {UNIT_WORDS.get(unit, unit)}".rstrip(), f"{limit!r} {UNIT_WORDS.get(unit, unit)}".rstrip())
 
 
 def _ratio_lengths(name: str, values: list, limits: list, more) -> dict | None:
