@@ -31,9 +31,9 @@ ZONING_ID = "code_books.zoning"       # the item saying zoning wasn't checked (n
 LEFT_OUT_ID = "code_books.left_out#"  # ... and one per state book left out, its key after the #
 # (review round 2: no Setup tick chooses the books yet, so the words name none: the choice is the lot fact code_books)
 LEFT_OUT_WHY = ("The {title} was left out of the code books chosen for this check: it wasn't checked, so the design "
-                "isn't said to comply with it. Check it by hand, or check again with it chosen")
+                "isn't said to comply with it. Review it yourself, or check again with it chosen")
 ZONING_LEFT_OUT_WHY = ("Zoning ({title}) was left out of the code books chosen for this check: it wasn't checked, so "
-                       "the design isn't said to comply with it. Check it by hand, or check again with it chosen")
+                       "the design isn't said to comply with it. Review it yourself, or check again with it chosen")
 NOT_CHECKED_SHORT = "not checked"
 # a book the architect left out in Setup, as its one line and its section say it (GOD-21, the Setup redesign's code
 # books screen: "Its rules then show 'left out by you, not checked', never pass"); the lot fact code_books lists the

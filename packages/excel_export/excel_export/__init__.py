@@ -18,7 +18,7 @@ class ExportError(Exception):
 # checked (a place with no zoning rulebook, Buffalo's; or zoning left out in Setup: design_checker/code_books.py) or
 # with no zoning section gets none, and the Codes summary says why. The check's zoning lines stay on its Check tab.
 NO_ZONING = ("Zoning: no worksheet. Gordium has no zoning rulebook for this place, so no City zoning form is filled "
-             "in. Zoning is checked by hand.")
+             "in. Zoning is for you to review.")
 NOT_CHECKED = "Zoning: no worksheet. {why}."
 ZONING_NOT_CHECKED = "not_checked"     # the zoning section's state where the check didn't run zoning (present.NOT_CHECKED)
 

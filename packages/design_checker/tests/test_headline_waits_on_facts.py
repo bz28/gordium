@@ -99,7 +99,7 @@ def test_a_failing_or_review_row_says_its_own_count_not_a_second_needs_review():
 
 
 WAITS = [{"id": "release.overlays", "rule": None, "name": "Overlays · not in this release", "group": "not_checked",
-          "status": present.NOT_CHECKED, "reason": "check them by hand"}]
+          "status": present.NOT_CHECKED, "reason": "review them yourself"}]
 PASSING = [{"Error": "PASS", "Requirement": "Front yard", "Rule id": "R-1b.front_yard"}]
 FRONT = [{"id": "R-1b.front_yard", "rule": "R-1b.front_yard", "name": "Front yard", "group": "building",
           "status": present.COMPLIES}]
@@ -114,10 +114,10 @@ def test_the_results_own_summary_never_passes_with_a_row_waiting():
     assert summary(PASSING, FRONT)["state"] == "pass"                       # the panel complies too: still a pass
     assert summary(PASSING, FRONT + WAITS) == {"state": "review", "text": "needs review · 1 complies · 1 not checked "
                                                "in this release",
-                                               "lines": ["Overlays · not in this release: check them by hand"]}
+                                               "lines": ["Overlays · not in this release: review them yourself"]}
     s = summary(EITHER_WAY, FRONT + REAR + WAITS)          # complies whichever way the law is read: still waits
     assert s["state"] == "review" and s["lines"] == ["Rear yard: passes under every reading",   # its own, kept
-                                                     "Overlays · not in this release: check them by hand"]
+                                                     "Overlays · not in this release: review them yourself"]
 
 
 def test_the_results_own_summary_says_what_waits_beside_a_review_or_a_failure_too():
@@ -126,7 +126,7 @@ def test_the_results_own_summary_says_what_waits_beside_a_review_or_a_failure_to
     items = FRONT + [dict(REAR[0], status=present.FAILS)] + WAITS
     s = summary(failing, items)
     assert s == {"state": "fail", "text": "1 does not comply · 1 complies · 1 not checked in this release",
-                 "lines": ["Rear yard: 2 ft short", "Overlays · not in this release: check them by hand"]}
+                 "lines": ["Rear yard: 2 ft short", "Overlays · not in this release: review them yourself"]}
 
 
 def test_the_results_own_summary_is_never_less_cautious_than_the_panel():

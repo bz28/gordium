@@ -174,7 +174,7 @@ def test_a_row_not_in_review_has_no_asks():
      "Work out the occupant load by hand (a person's check)"),
     ({"kind": "measure_by_hand", "key": "gap:space:space_egress_through_locked_room",
       "words": "egress through locked room: Gordium doesn't measure this yet: measure it by hand"}, ui_data.MEASURE,
-     "Check by hand: does the path pass through a room that can be locked?"),
+     "Review: does the path pass through a room that can be locked?"),
     ({"kind": "decide", "key": "flag", "words": panel_data.FLAG_WORDS}, ui_data.DECIDE, ui_data.JUDGMENT),
     ({"kind": "decide", "key": "question:q3", "words": "under either reading"}, ui_data.OPEN_QUESTION,
      "An open question about the law decides this"),
@@ -197,7 +197,7 @@ def _flag_row(*quotes, why=None):
 
 
 def _person_ask(key="reason:r1"):
-    return {"kind": ui_data.DECIDE, "key": key, "headline": "Check this by hand: a person decides it",
+    return {"kind": ui_data.DECIDE, "key": key, "headline": "Review this: a person decides it",
             "why": ui_data.PERSON_CHECKS + "the doors are labelled", "elements": ["e"]}
 
 
@@ -1102,7 +1102,7 @@ def test_every_story_fact_a_story_exit_rule_reads_and_nothing_measures_is_a_ques
         cause = {"kind": "measure_by_hand", "key": f"gap:story:{m}", "measure": m, "words": f"{m}: not measured",
                  "elements": []}
         head = ui_data._from_cause(cause, "story")["headline"]
-        assert head.startswith("Check by hand:") and head.endswith("?") and "_" not in head, (m, head)
+        assert head.startswith("Review:") and head.endswith("?") and "_" not in head, (m, head)
     for m in ("story_second_above_grade_plane", "story_fourth_or_higher_above_grade_plane"):
         assert "story above grade plane" in each_part.MEASURE_NAMES[m] and "(whether it is the" in each_part.MEASURE_NAMES[m]
 

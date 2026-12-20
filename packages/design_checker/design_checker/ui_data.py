@@ -207,30 +207,30 @@ OPEN_STOPS = ("readings_differ", "all_street", "rear_on_street", "no_side_line",
               "corner_outside_residential", "lines_unclear")
 # the ask of a law's "not checked yet" line (egress.NOT_YET_WHY), whose own words, up to their list, run past a headline
 NOT_YET_HEAD = "Gordium doesn't check these sections of the "
-NOT_YET_HEADLINE = "Check by hand the sections Gordium doesn't check yet"
+NOT_YET_HEADLINE = "Review the sections Gordium doesn't check yet"
 # ... and where those sections can't be told (egress.NO_COVERAGE): a fixed headline, never cut from its words (an
 # exception's "KeyError: 'pieces'" in them; review round 2 of #492's eval fixes)
-NO_COVERAGE_HEADLINE = "Check the whole law by hand: Gordium can't tell which sections it doesn't check yet"
-# the questions a by-hand check asks, for the measures Gordium doesn't measure yet, or couldn't on this model
+NO_COVERAGE_HEADLINE = "Review the whole law: Gordium can't tell which sections it doesn't check yet"
+# the questions a review asks, for the measures Gordium doesn't measure yet, or couldn't on this model
 # (strings.md, Checker reasons)
 BY_HAND_QUESTIONS = {
-    "space_egress_through_locked_room": "Check by hand: does the path pass through a room that can be locked?",
-    "space_egress_through_other_room": "Check by hand: does the path pass through another room?",
+    "space_egress_through_locked_room": "Review: does the path pass through a room that can be locked?",
+    "space_egress_through_other_room": "Review: does the path pass through another room?",
     "space_egress_through_electrically_locked_lobby":
-        "Check by hand: does the path pass through an electrically locked lobby?",
+        "Review: does the path pass through an electrically locked lobby?",
     "space_egress_through_kitchen_storage":
-        "Check by hand: does the path pass through a kitchen, storage room or similar space?",
+        "Review: does the path pass through a kitchen, storage room or similar space?",
     "space_egress_sleeping_through_sleeping_or_toilet":
-        "Check by hand: does the path from a sleeping area pass through another sleeping area or a toilet room?",
-    "story_first_above_or_below_grade": "Check by hand: is this the first story above or below grade?",
-    "story_second_above_grade_plane": "Check by hand: is this the second story above grade plane?",
-    "story_fourth_or_higher_above_grade_plane": "Check by hand: is this the fourth story above grade plane or higher?",
-    "story_dwelling_units": "Check by hand: how many dwelling units are on this story?",
-    "space_exit_remoteness_ratio": "Check by hand: are the exits far enough apart (1/2 or 1/3 of the diagonal)?",
-    "exit_remoteness_ratio": "Check by hand: are the exits far enough apart (1/2 or 1/3 of the diagonal)?",
+        "Review: does the path from a sleeping area pass through another sleeping area or a toilet room?",
+    "story_first_above_or_below_grade": "Review: is this the first story above or below grade?",
+    "story_second_above_grade_plane": "Review: is this the second story above grade plane?",
+    "story_fourth_or_higher_above_grade_plane": "Review: is this the fourth story above grade plane or higher?",
+    "story_dwelling_units": "Review: how many dwelling units are on this story?",
+    "space_exit_remoteness_ratio": "Review: are the exits far enough apart (1/2 or 1/3 of the diagonal)?",
+    "exit_remoteness_ratio": "Review: are the exits far enough apart (1/2 or 1/3 of the diagonal)?",
     # R318.7.2 exception 1's condition: no mark states it (panel_data.host_states)
     "stair_nosings_under_floor_opening":
-        "Check by hand: do a stair's tread nosings run under the edge of a floor opening it passes through?",
+        "Review: do a stair's tread nosings run under the edge of a floor opening it passes through?",
 }
 JUDGMENT = "The code leaves this to judgment: read the words and decide"
 JUDGMENT_WORDS = "A judgment call: a person decides (this rule is a flag)."   # project_report.report's words
@@ -388,12 +388,12 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> d
                     f"Measure the {_measure_name(m, rule_kind)} by hand: Gordium doesn't measure it yet"}
         # a law's "not checked yet" line (`not_yet`: known by the item, never by its words, so its other wording, the
         # sections that can't be listed, egress.NO_COVERAGE, too): its sections, said short (B1: 147 chars), and a
-        # person's check by hand (the pane's Check by hand), never "Needs you · Measure": nothing in it is measured
+        # person's review (the pane's Architect review), never "Needs you · Measure": nothing in it is measured
         # (live eval of #492, L5; review round 1 of its fixes)
         # (`not_yet`: the line's headline, chosen by the item: its sections listed, or not told)
         if not_yet or words.startswith(NOT_YET_HEAD):
             return {**base, "kind": DECIDE, "headline": not_yet or NOT_YET_HEADLINE}
-        return {**base, "kind": MEASURE, "headline": _clause_head(words) or "Check this by hand"}
+        return {**base, "kind": MEASURE, "headline": _clause_head(words) or "Review this"}
     # a person decides
     if key == "flag":
         return {**base, "kind": DECIDE, "headline": JUDGMENT}
@@ -404,7 +404,7 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> d
     if key.startswith("review_when:"):
         return {**base, "kind": DECIDE, "headline": "The law asks a person to decide here"}
     if words.startswith(PERSON_CHECKS):
-        return {**base, "kind": DECIDE, "headline": "Check this by hand: a person decides it"}
+        return {**base, "kind": DECIDE, "headline": "Review this: a person decides it"}
     if words == JUDGMENT_WORDS:
         return {**base, "kind": DECIDE, "headline": JUDGMENT}
     return {**base, "kind": DECIDE, "headline": "A person decides this: see why"}

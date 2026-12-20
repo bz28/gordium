@@ -78,15 +78,15 @@ FIX_WORDS = {
     "outline": "make the level's rooms close all round the building, so its outline is read",
     "redraw": "re-draw each as a Wall or a Floor with its rated type (a Generic Model or Mass's rating isn't read), or "
               "keep it out of the design checked",
-    "not_counted": "the add-in couldn't list them: re-run the check, and if it stays, check this row by hand",
+    "not_counted": "the add-in couldn't list them: re-run the check, and if it stays, review this row",
     "roof_low": "a lower roof (a porch, a wing) is fine once its story's floors are drawn: draw that story's floor as "
                 "Floor elements with a Fire Rating, or mark the roof's level Not a story if no story is under it",
     "floors_drawn": "draw each story's whole floor as Floor elements with a rated type (a landing or balcony alone "
                     "doesn't cover it)",
     "not_a_story": "mark the level Not a story (a roof or datum level), or place its rooms so its outline is read",
     # where no one fix is certain (review round 2 of the fixes): what wasn't read, and a person's check
-    "story_by_hand": "check this story's floor by hand",
-    "shape": "check this row by hand",      # never a guessed cause (review round 3 of the fixes)
+    "story_by_hand": "review this story's floor",
+    "shape": "review this row",      # never a guessed cause (review round 3 of the fixes)
     "outlines_sent": "update the Gordium add-in: this one doesn't send the floors' outlines",
     "level": "the add-in sent a level Gordium can't read: re-run the check with the current add-in",
     "nothing": "draw them as Revit Walls and Floors",

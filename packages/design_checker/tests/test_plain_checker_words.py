@@ -151,8 +151,8 @@ def _answers(value):
 def test_a_part_let_through_hides_nothing_else_in_its_text():
     """Review round 4 of B1: the rest of a row holding Table 506.2's title is still read."""
     title = NOT_YET_PARTS[0]
-    assert not problems({"view": {"items": [{"reason": f"Check by hand: {title} IN SQUARE FEET (506.2)."}]}})
-    assert problems({"view": {"items": [{"reason": f"Check by hand: {title}, if door_ends_dead_end"}]}})
+    assert not problems({"view": {"items": [{"reason": f"Review: {title} IN SQUARE FEET (506.2)."}]}})
+    assert problems({"view": {"items": [{"reason": f"Review: {title}, if door_ends_dead_end"}]}})
 
 
 def test_the_pin_finds_each_kind_of_engineers_word():
@@ -182,10 +182,9 @@ def test_a_check_sets_key_is_data_and_its_words_are_read():
 def test_the_egress_law_s_own_rows_are_in_plain_words():
     """Two of the law's own rows: a rule not written part by part, and the sections not checked yet (no file path)."""
     assert egress.NOT_PER_PART == ("this rule isn't written to be checked part by part (each room, door or stair), "
-                                   "and a state law's rules are checked only that way: it isn't checked, so check it "
-                                   "by hand")
+                                   "and a state law's rules are checked only that way: it isn't checked, so review it")
     assert "{file}" not in egress.NOT_YET_WHY and "(The list" not in egress.NOT_YET_WHY
-    assert egress.NOT_YET_WHY.endswith("Check each by hand: {all}.")
+    assert egress.NOT_YET_WHY.endswith("Review each: {all}.")
 
 
 def test_which_code_says_the_use_in_words():

@@ -454,7 +454,7 @@ BED_AND_BREAKFAST = "bed_and_breakfast_inn"       # under the Residential Code o
 # a bed and breakfast stated an R202 bed and breakfast dwelling: R101.2 item 4, read as its other dwellings are (R202's:
 # "resulting from a conversion of a one-family dwelling", so one dwelling unit), its stories and means of egress checked
 BNB_DWELLING = ("an R202 bed and breakfast dwelling", "R101.2 item 4", 1)
-ASK_BY_HAND = "check which code governs by hand, then tick {mark} Yes if it is the Building Code"
+ASK_BY_HAND = "review which code governs, then tick {mark} Yes if it is the Building Code"
 
 
 def by_use(use) -> str | None:
@@ -1401,7 +1401,7 @@ def _answer(code, why, cites, used, ask=None, assumes=(), headline=None):
                        "page": CITES[k][1], "quote": CITES[k][2]} for k in dict.fromkeys(cites)],
             "ask": ask if code is None else None, "assumes": list(assumes), "facts": used,
             # the facts `ask` asks the architect to state or correct, as data (a host's mark answers each one)
-            # (a choice to check by hand asks for no fact: a person decides which code governs)
+            # (a choice to review asks for no fact: a person decides which code governs)
             "ask_facts": asked_facts(ask) if code is None and ask != BY_HAND else [],
             **({"ask_headline": headline} if code is None and headline else {})}
 

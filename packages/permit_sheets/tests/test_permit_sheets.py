@@ -507,9 +507,9 @@ def test_the_sections_not_checked_yet_are_printed_as_needs_review(name):
     assert row["Result"] == "NEEDS REVIEW" and row["Why / what to change"] == item["reason"]    # in full, in the CSV
     flat = _fresh_text(name)
     # G-001's result lines say so, and the table's banner lists every section, under the NEEDS REVIEW line
-    assert f"Not checked yet by Gordium: {len(sections)} code sections, check them by hand (code_analysis.csv line " \
+    assert f"Not checked yet by Gordium: {len(sections)} code sections, review them (code_analysis.csv line " \
            f"{row['Line']})" in flat
-    assert f"NEEDS REVIEW: not checked yet by Gordium, check these {len(sections)} code sections by hand:" in flat
+    assert f"NEEDS REVIEW: not checked yet by Gordium, review these {len(sections)} code sections:" in flat
     # the banner lists exactly the check's sections, in its order (never a substring match)
     [banner] = [b for b in sheets.code_table(got(name)) if b[0] == "__banner__"]
     assert banner == ["__banner__", sheets.NOT_YET_BANNER.format(result="NEEDS REVIEW", n=len(sections),
@@ -526,8 +526,8 @@ def test_while_egress_waits_the_sheets_stay_waiting_and_still_list_the_sections(
     assert status == present.NOT_CHECKED and waits                 # the headline is still WAITING
     flat = _fresh_text("0_no_rooms_yet")
     assert "Egress result: WAITING: NO ROOMS DRAWN YET" in flat
-    assert f"Not checked yet by Gordium: {len(sections)} code sections, check them by hand" in flat
-    assert f"WAITING: NO ROOMS DRAWN YET: not checked yet by Gordium, check these {len(sections)} code sections" in flat
+    assert f"Not checked yet by Gordium: {len(sections)} code sections, review them" in flat
+    assert f"WAITING: NO ROOMS DRAWN YET: not checked yet by Gordium, review these {len(sections)} code sections" in flat
     assert "NEEDS REVIEW: not checked yet" not in flat
 
 
@@ -542,7 +542,7 @@ def test_a_list_of_sections_that_cant_be_read_says_check_the_whole_law(name, mon
     r = check_site(goldens.site(), goldens.facts_of(name), name=name, today=goldens.DATE, interior=house)
     g = source.gather(r, about(), house)
     banners = [b for b in sheets.code_table(g) if b[0] == "__banner__"]
-    assert len(banners) == 1 and "check the whole law by hand" in banners[0][1]
+    assert len(banners) == 1 and "review the whole law" in banners[0][1]
     lines = [r_ for r_ in tables.code_rows(g) if sheets.not_checked_yet(r_) is None]
     assert len(lines) == 1
     # and said under the egress result, on the sheets themselves (review round 2)
@@ -631,7 +631,7 @@ def test_every_csv_row_says_where_g001_shows_it(name):
         if expected:
             assert tier in expected
         elif r["Result"] == "NEEDS REVIEW":
-            assert tier in ("Needs review", "Check by hand: not read by Gordium yet")
+            assert tier in ("Needs review", "Architect review: not read by Gordium yet")
 
 
 @pytest.mark.parametrize("name", list(goldens.HOUSES))

@@ -1,5 +1,5 @@
 """Egress names the code sections Gordium doesn't check yet (Ben, 2026-11-15): one needs-review line, "Not checked yet
-by Gordium: hallway width (R318.6), ceiling height of a new house's rooms (R313.1) and 93 more: check these by hand", every
+by Gordium: hallway width (R318.6), ceiling height of a new house's rooms (R313.1) and 93 more: review these", every
 section in its detail. Without it, a design whose every checked egress rule complies would read "Egress complies"
 while whole sections (window fall protection, hallway width...) were never checked: a false pass.
 
@@ -59,7 +59,7 @@ def test_the_line_is_on_a_checked_house_and_lists_every_section_not_checked_yet(
     [line] = [i for i in egress_items(result["view"]["items"]) if i["id"] == NOT_YET]
     assert line["status"] == present.REVIEW and line["rule"] is None
     assert line["name"] == ("Not checked yet by Gordium: hallway width (R318.6), ceiling height of a new house's rooms "
-                            f"(R313.1) and {len(uncovered()) - 2} more: check these by hand")
+                            f"(R313.1) and {len(uncovered()) - 2} more: review these")
     assert "\n" not in line["name"]                                   # one line in the panel
     assert {"R318.6", "R313.1", "R319.1.1", "R318.1"} <= set(uncovered())
     # window replacement: R321.2.1 has its rule, and BO102.6.3 (a pointer to R321.2, like R321.2) is a reference
@@ -198,9 +198,9 @@ def test_the_sections_come_from_the_coverage_list_and_a_missing_list_needs_revie
     assert missing == [] and "can't be read" in problem
     law = dict(egress.laws(ITHACA)["laws"][0], not_checked_yet=[], coverage_problem=problem)
     [item] = egress._not_yet_items(law)
-    assert item["status"] == present.REVIEW and "check the whole law by hand" in item["reason"]
+    assert item["status"] == present.REVIEW and "review the whole law" in item["reason"]
     waiting = egress._waiting_item(law)              # while no rooms are drawn: said in the waiting row (round 4)
-    assert waiting["status"] == present.NOT_CHECKED and "check the whole law by hand" in waiting["reason"]
+    assert waiting["status"] == present.NOT_CHECKED and "review the whole law" in waiting["reason"]
 
 
 def test_the_generated_list_matches_the_labels_and_the_rulebook():

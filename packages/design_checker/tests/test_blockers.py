@@ -65,9 +65,9 @@ def test_a_gordium_limit_is_never_said_as_a_fix_of_the_model():
     got = blockers.label({"kind": "fix_model", "why": why, "headline": "Fix the model so the door occupant load can be measured"},
                          "door occupant load")
     assert got["owner"] == "gordium" and got["stop"] == "door_load_other_levels"
-    assert got["headline"] == "Gordium can't measure this yet (door occupant load): check it by hand"
+    assert got["headline"] == "Gordium can't measure this yet (door occupant load): review it"
     # a name that isn't a noun reads too (review round 1: "Gordium can't measure the holds stairs yet")
-    assert blockers.headline({}, "holds stairs") == "Gordium can't measure this yet (holds stairs): check it by hand"
+    assert blockers.headline({}, "holds stairs") == "Gordium can't measure this yet (holds stairs): review it"
     assert got["kind"] == "fix_model"                     # its kind, and so every count, unchanged
     mine = blockers.label({"kind": "fix_model", "why": "window sill not measured: the opening's frame isn't given",
                            "headline": "Fix the model so the window sill can be measured"})

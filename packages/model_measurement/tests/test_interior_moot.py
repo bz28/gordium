@@ -252,7 +252,7 @@ def test_every_door_set_aside_leaves_the_doors_unread_never_none():
 
 
 def test_a_set_aside_is_listed_apart_never_as_an_opening_marked_but_not_checked():
-    # not_checked is what the check shows as "marked as an escape opening but isn't checked: check it by hand": a
+    # not_checked is what the check shows as "marked as an escape opening but isn't checked: review it": a
     # blank mark set aside is never one (review round 1)
     got = measure(house())
     assert not [n for n in got["not_checked"] if n["id"] == "cd"]

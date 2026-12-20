@@ -9,7 +9,7 @@ name: New York State                  # how results name where the lot is ("Code
 
 # why zoning isn't checked here, word for word, after "Local zoning: not checked: " (never a pass)
 no_zoning_words: >-
-  Gordium has no zoning rulebook for this address's town or city. Check the local zoning code by hand
+  Gordium has no zoning rulebook for this address's town or city. Review the local zoning code yourself
 
 inherits:                             # the state law in force at every New York address the Uniform Code covers
   - new_york/new_york_state           # 2025 Residential Code of New York State (19 NYCRR Part 1220)

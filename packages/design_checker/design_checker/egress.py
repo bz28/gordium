@@ -24,8 +24,8 @@ the most cautious of both:
   review, naming the problem; never a row from them. Zoning is still checked.
 - **Sections not checked yet** (Ben, 2026-11-15): the law's pieces labeled rule or flag that have no rules in the rulebook
   (the generated 6_coverage_report/<book>.rules.yaml's `not_checked_yet`, never a list in code) are one needs-review
-  item, "Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 84 more: check
-  these by hand", every one listed in its detail; so the law never reads as complying while whole sections were
+  item, "Not checked yet by Gordium: window fall protection (R321.2.1), hallway width (R318.6) and 84 more: review
+  these", every one listed in its detail; so the law never reads as complying while whole sections were
   never checked (principle 4). A piece the list says has rules but none of them is in the rules loaded counts as not
   checked, and a list that can't be read is itself needs review. While the law waits it stays waiting: the waiting
   row's detail lists them instead.
@@ -75,30 +75,29 @@ BAD_RULES = "The {title} rules don't pass the rule checks (python -m rule_format
 # the law's rules are checked once and frozen (rule_format/published.py): a certificate that is missing or no longer
 # matches the files gives no rules, never a check against rules no one validated
 UNPUBLISHED = ("None of the {title} rules was used: they are validated once and frozen, and the frozen copy can't be "
-               "used ({why}). Check this law by hand")
+               "used ({why}). Review this law yourself")
 NO_RULES = "No rulebook in {folder}/5_building_code_rules/: nothing of this law was checked"
 INTERIOR_PROBLEM = "The interior drawing: {why}"
 SKIPPED = ("{name} is marked as an escape opening but isn't checked: {why}. An escape opening may also be required in a "
-           "{where} (R319.1), which {are} read from the drawing yet: check it by hand")
+           "{where} (R319.1), which {are} read from the drawing yet: review it")
 # the spaces R319.1 also asks for one in, unless the description says (as a settled claim) the house has none
 SKIPPED_SPACES = (("basement", "basement"), ("habitable_attic", "habitable attic"),
                   ("sleeping_loft", "room a sleeping loft is open to"))
 SKIPPED_ALL_CLAIMED = ("{name} is marked as an escape opening but isn't checked: {why}. The description says the house "
                        "has no basements, no habitable attics and no sleeping lofts, the other spaces R319.1 asks for "
-                       "one in: check it by hand")
+                       "one in: review it")
 NOT_PER_PART = ("this rule isn't written to be checked part by part (each room, door or stair), and a state law's "
-                "rules are checked only that way: it isn't checked, so check it by hand")
+                "rules are checked only that way: it isn't checked, so review it")
 COVERAGE = "6_coverage_report/*.rules.yaml"      # which pieces labeled rule have rules (python -m section_labeling coverage)
 NAMES = "section_names.yaml"                      # plain names for them, by hand (wording only)
 NOT_YET_ID = "not_checked_yet"
-NOT_YET_NAME = "Not checked yet by Gordium: {first}{more}: check these by hand"
+NOT_YET_NAME = "Not checked yet by Gordium: {first}{more}: review these"
 NOT_YET_WHY = ("Gordium doesn't check these sections of the {title} yet, so it never says {short} complies while any "
-               "is left. Check each by hand: {all}.")      # {short}: state.yaml's complies_words, else the title's word
-NOT_YET_WAITING = ". Not checked yet by Gordium, even once the rooms are drawn (check these by hand): {all}"
-NO_COVERAGE = ("Gordium can't tell which sections of the {title} it doesn't check yet ({why}): check the whole law by "
-               "hand")
+               "is left. Review each: {all}.")      # {short}: state.yaml's complies_words, else the title's word
+NOT_YET_WAITING = ". Not checked yet by Gordium, even once the rooms are drawn (review these): {all}"
+NO_COVERAGE = ("Gordium can't tell which sections of the {title} it doesn't check yet ({why}): review the whole law")
 NOTHING_APPLIED = ("None of the {title} rules applied to the parts drawn (every one not applicable): nothing of this law "
-                   "was checked, so check it by hand")
+                   "was checked, so review it")
 SECTIONS = "sections"             # an item's `open` for the sections not checked yet (design_checker/grouping.py)
 # what the interior description says the house has none of: one item per claim, never hidden, counted toward nothing
 HAS_NONE_ID = "has_none"
