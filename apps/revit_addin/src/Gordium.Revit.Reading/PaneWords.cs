@@ -658,6 +658,7 @@ public static class PaneWords
     public static string StaleBefore(StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => "before the check you cancelled",
+        StaleReason.ZoneDoubted => "before Gordium doubted the zoning district",
         _ => "before the model changed",
     };
 
@@ -676,6 +677,7 @@ public static class PaneWords
     public static string StaleSub(StaleReason reason, DateTime checkedAt) => reason switch
     {
         StaleReason.Cancelled => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · a later check was cancelled",
+        StaleReason.ZoneDoubted => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · district in doubt since",
         _ => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · model changed since",
     };
 
@@ -685,7 +687,12 @@ public static class PaneWords
     public static string StaleStrip(StaleReason reason, DateTime checkedAt)
     {
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        return reason == StaleReason.Cancelled ? $"Results from {at}, {StaleBefore(reason)}" : $"Model changed after {at}";
+        return reason switch
+        {
+            StaleReason.Cancelled => $"Results from {at}, {StaleBefore(reason)}",
+            StaleReason.ZoneDoubted => $"District in doubt after {at}",
+            _ => $"Model changed after {at}",
+        };
     }
 
     /// <summary>A copied row once stale: "... (checked 14:32, before the check you cancelled)".</summary>
@@ -697,12 +704,14 @@ public static class PaneWords
     public static string StaleDetail(DateTime checkedAt, StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"These results are from {checkedAt:HH:mm}, {StaleBefore(reason)}: this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district since this check ({checkedAt:HH:mm}): this verdict may not hold. Confirm or change the district in Project details, then check again.",
         _ => $"The model changed after this check ({checkedAt:HH:mm}): this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
     };
 
     public static string StaleStep(StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"{CheckWords.RunAgainStart}: these results are from {StaleBefore(reason)}.",
+        StaleReason.ZoneDoubted => "Confirm or change the district in Project details, then check again.",
         _ => $"{CheckWords.RunAgainStart}: the model changed after this check.",
     };
 
@@ -717,6 +726,7 @@ public static class PaneWords
     public static string StaleBadgeTip(StaleReason reason, string at) => reason switch
     {
         StaleReason.Cancelled => $"These results are from the {at} check, {StaleBefore(reason)}. Click to check again.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district the {at} check used. Confirm it in Project details, then check again.",
         _ => $"The model changed after the {at} check. Click to check again.",
     };
 
@@ -725,6 +735,7 @@ public static class PaneWords
     public static string StaleSelection(string mentioned, string at, StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"{mentioned} at the check at {at}, {StaleBefore(reason)}, so {CheckWords.RunAgain}.",
+        StaleReason.ZoneDoubted => $"{mentioned} at {at}. Gordium isn't sure of the district since.",
         _ => $"{mentioned} at {at}. The model changed since.",
     };
 
@@ -732,6 +743,7 @@ public static class PaneWords
     public static string StaleSummaryRefusal(string at, StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"These results are from the check at {at}, {StaleBefore(reason)}, so they may not hold: {CheckWords.RunAgain}, then save the summary.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district the check at {at} used: confirm or change it in Project details and {CheckWords.RunAgain}, then save the summary.",
         _ => $"The model changed after the check at {at}, so its results may not hold: {CheckWords.RunAgain}, then save the summary.",
     };
 
@@ -740,6 +752,7 @@ public static class PaneWords
     public static string StaleTitle(StaleReason reason, DateTime when) => reason switch
     {
         StaleReason.Cancelled => "Check cancelled",
+        StaleReason.ZoneDoubted => "The zoning district is in doubt",
         _ => "The model changed after this check",
     };
 
@@ -747,6 +760,7 @@ public static class PaneWords
     public static string StaleWords(StaleReason reason, DateTime when) => reason switch
     {
         StaleReason.Cancelled => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}, before the check you cancelled, and may be out of date. They stay marked out of date until you {CheckWords.RunAgain}.",
+        StaleReason.ZoneDoubted => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}, {StaleBefore(reason)}. They stay marked out of date until you confirm or change it and {CheckWords.RunAgain}.",
         _ => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} and may be out of date. They stay marked out of date until you {CheckWords.RunAgain}.",
     };
 

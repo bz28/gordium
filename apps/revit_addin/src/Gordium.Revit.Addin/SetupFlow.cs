@@ -685,6 +685,9 @@ internal static class SetupRun
                     // the place its parcel map found the lot in, or outside it, for this address (saved on Save with
                     // it); a lookup that failed or doubts the lot changes nothing
                     SetupFacts.LookedUp(Draft, found, sent);
+                    // results checked on the district now in doubt are kept no longer, nor shown as current (merge of #541)
+                    if (_model is not null && doc is { IsValidObject: true } && ScreenOne.Doubt(Screen(), Draft) is { Shown: true })
+                        ResultsPane.ZoneDoubted(doc);
                     Redraw();
                 });
             }

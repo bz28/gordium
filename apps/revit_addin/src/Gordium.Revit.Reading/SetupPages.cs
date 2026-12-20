@@ -535,6 +535,11 @@ public static class ScreenOne
     /// <summary>The district field's words while the lookup isn't sure of the district it shows.</summary>
     public const string DoubtWords = DoubtStart + ": confirm or change.";
 
+    /// <summary>The words over results checked before a Look up that doubts the district they were checked on (merge of
+    /// #541: its Results tab shows the kept results again; never as current while the district they rest on is in doubt).</summary>
+    public static string DoubtedSince(DateTime checkedAt) =>
+        $"Gordium isn't sure of the district since this check ({checkedAt:HH:mm}): confirm or change it in Project details, then check again.";
+
     /// <summary>The district's source chip while its doubt is said on the field: the map named, never "used live" beside
     /// "Gordium isn't sure of the district" (GOD-21 walkthrough, 05_step1_review: the chip read as the district in use).
     /// The source's first part (the map's name) with ", not sure"; any other chip unchanged.</summary>

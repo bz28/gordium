@@ -1984,6 +1984,24 @@ internal static class Program
                             Check(!asked.Contains("check again") && !asked.Contains("results tab none"),
                                   $"27c: switching tabs never starts a check ({string.Join(", ", asked)})");
                         }, width: 680);
+                        // a Look up on Project details doubts the district the results were checked on: the Results tab
+                        // shows them greyed, saying why, never as current (merge of #541 into the GOD-21 walkthrough fixes)
+                        Step(make(theme, []), "27c2_tabs_results_zone_doubted_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                            p.Setup(title, tabScreen, tabDraft, [], "apt");
+                            p.ZoneDoubted();
+                            p.ClickTab(PaneTab.Results);
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results, "27c2: the Results tab shows the last results again");
+                            var update = FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content is string w && w == CheckWords.Update).ToList();
+                            Check(update.Count == 1, $"27c2: greyed, the header button says Update ({update.Count})");
+                            var strip = FindAll<Border>(p.View).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
+                            Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("District in doubt after ", StringComparison.Ordinal)),
+                                  "27c2: the strip says the district is in doubt, never that the model changed");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("odel changed", StringComparison.Ordinal)),
+                                  "27c2: nothing says the model changed");
+                        }, width: 680);
                         var asked2 = new List<string>();
                         Step(make(theme, asked2), "27d_tabs_not_checked_house", 430, dark, p =>
                         {

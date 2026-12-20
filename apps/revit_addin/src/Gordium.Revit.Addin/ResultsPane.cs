@@ -339,6 +339,16 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>Whether the pane shows the Setup form now.</summary>
     internal static bool ShowsSetup() => _view?.ShowsSetup == true;
 
+    /// <summary>A Look up doubts the district on the field of <paramref name="doc"/>: the answer Check may show again
+    /// forgotten (Check runs, and the setup gate asks for the district first), and the results held for it greyed, saying
+    /// why (ScreenOne.DoubtedSince). Never the old passes shown as current on a district now in doubt.</summary>
+    internal static void ZoneDoubted(Document doc)
+    {
+        CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));
+        if (_view is not null && _checked is not null && doc.Equals(_checked))
+            _view.MarkStale(StaleReason.ZoneDoubted);
+    }
+
     /// <summary>The Setup form drawn again (the panel's thread): after a choice, or when the place's options arrive;
     /// only while the pane shows it.</summary>
     internal static void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open) =>

@@ -240,6 +240,47 @@ public sealed class AddressLookupTests
                         File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ProjectStep.cs")), StringComparison.Ordinal);
     }
 
+    /// <summary>Merge of #541 (the Project details / Results tabs): the Results tab shows the kept results again, so a
+    /// Look up that doubts the district they were checked on (with the field showing it) forgets the answer Check may
+    /// show again (Check runs, and the setup gate asks for the district) and greys them, every stale wording saying the
+    /// district is in doubt, never that the model changed or that they stand.</summary>
+    [Fact]
+    public void Results_checked_on_a_district_now_in_doubt_are_greyed_and_never_kept()
+    {
+        var at = new DateTime(2026, 12, 20, 14, 32, 0);
+        var doubted = ResultRows.Stale(new ResultModel(Verdict.Complies, "Complies", "c", [], [], ""), at, ScreenOne.DoubtedSince(at), StaleReason.ZoneDoubted);
+        Assert.Equal(StaleReason.ZoneDoubted, doubted.StaleKind);
+        Assert.StartsWith("Gordium isn't sure of the district since this check (14:32)", doubted.Stale, StringComparison.Ordinal);
+        Assert.Equal("District in doubt after 14:32", PaneWords.StaleStrip(StaleReason.ZoneDoubted, at));
+        foreach (var words in new[]
+                 {
+                     PaneWords.StaleSub(StaleReason.ZoneDoubted, at), PaneWords.StaleDetail(at, StaleReason.ZoneDoubted),
+                     PaneWords.StaleStep(StaleReason.ZoneDoubted), PaneWords.StaleBadgeTip(StaleReason.ZoneDoubted, "14:32"),
+                     PaneWords.StaleSelection("2 results mentioned it", "14:32", StaleReason.ZoneDoubted),
+                     PaneWords.StaleSummaryRefusal("14:32", StaleReason.ZoneDoubted), PaneWords.StaleTitle(StaleReason.ZoneDoubted, at),
+                     PaneWords.StaleWords(StaleReason.ZoneDoubted, at), CheckWords.UpdateName(StaleReason.ZoneDoubted, at),
+                 })
+        {
+            Assert.DoesNotContain("model changed", words, StringComparison.OrdinalIgnoreCase);
+            Assert.Contains("district", words, StringComparison.Ordinal);
+        }
+        // the kept answer forgotten: Check runs, never shows the old passes as standing
+        var kept = new KeptCheck();
+        kept.Answered(new KeptAnswer("doc", at, new KeptChecker("1", "s", "f", new Dictionary<string, string>(), "b"), "ctx"), fresh: true);
+        Assert.NotNull(kept.Kept);
+        kept.Changed("doc");
+        Assert.Null(kept.Kept);
+        // wired: the lookup's end calls it while the field shows the doubted district; it forgets and greys
+        var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
+        var flow = File.ReadAllText(Path.Combine(src, "SetupFlow.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("ScreenOne.Doubt(Screen(), Draft) is { Shown: true })\n                        ResultsPane.ZoneDoubted(doc);", flow, StringComparison.Ordinal);
+        var pane = File.ReadAllText(Path.Combine(src, "ResultsPane.cs"));
+        Assert.Contains("CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));", pane, StringComparison.Ordinal);
+        Assert.Contains("_view.MarkStale(StaleReason.ZoneDoubted);", pane, StringComparison.Ordinal);
+        // the copy the Results tab keeps greyed too, with the doubt's words
+        Assert.Contains("ResultRows.Stale(kept, last.When, Why(reason, last.When), reason)", File.ReadAllText(Path.Combine(src, "ResultsView.cs")), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_district_the_lookup_doubts_is_said_on_its_field_and_checks_nothing_until_confirmed()
     {

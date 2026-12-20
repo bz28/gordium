@@ -1443,15 +1443,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private List<FoldItem> _folds = [];
 
     /// <summary>The model changed since the check: everything shown greyed (ResultRows.Stale), with why, once.</summary>
-    internal void MarkStale()
+    internal void MarkStale(StaleReason reason = StaleReason.ModelChanged)
     {
         // the results kept behind the setup flow greyed too: the Results tab never shows them as current (GOD-21 idea 3)
         if (_last is { Model: { Stale: null } kept } last && !ReferenceEquals(last, _content))
-            _last = last with { Model = ResultRows.Stale(kept, last.When), MarksAdded = 0, ClearWords = "" };
+            _last = last with { Model = ResultRows.Stale(kept, last.When, Why(reason, last.When), reason), MarksAdded = 0, ClearWords = "" };
         if (_content is not { Model: { Stale: null } model } content)
             return;
-        Show(content with { Model = ResultRows.Stale(model, content.When), MarksAdded = 0, ClearWords = "" });
+        if (ShowsSetup)
+        {
+            // the form shown over them: greyed as they are kept, drawn greyed when shown again, never drawn over the form
+            _content = content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" };
+            return;
+        }
+        Show(content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" });
     }
+
+    private static string? Why(StaleReason reason, DateTime when) =>
+        reason == StaleReason.ZoneDoubted ? ScreenOne.DoubtedSince(when) : null;
 
     /// <summary>A check that failed: every row of the last check taken down, and why (held while a check runs: its
     /// progress line stays).</summary>
