@@ -137,7 +137,7 @@ public sealed class PaneTreeTests
         var v = CalmPane.Verdict(m, At);
         Assert.Equal(buttons.Fail, Said(v.Line, "fails?"));
         Assert.Equal(buttons.NeedsYou, work.Told ? Said(v.Line, "waits? on you") : Said(v.Line, "needs? review"));
-        Assert.Equal(buttons.ByHand, Said(v.Line, "to check by hand"));
+        Assert.Equal(buttons.ByHand, Said(v.Line, "to review"));
         // the badge: the fails, and every rule open but the fails (what needs you, to check by hand, not checked)
         var badge = RibbonBadge.Of(m, At);
         Assert.Equal(buttons.Fail, badge.Fails);
@@ -168,7 +168,7 @@ public sealed class PaneTreeTests
     {
         var m = Model(Tree());
         var v = CalmPane.Verdict(m, At);
-        Assert.Equal((CalmPane.DoesNotComply, "2 fails · 3 rules wait on you · 1 to check by hand"), (v.Title, v.Line));
+        Assert.Equal((CalmPane.DoesNotComply, "2 fails · 3 rules wait on you · 1 to review"), (v.Title, v.Line));
         var tally = PaneTree.Count(m.Views!);
         // counted by hand: D and F fail; S, S2, S3 wait on you; L to check by hand; W and P1 pass (F fails elsewhere: never
         // a pass); M and N are settled, never counted on a button
@@ -700,7 +700,8 @@ public sealed class PaneTreeTests
         // the words, counts and buttons take them: the view's own lines
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(st));", view, StringComparison.Ordinal);
-        Assert.Contains("Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));", view, StringComparison.Ordinal);
+        // a row ticked Reviewed is grey, never its status colour (GOD-30: "Reviewed by you · still open")
+        Assert.Contains("Ink(word, stale || mark.Done == true ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));", view, StringComparison.Ordinal);
         Assert.Contains("face.SetResourceReference(BackgroundProperty, fill);", view, StringComparison.Ordinal);
     }
 
