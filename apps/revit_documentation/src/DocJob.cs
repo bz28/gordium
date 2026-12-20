@@ -19,7 +19,7 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
     private Document? _doc;
     private IReadOnlyList<string> _plans = [];     // the floor plans the architect said to look at
     private bool _changed;                  // the model changed since it was last read
-    private bool _written;                  // our own write went in since the answer drawn was worked out
+    private bool _unseen;                   // the model changed (ours or the architect's) since the answer drawn was read
     private bool _ours;                     // Revit's selection or model is being changed by us, not the architect
 
     internal DocPane Pane => _pane ??= new DocPane(this);
@@ -54,12 +54,12 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
     }
 
     /// <summary>Work that ended without an answer: the answer drawn stays, marked if the model changed since it was read
-    /// (by the architect, or by our own write whose check then failed).</summary>
+    /// (by the architect, by an undo, or by our own write) and no answer read since has been drawn.</summary>
     private void Wrong(string words)
     {
         Working = false;
         Pane.Problem(words);
-        if (_changed || _written)
+        if (_unseen)
             Pane.Stale();
     }
 
@@ -95,6 +95,7 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
         if (_ours || !Open || !doc.Equals(_doc))
             return;
         _changed = true;
+        _unseen = true;
         if (Working || !Pane.Checked)       // said once the answer being worked out is in
             return;
         if (undone && names.Any(n => n.StartsWith("Gordium: ", StringComparison.Ordinal)))
@@ -232,7 +233,7 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
             {
                 then(answer);
                 if (!Working)
-                    _written = false;       // the answer drawn was worked out after any write of ours
+                    _unseen = _changed;     // what the answer just drawn hasn't seen: changes since its read
                 if (_changed && !Working)
                     Pane.Stale();
             });
@@ -333,7 +334,7 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
             work();
             if (t.Commit() != TransactionStatus.Committed)
                 throw new InvalidOperationException("Revit didn't keep the change: nothing was changed");
-            _written = true;
+            _unseen = true;
         }
         finally { _ours = false; }
     }
