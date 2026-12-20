@@ -780,11 +780,11 @@ internal sealed class RoomsStep : ISetupStep
         face.MouseEnter += (_, e) =>
         {
             face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-            entered = e.GetPosition(face);
+            entered = e.GetPosition(null);                    // the window's, so a scroll under a still cursor is no move (round 6)
         };
         face.MouseMove += (_, e) =>
         {
-            if (entered is { } at && (e.GetPosition(face) - at).Length >= HoverMoved && !hover.IsEnabled)
+            if (entered is { } at && (e.GetPosition(null) - at).Length >= HoverMoved && !hover.IsEnabled)
             {
                 entered = null;                               // once per stay on the row
                 hover.Start();
@@ -800,7 +800,9 @@ internal sealed class RoomsStep : ISetupStep
         // began on this row: the release of the click that opened the page (on step 3's card) lands on whichever row
         // the page draws under the cursor, and must do nothing there (live check of build 19)
         var pressed = false;
-        face.MouseLeftButtonDown += (_, _) => pressed = true;
+        // a double click's second press is never a row's own (review round 6: the card's double click landed its second
+        // press and release on the row drawn under it)
+        face.MouseLeftButtonDown += (_, e) => pressed = !SetupPages.SecondClick(e.ClickCount);
         face.MouseLeave += (_, _) => pressed = false;
         face.MouseLeftButtonUp += (_, e) =>
         {
@@ -844,11 +846,15 @@ internal sealed class RoomsStep : ISetupStep
                 var names = new C.StackPanel();
                 foreach (var n in confirm.NoNames)
                     names.Children.Add(Words(n, Caption, wrap: true));
-                panel.Children.Add(new C.Expander
+                var listKey = key + ":nos";                   // kept open across redraws, as every fold here (round 6)
+                var fold = new C.Expander
                 {
                     Header = Words($"The {confirm.No} saved as No", Body), Content = names, Tag = NoListTag,
-                    Margin = new W.Thickness(0, 0, 0, 8),
-                });
+                    Margin = new W.Thickness(0, 0, 0, 8), IsExpanded = _open.Contains(listKey),
+                };
+                fold.Expanded += (_, _) => _open.Add(listKey);
+                fold.Collapsed += (_, _) => _open.Remove(listKey);
+                panel.Children.Add(fold);
             }
             // something would fail: Go back is the primary and first, Save plain (live check of build 19), as Save and
             // check's own confirmation; nothing would: Save is

@@ -354,11 +354,40 @@ public sealed class FlatTicksTests
         Assert.Null(FlatTicks.SaveAndCheckWarning(screen, draft));
         draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, false);
         Assert.Equal($"{RoomsMarks.PlainName(escape)}: 1 bedroom has no escape window ticked (Bedroom, Apt 101): it can't pass, and fails wherever "
-                     + "the code requires one once every room's sleeping room answer is saved. Saved as No: WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101. "
+                     + $"the code requires one once every room's sleeping room answer is saved. {RoomsMarks.PlainName(escape)} saved as No: WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101. "
                      + "Save anyway and check?", FlatTicks.SaveAndCheckWarning(screen, draft));
         // one ticked again: a Yes left, nothing to say
         draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, true);
         Assert.Null(FlatTicks.SaveAndCheckWarning(screen, draft));
+    }
+
+    [Fact]
+    public void Save_and_check_s_warning_says_every_list_s_fails_before_any_no()
+    {
+        // review round 6 of #546: with two lists warning, the second's fail came after the first's Nos
+        var (lines, escape, exit) = Build();
+        var screen = new SetupScreen("building", [], lines, [], []);
+        var draft = new SetupDraft();
+        foreach (var id in new[] { "wn01", "wn02" })
+            draft.TickMark(Marks.EscapeOpening, id, escape.YesNo.Single(e => e.Id == id).Name, false);
+        foreach (var id in new[] { "d104a", "d104b" })
+            draft.TickMark(Marks.ExitDoor, id, exit.YesNo.Single(e => e.Id == id).Name, false);
+        var said = FlatTicks.SaveAndCheckWarning(screen, draft)!;
+        var lastFail = said.IndexOf("no exit door ticked", StringComparison.Ordinal);
+        var firstNo = said.IndexOf("saved as No:", StringComparison.Ordinal);
+        Assert.True(lastFail > 0 && said.IndexOf("no escape window ticked", StringComparison.Ordinal) >= 0 && lastFail < firstNo, said);
+    }
+
+    [Fact]
+    public void A_flat_row_acts_only_on_its_own_single_click_and_a_real_move_and_its_list_of_nos_stays_open()
+    {
+        // review round 6 of #546 (WPF can't fake a double click's count or a real mouse move in a render): a double
+        // click's second press is never a row's; the hover's move is measured on the window, so a scroll isn't one;
+        // the folded list of Nos kept open across redraws in the open set
+        Assert.Contains("pressed = !SetupPages.SecondClick(e.ClickCount);", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("(e.GetPosition(null) - at).Length >= HoverMoved", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("IsExpanded = _open.Contains(listKey),", Env.SetupUi, StringComparison.Ordinal);
+        Assert.True(SetupPages.SecondClick(2));
     }
 
     [Fact]

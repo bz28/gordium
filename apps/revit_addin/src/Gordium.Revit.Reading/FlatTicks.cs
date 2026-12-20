@@ -297,6 +297,7 @@ public static class FlatTicks
         if (draft is null)
             return null;
         var said = new List<string>();
+        var nosSaid = new List<string>();                  // after every list's fails: what fails first (review round 6)
         foreach (var line in screen.Lines.Where(Applies))
         {
             var writes = TickBoxes.Writes(line, draft);
@@ -311,10 +312,11 @@ public static class FlatTicks
                 continue;
             var byId = line.YesNo.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
             said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without)}");
-            said.Add($"Saved as No: {string.Join("; ", nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id))}.");
+            nosSaid.Add($"{RoomsMarks.PlainName(line)} saved as No: {string.Join("; ", nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id))}.");
         }
         if (said.Count == 0)
             return null;
+        said.AddRange(nosSaid);
         said.Add("Save anyway and check?");
         return string.Join(" ", said);
     }
