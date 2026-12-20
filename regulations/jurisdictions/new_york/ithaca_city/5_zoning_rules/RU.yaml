@@ -649,12 +649,12 @@ rules:
       - when: primary_buildings >= 2 and not primary_buildings_same_use
         reason: >-
           Not every primary building on the lot is stated to hold the lot's use: each building needs its own
-          use's lot area, added together (§325-8B(1)); check by hand.
+          use's lot area, added together (§325-8B(1)); review it.
       - when: primary_buildings >= 2 and use in ["one_family_attached", "multiple_family", "dormitory"]
         reason: >-
           This use's lot area grows with the units, rooms or occupants in each building (or is itself open,
-          or a flag), and how they are split between the buildings isn't known: check by hand, each
-          building's own lot area added together (§325-8B(1)).
+          or a flag), and how they are split between the buildings isn't known: review it, each building's
+          own lot area added together (§325-8B(1)).
     sources:
       - file: chapter_325_zoning_2026-10.pdf
         page: 26
@@ -792,6 +792,13 @@ rules:
       garage, a shed, an accessory dwelling unit, §325-3B) isn't a primary building.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: RU.yards_not_shared
     kind: flag
@@ -885,10 +892,17 @@ rules:
     notes: >-
       With one primary building on the lot (garages, sheds and an accessory dwelling unit are accessory buildings, not
       primary ones) nothing on the lot can share its yards: not applicable. With two or more, this needs review until
-      the open question is answered: check by hand that no building stands in another's required yard, and how the space
+      the open question is answered: review whether any building stands in another's required yard, and how the space
       between them is divided. The primary buildings are counted as for §325-8B(1).
     drafted_by: claude
     status: draft
+    revised:
+    - field: notes
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: RU.stream_setback
     kind: rule
@@ -1459,13 +1473,20 @@ rules:
         reading: the green space is half the developable area and may lie anywhere on the lot
     notes: >-
       Not checked yet: Gordium doesn't measure green space (planting, lawns, paving, parking), so this always needs
-      review; check it by hand under chart p.3 note 13 and §325-3B GREEN SPACE. Worked by hand for a 100 x 150 ft lot
+      review; review it under chart p.3 note 13 and §325-3B GREEN SPACE. Worked by hand for a 100 x 150 ft lot
       (15,000 sf): front 25 ft, sides 10 ft and 10 ft, rear 25% of 150 = 37.5 ft (between note 17's 30 ft and the 50 ft
       cap) leave a developable area of (100 - 20) x (150 - 25 - 37.5) = 80 x 87.5 = 7,000 sf; half of it, 3,500 sf, must
       be green space, at least 75% of that (2,625 sf) softscape. The 25% coverage limit allows 3,750 sf of buildings on
       the same lot (the rule “Maximum lot coverage by buildings (chart p.3, §325-8A(10))”).
     drafted_by: claude
     status: draft
+    revised:
+    - field: notes
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: RU.front_yard
     kind: rule
@@ -1927,10 +1948,17 @@ rules:
         reading: only other buildings built new (after the rule) count toward the 500 ft
     notes: >-
       Not checked yet: Gordium doesn't map the uses of the buildings around the lot, so this always needs review for
-      new construction; check it by hand under chart p.2 note 5, measuring 500 ft from the edge of the lot (its
+      new construction; review it under chart p.2 note 5, measuring 500 ft from the edge of the lot (its
       property line). Stated as a conversion of an existing building (conversion), the note doesn't apply.
     drafted_by: claude
     status: draft
+    revised:
+    - field: notes
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: RU.parking_one_family
     kind: rule

@@ -683,12 +683,12 @@ rules:
       - when: primary_buildings >= 2 and not primary_buildings_same_use
         reason: >-
           Not every primary building on the lot is stated to hold the lot's use: each building needs its own
-          use's lot area, added together (§325-8B(1)); check by hand.
+          use's lot area, added together (§325-8B(1)); review it.
       - when: primary_buildings >= 2 and use in ["one_family_attached", "multiple_family", "dormitory", "nursing_home", "one_family_detached_zero_lot_line"]
         reason: >-
           This use's lot area grows with the units, rooms or occupants in each building (or is itself open,
-          or a flag), and how they are split between the buildings isn't known: check by hand, each
-          building's own lot area added together (§325-8B(1)).
+          or a flag), and how they are split between the buildings isn't known: review it, each building's
+          own lot area added together (§325-8B(1)).
     sources:
       - file: chapter_325_zoning_2026-10.pdf
         page: 26
@@ -841,6 +841,13 @@ rules:
       garage, a shed, an accessory dwelling unit, §325-3B) isn't a primary building.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: R-3b.yards_not_shared
     kind: flag
@@ -934,10 +941,17 @@ rules:
     notes: >-
       With one primary building on the lot (garages, sheds and an accessory dwelling unit are accessory buildings, not
       primary ones) nothing on the lot can share its yards: not applicable. With two or more, this needs review until
-      the open question is answered: check by hand that no building stands in another's required yard, and how the space
+      the open question is answered: review whether any building stands in another's required yard, and how the space
       between them is divided. The primary buildings are counted as for §325-8B(1).
     drafted_by: claude
     status: draft
+    revised:
+    - field: notes
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: R-3b.stream_setback
     kind: rule
@@ -2704,7 +2718,7 @@ rules:
         reason: >-
           An existing accessory building in a required front yard: §325-28C(8)(b) sets no setback for an ADU in an
           existing accessory building, which may be altered or expanded only if it doesn't further encroach upon a
-          setback for new construction. Check by hand that the building isn't being enlarged toward the street.
+          setback for new construction. Review whether the building is being enlarged toward the street.
     sources:
       - file: chapter_325_zoning_2026-10.pdf
         page: 72
@@ -2814,6 +2828,13 @@ rules:
       structure", §325-28C(8)(a)). Research: docs/research/2026-10-29_accessory_dwelling_units.md.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: R-3b.adu_attached_size
     kind: rule
@@ -2827,7 +2848,7 @@ rules:
           and adu_floor_area <= 0.4 * primary_floor_area
         reason: >-
           Within 40% of the whole primary structure (the ADU included) but over 40% of the rest of it: which is
-          meant is this rule's open question. Check by hand or ask the zoning office.
+          meant is this rule's open question. Review it or ask the zoning office.
     sources:
       - file: chapter_325_zoning_2026-10.pdf
         page: 72
@@ -2898,6 +2919,13 @@ rules:
       Research: docs/research/2026-10-29_accessory_dwelling_units.md.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: R-3b.adu_detached_size
     kind: rule
@@ -2909,8 +2937,8 @@ rules:
       - when: adu_existing_building and not (adu_footprint <= 800 and adu_height <= 20 and adu_stories <= 2)
         reason: >-
           An existing accessory building larger than new construction may be: §325-28C(7)(b) sets no size limit
-          for it, but it may be altered or expanded only within the limits for new construction. Check by hand that
-          it isn't being enlarged.
+          for it, but it may be altered or expanded only within the limits for new construction. Review whether it is
+          being enlarged.
     sources:
       - file: chapter_325_zoning_2026-10.pdf
         page: 72
@@ -2958,6 +2986,13 @@ rules:
       Research: docs/research/2026-10-29_accessory_dwelling_units.md.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
 
   - id: R-3b.adu_detached_setbacks
     kind: rule
@@ -2970,7 +3005,7 @@ rules:
         reason: >-
           An existing accessory building nearer a lot line than new construction may be: §325-28C(8)(b) sets no
           setback for it, but it may be altered or expanded only if it doesn't further encroach upon a setback for
-          new construction. Check by hand that it isn't being enlarged toward the lot line.
+          new construction. Review whether it is being enlarged toward the lot line.
     sources:
       - file: chapter_325_zoning_2026-10.pdf
         page: 72
@@ -3022,3 +3057,10 @@ rules:
       ft). Research: docs/research/2026-10-29_accessory_dwelling_units.md.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (GOD-35)
+      date: 2026-12-20
+      why: >-
+        Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+        No quote, formula, threshold or result changes.
