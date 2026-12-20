@@ -73,6 +73,14 @@ internal sealed class Pane
         _view.Restore(had, null);
     }
 
+    /// <summary>A check that failed, as ResultsPane.Failed shows it: the progress ended first (the check no longer runs),
+    /// then the error card.</summary>
+    public void FailedAfterCheck(CheckFailure failure)
+    {
+        _view.EndProgress();
+        _view.Failed(failure);
+    }
+
     /// <summary>A check ended with nothing sent (a fact still missing), as CheckProject ends it: the pane told, the
     /// progress ended (ResultsPane.ShowSetup ends it before the form is shown again).</summary>
     public void NothingSent()

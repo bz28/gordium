@@ -111,7 +111,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private readonly C.TextBlock _title;
     private readonly C.Button _again;
 
-    /// <summary>The header button's words as shown now (Check, Check again, Update): what a refused click names.</summary>
+    /// <summary>The header button's words as shown now (Check, Check again): what a refused click names.</summary>
     public string AgainWords => _again.Content as string ?? CheckWords.Check;
 
     private readonly C.TextBlock _status = Small("");
@@ -119,6 +119,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     // the list scrolls away with it)
     private readonly C.Border _staleStrip = new() { Visibility = W.Visibility.Collapsed, Tag = StaleStripTag };
     private readonly C.TextBlock _staleWords = Small("");
+
+    /// <summary>The out-of-date banner's one button, Check again (the redesign's "Check again / what changed": one banner,
+    /// one button); the header's is hidden while it shows.</summary>
+    private readonly C.Button _staleAgain;
     private readonly C.Border _bodyHost = new();
     private readonly C.StackPanel _missing = new() { Margin = new W.Thickness(12, 4, 12, 12) };
     private readonly C.ScrollViewer _missingScroll;
@@ -284,6 +288,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     // or what was chosen here since
     private readonly Dictionary<string, CheckSetChoice> _chosen = new(StringComparer.Ordinal);
     private string? _detailId;                                // the row whose detail is shown, or null for the list
+    private string? _detailKey;                               // the project (key) that detail was opened on
     private double _listOffset;                               // where the list was scrolled when the detail opened
     private bool _quiet;                                      // a selection the panel makes itself: never sent to Revit
 
@@ -349,13 +354,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         W.Automation.AutomationProperties.SetLiveSetting(_status, W.Automation.AutomationLiveSetting.Polite);
         head.Children.Add(_status);
         // out of date (GOD-12 item 5): one line pinned here, the clock and "Model changed after 14:32", never scrolled away
-        _staleWords.TextWrapping = W.TextWrapping.NoWrap;
-        _staleWords.TextTrimming = W.TextTrimming.CharacterEllipsis;
         _staleWords.FontWeight = W.FontWeights.SemiBold;
-        _staleStrip.Child = WithGlyph(PanelStatus.Stale, _staleWords, size: 12);
+        // the redesign: one banner over everything greyed, its one button Check again (the header's hidden meanwhile)
+        _staleWords.TextWrapping = W.TextWrapping.Wrap;
+        _staleWords.VerticalAlignment = W.VerticalAlignment.Center;
+        _staleAgain = CauseCardsView.Primary(CheckWords.CheckAgain, () => _checkAgain());
+        _staleAgain.Margin = new W.Thickness(8, 0, 0, 0);
+        _staleAgain.VerticalAlignment = W.VerticalAlignment.Center;
+        _staleAgain.Tag = StaleAgainTag;
+        var staleLine = new C.DockPanel();
+        C.DockPanel.SetDock(_staleAgain, C.Dock.Right);
+        staleLine.Children.Add(_staleAgain);
+        staleLine.Children.Add(WithGlyph(PanelStatus.Stale, _staleWords, size: 14));
+        _staleStrip.Child = staleLine;
         _staleStrip.BorderThickness = new W.Thickness(1);
         _staleStrip.CornerRadius = new W.CornerRadius(4);
-        _staleStrip.Padding = new W.Thickness(8, 3, 8, 3);
+        _staleStrip.Padding = new W.Thickness(8, 5, 8, 5);
         _staleStrip.Margin = new W.Thickness(0, 4, 0, 2);
         _staleStrip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
         _staleStrip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
@@ -590,7 +604,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The Results tab while a check runs and no results are held: the check's progress card as the body.</summary>
     private void ProgressBody()
     {
-        _detailId = null;
+        _sub.Text = CheckWords.Waiting;                         // "Checking…": never "Checked 14:32" over no results
+        // _detailId kept (review round 1): a check begun from a result's detail lands back on it when the answer comes
+        // (Show opens it again if its row is still listed, else the list)
         _placed = [];
         _summary = null;
         _missing.Children.Clear();
@@ -761,6 +777,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The progress card's tag (the renders find it by it).</summary>
     internal const string ProgressTag = "pane.progress";
 
+    /// <summary>The progress card's bar's tag (the renders find it by it).</summary>
+    internal const string ProgressBarTag = "pane.progress.bar";
+
     private void DrawSteps()
     {
         if (_progressCard is null)
@@ -801,7 +820,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             line.Children.Add(words);
             p.Children.Add(line);
         }
-        var bar = new C.ProgressBar { IsIndeterminate = true, Height = 3, Margin = new W.Thickness(0, 10, 0, 0), BorderThickness = new W.Thickness(0) };
+        // a bar that fills by step (the redesign's "Check running"): never a spinner with no end, never full before the end
+        var bar = new C.ProgressBar
+        {
+            Minimum = 0, Maximum = 1, Value = CheckSteps.Filled(CheckSteps.Of(_stage, _readTook, checking)), Height = 4,
+            Margin = new W.Thickness(0, 10, 0, 0), BorderThickness = new W.Thickness(0), Tag = ProgressBarTag,
+        };
         bar.SetResourceReference(C.Control.ForegroundProperty, PanelTokens.Accent);
         bar.SetResourceReference(C.Control.BackgroundProperty, PanelTokens.Line);
         p.Children.Add(bar);
@@ -906,7 +930,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
         _everShown |= content.Model is not null;
         if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, "Checking…"
-            HeaderButton();                                     // out of date: "Update" (GOD-12 item 5)
+            HeaderButton();                                     // out of date: the banner's Check again, the header's hidden
         StaleStrip();
         _title.Text = PaneWords.HeaderTitle(content.Project);
         _sub.Text = SubWords(content);
@@ -920,6 +944,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null))), announce: true, ifChanged: true);   // a redraw
         _summary = null;
         _missing.Children.Clear();
+        // a check running: what was held is redrawn (an edit greys it, a tick) but never shown, the progress in its place
+        // (the redesign's "Check running": the old results simply go); the check's own answer comes after it ended
+        // (ResultsPane.Show ends the progress first), and a cancel's Restore after EndProgress
+        if (_checkAgainState.IsRunning)
+        {
+            ProgressBody();
+            Say("", announce: false);                           // the card says the progress: not the line under the header too
+            return;
+        }
         // "What should Gordium check first?" before any result: never since GOD-7 (Show sets ChooseFirst false, no
         // phase); kept for a content made otherwise (the check itself ran every rule, the results waiting under the card)
         if (FirstCard(content) is { } first)
@@ -970,7 +1003,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         ShowBody(_results);
         Relayout();
         if (_detailId is { } open)                               // a detail open: shown again from this answer if its
-            OpenDetail(open, keepOffset: true);                  // row is still listed (stale: saying so), else the list
+        {                                                        // row is still listed (stale: saying so), else the list
+            // only the project the detail was open on (row ids are rule ids, shared across projects: review round 3); a new
+            // check folds the list afresh, so a row it still holds may sit under a fold: its folds opened, never the filter,
+            // search or view the architect chose (a row they hide: the list, as before)
+            if (_detailKey != (content.Key ?? content.Project))
+                _detailId = null;
+            else
+            {
+                if (Details.Among(_entries, open).Item2 < 0 && _placed.Any(r => r.Row.Id == open))
+                    OpenFoldsTo(open);
+                OpenDetail(open, keepOffset: true);
+            }
+        }
         else if (_landOn is { } land && _view == ResultsViewKind.Topics
                  && _items.FindIndex(i => i is TopicItem t && t.Entry.Key == land) is var at and >= 0)
             _list.ScrollIntoView(_items[at]);
@@ -1554,7 +1599,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _last = null;                                           // the rows taken down: the Results tab never shows them again
         UpdateTabs();
         if (!_checkAgainState.IsRunning)
-            HeaderButton();                                     // no results: never "Update"
+            HeaderButton();                                     // no results: no banner
         StaleStrip();
         _detailId = null;
         _placed = [];
@@ -1570,12 +1615,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Welcome();                                          // a cancelled first check: back to the empty pane
             return;
         }
-        // one message per failure (UI polish change 13): what happened and what is safe, what to do, its one button;
-        // the technical words (the exception, the log's path) only on the clipboard, never on screen or in a tooltip
-        // (change 14)
+        // one message per failure (UI polish change 13), as the redesign's "Errors and empty states" orders it: its title,
+        // the safety line first and in bold (nothing was checked, so nothing passes or fails), then the cause in plain
+        // words, what to do, and one primary button, Copy details a link; the technical words (the exception, the log's
+        // path) only on the clipboard, never on screen or in a tooltip (change 14). An error is not a result: the grey
+        // stopped icon, never the "?" of needs review.
         var words = failure.Details;
         var card = new C.StackPanel { Tag = ErrorTag };
         card.Children.Add(Typed(new C.TextBlock { Text = failure.Title, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap }, Body));
+        card.Children.Add(Typed(new C.TextBlock { Text = failure.Safety, FontWeight = W.FontWeights.SemiBold, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 4, 0, 0), Tag = SafetyTag }, Body));
         card.Children.Add(Typed(new C.TextBlock { Text = failure.Words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 4, 0, 0) }, Body));
         if (failure.Done is { } done)                           // what was already written to the project, on screen
             card.Children.Add(Small(done, top: 4));
@@ -1590,7 +1638,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (words.Length > 0)
         {
-            var copy = CauseCardsView.Secondary(CheckFailures.CopyDetails, () =>
+            var copy = CauseCardsView.Link(CheckFailures.CopyDetails, () =>
             {
                 try
                 {
@@ -1603,12 +1651,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 }
             });
             copy.Margin = new W.Thickness(0, 0, 0, 4);
+            copy.VerticalAlignment = W.VerticalAlignment.Center;     // a link beside the one button, on its line
             buttons.Children.Add(copy);
         }
         card.Children.Add(buttons);
-        _missing.Children.Add(Banner(PanelStatus.Review, PanelTokens.StatusReviewFill, PanelTokens.StatusReview, card, bottom: 6));
+        _missing.Children.Add(Banner(PanelStatus.Stopped, StatusLook.ChipBackground(PanelStatus.Stopped), PanelTokens.Line, card, bottom: 6));
         Say("");
     }
+
+    /// <summary>The error card's safety line's tag (the renders find it by it).</summary>
+    internal const string SafetyTag = "pane.error.safety";
 
 
     /// <summary>The error card's tag (the tests find it by it).</summary>
@@ -1677,17 +1729,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The first-time card's tag (the renders find it).</summary>
     internal const string FirstTimeTag = "first_time";
 
-    /// <summary>The header button's words (CheckAgainState.Button): "Update" while the results shown are out of date,
-    /// its screen-reader name then saying why ("Update results: the model changed after the 14:32 check": GOD-12 item 5);
-    /// else its words are its name.</summary>
+    /// <summary>The header button's words (CheckAgainState.Button): "Check" before a check's results were shown, then
+    /// "Check again", out of date or not (the redesign: never "Update"). Out of date with nothing waiting it is hidden:
+    /// the out-of-date banner's own Check again is the one button (<see cref="StaleStrip"/>).</summary>
     private void HeaderButton()
     {
         var stale = _content is { Model.Stale: not null };
-        _again.Content = _checkAgainState.Button(_everShown, stale);
-        if (stale && !_checkAgainState.Busy && _content is { Model: { } m } c)
-            W.Automation.AutomationProperties.SetName(_again, CheckWords.UpdateName(m.StaleKind ?? StaleReason.ModelChanged, c.When));
-        else
-            _again.ClearValue(W.Automation.AutomationProperties.NameProperty);
+        _again.Content = _checkAgainState.Button(_everShown);
+        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);
+        // out of date with nothing waiting: the banner's Check again is the one button, the header's hidden; a click
+        // waiting or a check running, the header's back ("Checking…", Cancel)
+        // and shown again once nothing out of date is held (review round 1: a check that failed over out-of-date results
+        // left its error card with no header button)
+        if (stale)
+            _again.Visibility = _checkAgainState.Busy ? W.Visibility.Visible : W.Visibility.Collapsed;
+        else if (_hiddenForStale)
+            _again.Visibility = W.Visibility.Visible;
+        _hiddenForStale = stale && !_checkAgainState.Busy;
+        StaleStrip();
         SaveFootNow();                                          // the foot's Save greyed while a check runs
     }
 
@@ -1695,17 +1754,29 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// "Model changed after 14:32" (PaneWords.StaleStrip), the longer words on hover.</summary>
     private void StaleStrip()
     {
-        if (_content is { Model: { Stale: not null } m } c)
+        // never while a check runs: its results are gone from the body then (the progress in their place); while a click
+        // waits for Revit the results are still on screen, so the banner stays, its button gone (the header's says
+        // "Checking…": one button)
+        if (_content is { Model: { Stale: not null } m } c && !_checkAgainState.IsRunning)
         {
             var why = m.StaleKind ?? StaleReason.ModelChanged;
             _staleWords.Text = PaneWords.StaleStrip(why, c.When);
             _staleStrip.ToolTip = PaneWords.StaleWords(why, c.When);
             W.Automation.AutomationProperties.SetName(_staleStrip, _staleWords.Text);
+            W.Automation.AutomationProperties.SetName(_staleAgain, CheckWords.StaleName(why, c.When));
+            _staleAgain.Visibility = _checkAgainState.Busy ? W.Visibility.Collapsed : W.Visibility.Visible;
             _staleStrip.Visibility = W.Visibility.Visible;
         }
         else
             _staleStrip.Visibility = W.Visibility.Collapsed;
     }
+
+    /// <summary>Whether <see cref="HeaderButton"/> hid the header's button for the out-of-date banner's (so it shows it
+    /// again, and only it, once nothing out of date is held).</summary>
+    private bool _hiddenForStale;
+
+    /// <summary>The out-of-date banner's Check again's tag (the renders find it by it).</summary>
+    internal const string StaleAgainTag = "pane.stale_again";
 
     /// <summary>The pinned strip's tag (the renders find it by it).</summary>
     internal const string StaleStripTag = "pane.stale_strip";
@@ -1786,14 +1857,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
         Say(_checkAgainState.Line);
         _again.Content = CheckWords.Button(stage);
-        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
+        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         SaveFootNow();                                          // no second check from the foot's Save while one runs
         if (began)
             ActionsFollowCheck();                               // a check begun without a click (Save's own): greyed too
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
-        // (with the welcome under it on a first run), or in the Setup form's foot; over results, the line as before
+        // (with the welcome under it on a first run), or in the Setup form's foot; over results, the results go and the
+        // card takes their place on the Results tab (the redesign's "Check running": never shown greyed as "being
+        // replaced"; a cancel brings them back, marked out of date)
+        StaleStrip();                                           // the out-of-date banner gone with the results
         if (_content is null)
         {
             _sub.Text = CheckingNoResults;
@@ -1813,13 +1887,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _formBehind = _content;
             var key = _content is { } c ? c.Key ?? c.Project : null;
             if (_last is { } last && key is not null && (last.Key ?? last.Project) == key)
-                Show(last);
-            else
-                ProgressBody();
-            Say(_checkAgainState.Line);
+                _content = last;                                // held for the tab and a cancel, never drawn while it runs
+            ProgressBody();
+            Say("");                                            // the card says the progress: not the line under the header too
             UpdateTabs();
         }
-        else if (ShowsSetup)
+        else if (!ShowsSetup)
+        {
+            ProgressBody();                                     // over results: they go, the progress in their place
+            Say("");
+        }
+        else
         {
             // Project details opened again while the check runs: its progress over the form, as before
             var card = Progressing();
@@ -1859,7 +1937,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_setup is not null)
             _setup.ReadOnly = true;
         _again.Content = CheckWords.Button(_stage);
-        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
+        _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         Say("");                                            // the card says the progress: not the line under the header too
@@ -1873,7 +1951,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _ticks = null;
         _ended = _checkAgainState.Busy;                         // a check ended: the results shown next say "Checked 14:32 · …"
         Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
-        HeaderButton();                                         // "Check" until a check's results were shown; "Update" once out of date
+        HeaderButton();                                         // "Check" until a check's results were shown, then "Check again" (out of date: the banner's)
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
@@ -1895,6 +1973,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         if (_content is null && !_failed)
             _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Welcome, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        SummaryHeader();                                        // on the summary: its footer's the one check button
     }
 
     /// <summary>A check ended with nothing sent (a fact still missing): the pick made while it read is forgotten, as on a
@@ -1923,6 +2002,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 ShowBody(_setupPage);
                 FillSetupScroll();
             }
+            _sub.Text = _everShown ? SetupPages.Title : PaneWords.NotCheckedYet;   // never "Checking…" left over the form
+            SummaryHeader();                                    // back on the summary: its footer's the one check button
             UpdateTabs();
             Say(why ?? CheckWords.Cancelled(PanelHad.Missing));
             return;
@@ -1939,7 +2020,21 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 // the results kept behind the form read as the cancelled check's earlier ones, never as current
                 if (_last is { Model: { Stale: null } kept } last)
                     _last = last with { Model = ResultRows.Stale(kept, last.When, CheckWords.CancelledStale(last.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" };
-                break;                                      // what to fill in, as it was
+                if (_content is { Model: null, Missing.Count: 0 } notChecked && !ShowsSetup)
+                    NotChecked(notChecked.Project, notChecked.Key ?? notChecked.Project);   // "Not checked yet" again, never an empty list (review round 1)
+                else if (_content is { Model: null } missing && !ShowsSetup)
+                {
+                    // what to fill in, as it was (the progress took its place); drawn here, never through Show, which
+                    // would let go of the results kept for the Results tab
+                    _placed = [];
+                    _missing.Children.Clear();
+                    ShowMissing(missing.Missing);
+                    _missing.Children.Add(Small(missing.Files, top: 8));
+                    _sub.Text = SubWords(missing);
+                    ShowBody(_missingScroll);
+                    Relayout();
+                }
+                break;
             default:
                 Failed(null);                               // the empty or error state: no rows
                 if (restored == PanelHad.Nothing)
@@ -2098,6 +2193,18 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         UpdateTabs();
     }
 
+    /// <summary>The Project details summary has one check button, its footer's (the redesign's "Summary": Start check
+    /// and "Check again" sat on one screen): the header's is hidden there while nothing waits or runs (a click waiting
+    /// says "Checking…" there, a check running Cancel), and shown again as Project details shows it on any other page
+    /// (review round 1: Edit from the summary left every step page with no check button).</summary>
+    private void SummaryHeader()
+    {
+        if (!ShowsSetup || _checkAgainState.Busy || _setup is null)
+            return;
+        _again.Visibility = _setup.Page == SetupPage.Summary ? W.Visibility.Collapsed
+            : PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+    }
+
     /// <summary>The form drawn again at the same scroll position; only while it is shown (never over results). The
     /// control just used (a Yes / No clicked, a box where Enter was pressed) stays where it was on screen, and keeps the
     /// keyboard: the form is made anew on every choice, and what changed above it (a banner gone, a fact moved into or
@@ -2111,7 +2218,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
         var list = _setup?.ListKey;
-        _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning, CheckedBefore = _everShown };
+        _setup = new SetupView(screen, draft, handlers, notice, open, checkedBefore: _everShown) { ReadOnly = _checkAgainState.IsRunning };
+        SummaryHeader();
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
         // a list's page opened or closed on step 3 is another screen too: at its top (GOD-21's list pages)
         var otherPage = tab is { } was && (was != _setup.Page || list != _setup.ListKey);
@@ -3102,6 +3210,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!keepOffset && _detailId is null && Find<C.ScrollViewer>(_list) is { } sv)
             _listOffset = sv.VerticalOffset;
         _detailId = id;
+        _detailKey = _content is { } shown ? shown.Key ?? shown.Project : null;
         _selectedId = id;
         var stale = _content?.Model?.Stale is not null ? _content.When : (DateTime?)null;
         var detail = Details.Of(rows[index], index, rows.Count, _content?.Labels, stale, _content?.Ids, _content?.Model?.StaleKind ?? StaleReason.ModelChanged);
@@ -3635,6 +3744,32 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The selection strip's place, under the header (UI change 14: PaneExtras fills it).</summary>
     internal C.Border SelectionSlot { get; } = new();
+
+    /// <summary>The folds over a result opened (its code book's way, its issue group, its "Checked by you"), keeping the
+    /// filter, search and view: a check begun from its detail lands back on it (review rounds 1 and 3 of PR 3). A row the
+    /// filter or search still hides opens nothing: the folds are put back as the new check opened them (round 4).</summary>
+    private void OpenFoldsTo(string id)
+    {
+        if (_content?.Model?.Views is not { } views)
+            return;
+        var before = new HashSet<string>(_openView, StringComparer.Ordinal);
+        var keys = Calm ? CalmPane.PathTo(views, id, _content?.Questions, _answers)
+            : ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers) is var (to, way) && to == _view ? way : null;
+        if (keys is { Count: > 0 })
+            _openView.UnionWith(keys);
+        Relayout();
+        if (OpenByYouHolding(id, _entries) is { } held)
+        {
+            _openView.Add(held);
+            Relayout();
+        }
+        if (Details.Among(_entries, id).Item2 < 0)
+        {
+            _openView.Clear();
+            _openView.UnionWith(before);
+            Relayout();
+        }
+    }
 
     /// <summary>A result opened from the selection strip (UI change 14): its detail, after clearing a filter, a search
     /// or the fold that hides it in the list.</summary>
