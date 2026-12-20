@@ -1453,7 +1453,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (ShowsSetup)
         {
             // the form shown over them: greyed as they are kept, drawn greyed when shown again, never drawn over the form
-            _content = content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" };
+            var greyed = content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" };
+            if (ReferenceEquals(_last, content))
+                _last = greyed;                                 // the Results tab's copy greyed with it
+            _content = greyed;
             return;
         }
         Show(content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" });

@@ -303,6 +303,10 @@ internal static class SetupRun
         if (AutoFill(_shown))
             _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
+        // results checked on a district the field shows in doubt (the lookup ending, or the field changed back to the one
+        // it doubts) are kept no longer, nor shown as current anywhere (merge of #541: the Results tab shows them again)
+        if (_shown.ZoneDoubt is { Shown: true })
+            ResultsPane.ZoneDoubted(_doc);
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for
     }
@@ -685,10 +689,7 @@ internal static class SetupRun
                     // the place its parcel map found the lot in, or outside it, for this address (saved on Save with
                     // it); a lookup that failed or doubts the lot changes nothing
                     SetupFacts.LookedUp(Draft, found, sent);
-                    // results checked on the district now in doubt are kept no longer, nor shown as current (merge of #541)
-                    if (_model is not null && doc is { IsValidObject: true } && ScreenOne.Doubt(Screen(), Draft) is { Shown: true })
-                        ResultsPane.ZoneDoubted(doc);
-                    Redraw();
+                    Redraw();                                // a doubt of the district on the field greys the results (Redraw)
                 });
             }
         });

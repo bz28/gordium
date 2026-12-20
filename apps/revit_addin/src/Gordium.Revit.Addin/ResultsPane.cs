@@ -345,6 +345,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     internal static void ZoneDoubted(Document doc)
     {
         CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));
+        PaneExtras.ZoneDoubted(DocKeys.Of(doc));             // the ribbon's badge, Summary and Excel too
         if (_view is not null && _checked is not null && doc.Equals(_checked))
             _view.MarkStale(StaleReason.ZoneDoubted);
     }

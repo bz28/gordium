@@ -74,7 +74,8 @@ public sealed class CheckProjectCommand : IExternalCommand
             ResultsPane.FirstTime(ui, doc);
             return (Result.Succeeded, null);
         }
-        if (start == CheckStart.ShowKept && !again && Kept.MayStand(key, KeptContext(doc), ResultsPane.Holds()) is { } seen && App.Worker is { IsStopped: false } worker)
+        if (start == CheckStart.ShowKept && !again && SetupRun.ZoneDoubted(doc) is null
+            && Kept.MayStand(key, KeptContext(doc), ResultsPane.Holds()) is { } seen && App.Worker is { IsStopped: false } worker)
         {
             ShowKeptIfStands(ui, doc, key, seen, worker);
             return (Result.Succeeded, null);
@@ -679,6 +680,11 @@ public sealed class CheckProjectCommand : IExternalCommand
         }
         else
             files = $"Logged to {Trial.LogPath()}";
+        // a Look up that ended while the checker worked doubts the district it was sent with: shown greyed, never kept
+        // (merge of #541's review: the doubt was asked only as a check began)
+        var doubted = model is { Stale: null } && SetupRun.ZoneDoubted(doc) is not null;
+        if (doubted)
+            model = ResultRows.Stale(model!, when, ScreenOne.DoubtedSince(when), StaleReason.ZoneDoubted);
         // the project's marks read once for everything below (a full read of its rooms, doors, windows and levels with
         // their marks, and the phase checked): read once each by the four of them, it was 3.1 s of Europa's 4.4 s show on
         // Revit's thread (live, 2026-12-14; one read 0.9 s). Nothing below writes to the model, so one read is what
@@ -712,7 +718,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         // worked raises no change: the answer kept under the new one would be the old one's)
         Kept.Answered(run.Result is { } answered && model is not null && KeptContext(doc) is { } context && context == readContext
                           ? new KeptAnswer(DocKeys.Of(doc), when, Checker(answered.About), context) : null,
-                      fresh: !stale && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0);
+                      fresh: !stale && !doubted && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0);
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,
