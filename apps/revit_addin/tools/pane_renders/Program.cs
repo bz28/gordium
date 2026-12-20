@@ -941,6 +941,24 @@ internal static class Program
                                 Click(Shown(SetupView.SaveAnywayTag));
                                 Settle(p.View);
                                 Check(p.SaveAndChecks == 1, "05o: Save anyway and check goes ahead");
+                                // review round 4: opened from Check zoning only on step 1, then the last fact typed (no
+                                // redraw): zoning only is no longer offered, so its Save anyway neither shows enabled nor acts
+                                scDraft.Forget(Marks.StoriesAboveGradePlane);
+                                SetupPages.Show(open, SetupPage.Project);
+                                open.Add(FlatTicks.ZoningOnlyConfirmKey);
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Check(SetupSteps.ZoningOnly(scScreen, scDraft) && Shown(SetupView.SaveAnywayTag) is not null,
+                                      "05o: from Check zoning only, its Save anyway offered while zoning only is");
+                                var anyway = FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, SetupView.SaveAnywayTag));
+                                var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                    && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                stories.Text = "3";                     // a keystroke: the draft follows, no redraw
+                                Settle(p.View);
+                                Check(!SetupSteps.ZoningOnly(scScreen, scDraft) && !anyway.IsEnabled, "05o: the last fact typed greys its Save anyway at once");
+                                anyway.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, anyway));
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 1, "05o: and a click on it then saves and checks nothing (the gate asked again at the click)");
                             }, width: 680);
                             var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");
                             Check(passLine.YesNo.Any(e => e.Id == "c1") && passLine.NotAsked == 0,

@@ -425,6 +425,7 @@ internal sealed class SetupView : C.StackPanel
         // it says so first, as the page's Save does (FlatTicks.SaveAndCheckWarning; coordinator, 2026-12-20), and saves
         // and checks only on "Save anyway and check"; Go back saves nothing and checks nothing
         var open = _controls.Open;
+        _anyway = null;                                      // this foot's own, if it draws one
         var confirming = SaveConfirmation(open);
         if (confirming is not null)
             p.Children.Add(confirming);
@@ -476,6 +477,16 @@ internal sealed class SetupView : C.StackPanel
     internal const string SaveCheckConfirmTag = "setup.save_check_confirm", SaveCheckConfirmTextTag = "setup.save_check_confirm_text",
                           SaveAnywayTag = "setup.save_anyway", SaveCheckBackTag = "setup.save_check_back";
 
+    /// <summary>Whether the confirmation's "Save anyway and check" may act, as the button it came from: Save and check with
+    /// the five facts and the code books confirmed, Check zoning only while it is offered (review rounds 3 and 4 of #546).</summary>
+    private bool AnywayAllowed(string key, HashSet<string> open) =>
+        key == FlatTicks.SaveCheckConfirmKey
+            ? SetupSteps.CanStart(_screen, _draft) && !SetupSummary.BooksNeedConfirm(_screen, _draft, open)
+            : SetupSteps.ZoningOnly(_screen, _draft);
+
+    // the open confirmation's Save anyway and the key it came from, kept enabled as the gates change with each keystroke
+    private (C.Button Button, string Key)? _anyway;
+
     /// <summary>Save and check (or Check zoning only) clicked: straight on where nothing it writes needs saying; else its
     /// confirmation opened in the foot, nothing written and nothing checked.</summary>
     private void Confirmed(HashSet<string> open, string key, Action go)
@@ -515,17 +526,19 @@ internal sealed class SetupView : C.StackPanel
         var buttons = new C.WrapPanel();
         var anyway = Button(FlatTicks.SaveAnyway, primary: false, "Saves exactly what is said above, then checks");
         anyway.Tag = SaveAnywayTag;
-        // only while what it came from could act itself (review round 3 of #546): the five facts and the code books
-        // confirmed for Save and check, Check zoning only while it is offered
-        anyway.IsEnabled = key == FlatTicks.SaveCheckConfirmKey
-            ? SetupSteps.CanStart(_screen, _draft) && !SetupSummary.BooksNeedConfirm(_screen, _draft, open)
-            : SetupSteps.ZoningOnly(_screen, _draft);
+        // only while what it came from could act itself (review round 3 of #546), followed as the architect types (round 4)
+        anyway.IsEnabled = AnywayAllowed(key, open);
+        _anyway = (anyway, key);
         anyway.Padding = new W.Thickness(10, 0, 10, 1);
         anyway.Margin = new W.Thickness(0, 0, 8, 0);
         anyway.Click += (_, _) =>
         {
-            if (!anyway.IsEnabled)
+            // asked again at the click: a box typed in since the foot was drawn (no redraw) may have closed its gate
+            if (!AnywayAllowed(key, open))
+            {
+                anyway.IsEnabled = false;
                 return;
+            }
             open.Remove(key);
             if (key == FlatTicks.SaveCheckConfirmKey)
                 _do.Save();
@@ -555,6 +568,8 @@ internal sealed class SetupView : C.StackPanel
     /// without the form being drawn again, so the click on Save is never lost to a redraw).</summary>
     private void SaveWords()
     {
+        if (_anyway is { } a)
+            a.Button.IsEnabled = AnywayAllowed(a.Key, _controls.Open);
         if (_save is null)
             return;
         var changes = Changes();

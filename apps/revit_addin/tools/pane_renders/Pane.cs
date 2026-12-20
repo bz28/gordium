@@ -45,9 +45,10 @@ internal sealed class Pane
         if (live)
         {
             SetupHandlers? drawn = null;
-            drawn = new SetupHandlers((_, _) => { }, (_, _) => { }, () => SaveAndChecks++, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
+            drawn = new SetupHandlers((_, _) => { }, (mark, value) => Typed(draft, mark, value), () => SaveAndChecks++, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
                                      () => _view.RedrawSetup(screen, draft, drawn!, null, open))
             {
+                ZoningOnly = () => SaveAndChecks++,
                 AcceptList = (list, _, words) =>
                 {
                     ListPages.Forget(screen, draft, list);          // as the flow does once written (its own answers with it)
@@ -76,15 +77,17 @@ internal sealed class Pane
         // a box typed in follows the draft as the flow's does (SetupFlow's Type: no redraw; emptied, nothing chosen,
         // except a number or length box, kept emptied: SetupDraft.Emptied)
         var h = new SetupHandlers((_, _) => { },
-                                  (mark, value) =>
-                                  {
-                                      if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
-                                          draft.Forget(mark);
-                                      else
-                                          draft.Choose(mark, value);
-                                  },
+                                  (mark, value) => Typed(draft, mark, value),
                                   () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
         _view.ShowSetup(title, screen, draft, h, null, open ?? [], key);
+    }
+
+    private static void Typed(SetupDraft draft, MarkDefinition mark, string value)
+    {
+        if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
+            draft.Forget(mark);
+        else
+            draft.Choose(mark, value);
     }
 
     /// <summary>A check cancelled: the pane back to what it had (CheckFlow.Restored), the progress ended.</summary>
