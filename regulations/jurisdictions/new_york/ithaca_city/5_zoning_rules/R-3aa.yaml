@@ -1691,7 +1691,7 @@ rules:
         note: every use's new primary structure; note 2 names no use
     notes: >-
       Not checked yet: Gordium doesn't measure the footprints of the other buildings along the block front, so this
-      always needs review; review it under chart p.3 note 2. Worked by hand: a block front whose existing
+      always needs review against chart p.3 note 2. Worked by hand: a block front whose existing
       buildings' footprints are 1,000, 1,200 and 1,400 sf averages 1,200 sf, so a new primary structure's footprint may
       be at most 1.2 × 1,200 = 1,440 sf; where a building on the block was demolished, the footprint of the primary
       structure that last stood there is used in the average. The cap is for "new construction of a primary

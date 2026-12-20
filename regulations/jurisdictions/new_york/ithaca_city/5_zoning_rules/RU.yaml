@@ -1473,7 +1473,7 @@ rules:
         reading: the green space is half the developable area and may lie anywhere on the lot
     notes: >-
       Not checked yet: Gordium doesn't measure green space (planting, lawns, paving, parking), so this always needs
-      review; review it under chart p.3 note 13 and §325-3B GREEN SPACE. Worked by hand for a 100 x 150 ft lot
+      review against chart p.3 note 13 and §325-3B GREEN SPACE. Worked by hand for a 100 x 150 ft lot
       (15,000 sf): front 25 ft, sides 10 ft and 10 ft, rear 25% of 150 = 37.5 ft (between note 17's 30 ft and the 50 ft
       cap) leave a developable area of (100 - 20) x (150 - 25 - 37.5) = 80 x 87.5 = 7,000 sf; half of it, 3,500 sf, must
       be green space, at least 75% of that (2,625 sf) softscape. The 25% coverage limit allows 3,750 sf of buildings on
@@ -1948,7 +1948,7 @@ rules:
         reading: only other buildings built new (after the rule) count toward the 500 ft
     notes: >-
       Not checked yet: Gordium doesn't map the uses of the buildings around the lot, so this always needs review for
-      new construction; review it under chart p.2 note 5, measuring 500 ft from the edge of the lot (its
+      new construction against chart p.2 note 5, measuring 500 ft from the edge of the lot (its
       property line). Stated as a conversion of an existing building (conversion), the note doesn't apply.
     drafted_by: claude
     status: draft
