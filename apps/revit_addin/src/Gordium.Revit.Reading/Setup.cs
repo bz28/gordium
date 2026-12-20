@@ -1847,6 +1847,10 @@ public static class SetupChecklist
         var unitOf = rooms.Where(r => OnePicks.UnitOf(r.Number) is not null).ToDictionary(r => r.UniqueId, r => OnePicks.UnitOf(r.Number)!, StringComparer.Ordinal);
         foreach (var lone in unitOf.GroupBy(kv => kv.Value).Where(g => g.Count() < 2).SelectMany(g => g).ToList())
             unitOf.Remove(lone.Key);                         // one room alone is no apartment (review round 3: "BR-1")
+        // a prefix that is its level's own name ("10-01" on Level 10, "B1-05" on B1) numbers the level, not a unit (round 4)
+        foreach (var level in rooms.Where(r => unitOf.TryGetValue(r.UniqueId, out var u) && OnePicks.IsLevel(u, r.LevelName)).Select(r => unitOf[r.UniqueId]).Distinct().ToList())
+            foreach (var id in unitOf.Where(kv => kv.Value == level).Select(kv => kv.Key).ToList())
+                unitOf.Remove(id);
         string GroupOf(MarkedElement r) => unitOf.TryGetValue(r.UniqueId, out var u) ? $"Apartment {u}" : TickBoxes.LevelOf(r.LevelName);
         PickOption Option(MarkedElement o, double largest) => new(o.UniqueId, Tag(o),
             o.TypeWidth is not null || o.TypeHeight is not null ? $"{Feet(o.TypeWidth)} × {Feet(o.TypeHeight)}" : null,
@@ -1966,7 +1970,10 @@ public static class SetupChecklist
             // never asked of a room whose use is held as Corridor: a route may cross a corridor whatever Pass through says
             // (IBC 1014.2, decision 1a: docs/decisions/2026-11-20_route_measurement.md; routes/intervening.py), so its
             // answer changes nothing (Ben, 2026-12-19). A blank use leaves it asked.
-            var crossing = rooms.Where(r => RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) != "corridor").ToList();
+            // a corridor holding No is still asked: the checker reads that No (routes/discharge_level.py: not used only
+            // for egress), so the architect can see and undo it (review round 4)
+            var crossing = rooms.Where(r => RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) != "corridor"
+                                            || Marks.YesNo(MarkReading.Value(r, Marks.PassThrough)) == false).ToList();
             lines.Add(new ChecklistLine("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, crossing, YesNoSet), crossing.Count,
                           NotGiven(Marks.PassThrough, crossing, YesNoSet), false, false,
                           "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent." +

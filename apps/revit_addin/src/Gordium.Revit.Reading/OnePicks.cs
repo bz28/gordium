@@ -40,7 +40,6 @@ public static class OnePicks
         var value = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
         var name = line.YesNo.ToDictionary(e => e.Id, e => e.Name, StringComparer.Ordinal);
         var yes = line.Suggestions.Where(s => s.Value.Integer == 1).Select(s => s.Element).ToHashSet(StringComparer.Ordinal);
-        var no = line.Suggestions.Where(s => s.Value.Integer == 0).Select(s => s.Element).ToHashSet(StringComparer.Ordinal);
         var exit = line.Key == TickBoxes.ExitDoorKey;
         return [.. line.OnePick.Select(g =>
         {
@@ -55,8 +54,7 @@ public static class OnePicks
                     // shown, so choosing the one marked Yes is a pick (it marks the others No)
                     : new PickRowView(g, null, 0, PickState.NeedsYou,
                         $"{TickBoxes.ChipName(name[held[0]])} is marked Yes; {string.Join(", ", blank.Select(m => TickBoxes.ChipName(name[m])))} not answered. " +
-                        (blank.All(no.Contains) ? $"Accept marks {(blank.Count == 1 ? "it" : "them")} No, or pick" : "Pick") +
-                        $" the {(exit ? "exit door" : "escape window")} to mark the others No.");
+                        $"Pick the {(exit ? "exit door" : "escape window")} to mark the others No.");
             if (g.Members.Count > 0 && blank.Count == 0)
                 return new PickRowView(g, None, 0, PickState.InModel, exit ? "No door is marked its exit, so its exit rule fails." : "No window is marked its escape opening, so its escape rule fails.");
             var suggested = g.Options.Where(o => yes.Contains(o.Id)).OrderByDescending(o => o.Largest).Select(o => o.Id).FirstOrDefault()
@@ -80,6 +78,12 @@ public static class OnePicks
         var value = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
         return shown is not null && g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == (m == shown));
     }
+
+    /// <summary>Whether a room number's prefix is its level's own name: a word of the level's ("10" of "Level 10", "B1"
+    /// of "B1"), so the number counts rooms on the level, not in a unit.</summary>
+    public static bool IsLevel(string prefix, string? level) =>
+        !string.IsNullOrWhiteSpace(level) && level.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries)
+                                                  .Any(w => string.Equals(w.TrimStart('0'), prefix.TrimStart('0'), StringComparison.OrdinalIgnoreCase));
 
     /// <summary>A heading's or name's sort key: its numbers padded, so "Apartment 2" comes before "Apartment 10".</summary>
     public static string SortKey(string text) =>
@@ -142,12 +146,9 @@ public static class OnePicks
     public static IReadOnlyList<PickRowView> AcceptRows(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
-        var blankNo = line.Suggestions.Where(s => !s.OnType && s.Value.Integer == 0).Select(s => s.Element).ToHashSet(StringComparer.Ordinal);
         var blank = line.YesNo.Where(e => e.Value is null).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
-        var heldYes = line.YesNo.Where(e => e.Value == true).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
         return [.. Rows(line, draft).Where(r => r.State == PickState.GordiumsPick
-                                             || r.State == PickState.NeedsYou && r.Row.Members.Any(heldYes.Contains)
-                                                && r.Row.Members.Where(blank.Contains).All(blankNo.Contains))];
+                                             )];
     }
 
     /// <summary>The ids the rows decide (never drawn again as a tick box).</summary>
@@ -174,6 +175,10 @@ public static class OnePicks
         Add(rows.Count(r => r.State == PickState.InModel && r.Shown == None), "none marked in your model");
         Add(rows.Count(r => r.State == PickState.YourPick), "picked by you");
         Add(rows.Count(r => r.State == PickState.NeedsYou), rows.Count(r => r.State == PickState.NeedsYou) == 1 ? "needs you" : "need you");
+        // the other windows and doors (tick boxes) still not answered, so the card says what is left (review round 4)
+        var others = TickBoxes.Of(line, draft).NotAnswered;
+        if (others > 0)
+            parts.Add($"{others} other {(line.Key == TickBoxes.ExitDoorKey ? (others == 1 ? "door" : "doors") : others == 1 ? "window or door" : "windows and doors")} not answered");
         return $"{rows.Count} {noun}" + (parts.Count == 0 ? "" : " · " + string.Join(", ", parts));
     }
 

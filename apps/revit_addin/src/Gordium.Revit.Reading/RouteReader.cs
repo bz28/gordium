@@ -92,7 +92,8 @@ public static class RouteReader
             notes.Add(new(r.Id, "lockable", Marks.CanBeLocked.Name + " is not set: an escape route never passes through it"));
         if (r.PassThrough is { } through)
             room["pass_through"] = through;
-        else
+        // a corridor crosses whatever Pass through says (decision 1a: routes/floor.py), so its blank is no note (review round 4)
+        else if (r.Use != "corridor")
             notes.Add(new(r.Id, "pass_through", Marks.PassThrough.Name + " is not set: an escape route never passes through it"));
         // the architect's statement that nobody occupies the room (route note decision 1b): sent as marked; unset is
         // left out, and the room is occupied (measured), so no note: blank is the usual answer

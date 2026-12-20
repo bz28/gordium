@@ -428,7 +428,7 @@ internal sealed class RoomsStep : ISetupStep
             {
                 var take = OnePicks.Accepts(line, _draft);
                 var all = Button(OnePicks.AcceptWords(n), primary: true,
-                                 $"Writes Gordium's {(n == 1 ? "pick" : "picks")} shown above: the one picked Yes, the others in the same {(list.Key == TickBoxes.ExitDoorKey ? "apartment" : "room")} No. One undo step.");
+                                 $"Writes Gordium's {(n == 1 ? "pick" : "picks")} shown above as Yes, and its suggested No on the others in the same {(list.Key == TickBoxes.ExitDoorKey ? "apartment" : "room")} where it has one; any other stays blank until you pick. One undo step.");
                 all.Tag = AcceptAllTag;
                 all.Margin = new W.Thickness(0, 0, 8, 0);
                 all.Click += (_, _) => _do.Accept(take);
@@ -520,8 +520,8 @@ internal sealed class RoomsStep : ISetupStep
         C.Grid.SetColumn(menu, 1);
         var names = line.YesNo.ToDictionary(e => e.Id, e => e, StringComparer.Ordinal);
         C.ComboBoxItem Item(string label, string? value) => new() { Content = label, Tag = value };
-        if (r.Shown is null)
-            menu.Items.Add(Item(OnePicks.Choose, null));
+        if (r.Shown is null || r.State == PickState.YourPick)
+            menu.Items.Add(Item(OnePicks.Choose, null));     // your pick: Choose… takes it back (review round 4)
         foreach (var o in g.Options)
             menu.Items.Add(Item(OnePicks.Label(o, o.Id == r.Shown ? r.More : 0), o.Id));
         if (r.Shown is { } held && held != OnePicks.None && g.Options.All(o => o.Id != held))

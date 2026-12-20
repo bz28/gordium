@@ -771,7 +771,7 @@ internal static class Program
                                 Check(new[] { "Apartment 101", "Apartment 102", "Apartment 103", "Apartment 104" }.All(said.Contains),
                                       "05j: the bedrooms under their apartments, in normal case");
                                 var card = OnePicks.CardLine(escapeLine, flatDraft);
-                                Check(card == "6 bedrooms · 2 picked by Gordium, 3 already in your model, 1 needs you" && said.Contains(card),
+                                Check(card == "6 bedrooms · 2 picked by Gordium, 3 already in your model, 1 needs you, 6 other windows and doors not answered" && said.Contains(card),
                                       $"05j: the card counts add up to the bedrooms ({card})");
                                 var states = rows.Select(r => r.State).ToList();
                                 Check(states.SequenceEqual([PickState.GordiumsPick, PickState.GordiumsPick, PickState.InModel, PickState.InModel, PickState.NeedsYou, PickState.InModel]),

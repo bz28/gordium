@@ -119,7 +119,7 @@ public sealed class OnePicksTests
         var (_, escape, _) = Build();
         var take = OnePicks.Accepts(escape, new SetupDraft());
         Assert.Equal([("wn01", 1), ("wn02", 0)], take.Select(s => (s.Element, s.Value.Integer)).OrderBy(x => x.Element));
-        Assert.Equal("2 bedrooms · 1 picked by Gordium, 1 already in your model", OnePicks.CardLine(escape, new SetupDraft()));
+        Assert.Equal("2 bedrooms · 1 picked by Gordium, 1 already in your model, 4 other windows and doors not answered", OnePicks.CardLine(escape, new SetupDraft()));
     }
 
     [Fact]
@@ -155,8 +155,9 @@ public sealed class OnePicksTests
                                  Suggestions = [new("wn02", false, Marks.EscapeOpening, new MarkValue(true, 0), "No", "wn02", "WN01 is marked")] };
         var row = OnePicks.Rows(half, new SetupDraft())[0];
         Assert.True(row is { State: PickState.NeedsYou, Shown: null });       // Choose…: choosing WN01 is then a pick
-        Assert.StartsWith("WN01 is marked Yes; WN02 not answered. Accept marks it No", row.Reason, StringComparison.Ordinal);
-        Assert.Equal([("wn02", 0)], OnePicks.Accepts(half, new SetupDraft()).Select(x => (x.Element, x.Value.Integer)));
+        Assert.Equal("WN01 is marked Yes; WN02 not answered. Pick the escape window to mark the others No.", row.Reason);
+        Assert.Empty(OnePicks.Accepts(half, new SetupDraft()));             // Accept counts and writes Gordium's picks alone
+        Assert.Equal("1 bedroom · 1 needs you, 4 other windows and doors not answered", OnePicks.CardLine(half with { OnePick = [half.OnePick[0]] }, new SetupDraft()));
         // choosing the held one again is a pick (it isn't whole in the model): WN02 written No
         Assert.False(OnePicks.Complete(half, half.OnePick[0], "wn01"));
         var draft = new SetupDraft();
@@ -197,6 +198,30 @@ public sealed class OnePicksTests
         Assert.Equal(["Apartment 104"], exit.OnePick.Select(g => g.Name));
     }
 
+    [Fact]
+    public void A_level_s_own_number_is_never_an_apartment_and_a_corridor_holding_no_is_still_asked()
+    {
+        Assert.True(OnePicks.IsLevel("10", "Level 10"));
+        Assert.True(OnePicks.IsLevel("B1", "B1 - Basement"));
+        Assert.False(OnePicks.IsLevel("101", "Level 1"));
+        Assert.False(OnePicks.IsLevel("2B", "Level 2"));
+        var model = new RevitModel
+        {
+            Document = "corridor", ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("c1", "Corridor", "C1", false, use: "Corridor") with
+                      { Instance = M((Marks.SleepingRoom, new MarkValue(true, 0)), (Marks.Use, new MarkValue(true, Text: "Corridor")), (Marks.PassThrough, new MarkValue(true, 0))) }],
+        };
+        var pass = SetupChecklist.Build(model, [], "building", routes: true).Single(l => l.Key == "pass_through");
+        Assert.Contains(pass.YesNo, e => e.Id == "c1");                     // its No is read: shown so it can be undone
+    }
+
+    [Fact]
+    public void Your_pick_can_be_taken_back_with_choose()
+    {
+        var env = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs"));
+        Assert.Contains("if (r.Shown is null || r.State == PickState.YourPick)", env, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("101-1", "101")]
     [InlineData("2B-3", "2B")]
@@ -204,6 +229,7 @@ public sealed class OnePicksTests
     [InlineData("BR-1", null)]
     [InlineData("C-1", null)]
     [InlineData("2-01", null)]
+    [InlineData("10-01", "10")]                                        // its own; the checklist drops it on Level 10 (IsLevel)
     [InlineData("101", null)]
     [InlineData("101-", null)]
     [InlineData(null, null)]
