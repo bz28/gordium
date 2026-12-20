@@ -2390,10 +2390,10 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
     c = present.verdict_counts(items)
     assert (c["fails"], c["fail_places"], c["from_you"], c["by_hand"], c["not_checked"], c["laws_down"]) == (1, 2, 1, 3, 1, 1)
     assert present.verdict(items, present.FAILS) == (
-        "Does not comply", "1 fail · 1 rule waits on you · 3 to check by hand · 1 not checked yet · 1 law didn't run")
+        "Does not comply", "1 fail · 1 rule waits on you · 3 to review · 1 not checked yet · 1 law didn't run")
     # only rules to check by hand left: needs review, saying them, never complies
     by_hand = [_item("h1", "needs_review", "H", ["confirm"]), _item("c1", "complies")]
-    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule to check by hand")
+    assert present.verdict(by_hand, present.COMPLIES) == ("Needs review", "1 rule to review")
     # an older checker that sends no asks: rules in review need review, never "wait on you" with nothing asked
     assert present.verdict([_item("x1", "needs_review"), _item("x2", "needs_review")], present.REVIEW) == ("Needs review", "2 rules need review")
     # complies only with nothing open, the checker saying so, and a rule complying (not applicable alone is no pass)

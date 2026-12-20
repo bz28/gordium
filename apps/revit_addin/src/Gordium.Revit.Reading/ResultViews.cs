@@ -729,7 +729,7 @@ public static class ResultViews
     public static string ScopeWords(int results) =>
         (results == 1 ? "1 Building Code result is" : $"{results} Building Code results are") +
         " drafted for day care (Group I-4) only so far. For any other group, " + (results == 1 ? "it stays" : "they stay") +
-        " Needs review: check " + (results == 1 ? "it" : "them") + " by hand.";
+        " Needs review: decide " + (results == 1 ? "it" : "them") + " against the code's words.";
 
     // ---- the top: one summary line and the headline sentence --------------------------------------------------
 
@@ -800,7 +800,7 @@ public static class ResultViews
                 : $"Nothing fails yet. {Rules(r)} need{(review == 1 ? "s" : "")} review; {asked} of them wait{(asked == 1 ? "s" : "")} on {below}.";
         }
         if (notChecked > 0)
-            return $"Nothing fails and nothing needs review, but {Rules(n)} {(notChecked == 1 ? "is" : "are")} not checked by Gordium yet: check {(notChecked == 1 ? "it" : "them")} by hand.";
+            return $"Nothing fails and nothing needs review, but {Rules(n)} {(notChecked == 1 ? "is" : "are")} not checked by Gordium yet: review {(notChecked == 1 ? "it" : "them")} against the code's words.";
         return list.Count == 0
             ? NoResults
             : AllComply + " Gordium doesn't check every part of the code: see By code for what it covers.";
@@ -990,7 +990,7 @@ public static class ResultViews
             FixKind.Decide => ($"{n} {S(n, "decision", "decisions")} the code leaves to you", "The code leaves these to judgment, yours or the building official's. Gordium shows the words; you decide."),
             FixKind.OpenQuestion => ($"{n} open {S(n, "question", "questions")} about the law", "The law reads more than one way here, so these can't pass yet."),
             FixKind.Confirm => ($"Check the design against {n} code {S(n, "section", "sections")}", "What Gordium doesn't decide (labels, ratings, how things are installed…): read the code's words and check the design meets them."),
-            FixKind.NotChecked => (NotCheckedWords, $"{(ruleCount == 1 ? "1 rule" : $"{ruleCount} rules")}{RuleCounts.PlacesWords(ruleCount, rows.Count)} Gordium doesn't check yet. Check these by hand."),
+            FixKind.NotChecked => (NotCheckedWords, $"{(ruleCount == 1 ? "1 rule" : $"{ruleCount} rules")}{RuleCounts.PlacesWords(ruleCount, rows.Count)} Gordium doesn't check yet. Review these against the code's words."),
             // met as stated among them: named, and what it means said once (never read as Gordium's "complies")
             _ when cards.Any(c => c.Rows.Any(r => r.Verdict == Verdict.MetAsStated)) =>
                 ($"Complies, met (as you stated) or doesn't apply · {counted}", PaneWords.MetAsStatedMeans),

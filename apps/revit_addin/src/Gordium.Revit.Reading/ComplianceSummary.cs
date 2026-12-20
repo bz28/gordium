@@ -115,6 +115,8 @@ public static class ComplianceSummary
 
         h.Append("<h1>Compliance summary" + (partialTitle is null ? "" : ": " + E(partialTitle)) + "</h1>\n<div>").Append(E(project)).Append("</div>\n");
         h.Append("<div class=\"not-permit\" id=\"not-a-permit\">").Append(E(NotAPermit)).Append(".</div>\n");
+        // the rules are drafts (decision 3 of the pane design pass, GOD-30), on the first page with the line above
+        h.Append("<p class=\"muted\" id=\"rules-draft\">").Append(E(RulesDraft.Line)).Append("</p>\n");
         h.Append("<p class=\"muted\">Prepared with Gordium from the Revit model, checked ")
          .Append(E(checkedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture))).Append(" and saved ")
          .Append(E(madeAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)))

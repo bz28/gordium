@@ -33,7 +33,7 @@ public enum Job
 /// <param name="Fixes">The fixes in the model, each cause once (<see cref="PaneJobs.CauseOf"/>).</param>
 /// <param name="Review">What is left to the architect's review (GOD-20): each rule under review that isn't to check by hand
 /// against the code's words (a call to make, an open question, any other result in review asking nothing to put in the
-/// model) one per rule, and the rules to check by hand one per law section (<see cref="Sections"/>), less those ticked done.</param>
+/// model) one per rule, and the rules to check by hand one per law section (<see cref="Sections"/>), those ticked Reviewed included (GOD-30: a tick never changes a count).</param>
 /// <param name="Pass">The rules that comply everywhere (<see cref="RuleWork.Complies"/>).</param>
 public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes, int Review, int Pass)
 {
@@ -46,7 +46,7 @@ public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes
     public int ToDo => NeedsInput + Review;
 
     /// <summary>Of <see cref="Review"/>, the law sections of rules to check by hand still open (<see cref="HandSections"/>:
-    /// a section counted once, done once every place of its rules is ticked).</summary>
+    /// a section counted once, reviewed or not: GOD-30).</summary>
     public int Sections { get; init; }
 
     /// <summary>The things to do but those sections: what the line says as "N to do".</summary>
@@ -142,7 +142,8 @@ public static class PaneJobs
     /// call or an open question one per rule, and the rules to check against the code's words one per law section
     /// (<see cref="HandSections"/>, <see cref="JobCounts.Sections"/>): a rule whose every place is ticked "Done, I checked
     /// it" (<paramref name="checks"/>:
-    /// <see cref="HandChecks.DoneRules"/>) is done, never counted as to do (review round 1 of A4), yet its results stay
+    /// <see cref="HandChecks.DoneRules"/>) stays counted (GOD-30, the pane design pass: a Reviewed tick never changes a count; it
+    /// was taken off the count since review round 1 of A4), and its results stay
     /// under the filter (in their section's "Checked by you"). An answer that tells nothing apart (an older checker:
     /// <see cref="RuleWork.Told"/> false, every row a card of its own, none to check by hand) asks nothing the pane can
     /// tell apart: each of its results in review is architect review (review round 1 of GOD-20: they were reachable
@@ -151,7 +152,6 @@ public static class PaneJobs
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Work;
-        var done = HandChecks.DoneRules(work, checks);
         // the rules to check by hand by law section: each section counted once under Architect review (GOD-20)
         var hand = work.Told ? HandSections.Of(model) : null;
         var sections = new HashSet<string>(StringComparer.Ordinal);
@@ -173,8 +173,9 @@ public static class PaneJobs
             mine.Add(job);
             // architect review is one per rule (the checker keys a decide ask per place, reason:{row id}: Europa's 70
             // rules with a call were 317 "calls", the live eval of 2026-12-15, finding U9), and the rules to check by hand
-            // one per law section (GOD-20); a rule ticked done isn't to do
-            if (job != Job.Review || done.Contains(r.RuleKey))
+            // one per law section (GOD-20); a rule ticked Reviewed is still to do: a tick never changes a count (GOD-30,
+            // the pane design pass: the rule stays open, its row saying "Reviewed by you · still open")
+            if (job != Job.Review)
                 return;
             if (hand is not null && hand.ByRule.TryGetValue(r.RuleKey, out var section))
             {
@@ -234,7 +235,7 @@ public static class PaneJobs
     private const string SectionItem = "\u001fsection:";
 
     /// <summary>"36 sections to check by hand" (GOD-20).</summary>
-    public static string SectionsWords(int n) => n == 1 ? "1 section to check by hand" : $"{n} sections to check by hand";
+    public static string SectionsWords(int n) => n == 1 ? "1 section to review" : $"{n} sections to review";
 
     /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 for architect review": a job's count in words.</summary>
     public static string Words(Job j, int n) => j switch

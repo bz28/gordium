@@ -69,7 +69,7 @@ public sealed record ResultDetail(string Position, PanelStatus Status, string Ve
     /// <summary>The generic "What to do" step of a row in review with no advice of its own: the pane shows the fix the
     /// row waits on in its place (<see cref="Fixes.Step"/>), when there is one.</summary>
     public const string ResolveStep =
-        "Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it by hand against the law's words below.";
+        "Resolve what the reason above says (a fact to enter, a mark to set, the model to fix), or decide it against the law's words below.";
 
     /// <summary>Whether a step is the generic one (<see cref="ResolveStep"/>).</summary>
     public static bool IsGenericStep(DetailStep step) => step?.Words == ResolveStep;
@@ -176,8 +176,8 @@ public static class Details
                 ? "Change the design so it meets the limit (the figures below)."
                 : "Or change the design another way, so it meets the limit.",
             ListSection.ByHand when r.Verdict == Gordium.Worker.Verdict.NotChecked
-                => "Give what the check needs (the reason above says what), or check it by hand against the law's words below.",
-            ListSection.ByHand => "Check it by hand against the law's words below: Gordium doesn't decide this one yet.",
+                => "Give what the check needs (the reason above says what), or review it against the law's words below.",
+            ListSection.ByHand => "Review it against the law's words below: Gordium doesn't decide this one yet.",
             _ => ResultDetail.ResolveStep,
         }, DetailAction.None));
         var shown = elements.Count(e => e.InModel);
