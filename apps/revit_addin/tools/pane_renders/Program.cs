@@ -2470,7 +2470,8 @@ internal static class Program
                                 // and 3: read off what the pane drew, every place of the section, never an empty list): its
                                 // "Reviewed by you" groups opened, each place's row found, its mark and its drawn words read
                                 var mine = section.Places.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
-                                var groups = list.Items.OfType<CheckedByYouItem>().Where(g => g.Entry.Holds.Overlaps(mine)).Select(g => g.Entry.Key).ToList();
+                                // (only the folded ones toggled, so one already open is never shut: review round 4)
+                                var groups = list.Items.OfType<CheckedByYouItem>().Where(g => g.Entry.Holds.Overlaps(mine) && !g.Entry.Open).Select(g => g.Entry.Key).ToList();
                                 Check(groups.Count > 0, $"40m {tag}: its places gathered under \"Reviewed by you\" ({groups.Count})");
                                 foreach (var k in groups)
                                 {
@@ -2492,6 +2493,11 @@ internal static class Program
                                         drawn++;
                                 }
                                 Check(drawn == mine.Count, $"40m {tag}: each of its {mine.Count} places drawn as Architect review, \"{PaneTree.ReviewedText}\", no ✓ ({drawn})");
+                                // none of its places passes: read while they are drawn (review round 4: once folded back into
+                                // "Reviewed by you", no row of them is on the list to read)
+                                Check(list.Items.OfType<RowItem>().Count(r => mine.Contains(r.Row.Row.Id)) == mine.Count
+                                      && !list.Items.OfType<RowItem>().Any(r => mine.Contains(r.Row.Row.Id) && r.Mark?.Status == RowStatus.Pass),
+                                      $"40m {tag}: none of its places passes");
                                 foreach (var k in groups)
                                 {
                                     p.Toggle(k);
@@ -2503,8 +2509,6 @@ internal static class Program
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore == passAfter, $"40m {tag}: the Pass count never moves ({passBefore} / {passAfter})");
-                                Check(!Results(list).Any(r => section.Places.Any(x => x.Id == r.Id) && r.Status == RowStatus.Pass),
-                                      $"40m {tag}: none of its places passes");
                                 // the keyboard (review round 3 of GOD-20: the list's key gate let no key reach the line): Enter
                                 // on the line unticks the section, Enter again ticks it back
                                 bool EnterOn(string key, bool onBox = false)

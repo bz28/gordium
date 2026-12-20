@@ -2737,7 +2737,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
                                             or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem
-                                            or HandSectionTickItem or ReviewIntroItem,   // the explainer's words reached (GOD-30); a section's "I checked the by-hand rules here": Enter or Space ticks it (GOD-20)
+                                            or HandSectionTickItem or ReviewIntroItem,   // the explainer's words reached (GOD-30); a section's "I reviewed the rules here": Enter or Space ticks it (GOD-20)
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
