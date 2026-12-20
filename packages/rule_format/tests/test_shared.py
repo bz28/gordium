@@ -95,8 +95,11 @@ def test_every_jsonl_file_is_read_by_the_one_reader():
     # the lookup still writes them, so a half-written last line is skipped, which read_jsonl (it raises) can't do;
     # and rhino_logic runs inside Rhino, where rule_format (yaml, its package imports) can't be imported (those two
     # readers, lookup_step and lookup_answer, now live in host_core/lookup.py, which rhino_logic re-exports)
+    # and documentation_steps' worker: the Revit Documentation add-in's requests, one JSON line at a time from a pipe
+    # as they arrive, answered before the next is read (not a file)
     assert found == {"packages/rule_format/rule_format/rulebook.py": 1,
-                     (CORE_DIR / "lookup.py").relative_to(REPO).as_posix(): 2}, f"use rulebook.read_jsonl: {found}"
+                     (CORE_DIR / "lookup.py").relative_to(REPO).as_posix(): 2,
+                     "packages/documentation_steps/documentation_steps/__main__.py": 1}, f"use rulebook.read_jsonl: {found}"
 
 
 def test_every_jurisdiction_listing_uses_the_one_helper():
