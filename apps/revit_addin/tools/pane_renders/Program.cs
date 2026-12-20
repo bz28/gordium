@@ -1673,13 +1673,21 @@ internal static class Program
                         }
                         Check(Save() is { IsEnabled: true }, "16w: an answer chosen, Save is on before the check");
                         p.Click();
+                        Settle(p.View);
+                        // clicked, before Revit takes the check: the results and their foot are still drawn, so Export ▾ is
+                        // there, greyed (GOD-28 review round 13: after Progress it is gone with the results, which proves nothing)
+                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportButtonTag)).ToList() is [_, ..] exports
+                              && exports.All(b => !b.IsEnabled),
+                              "16w: Export ▾ is there and greyed once the check is clicked");
                         p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-20));
                         Settle(p.View);
                         // the redesign's "Check running" (PR #544): the results, and their questions card's Save, give way to the progress
                         // card; whatever is still drawn is greyed. Either way it can't be clicked during the check
                         Check(Save() is not { IsEnabled: true }, "16w: Save can't be clicked while the check runs (gone with the results, or greyed)");
-                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content as string is "Summary" or "Export to Excel").All(b => !b.IsEnabled),
-                              "16w: Summary and Excel greyed while the check runs");
+                        // Summary and Excel are in the one Export ▾ menu (GOD-28): gone with the results, or its button greyed
+                        Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && b.IsEnabled
+                                                                && (b.Content as string == PaneWords.ExportButton || b.Content as string is "Summary" or "Export to Excel")),
+                              "16w: Export ▾ (Summary, Excel) can't be clicked while the check runs (gone with the results, or greyed)");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckWords.Waiting)
                               && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.StaleTopic),
                               "16w: the foot says Checking…, never Stale: run the check again");
@@ -2134,7 +2142,7 @@ internal static class Program
                         Settle(p.View);
                         // the calm pane: the verdict's line says the counts are the last check's
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("needed review", StringComparison.Ordinal)
-                                                                               || TextOf(t).StartsWith("Before the model changed: ", StringComparison.Ordinal))),
+                                                                               || TextOf(t).Contains(" · Before the model changed: ", StringComparison.Ordinal))),
                               "27: counts in the past tense");
                         NoComplies(p.View, "27 stale slim");
                         OutOfDate(p.View, "27 stale slim");
@@ -2349,7 +2357,8 @@ internal static class Program
                                 // the compact lines (2026-12-14): the words above the first fail (188 before), said apart:
                                 // the header, verdict and filter buttons above the tree, and the tree's lines
                                 var said = WordsBeforeFirstFail(p);
-                                var aboveTree = WordsAbove(p, i => i is CodeNodeItem);
+                                // (the Fail filter's list is the numbered letter since GOD-28: its first item is the "tree")
+                                var aboveTree = WordsAbove(p, i => i is CodeNodeItem or FailItemItem);
                                 Console.WriteLine($"40 {tag}: {said} words before the first fail ({aboveTree} above the tree, {said - aboveTree} in its lines)");
                                 // pinned at the compact lines' 94 (50 above the tree, 44 in its 3 lines: 17 names' words, 27
                                 // count marks and numbers); the sub-lines back give 191 (141 in the tree)
@@ -2358,7 +2367,7 @@ internal static class Program
                             }
                             // every book, chapter and section line is ONE line: its name, nothing under it, never wrapped
                             var (treeLines, tall) = NotOneLine(p);
-                            Check(treeLines > 0 && tall.Count == 0,
+                            Check((treeLines > 0 || failing) && tall.Count == 0,
                                   $"40 {tag}: each of the {treeLines} tree lines is one line ({(tall.Count == 0 ? "all" : "not: " + string.Join("; ", tall.Take(3)))})");
                         }
                     });
@@ -2656,8 +2665,12 @@ internal static class Program
                                 var lineSaid = PaneJobs.Line(views.Work, before, section.Rules.Count);
                                 var verdictBox = FindAll<StackPanel>(p.View).FirstOrDefault(b => Equals(b.Tag, ResultsView.VerdictTag));
                                 var shown = verdictBox is null ? "" : string.Join(" | ", FindAll<TextBlock>(verdictBox).Select(TextOf));
-                                Check(shown.Contains(lineSaid, StringComparison.Ordinal) && lineSaid.Contains(PaneJobs.SectionsWords(before.Sections), StringComparison.Ordinal),
-                                      $"40m {tag}: the line still says {PaneJobs.SectionsWords(before.Sections)}, its rules reviewed beside them ({lineSaid} / {shown})");
+                                // and its "N to do" is still the two job buttons added, from before the tick (GOD-28: the
+                                // counts add up on screen; GOD-30: the section's rules said reviewed beside it)
+                                Check(shown.Contains(lineSaid, StringComparison.Ordinal)
+                                      && (before.ToDo == 0 || lineSaid.Contains($"{before.ToDo} to do", StringComparison.Ordinal))
+                                      && lineSaid.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} reviewed by you", StringComparison.Ordinal),
+                                      $"40m {tag}: the line still says {before.ToDo} to do, its rules reviewed beside them ({lineSaid} / {shown})");
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 // its rows still Architect review, each "Reviewed by you · still open" (GOD-30 review rounds 2
                                 // and 3: read off what the pane drew, every place of the section, never an empty list): its
@@ -2799,8 +2812,8 @@ internal static class Program
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 // the line under the verdict says the rules done (GOD-20: the fold at the foot that said them is gone)
-                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules checked by you", StringComparison.Ordinal)),
-                                      $"40g {tag}: the line says the 2 rules checked by you");
+                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules reviewed by you", StringComparison.Ordinal)),
+                                      $"40g {tag}: the line says the 2 rules reviewed by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
@@ -2904,11 +2917,12 @@ internal static class Program
                         Step(make(theme, groupAsked), $"41a_issue_groups_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels, facts: facts);
-                            if (!failGroup)
-                                p.Toggle(PaneTree.FilterKey(PaneFilter.NeedsInput));
+                            // a group of fails is in the tree under All (the Fail filter's list is the numbered letter
+                            // since GOD-28: a rule failing in several places one item there, Show N)
+                            p.Toggle(PaneTree.FilterKey(failGroup ? PaneFilter.All : PaneFilter.NeedsInput));
                             Settle(p.View);
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            for (var i = 0; i < 40 && !list.Items.OfType<IssueGroupItem>().Any(); i++)
+                            for (var i = 0; i < 40 && !list.Items.OfType<IssueGroupItem>().Any(g => !failGroup || g.Entry.Group.Status == RowStatus.Fail); i++)
                             {
                                 var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open);
                                 if (shut is null)
@@ -2951,6 +2965,11 @@ internal static class Program
                                   && under.All(r => r.Mark is { InGroup: true } && r.Mark.Status == g.Status),
                                   $"41a {tag}: Show lists its {g.Rows.Count} results right under it, each its own row");
                             Check(Equals(Bar(), countsBefore), $"41a {tag}: the counts the same, folded or open");
+                            if (opened is not null)
+                            {
+                                list.ScrollIntoView(opened);                         // drawn (a long list under All)
+                                Settle(p.View);
+                            }
                             if (opened is not null && list.ItemContainerGenerator.ContainerFromItem(opened) is ListBoxItem ob
                                 && FindAll<Button>(ob).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueSelectTag)) is { } all)
                             {
@@ -3594,7 +3613,11 @@ internal static class Program
         Settle(p.View);
         var verdict = CalmPane.Verdict(rows, new DateTime(2026, 12, 1, 9, 30, 0));
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
-        Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
+        // the verdict ONE line (Ben, 2026-12-20): its title, then its counts, what isn't checked among them, all drawn
+        var oneLine = CalmPane.OneLine(CalmPane.Verdict(rows, new DateTime(2026, 12, 1, 9, 30, 0), jobs: true), CalmPane.Showing(rows, verdict));
+        var drawnLine = box is null ? null : FindAll<TextBlock>(box).FirstOrDefault(t => Equals(t.Tag, ResultsView.VerdictLineTag));
+        Check(drawnLine is not null && TextOf(drawnLine) == oneLine && drawnLine.TextWrapping == TextWrapping.Wrap && drawnLine.TextTrimming == TextTrimming.None,
+              $"{tag}: the verdict at the top, one line, nothing cut ({(drawnLine is null ? "none" : TextOf(drawnLine))})");
         var work = rows.Views!.Work;
         // GOD-20: the rules left to the architect's own check are Architect review's, counted on its button: those to check
         // against the code's words one per law section (each section with an open place once), every other rule under
@@ -3631,24 +3654,36 @@ internal static class Program
         var jobs = PaneJobs.Of(rows.Views!).Counts;
         Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts, jobs))),
               $"{tag}: the filter buttons say the verdict line's counts ({counts.Short}; jobs {jobs})");
-        // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart
-        // (GOD-20: the law sections of rules to check by hand said apart, each once: "N to do · M sections to check by hand")
-        Check(!work.Told || jobs.Items == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{jobs.Items} to do", StringComparison.Ordinal)),
-              $"{tag}: the line under the verdict says the {jobs.Items} things to do");
-        Check(!work.Told || jobs.Sections == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(PaneJobs.SectionsWords(jobs.Sections), StringComparison.Ordinal)),
-              $"{tag}: the line under the verdict says the {jobs.Sections} sections to check by hand");
-        var failRows = Results(FindAll<ListBox>(p.View).First(l => l.IsVisible)).Count(r => r.Status == RowStatus.Fail);
+        // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart; the
+        // counts add up on screen (Ben, 2026-12-20): "N to do" is the Needs input and Architect review buttons added
+        var toDo = PaneTree.JobCount(PaneFilter.NeedsInput, jobs) + PaneTree.JobCount(PaneFilter.Review, jobs);
+        Check(!work.Told || toDo == 0 || (drawnLine is not null && TextOf(drawnLine).Contains($" · {toDo} to do", StringComparison.Ordinal)
+                                          && !TextOf(drawnLine).Contains(" to review", StringComparison.Ordinal)),
+              $"{tag}: the verdict's line says the {toDo} things to do, the two job buttons added");
+        // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)
+        var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+        var failRows = Results(shownList).Count(r => r.Status == RowStatus.Fail) + shownList.Items.OfType<FailItemItem>().Count();
         Check(failRows > 0 == failing, $"{tag}: a fail shown at first exactly when something fails ({failing}, {failRows})");
+        Check(shownList.Items.OfType<FailItemItem>().Count() == FailLetter.Of(rows.Views!).Count,
+              $"{tag}: every failing rule numbered in the letter ({FailLetter.Of(rows.Views!).Count})");
         Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"{tag}: the code menu folded under Details");
         Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)), $"{tag}: no topics (GOD-7: by code book)");
         var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
         var books = list.Items.OfType<CodeNodeItem>().Where(i => i.Entry.Depth == 0).Select(i => i.Entry.Node.Title).ToList();
-        // under the filter a check opens on (Fail when anything fails), the books holding a fail; else every book
+        // under the filter a check opens on: All, every book its line; Fail (when anything fails), the letter alone, each
+        // book holding no fail said in a grey line (a filter never hides a book silently)
         var opensOn = PaneTree.OpensOn(rows.Views!);
         var tally = PaneTree.Count(rows.Views!);
-        var wantBooks = rows.Views!.Code.Where(c => opensOn == PaneFilter.All || tally.Holds(c, RowStatus.Fail)).Select(c => c.Title).ToList();
-        Check(books.Count > 0 && books.SequenceEqual(wantBooks),
-              $"{tag}: each code book its one line, in the code's order, under {opensOn} ({string.Join(" | ", books)})");
+        if (opensOn == PaneFilter.All)
+            Check(books.Count > 0 && books.SequenceEqual(rows.Views!.Code.Select(c => c.Title)),
+                  $"{tag}: each code book its one line, in the code's order, under All ({string.Join(" | ", books)})");
+        else
+        {
+            var hiddenBooks = list.Items.OfType<HiddenBookItem>().Select(h => h.Entry.Book).ToList();
+            var wantHidden = rows.Views!.Code.Where(c => !tally.Holds(c, RowStatus.Fail) || c.Greyed).Select(c => FailLetter.BookName(c.Title)).ToList();
+            Check(books.Count == 0 && hiddenBooks.SequenceEqual(wantHidden),
+                  $"{tag}: under {opensOn} the letter alone, a grey line for each book with no fail ({string.Join(" | ", hiddenBooks)})");
+        }
         var inOthers = CalmPane.BookOf(rows.Views!).Where(b => b.Value == ResultViews.Unplaced).Select(b => b.Key).ToList();
         // no row in a catch-all of no book: every line is in its code book (the coordinator's final pass, 2026-12-08)
         Check(inOthers.Count == 0, $"{tag}: every line in its own code book, none in {ResultViews.Unplaced} ({string.Join(", ", inOthers.Take(5))})");
@@ -4026,7 +4061,8 @@ internal static class Program
 
     /// <summary>The first failing line the list shows: a fail's row, or a group of fails (GOD-17), whichever is first.</summary>
     internal static object? FirstFail(ListBox list) =>
-        list.Items.Cast<object>().FirstOrDefault(i => i is RowItem { Mark.Status: RowStatus.Fail } || i is IssueGroupItem { Entry.Group.Status: RowStatus.Fail });
+        list.Items.Cast<object>().FirstOrDefault(i => i is RowItem { Mark.Status: RowStatus.Fail } || i is IssueGroupItem { Entry.Group.Status: RowStatus.Fail }
+                                                      || i is FailItemItem);
 
     /// <summary>The words drawn above the first failing row (the verdict, the buttons, the lines down to it): how much an
     /// architect reads before the first fail.</summary>

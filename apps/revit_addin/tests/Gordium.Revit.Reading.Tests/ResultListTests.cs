@@ -347,8 +347,8 @@ public sealed class ResultListTests
                         "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem\n" +
                         "                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem\n" +
                         "                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem\n" +
-                        "                                            or HandSectionTickItem or ReviewIntroItem,   // the explainer's words reached (GOD-30); a section's \"I reviewed the rules here\": Enter or Space ticks it (GOD-20)\n" +
-
+                        "                                            or HandSectionTickItem or ReviewIntroItem   // the explainer's words reached (GOD-30); a section's \"I reviewed the rules here\": Enter or Space ticks it (GOD-20)\n" +
+                        "                                            or FailItemItem or NoFailsItem or HiddenBookItem,   // the fails' letter: Space or Enter shows a fail\n" +
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
         // the add-in half of the keyboard fix (review round 2): an opener is focusable and drawn where the keyboard is,
@@ -466,7 +466,14 @@ public sealed class ResultListTests
         Assert.Contains("_list.SelectionChanged += (_, _) => Selected();", view, StringComparison.Ordinal);
         // Show alone zooms: the row's Show (or Space) in the list, Show in its detail (DetailView), and an issue group's
         // "Select all N in model" (GOD-17: its elements together), each an explicit press
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
+        // (and a numbered fail's Show, GOD-28: every element of its failing results together)
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
+        // a numbered fail opens its result by Enter and double-click, under any filter (review round 3: under Fail the
+        // letter is the whole list); Space stays its Show
+        Assert.Contains("case I.Key.Enter when !ctrl && _list.SelectedItem is FailItemItem opened:\n                OpenResult(opened.Entry.Fail.Rows[0].Id);", view, StringComparison.Ordinal);
+        Assert.Contains("DataContext is FailItemItem fail)\n            {\n                e.Handled = true;\n                OpenResult(fail.Entry.Fail.Rows[0].Id);", view, StringComparison.Ordinal);
+        Assert.Contains("case I.Key.Space when !ctrl && _list.SelectedItem is FailItemItem fail:", view, StringComparison.Ordinal);
+        Assert.Contains("        _zoom(fail.Rows[0] with { Name = fail.Rows.Count > 1 ? $\"{fail.Place} · {fail.Name}\" : fail.Rows[0].Name, Elements = fail.Elements });", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(group.Rows[0] with { Name = $\"{group.CountWords} · {group.RuleName}\", Elements = group.Elements });", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(uid is null ? row.Row : row.Row with { Elements = [uid] });", view, StringComparison.Ordinal);
         Assert.Contains("            case I.Key.Space when SelectedRow is { } row:\n                ShowRow(row);", view, StringComparison.Ordinal);
@@ -489,7 +496,7 @@ public sealed class ResultListTests
         Assert.Contains("            return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),\n" +
                         "                                         _summary is not null && AllCards.Count > 0, _filter, _search.Text);", view, StringComparison.Ordinal);
         Assert.Contains("            && CalmPane.Layout(views, _placed, _openView, _search.Text, labels, stale, _content?.Questions, _answers, _content?.Ticks,\n" +
-                        "                               facts: _content?.Facts) is { } calm)", view, StringComparison.Ordinal);
+                        "                               facts: _content?.Facts, checkerFails: _content?.Model?.State == Gordium.Worker.Verdict.DoesNotComply) is { } calm)", view, StringComparison.Ordinal);
         Assert.Contains("        return ResultViewList.Layout(views, _placed, _view, _openView, _search.Text, labels, stale, _content?.Questions, _answers);", view, StringComparison.Ordinal);
 
         Assert.Contains("FocusEntry(ResultList.Next(_entries, at, e.Key == I.Key.Down ? 1 : -1));", view, StringComparison.Ordinal);
