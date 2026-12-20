@@ -685,15 +685,14 @@ public sealed class PaneTreeTests
     [Fact]
     public void Each_status_has_its_own_colour_red_amber_blue_green_and_grey()
     {
-        // the design of 2026-12-14: Fail red, Needs you amber, Check by hand blue, Pass green, Not checked grey; Revit's
-        // dark theme the design's own hexes (the first build drew them all the brand's greys: the coordinator, 2026-12-14)
+        // the design of 2026-12-14: Fail red, Needs you amber, Check by hand blue, Pass green, Not checked grey; since the
+        // one palette (the redesign's Shared rules, Ben approved 2026-12-19) a status's mark and words are one hue, the
+        // design's own hexes, lifted for Revit's dark theme
         var dark = PanelTokens.Colours(PanelTheme.Dark);
-        // (the words a little lighter than the design's #FF7B72 / #E3B341 / #79B8FF / #56D364, to hold 4.5:1 on a hovered
-        // or selected row: PanelThemeTests checks every background)
-        Assert.Equal(("#E5534B", "#FFA8A2"), (dark[PaneTree.Colour(RowStatus.Fail)].ToString(), dark[PaneTree.Ink(RowStatus.Fail)].ToString()));
-        Assert.Equal(("#D29922", "#E5B950"), (dark[PaneTree.Colour(RowStatus.NeedsYou)].ToString(), dark[PaneTree.Ink(RowStatus.NeedsYou)].ToString()));
-        Assert.Equal(("#4C9AFF", "#8DC3FF"), (dark[PaneTree.Colour(RowStatus.ByHand)].ToString(), dark[PaneTree.Ink(RowStatus.ByHand)].ToString()));
-        Assert.Equal(("#3FB950", "#62D66F"), (dark[PaneTree.Colour(RowStatus.Pass)].ToString(), dark[PaneTree.Ink(RowStatus.Pass)].ToString()));
+        Assert.Equal(("#FF8A80", "#FF8A80"), (dark[PaneTree.Colour(RowStatus.Fail)].ToString(), dark[PaneTree.Ink(RowStatus.Fail)].ToString()));
+        Assert.Equal(("#F0B45A", "#F0B45A"), (dark[PaneTree.Colour(RowStatus.NeedsYou)].ToString(), dark[PaneTree.Ink(RowStatus.NeedsYou)].ToString()));
+        Assert.Equal(("#8FB0FF", "#8FB0FF"), (dark[PaneTree.Colour(RowStatus.ByHand)].ToString(), dark[PaneTree.Ink(RowStatus.ByHand)].ToString()));
+        Assert.Equal(("#6FD88A", "#6FD88A"), (dark[PaneTree.Colour(RowStatus.Pass)].ToString(), dark[PaneTree.Ink(RowStatus.Pass)].ToString()));
         Assert.Contains(PanelTokens.TextOn, t => t.Text == PanelTokens.TreeFailInk && t.On.Contains(PanelTokens.BgSelected) && t.On.Contains(PanelTokens.BgHover));
         Assert.Equal(PanelTokens.StatusNa, PaneTree.Colour(RowStatus.NotChecked));
         // the light theme: the same hues, each status its own
@@ -742,9 +741,9 @@ public sealed class PaneTreeTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("PaneTree.Choose(_openView, PaneTree.OpensOn(views, filterBefore));", view, StringComparison.Ordinal);
         Assert.Contains("var filterBefore = _shownCheck is { } shownBefore && shownBefore.Project == (content.Key ?? content.Project) ? PaneTree.FilterOf(_openView) : (PaneFilter?)null;", view, StringComparison.Ordinal);
-        // the chosen, filled button: filled to its edge, and a ring in the text colour where the keyboard is
+        // the chosen, filled button: filled to its edge; where the keyboard is, the shared 2 px focus ring (no ring of its own)
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsKeyboardFocusWithin", list, StringComparison.Ordinal);
         Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, fill);", list, StringComparison.Ordinal);
     }
 

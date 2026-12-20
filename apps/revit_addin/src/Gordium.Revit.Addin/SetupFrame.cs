@@ -46,7 +46,7 @@ internal static class SetupFrame
         var words = Muted(SetupPages.StepWords(page), top: 8);
         words.Tag = StepTag;
         head.Children.Add(words);
-        var question = Words(step.Question, "type.title", semibold: true, wrap: true, top: 2);
+        var question = Words(step.Question, "type.question", semibold: true, wrap: true, top: 2);
         question.Tag = QuestionTag;
         W.Automation.AutomationProperties.SetHeadingLevel(question, W.Automation.AutomationHeadingLevel.Level2);
         head.Children.Add(question);

@@ -505,8 +505,8 @@ internal sealed class RoomsStep : ISetupStep
         return inside;
     }
 
-    /// <summary>One row of ALL SET, on the cards' grid: ✓ at the left edge, the name over its count, <paramref name="go"/>
-    /// at the right edge; the whole row a button, its hover a fill.</summary>
+    /// <summary>One row of ALL SET, on the cards' grid: a muted ● at the left edge, the name over its count,
+    /// <paramref name="go"/> at the right edge; the whole row a button, its hover a fill.</summary>
     private static C.Button SetRow(string name, string count, string go, string? unsaved, Action click)
     {
         var row = new C.DockPanel { LastChildFill = true };
@@ -514,7 +514,7 @@ internal sealed class RoomsStep : ISetupStep
         right.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(right, C.Dock.Right);
         row.Children.Add(right);
-        var tick = Ink(Words("✓", Body, semibold: true), ListPages.DoneInk);
+        var tick = Ink(Words("●", Body, semibold: true), ListPages.DoneInk);   // never ✓ or green: a measured pass's alone
         tick.Width = 16;
         tick.VerticalAlignment = W.VerticalAlignment.Top;
         C.DockPanel.SetDock(tick, C.Dock.Left);

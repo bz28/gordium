@@ -363,7 +363,7 @@ public sealed class ResultListTests
         opener = opener[..opener.IndexOf("</Style>", StringComparison.Ordinal)];
         Assert.DoesNotContain("Focusable", opener, StringComparison.Ordinal);
         Assert.Contains("<Trigger Property=\"IsKeyboardFocused\" Value=\"True\">\n              <Setter TargetName=\"Frame\" Property=\"BorderBrush\" Value=\"{DynamicResource accent}\" />", opener, StringComparison.Ordinal);
-        Assert.Contains("<Setter Property=\"FocusVisualStyle\" Value=\"{x:Null}\" />", opener, StringComparison.Ordinal);
+        Assert.Contains("<Setter Property=\"FocusVisualStyle\" Value=\"{StaticResource focus.ring.inside}\" />", opener, StringComparison.Ordinal);   // the 2 px ring (Shared rules)
         // Back returns to the place the detail was opened from, a relayout to a result's first place
         var back = view[view.IndexOf("    public void Back()", StringComparison.Ordinal)..];
         Assert.Contains("var at = _list.SelectedItem is RowItem s && s.Row.Row.Id == id ? _list.SelectedIndex", back, StringComparison.Ordinal);

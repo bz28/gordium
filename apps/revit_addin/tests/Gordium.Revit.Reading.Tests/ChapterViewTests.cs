@@ -167,9 +167,8 @@ public sealed class ChapterViewTests
         foreach (var s in Enum.GetValues<ClauseState>())
             foreach (var stated in new[] { false, true })
                 Assert.Equal(PanelStatus.Stale, ChapterView.StatusOf(s, stated, stale: true));
-        // the three verdict glyphs: a triangle with !, a diamond with ?, a circle with ✓ (Ben: never two at once)
+        // the three verdict glyphs: round icons with ✕, ? and ✓ (the redesign's Shared rules; Ben: never two at once)
         var three = new[] { PanelStatus.Fails, PanelStatus.Review, PanelStatus.Complies }.Select(StatusLook.GlyphOf).ToList();
-        Assert.Equal(3, three.Select(g => g.Outline).Distinct().Count());
         Assert.Equal(3, three.Select(g => g.Mark).Distinct().Count());
         Assert.Equal(PaneWords.MetAsStated, ResultViewList.ClauseWords(Clauses(Small().Views!).First(), PanelStatus.MetAsStated));
         Assert.DoesNotContain("Complies", ResultViewList.ClauseWords(Clauses(Small().Views!).First(), PanelStatus.MetAsStated), StringComparison.Ordinal);
@@ -189,12 +188,13 @@ public sealed class ChapterViewTests
             if (s != PanelStatus.Complies)
                 Assert.NotEqual(c[PanelTokens.StatusPassGlyph], c[ink]);
         }
-        // the Gordium colours (Ben's): the slate is the complies glyph itself; the cream is the pane
+        // the one palette (the redesign's Shared rules): the complies glyph is the pass green itself; the pane the pale
+        // ground of Decision 7; the logo keeps the Gordium colours (Ben's)
         if (theme == PanelTheme.Light)
         {
-            Assert.Equal(Rgb.Parse("#5D767C"), c[PanelTokens.StatusPassGlyph]);
-            Assert.Equal(Rgb.Parse("#E0D4B8"), c[PanelTokens.BgPane]);
-            Assert.Equal(Rgb.Parse("#B8A47D"), c[PanelTokens.Line]);
+            Assert.Equal(Rgb.Parse("#187A35"), c[PanelTokens.StatusPassGlyph]);
+            Assert.Equal(Rgb.Parse("#F7F4EE"), c[PanelTokens.BgPane]);
+            Assert.Equal(Rgb.Parse("#DDD5C5"), c[PanelTokens.Line]);
             Assert.Equal((Rgb.Parse("#5D767C"), Rgb.Parse("#B8A47D"), Rgb.Parse("#A5875A")),
                          (c[PanelTokens.BrandSlate], c[PanelTokens.BrandSand], c[PanelTokens.BrandOchre]));
         }
