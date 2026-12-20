@@ -27,6 +27,21 @@ public static class ListPages
     /// <summary>The key a list's page is kept by.</summary>
     public static string Key(string list) => Prefix + list;
 
+    /// <summary>The list page step 3 shows: the one open while its list is still on the screen (the sleeping rooms', or a
+    /// line of <see cref="RoomsMarks.Marks"/>); one whose list left the model forgotten, never reopened unasked when it
+    /// comes back (review round 2), and step 3's cards shown.</summary>
+    public static string? Keep(ISet<string> open, SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        ArgumentNullException.ThrowIfNull(screen);
+        if (Open([.. open]) is not { } key)
+            return null;
+        if (key == RoomsMarks.SleepingKey || RoomsMarks.Marks(screen).Any(l => l.Key == key))
+            return key;
+        Clear(open);
+        return null;
+    }
+
     /// <summary>The list whose page is open, or null for step 3's cards.</summary>
     public static string? Open(IReadOnlyCollection<string> open)
     {
@@ -94,8 +109,6 @@ public static class ListPages
     /// <summary>"1 pick", "3 answers".</summary>
     public static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
-    /// <summary>What a list's answers are called: a pick for a one-pick or menu line, an answer for a tick list.</summary>
-    public static string Noun(ChecklistLine? line) => line is { OnePick.Count: > 0 } or { Picks.Count: > 0 } ? "pick" : "answer";
 
     /// <summary>The writes a list's own Save makes now: exactly the share of Save and check's writes that is this list's
     /// (TickBoxes.AllWrites, split by list), so nothing is written that the last step's Save wouldn't write.</summary>

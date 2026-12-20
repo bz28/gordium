@@ -78,9 +78,7 @@ public sealed class ListPagesTests
         // one pick is one answer, though Save writes two values for it (its Yes, the room's other window No)
         Assert.Equal(2, ListPages.Writes(screen, draft, "escape_opening").Count);
         Assert.Equal(1, ListPages.Unsaved(screen, draft, "escape_opening"));
-        Assert.Equal("1 unsaved pick", ListPages.UnsavedWords(1, ListPages.Noun(escape)));
-        Assert.Equal("2 unsaved picks", ListPages.UnsavedWords(2, ListPages.Noun(escape)));
-        Assert.Equal("1 unsaved answer", ListPages.UnsavedWords(1, ListPages.Noun(null)));
+        Assert.Equal("1 unsaved pick", ListPages.UnsavedWords(screen, draft, "escape_opening"));     // the card's words
         Assert.Null(ListPages.UnsavedWords(0, "pick"));
         Assert.Equal(2, TickBoxes.AllWrites(screen, draft).Count);          // Save and check would still write them
     }
@@ -219,6 +217,10 @@ public sealed class ListPagesTests
         Assert.Equal("Bed 2", OnePicks.NormalCase("BED 2"));
         Assert.Equal("Living RM", OnePicks.NormalCase("LIVING RM"));
         Assert.Equal("WIC", OnePicks.NormalCase("WIC"));
+        // a unit's or room's letter and a Roman numeral kept (round 3)
+        Assert.Equal("Unit A", OnePicks.NormalCase("UNIT A"));
+        Assert.Equal("Bedroom 2B", OnePicks.NormalCase("BEDROOM 2B"));
+        Assert.Equal("Bedroom II", OnePicks.NormalCase("BEDROOM II"));
         Assert.Equal("Bedroom 1", OnePicks.NormalCase("Bedroom 1"));
         Assert.Equal("Den of McAllister", OnePicks.NormalCase("Den of McAllister"));
         Assert.Equal("204", OnePicks.NormalCase("204"));
@@ -337,6 +339,8 @@ public sealed class ListPagesTests
         Assert.True(ListPages.BackIsDone(noAnswering: true, need: 0));
         Assert.False(ListPages.BackIsDone(noAnswering: true, need: 3));     // "3 of 5 not answered yet": a plain Back
         Assert.False(ListPages.BackIsDone(noAnswering: false, need: 0));
+        // the foot asks it with the page's own header count (round 3)
+        Assert.Contains("ListPages.BackIsDone(primary is null, ListPages.Counts(_screen, _draft, i.Key).Need)", Env.SetupUi, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -360,6 +364,15 @@ public sealed class ListPagesTests
     [Fact]
     public void A_page_whose_list_is_gone_is_forgotten_never_reopened_unasked()
     {
-        Assert.Contains("ListPages.Clear(_open);                           // its list gone", Env.SetupUi, StringComparison.Ordinal);
+        var screen = Flats();
+        var open = new HashSet<string> { SetupPages.RoomsKey };
+        ListPages.Show(open, "escape_opening");
+        Assert.Equal("escape_opening", ListPages.Keep(open, screen));                  // on the screen: kept
+        ListPages.Show(open, "no_such_list");
+        Assert.Null(ListPages.Keep(open, screen));                                    // gone: forgotten
+        Assert.Null(ListPages.Open(open));
+        ListPages.Show(open, RoomsMarks.SleepingKey);
+        Assert.Equal(RoomsMarks.SleepingKey, ListPages.Keep(open, new SetupScreen("building", [], [], [], [])));
+        Assert.Contains("List = ListPages.Keep(_open, _screen);", Env.SetupUi, StringComparison.Ordinal);
     }
 }

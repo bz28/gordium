@@ -45,10 +45,7 @@ internal sealed class RoomsStep : ISetupStep
         _do = controls.Do;
         _open = controls.Open;
         // the page open, while its list is still on the screen (a line gone from the model: step 3's cards)
-        if (ListPages.Open(_open) is { } key && (key == RoomsMarks.SleepingKey || RoomsMarks.Marks(_screen).Any(l => l.Key == key)))
-            List = key;
-        else if (ListPages.Open(_open) is not null)
-            ListPages.Clear(_open);                           // its list gone: never reopened unasked if it comes back (round 2)
+        List = ListPages.Keep(_open, _screen);                // its list gone: forgotten, never reopened unasked (round 2)
         if (SetupPages.Of(_open) == SetupPage.Rooms)
         {
             _focusTitle = List is not null && _open.Remove(ListPages.FocusTitleKey);
