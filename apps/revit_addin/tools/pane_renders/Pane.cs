@@ -118,7 +118,6 @@ internal sealed class Pane
         _view.SelectionSlot.Child = SelectionStrip.Build(answer, _ => { }, () => _view.SelectionSlot.Child = null, all: false, showAll: () => { });
 
     /// <summary>The detail's "Answer N questions": back to the questions card.</summary>
-    public void Answer() => _view.Answer();
 
     public IReadOnlyList<string> FirstFixRows => _view.Groups.Count == 0 ? [] : _view.Groups[0].Rows;
 
