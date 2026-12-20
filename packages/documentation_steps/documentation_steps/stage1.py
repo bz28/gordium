@@ -32,6 +32,7 @@ class R:
     leans: bool = False            # its group stands on the group the architect says it serves
     unmet: str | None = None       # the group it takes, while no room has it to give: "yet" or "none"
     alone: bool = True             # every room's use is confirmed: what others hold is known
+    adds: list = field(default_factory=list)      # a kitchen of no restaurant: those 304.1 adds together, itself too
     values: dict | None = None
     notes: dict = field(default_factory=dict)     # said beside a fact of the whole building
 
@@ -316,6 +317,8 @@ def _decide(rooms: list[R]):
     apart = [r for r in kitchens if r.facts.get("kitchen_serves") != "Yes"]       # 304.1: those of no restaurant
     kitchen_low = sum(r.area or 0 for r in apart if r.facts.get("kitchen_serves") == "No")
     kitchen_high = sum(r.area for r in apart) if everyone and all(r.area for r in apart) else None
+    for r in apart:
+        r.adds = apart
     school = any(r.use.table in ("classroom", "religious_education", "day_care") for r in known) or not everyone
 
     care, waits = _care(known, everyone)
@@ -328,7 +331,10 @@ def _decide(rooms: list[R]):
         facts = dict(r.facts)
         if r.load and r.load[0] >= 50:                                     # its tenant space holds at least the room's own
             values["tenant_load"] = (r.load[0], None)
-        elif r.load is None or facts.get("tenant_load", 0) < (r.load[1] or r.load[0]):      # less than its own, or not known so
+        elif r.load is None:                  # not believed while its own isn't known: what its own waits on is asked instead
+            if facts.pop("tenant_load", None) is not None:
+                values["tenant_load"] = None
+        elif facts.get("tenant_load", 0) < (r.load[1] or r.load[0]):      # less than its own: no answer
             facts.pop("tenant_load", None)
         by_fact = {"serves_e": "serves", **waits}
         if r.area is not None or r.use.load == "seats":
@@ -337,6 +343,8 @@ def _decide(rooms: list[R]):
             elif r.load[0] != r.load[1]:
                 by_fact["load"] = "spectators" if r.use.table == "sport" and "spectators" not in r.facts \
                     else "water_sf" if r.use.load == "pool" and "water_sf" not in r.facts else "stated_load"
+        if "tenant_load" in values and values["tenant_load"] is None and "load" in by_fact:      # with no area, the walls
+            by_fact["tenant_load"] = by_fact["load"]
         r.values, r.alone = values, everyone
         r.decision = group.decide(r.use, group.Known(facts, values, r.serves, dining, by_fact))
         said = r.facts.get("serves")
@@ -458,9 +466,12 @@ def _room2(r: R, common: dict) -> dict:
             f = facts[key]
             a = ask(MARK, f"fact:{key}" if f["scope"] == "building" else f"fact:{key}:{r.id}", f["ask"], [r.id], field=key)
             section, quote = _row_of(r.use, key, r) or (f["section"], row["quote"])
-        elif "area_sf" in d.missing or "load" in d.missing:
+        elif "area_sf" in d.missing or "load" in d.missing or "tenant_load" in d.missing:
             a = ask(FIX, f"state:{r.id}", "Close the walls around it", [r.id])
             section, quote = row["section"], row["quote"]
+        elif r.alone and d.missing[0] == "kitchen_area":
+            a = _kitchens(r)
+            section, quote = _row_of(r.use, "kitchen_area", r) or (row["section"], row["quote"])
         elif r.alone and d.missing[0] in ("older_in_care", "young_in_care", "care_exits"):
             a = ask(MARK, "care:all", "Answer for the other day care rooms", [r.id])
             section, quote = row["section"], row["quote"]
@@ -492,6 +503,16 @@ def _room2(r: R, common: dict) -> dict:
         return item(*here, PASSES, o.section, o.quote, **common)
     gives = " or ".join(o.groups)
     return item(*here, FAILS, o.section, o.quote, reason=f"Approved {r.approved}; §{o.section} gives {gives}", **common)
+
+
+def _kitchens(r: R) -> dict:
+    """What 304.1's total waits on, every use confirmed: whether a kitchen is a restaurant's, then a kitchen's area."""
+    unsure = [k for k in r.adds if k.facts.get("kitchen_serves") != "No"]
+    if unsure:
+        return ask(MARK, f"fact:kitchen_serves:{unsure[0].id}", tables.facts()["kitchen_serves"]["ask"], [unsure[0].id], field="kitchen_serves")
+    bare = [k for k in r.adds if k.area is None]
+    return ask(FIX, f"state:{bare[0].id}" if len(bare) == 1 else "kitchens:area", "Close the walls around " + ", ".join(k.name for k in bare),
+               [k.id for k in bare])
 
 
 def _row_of(use: tables.Use, key: str, r: R):

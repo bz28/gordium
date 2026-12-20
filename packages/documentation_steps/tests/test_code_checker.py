@@ -98,6 +98,24 @@ def test_a_tenant_load_is_not_believed_while_the_room_is_not_measured():
     assert not passes(r)
 
 
+def test_a_tenant_load_not_yet_believed_asks_what_the_rooms_own_load_waits_on():
+    """303.1.1: asking the tenant load again throws the answer away; the seats, or the walls, would let it be believed."""
+    theater = one(room("T", use="theater", facts="accessory=No; tenant_load=30"))
+    dining = one(room("D", use="dining", area=None, state="not_enclosed", facts="accessory=No; tenant_load=30"))
+    assert asked(theater) == "seats"
+    assert [(a["kind"], a["key"]) for a in dining["asks"]] == [("fix_model", f"state:{dining['room']}")]
+
+
+def test_a_kitchen_not_measured_is_asked_to_be_closed_not_every_use_confirmed():
+    """304.1 adds the kitchens of no restaurant: one not measured is a wall to close, every use being confirmed."""
+    k1 = room("K1", use="commercial_kitchen", area=500, facts="kitchen_serves=No")
+    k2 = room("K2", use="commercial_kitchen", area=None, state="not_enclosed", facts="kitchen_serves=No")
+    for i in (one(k1, k2), one(k2, k1)):
+        assert [(a["kind"], a["key"], a["elements"]) for a in i["asks"]] == [("fix_model", f"state:{k2['id']}", [k2["id"]])]
+        assert "K2" in i["asks"][0]["headline"] and i["code"]["section"] == "304.1"
+    assert asked(one(k1, room("K3", use="commercial_kitchen", area=3000))) == "kitchen_serves"
+
+
 @pytest.mark.parametrize("state", ["not_enclosed", "something new"])
 def test_an_area_is_read_only_of_a_placed_room(state):
     assert not passes(room("D", use="dining", area=300, state=state, facts="accessory=Yes; serves=M", group="B"))
