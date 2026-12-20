@@ -1620,7 +1620,7 @@ public sealed class EntryView : C.Border
 
         // line 2: what the heading doesn't say, then the figures in full (never cut: the limit and how far off are a
         // failure's most important words), wrapped; a cause alone at most two lines (the whole in its detail)
-        var words = ResultList.SecondLine(r);
+        var words = ResultList.SecondLine(r, mark?.Ask);           // a Question says its answer comes first (GOD-21 walkthrough)
         if (words.Length > 0)
         {
             var figures = r.Figures is not null || r.HowFar is not null;

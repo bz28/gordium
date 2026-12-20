@@ -123,7 +123,8 @@ public static class SetupSteps
     {
         ArgumentNullException.ThrowIfNull(open);
         return open.Select(s => (Step: s, Words: s.Field?.Mark == Marks.Address ? PaneWords.NoAddress
-                                           : s.Field?.Mark == Marks.Zone ? PaneWords.NoZone
+                                           // a district held and still open: one the lookup doubts (ScreenOne.Doubt)
+                                           : s.Field?.Mark == Marks.Zone ? s.Field.IsSet ? ScreenOne.ConfirmZoneFirst : PaneWords.NoZone
                                            : s.Field is { } f && f.Mark == Marks.StreetEdge && f.Problem == StreetOffLot ? PaneWords.NoStreet
                                            : null))
                    .Where(x => x.Words is not null).Select(x => (x.Step, x.Words!)).ToList();
@@ -225,11 +226,15 @@ public static class SetupSteps
         SetupField? Field(MarkDefinition m) => screen.Fields.FirstOrDefault(f => f.Mark == m);
         if (AddressStep(screen) is { } where)
             steps.Add(new(where.Mark.Name, "Address", Where, where, null, Done(where, draft)));
+        // a district the lookup isn't sure of, shown and not confirmed or changed, is no answer (ScreenOne.Doubt): the
+        // screen's own when no draft is given (as built), else with the draft now (a pick since settles it)
+        var doubted = (draft is null ? screen.ZoneDoubt : ScreenOne.Doubt(screen, draft)) is { Shown: true };
         foreach (var m in marks)
         {
             var f = Field(m)!;
             var second = m == Marks.SprinklerSystem ? Field(Marks.ProjectWork) : null;
-            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, Done(f, draft) && (second is null || Done(second, draft))) { Second = second });
+            var done = Done(f, draft) && (second is null || Done(second, draft)) && !(m == Marks.Zone && doubted);
+            steps.Add(new(f.Mark.Name, Title(f.Mark, f.Label), facts, f, null, done) { Second = second });
         }
         // any other fact holding what the check would refuse: a step too, so the form says what waits for it
         // and any number box emptied over a value the model holds (Save refuses it: final pass, review round 3: an

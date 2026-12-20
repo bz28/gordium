@@ -147,11 +147,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _saveBar.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         _saveBar.Visibility = W.Visibility.Collapsed;
         var line = new C.DockPanel();
+        // while a check runs they wait for its results (GOD-21 walkthrough, 53_recheck_64s), saying why on hover
+        var open = PaneWords.ActionsOpen(CheckRuns);
         var excel = new C.Button { Content = "Export to Excel", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
-                                   ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result" };
+                                   ToolTip = open ? "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result" : PaneWords.CheckingFoot,
+                                   IsEnabled = open };
         excel.Click += (_, _) => ExportExcel();
         var summary = new C.Button { Content = "Summary", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
-                                     ToolTip = PaneWords.SummaryTip(_content?.Model?.Views?.Sets) };
+                                     ToolTip = open ? PaneWords.SummaryTip(_content?.Model?.Views?.Sets) : PaneWords.CheckingFoot, IsEnabled = open };
+        C.ToolTipService.SetShowOnDisabled(excel, true);
+        C.ToolTipService.SetShowOnDisabled(summary, true);
         summary.Click += (_, _) => SaveSummary();
         C.DockPanel.SetDock(excel, C.Dock.Right);
         C.DockPanel.SetDock(summary, C.Dock.Right);
@@ -159,8 +164,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         line.Children.Add(summary);
         // one line beside the buttons (review round 4: the whole sentence wrapped to four lines under the list at the
         // pane's width): a short label, the sentence on hover and to a screen reader
-        var words = PaneWords.ExportWords(_content?.Model?.Views?.Sets, Stale);
-        var said = Small(PaneWords.ExportLabel(_content?.Model?.Views?.Sets, Stale));
+        var words = PaneWords.ExportWords(_content?.Model?.Views?.Sets, Stale, CheckRuns);
+        var said = Small(PaneWords.ExportLabel(_content?.Model?.Views?.Sets, Stale, CheckRuns));
         said.TextWrapping = W.TextWrapping.NoWrap;
         said.TextTrimming = W.TextTrimming.CharacterEllipsis;
         said.ToolTip = words;
@@ -219,15 +224,20 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _saveBar.Visibility = n > 0 && ShowsAnswers ? W.Visibility.Visible : W.Visibility.Collapsed;
         f.Button.Content = ProjectQuestions.SaveWords(n);
         W.Automation.AutomationProperties.SetName(f.Button, ProjectQuestions.SaveWords(n));
-        f.Button.IsEnabled = n > 0 && !_checkAgainState.Busy;
+        f.Button.IsEnabled = n > 0 && PaneWords.ActionsOpen(CheckRuns);
+        f.Button.ToolTip = CheckRuns ? PaneWords.CheckingFoot : ProjectQuestions.SaveTip;   // why it is greyed (GOD-21 walkthrough)
+        C.ToolTipService.SetShowOnDisabled(f.Button, true);
     }
 
     /// <summary>The foot's Save: every answer chosen in place, written as one undo, then the check.</summary>
     private void SaveAll()
     {
         // never a write while a check runs or waits to start (the button is greyed then; Enter on a card's foot comes here too)
-        if (_checkAgainState.Busy)
+        if (CheckRuns)
+        {
+            Say(PaneWords.SaveWhileChecking);
             return;
+        }
         SaveFields(AskedFields());
     }
     private Func<W.UIElement>? _summary;                     // the state and the counts: the list's first entry
@@ -1510,15 +1520,27 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private List<FoldItem> _folds = [];
 
     /// <summary>The model changed since the check: everything shown greyed (ResultRows.Stale), with why, once.</summary>
-    internal void MarkStale()
+    internal void MarkStale(StaleReason reason = StaleReason.ModelChanged)
     {
         // the results kept behind the setup flow greyed too: the Results tab never shows them as current (GOD-21 idea 3)
         if (_last is { Model: { Stale: null } kept } last && !ReferenceEquals(last, _content))
-            _last = last with { Model = ResultRows.Stale(kept, last.When), MarksAdded = 0, ClearWords = "" };
+            _last = last with { Model = ResultRows.Stale(kept, last.When, Why(reason, last.When), reason), MarksAdded = 0, ClearWords = "" };
         if (_content is not { Model: { Stale: null } model } content)
             return;
-        Show(content with { Model = ResultRows.Stale(model, content.When), MarksAdded = 0, ClearWords = "" });
+        if (ShowsSetup)
+        {
+            // the form shown over them: greyed as they are kept, drawn greyed when shown again, never drawn over the form
+            var greyed = content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" };
+            if (ReferenceEquals(_last, content))
+                _last = greyed;                                 // the Results tab's copy greyed with it
+            _content = greyed;
+            return;
+        }
+        Show(content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" });
     }
+
+    private static string? Why(StaleReason reason, DateTime when) =>
+        reason == StaleReason.ZoneDoubted ? ScreenOne.DoubtedSince(when) : null;
 
     /// <summary>A check that failed: every row of the last check taken down, and why (held while a check runs: its
     /// progress line stays).</summary>
@@ -1733,6 +1755,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say(Checking);
         HeaderButton();                                         // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
         _again.IsEnabled = _checkAgainState.Enabled;
+        ActionsFollowCheck();
     }
 
     /// <summary>A check at <paramref name="stage"/> (CheckFlow), begun at <paramref name="since"/>: its progress line
@@ -1757,6 +1780,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (stage == CheckStage.Checking)
             _checkSince = since;
         _stage = stage;
+        var began = !_checkAgainState.Busy;
         if (!_checkAgainState.IsRunning)
             _preview.Began(checking);                           // the document checked, never the form on screen (review round 3)
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
@@ -1766,6 +1790,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         SaveFootNow();                                          // no second check from the foot's Save while one runs
+        if (began)
+            ActionsFollowCheck();                               // a check begun without a click (Save's own): greyed too
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
         // (with the welcome under it on a first run), or in the Setup form's foot; over results, the line as before
         if (_content is null)
@@ -1854,6 +1880,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!cancelled)
             _formBehind = null;                                 // the check over (a cancel's Restore, next, uses it and lets go)
         _preview.Ended();                                       // no check runs: no form shows the topics card
+        ActionsFollowCheck();                                   // Save, Summary and Excel back as the results stand
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         FillSetupScroll();                                      // the form back as it was (no check runs)
         if (_setup is not null)
@@ -1904,7 +1931,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         switch (restored)
         {
             case PanelHad.Results when _content is { Model: { } model } content:
-                Show(content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
+                // greyed already for a doubted district: its words kept (it, not the cancel, is what to act on)
+                Show(model.StaleKind == StaleReason.ZoneDoubted ? content
+                     : content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
                 break;
             case PanelHad.Missing:
                 // the results kept behind the form read as the cancelled check's earlier ones, never as current
@@ -3210,11 +3239,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
     }
 
+    /// <summary>Whether a check waits or runs (the foot's Save and actions greyed then: GOD-21 walkthrough, 53_recheck_64s).</summary>
+    public bool CheckRuns => _checkAgainState.Busy;
+
+    /// <summary>A check began or ended: the foot follows (its Save and actions greyed while it runs, the foot saying it
+    /// runs, never "Stale: run the check again" over the check it asked for).</summary>
+    private void ActionsFollowCheck() => ExportFoot();
+
     /// <summary>The answers chosen for <paramref name="fields"/> written as one undo (on Revit's thread), then the check:
     /// SetupDraft.Writes, the very writes the Setup form's Save makes of the same choices (SetupFacts.SaveWrites); an answer
     /// that isn't one of its field's values is said and nothing is written.</summary>
     private void SaveFields(IReadOnlyList<SetupField> fields)
     {
+        if (CheckRuns)
+        {
+            Say(PaneWords.SaveWhileChecking);
+            return;
+        }
         var (writes, problems) = _answers.Writes(fields);
         if (problems.Count > 0)
         {

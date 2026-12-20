@@ -130,8 +130,8 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
                 lines.Add(new($"The City's zoning map shows {Zone}.", false));
             else if (ZoneList.Count > 1)
                 lines.Add(new($"The City's zoning map draws more than one district on the lot ({PaneWords.And(ZoneList)}): choose it below.", true));
-            else if (Zone is not null)
-                lines.Add(new($"The City's zoning map shows {Zone}, but the lookup isn't sure of it: check the map and choose it below.", true));
+            else if (ZoneUnsureLine is { } unsure)
+                lines.Add(new(unsure, true));
             else if (!Reasons.ContainsKey("zone"))         // a reason (the map unreachable...) says it instead
                 lines.Add(new("The City's zoning map doesn't say a district here: choose it below.", false));
             Doubt("zone");
@@ -156,6 +156,13 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
             return lines;
         }
     }
+
+    /// <summary>The line saying the map's one district is one the lookup isn't sure of, or null (sure, none, or several).
+    /// The form says it on the district field itself (ScreenOne.Doubt), so the fold of lines to review leaves it out
+    /// there (ScreenOne.ToCheck).</summary>
+    public string? ZoneUnsureLine =>
+        Found && Zone is not null && !Sure("zone") && ZoneList.Count <= 1
+            ? $"The City's zoning map shows {Zone}, but the lookup isn't sure of it: check the map and choose it below." : null;
 
     /// <summary>The lookup's own words (written for the Rhino start box, where the lot is drawn) as this form says
     /// them: the facts are set by hand here.</summary>
