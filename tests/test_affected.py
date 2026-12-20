@@ -43,7 +43,8 @@ def test_an_add_in_file(path):
     "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/children_odyssey_check_answer.json",
     "apps/revit_addin/src/X.CS",                                      # not the add-in's own spelling
     "apps/revit_addin/../../packages/design_checker/x.cs",            # leaves the add-in's folder
-    "apps/rhino_plugin/gordium_check.py",
+    "apps/revit_addin_old/Pane.cs",                                  # a folder whose name only starts the same
+    "apps/other_app/Pane.cs",
     "apps/revit_addin",
     "packages/design_checker/design_checker/present.py",
     "docs/revit/pane.md",
