@@ -1,5 +1,6 @@
 """Each group the tables give, worked by hand from Chapter 3; and the ways a wrong one could be let through."""
 import itertools
+import re
 
 import pytest
 from steps_model import asked, items, one, read, room
@@ -26,7 +27,9 @@ def gives(r, *others, facts=None, **kw):
     ("bakery", None, NO_HAZARD, ["F-1"]),
     ("brewing", "alcohol=20% or less", NO_HAZARD, ["F-2"]),
     ("brewing", "alcohol=Over 20%", NO_HAZARD, ["F-1"]),
-    ("factory", "made_goods=Noncombustible", NO_HAZARD, ["F-2"]),
+    ("factory", "made_goods=Noncombustible", NO_HAZARD, "process_hazard"),      # 306.3 has two conditions: ask the second
+    ("factory", "made_goods=Noncombustible; process_hazard=No", NO_HAZARD, ["F-2"]),
+    ("factory", "made_goods=Noncombustible; process_hazard=Yes", NO_HAZARD, ["F-1"]),
     ("factory", "made_goods=Other goods", NO_HAZARD, ["F-1"]),
     ("storage", "accessory=No; low_hazard_goods=Yes", NO_HAZARD, ["S-2"]),
     ("storage", "accessory=No; low_hazard_goods=No", NO_HAZARD, ["S-1"]),
@@ -289,3 +292,11 @@ def test_a_question_of_the_whole_building_is_in_each_room_that_turns_on_it():
         return {i["use"]: [f["value"] for f in i["facts"] if f["key"] == "hazard_any"] for i in stage1.check(read(*rooms, facts=facts))["view"]["items"] if i.get("use") and "facts" in i}
     assert hazard(None) == {"storage": [None], "retail": [None], "office": []}
     assert hazard("hazard_any=No") == {"storage": ["No"], "retail": ["No"], "office": []}
+
+
+def test_r3s_name_is_true_of_every_use_the_tables_give_it():
+    """310.4 is more than one- and two-unit houses: small care, day care in a home, small lodging houses and hotels,
+    congregate living. Its name, shown wherever the group is, claims no count of units."""
+    gives_r3 = {t for t, rows in tables._read("decisions")["tables"].items() if any("R-3" in (r.get("groups") or [r.get("group")]) for r in rows)}
+    assert gives_r3 > {"dwelling"}
+    assert not re.search(r"\b(one|two|units?)\b", tables.group_label("R-3"), re.I)

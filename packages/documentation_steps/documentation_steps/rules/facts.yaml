@@ -117,6 +117,12 @@ facts:
     short: Made here
     answers: [Noncombustible, Other goods]
     section: '306.3'
+  process_hazard:
+    scope: room
+    ask: Does finishing, packing or processing involve a significant fire hazard?
+    short: Significant fire hazard in finishing, packing or processing
+    answers: ['No', 'Yes']
+    section: '306.3'
   alcohol:
     scope: room
     ask: Alcohol content?

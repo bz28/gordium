@@ -62,7 +62,7 @@ tables:
   - {when: {care_age: [Children 2½ or younger, Both ages of children], care_exit: 'Yes', care_exits: true}, group: E, section: 308.5.1, quote: 'A child day care facility that provides care for more than five but not more than 100 children 21/2 years or less of age, where the rooms in which the children are cared for are located on a level of exit discharge serving such rooms and each of these child care rooms has an exit door directly to the exterior, shall be classified as Group E.'}
   - {group: I-4, section: '308.5', quote: Institutional Group I-4 occupancy shall include buildings and structures occupied by more than five persons of any age who receive custodial care for fewer than 24 hours per day}
   factory:
-  - {when: {made_goods: Noncombustible}, group: F-2, section: '306.3', quote: 'Factory industrial uses that involve the fabrication or manufacturing of noncombustible materials that during finishing, packing or processing do not involve a significant fire hazard shall be classified as Group F-2 occupancies'}
+  - {when: {made_goods: Noncombustible, process_hazard: 'No'}, group: F-2, section: '306.3', quote: 'Factory industrial uses that involve the fabrication or manufacturing of noncombustible materials that during finishing, packing or processing do not involve a significant fire hazard shall be classified as Group F-2 occupancies'}
   - {group: F-1, section: '306.2', quote: Factory industrial uses that are not classified as Factory Industrial F-2 Low Hazard shall be classified as F-1 Moderate Hazard}
   brewing:
   - {when: {alcohol: 20% or less}, group: F-2, section: '306.3', quote: 'Beverages: up to and including 20-percent alcohol content'}
