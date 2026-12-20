@@ -35,14 +35,16 @@ public sealed class CheckFailuresTests
             Assert.Equal(kind, f.Kind);
             Assert.Equal(action, f.Action);
             Assert.Equal(Details, f.Details);                                           // only behind Copy details
-            foreach (var shown in new[] { f.Title, f.Words, f.Next ?? "" })
+            foreach (var shown in new[] { f.Title, f.Safety, f.Words, f.Next ?? "" })
             {
                 Assert.DoesNotContain("Exception", shown, StringComparison.Ordinal);    // change 14: no raw text
                 Assert.DoesNotContain("results.jsonl", shown, StringComparison.Ordinal);
                 Assert.DoesNotContain("Traceback", shown, StringComparison.Ordinal);
             }
-            Assert.Contains("check", f.Words, StringComparison.OrdinalIgnoreCase);      // every one says nothing was checked
-            Assert.Matches("[Nn]othing", f.Words);
+            // the redesign's "Errors and empty states": the safety line first, every one saying nothing was checked, so
+            // nothing passes or fails; the cause after it, never saying it again
+            Assert.StartsWith("Nothing was checked, so nothing here passes or fails.", f.Safety, StringComparison.Ordinal);
+            Assert.DoesNotContain("othing was checked", f.Words, StringComparison.Ordinal);
             titles.Add(f.Title);
         }
         Assert.Equal(8, titles.Count);                                                  // one per cause (the crashes, the start and a stopped answer differ)
@@ -52,10 +54,14 @@ public sealed class CheckFailuresTests
         Assert.DoesNotContain("Large models", CheckFailures.Of(all[1].E, Details).Next, StringComparison.Ordinal);
         var timeout = CheckFailures.Of(all[0].E, Details);
         Assert.Equal("The check took too long", timeout.Title);
-        Assert.StartsWith("Gordium stopped waiting after 60 seconds without a word from the checker.", timeout.Words, StringComparison.Ordinal);
+        Assert.Equal("Gordium stopped waiting after 60 seconds without a word from the checker. Large models can need longer.", timeout.Words);
+        Assert.Equal("Nothing was checked, so nothing here passes or fails. Your model wasn't changed.", timeout.Safety);
         Assert.Equal("Try again with more time", timeout.ActionWords);
         Assert.Equal("The checker couldn't use what was sent", CheckFailures.Of(all[6].E, Details).Title);
-        Assert.StartsWith("Facts: zone is missing.", CheckFailures.Of(all[6].E, Details).Words, StringComparison.Ordinal);
+        Assert.Equal("Facts: zone is missing.", CheckFailures.Of(all[6].E, Details).Words);
+        // the checker refused what the read sent: the read may have written, so no claim about the model
+        Assert.Equal(CheckFailures.NothingChecked, CheckFailures.Of(all[6].E, Details).Safety);
+        Assert.Equal(CheckFailures.NothingChecked, CheckFailures.Of(all[5].E, Details).Safety);   // an answer it can't trust: no claim either
     }
 
     [Fact]
@@ -63,20 +69,22 @@ public sealed class CheckFailuresTests
     {
         var read = CheckFailures.ReadFailed(Details);
         Assert.Equal("Gordium couldn't read the model", read.Title);
-        Assert.Contains("nothing was checked", read.Words, StringComparison.Ordinal);
+        Assert.Equal("Revit stopped the read, so nothing was sent to the checker.", read.Words);
+        Assert.Equal(CheckFailures.Safe, read.Safety);
         Assert.Equal(FailureAction.TryAgain, read.Action);
         var closed = CheckFailures.Closed();
         Assert.Equal("The project was closed", closed.Title);
         // the form alone open (the ribbon's Project details) closes with nothing checked yet: never "again" (review round
         // 2 of PR #540)
-        Assert.Equal("Nothing was checked. Open it and run a check.", closed.Words);
+        Assert.Equal("The project was closed before the check finished. Open it and run a check.", closed.Words);
+        Assert.Equal(CheckFailures.NothingChecked, closed.Safety);                     // never a claim about a closed model
         Assert.Equal(FailureAction.None, closed.Action);                                // nothing to try until it's open
         Assert.Null(closed.ActionWords);
         Assert.Equal("Revit was busy and didn't start the check", CheckFailures.NotStarted(Details).Title);
         // after the read (review after 4077716d): the check did start; nothing of it shown, never a pass
         var after = CheckFailures.NotStarted(Details, afterRead: true);
         Assert.Equal("Revit was busy and didn't show the check's answer", after.Title);
-        Assert.Contains("nothing here passes or fails", after.Words, StringComparison.Ordinal);
+        Assert.Equal(CheckFailures.NothingChecked, after.Safety);                      // nothing of it shown: no pass, no fail
         Assert.Equal(FailureAction.TryAgain, after.Action);
         // review round 5: the read waits for the checker too; its failures there are the checker's, never Revit's read
         Assert.Equal("Gordium's checker didn't start", CheckFailures.OfRead(new WorkerTimeoutException("t") { Command = "hello" }, Details).Title);
@@ -154,5 +162,54 @@ public sealed class CheckFailuresTests
         Assert.Equal("1 rule wasn't checked yet · 2 didn't apply",
                      ResultViews.SummaryPast(UxAnswers.Each([Verdict.NotChecked, Verdict.NotApplicable, Verdict.NotApplicable])));
         Assert.Equal("Does not comply (at 14:32)", PaneWords.StaleState("Does not comply", new DateTime(2026, 11, 22, 14, 32, 0)));
+    }
+
+    /// <summary>The redesign's "Errors and empty states" (Ben approved 2026-12-19): a check that stopped has its own grey
+    /// stopped icon, never the "?" of needs review (an error is not a result); the card says the safety line first, then
+    /// the cause, then one primary button, Copy details a link.</summary>
+    [Fact]
+    public void A_stopped_check_has_its_own_grey_icon_and_says_the_safety_line_first()
+    {
+        var stopped = StatusLook.GlyphOf(PanelStatus.Stopped);
+        Assert.NotEqual(StatusLook.GlyphOf(PanelStatus.Review).Mark, stopped.Mark);
+        Assert.Null(stopped.Fill);                                                    // drawn open, never a verdict's disc
+        Assert.Equal(PanelTokens.StatusNa, StatusLook.Colour(PanelStatus.Stopped));    // grey, never amber, never green
+        Assert.Equal(PanelTokens.StatusNaFill, StatusLook.ChipBackground(PanelStatus.Stopped));
+        Assert.Equal("Stopped: nothing was checked", StatusLook.Word(PanelStatus.Stopped));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
+        var failed = Between(view, "    internal void Failed(CheckFailure? failure)", "\n    }\n");
+        Assert.Contains("Banner(PanelStatus.Stopped, ", failed, StringComparison.Ordinal);
+        Assert.DoesNotContain("PanelStatus.Review", failed, StringComparison.Ordinal);
+        var safety = failed.IndexOf("Text = failure.Safety", StringComparison.Ordinal);
+        var cause = failed.IndexOf("Text = failure.Words", StringComparison.Ordinal);
+        Assert.True(safety > 0 && cause > safety, "the safety line before the cause");
+        Assert.Contains("var copy = CauseCardsView.Link(CheckFailures.CopyDetails, ", failed, StringComparison.Ordinal);   // one primary: Copy details a link
+        Assert.Equal(1, failed.Split("CauseCardsView.Primary(").Length - 1);
+    }
+
+    /// <summary>The redesign's "Check running": the bar fills by step (a step done whole, the one running half), never a
+    /// spinner with no end and never full while a step is to come.</summary>
+    [Fact]
+    public void The_progress_bar_fills_by_step_and_never_full_before_the_end()
+    {
+        var reading = CheckSteps.Filled(CheckSteps.Of(CheckStage.Reading, null, TimeSpan.Zero));
+        var checking = CheckSteps.Filled(CheckSteps.Of(CheckStage.Checking, TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30)));
+        Assert.Equal(1.0 / 6, reading, 6);
+        Assert.Equal(0.5, checking, 6);
+        Assert.True(reading < checking && checking < 1);
+        // the same however long a step takes: by step, never by time
+        Assert.Equal(checking, CheckSteps.Filled(CheckSteps.Of(CheckStage.Checking, TimeSpan.FromSeconds(5), TimeSpan.FromMinutes(9))));
+        Assert.Equal(0, CheckSteps.Filled([]));
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
+        Assert.Contains("Value = CheckSteps.Filled(CheckSteps.Of(_stage, _readTook, checking))", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsIndeterminate = true", view, StringComparison.Ordinal);
+    }
+
+    private static string Between(string text, string from, string to)
+    {
+        var start = text.IndexOf(from, StringComparison.Ordinal);
+        Assert.True(start >= 0, from);
+        var end = text.IndexOf(to, start, StringComparison.Ordinal);
+        return text[start..(end < 0 ? text.Length : end)];
     }
 }

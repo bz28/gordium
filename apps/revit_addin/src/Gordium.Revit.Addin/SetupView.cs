@@ -96,6 +96,10 @@ internal sealed record SetupHandlers(
     /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
     public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
 
+    /// <summary>The district the lookup isn't sure of confirmed by the architect (ScreenOne.Doubt's Confirm): chosen with its
+    /// map's source where the field doesn't show it yet, and confirmed (the draft only, written on Save).</summary>
+    public Action<string> ConfirmZone { get; init; } = _ => { };
+
     /// <summary>Accept the five facts' suggestions (the draft only, written on Save: never a fact without this click).</summary>
     public Action<IReadOnlyList<FactSuggestion>> AcceptFacts { get; init; } = _ => { };
 
@@ -117,7 +121,7 @@ internal sealed record SetupHandlers(
 /// approved 2026-11-23): only the things the check needs, as numbered steps above the fold ("Set 6 things to check
 /// this project", "0 of 6 set"), each with its help and the law on its title's hover; a step's circle turns ✓ once set
 /// (never an amber "needed": status colours are for results); every optional fact in one fold, "More facts
-/// (optional)"; one sticky footer: Start check (enabled only with the five facts: Ben's decision 1 of 2026-12-06), Check zoning only
+/// (optional)"; one sticky footer: Check, or Check again once checked (enabled only with the five facts: Ben's decision 1 of 2026-12-06), Check zoning only
 /// while only the district is known, and one line on what Save writes. Every
 /// choice stays in the draft (<see cref="SetupDraft"/>) until Save writes them, in one transaction; a suggestion is
 /// written only by its Accept. Drawn from <see cref="SetupScreen"/> and <see cref="SetupSteps"/> (Gordium.Revit.Reading
@@ -130,6 +134,9 @@ internal sealed class SetupView : C.StackPanel
     internal const string Caption = "type.caption";
 
     private readonly SetupScreen _screen;
+
+    /// <summary>Whether a check's results were shown in this pane (the footer's word: Check, then Check again).</summary>
+    private readonly bool _checkedBefore;
     private readonly SetupDraft _draft;
     private readonly SetupHandlers _do;
     private readonly HashSet<string> _open;
@@ -139,8 +146,11 @@ internal sealed class SetupView : C.StackPanel
     /// <param name="handlers">The actions.</param>
     /// <param name="notice">Why the form is shown now (a check refused), or null.</param>
     /// <param name="open">The folds the architect opened (kept across every redraw).</param>
-    internal SetupView(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open)
+    /// <param name="checkedBefore">Whether a check's results were shown in this pane: the footer's check is "Check" before,
+    /// then "Check again", the header's names (the redesign: one name, never Start check).</param>
+    internal SetupView(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool checkedBefore = false)
     {
+        _checkedBefore = checkedBefore;
         _screen = screen;
         _draft = draft;
         _do = handlers;
@@ -595,7 +605,7 @@ internal sealed class SetupView : C.StackPanel
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
         _save.Content = !SetupSteps.CanStart(_screen, _draft) ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
             : confirm ? PaneWords.ConfirmBooksFirst
-            : changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
+            : changes > 0 ? PaneWords.SaveAndCheck(changes) : CheckWords.Idle(_checkedBefore);
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
         // the zoning-only link as Start: gone once the last fact is typed, back if one is emptied (review rounds 1 and 2

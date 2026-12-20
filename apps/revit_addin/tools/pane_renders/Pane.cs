@@ -101,6 +101,14 @@ internal sealed class Pane
         _view.Restore(had, null);
     }
 
+    /// <summary>A check that failed, as ResultsPane.Failed shows it: the progress ended first (the check no longer runs),
+    /// then the error card.</summary>
+    public void FailedAfterCheck(CheckFailure failure)
+    {
+        _view.EndProgress();
+        _view.Failed(failure);
+    }
+
     /// <summary>A check ended with nothing sent (a fact still missing), as CheckProject ends it: the pane told, the
     /// progress ended (ResultsPane.ShowSetup ends it before the form is shown again).</summary>
     public void NothingSent()
@@ -167,6 +175,9 @@ internal sealed class Pane
     public (int Shown, int Total, int Cards) Cards => (Fixes.Shown(_view.Groups, _view.AllShown).Count, _view.Groups.Count, _view.AllCards.Count);
 
     public void Stale() => _view.MarkStale();
+
+    /// <summary>A Look up doubts the district the held results were checked on (ResultsPane.ZoneDoubted).</summary>
+    public void ZoneDoubted() => _view.MarkStale(StaleReason.ZoneDoubted);
 
     /// <summary>A tab clicked (GOD-21 idea 3).</summary>
     public void ClickTab(PaneTab tab) => _view.ClickTab(tab);

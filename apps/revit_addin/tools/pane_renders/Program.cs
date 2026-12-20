@@ -494,13 +494,34 @@ internal static class Program
                             Settle(p.View);
                             Check(none.All(f => f.Mark != Marks.Zone) && !askScreen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done,
                                   "02d2: an unsure district is never filled in");
-                            var ask = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.AskTag));
-                            Check(ask is not null && FindAll<TextBlock>(ask).Any(t => TextOf(t) == "Map shows R-1b, not sure. Accept?")
-                                  && FindAll<Button>(ask).Select(b => b.Content as string).SequenceEqual(["Accept", "Change"]),
-                                  "02d2: asked on its own row: Map shows R-1b, not sure. Accept? [Accept] [Change]");
-                            var fold = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, ProjectStep.ToCheckTag));
-                            Check(fold is { Header: TextBlock h } && TextOf(h).EndsWith(" to review", StringComparison.Ordinal),
-                                  "02d2: what to review folded under one line (\"N things to review\")");
+                            // said on the district's own field, with Confirm beside the picker (GOD-21 walkthrough, 05_step1_review)
+                            var doubt = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.ZoneDoubtTag));
+                            Check(doubt is not null && FindAll<TextBlock>(doubt).Any(t => TextOf(t) == "Gordium isn't sure of the district (the map shows R-1b): confirm or change.")
+                                  && FindAll<Button>(doubt).Select(b => b.Content as string).SequenceEqual(["Confirm R-1b"]),
+                                  "02d2: said on the district's field: Gordium isn't sure of the district (the map shows R-1b) [Confirm R-1b]");
+                            Check(!FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, ProjectStep.AskTag)), "02d2: said once, on the field");
+                        });
+                        // the walkthrough's case: the doubted district already on the field (held in Project Information, or
+                        // Accepted): still said there, the step not done and no check run on it until Confirm or a change
+                        var held = new SetupDraft();
+                        held.Choose(Marks.Address, "106 Ithaca Rd");
+                        held.Choose(Marks.Zone, "R-1b", SetupSources.Found(doubted, Marks.Zone));   // as Accept fills it
+                        var heldScreen = SetupScreen.Build(hm, hs, real, held, lookup: askLookup);
+                        Step(make(theme, []), "02d3_setup_address_unsure_held_house", 740, dark, p =>
+                        {
+                            p.Setup(title, heldScreen, held);
+                            Settle(p.View);
+                            Check(!heldScreen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done && SetupGate.NeverSent(heldScreen.Needed),
+                                  "02d3: a doubted district on the field is not done, and no check runs on it");
+                            var doubt = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.ZoneDoubtTag));
+                            Check(doubt is not null && FindAll<TextBlock>(doubt).Any(t => TextOf(t) == ScreenOne.DoubtWords)
+                                  && FindAll<Button>(doubt).Select(b => b.Content as string).SequenceEqual(["Confirm"]),
+                                  "02d3: Gordium isn't sure of the district: confirm or change. [Confirm], on the field");
+                            var chips = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(!chips.Any(t => t.Contains("used live", StringComparison.Ordinal)) && chips.Any(t => t.EndsWith(", not sure", StringComparison.Ordinal)),
+                                  "02d3: the district's chip says the map is not sure, never \"used live\"");
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Confirm or change the zoning district", StringComparison.Ordinal)),
+                                  "02d3: the footer says Continue waits for the district's confirmation");
                         });
                     }
                     // the address changed after the lookup: what was found is said as another address's, nothing offered
@@ -1631,6 +1652,38 @@ internal static class Program
                         var cardScoped = answerGroup.Rows.Any(r => views.Scoped.Contains(r.Id));
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)) == cardScoped, $"16 questions: the scope note is in the card only when its own results say it ({cardScoped})");
                     });
+                    // GOD-21 walkthrough (53_recheck_64s): an answer chosen, then a check begun: Save, Summary and Excel greyed
+                    // while it runs, the foot saying "Checking…", never "Stale: run the check again" over the check it asked for
+                    Step(make(theme, []), "16w_questions_while_checking_apartment", 1100, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
+                        Settle(p.View);
+                        // the list draws only what is on screen: the card's foot (Save) is below the fold, scrolled to first
+                        Button? Save()
+                        {
+                            ToAnswerFoot(p.View);
+                            return FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && b.Tag is AnswerFootItem);
+                        }
+                        foreach (var f in questions.Where(f => f.Choices.Count > 0 && f.Current is null))
+                        {
+                            p.Answer(f.Mark, f.Choices[0].Value);
+                            Settle(p.View);
+                            if (Save() is { IsEnabled: true })
+                                break;
+                        }
+                        Check(Save() is { IsEnabled: true }, "16w: an answer chosen, Save is on before the check");
+                        p.Click();
+                        p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-20));
+                        Settle(p.View);
+                        // the redesign's "Check running" (PR #544): the results, and their questions card's Save, give way to the progress
+                        // card; whatever is still drawn is greyed. Either way it can't be clicked during the check
+                        Check(Save() is not { IsEnabled: true }, "16w: Save can't be clicked while the check runs (gone with the results, or greyed)");
+                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content as string is "Summary" or "Export to Excel").All(b => !b.IsEnabled),
+                              "16w: Summary and Excel greyed while the check runs");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckWords.Waiting)
+                              && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.StaleTopic),
+                              "16w: the foot says Checking…, never Stale: run the check again");
+                    });
                     var exits = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal) && r.Name.Contains("APARTMENT SOUTH L1", StringComparison.Ordinal));
                     foreach (var why in new[] { false, true })
                         Step(make(theme, []), why ? "17b_detail_why_open_apartment" : "17_detail_apartment", 900, dark, p =>
@@ -1937,6 +1990,110 @@ internal static class Program
                         // begun from Project details: the Results tab, the progress there; the form a tab away (GOD-21 idea 3)
                         Check(p.Tab == PaneTab.Results && !FindAll<SetupView>(p.View).Any(v => v.IsVisible), "22: the check's progress on the Results tab, the form a click away");
                     });
+                    // the redesign's "Check running": over results, the results go (never shown greyed as "being
+                    // replaced"), the progress on the Results tab with a bar that fills by step; an edit during the check
+                    // never brings them back; a cancel does, marked out of date behind its banner
+                    Step(make(theme, []), "22b_checking_over_results_apartment", 740, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-3), "apt");
+                        Settle(p.View);
+                        double Bar() => FindAll<ProgressBar>(p.View).Single(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressBarTag)).Value;
+                        var reading = Bar();
+                        p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-1), "apt");
+                        p.Stale();                                       // an edit while it runs
+                        Settle(p.View);
+                        Check(p.Tab == PaneTab.Results && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)),
+                              "22b: the progress on the Results tab");
+                        Check(!FindAll<ListBox>(p.View).Any(l => l.IsVisible), "22b: the old results gone while it runs, an edit too");
+                        Check(!FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.StaleStripTag)), "22b: no out-of-date banner over the progress");
+                        Check(!FindAll<ProgressBar>(p.View).Any(b => b.IsVisible && b.IsIndeterminate), "22b: the bar fills, never a spinner");
+                        Check(reading > 0 && Bar() > reading && Bar() < 1, $"22b: the bar fills by step ({reading:0.00} then {Bar():0.00})");
+                        NoComplies(p.View, "22b checking over results");
+                        p.Cancelled(PanelHad.Results);
+                        Settle(p.View);
+                        Check(FindAll<ListBox>(p.View).Any(l => l.IsVisible), "22b: cancelled, the earlier results back");
+                        OutOfDate(p.View, "22b cancelled");
+                    });
+                    // review round 1 of PR 3: a check begun from a result's detail lands back on it; one that fails
+                    // over out-of-date results keeps the header's button; a cancel over "Not checked yet" brings it back
+                    Step(make(theme, []), "22c_check_from_detail_then_fail_apartment", 740, dark, p =>
+                    {
+                        bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
+                        var exitsRow = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal));
+                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.OpenResult(exitsRow.Id);
+                        Settle(p.View);
+                        Check(Detail(), "22c: the result's detail open");
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        Settle(p.View);
+                        Check(!Detail(), "22c: the detail gone while the check runs");
+                        p.Show(title, when.AddMinutes(1), rows, Labels(apartment), questions, key: "apt");
+                        Settle(p.View);
+                        Check(Detail(), "22c: the answer lands back on the result's detail");
+                        p.Stale();
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        p.FailedAfterCheck(CheckFailures.Of(new WorkerExitedException("e", 1, ""), "d"));
+                        Settle(p.View);
+                        Check(FindAll<Button>(p.View).Any(b => b.IsVisible && ButtonWords(b) == CheckWords.CheckAgain && !Equals(b.Tag, ResultsView.StaleAgainTag)),
+                              "22c: a check failed over out-of-date results: the header's Check again still there");
+                        Check(!FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.StaleStripTag)), "22c: no out-of-date banner over the error");
+                        p.NotChecked(title, "apt");
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        p.Cancelled(PanelHad.Missing);
+                        Settle(p.View);
+                        Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, ResultsView.NotCheckedTag)),
+                              "22c: cancelled over Not checked yet: its card back, never an empty list");
+                    });
+                    // review round 3 of PR 3: a detail lands back only on the project it was open on (row ids are rule ids)
+                    Step(make(theme, []), "22d_detail_never_opens_on_another_project_apartment", 740, dark, p =>
+                    {
+                        bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
+                        var exitsRow = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal));
+                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.OpenResult(exitsRow.Id);
+                        Settle(p.View);
+                        Check(Detail(), "22d: the result's detail open on apt");
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "other");
+                        p.Show("Other project", when.AddMinutes(1), rows, Labels(apartment), questions, key: "other");
+                        Settle(p.View);
+                        Check(!Detail(), "22d: another project checked: its list, never the same rule's detail opened");
+                    });
+                    // review round 4 of PR 3: landing back keeps the architect's filter; a row it hides lands on the filtered
+                    // list with no fold opened for it (never the filter reset to All to show it, as the selection strip does)
+                    Step(make(theme, []), "22e_detail_hidden_by_filter_keeps_it_apartment", 740, dark, p =>
+                    {
+                        bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
+                        // the apartment's real answer has no fail (the Fail filter would fall back to All): one stair result made
+                        // to fail, far from the passing zoning use row, so the filter stays and hides that row
+                        var failRows = ResultRows.Build(LoadFailing(Path.Combine(answers, "four_unit_apartment_check_answer.json"),
+                                                                cs => cs == "stairs_ramps_and_doors"), "New Construction", [], null);
+                        var all = failRows.Groups.SelectMany(g => g.AllRows).ToList();
+                        var hasFail = all.Any(r => r.Verdict == Verdict.DoesNotComply);
+                        Check(hasFail, "22e: the apartment has a fail (the Fail filter stays after a check only then)");
+                        if (!hasFail) return;
+                        // a passing row with a fold a fresh check leaves closed: opened for it and left open, they'd leak
+                        var first = ResultViewList.OpenAtFirst(failRows.Views!).ToHashSet(StringComparer.Ordinal);
+                        IEnumerable<string> Closed(string id) => CalmPane.PathTo(failRows.Views!, id, questions).Where(k => !first.Contains(k));
+                        var passing = all.First(r => r.Verdict == Verdict.Complies && Closed(r.Id).Any());
+                        p.Show(title, when, failRows, Labels(apartment), questions, key: "apt");
+                        p.OpenResult(passing.Id);
+                        Settle(p.View);
+                        Check(Detail(), "22e: a passing result's detail open");
+                        p.Toggle(PaneTree.FilterKey(PaneFilter.Fail));
+                        Settle(p.View);
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        p.Show(title, when.AddMinutes(1), failRows, Labels(apartment), questions, key: "apt");
+                        Settle(p.View);
+                        Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)), "22e: the Fail filter kept after the check");
+                        Check(!Detail(), "22e: the passing result the Fail filter hides: the filtered list, never the filter reset to show it");
+                        Check(!Closed(passing.Id).Any(p.IsOpen), "22e: no fold opened for the hidden row is left open (round 4: they leaked)");
+                    });
                     var failures = new (string Name, CheckFailure Failure)[]
                     {
                         ("23_error_timeout", CheckFailures.Of(new WorkerTimeoutException("t") { Limit = TimeSpan.FromSeconds(60), Silent = true, Command = "check_site" },
@@ -1957,6 +2114,18 @@ internal static class Program
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == failure.Title), $"{name}: its own title");
                             if (name == "23_error_timeout")
                                 Check(failure.Title == "The check took too long" && failure.Action == FailureAction.TryAgainWithMoreTime, "23: the check's own time-out, with more time");
+                            // the redesign's "Errors and empty states": the grey stopped icon, never the "?" of needs
+                            // review; the safety line first after the title, in bold; at most one primary button
+                            var glyphs = FindAll<Viewbox>(card.Parent as FrameworkElement ?? card).Where(v => v.IsVisible).Select(v => v.ToolTip as string).ToList();
+                            Check(glyphs.Contains(StatusLook.Word(PanelStatus.Stopped)) && !glyphs.Contains(StatusLook.Word(PanelStatus.Review)),
+                                  $"{name}: the stopped icon, never needs review's ({string.Join(", ", glyphs)})");
+                            var lines = card.Children.OfType<TextBlock>().Where(t => t.IsVisible).ToList();
+                            Check(lines.Count >= 3 && TextOf(lines[0]) == failure.Title && Equals(lines[1].Tag, ResultsView.SafetyTag)
+                                  && TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal)
+                                  && lines[1].FontWeight == FontWeights.SemiBold && TextOf(lines[2]) == failure.Words,
+                                  $"{name}: title, the safety line in bold, then the cause");
+                            var primaries = FindAll<Button>(card).Count(b => b.IsVisible && b.Style == p.View.TryFindResource("button.primary"));
+                            Check(primaries == (failure.ActionWords is null ? 0 : 1), $"{name}: one primary button ({primaries})");
                         });
                     Step(make(theme, []), "27_stale_slim_apartment", 740, dark, p =>
                     {
@@ -2011,6 +2180,25 @@ internal static class Program
                             Check(asked.Contains("details tab"), "27c: Project details asks for the form where it was left");
                             Check(!asked.Contains("check again") && !asked.Contains("results tab none"),
                                   $"27c: switching tabs never starts a check ({string.Join(", ", asked)})");
+                        }, width: 680);
+                        // a Look up on Project details doubts the district the results were checked on: the Results tab
+                        // shows them greyed, saying why, never as current (merge of #541 into the GOD-21 walkthrough fixes)
+                        Step(make(theme, []), "27c2_tabs_results_zone_doubted_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                            p.Setup(title, tabScreen, tabDraft, [], "apt");
+                            p.ZoneDoubted();
+                            p.ClickTab(PaneTab.Results);
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results, "27c2: the Results tab shows the last results again");
+                            // the redesign's PR 3: one button, the out-of-date banner's Check again (the header's hidden)
+                            var again = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, ResultsView.StaleAgainTag)).ToList();
+                            Check(again.Count == 1, $"27c2: greyed, the banner's one Check again ({again.Count})");
+                            var strip = FindAll<Border>(p.View).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
+                            Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("District in doubt after ", StringComparison.Ordinal)),
+                                  "27c2: the strip says the district is in doubt, never that the model changed");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("odel changed", StringComparison.Ordinal)),
+                                  "27c2: nothing says the model changed");
                         }, width: 680);
                         var asked2 = new List<string>();
                         Step(make(theme, asked2), "27d_tabs_not_checked_house", 430, dark, p =>
@@ -3274,19 +3462,22 @@ internal static class Program
         Check(green == 0, $"{what}: nothing in a complies colour ({green})");
     }
 
-    /// <summary>GOD-12 item 5, on a pane whose results are out of date: the header button says "Update" (its screen-reader
-    /// name why), the strip pinned under the header says the model changed, and nothing is drawn in stripes.</summary>
+    /// <summary>The redesign's "Check again / what changed" (GOD-12 item 5 before it), on a pane whose results are out of
+    /// date: one banner pinned under the header says the model changed, with one button, Check again (its screen-reader
+    /// name why); no "Update" anywhere, no second check button (the header's hidden), and nothing drawn in stripes.</summary>
     private static void OutOfDate(FrameworkElement view, string what)
     {
         Settle(view);
-        var update = FindAll<Button>(view).Where(b => b.IsVisible && b.Content is string w && w == CheckWords.Update).ToList();
-        Check(update.Count == 1, $"{what}: the header button says Update ({update.Count})");
-        Check(update.All(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Update results: ", StringComparison.Ordinal)),
-              $"{what}: Update's screen-reader name says why");
-        Check(!FindAll<Button>(view).Any(b => b.IsVisible && b.Content is string w && w == CheckWords.CheckAgain), $"{what}: no Check again while out of date");
+        Check(!FindAll<Button>(view).Any(b => b.IsVisible && ButtonWords(b) == "Update"), $"{what}: no Update button (the redesign: Check again)");
         var strip = FindAll<Border>(view).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
-        Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("Model changed after ", StringComparison.Ordinal)),
-              $"{what}: the strip under the header says the model changed");
+        Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("Model changed after ", StringComparison.Ordinal)
+                                                                                  || TextOf(t).StartsWith("Results from ", StringComparison.Ordinal)),
+              $"{what}: the banner under the header says the results are out of date");
+        var again = FindAll<Button>(view).Where(b => b.IsVisible && ButtonWords(b) == CheckWords.CheckAgain).ToList();
+        Check(again.Count == 1 && strip is not null && FindAll<Button>(strip).Contains(again[0]),
+              $"{what}: one Check again, the banner's ({again.Count})");
+        Check(again.All(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Check again: ", StringComparison.Ordinal)),
+              $"{what}: Check again's screen-reader name says why");
         // and only the strip says so (the Revit spot-check of GOD-12: a banner under it said it again); its longer
         // words are its tooltip
         var said = FindAll<TextBlock>(view).Where(t => t.IsVisible).Select(TextOf)
@@ -3295,6 +3486,14 @@ internal static class Program
         var striped = FindAll<System.Windows.Shapes.Shape>(view).Count(x => x.IsVisible && (x.Fill is LinearGradientBrush || x.Stroke is LinearGradientBrush));
         Check(striped == 0, $"{what}: nothing drawn in stripes ({striped})");
     }
+
+    /// <summary>A button's words: its text, or its text block's.</summary>
+    private static string? ButtonWords(Button b) => b.Content switch
+    {
+        string w => w,
+        TextBlock t => TextOf(t),
+        _ => null,
+    };
 
     internal static int Failures;
 

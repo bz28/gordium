@@ -438,16 +438,19 @@ public sealed class MakerClearOpeningsTests
         var read = CheckFailures.OfRead(new InvalidOperationException("x"), "d");
         var after = read.After(ClearPrefills.StatusLine(3, ClearPrefills.Head(2, null)), wrote: true);
         Assert.Equal("Added 3 Gordium marks to this project. " + ClearPrefills.Head(2, null).Trim(), after.Done);
-        Assert.DoesNotContain("wasn't changed", after.Words, StringComparison.Ordinal);
-        Assert.Contains("nothing was checked", after.Words, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("wasn't changed", after.Safety + after.Words, StringComparison.Ordinal);
+        Assert.Contains("nothing was checked", after.Safety, StringComparison.OrdinalIgnoreCase);
         var none = read.After(ClearPrefills.StatusLine(0, ""), wrote: false);
         Assert.Null(none.Done);
         Assert.Equal(read.Words, none.Words);
-        Assert.Contains("wasn't changed", none.Words, StringComparison.Ordinal);
+        Assert.Contains("wasn't changed", none.Safety, StringComparison.Ordinal);
         // every failure card's claim is dropped once something was written
         foreach (var e in new Exception[] { new InvalidOperationException("x"), new WorkerUnavailableException("x", new InvalidOperationException("y")),
                                             new WorkerExitedException("x", 1, ""), new WorkerTimeoutException("x"), new WorkerStoppedException("x") })
-            Assert.DoesNotContain("wasn't changed", CheckFailures.Of(e, "d").After(null, wrote: true).Words, StringComparison.Ordinal);
+        {
+            var wrote = CheckFailures.Of(e, "d").After(null, wrote: true);
+            Assert.DoesNotContain("wasn't changed", wrote.Safety + wrote.Words, StringComparison.Ordinal);
+        }
         // a write that failed: Revit's words never on screen, only in the details
         var raw = ClearPrefills.Head(0, "Autodesk.Revit.Exceptions.ModificationForbiddenException: boom; nothing was written");
         var onScreen = read.After(ClearPrefills.StatusLine(0, raw), wrote: false).Done!;

@@ -576,11 +576,17 @@ public sealed class CodeBookRowsTests
         Assert.Empty(CodeBookRows.BlankDeciding(screen, new SetupDraft()));
         // and step 4 leaves nothing out for it, the facts that decide the code included (review round 4)
         Assert.Empty(CodeBookRows.AskedUnderBooks(screen, null));
-        // step 4's line counts them all then: more facts than when the list stands and the code books ask the deciding ones
+        // the summary's More facts line: no number until the list is known (a count made before it, "1 of 94", became
+        // "1 of 86" by itself once the list came: never a number that changes with no action of the architect's)
         static int Total(string line) => int.Parse(line.Split(" of ")[1].Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
         var listed = Screen(Model("one_family_attached", "New building"));
         Assert.NotEmpty(CodeBookRows.AskedUnderBooks(listed, null));
-        Assert.True(Total(SetupSummary.MoreLine(screen, null)) > Total(SetupSummary.MoreLine(listed, null)));
+        Assert.Equal(SetupSummary.MoreWaits, SetupSummary.MoreLine(screen, null));
+        Assert.DoesNotMatch(@"\d", SetupSummary.MoreLine(screen, null));
+        Assert.Matches(@"^\d+ of \d+ answered$", SetupSummary.MoreLine(listed, null));
+        // a list the worker couldn't make is final: every fact counted, as step 4 shows them all
+        var failed = screen with { CodesProblem = "The checker couldn't list the code books." };
+        Assert.True(Total(SetupSummary.MoreLine(failed, null)) > Total(SetupSummary.MoreLine(listed, null)));
         Assert.Contains("CodeBookRows.AskedUnderBooks(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "MoreFacts.cs")), StringComparison.Ordinal);
     }
 
