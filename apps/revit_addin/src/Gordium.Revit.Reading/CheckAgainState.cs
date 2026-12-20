@@ -25,10 +25,9 @@ public sealed class CheckAgainState
 
     /// <summary>The header button's words: Cancel while a check runs, "Checking…" from the click until Revit takes it
     /// (GOD-12 item 1: it said "Check again" while it waited), else "Check" until a check's results were shown, then
-    /// "Check again" (<see cref="CheckWords.Idle"/>); "Update" while the results shown are out of date
-    /// (<paramref name="stale"/>: GOD-12 item 5).</summary>
-    public string Button(bool everShownResults, bool stale = false) =>
-        IsRunning ? CheckWords.Cancel : Busy ? CheckWords.Waiting : stale ? CheckWords.Update : CheckWords.Idle(everShownResults);
+    /// "Check again" (<see cref="CheckWords.Idle"/>), out of date or not: the redesign's one name (never "Update").</summary>
+    public string Button(bool everShownResults) =>
+        IsRunning ? CheckWords.Cancel : Busy ? CheckWords.Waiting : CheckWords.Idle(everShownResults);
 
     /// <summary>The progress line shown while busy.</summary>
     public string Line { get; private set; } = Checking;
@@ -68,7 +67,9 @@ public sealed class CheckAgainState
         Line = Checking;
         var held = _held;
         _held = "";
-        return currentStatus == line ? held : currentStatus;
+        // a blank line while busy is the progress card saying it in the line's place (the redesign's "Check running"):
+        // the held line too (review round 1 of PR 3)
+        return currentStatus == line || currentStatus.Length == 0 ? held : currentStatus;
     }
 
     /// <summary>The line to show after a redraw that would show <paramref name="shown"/>: the progress line while
