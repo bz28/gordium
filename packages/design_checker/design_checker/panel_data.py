@@ -158,17 +158,20 @@ def field_of_why(measure: str, why: str) -> str | None:
 # ---- how far off ------------------------------------------------------------------------------------------------
 
 
+_CENT = Fraction(1, 100)                         # STEP, exactly
+
+
 def _to_step(x: float, up: bool) -> float:
     """<paramref x> rounded to a STEP (a cent of its unit) up or down, worked on its exact decimal digits: x / STEP in
     floats is off by more than any fixed allowance above about 223,696, which pushed a limit sitting on a cent
     (333,333.34) a whole cent (review round 10 of GOD-28). Within 1e-11 of a cent, or a few of its last float digits,
     it is that cent: float noise (32 - 1e-12) is never said as a step."""
     exact = Fraction(repr(float(x)))
-    cents = exact / Fraction(STEP).limit_denominator()
+    cents = exact / _CENT
     near = round(cents)
-    if abs(cents - near) * Fraction(STEP).limit_denominator() <= Fraction(1, 10 ** 11) + 4 * Fraction(math.ulp(x)):
-        return float(near * Fraction(STEP).limit_denominator())
-    return float((math.ceil(cents) if up else math.floor(cents)) * Fraction(STEP).limit_denominator())
+    if abs(cents - near) * _CENT <= Fraction(1, 10 ** 11) + 4 * Fraction(math.ulp(x)):
+        return float(near * _CENT)
+    return float((math.ceil(cents) if up else math.floor(cents)) * _CENT)
 
 
 def _floor(x: float) -> float:
@@ -388,7 +391,9 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
         out["limit_length"] = {k: v for k, v in lengths.items() if not k.startswith("_")}
     elif unit in UNIT_WORDS or (unit == "count" and not name.endswith("_ratio")):
         margins = [_margin(v, op, g[2]) for v, g in zip(values, got)]
-        if unit in UNIT_WORDS:
+        # never a figure of a measure that isn't a real number (review round 11: _floor raised on inf); the checker
+        # treats one as missing, so the row is in review and says why
+        if unit in UNIT_WORDS and all(math.isfinite(float(x)) for x in [*values, *(g[2] for g in got)]):
             out["figure"] = figure(values, [g[2] for g in got], op, unit, OUTCOME_STATUS[row["outcome"]])
         unit = "" if unit == "count" else unit
     else:                                            # a ratio with no lengths beside it, yes/no, text: no how-far

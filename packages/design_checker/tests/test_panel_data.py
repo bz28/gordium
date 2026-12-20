@@ -6,6 +6,7 @@ The eval: the Children's Odyssey day care (test_data/answer_keys/portland_me_19_
 come out grouped by cause, the rooms with no route as the 5 rooms of eval_comparison.yaml, by their element ids.
 """
 
+import math
 import ast
 import json
 import os
@@ -943,3 +944,15 @@ def test_every_figure_on_a_real_check_reads_as_its_status(maine):
                 _reads_as(f, signs[f["sign"]], item["status"])
                 seen += 1
     assert seen > 0
+
+
+@pytest.mark.parametrize("bad", [math.inf, -math.inf, math.nan])
+def test_no_figure_of_a_measure_that_isnt_a_real_number(bad):
+    """A measure that isn't a real number (the checker treats it as missing: the row is in review) has no figure, and
+    nothing raises (review round 11: _floor raised on inf); a real one beside it still has its figure."""
+    rule = {"id": "s1", "for_each": "stair", "check": "stair_riser_height <= 7.75"}
+    for riser, figured in ((bad, False), (7.5, True)):
+        part = {"measures": {"stair_riser_height": riser}}
+        row = {"outcome": "needs_review" if not figured else "pass", "part": "stair", "id": "s"}
+        got = panel_data.figures(rule, row, part, {}, {}, None)
+        assert ("figure" in got) == figured, got
