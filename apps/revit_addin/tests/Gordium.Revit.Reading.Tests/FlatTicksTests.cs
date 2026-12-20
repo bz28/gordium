@@ -391,6 +391,19 @@ public sealed class FlatTicksTests
     }
 
     [Fact]
+    public void Save_and_check_s_warning_names_the_first_nos_and_counts_the_rest()
+    {
+        // review round 7 of #546: every No inline buried the question on a big list
+        var (lines, escape, _) = Build();
+        var screen = new SetupScreen("building", [], lines, [], []);
+        var draft = new SetupDraft();
+        foreach (var id in new[] { "wn01", "wn02", "d101", "d104a", "d104b" })
+            draft.TickMark(Marks.EscapeOpening, id, escape.YesNo.Single(e => e.Id == id).Name, false);
+        var said = FlatTicks.SaveAndCheckWarning(screen, draft)!;
+        Assert.Contains($"{RoomsMarks.PlainName(escape)} saved as No: WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101; D101 in Living, Apt 101, and 2 more (each unticked on its page). Save anyway and check?", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Save_and_check_s_confirmation_is_never_kept_behind_another_screen()
     {
         // review round 3 of #546: it followed the architect to step 1, its Save anyway past the five facts

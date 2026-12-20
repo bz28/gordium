@@ -312,7 +312,11 @@ public static class FlatTicks
                 continue;
             var byId = line.YesNo.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
             said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without)}");
-            nosSaid.Add($"{RoomsMarks.PlainName(line)} saved as No: {string.Join("; ", nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id))}.");
+            // past NamedInline, the first named and the rest counted: the question never buried (review round 7); the page
+            // itself lists each, ticked or not
+            var named = nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id).ToList();
+            nosSaid.Add($"{RoomsMarks.PlainName(line)} saved as No: {string.Join("; ", named.Take(NamedInline))}" +
+                        (named.Count > NamedInline ? $", and {named.Count - NamedInline} more (each unticked on its page)." : "."));
         }
         if (said.Count == 0)
             return null;

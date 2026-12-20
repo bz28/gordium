@@ -791,7 +791,8 @@ internal static class Program
                                 // live check of build 19: what fails first; more Nos than 3 counted, each named in the
                                 // list folded under the words; the room said one way ("Apt")
                                 var noList = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, RoomsStep.NoListTag));
-                                var listed = noList?.Content is StackPanel sp ? sp.Children.OfType<TextBlock>().Select(TextOf).ToList() : [];
+                                // in a scroll of capped height: open, Go back and Save stay in view (review round 7)
+                                var listed = noList?.Content is ScrollViewer { MaxHeight: RoomsStep.NoListMaxHeight, Content: StackPanel sp } ? sp.Children.OfType<TextBlock>().Select(TextOf).ToList() : [];
                                 Check(text is not null && TextOf(text) == c.Text && c.Without.Count > 0
                                       && c.Text.StartsWith(c.Without.Count == 1 ? "1 bedroom has no escape window ticked (" : $"{c.Without.Count} bedrooms", StringComparison.Ordinal)
                                       && c.Without.All(g => c.Text.Contains(g.Name, StringComparison.Ordinal))

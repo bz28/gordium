@@ -684,6 +684,7 @@ internal sealed class RoomsStep : ISetupStep
     internal const string ConfirmSaveTag = "setup.flat_confirm_save";
     internal const string GoBackTag = "setup.flat_go_back";
     internal const string NoListTag = "setup.flat_no_list";
+    private const string NoListSuffix = ":nos";
     internal const string PageSaveTag = ListPages.PageSaveTag;
 
     /// <summary>How long a row is hovered before its window or door is highlighted in Revit (a pass of the mouse over
@@ -714,12 +715,17 @@ internal sealed class RoomsStep : ISetupStep
         return inside;
     }
 
+    /// <summary>How far (device-independent pixels) the mouse moves over a flat row before its hover selects it in Revit.</summary>
+    internal const double HoverMoved = 2;
+
+    /// <summary>The folded list of Nos' greatest height in the page's pinned foot, scrolling past it, so Go back and Save
+    /// stay in view however many Nos (review round 7 of #546).</summary>
+    internal const double NoListMaxHeight = 160;
+
     /// <summary>One window's or door's row: its tick box (a click ticks or unticks it, nothing else), its mark, size and
     /// room, and "not answered" in amber while the model holds a blank and nothing ticks it. A pre-tick looks like any
     /// tick (Ben, 2026-12-20; the line at the top says Gordium made them). Hovering the row highlights it in Revit; a
     /// click anywhere else on the row (or Enter on its box) selects and zooms to it.</summary>
-    /// <summary>How far (device-independent pixels) the mouse moves over a flat row before its hover selects it in Revit.</summary>
-    internal const double HoverMoved = 2;
 
     private W.UIElement FlatRowView(ChecklistLine l, FlatRow r)
     {
@@ -736,6 +742,7 @@ internal sealed class RoomsStep : ISetupStep
         {
             ListPages.Touch(_open, r.E.Id);                   // kept in view under Hide answered until the page is left
             _open.Remove(ListPages.ConfirmKey(l.Key));        // a change ends a confirmation that no longer says it
+            _open.Remove(ListPages.ConfirmKey(l.Key) + NoListSuffix);   // and its list's fold (review round 7)
             _do.TickMark(l.Mark, r.E.Id, r.E.Name, box.IsChecked == true);
         };
         box.KeyDown += (_, e) =>
@@ -846,10 +853,11 @@ internal sealed class RoomsStep : ISetupStep
                 var names = new C.StackPanel();
                 foreach (var n in confirm.NoNames)
                     names.Children.Add(Words(n, Caption, wrap: true));
-                var listKey = key + ":nos";                   // kept open across redraws, as every fold here (round 6)
+                var listKey = key + NoListSuffix;             // kept open across redraws, as every fold here (round 6)
                 var fold = new C.Expander
                 {
-                    Header = Words($"The {confirm.No} saved as No", Body), Content = names, Tag = NoListTag,
+                    Header = Words($"The {confirm.No} saved as No", Body), Tag = NoListTag,
+                    Content = new C.ScrollViewer { Content = names, MaxHeight = NoListMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto },
                     Margin = new W.Thickness(0, 0, 0, 8), IsExpanded = _open.Contains(listKey),
                 };
                 fold.Expanded += (_, _) => _open.Add(listKey);
@@ -866,6 +874,7 @@ internal sealed class RoomsStep : ISetupStep
             save.Click += (_, _) =>
             {
                 _open.Remove(key);
+                _open.Remove(key + NoListSuffix);
                 _do.SavePage(i.Key, i.Name, seen);             // exactly the rows this confirmation showed
             };
             var back = Button(FlatTicks.GoBack, primary: warns, "Back to the list: nothing is saved");
@@ -877,6 +886,7 @@ internal sealed class RoomsStep : ISetupStep
             back.Click += (_, _) =>
             {
                 _open.Remove(key);
+                _open.Remove(key + NoListSuffix);
                 _do.Redraw();
             };
             if (warns)
