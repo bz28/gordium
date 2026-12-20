@@ -111,7 +111,7 @@ internal static class SetupFrame
         foreach (var (page, step) in steps)
             box.Children.Add(Row(page, step, edit));
         // the rules are drafts, said where the architect starts a check (Decision 3, Ben 2026-12-20)
-        var drafts = Muted(PaneWords.RulesAreDrafts, top: 12, wrap: true);
+        var drafts = Muted(RulesDraft.Line, top: 12, wrap: true);
         drafts.Tag = DraftsTag;
         box.Children.Add(drafts);
         return box;

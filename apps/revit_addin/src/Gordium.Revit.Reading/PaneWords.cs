@@ -309,9 +309,6 @@ public static class PaneWords
     public static string SetupCheck(int changes, bool everShownResults) =>
         changes > 0 ? SaveAndCheck(changes) : CheckWords.Idle(everShownResults);
 
-    /// <summary>The rules-are-drafts line (Decision 3, Ben 2026-12-20): under Details, in About and on the Summary.</summary>
-    public const string RulesAreDrafts = "Rules drafted from the code's text and verified by code; not yet reviewed by an architect.";
-
     /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
     /// refused): what the architect still sets, "3 steps left to set" or "1 step left to set" (the numbered steps, as the
     /// count above says them; review round 1 of the eval fixes: "facts left to check" read as Gordium's), or the edition to choose.</summary>
