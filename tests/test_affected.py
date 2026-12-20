@@ -97,16 +97,29 @@ def test_another_label_runs_nothing():
     assert affected.decide("pull_request", "labeled", "wip", ["wip", "merge-ready"], boom, boom) == "none"
 
 
-def test_a_full_run_counts_while_queued_running_or_passed_only():
-    part = affected.FULL_PART
+def test_only_a_passed_full_suite_check_counts_as_a_full_run():
+    full = affected.FULL_CHECK
     read = lambda runs: (lambda sha: runs)
-    assert affected.full_run_on("s", read([{"name": part, "status": "queued"}]))
-    assert affected.full_run_on("s", read([{"name": part, "status": "in_progress"}]))
-    assert affected.full_run_on("s", read([{"name": part, "status": "completed", "conclusion": "success"}]))
+    ok = lambda n, c="success": {"name": n, "status": "completed", "conclusion": c}
+    assert affected.full_run_on("s", read([ok(full)]))
+    assert affected.full_run_on("s", read([ok(full, "failure"), ok(full)]))          # a re-run that passed
     for c in ("failure", "cancelled", "skipped", "timed_out"):
-        assert not affected.full_run_on("s", read([{"name": part, "status": "completed", "conclusion": c}]))
-    assert not affected.full_run_on("s", read([{"name": "check", "status": "in_progress"}]))
+        assert not affected.full_run_on("s", read([ok(full, c)]))
+    assert not affected.full_run_on("s", read([{"name": full, "status": "in_progress"}]))
+    # review round 1: a part that passed proves nothing (its run's other parts may have failed, or the run was the old
+    # ci.yml's, which has no `linux full suite`: the merge scripts would then wait for one forever)
+    assert not affected.full_run_on("s", read([ok("linux tests (part 1 of 8)"), ok("check")]))
+    assert not affected.full_run_on("s", read([ok("linux tests (part 1 of 8)"), ok("linux tests (part 3 of 8)", "failure")]))
     assert not affected.full_run_on("s", read([]))
+
+
+def test_a_push_run_reads_the_labels_as_they_are_now():
+    """Review round 1: merge_batch opens a PR and labels it at once; if the label's run starts first, the push run
+    (whose payload has no label) cancels it. The push run then sees merge-ready on the PR now, and runs everything."""
+    assert affected.decide("pull_request", "opened", "", [], ADDIN_CHANGE, boom, lambda: ["merge-ready"]) == "full"
+    assert affected.decide("pull_request", "opened", "", [], ADDIN_CHANGE, boom, lambda: ["wip"]) == "addin"
+    with pytest.raises(RuntimeError):            # cannot tell: main() then says full (test_any_failure_deciding_is_full)
+        affected.decide("pull_request", "synchronize", "", [], ADDIN_CHANGE, boom, boom)
 
 
 def run_main(capsys, *args):
@@ -118,13 +131,24 @@ def test_any_failure_deciding_is_full(capsys, monkeypatch):
     def git_fails(base, head, cwd=None):
         raise subprocess.CalledProcessError(128, "git")
     monkeypatch.setattr(affected, "changed_files", git_fails)
-    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "HEAD^1", "HEAD", "abc") == "full"
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "HEAD^1", "HEAD", "abc", "7") == "full"
 
-    def api_fails(sha, read=None):
+    def api_fails(*a, **k):
         raise OSError("no network")
     monkeypatch.setattr(affected, "full_run_on", api_fails)
-    assert run_main(capsys, "pull_request", "labeled", "merge-ready", '["merge-ready"]', "a", "b", "abc") == "full"
-    assert run_main(capsys, "pull_request", "synchronize", "", "not json", "a", "b", "abc") == "full"
+    assert run_main(capsys, "pull_request", "labeled", "merge-ready", '["merge-ready"]', "a", "b", "abc", "7") == "full"
+    monkeypatch.setattr(affected, "labels_now", api_fails)
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ADDIN_CHANGE())
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7") == "full"
+
+
+def test_bad_input_is_full(capsys, monkeypatch):
+    # everything else says addin, so only the bad input can make it full
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ADDIN_CHANGE())
+    monkeypatch.setattr(affected, "labels_now", lambda number: [])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7") == "addin"
+    assert run_main(capsys, "pull_request", "synchronize", "", "not json", "a", "b", "abc", "7") == "full"
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "") == "full"   # no PR number
 
 
 def git(cwd, *args):
@@ -234,7 +258,17 @@ def test_scope_answers_full_unless_told_otherwise(ci):
     assert ci["jobs"]["scope"]["steps"][0]["with"]["fetch-depth"] == 2
 
 
-def test_the_full_part_name_is_ci_s(ci):
-    name = ci["jobs"]["linux_tests"]["name"]
-    parts = ci["jobs"]["linux_tests"]["strategy"]["matrix"]["part"]
-    assert affected.FULL_PART == name.replace("${{ matrix.part }}", str(parts[0]))
+def test_the_full_suite_check_name_is_ci_s(ci):
+    assert affected.FULL_CHECK == ci["jobs"]["linux_full_suite"]["name"]
+
+
+def test_the_scope_job_may_read_checks_and_labels(ci):
+    assert ci["jobs"]["scope"]["permissions"] == {"contents": "read", "checks": "read", "issues": "read",
+                                                  "pull-requests": "read"}
+    assert '"$HEAD_SHA" "$PR")' in ci["jobs"]["scope"]["steps"][-1]["run"]
+
+
+def test_check_and_the_csharp_tests_skip_only_for_a_label_that_needs_no_run(ci):
+    jobs = ci["jobs"]
+    assert jobs["check"]["if"] == "${{ always() && needs.scope.outputs.mode != 'none' }}"
+    assert jobs["revit_worker_client"]["if"] == "${{ !cancelled() && needs.scope.outputs.mode != 'none' }}"
