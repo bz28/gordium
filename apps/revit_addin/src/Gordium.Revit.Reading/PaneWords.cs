@@ -681,17 +681,18 @@ public static class PaneWords
         _ => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · model changed since",
     };
 
-    /// <summary>The one-line strip pinned under the header while the results are out of date (GOD-12 item 5: the banner
-    /// scrolled away with the list): "Model changed after 14:32", or after a cancel "Results from 14:32, before the
-    /// check you cancelled".</summary>
+    /// <summary>The out-of-date banner pinned under the header, beside its one button Check again (GOD-12 item 5: the
+    /// banner scrolled away with the list; the redesign: one banner over everything greyed): "Model changed after 14:32:
+    /// these results may not hold", or after a cancel "Results from 14:32, before the check you cancelled: they may not
+    /// hold".</summary>
     public static string StaleStrip(StaleReason reason, DateTime checkedAt)
     {
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         return reason switch
         {
-            StaleReason.Cancelled => $"Results from {at}, {StaleBefore(reason)}",
-            StaleReason.ZoneDoubted => $"District in doubt after {at}",
-            _ => $"Model changed after {at}",
+            StaleReason.Cancelled => $"Results from {at}, {StaleBefore(reason)}: they may not hold",
+            StaleReason.ZoneDoubted => $"District in doubt after {at}: these results may not hold",
+            _ => $"Model changed after {at}: these results may not hold",
         };
     }
 

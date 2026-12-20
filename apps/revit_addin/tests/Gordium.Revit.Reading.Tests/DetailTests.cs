@@ -191,7 +191,8 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         }
     }
 
-    /// <summary>Review round 5 of GOD-12 PR 5: the header button has three names (Check, Check again, Update) and an edit
+    /// <summary>Review round 5 of GOD-12 PR 5: the header button has two names (Check, Check again: never "Update" since the
+    /// redesign) and an edit
     /// in the model changes it under any words that name it, so no words but its own label name it. Every step that sends
     /// the architect to it says CheckWords.RunAgain, true whatever the button shows: a fix card's notes, Properties' note,
     /// Show's refusals, a refused check (a first check's too, under "Check"), the checker stopping, a check the model
@@ -203,9 +204,8 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Equal(top, CheckWords.RunAgain + CheckWords.AtTop);
         // the button's own labels, as they were
         var state = new CheckAgainState();
-        Assert.Equal("Check", state.Button(everShownResults: false, stale: false));
-        Assert.Equal("Check again", state.Button(everShownResults: true, stale: false));
-        Assert.Equal("Update", state.Button(everShownResults: true, stale: true));
+        Assert.Equal("Check", state.Button(everShownResults: false));
+        Assert.Equal("Check again", state.Button(everShownResults: true));
         // a fix card's notes (the "pi" note, Show's) and Properties' note: the same words fresh or stale (none takes a state)
         Assert.Equal($"In Manage › Project Information, set the facts, then {top}.", Fixes.Note(new Fix("pi", "Set the facts", CardAction.Show, [], 0, 0)));
         Assert.Equal($"Fix the model where Show takes you, then {top}.", Fixes.Note(new Fix("show", "Fix the stairs", CardAction.Show, [], 0, 0)));
@@ -253,12 +253,16 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         // inside the quotes: "check again" or "update" (but "the check again" of RunAgain), "click Check" (but the ribbon's
         // "Check project")
         var said = new Regex(@"(?<!the )\b(check again|update)\b|\bclick Check\b(?! project)", RegexOptions.IgnoreCase);
-        string[] allowed = ["public const string CheckAgain = \"Check again\";", "public const string Update = \"Update\";",
-                            "Update results: ", "and check again", "Click to check again"];
+        string[] allowed = ["public const string CheckAgain = \"Check again\";", "and check again", "Click to check again",
+                            // the out-of-date banner's button's screen-reader name: its label, then why (CheckWords.StaleName)
+                            "$\"Check again: these are from the {at} check, ", "$\"Check again: the model changed after the {at} check\""];
         // in the code: the button's names used anywhere but its own label
         var named = new Regex(@"\bCheckWords\.(Check|CheckAgain|Update)\b|\bButtonName\b|\{(Check|CheckAgain|Update)\}");
         string[] labels = ["_again = new C.Button { Content = CheckWords.Check,", "public string AgainWords => _again.Content as string ?? CheckWords.Check;",
-                           "DetailAction.CheckAgain => Button(d.Stale is not null ? CheckWords.Update : CheckWords.CheckAgain, "];
+                           "DetailAction.CheckAgain => Button(CheckWords.CheckAgain, ",
+                           // the out-of-date banner's one button and its screen-reader name (the redesign: one banner, one button)
+                           "_staleAgain = CauseCardsView.Primary(CheckWords.CheckAgain, () => _checkAgain());",
+                           ];
         var found = new List<string>();
         foreach (var file in Directory.GetFiles(Path.Combine(src, "Gordium.Revit.Reading"), "*.cs")
                      .Concat(Directory.GetFiles(Path.Combine(src, "Gordium.Revit.Addin"), "*.cs")))
@@ -297,14 +301,15 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         }
     }
 
-    /// <summary>GOD-12 item 5, review round 2: while the results are out of date the header button says Update, and the
+    /// <summary>GOD-12 item 5, review round 2: while the results are out of date the banner's button says Check again (the
+    /// redesign; GOD-12 had "Update"), and the
     /// words that send the architect to it (the detail, its step, a tick's tooltip, the banner, the topics) never say
     /// "check again" for it; since review round 5 they name no button at all (CheckWords.RunAgain); the page's own button
-    /// says Update. Nothing says the results "stay greyed", which they no longer are.</summary>
+    /// says Check again. Nothing says the results "stay greyed", which they no longer are.</summary>
     [Theory]
     [InlineData(StaleReason.ModelChanged)]
     [InlineData(StaleReason.Cancelled)]
-    public void Out_of_date_words_say_Update_never_check_again_or_greyed(StaleReason why)
+    public void Out_of_date_words_name_no_button_and_never_say_greyed(StaleReason why)
     {
         var at = new DateTime(2026, 11, 22, 14, 32, 0);
         // review round 3: the verdict's line under the title of a stale check with nothing open, by both reasons
@@ -334,7 +339,7 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Equal("Run the check again before ticking: the model changed since this check", HandChecks.TickStaleTip);   // the page's tick: never the button's name (round 5)
         Assert.EndsWith("then run the check again.", DetailPages.Several(3, questionsOnly: false), StringComparison.Ordinal);   // the page's "these N things"
         Assert.Contains("ToolTip = stale ? HandChecks.TickStaleTip : HandChecks.TickTip,", list, StringComparison.Ordinal);
-        Assert.Contains("DetailAction.CheckAgain => Button(d.Stale is not null ? CheckWords.Update : CheckWords.CheckAgain, ", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);   // the page's button: its label
+        Assert.Contains("DetailAction.CheckAgain => Button(CheckWords.CheckAgain, ", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);   // the page's button: its label
     }
 
     [Theory]
