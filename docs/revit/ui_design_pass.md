@@ -302,6 +302,17 @@ then one section per kind of fact, each a row with its count and state, expandin
 
 ### 2.5 Visual language (WPF-feasible)
 
+> **Superseded on 2026-12-19** by the pane redesign's Shared rules (the design pass Ben approved that day,
+> https://claude.ai/artifact/HhoiJo6u3nCwxEpCE5z1pR, Decision 7) and built in the Tokens PR: one status palette of five
+> hues, light and dark (red ✕ Fail #C0362C / #FF8A80, amber ? Needs input #9A5B00 / #F0B45A, blue ✎ for the calls
+> the code leaves to the architect #2D5BD3 / #8FB0FF, green ✓ Pass #187A35 / #6FD88A, measured passes only, grey – Not checked #646C6F / #A9B0B2), round
+> icons with a white glyph in light and a dark one in dark; a pale #F7F4EE ground with white cards, the sand kept for the
+> header band and plain buttons; type at 18 (verdict), 15 (a step's question), 13 (titles), 12 (body) and 11 (captions)
+> with tabular figures; a 4 px spacing scale; a 2 px focus ring on every control. The values live in one place,
+> `apps/revit_addin/src/Gordium.Revit.Reading/PanelTheme.cs` (`PanelTokens.Palette`), and `PanelThemeTests` fails if
+> any status colour drops below WCAG AA (4.5:1) on a ground it sits on, in either theme. The tables below are the
+> first design's, kept for its reasoning.
+
 **Type** (Segoe UI, Revit's own; sizes in WPF device-independent pixels):
 
 | Token | Size / weight | Use |
