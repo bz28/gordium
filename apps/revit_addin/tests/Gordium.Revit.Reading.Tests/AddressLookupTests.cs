@@ -226,6 +226,20 @@ public sealed class AddressLookupTests
     /// field showed it with its map's chip and the doubt sat in a closed fold. A district the lookup doubts, shown on the
     /// field (held, or filled), is said on the field itself and is no answer until the architect confirms it or changes
     /// it: the step isn't done, Continue waits, and no check is sent on it, anyway or not (never a pass resting on it).</summary>
+    /// <summary>GOD-21 walkthrough (05_step1_review): the doubted district's chip said "…zoning map, used live" beside the
+    /// doubt. While the doubt is said on the field the chip names the map, "not sure"; otherwise it is unchanged.</summary>
+    [Fact]
+    public void A_doubted_districts_chip_says_not_sure_never_used_live()
+    {
+        const string source = "From City of Ithaca zoning map, used live";
+        var shown = new ZoneDoubt("CBD-60", true, ScreenOne.DoubtWords, null);
+        Assert.Equal("From City of Ithaca zoning map, not sure", ScreenOne.ChipWords(source, shown));
+        Assert.Equal(source, ScreenOne.ChipWords(source, null));
+        Assert.Equal(source, ScreenOne.ChipWords(source, shown with { Shown = false }));
+        Assert.Contains("ScreenOne.ChipWords(source, ScreenOne.Doubt(_screen, _draft))",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ProjectStep.cs")), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void A_district_the_lookup_doubts_is_said_on_its_field_and_checks_nothing_until_confirmed()
     {

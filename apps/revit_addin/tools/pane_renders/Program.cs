@@ -494,13 +494,34 @@ internal static class Program
                             Settle(p.View);
                             Check(none.All(f => f.Mark != Marks.Zone) && !askScreen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done,
                                   "02d2: an unsure district is never filled in");
-                            var ask = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.AskTag));
-                            Check(ask is not null && FindAll<TextBlock>(ask).Any(t => TextOf(t) == "Map shows R-1b, not sure. Accept?")
-                                  && FindAll<Button>(ask).Select(b => b.Content as string).SequenceEqual(["Accept", "Change"]),
-                                  "02d2: asked on its own row: Map shows R-1b, not sure. Accept? [Accept] [Change]");
-                            var fold = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, ProjectStep.ToCheckTag));
-                            Check(fold is { Header: TextBlock h } && TextOf(h).EndsWith(" to review", StringComparison.Ordinal),
-                                  "02d2: what to review folded under one line (\"N things to review\")");
+                            // said on the district's own field, with Confirm beside the picker (GOD-21 walkthrough, 05_step1_review)
+                            var doubt = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.ZoneDoubtTag));
+                            Check(doubt is not null && FindAll<TextBlock>(doubt).Any(t => TextOf(t) == "Gordium isn't sure of the district (the map shows R-1b): confirm or change.")
+                                  && FindAll<Button>(doubt).Select(b => b.Content as string).SequenceEqual(["Confirm R-1b"]),
+                                  "02d2: said on the district's field: Gordium isn't sure of the district (the map shows R-1b) [Confirm R-1b]");
+                            Check(!FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, ProjectStep.AskTag)), "02d2: said once, on the field");
+                        });
+                        // the walkthrough's case: the doubted district already on the field (held in Project Information, or
+                        // Accepted): still said there, the step not done and no check run on it until Confirm or a change
+                        var held = new SetupDraft();
+                        held.Choose(Marks.Address, "106 Ithaca Rd");
+                        held.Choose(Marks.Zone, "R-1b", SetupSources.Found(doubted, Marks.Zone));   // as Accept fills it
+                        var heldScreen = SetupScreen.Build(hm, hs, real, held, lookup: askLookup);
+                        Step(make(theme, []), "02d3_setup_address_unsure_held_house", 740, dark, p =>
+                        {
+                            p.Setup(title, heldScreen, held);
+                            Settle(p.View);
+                            Check(!heldScreen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done && SetupGate.NeverSent(heldScreen.Needed),
+                                  "02d3: a doubted district on the field is not done, and no check runs on it");
+                            var doubt = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.ZoneDoubtTag));
+                            Check(doubt is not null && FindAll<TextBlock>(doubt).Any(t => TextOf(t) == ScreenOne.DoubtWords)
+                                  && FindAll<Button>(doubt).Select(b => b.Content as string).SequenceEqual(["Confirm"]),
+                                  "02d3: Gordium isn't sure of the district: confirm or change. [Confirm], on the field");
+                            var chips = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(!chips.Any(t => t.Contains("used live", StringComparison.Ordinal)) && chips.Any(t => t.EndsWith(", not sure", StringComparison.Ordinal)),
+                                  "02d3: the district's chip says the map is not sure, never \"used live\"");
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Confirm or change the zoning district", StringComparison.Ordinal)),
+                                  "02d3: the footer says Continue waits for the district's confirmation");
                         });
                     }
                     // the address changed after the lookup: what was found is said as another address's, nothing offered
@@ -1311,6 +1332,31 @@ internal static class Program
                         Check(save is { IsEnabled: false }, "16 questions: Save is off until an answer is chosen (nothing is written before)");
                         var cardScoped = answerGroup.Rows.Any(r => views.Scoped.Contains(r.Id));
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)) == cardScoped, $"16 questions: the scope note is in the card only when its own results say it ({cardScoped})");
+                    });
+                    // GOD-21 walkthrough (53_recheck_64s): an answer chosen, then a check begun: Save, Summary and Excel greyed
+                    // while it runs, the foot saying "Checking…", never "Stale: run the check again" over the check it asked for
+                    Step(make(theme, []), "16w_questions_while_checking_apartment", 1100, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
+                        Settle(p.View);
+                        Button? Save() => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && b.Tag is AnswerFootItem);
+                        foreach (var f in questions.Where(f => f.Choices.Count > 0 && f.Current is null))
+                        {
+                            p.Answer(f.Mark, f.Choices[0].Value);
+                            Settle(p.View);
+                            if (Save() is { IsEnabled: true })
+                                break;
+                        }
+                        Check(Save() is { IsEnabled: true }, "16w: an answer chosen, Save is on before the check");
+                        p.Click();
+                        p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-20));
+                        Settle(p.View);
+                        Check(Save() is { IsEnabled: false }, "16w: Save is greyed while the check runs");
+                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content as string is "Summary" or "Export to Excel").All(b => !b.IsEnabled),
+                              "16w: Summary and Excel greyed while the check runs");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckWords.Waiting)
+                              && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.StaleTopic),
+                              "16w: the foot says Checking…, never Stale: run the check again");
                     });
                     var exits = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal) && r.Name.Contains("APARTMENT SOUTH L1", StringComparison.Ordinal));
                     foreach (var why in new[] { false, true })

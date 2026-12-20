@@ -312,7 +312,8 @@ internal sealed class ProjectStep : ISetupStep
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
         if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
         {
-            var chip = SetupFrame.Chip(_draft.SourceOf(sourced.Mark)!);
+            var source = _draft.SourceOf(sourced.Mark)!;
+            var chip = SetupFrame.Chip(sourced.Mark == Marks.Zone ? ScreenOne.ChipWords(source, ScreenOne.Doubt(_screen, _draft)) : source);
             C.DockPanel.SetDock(chip, C.Dock.Right);
             chip.Margin = new W.Thickness(6, 0, 6, 0);
             title.Children.Add(chip);

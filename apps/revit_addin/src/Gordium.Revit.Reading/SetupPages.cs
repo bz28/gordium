@@ -518,6 +518,15 @@ public static class ScreenOne
     /// <summary>The district field's words while the lookup isn't sure of the district it shows.</summary>
     public const string DoubtWords = DoubtStart + ": confirm or change.";
 
+    /// <summary>The district's source chip while its doubt is said on the field: the map named, never "used live" beside
+    /// "Gordium isn't sure of the district" (GOD-21 walkthrough, 05_step1_review: the chip read as the district in use).
+    /// The source's first part (the map's name) with ", not sure"; any other chip unchanged.</summary>
+    public static string ChipWords(string source, ZoneDoubt? doubt)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        return doubt is { Shown: true } ? source.Split(',')[0].TrimEnd() + ", not sure" : source;
+    }
+
     private const string DoubtStart = "Gordium isn't sure of the district";
 
     /// <summary>The footer while the district shown waits to be confirmed or changed.</summary>
