@@ -125,6 +125,11 @@ P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
     ([0.0000005], [0.0], ast.Gt, "in", F, "about 0 in measured · > 0 in needed"),
     ([-0.000001], [0.0], ast.GtE, "in", P, "about 0 in measured · ≥ 0 in needed"),      # never "-0"
     ([32 - 1e-8], [32.0], ast.GtE, "in", R, "about 32 in measured · ≥ 32 in needed"),     # in review too, never "31.99"
+    # a large limit sitting on a cent is said as that cent, never a cent stricter (round 10: x / 0.01 in floats is off
+    # by more than a fixed allowance above about 223,696)
+    ([333333.34], [333333.34], ast.GtE, "sf", R, "333,333.34 sq ft measured · ≥ 333,333.34 sq ft needed"),
+    ([84805464.07], [84805464.02], ast.LtE, "sf", P, "about 84,805,464.02 sq ft measured · ≤ 84,805,464.02 sq ft allowed"),
+    ([42906271.19], [42906271.19], ast.Lt, "ft", F, "42,906,271.19 ft measured · < 42,906,271.19 ft allowed"),
     # exactly at the limit: said as it is
     ([32.0], [32.0], ast.GtE, "in", P, "32 in measured · ≥ 32 in needed"),
     ([4.0], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
@@ -173,6 +178,19 @@ def _checker(op, got: float, limit: float) -> str:
     """The status the checker's own comparison gives (rule_format.formula, within its AT_LIMIT)."""
     met = formula._ORDERING[op](formula._exact(got), formula._exact(limit))
     return present.COMPLIES if met else present.FAILS
+
+
+def test_a_cent_is_said_as_that_cent_however_large():
+    """Every limit sitting on a cent, up to 1e8, rounds to itself both ways; noise a hair off it rounds to it too
+    (review round 10: a float x / 0.01 moved 14% of large cents a whole cent the strict way)."""
+    import random
+    rng = random.Random(10)
+    for _ in range(20000):
+        x = round(rng.uniform(0, 1e8), 2)
+        assert panel_data._floor(x) == x == panel_data._ceil(x), x
+    assert panel_data._floor(32 - 1e-12) == 32.0 == panel_data._ceil(32 + 1e-12)
+    assert panel_data._floor(32.019) == 32.01 and panel_data._ceil(32.011) == 32.02
+    assert panel_data._floor(-0.011) == -0.02 and panel_data._ceil(-0.011) == -0.01
 
 
 @pytest.mark.parametrize("op", [ast.GtE, ast.Gt, ast.LtE, ast.Lt])

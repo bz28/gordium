@@ -158,12 +158,25 @@ def field_of_why(measure: str, why: str) -> str | None:
 # ---- how far off ------------------------------------------------------------------------------------------------
 
 
+def _to_step(x: float, up: bool) -> float:
+    """<paramref x> rounded to a STEP (a cent of its unit) up or down, worked on its exact decimal digits: x / STEP in
+    floats is off by more than any fixed allowance above about 223,696, which pushed a limit sitting on a cent
+    (333,333.34) a whole cent (review round 10 of GOD-28). Within 1e-11 of a cent, or a few of its last float digits,
+    it is that cent: float noise (32 - 1e-12) is never said as a step."""
+    exact = Fraction(repr(float(x)))
+    cents = exact / Fraction(STEP).limit_denominator()
+    near = round(cents)
+    if abs(cents - near) * Fraction(STEP).limit_denominator() <= Fraction(1, 10 ** 11) + 4 * Fraction(math.ulp(x)):
+        return float(near * Fraction(STEP).limit_denominator())
+    return float((math.ceil(cents) if up else math.floor(cents)) * Fraction(STEP).limit_denominator())
+
+
 def _floor(x: float) -> float:
-    return math.floor(x / STEP + 1e-9) * STEP
+    return _to_step(x, up=False)
 
 
 def _ceil(x: float) -> float:
-    return math.ceil(x / STEP - 1e-9) * STEP
+    return _to_step(x, up=True)
 
 
 def _amount(x: float, unit: str) -> str:
