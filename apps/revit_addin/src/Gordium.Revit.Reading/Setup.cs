@@ -1355,6 +1355,10 @@ public static class SetupWrites
     /// <summary>The architect's accept of one or more suggestions.</summary>
     public const string SuggestionsTransaction = "Gordium: suggestions accepted";
 
+    /// <summary>A list page's own Save on step 3 (ListPages.Writes): never the facts' name, whose Save forgets every
+    /// tick and pick in the draft; not the check's own, so results shown go stale after it as after the others.</summary>
+    public const string ListTransaction = "Gordium: rooms and openings saved";
+
     /// <summary>The writes accepting <paramref name="accepted"/> makes: exactly those, never another of the line's.</summary>
     public static IReadOnlyList<MarkWrite> Accept(IEnumerable<Suggestion> accepted) =>
         accepted.Select(s => s.Write).DistinctBy(w => (w.Element, w.Mark.Guid)).ToList();

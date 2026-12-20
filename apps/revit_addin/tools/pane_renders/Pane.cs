@@ -28,8 +28,29 @@ internal sealed class Pane
 
     public FrameworkElement View => _view;
 
-    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null)
+    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
+        Setup(title, screen, draft, open, key, live: false);
+
+    /// <summary>The form, <paramref name="live"/>: drawn again on every redraw it asks for (a card opened, Back), its list
+    /// page's Accept taken as written whole (as the flow does once Revit commits it: ListPages.Saved).</summary>
+    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open, string? key, bool live)
     {
+        open ??= [];
+        if (live)
+        {
+            SetupHandlers? drawn = null;
+            drawn = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
+                                     () => _view.RedrawSetup(screen, draft, drawn!, null, open))
+            {
+                AcceptList = (_, _, words) =>
+                {
+                    ListPages.Saved(open, words);
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
+            };
+            _view.ShowSetup(title, screen, draft, drawn, null, open, key);
+            return;
+        }
         // a box typed in follows the draft as the flow's does (SetupFlow's Type: no redraw; emptied, nothing chosen,
         // except a number or length box, kept emptied: SetupDraft.Emptied)
         var h = new SetupHandlers((_, _) => { },

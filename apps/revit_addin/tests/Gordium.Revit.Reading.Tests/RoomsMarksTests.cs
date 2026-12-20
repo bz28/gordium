@@ -147,7 +147,7 @@ public sealed class RoomsMarksTests
         Assert.Equal(["office", "loft"], line.SavedIds);
         Assert.Equal("Sleeping 1", RoomsMarks.SavedTag(("Sleeping", 1)));
         // the screen draws them and selects only those holding a value
-        Assert.Contains("_do.SelectHere(l.SavedIds, n =>", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("ShowButton(l.SavedIds, inside, n => RoomsMarks.SelectedSavedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
         // already set: what was selected, never an instruction to set them (review round 2)
         Assert.Equal("Selected 2 rooms holding these values.", RoomsMarks.SelectedSavedLine(line with { Noun = "rooms" }, 2));
         Assert.DoesNotContain("Set", RoomsMarks.SelectedSavedLine(line, 1), StringComparison.Ordinal);
@@ -162,7 +162,9 @@ public sealed class RoomsMarksTests
     public void The_selected_line_is_written_only_once_Revit_has_selected_with_the_count_it_found()
     {
         // the line comes from the selection's callback (never before it, never when another document is active)
-        Assert.Contains("_do.SelectHere(l.Unset, n =>", Env.SetupUi, StringComparison.Ordinal);
+        // (a list page's Show in model: ShowButton writes its line in the selection's callback)
+        Assert.Contains("ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("sel.Click += (_, _) => _do.SelectHere(ids, n =>", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("RoomsMarks.SelectedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("RoomsMarks.SelectedLine(l),", Env.SetupUi, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));

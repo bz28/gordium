@@ -447,6 +447,19 @@ internal static class SetupRun
         Redraw: Redraw)
     {
         SelectHere = (uids, done) => Select(uids, say: false, done),
+        // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
+        // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
+        AcceptList = (list, accepted, words) => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
+                                                      () => (SetupWrites.Accept(accepted), []), committed: () => ListPages.Saved(Open, words)),
+        // a list page's Save: its share of Save and check's writes, made again from the model read now (a room renamed or
+        // drawn since the page was drawn is never written under what it showed), in its own undo step
+        SaveList = (list, words) => Write("Save the list", SetupWrites.ListTransaction, () =>
+        {
+            if (_doc is { IsValidObject: true } now)
+                _model = RevitMarks.Model(now);
+            return (ListPages.Writes(Screen(), Draft, list), []);
+        }, committed: () => ListPages.Saved(Open, words)),
+        Zoom = Zoom,
         Tab = tab =>
         {
             ShowTab(tab);
@@ -657,7 +670,7 @@ internal static class SetupRun
     /// <summary>One write (Revit's thread): the writes made from what is chosen now, in one transaction; then the
     /// form read again, and the check run by itself when nothing needed is left.</summary>
     private static void Write(string what, string transaction, Func<(IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems)> make,
-                              bool checkAfter = false) =>
+                              bool checkAfter = false, Action? committed = null) =>
         ResultsPane.Post(what, ui =>
         {
             if (_doc is not { IsValidObject: true } doc)
@@ -670,6 +683,9 @@ internal static class SetupRun
             var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
             if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
                 Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
+            // written whole: the caller's next screen (a list page back to step 3); never over a write refused or not made
+            if (committed is not null && status == "Committed" && refused.Count == 0 && problems.Count == 0)
+                committed();
             Trial.Log("setup", new Dictionary<string, object?>
             {
                 ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,
@@ -762,6 +778,38 @@ internal static class SetupRun
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
         done?.Invoke(ids.Count);
+    });
+
+    /// <summary>A list page's row clicked: its elements selected and shown in Revit (UIDocument.ShowElements, as Revit's
+    /// own Show: the view zoomed to them, another view opened only where none shows them), the form kept in front. Said
+    /// at the pane's top only when they can't be shown.</summary>
+    private static void Zoom(IReadOnlyList<string> uids) => ResultsPane.Post("Show them", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+        {
+            ResultsPane.Say("Switch to the project being set up to select its elements.");
+            return;
+        }
+        var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
+        if (ids.Count == 0)
+        {
+            ResultsPane.Say(RoomsMarks.NoneFound);
+            return;
+        }
+        uidoc.Selection.SetElementIds(ids);
+        try
+        {
+            uidoc.ShowElements(ids);
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            ResultsPane.Say("Selected; Revit found no view that shows them.");
+        }
+        catch (InvalidOperationException)
+        {
+            ResultsPane.Say("Selected; Revit found no view that shows them.");
+        }
+        ResultsPane.Reveal(ui);
     });
 
     /// <summary>The street edge picked on the plan: Revit's pick (its words and confirmation, on Revit's thread), in a

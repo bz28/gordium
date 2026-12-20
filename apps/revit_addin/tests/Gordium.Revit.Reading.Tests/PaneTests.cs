@@ -250,7 +250,8 @@ public sealed class PaneTests
         Assert.Contains("page.Children.Add(_setupFoot);\n        page.Children.Add(_setupScroll);", view, StringComparison.Ordinal);
         Assert.Contains("_setupFoot.Child = _setup.Footer;", view, StringComparison.Ordinal);
         var setup = Env.SetupUi;
-        Assert.Contains("Footer = MakeFooter();", setup, StringComparison.Ordinal);
+        // the form's foot, or a step 3 list page's own (GOD-21's list pages), pinned the same way
+        Assert.Contains("Footer = _steps.GetValueOrDefault(Page) is RoomsStep { PageFoot: { } foot } ? foot : MakeFooter();", setup, StringComparison.Ordinal);
         Assert.DoesNotContain("line.Children.Add(save);\n        if (changes > 0)", setup, StringComparison.Ordinal);    // not under the facts
         Assert.DoesNotContain("\n        Children.Add(anyway);", setup, StringComparison.Ordinal);                     // nor Check now anyway first
         // Revit 2027 trial (2026-11-23): shown again after Save (the facts read again), the foot moves to the new page

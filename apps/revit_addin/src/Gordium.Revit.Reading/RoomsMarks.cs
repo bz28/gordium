@@ -25,8 +25,8 @@ public static class RoomsMarks
     /// <summary>The heading over what is not done yet ("NEEDS YOU · 4").</summary>
     public static string NeedsHeading(int count) => $"NEEDS YOU · {count}";
 
-    /// <summary>The heading over what is done.</summary>
-    public const string SetHeading = "SET FROM THE MODEL";
+    /// <summary>The heading over what is done (Ben's design bar, 2026-12-19: done cards under "All set").</summary>
+    public const string SetHeading = "ALL SET";
 
     /// <summary>The line above the footer: a blank never passes.</summary>
     public const string BlankNote = "Anything left blank shows as “needs review” in the results, never a pass.";

@@ -118,6 +118,7 @@ public static class SetupPages
         foreach (var k in Keys)
             open.Remove(k);
         open.Remove(FromSummaryKey);
+        ListPages.Clear(open);                                  // a list's page is never kept behind another screen
         if (Key(page) is { } key)
             open.Add(key);
         if (fromSummary && page != SetupPage.Summary)

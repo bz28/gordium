@@ -1991,9 +1991,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
+        var list = _setup?.ListKey;
         _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
-        var otherPage = tab is { } was && was != _setup.Page;
+        // a list's page opened or closed on step 3 is another screen too: at its top (GOD-21's list pages)
+        var otherPage = tab is { } was && (was != _setup.Page || list != _setup.ListKey);
         if (otherPage)
         {
             _setupPad = 0;                                      // another screen: its page starts at the top, no gap
@@ -2810,6 +2812,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private void PanelKeys(object sender, I.KeyEventArgs e)
     {
+        // Esc on a list's page (GOD-21's list pages): back to step 3's cards, its picks kept; never while a menu's list is
+        // open (Esc closes that first, as it always has)
+        if (e.Key == I.Key.Escape && I.Keyboard.Modifiers == I.ModifierKeys.None && _setup is { ListKey: not null } form
+            && ReferenceEquals(_bodyHost.Child, _setupPage) && !MenuOpen(form))
+        {
+            form.CloseList();
+            e.Handled = true;
+            return;
+        }
         if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && DetailKey(e))
         {
             e.Handled = true;
@@ -2822,6 +2833,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _search.SelectAll();
             e.Handled = true;
         }
+    }
+
+    /// <summary>Whether a menu (a combo box) on <paramref name="root"/> has its list open.</summary>
+    private static bool MenuOpen(W.DependencyObject root)
+    {
+        if (root is C.ComboBox { IsDropDownOpen: true })
+            return true;
+        for (var i = 0; i < M.VisualTreeHelper.GetChildrenCount(root); i++)
+            if (MenuOpen(M.VisualTreeHelper.GetChild(root, i)))
+                return true;
+        return false;
     }
 
     /// <summary>The search box shown or folded (Search on the filters' line, or Ctrl+F); a folded box keeps no words.</summary>
