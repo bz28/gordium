@@ -48,6 +48,15 @@ internal sealed record SetupHandlers(
     /// Revit's thread from the model read then) written now as one undo step, and the words step 3 says once written whole.</summary>
     public Action<string, string> SaveList { get; init; } = (_, _) => { };
 
+    /// <summary>A flat tick list's Save, confirmed (Ben, 2026-12-20): the list's key, its name, and the rows as the
+    /// confirmation showed them; FlatTicks.SaveWrites, made again on Revit's thread from the model read then (a window
+    /// drawn or renamed since is never written), written now as one undo step; step 3 says what was saved.</summary>
+    public Action<string, string, IReadOnlyList<SeenRow>> SavePage { get; init; } = (_, _, _) => { };
+
+    /// <summary>A flat tick list's row hovered: its window or door selected in Revit, the view not moved, nothing said
+    /// (Ben, 2026-12-20: hovering a row highlights it in the model).</summary>
+    public Action<IReadOnlyList<string>> Highlight { get; init; } = _ => { };
+
     /// <summary>A row's name clicked on a list page: its elements selected in Revit and shown (zoomed to), as Revit's own
     /// Show does; said at the pane's top only when it can't be done.</summary>
     public Action<IReadOnlyList<string>> Zoom { get; init; } = _ => { };

@@ -473,6 +473,26 @@ internal static class SetupRun
                 ListPages.Saved(Open, list, words);
             });
         },
+        // a flat tick list's Save, confirmed: its ticks Yes and its unticked No (FlatTicks.SaveWrites, from the model read
+        // now: only the windows and doors the confirmation showed, under the names it showed), in its own undo step
+        SavePage = (list, name, seen) =>
+        {
+            var words = "";
+            Write("Save the list", SetupWrites.ListTransaction, () =>
+            {
+                if (_doc is { IsValidObject: true } now)
+                    _model = RevitMarks.Model(now);
+                var line = Screen().Lines.FirstOrDefault(l => l.Key == list);
+                var writes = line is null ? [] : FlatTicks.SaveWrites(line, Draft, seen);
+                words = FlatTicks.SavedWords(writes, name);
+                return (writes, []);
+            }, committed: () =>
+            {
+                ListPages.Forget(Screen(), Draft, list);     // written: the model holds them now (never kept over a Ctrl+Z)
+                ListPages.Saved(Open, list, words);
+            });
+        },
+        Highlight = Highlight,
         Zoom = Zoom,
         Tab = tab =>
         {
@@ -793,6 +813,17 @@ internal static class SetupRun
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
         done?.Invoke(ids.Count);
+    });
+
+    /// <summary>A flat tick list's row hovered: its elements selected in Revit, the view not moved; nothing said, and
+    /// nothing done while another project is active (a hover is no request).</summary>
+    private static void Highlight(IReadOnlyList<string> uids) => ResultsPane.Post("Highlight it", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+            return;
+        var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
+        if (ids.Count > 0)
+            uidoc.Selection.SetElementIds(ids);
     });
 
     /// <summary>A list page's row clicked: its elements selected and shown in Revit (UIDocument.ShowElements, as Revit's

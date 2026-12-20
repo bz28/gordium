@@ -28,6 +28,9 @@ internal sealed class Pane
 
     public FrameworkElement View => _view;
 
+    /// <summary>What each flat list's Save wrote, in a live form (the flow's Revit write, here only recorded).</summary>
+    public List<(string List, IReadOnlyList<MarkWrite> Writes)> Saved { get; } = [];
+
     public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
         Setup(title, screen, draft, open, key, live: false);
 
@@ -46,6 +49,21 @@ internal sealed class Pane
                 {
                     ListPages.Forget(screen, draft, list);          // as the flow does once written (its own answers with it)
                     ListPages.Saved(open, list, words);
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
+                TickMark = (mark, id, name, yes) =>
+                {
+                    draft.TickMark(mark, id, name, yes);
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
+                // a flat list's Save, as SetupFlow's: exactly the rows its confirmation showed, then forgotten
+                SavePage = (list, name, seen) =>
+                {
+                    var line = screen.Lines.Single(l => l.Key == list);
+                    var writes = FlatTicks.SaveWrites(line, draft, seen);
+                    Saved.Add((list, writes));
+                    ListPages.Forget(screen, draft, list);
+                    ListPages.Saved(open, list, FlatTicks.SavedWords(writes, name));
                     _view.RedrawSetup(screen, draft, drawn!, null, open);
                 },
             };

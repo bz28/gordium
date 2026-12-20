@@ -1,0 +1,288 @@
+namespace Gordium.Revit.Reading;
+
+// Step 3's Escape windows and Unit entry doors pages as flat tick lists (Ben, 2026-12-20, replacing #541's pick menu per
+// bedroom and per apartment): one list of every window (or door) asked, sorted by apartment and room so a bedroom's sit
+// together, each a tick box. Ticked is Yes; when the page is saved, every one left unticked is No (Ben: it's on the
+// architect to tick). Before then nothing is written, and a box neither ticked nor answered in the model shows "not
+// answered": the model still holds a blank, so its rules need review (a blank is never read as No by the checker:
+// model_measurement interior _given stops the whole list). Gordium's pre-ticks look like the architect's own ticks
+// (Ben, 2026-12-20: one line at the top says Gordium pre-ticked them), and the Save's confirmation counts those never
+// touched. The confirmation names what is saved as No and every bedroom (or unit) left with no Yes, which fails
+// (packages/design_checker/tests/test_unticked_is_no.py). Revit-free: decided and tested here; RoomsStep draws it.
+
+/// <summary>Where a row's tick comes from.</summary>
+public enum FlatSource
+{
+    /// <summary>The model holds Yes or No (saved earlier, or set in Properties).</summary>
+    Saved,
+
+    /// <summary>The architect ticked or unticked it on the page: in the draft, written on Save.</summary>
+    Yours,
+
+    /// <summary>Blank in the model, ticked by Gordium's reading (its suggested Yes): Save writes it Yes unless unticked.</summary>
+    PreTicked,
+
+    /// <summary>Blank in the model, not ticked: not answered until Save, which writes it No.</summary>
+    NotAnswered,
+}
+
+/// <summary>One window's or door's row.</summary>
+/// <param name="E">The element.</param>
+/// <param name="Ticked">The box is ticked (Yes).</param>
+/// <param name="Source">Where the tick comes from.</param>
+/// <param name="Why">Why it shows what it shows, in plain words (its hover).</param>
+public sealed record FlatRow(YesNoElement E, bool Ticked, FlatSource Source, string Why)
+{
+    /// <summary>The model still holds a blank here (a pre-tick, or not answered): its rules need review until Save.</summary>
+    public bool Needs => Source is FlatSource.PreTicked or FlatSource.NotAnswered;
+}
+
+/// <summary>A row as the confirmation showed it: what Save may write for a window or door blank in the model (only
+/// while it keeps the name it had: one renamed or drawn since is never written).</summary>
+public sealed record SeenRow(string Id, string Name, bool Ticked, bool PreTicked);
+
+/// <summary>What a page's Save will do, said before it does it.</summary>
+/// <param name="Writes">The writes, exactly (<see cref="FlatTicks.SaveWrites"/>).</param>
+/// <param name="Yes">How many it writes Yes.</param>
+/// <param name="No">How many it writes No.</param>
+/// <param name="PreTicks">How many of the Yes are Gordium's pre-ticks the architect never touched.</param>
+/// <param name="Without">Every bedroom (or unit) left with no Yes once saved: each fails where the code requires one.</param>
+/// <param name="Text">The confirmation's words.</param>
+public sealed record SaveConfirmation(IReadOnlyList<MarkWrite> Writes, int Yes, int No, int PreTicks, IReadOnlyList<NeedsOne> Without, string Text);
+
+public static class FlatTicks
+{
+    /// <summary>The escape windows' line key (the exit doors': <see cref="TickBoxes.ExitDoorKey"/>).</summary>
+    public const string EscapeKey = "escape_opening";
+
+    /// <summary>Whether a line is drawn as a flat tick list: the escape openings and the exit doors.</summary>
+    public static bool Applies(ChecklistLine? line) => line is { YesNo.Count: > 0 } && line.Key is EscapeKey or TickBoxes.ExitDoorKey;
+
+    /// <summary>Each row, in the line's order (by apartment and room: Setup). The architect's own tick first (a statement
+    /// of No from before reads as theirs), then what the model holds, then Gordium's suggested Yes (pre-ticked); else
+    /// not answered. A suggested No is no tick: left unticked, it is not answered like any other.</summary>
+    public static IReadOnlyList<FlatRow> Rows(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var suggested = line.Suggestions.Where(x => !x.OnType && x.Value.Integer == 1)
+                            .GroupBy(x => x.Element, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        return [.. line.YesNo.Select(e =>
+        {
+            if (Mine(line, draft, e) is { } mine)
+                return new FlatRow(e, mine, FlatSource.Yours, mine ? "Ticked by you: saved as Yes when you save" : "Unticked by you: saved as No when you save");
+            if (e.Value is { } held)
+                return new FlatRow(e, held, FlatSource.Saved, held ? $"{TickBoxes.Short(line.Mark)}: Yes in the model" : $"{TickBoxes.Short(line.Mark)}: No in the model");
+            if (suggested.TryGetValue(e.Id, out var s))
+                return new FlatRow(e, true, FlatSource.PreTicked, $"Pre-ticked by Gordium: {s.Basis}. Saved as Yes when you save, unless you untick it.");
+            return new FlatRow(e, false, FlatSource.NotAnswered, "Not answered: saved as No when you save, unless you tick it. Until then its rules need review.");
+        })];
+    }
+
+    /// <summary>The architect's own answer for an element: their tick, or their statement of No over a blank.</summary>
+    private static bool? Mine(ChecklistLine line, SetupDraft? draft, YesNoElement e) =>
+        draft?.MarkTick(line.Mark, e.Id, e.Name) ?? (e.Value is null && draft?.StatedMarkNo(line.Mark, e.Id, e.Name) == true ? false : null);
+
+    /// <summary>The rows under their headings (apartment or level), in order; those serving no room last, under
+    /// <see cref="NoRoomHeading"/>.</summary>
+    public static IReadOnlyList<(string Group, IReadOnlyList<FlatRow> Rows)> Groups(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return [.. rows.GroupBy(r => string.IsNullOrEmpty(r.E.Group) ? NoRoomHeading : r.E.Group!, StringComparer.Ordinal)
+                       .Select(g => (g.Key, (IReadOnlyList<FlatRow>)g.ToList()))];
+    }
+
+    /// <summary>The heading of the windows and doors that serve no room.</summary>
+    public const string NoRoomHeading = "Not in a room";
+
+    /// <summary>A row's words: its mark, its size and its room ("WN32 · 3'-0\" × 5'-0\" · Bedroom 2").</summary>
+    public static string Label(FlatRow r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        var mark = r.E.Tag is { Length: > 0 } t ? t : TickBoxes.ChipName(r.E.Name);
+        return string.Join(" · ", new[] { mark, r.E.Size, RoomNames.NormalCase(r.E.Place ?? "") }.Where(x => !string.IsNullOrWhiteSpace(x)));
+    }
+
+    /// <summary>A row's name to a screen reader: its words, its heading and the question ("WN32 · 3'-0\" × 5'-0\" ·
+    /// Bedroom 2, Apartment 304: escape opening"), the same however it is ticked.</summary>
+    public static string AccessibleName(ChecklistLine line, FlatRow r)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(r);
+        var group = string.IsNullOrEmpty(r.E.Group) ? "" : $", {r.E.Group}";
+        return $"{Label(r)}{group}: {TickBoxes.Short(line.Mark).ToLowerInvariant()}";
+    }
+
+    /// <summary>A row's state to a screen reader.</summary>
+    public static string Status(FlatRow r)
+    {
+        ArgumentNullException.ThrowIfNull(r);
+        return r.Source switch
+        {
+            FlatSource.NotAnswered => NotAnsweredWord,
+            FlatSource.PreTicked => "ticked by Gordium, not saved",
+            FlatSource.Yours => r.Ticked ? "ticked, not saved" : "unticked, not saved",
+            _ => r.Ticked ? "Yes, saved" : "No, saved",
+        };
+    }
+
+    /// <summary>The small word beside a box not answered (never "No": a blank is never shown as No).</summary>
+    public const string NotAnsweredWord = "not answered";
+
+    /// <summary>What needs one: "bedroom" or "unit".</summary>
+    private static string Needer(string key, int n) => key == TickBoxes.ExitDoorKey ? n == 1 ? "unit" : "units" : n == 1 ? "bedroom" : "bedrooms";
+
+    /// <summary>What a needer needs: "an escape window", "an exit door".</summary>
+    private static string Needed(string key) => key == TickBoxes.ExitDoorKey ? "an exit door" : "an escape window";
+
+    /// <summary>The page's header line: "4 of 6 bedrooms have an escape window ticked" (a pre-tick counts: it is shown
+    /// ticked), "1 of 2 units have an exit door ticked"; with nothing that needs one, null (the page counts what is not
+    /// answered instead).</summary>
+    public static string? Header(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (line.NeedsOne.Count == 0)
+            return null;
+        var ticked = Rows(line, draft).Where(r => r.Ticked).Select(r => r.E.Id).ToHashSet(StringComparer.Ordinal);
+        var n = line.NeedsOne.Count(g => g.Members.Any(ticked.Contains));
+        var m = line.NeedsOne.Count;
+        return $"{n} of {m} {Needer(line.Key, m)} {(m == 1 ? "has" : "have")} {Needed(line.Key)} ticked";
+    }
+
+    /// <summary>The one line at the top saying what Gordium pre-ticked (Ben, 2026-12-20: no word on each row), while any
+    /// row still shows one; else null.</summary>
+    public static string? PreTickLine(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (!Rows(line, draft).Any(r => r.Source == FlatSource.PreTicked))
+            return null;
+        return line.Key == TickBoxes.ExitDoorKey
+            ? "Gordium pre-ticked each door to the outside on the entry level. Check them, then Save."
+            : "Gordium pre-ticked the largest window in each bedroom. Check them, then Save.";
+    }
+
+    /// <summary>The line under the list: what Save does with an unticked box, and what a blank leaves until then.</summary>
+    public static string SaveRule(string key) => key == TickBoxes.ExitDoorKey
+        ? "When you save, every door left unticked is saved as No. Until then a door marked “not answered” is blank in the model, so its rules need review."
+        : "When you save, every window or door left unticked is saved as No. Until then one marked “not answered” is blank in the model, so its rules need review.";
+
+    /// <summary>The rows as the page shows them now, for the confirmation to hold (<see cref="SaveWrites"/>).</summary>
+    public static IReadOnlyList<SeenRow> Seen(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return [.. rows.Select(r => new SeenRow(r.E.Id, r.E.Name, r.Ticked, r.Source == FlatSource.PreTicked))];
+    }
+
+    /// <summary>What the page's Save writes, from the model read now: the architect's own ticks and unticks (as Save and
+    /// check would write them: <see cref="TickBoxes.Writes"/>); then each window or door still blank in the model that
+    /// the confirmation showed (<paramref name="seen"/>), under the same name, as it showed it: ticked Yes, unticked
+    /// No. Never one the confirmation didn't show (drawn or renamed since): it stays blank. Never one the model has
+    /// answered since (set in Properties): the model's answer stands.</summary>
+    public static IReadOnlyList<MarkWrite> SaveWrites(ChecklistLine line, SetupDraft? draft, IReadOnlyList<SeenRow> seen)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(seen);
+        var shown = seen.GroupBy(s => s.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+        var writes = new List<MarkWrite>();
+        foreach (var e in line.YesNo)
+        {
+            var want = Mine(line, draft, e);
+            if (want is null && e.Value is null && shown.TryGetValue(e.Id, out var s) && s.Name == e.Name)
+                want = s.Ticked;
+            if (want is { } y && y != e.Value)
+                writes.Add(new MarkWrite(e.Id, false, line.Mark, new MarkValue(true, y ? 1 : 0), e.Name));
+        }
+        return writes;
+    }
+
+    /// <summary>Every bedroom (or unit) that would have no window (or door) Yes once <paramref name="writes"/> are made:
+    /// each of its members' value then (the write's, else the model's) none Yes. One with none drawn is listed too.</summary>
+    public static IReadOnlyList<NeedsOne> Without(ChecklistLine line, IReadOnlyList<MarkWrite> writes)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(writes);
+        var then = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
+        foreach (var w in writes)
+            then[w.Element] = w.Value.Integer == 1;
+        return [.. line.NeedsOne.Where(g => !g.Members.Any(m => then.GetValueOrDefault(m) == true))];
+    }
+
+    /// <summary>What Save will do, in words, before it does it (Ben, 2026-12-20): "12 windows will be saved as No. 3
+    /// will be saved as Yes; 2 of those ticks are Gordium's and weren't changed. 2 bedrooms have no escape window ticked
+    /// (Bedroom 2, Apartment 304; Bedroom 1, Apartment 201): they will fail wherever the code requires one. Save
+    /// anyway?" Every bedroom (or unit) left without one is named, none cut short.</summary>
+    public static SaveConfirmation Confirm(ChecklistLine line, SetupDraft? draft, IReadOnlyList<SeenRow> seen)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(seen);
+        var writes = SaveWrites(line, draft, seen);
+        var door = line.YesNo.Where(e => e.Door).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        var nos = writes.Where(w => w.Value.Integer == 0).ToList();
+        var yes = writes.Count - nos.Count;
+        var pre = seen.Where(s => s.PreTicked).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
+        var preTicks = writes.Count(w => w.Value.Integer == 1 && pre.Contains(w.Element));
+        var without = Without(line, writes);
+        var said = new List<string>();
+        if (nos.Count > 0)
+            said.Add($"{Openings(nos.Count, nos.Count(w => door.Contains(w.Element)))} will be saved as No.");
+        if (yes > 0)
+            said.Add($"{yes} will be saved as Yes" + (preTicks == 0 ? "." : preTicks == yes
+                ? yes == 1 ? "; that tick is Gordium's and wasn't changed." : $"; all {yes} ticks are Gordium's and weren't changed."
+                : $"; {preTicks} of those ticks {(preTicks == 1 ? "is" : "are")} Gordium's and weren't changed."));
+        if (without.Count > 0)
+            said.Add($"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
+                     $"({string.Join("; ", without.Select(g => RoomNames.NormalCase(g.Name)))}): " +
+                     (line.Key == TickBoxes.ExitDoorKey
+                         ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
+                         : without.Count == 1 ? "it will fail wherever the code requires one." : "they will fail wherever the code requires one."));
+        if (writes.Count == 0)
+            said.Add("Nothing changes in the model.");
+        said.Add(without.Count > 0 ? "Save anyway?" : "Save?");
+        return new(writes, yes, nos.Count, preTicks, without, string.Join(" ", said));
+    }
+
+    /// <summary>"12 windows", "1 door", "5 windows and doors".</summary>
+    private static string Openings(int n, int doors) =>
+        doors == 0 ? n == 1 ? "1 window" : $"{n} windows"
+        : doors == n ? n == 1 ? "1 door" : $"{n} doors"
+        : $"{n} windows and doors";
+
+    /// <summary>What step 3 says once a page's Save is written whole: "Saved 3 Yes and 12 No in Escape windows".</summary>
+    public static string SavedWords(IReadOnlyList<MarkWrite> writes, string list)
+    {
+        ArgumentNullException.ThrowIfNull(writes);
+        var yes = writes.Count(w => w.Value.Integer == 1);
+        var no = writes.Count - yes;
+        var parts = new List<string>();
+        if (yes > 0)
+            parts.Add($"{yes} Yes");
+        if (no > 0)
+            parts.Add($"{no} No");
+        return parts.Count == 0 ? $"Nothing to save in {list}" : $"Saved {string.Join(" and ", parts)} in {list}";
+    }
+
+    /// <summary>How many rows need the architect (blank in the model: pre-ticked or not answered), of how many.</summary>
+    public static (int Need, int Total) Counts(ChecklistLine line, SetupDraft? draft)
+    {
+        var rows = Rows(line, draft);
+        return (rows.Count(r => r.Needs), rows.Count);
+    }
+
+    /// <summary>Step 3's card line: the header's count, then how many are blank in the model ("4 of 6 bedrooms have an
+    /// escape window ticked · 9 not answered yet"); with nothing that needs one, the count alone.</summary>
+    public static string CardLine(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var (need, total) = Counts(line, draft);
+        var progress = need > 0 ? $"{need} of {total} not answered yet" : "All answered";
+        return Header(line, draft) is { } head ? need > 0 ? $"{head} · {need} not answered yet" : head : progress;
+    }
+
+    /// <summary>The page's Save button: one word, the confirmation saying the rest.</summary>
+    public const string SaveWord = "Save";
+
+    /// <summary>The confirmation's buttons.</summary>
+    public const string ConfirmSave = "Save", GoBack = "Go back";
+
+    /// <summary>The Save's hover.</summary>
+    public const string SaveTip = "Saves this page to the model: ticked is Yes, unticked is No. Shows what it will save first, as one undo step.";
+}
