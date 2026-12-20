@@ -231,7 +231,7 @@ public sealed class HandChecksTests
         // the checker's "does not comply" with no failing row: its own words, the hand checks still counted open
         var dnc = Small(state: "does_not_comply");
         Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Title);
-        Assert.Contains("all 2 done by you", CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line, StringComparison.Ordinal);
+        Assert.Contains("2 to review (2 reviewed by you)", CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line, StringComparison.Ordinal);
         // stale, zoning only, a use detail, an unknown status word, a law with nothing counted, zoning beside a law, a
         // law the answer doesn't list, nothing complying: each the same verdict, ticked or not
         var m = Small();

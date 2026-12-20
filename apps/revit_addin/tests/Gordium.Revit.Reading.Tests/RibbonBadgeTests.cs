@@ -189,6 +189,24 @@ public sealed class RibbonBadgeTests
                 Assert.False(Has(RibbonBadge.Pixels(badge, size, theme), Token(PanelTokens.StatusPass, theme)));
     }
 
+    /// <summary>GOD-30 review round 1: the tooltip's verdict word is the pane's own. The checker's "does not comply"
+    /// with no failing row the add-in can show says "does not comply", as the pane does, never "needs review"; and an
+    /// answer the pane won't call complying (no views) is never the plain Complies icon.</summary>
+    [Fact]
+    public void The_tooltip_says_the_panes_verdict_word()
+    {
+        var dnc = Model("does_not_comply", UxAnswers.Item("a", "complies"));
+        var badge = RibbonBadge.Of(dnc, At);
+        Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At).Title);
+        Assert.StartsWith("Last check 14:32: does not comply. ", badge.ToolTip, StringComparison.Ordinal);
+        var pass = Model("complies", UxAnswers.Item("a", "complies"));
+        var old = pass with { Views = null };
+        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(old, At).Title);
+        Assert.NotEqual(BadgeKind.Complies, RibbonBadge.Of(old, At).Kind);
+        Assert.StartsWith("Last check 14:32: needs review. ", RibbonBadge.Of(old, At).ToolTip, StringComparison.Ordinal);
+        Assert.Equal(BadgeKind.Complies, RibbonBadge.Of(pass, At).Kind);
+    }
+
     /// <summary>Never a green badge (UI polish change 42): a check the checker says complies, with nothing to review,
     /// is the plain icon at both sizes and in both themes (a glance can't say what Gordium didn't check: "all comply"
     /// is the pane's to say, beside it), its tooltip saying the counts.</summary>

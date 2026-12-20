@@ -454,8 +454,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var one = four with { Rules = ["A"] };
         Assert.Equal("I reviewed the 4 rules here", HandSections.Words(four));
         Assert.Equal("I reviewed the 1 rule here", HandSections.Words(one));
-        Assert.Equal("Ticks only the 4 rules here that you check against the code's words. Calls and open questions in this "
-                     + "section stay open. Kept in this Revit project; a tick never makes a rule pass.", HandSections.Tip(four));
+        Assert.Equal("Ticks only the 4 rules here that you review against the code's words. Calls and open questions in this "
+                     + "section stay open. Kept in this Revit project; Reviewed never makes a rule pass.", HandSections.Tip(four));
         Assert.StartsWith("Ticks only the 1 rule here", HandSections.Tip(one), StringComparison.Ordinal);
         Assert.Equal("I reviewed the 4 rules in 1010 Doors, Gates and Turnstiles", HandSections.Name(four));
         Assert.Equal("I reviewed the 4 rules in 1010 Doors, Gates and Turnstiles, reviewed by you, still open",
@@ -467,5 +467,29 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("AutomationProperties.SetName(tick, HandSections.Name(e.Section))", list, StringComparison.Ordinal);
         Assert.Contains("HandChecks.TickStaleTip : HandSections.Tip(e.Section)", list, StringComparison.Ordinal);
+    }
+
+    /// <summary>GOD-30 review round 1: Architect review opens on one sentence saying a Reviewed tick never makes a rule
+    /// pass, right under the filter bar, under that filter alone; a keyboard and a screen reader reach it (a stop, an
+    /// opener the list takes keys on, kept as the selection), its words what it says.</summary>
+    [Fact]
+    public void The_explainer_opens_Architect_review_alone_and_a_keyboard_reaches_it()
+    {
+        foreach (var (name, m) in Buildings().Take(1))
+        {
+            var review = Opened(m, PaneFilter.Review);
+            var at = review.ToList().FindIndex(e => e is ReviewIntroEntry);
+            Assert.True(at > 0 && review[at - 1] is FilterBarEntry, name);
+            Assert.True(ResultList.Stops(review[at]));
+            Assert.Equal(ReviewIntroEntry.Words, ResultViewList.Spoken(review[at]));
+            Assert.Contains("Reviewed never makes a rule pass", ReviewIntroEntry.Words, StringComparison.Ordinal);
+            foreach (var other in new[] { PaneFilter.All, PaneFilter.Fail, PaneFilter.NeedsInput, PaneFilter.Pass })
+                Assert.DoesNotContain(Opened(m, other), e => e is ReviewIntroEntry);
+        }
+        var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("ReviewIntroItem => \"list.opener\"", list, StringComparison.Ordinal);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("or HandSectionTickItem or ReviewIntroItem,", view, StringComparison.Ordinal);
+        Assert.Contains("is not (HandSectionTickItem or ReviewIntroItem)", view, StringComparison.Ordinal);
     }
 }

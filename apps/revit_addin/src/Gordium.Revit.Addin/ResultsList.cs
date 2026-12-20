@@ -417,6 +417,7 @@ internal sealed class EntryStyles : C.StyleSelector
             HandSectionTickItem => "list.opener",                                  // a section's "I checked the by-hand rules here" (GOD-20)
             IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
             BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
+            ReviewIntroItem => "list.opener",                                      // Architect review's explainer: its words reached (GOD-30)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
             ClauseDetailItem or ChapterEndItem { Entry.Gaps: not null } or NotCheckedItem or CodeBookItem => "list.opener",

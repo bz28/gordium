@@ -99,22 +99,27 @@ public static class RibbonBadge
         if (aside > 0)
             said.Add($"{First(aside)} not applicable");
         var words = said.Count == 0 ? "no results" : string.Join("; ", said);
+        // the verdict word is the pane's own (CalmPane.Verdict), never worked out again here (GOD-30 review round 1: the
+        // checker's "does not comply" with no failing row the add-in can show is never softened to "needs review")
+        var verdict = CalmPane.Verdict(model, checkedAt).Title;
+        var word = verdict.ToLowerInvariant();
         // the verdict first, as the pane's verdict line says it (GOD-30: "Last check 21:24: does not comply. 2 rules fail;
         // 416 need review."), the counts in rules (decision 1 of the design pass: the badge, Summary and Excel count rules)
         if (fails > 0 || review > 0)
             return new(BadgeKind.Counts, fails, review,
-                       $"{LastCheck(at)}: {(fails > 0 || model.State == Gordium.Worker.Verdict.DoesNotComply ? CalmPane.DoesNotComply : CalmPane.NeedsReview).ToLowerInvariant()}. {Sentence(words)}. {Again}");
+                       $"{LastCheck(at)}: {word}. {Sentence(words)}. {Again}");
         // part of the code checked (zoning only): the pane says Needs review with how to finish (CalmPane.PartWords), so
         // the badge never says Complies (review round 2 of the calm pane)
         if (model.Views?.Sets is { IsAll: false } sets)
         {
             return new(BadgeKind.Unclear, 0, 0,
-                       $"{LastCheck(at)}: {CalmPane.NeedsReview.ToLowerInvariant()}. {Sentence(words)}; {CalmPane.PartWords(sets).TrimEnd('.')}{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. {Again}");
+                       $"{LastCheck(at)}: {word}. {Sentence(words)}; {CalmPane.PartWords(sets).TrimEnd('.')}{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. {Again}");
         }
-        if (model.State == Gordium.Worker.Verdict.Complies && complies > 0)
-            return new(BadgeKind.Complies, 0, 0, $"{LastCheck(at)}: {CalmPane.ComplyTitle.ToLowerInvariant()}. {Sentence(words)}. {Again}");
+        // the plain icon only where the pane itself says Complies
+        if (model.State == Gordium.Worker.Verdict.Complies && complies > 0 && verdict == CalmPane.ComplyTitle)
+            return new(BadgeKind.Complies, 0, 0, $"{LastCheck(at)}: {word}. {Sentence(words)}. {Again}");
         return new(BadgeKind.Unclear, 0, 0,
-                   $"{LastCheck(at)}: {CalmPane.NeedsReview.ToLowerInvariant()}. {Sentence(words)}; the checker says {ResultText.StateWords(model.State).ToLowerInvariant()}. {Again}");
+                   $"{LastCheck(at)}: {word}. {Sentence(words)}; the checker says {ResultText.StateWords(model.State).ToLowerInvariant()}. {Again}");
     }
 
     private static string LastCheck(string at) => $"Last check {at}";

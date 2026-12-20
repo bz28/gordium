@@ -708,7 +708,8 @@ public sealed class PaneTreeTests
         // the words, counts and buttons take them: the view's own lines
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(st));", view, StringComparison.Ordinal);
-        Assert.Contains("Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));", view, StringComparison.Ordinal);
+        // a row ticked Reviewed is grey, never its status colour (GOD-30: "Reviewed by you · still open")
+        Assert.Contains("Ink(word, stale || mark.Done == true ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));", view, StringComparison.Ordinal);
         Assert.Contains("face.SetResourceReference(BackgroundProperty, fill);", view, StringComparison.Ordinal);
     }
 
