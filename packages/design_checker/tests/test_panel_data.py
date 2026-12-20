@@ -96,51 +96,76 @@ def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(
     assert common["status"] == present.COMPLIES and common["how_far"].endswith(" ft to spare")
 
 
-@pytest.mark.parametrize("values,limits,op,unit,want", [
-    ([33.5], [32.0], ast.GtE, "in", "33.5 in measured · ≥ 32 in needed"),
-    ([7.0], [7.75], ast.LtE, "in", "7 in measured · ≤ 7.75 in allowed"),
-    ([33.509], [32.0], ast.GtE, "in", "33.5 in measured · ≥ 32 in needed"),          # a least: measured rounds down
-    ([7.741], [7.75], ast.LtE, "in", "7.75 in measured · ≤ 7.75 in allowed"),        # a most: measured rounds up
-    ([40.0], [43.141], ast.GtE, "ft", "40 ft measured · ≥ 43.15 ft needed"),         # a worked-out least rounds up
-    ([36.0, 33.5, 35.0], [32.0] * 3, ast.GtE, "in", "worst 33.5 in measured · ≥ 32 in needed"),
-    ([6.0, 7.5], [7.75, 7.75], ast.LtE, "in", "worst 7.5 in measured · ≤ 7.75 in allowed"),
-    ([120.0], [70.0], ast.GtE, "sf", "120 sq ft measured · ≥ 70 sq ft needed"),
-    # a figure that meets its limit never reads as missing it once rounded: said to the places that tell them apart
-    ([32.006], [32.005], ast.GtE, "in", "32.006 in measured · ≥ 32.005 in needed"),
-    ([6.994], [6.995], ast.LtE, "in", "6.994 in measured · ≤ 6.995 in allowed"),
-    # under a strict limit too, however close (review round 1: four places said 3.99996 as "4 in")
-    ([3.99996], [4.0], ast.Lt, "in", "3.99996 in measured · < 4 in allowed"),
-    ([0.00003], [0.0], ast.Gt, "sf", "0.00003 sq ft measured · > 0 sq ft needed"),
-    # one that misses it stays rounded the stricter way (it already reads as missing it)
-    ([31.999], [32.0], ast.GtE, "in", "31.99 in measured · ≥ 32 in needed"),
-    # met or missed as the checker's comparison says, within its AT_LIMIT (review round 5): float noise on a limit is
-    # met, said at the limit, never to every digit as missing it; a strict limit missed by less than AT_LIMIT reads missed
-    ([32 - 1e-12], [32.0], ast.GtE, "in", "32 in measured · ≥ 32 in needed"),
-    ([7 + 1e-15], [7.0], ast.LtE, "ft", "7 ft measured · ≤ 7 ft allowed"),
-    ([3.9999999], [4.0], ast.Lt, "in", "4 in measured · < 4 in allowed"),
-    ([0.0000005], [0.0], ast.Gt, "in", "0 in measured · > 0 in needed"),
-    # at exactly AT_LIMIT from the limit, as the checker reads the decimals (review round 6: the floats' difference
-    # put 31.999999 a hair past it, a pass said as missing)
-    ([31.999999], [32.0], ast.GtE, "in", "32 in measured · ≥ 32 in needed"),
-    ([4.000001], [4.0], ast.LtE, "in", "4 in measured · ≤ 4 in allowed"),
-    ([3.999999], [4.0], ast.Lt, "in", "4 in measured · < 4 in allowed"),
-    # never "-0" (review round 6)
-    ([-0.000001], [0.0], ast.GtE, "in", "0 in measured · ≥ 0 in needed"),
+P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
+
+
+@pytest.mark.parametrize("values,limits,op,unit,status,want", [
+    ([33.5], [32.0], ast.GtE, "in", P, "33.5 in measured · ≥ 32 in needed"),
+    ([7.0], [7.75], ast.LtE, "in", P, "7 in measured · ≤ 7.75 in allowed"),
+    ([33.509], [32.0], ast.GtE, "in", P, "33.5 in measured · ≥ 32 in needed"),          # a least: measured rounds down
+    ([7.741], [7.75], ast.LtE, "in", P, "7.75 in measured · ≤ 7.75 in allowed"),        # a most: measured rounds up
+    ([40.0], [43.141], ast.GtE, "ft", F, "40 ft measured · ≥ 43.15 ft needed"),         # a worked-out least rounds up
+    ([36.0, 33.5, 35.0], [32.0] * 3, ast.GtE, "in", P, "worst 33.5 in measured · ≥ 32 in needed"),
+    ([6.0, 7.5], [7.75, 7.75], ast.LtE, "in", P, "worst 7.5 in measured · ≤ 7.75 in allowed"),
+    ([120.0], [70.0], ast.GtE, "sf", P, "120 sq ft measured · ≥ 70 sq ft needed"),
+    ([31.999], [32.0], ast.GtE, "in", F, "31.99 in measured · ≥ 32 in needed"),
+    # a pass whose rounding reads as missing: said to the places that read as meeting
+    ([32.006], [32.005], ast.GtE, "in", P, "32.006 in measured · ≥ 32.005 in needed"),
+    ([6.994], [6.995], ast.LtE, "in", P, "6.994 in measured · ≤ 6.995 in allowed"),
+    ([3.99996], [4.0], ast.Lt, "in", P, "3.99996 in measured · < 4 in allowed"),
+    ([0.00003], [0.0], ast.Gt, "sf", P, "0.00003 sq ft measured · > 0 sq ft needed"),
+    # the checker's status decides, never the figure: within its AT_LIMIT a pass is said as meeting, and a strict
+    # limit's fail as missing, however close (review rounds 4 to 6 re-decided it from the numbers)
+    ([32 - 1e-12], [32.0], ast.GtE, "in", P, "32 in measured · ≥ 32 in needed"),
+    ([31.999999], [32.0], ast.GtE, "in", P, "32 in measured · ≥ 32 in needed"),
+    ([4.000001], [4.0], ast.LtE, "in", P, "4 in measured · ≤ 4 in allowed"),
+    ([3.999999], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
+    ([3.9999999], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
+    ([0.0000005], [0.0], ast.Gt, "in", F, "0 in measured · > 0 in needed"),
+    ([-0.000001], [0.0], ast.GtE, "in", P, "0 in measured · ≥ 0 in needed"),      # never "-0"
+    # a strict limit's pass too close to tell apart in words is said "at" it, a fail "just under" or "just over"
+    ([4.0], [4.0], ast.Lt, "in", P, "at 4 in measured · < 4 in allowed"),
+    ([32.0], [32.0], ast.GtE, "in", F, "just under 32 in measured · ≥ 32 in needed"),
+    ([25.0], [25.0], ast.LtE, "ft", F, "just over 25 ft measured · ≤ 25 ft allowed"),
+    # a row in review: the stricter rounding, no reading decided
+    ([31.999], [32.0], ast.GtE, "in", R, "31.99 in measured · ≥ 32 in needed"),
 ])
-def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, limits, op, unit, want):
+def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, limits, op, unit, status, want):
     """A pass card says what was measured (the pane redesign, 2026-12-20): the same numbers the comparison used, the
-    worst reading of several, rounded the stricter way, never a status word."""
-    got = panel_data.figure(values, limits, op, unit)
+    worst reading of several, rounded the stricter way, never a status word; and never reads against the row's own
+    status, which the checker decided (the figure decides nothing)."""
+    got = panel_data.figure(values, limits, op, unit, status)
     assert got["words"] == want
-    # the said numbers meet, or miss, the limit exactly as the checker's own comparison does
-    nums = re.findall(r"-?[\d,]+(?:\.\d+)?", got["words"])
-    shown, need = (float(n.replace(",", "")) for n in nums[:2])
-    assert not got["words"].startswith("-0 ") and " -0 " not in got["words"]
-    exact = formula._exact
-    assert formula._ORDERING[op](exact(shown), exact(need)) == formula._ORDERING[op](exact(got["measured"]), exact(got["limit"]))
-    assert not re.search(r"compl|pass|fail", got["words"], re.I)
+    assert not re.search(r"compl|pass|fail|-0\b", got["words"], re.I)
+    _reads_as(got, op, status)
     worst = min(range(len(values)), key=lambda k: panel_data._margin(values[k], op, limits[k]))
     assert got["measured"] == values[worst] and got["limit"] == limits[worst] and got["readings"] == len(values)
+
+
+def _reads_as(got: dict, op, status):
+    """The figure's words read as the status says: a pass's numbers meet, a fail's miss, as a reader compares them."""
+    head, need = got["words"].removeprefix("worst ").split(" measured · ")
+    need = need.split(" ", 1)[1].rsplit(" ", 1)[0]                     # past the sign, before "needed"/"allowed"
+    if status not in (present.COMPLIES, present.FAILS):
+        return
+    if head.startswith(("at ", "just ")):
+        assert head.startswith("at ") == (status == present.COMPLIES), got["words"]
+        return
+    a, b = panel_data.said_number(head), panel_data.said_number(need)
+    met = {ast.GtE: a >= b, ast.Gt: a > b, ast.LtE: a <= b, ast.Lt: a < b}[op]
+    assert met == (status == present.COMPLIES), got["words"]
+
+
+@pytest.mark.parametrize("op", [ast.GtE, ast.Gt, ast.LtE, ast.Lt])
+def test_a_figure_never_reads_against_its_status_however_close(op):
+    """Around every limit, at and within the checker's AT_LIMIT, each side, each status: the words read the way the
+    status says. It fails if the figure decides meet or miss from the numbers itself (any comparison, tolerant or not,
+    disagrees with one status or the other at the limit)."""
+    for limit in (0.0, 4.0, 32.0, 32.005, 7.75, 1200.5):
+        for d in (0.0, 1e-12, 1e-9, 1e-7, 1e-6, 1e-5, 0.004, 0.006, 0.01, 0.5):
+            for got in (limit - d, limit + d):
+                for status in (present.COMPLIES, present.FAILS):
+                    _reads_as(panel_data.figure([got], [limit], op, "in", status), op, status)
 
 
 def test_a_door_that_complies_carries_its_measured_figure(maine):
@@ -859,3 +884,16 @@ def test_a_compound_check_still_finds_its_one_comparison(check, values, want):
     and 506.2) lost its how-far and figure silently (the caller swallows the error)."""
     got = panel_data._one_compare(check, values, {"a": "number", "b": "number", "x": "number", "ok": "boolean"})
     assert (got[0] if got else None) == want
+
+
+def test_every_figure_on_a_real_check_reads_as_its_status(maine):
+    """Every figure the day care's check carries (passes and fails, several branches) reads the way its item's status,
+    the checker's, says (GOD-28 review round 7: the figure decides nothing)."""
+    signs = {v: k for k, v in panel_data.SIGNS.items()}
+    seen = 0
+    for branch in (26, 0):
+        for item in _items(maine, day_care(branch=branch)):
+            if (f := item.get("figure")) is not None:
+                _reads_as(f, signs[f["sign"]], item["status"])
+                seen += 1
+    assert seen > 0

@@ -39,6 +39,7 @@ New fields on an item (each optional; a host that doesn't know them ignores them
 import ast
 import math
 import re
+from fractions import Fraction
 
 from rule_format import formula, parts
 from rule_format.rulebook import _kinds
@@ -167,6 +168,8 @@ def _ceil(x: float) -> float:
 
 def _amount(x: float, unit: str) -> str:
     text = f"{x:,.2f}".rstrip("0").rstrip(".")
+    if text == "-0":
+        text = "0"                                   # never "-0" (a -0.001 rounded up)
     return f"{text} {UNIT_WORDS.get(unit, unit)}".rstrip() if unit else text
 
 
@@ -373,7 +376,7 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
     elif unit in UNIT_WORDS or (unit == "count" and not name.endswith("_ratio")):
         margins = [_margin(v, op, g[2]) for v, g in zip(values, got)]
         if unit in UNIT_WORDS:
-            out["figure"] = figure(values, [g[2] for g in got], op, unit)
+            out["figure"] = figure(values, [g[2] for g in got], op, unit, OUTCOME_STATUS[row["outcome"]])
         unit = "" if unit == "count" else unit
     else:                                            # a ratio with no lengths beside it, yes/no, text: no how-far
         return out
@@ -386,25 +389,27 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
 SIGNS = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}
 
 
-def figure(values: list, limits: list, op, unit: str) -> dict:
+def figure(values: list, limits: list, op, unit: str, status: str | None = None) -> dict:
     """{measured, limit, unit, sign, readings, words} of a part's row: the figure measured set against the rule's
     limit, the same numbers its comparison used ("33.5 in measured · ≥ 32 in needed"), so a pass card can say what
     was measured and not only that it complies (the pane redesign, 2026-12-20). Over several readings, the worst one
     (the least room), said "worst". Rounded so it is never kinder than the figures: a measured value under a least (≥)
-    rounds down and under a most (≤) up; a limit worked out to more than two places rounds the stricter way. Words
-    only: never a status (the row's verdict is the checker's)."""
+    rounds down and under a most (≤) up; a limit worked out to more than two places rounds the stricter way.
+
+    It never decides meet or miss itself (review rounds 4 to 6 of GOD-28 re-decided it, each time a new edge): the
+    row's status, the checker's, is <paramref status>, and the numbers are only formatted so they never visibly
+    contradict it. A pass whose rounded figures read as missing (32.006 against ≥ 32.005; 3.99996 under < 4), or a
+    fail whose read as meeting, is said to the fewest places (3 and up) that read its way; where none does, "at" the
+    limit (a pass) or "just under" / "just over" it (a fail). A row in review keeps the stricter rounding. Words only:
+    never a status word."""
     maximum = op in (ast.LtE, ast.Lt)
     worst = min(range(len(values)), key=lambda k: _margin(values[k], op, limits[k]))
     got, limit = float(values[worst]), float(limits[worst])
-    shown = _ceil(got) if maximum else _floor(got)
-    need = _floor(limit) if maximum else _ceil(limit)
-    said_got, said_need = _amount(shown, unit), _amount(need, unit)
-    # rounding the stricter way can make a figure that meets its limit read as missing it ("32 in measured · ≥ 32.01
-    # in needed" of 32.006 against 32.005; "4 in measured · < 4 in allowed" of 3.99996 under a strict limit); either
-    # way round (review round 4 of GOD-28), the said figures disagreeing with the checker's own comparison are said as
-    # measured, to the fewest places that tell them apart the way it did
-    if _meets(op, got, limit) != _meets(op, shown, need):
-        said_got, said_need = _apart(got, limit, op, unit)
+    said_got = _amount(_ceil(got) if maximum else _floor(got), unit)
+    said_need = _amount(_floor(limit) if maximum else _ceil(limit), unit)
+    want = {present.COMPLIES: True, present.FAILS: False}.get(status)
+    if want is not None and _reads_met(op, said_got, said_need) != want:
+        said_got, said_need = _reading(got, limit, op, unit, want)
     sign = SIGNS[op]
     words = (("worst " if len(values) > 1 else "") + said_got + " measured · " + sign + " "
              + said_need + (" allowed" if maximum else " needed"))
@@ -412,31 +417,40 @@ def figure(values: list, limits: list, op, unit: str) -> dict:
             "words": words}
 
 
-def _meets(op, value: float, limit: float) -> bool:
-    """Whether value meets limit as the checker's own comparison says (rule_format.formula: two numbers within
-    AT_LIMIT count as equal, so 32 - 1e-12 meets ≥ 32 and 3.9999999 misses < 4; review round 5 of GOD-28: an exact
-    comparison said a checker's pass to every digit as missing its limit), on the decimals it reads them as
-    (formula._exact: 31.999999 is 31999999/10^6, so it sits exactly at AT_LIMIT under 32, as the checker sees it; review
-    round 6: the floats' difference landed a hair off it, the other way)."""
-    return bool(formula._ORDERING[op](formula._exact(value), formula._exact(limit)))
+def said_number(said: str) -> Fraction | None:
+    """The number a said amount reads as ("1,200.5 sq ft" -> 2401/2), exactly as written; None for "at …" words."""
+    text = said.split(" ")[0].replace(",", "")
+    try:
+        return Fraction(text)
+    except ValueError:
+        return None
+
+
+def _reads_met(op, said_got: str, said_need: str) -> bool:
+    """Whether the said figure reads as meeting the said limit, to a reader comparing the two numbers as written."""
+    a, b = said_number(said_got), said_number(said_need)
+    return {ast.GtE: a >= b, ast.Gt: a > b, ast.LtE: a <= b, ast.Lt: a < b}[op]
 
 
 def _amount_to(x: float, unit: str, places: int) -> str:
     text = f"{x:,.{places}f}".rstrip("0").rstrip(".")
     if text == "-0":
-        text = "0"                                   # never "-0 in" (review round 6: -0.000001 said to 3 places)
+        text = "0"                                   # never "-0 in" (review round 6)
     return f"{text} {UNIT_WORDS.get(unit, unit)}".rstrip() if unit else text
 
 
-def _apart(got: float, limit: float, op, unit: str) -> tuple[str, str]:
-    """A figure and its limit, each to the fewest places (3 and up) whose said numbers still meet it, or miss it, the
-    way the comparison did; at the most, every digit (repr) of both."""
-    meets = _meets(op, got, limit)
+def _reading(got: float, limit: float, op, unit: str, want: bool) -> tuple[str, str]:
+    """The figure and its limit, to the fewest places (3 and up) that read as meeting it (<paramref want>) or as
+    missing it; where none does (the two too close to tell apart in words), the figure said as "at" the limit for a
+    pass, "just under" or "just over" it for a fail."""
     for places in range(3, 13):
-        a, b = round(got, places), round(limit, places)
-        if _meets(op, a, b) == meets:
-            return _amount_to(got, unit, places), _amount_to(limit, unit, places)
-    return (f"{got!r} {UNIT_WORDS.get(unit, unit)}".rstrip(), f"{limit!r} {UNIT_WORDS.get(unit, unit)}".rstrip())
+        a, b = _amount_to(got, unit, places), _amount_to(limit, unit, places)
+        if _reads_met(op, a, b) == want:
+            return a, b
+    need = _amount_to(limit, unit, 12)
+    if want:
+        return "at " + need, need
+    return ("just under " if op in (ast.GtE, ast.Gt) else "just over ") + need, need
 
 
 def _ratio_lengths(name: str, values: list, limits: list, more) -> dict | None:
