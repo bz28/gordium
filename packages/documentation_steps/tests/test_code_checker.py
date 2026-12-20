@@ -1,7 +1,9 @@
 """Found by checking the rules against the code text (2025 BCNYS): each test says the code's rule, and failed when written."""
+import random
+
 import pytest
 from steps_model import asked, items, one, read, room
-from documentation_steps import room_use, stated, tables
+from documentation_steps import room_use, stage1, stated, tables
 
 
 def passes(*a, **kw):
@@ -151,3 +153,53 @@ def test_a_kitchen_waits_for_every_dining_room_to_be_confirmed():
     ("Study Room", "home_office")])
 def test_a_name_is_not_proposed_a_use_it_does_not_say(name, wrong):
     assert room_use.propose({"name": name}, homes=False).use != wrong
+
+
+# ---- the code each ask stands on ------------------------------------------------------------------------------------------
+
+def test_a_kitchen_asked_of_another_kitchen_names_it():
+    """304.1's total waits on the other kitchen: asked under this one, whose own answer is No, it says which."""
+    a = room("Kitchen A", use="commercial_kitchen", area=2000, facts="kitchen_serves=No")
+    b = room("Kitchen B", use="commercial_kitchen", area=1000)
+    under_a, under_b = one(a, b)["asks"][0], one(b, a)["asks"][0]
+    assert (under_a["headline"], under_a["key"], under_a["elements"]) == \
+        (f"Does Kitchen B ({b['number']}) serve a restaurant, cafeteria or similar dining here?", f"fact:kitchen_serves:{b['id']}", [b["id"]])
+    assert under_b["headline"] == tables.facts()["kitchen_serves"]["ask"]
+
+
+def _pairs() -> set:
+    """Every section with its own quote: the rows of decisions.yaml (and the section each cites instead), and step 01's."""
+    d = tables._read("decisions")
+    rows = d["hazard"] + d["assembly"] + [row for t in d["tables"].values() for row in t]
+    return {(x["section"], x["quote"]) for row in rows for x in (row, row.get("instead")) if x} | {stage1.PURPOSE, stage1.CLARITY, stage1.EVERY_ROOM}
+
+
+def _cited(rd) -> list:
+    return [(i["name"], i["code"]["section"], i["code"]["quote"]) for i in stage1.check(rd)["view"]["items"]]
+
+
+def test_every_ask_cites_a_section_with_its_own_quote():
+    """Traceable: a section is never shown with another section's words, and the row cited waits on what is asked."""
+    rooms = [room("Theater", use="theater", facts="accessory=No; tenant_load=30"),
+             room("Lanes", use="bowling", facts="accessory=No; tenant_load=30"),
+             room("Cafe", use="dining", area=None, state="not_enclosed", facts="accessory=No; tenant_load=30"),
+             room("Shop", use="shop_class", area=None, state="not_enclosed", facts="hazard=No; grades=Through 12th grade"),
+             room("K1", use="commercial_kitchen", facts="kitchen_serves=Yes"), room("K2", use="commercial_kitchen", area=900)]
+    got = _cited(read(*rooms, facts="hazard_any=No"))
+    assert [c for c in got if c[1:] not in _pairs()] == []
+    by = {name.split(" (")[0]: section for name, section, _ in got}
+    assert (by["Theater"], by["Lanes"], by["Cafe"], by["Shop"], by["K1"]) == ("303.1.1", "303.1.1", "303.1.1", "305.1", "303.3")
+
+
+def test_random_buildings_cite_each_section_with_its_own_quote():
+    rnd, pairs, facts = random.Random(7), _pairs(), tables.facts()
+    def answer(k, f):
+        return rnd.choice([0, 3, 5, 6, 40, 120]) if "number" in f else rnd.choice(["A-2", "B", "E", "M"]) if f.get("groups") else rnd.choice(f["answers"])
+    uses = list(tables.uses())
+    for _ in range(2000):
+        said = lambda: "; ".join(f"{k}={answer(k, f)}" for k, f in facts.items() if rnd.random() < .15)
+        rooms = [room("X", use=rnd.choice(uses + [None]), area=rnd.choice([None, 90, 400, 800, 3000]), facts=said()) for _ in range(rnd.randint(1, 4))]
+        for r in rooms:
+            r["state"] = "placed" if r["area_sf"] else "not_enclosed"
+        got = _cited(read(*rooms, facts="; ".join(filter(None, ["governing_code=Building Code", said()]))))
+        assert [c for c in got if c[1:] not in pairs] == [], rooms

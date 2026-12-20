@@ -34,6 +34,7 @@ class R:
     alone: bool = True             # every room's use is confirmed: what others hold is known
     adds: list = field(default_factory=list)      # a kitchen of no restaurant: those 304.1 adds together, itself too
     values: dict | None = None
+    by_fact: dict = field(default_factory=dict)   # a value not known -> the fact asked for it
     notes: dict = field(default_factory=dict)     # said beside a fact of the whole building
 
     @property
@@ -345,7 +346,7 @@ def _decide(rooms: list[R]):
                     else "water_sf" if r.use.load == "pool" and "water_sf" not in r.facts else "stated_load"
         if "tenant_load" in values and values["tenant_load"] is None and "load" in by_fact:      # with no area, the walls
             by_fact["tenant_load"] = by_fact["load"]
-        r.values, r.alone = values, everyone
+        r.values, r.alone, r.by_fact = values, everyone, by_fact
         r.decision = group.decide(r.use, group.Known(facts, values, r.serves, dining, by_fact))
         said = r.facts.get("serves")
         r.leans = bool(said and r.decision.outcome and r.decision.outcome != group.decide(
@@ -459,25 +460,25 @@ def _room2(r: R, common: dict) -> dict:
     d, o = r.decision, r.decision.outcome
     common.update(use=r.use.id, use_label=r.use.label, values=_values2(r), facts=_room_facts(r))
     if o is None:
-        row = tables.rows(r.use)[0]
         facts = tables.facts()
+        walls = [k for k in ("area_sf", "load", "tenant_load") if k in d.missing]
         if d.ask:
             key = d.ask[0]
             f = facts[key]
             a = ask(MARK, f"fact:{key}" if f["scope"] == "building" else f"fact:{key}:{r.id}", f["ask"], [r.id], field=key)
-            section, quote = _row_of(r.use, key, r) or (f["section"], row["quote"])
-        elif "area_sf" in d.missing or "load" in d.missing or "tenant_load" in d.missing:
+            section, quote = _cite(r, [key], f["section"])
+        elif walls:
             a = ask(FIX, f"state:{r.id}", "Close the walls around it", [r.id])
-            section, quote = row["section"], row["quote"]
+            section, quote = _cite(r, walls)
         elif r.alone and d.missing[0] == "kitchen_area":
             a = _kitchens(r)
-            section, quote = _row_of(r.use, "kitchen_area", r) or (row["section"], row["quote"])
+            section, quote = _cite(r, ["kitchen_area"])
         elif r.alone and d.missing[0] in ("older_in_care", "young_in_care", "care_exits"):
             a = ask(MARK, "care:all", "Answer for the other day care rooms", [r.id])
-            section, quote = row["section"], row["quote"]
+            section, quote = _cite(r, d.missing[:1])
         else:
             a = ask(MARK, "uses:all", "Confirm every room's use", [r.id], goto=1)
-            section, quote = _row_of(r.use, d.missing[0], r) or (row["section"], row["quote"])
+            section, quote = _cite(r, d.missing[:1])
         return item(f"group:{r.id}", 2, section, r.name, REVIEW, section, quote, asks=[a], suggested=[], **common)
     common["suggested"] = list(o.groups)
     here = (f"group:{r.id}", 2, o.section, r.name)
@@ -509,20 +510,39 @@ def _kitchens(r: R) -> dict:
     """What 304.1's total waits on, every use confirmed: whether a kitchen is a restaurant's, then a kitchen's area."""
     unsure = [k for k in r.adds if k.facts.get("kitchen_serves") != "No"]
     if unsure:
-        return ask(MARK, f"fact:kitchen_serves:{unsure[0].id}", tables.facts()["kitchen_serves"]["ask"], [unsure[0].id], field="kitchen_serves")
+        k, words = unsure[0], tables.facts()["kitchen_serves"]["ask"]
+        if k is not r:                             # asked under this kitchen, of another: name it
+            words = words.replace(" it ", f" {k.name} ", 1)
+        return ask(MARK, f"fact:kitchen_serves:{k.id}", words, [k.id], field="kitchen_serves")
     bare = [k for k in r.adds if k.area is None]
     return ask(FIX, f"state:{bare[0].id}" if len(bare) == 1 else "kitchens:area", "Close the walls around " + ", ".join(k.name for k in bare),
                [k.id for k in bare])
 
 
-def _row_of(use: tables.Use, key: str, r: R):
-    """The code a question comes from: the first row that turns on it and may still hold."""
+def _cite(r: R, keys: list, section: str | None = None) -> tuple:
+    """The code an ask stands on, a section with its own quote: the row that waits on what is asked; else this use's
+    first row still open, of the fact's own section if one is."""
+    for key in keys:
+        if got := _row_of(r.use, key, r):
+            return got
+    open_ = [row for row in tables.rows(r.use) if not _ruled_out(row, r)] or list(tables.rows(r.use))
+    row = next((row for row in open_ if row["section"] == section), open_[0])
+    return row["section"], row["quote"]
+
+
+def _ruled_out(row: dict, r: R) -> bool:
     known = group.Known(r.facts, r.values or {}, r.serves)
-    key = {"serves": None, "seats": "load", "water_sf": "load", "stated_load": "load", "children_older": "older_in_care", "children_young": "young_in_care"}.get(key, key)
+    return any(group._holds(k, want, known) is False for k, want in (row.get("when") or {}).items())
+
+
+def _row_of(use: tables.Use, key: str, r: R):
+    """The code a question comes from: the first row that turns on it, or on a value it is asked for, and may still hold."""
+    alias = {"serves": None, "seats": "load", "water_sf": "load", "stated_load": "load", "children_older": "older_in_care", "children_young": "young_in_care"}
+    keys = {alias.get(key, key)} | {v for v, f in r.by_fact.items() if f == key}
     for row in tables.rows(use):
-        if any(group._holds(k, want, known) is False for k, want in (row.get("when") or {}).items()):
+        if _ruled_out(row, r):
             continue
-        if key in (row.get("when") or {}) or (key is None and "served" in (row.get("groups") or [row.get("group")])):
+        if keys & set(row.get("when") or {}) or (None in keys and {"served", "dining"} & set(row.get("groups") or [row.get("group")])):
             return row["section"], row["quote"]
     return None
 
