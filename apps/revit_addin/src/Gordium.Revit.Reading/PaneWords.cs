@@ -639,10 +639,6 @@ public static class PaneWords
                                       "folded into one line (By code always shows the whole code). Every fail is still shown at the top, and " +
                                       "the headline counts what is left out.";
 
-    /// <summary>The detail's "Answer N questions" tooltip (independent review of PR 5: it sent the architect to What to fix,
-    /// which Topics replaces): the questions are asked where the button opens them.</summary>
-    public const string AnswerTip = "Opens the questions where they are asked: answer them there, then Save and check again";
-
     /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
     /// are the last check's (review round 2 of the check-first stack).</summary>
     public static readonly string StaleStillOpen = $" (from the last check, now stale: {CheckWords.RunAgain})";

@@ -208,6 +208,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The foot's Save: every answer chosen in place, written as one undo, then the check.</summary>
     private void SaveAll()
     {
+        // never a second check while one runs (the button is greyed then; Enter on a card's foot comes here too)
+        if (_checkAgainState.IsRunning)
+            return;
         if (_content?.Questions is not { } fields)
         {
             Say("Nothing to save yet: choose an answer first.");
@@ -2775,9 +2778,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             e.Handled = true;
             return;
         }
-        if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.Saves(_entries[at], e.Key.ToString()) && _entries[at] is AnswerFootEntry foot)
+        // Enter on a card's foot is the pane foot's one Save (Decision 6): every answer chosen in place, never only this
+        // card's, so what is written is always what "Save N answers and check" counted
+        if (!ctrl && at >= 0 && at < _entries.Count && ResultViewList.Saves(_entries[at], e.Key.ToString()) && _entries[at] is AnswerFootEntry)
         {
-            SaveAnswers(foot.Saving(_answers));
+            SaveAll();
             e.Handled = true;
             return;
         }
@@ -3141,65 +3146,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     public IReadOnlyList<ProjectQuestion> QuestionsOf(string resultId) =>
         _content?.Model?.Views is { } views ? ResultViews.QuestionsOf(views, resultId, _content.Questions, _answers) : [];
 
-    /// <summary>The detail's "Answer N questions" (change 28): to the result's questions where they are asked
-    /// (<see cref="ResultViewList.AnswerWay"/>): with check sets, inside its topic in Topics (review round 1 of PR 5:
-    /// never the retired What to fix, no view's button pressed); without, What to fix's questions card; the keyboard on
-    /// the first.</summary>
-    public void Answer()
-    {
-        if (_content?.Model?.Views is not { } views || _detailId is not { } id)
-            return;
-        // the calm pane: the Needs input filter's tree opened down to the result, the keyboard on its question (GOD-12 item 7)
-        if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
-        {
-            _detailId = null;
-            ShowBody(_results);
-            _view = ResultsViewKind.Topics;
-            PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Needs input filter
-            _openView.UnionWith(calm.Keys);
-            ShowSearch(false);
-            Chips(Stale);
-            Relayout();
-            if (calm.Focus is { } at)
-                FocusEntry(CalmPane.AnswerFocus(_entries, at));  // its first question on its row, else the row itself
-            return;
-        }
-        // with check sets the calm list is the only view: a result whose question the top asks don't hold opens where
-        // the calm list lists the result itself (its code book), never a topic's keys it no longer draws (round 2 of GOD-7)
-        if (views.Sets is not null)
-        {
-            if (CalmPane.PathTo(views, id, _content?.Questions, _answers) is not { Count: > 0 } path)
-                return;
-            _detailId = null;
-            ShowBody(_results);
-            _view = ResultsViewKind.Topics;
-            PaneTree.Choose(_openView, PaneFilter.All);              // no filter prunes the way to it
-            _openView.UnionWith(path);
-            ShowSearch(false);
-            Chips(Stale);
-            Relayout();
-            return;
-        }
-        if (ResultViewList.AnswerWay(views, id, _content?.Questions, _answers) is not { } way)
-            return;
-        _detailId = null;
-        ShowBody(_results);
-        _view = way.View;
-        _openView.UnionWith(way.Keys);
-        ShowSearch(false);
-        Chips(Stale);
-        Relayout();
-        // in a topic, the keyboard on the result's first question asked there
-        if (way.Focus is { } focus)
-        {
-            FocusEntry(_items.FindIndex(i => i is QuestionItem q && q.Entry.Key == focus || i is FixCardItem c && c.Entry.Key == focus));
-            return;
-        }
-        // the keyboard on the result's first question (review round 1), else the group
-        var first = _items.FindIndex(i => i is QuestionItem q && q.Entry.Question.Card.Rows.Any(r => r.Id == id));
-        FocusEntry(first >= 0 ? first : _items.FindIndex(i => i is FixGroupItem g && g.Entry.Group.Kind == FixKind.Answer));
-    }
-
     // ---- the questions card (UI polish changes 22, 23; IListHost) --------------------------------------------
 
     public SetupDraft Answers => _answers;
@@ -3225,8 +3171,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
         }
         SaveFootNow();
-        foreach (var e in Descendants(_list).ToList())
-            // the same typed question shown elsewhere (two open topics: review round 1) says what was typed, the box
+        // the same question's toggle or menu shown elsewhere (its result's page, another open topic) drawn again from the
+        // draft, the one clicked left as it draws itself (it keeps the keyboard)
+        foreach (var e in Descendants(this).ToList())
+            if (e is C.ContentControl { Tag: EntryView.LiveAnswerBox live } box && live.Mark == answered && !box.IsKeyboardFocusWithin)
+                live.Redraw();
+        foreach (var e in Descendants(this).ToList())
+            // the same typed question shown elsewhere (two open topics: review round 1; its result's page) says what was typed, the box
             // being typed in left alone; set as the pane's, never as a choice of its own
             if (e is C.TextBox { Tag: TypedAnswer typed } box && !box.IsKeyboardFocusWithin
                      && (_answers.Chosen(typed.Field.Mark) ?? typed.Field.CurrentChoice?.Value ?? typed.Field.Current ?? "") is var said
@@ -3238,11 +3189,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
     }
 
-    /// <summary>"Save and check again": the answers chosen written as one undo (on Revit's thread), then the check;
-    /// an answer that isn't one of its field's values is said and nothing is written.</summary>
-    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions) => SaveFields(ProjectQuestions.Fields(questions));
-
-    /// <summary>The answers chosen for <paramref name="fields"/> written as one undo, then the check.</summary>
+    /// <summary>The answers chosen for <paramref name="fields"/> written as one undo (on Revit's thread), then the check:
+    /// SetupDraft.Writes, the very writes the Setup form's Save makes of the same choices (SetupFacts.SaveWrites); an answer
+    /// that isn't one of its field's values is said and nothing is written.</summary>
     private void SaveFields(IReadOnlyList<SetupField> fields)
     {
         var (writes, problems) = _answers.Writes(fields);

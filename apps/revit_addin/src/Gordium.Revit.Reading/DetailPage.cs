@@ -93,9 +93,6 @@ public static class DetailPages
     /// <summary>A question on a page whose results are out of date: no answer is chosen against an old check.</summary>
     public const string StaleAnswerWords = "Out of date: run the check again, then answer it here.";
 
-    /// <summary>A question whose answer is typed or ticked from a list: answered on its question card.</summary>
-    public const string AnswerInListWords = "Typed or ticked from a list: answer it on its question card under Needs input.";
-
     /// <summary>The callout's headline when the checker asks more than one thing for a result: what to do first, never
     /// that doing it decides the result (the checker's reason may name more: it is behind "Why?"). Then what to do, by
     /// what is asked (review round 4 of GOD-12 PR 5): every ask a question, the questions card's Save (which checks

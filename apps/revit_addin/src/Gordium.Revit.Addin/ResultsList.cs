@@ -26,11 +26,8 @@ internal interface IListHost
     /// <summary>The questions card's answers, chosen and not saved (UI polish changes 22, 23).</summary>
     SetupDraft Answers { get; }
 
-    /// <summary>A question answered in the draft (<paramref name="answered"/>, its mark): the card's Save words follow.</summary>
+    /// <summary>A question answered in the draft (<paramref name="answered"/>, its mark): the pane foot's Save words follow.</summary>
     void Answered(MarkDefinition answered);
-
-    /// <summary>Save and check again.</summary>
-    void SaveAnswers(IReadOnlyList<ProjectQuestion> questions);
 
     /// <summary>Open Project Information (Revit's own dialog).</summary>
     void OpenProjectInformation();
@@ -647,37 +644,46 @@ public sealed class EntryView : C.Border
         if (q.Field is { } f)
         {
             var chosen = item.Host.Answers.Chosen(f.Mark);
-            box.Children.Add(AnswerControl(item, f, chosen ?? f.CurrentChoice?.Value ?? f.Current));
-            if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))
-                box.Children.Add(Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview));
-            // the field already holds a value and the checker still asks: its reason, under the question (GOD-12 item 4)
-            if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)
-                box.Children.Add(Ink(Typed(new C.TextBlock { Text = still, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0), Tag = StillAskedTag }, Caption), PanelTokens.TextMuted));
+            box.Children.Add(AnswerControl(q.Card.Headline, f, chosen ?? f.CurrentChoice?.Value ?? f.Current, item.Host.Answers, () => item.Host.Answered(f.Mark)));
+            foreach (var note in QuestionNotes(q, f, item.Host.Answers, stale: e.Status == PanelStatus.Stale))
+                box.Children.Add(note);
         }
         else
             box.Children.Add(Muted(ProjectQuestions.NoField, top: 2));
         return box;
     }
 
-    /// <summary>A question's control, as the Setup form's (the same field, the same allowed values).</summary>
-    private static W.UIElement AnswerControl(QuestionItem item, SetupField f, string? shown)
+    /// <summary>The lines under a question's control, on its card and on its result's page alike: the problem its field
+    /// holds (until an answer chosen changes it), and, when the field already holds a value and the checker still asks,
+    /// why (GOD-12 item 4).</summary>
+    internal static IEnumerable<W.UIElement> QuestionNotes(ProjectQuestion q, SetupField f, SetupDraft answers, bool stale)
     {
-        var host = item.Host;
-        var name = item.Entry.Question.Card.Headline;
+        var chosen = answers.Chosen(f.Mark);
+        if (f.Problem is not null && (chosen is null || !answers.Changes(f)))
+            yield return Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview);
+        if (ProjectQuestions.StillAsked(q, changed: chosen is not null && answers.Changes(f), stale: stale) is { } still)
+            yield return Ink(Typed(new C.TextBlock { Text = still, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0), Tag = StillAskedTag }, Caption), PanelTokens.TextMuted);
+    }
+
+    /// <summary>A question's control, as the Setup form's (the same field, the same allowed values), on its card and on its
+    /// result's page alike: every choice goes to <paramref name="answers"/> (the pane's draft), then
+    /// <paramref name="answered"/> is told; nothing is written until the pane foot's Save.</summary>
+    internal static W.UIElement AnswerControl(string name, SetupField f, string? shown, SetupDraft answers, Action answered)
+    {
         switch (f.Kind)
         {
             case FieldKind.Choice when f.Many:
                 // the occupancy groups, ticked as in the Setup form (a list of groups, never one chosen for them all)
                 return SetupControls.GroupTicks(name, f.Choices, shown, (_, value) =>
                 {
-                    host.Answers.Choose(f.Mark, value);
-                    host.Answered(f.Mark);                  // #447: the question's other copies (another open topic) redrawn
+                    answers.Choose(f.Mark, value);
+                    answered();                             // #447: the question's other copies (another open topic) redrawn
                 });
             case FieldKind.Choice:
             case FieldKind.YesNo:
                 // answered in place (Decision 6): a Yes / No toggle that starts blank, or "Choose… ▾" with "Clear answer"
                 // for any other answers; drawn again from the draft after each click, nothing written until Save
-                return LiveAnswer(name, f, host.Answers, () => host.Answered(f.Mark));
+                return LiveAnswer(name, f, answers, answered);
             default:
             {
                 var number = f.Kind is FieldKind.Number or FieldKind.Feet;
@@ -696,10 +702,10 @@ public sealed class EntryView : C.Border
                     if (text.Tag is TypedAnswer { Syncing: true })
                         return;                                  // kept in step with the same question elsewhere: no choice
                     if (text.Text.Trim().Length == 0)
-                        host.Answers.Forget(f.Mark);
+                        answers.Forget(f.Mark);
                     else
-                        host.Answers.Choose(f.Mark, text.Text);
-                    host.Answered(f.Mark);
+                        answers.Choose(f.Mark, text.Text);
+                    answered();
                 };
                 if (unit is null)
                     return text;
@@ -724,7 +730,7 @@ public sealed class EntryView : C.Border
         void Draw(bool focus)
         {
             var chosen = answers.Chosen(f.Mark);
-            var held = f.CurrentChoice?.Value ?? f.Current;
+            var held = ChooseMenu.Held(f);
             void Choose(W.FrameworkElement _, string value)
             {
                 answers.Choose(f.Mark, value);
@@ -749,8 +755,13 @@ public sealed class EntryView : C.Border
                 }, W.Threading.DispatcherPriority.Input);
         }
         Draw(false);
+        box.Tag = new LiveAnswerBox(f.Mark, () => Draw(false));
         return box;
     }
+
+    /// <summary>A control drawn by <see cref="LiveAnswer"/>: its question's mark, and how to draw it again from the draft
+    /// (the same question answered in another copy, on a result's page or in another open topic, shows the same answer).</summary>
+    internal sealed record LiveAnswerBox(MarkDefinition Mark, Action Redraw);
 
     // ---- check sets (docs/decisions/2026-11-29_check_sets.md) --------------------------------------------------
 

@@ -347,7 +347,7 @@ internal sealed class SetupControls
     internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name)
     {
         var chosen = _draft.Chosen(f.Mark);
-        var held = f.CurrentChoice?.Value ?? f.Current;
+        var held = ChooseMenu.Held(f);
         return YesNoToggle.Fits(choices)
             ? AnswerSwitch.Toggle(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
             : AnswerSwitch.Menu(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));

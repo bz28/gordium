@@ -126,6 +126,16 @@ public static class ChooseMenu
     /// <summary>The menu's words while nothing is chosen or held.</summary>
     public const string Blank = "Choose…";
 
+    /// <summary>What a field holds, as the toggle and the menu compare it: the choice the check reads the mark as
+    /// (SetupField.CurrentChoice, as SetupField.SelectedIndex reads it), never its raw text. Words Revit holds that are
+    /// none of the choices (a "(leave blank)" typed in Revit beside its problem) show blank, so choosing that choice is
+    /// a change Save writes, never a click that does nothing (review round 2 of #493's eval fixes).</summary>
+    public static string? Held(SetupField field)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        return field.CurrentChoice?.Value;
+    }
+
     /// <summary>The words on the menu's button: the answer shown (chosen, else saved), else <see cref="Blank"/>. A held
     /// value that is none of the choices is said as it is held, never dropped.</summary>
     public static string Words(IReadOnlyList<FieldChoice> choices, string? chosen, string? held)

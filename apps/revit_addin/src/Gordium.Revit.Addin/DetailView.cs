@@ -547,7 +547,8 @@ internal static class DetailView
     internal const string AnswersTag = "detail.answers";
 
     /// <summary>"To decide this, Gordium needs", then each question the result asks with its control (the Yes / No toggle
-    /// that starts blank, or "Choose… ▾"), as the question cards draw it; a question Revit holds no field for says so.
+    /// that starts blank, "Choose… ▾", the groups' ticks or a box), as the question cards draw it; a question Revit holds
+    /// no field for says so.
     /// Out of date, the controls are left out: an answer is chosen against the current check only.</summary>
     private static W.UIElement Answers(ResultDetail d, IDetailHost host)
     {
@@ -561,10 +562,16 @@ internal static class DetailView
                 line.Children.Add(EntryView.Muted(ProjectQuestions.NoField, top: 2));
             else if (d.Stale is not null)
                 line.Children.Add(EntryView.Muted(DetailPages.StaleAnswerWords, top: 2));
-            else if (f.Kind is FieldKind.YesNo or FieldKind.Choice && !f.Many)
-                line.Children.Add(EntryView.LiveAnswer(q.Card.Headline, f, host.Answers, () => host.Answered(f.Mark)));
             else
-                line.Children.Add(EntryView.Muted(DetailPages.AnswerInListWords, top: 2));
+            {
+                // its own control, as its card draws it (a toggle, a menu, the groups' ticks, a box): one draft, one Save
+                var chosen = host.Answers.Chosen(f.Mark);
+                line.Children.Add(EntryView.AnswerControl(q.Card.Headline, f, chosen ?? f.CurrentChoice?.Value ?? f.Current, host.Answers,
+                                                          () => host.Answered(f.Mark)));
+                // the problem its field holds and why it is asked again, as its card says them
+                foreach (var note in EntryView.QuestionNotes(q, f, host.Answers, stale: false))
+                    line.Children.Add(note);
+            }
             box.Children.Add(line);
         }
         return box;
