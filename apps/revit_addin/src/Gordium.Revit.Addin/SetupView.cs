@@ -48,6 +48,15 @@ internal sealed record SetupHandlers(
     /// Revit's thread from the model read then) written now as one undo step, and the words step 3 says once written whole.</summary>
     public Action<string, string> SaveList { get; init; } = (_, _) => { };
 
+    /// <summary>A flat tick list's Save, confirmed (Ben, 2026-12-20): the list's key, its name, and the rows as the
+    /// confirmation showed them; FlatTicks.SaveWrites, made again on Revit's thread from the model read then (a window
+    /// drawn or renamed since is never written), written now as one undo step; step 3 says what was saved.</summary>
+    public Action<string, string, IReadOnlyList<SeenRow>> SavePage { get; init; } = (_, _, _) => { };
+
+    /// <summary>A flat tick list's row hovered: its window or door selected in Revit, the view not moved, nothing said
+    /// (Ben, 2026-12-20: hovering a row highlights it in the model).</summary>
+    public Action<IReadOnlyList<string>> Highlight { get; init; } = _ => { };
+
     /// <summary>A row's name clicked on a list page: its elements selected in Revit and shown (zoomed to), as Revit's own
     /// Show does; said at the pane's top only when it can't be done.</summary>
     public Action<IReadOnlyList<string>> Zoom { get; init; } = _ => { };
@@ -422,21 +431,29 @@ internal sealed class SetupView : C.StackPanel
             };
             line.Children.Add(c);
         }
+        // Save and check is a save: where it would write a flat tick list's No that leaves a bedroom (or unit) with none,
+        // it says so first, as the page's Save does (FlatTicks.SaveAndCheckWarning; coordinator, 2026-12-20), and saves
+        // and checks only on "Save anyway and check"; Go back saves nothing and checks nothing
+        var open = _controls.Open;
+        _anyway = null;                                      // this foot's own, if it draws one
+        var confirming = SaveConfirmation(open);
+        if (confirming is not null)
+            p.Children.Add(confirming);
         var save = Button(PaneWords.SaveAndCheck(0), primary: true, SaveTip);
         _save = save;
-        save.Click += (_, _) => _do.Save();
+        save.Click += (_, _) => Confirmed(open, FlatTicks.SaveCheckConfirmKey, _do.Save);
         // a slim button (GOD-6: "a lot smaller in vertical size"): the foot keeps more of the form in view
         save.Padding = new W.Thickness(10, 0, 10, 1);
         save.Margin = new W.Thickness(0, 0, 12, 2);
         save.Tag = SaveTag;
-        save.Visibility = SaveShown ? W.Visibility.Visible : W.Visibility.Collapsed;
+        save.Visibility = SaveShown && confirming is null ? W.Visibility.Visible : W.Visibility.Collapsed;
         line.Children.Add(save);
         // Ben's decision 1 of 2026-12-06: the five facts before checking ("Check without them" is gone); "Check zoning
         // only" while only the district is known: always made, shown as what is typed allows (SaveWords, run below and on
         // each keystroke; review round 2 of the eval fixes: made only when offered as drawn, it never came for a box emptied
         // after all five were chosen)
         {
-            var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => _do.ZoningOnly());
+            var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => Confirmed(open, FlatTicks.ZoningOnlyConfirmKey, _do.ZoningOnly));
             zoning.ToolTip = "Checks with what is set now and shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass";
             zoning.VerticalAlignment = W.VerticalAlignment.Center;
             zoning.Margin = new W.Thickness(0, 0, 12, 2);
@@ -466,6 +483,92 @@ internal sealed class SetupView : C.StackPanel
         return foot;
     }
 
+    /// <summary>Save and check's confirmation's tags (the renders find them).</summary>
+    internal const string SaveCheckConfirmTag = "setup.save_check_confirm", SaveCheckConfirmTextTag = "setup.save_check_confirm_text",
+                          SaveAnywayTag = "setup.save_anyway", SaveCheckBackTag = "setup.save_check_back";
+
+    /// <summary>Whether the confirmation's "Save anyway and check" may act, as the button it came from: Save and check with
+    /// the five facts and the code books confirmed, Check zoning only while it is offered (review rounds 3 and 4 of #546).</summary>
+    private bool AnywayAllowed(string key, HashSet<string> open) =>
+        key == FlatTicks.SaveCheckConfirmKey
+            ? SetupSteps.CanStart(_screen, _draft) && !SetupSummary.BooksNeedConfirm(_screen, _draft, open)
+            : SetupSteps.ZoningOnly(_screen, _draft);
+
+    // the open confirmation's Save anyway and the key it came from, kept enabled as the gates change with each keystroke
+    private (C.Button Button, string Key)? _anyway;
+
+    /// <summary>Save and check (or Check zoning only) clicked: straight on where nothing it writes needs saying; else its
+    /// confirmation opened in the foot, nothing written and nothing checked.</summary>
+    private void Confirmed(HashSet<string> open, string key, Action go)
+    {
+        if (FlatTicks.SaveAndCheckWarning(_screen, _draft) is null)
+        {
+            open.Remove(FlatTicks.SaveCheckConfirmKey);
+            open.Remove(FlatTicks.ZoningOnlyConfirmKey);
+            go();
+            return;
+        }
+        open.Remove(key == FlatTicks.SaveCheckConfirmKey ? FlatTicks.ZoningOnlyConfirmKey : FlatTicks.SaveCheckConfirmKey);
+        open.Add(key);
+        _do.Redraw();
+    }
+
+    /// <summary>The confirmation over the foot's buttons while one is open and still has something to say, else null
+    /// (a tick changed since that leaves nothing to say: the key goes, the buttons act at once).</summary>
+    private C.StackPanel? SaveConfirmation(HashSet<string> open)
+    {
+        var key = open.Contains(FlatTicks.SaveCheckConfirmKey) ? FlatTicks.SaveCheckConfirmKey
+                : open.Contains(FlatTicks.ZoningOnlyConfirmKey) ? FlatTicks.ZoningOnlyConfirmKey : null;
+        if (key is null)
+            return null;
+        if (FlatTicks.SaveAndCheckWarning(_screen, _draft) is not { } words)
+        {
+            open.Remove(key);
+            return null;
+        }
+        var panel = new C.StackPanel { Tag = SaveCheckConfirmTag, Margin = new W.Thickness(0, 0, 0, 8) };
+        var text = Ink(Words(words, Body, wrap: true), PanelTokens.StatusReview);
+        text.Tag = SaveCheckConfirmTextTag;
+        var said = new C.Border { Child = new C.ScrollViewer { Content = text, MaxHeight = FlatTicks.WordsMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto }, CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 0, 0, 8) };
+        said.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+        W.Automation.AutomationProperties.SetLiveSetting(said, W.Automation.AutomationLiveSetting.Assertive);
+        panel.Children.Add(said);
+        var buttons = new C.WrapPanel();
+        var anyway = Button(FlatTicks.SaveAnyway, primary: false, "Saves exactly what is said above, then checks");
+        anyway.Tag = SaveAnywayTag;
+        // only while what it came from could act itself (review round 3 of #546), followed as the architect types (round 4)
+        anyway.IsEnabled = AnywayAllowed(key, open);
+        _anyway = (anyway, key);
+        anyway.Padding = new W.Thickness(10, 0, 10, 1);
+        anyway.Margin = new W.Thickness(0, 0, 8, 0);
+        anyway.Click += (_, _) =>
+        {
+            // asked again at the click: a box typed in since the foot was drawn (no redraw) may have closed its gate
+            if (!AnywayAllowed(key, open))
+            {
+                anyway.IsEnabled = false;
+                return;
+            }
+            open.Remove(key);
+            if (key == FlatTicks.SaveCheckConfirmKey)
+                _do.Save();
+            else
+                _do.ZoningOnly();
+        };
+        var back = Button(FlatTicks.GoBack, primary: true, "Nothing is saved and nothing is checked");
+        back.Tag = SaveCheckBackTag;
+        back.Padding = new W.Thickness(10, 0, 10, 1);
+        back.Click += (_, _) =>
+        {
+            open.Remove(key);
+            _do.Redraw();
+        };
+        buttons.Children.Add(back);                          // Go back first and the primary: a fail is never saved unread
+        buttons.Children.Add(anyway);
+        panel.Children.Add(buttons);
+        return panel;
+    }
+
     private static readonly string SaveTip =
         $"Writes what you chose to Project Information as one undo step ({SetupWrites.FactsTransaction}), then checks";
 
@@ -475,6 +578,8 @@ internal sealed class SetupView : C.StackPanel
     /// without the form being drawn again, so the click on Save is never lost to a redraw).</summary>
     private void SaveWords()
     {
+        if (_anyway is { } a)
+            a.Button.IsEnabled = AnywayAllowed(a.Key, _controls.Open);
         if (_save is null)
             return;
         var changes = Changes();
