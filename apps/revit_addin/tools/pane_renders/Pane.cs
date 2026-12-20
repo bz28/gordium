@@ -31,6 +31,9 @@ internal sealed class Pane
     /// <summary>What each flat list's Save wrote, in a live form (the flow's Revit write, here only recorded).</summary>
     public List<(string List, IReadOnlyList<MarkWrite> Writes)> Saved { get; } = [];
 
+    /// <summary>How many times Save and check went ahead, in a live form (the flow's save and check, here only counted).</summary>
+    public int SaveAndChecks { get; private set; }
+
     public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
         Setup(title, screen, draft, open, key, live: false);
 
@@ -42,7 +45,7 @@ internal sealed class Pane
         if (live)
         {
             SetupHandlers? drawn = null;
-            drawn = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
+            drawn = new SetupHandlers((_, _) => { }, (_, _) => { }, () => SaveAndChecks++, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
                                      () => _view.RedrawSetup(screen, draft, drawn!, null, open))
             {
                 AcceptList = (list, _, words) =>

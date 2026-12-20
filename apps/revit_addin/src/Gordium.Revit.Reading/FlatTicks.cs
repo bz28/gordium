@@ -254,17 +254,60 @@ public static class FlatTicks
         // rooms, which it does only when every room's Sleeping room mark is set (model_measurement interior _given: one
         // blank and every sleeping-room rule needs review; review rounds 1 and 2 of #546), so said as that
         if (without.Count > 0)
-            said.Add($"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
-                     $"({string.Join("; ", without.Select(g => g.Name))}): " +
-                     (line.Key == TickBoxes.ExitDoorKey
-                         ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
-                         : $"{(without.Count == 1 ? "it" : "they")} can't pass, and {(without.Count == 1 ? "fails" : "fail")} wherever the code requires one " +
-                           "once every room's sleeping room answer is saved."));
+            said.Add(WithoutWords(line, without));
         if (writes.Count == 0)
             said.Add("Nothing changes in the model.");
         said.Add(without.Count > 0 ? "Save anyway?" : "Save?");
         return new(writes, yes, nos.Count, preTicks, without, string.Join(" ", said));
     }
+
+    /// <summary>The bedrooms (or units) left with none, named: "2 bedrooms have no escape window ticked (…): they can't
+    /// pass, and fail wherever the code requires one once every room's sleeping room answer is saved."</summary>
+    private static string WithoutWords(ChecklistLine line, IReadOnlyList<NeedsOne> without) =>
+        $"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
+        $"({string.Join("; ", without.Select(g => g.Name))}): " +
+        (line.Key == TickBoxes.ExitDoorKey
+            ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
+            : $"{(without.Count == 1 ? "it" : "they")} can't pass, and {(without.Count == 1 ? "fails" : "fail")} wherever the code requires one " +
+              "once every room's sleeping room answer is saved.");
+
+    /// <summary>The open set's key of Save and check's own confirmation (and Check zoning only's), in the form's foot.</summary>
+    public const string SaveCheckConfirmKey = "setup.save_check_confirm", ZoningOnlyConfirmKey = "setup.zoning_only_confirm";
+
+    /// <summary>What Save and check must say before it saves, or null: where it would write a No from a flat tick list (the
+    /// architect's own untick: a box left untouched is never written by it) that leaves a bedroom (or unit) with every
+    /// window (or door) No (coordinator, 2026-12-20: Save and check is a save, so Ben's confirmation applies to it too).
+    /// Names those Nos and those bedrooms, as the page's Save does; "Save anyway?".</summary>
+    public static string? SaveAndCheckWarning(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        if (draft is null)
+            return null;
+        var said = new List<string>();
+        foreach (var line in screen.Lines.Where(Applies))
+        {
+            var writes = TickBoxes.Writes(line, draft);
+            var nos = writes.Where(w => w.Value.Integer == 0).Select(w => w.Element).ToHashSet(StringComparer.Ordinal);
+            if (nos.Count == 0)
+                continue;
+            var then = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
+            foreach (var w in writes)
+                then[w.Element] = w.Value.Integer == 1;
+            var without = Bedrooms(line, draft).Where(g => g.Members.Any(nos.Contains) && g.Members.All(m => then.GetValueOrDefault(m) == false)).ToList();
+            if (without.Count == 0)
+                continue;
+            var byId = line.YesNo.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
+            said.Add($"{RoomsMarks.PlainName(line)}: saved as No, {string.Join("; ", nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id))}.");
+            said.Add(WithoutWords(line, without));
+        }
+        if (said.Count == 0)
+            return null;
+        said.Add("Save anyway and check?");
+        return string.Join(" ", said);
+    }
+
+    /// <summary>Save and check's confirmation's buttons.</summary>
+    public const string SaveAnyway = "Save anyway and check";
 
     /// <summary>"12 windows", "1 door", "5 windows and doors".</summary>
     private static string Openings(int n, int doors) =>

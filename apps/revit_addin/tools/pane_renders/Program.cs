@@ -888,6 +888,41 @@ internal static class Program
                                       && ListPages.Unsaved(navScreen, navDraft, "escape_opening") == 0,
                                       $"05m: Save writes exactly what it said and returns to step 3, saying {(savedLine is null ? "nothing" : TextOf(savedLine))}");
                             }, width: 680);
+                            // Save and check is a save (coordinator, 2026-12-20): every window of a bedroom unticked by the
+                            // architect, then Save and check: its confirmation first, nothing saved or checked; Go back
+                            // saves nothing; "Save anyway and check" goes ahead
+                            Step(make(theme, []), "05o_setup_save_and_check_confirm_flats", 900, dark, p =>
+                            {
+                                var scDraft = new SetupDraft();
+                                scDraft.Choose(Marks.Use, "multiple_family");
+                                scDraft.Choose(Marks.OccupancyGroups, "R-2");
+                                var scScreen = SetupScreen.Build(flats, flatSides, real, scDraft);
+                                var scEscape = scScreen.Lines.Single(l => l.Key == "escape_opening");
+                                var bed = FlatTicks.Bedrooms(scEscape, scDraft).First(g => g.Members.Count > 0);
+                                foreach (var id in bed.Members)
+                                    scDraft.TickMark(Marks.EscapeOpening, id, scEscape.YesNo.Single(e => e.Id == id).Name, false);
+                                var open = new HashSet<string> { SetupView.RoomsTab };
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Button? Tagged(string tag) => FindAll<Button>(p.View).FirstOrDefault(b => Equals(b.Tag, tag));
+                                void Click(Button? b) => b?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, b));
+                                var warning = FlatTicks.SaveAndCheckWarning(scScreen, scDraft);
+                                Check(warning is not null && warning.Contains(bed.Name, StringComparison.Ordinal), $"05o: the warning names the bedroom ({warning})");
+                                Click(Tagged(SetupView.SaveTag));
+                                Settle(p.View);
+                                var text = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag));
+                                Check(text is not null && TextOf(text) == warning && p.SaveAndChecks == 0,
+                                      "05o: Save and check shows the confirmation first, nothing saved or checked");
+                                Click(Tagged(SetupView.SaveCheckBackTag));
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 0 && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag)),
+                                      "05o: Go back saves nothing and checks nothing");
+                                Click(Tagged(SetupView.SaveTag));
+                                Settle(p.View);
+                                Click(Tagged(SetupView.SaveAnywayTag));
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 1, "05o: Save anyway and check goes ahead");
+                            }, width: 680);
                             var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");
                             Check(passLine.YesNo.Any(e => e.Id == "c1") && passLine.NotAsked == 0,
                                   "05l: Pass through asked of the corridor too (left blank, a route never crosses it: decision 1a; review round 5)");

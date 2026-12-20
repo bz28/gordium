@@ -336,6 +336,35 @@ public sealed class FlatTicksTests
     }
 
     [Fact]
+    public void Save_and_check_says_first_what_it_would_save_as_no_where_a_bedroom_is_left_with_none()
+    {
+        // coordinator, 2026-12-20: Save and check is a save, so Ben's confirmation applies to it too
+        var (lines, escape, _) = Build();
+        var screen = new SetupScreen("building", [], lines, [], []);
+        Assert.Null(FlatTicks.SaveAndCheckWarning(screen, new SetupDraft()));       // nothing touched: nothing written, nothing said
+        var draft = new SetupDraft();
+        draft.TickMark(Marks.EscapeOpening, "wn01", escape.YesNo.Single(e => e.Id == "wn01").Name, false);
+        // wn02 still blank: never written by Save and check, so the bedroom isn't left all No: nothing to say
+        Assert.Null(FlatTicks.SaveAndCheckWarning(screen, draft));
+        draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, false);
+        Assert.Equal($"{RoomsMarks.PlainName(escape)}: saved as No, WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101. "
+                     + "1 bedroom has no escape window ticked (Bedroom, Apartment 101): it can't pass, and fails wherever the code requires one "
+                     + "once every room's sleeping room answer is saved. Save anyway and check?", FlatTicks.SaveAndCheckWarning(screen, draft));
+        // one ticked again: a Yes left, nothing to say
+        draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, true);
+        Assert.Null(FlatTicks.SaveAndCheckWarning(screen, draft));
+    }
+
+    [Fact]
+    public void The_form_s_save_and_check_goes_through_its_confirmation()
+    {
+        var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("save.Click += (_, _) => Confirmed(open, FlatTicks.SaveCheckConfirmKey, _do.Save);", ui, StringComparison.Ordinal);
+        Assert.Contains("() => Confirmed(open, FlatTicks.ZoningOnlyConfirmKey, _do.ZoningOnly)", ui, StringComparison.Ordinal);
+        Assert.DoesNotContain("save.Click += (_, _) => _do.Save();", ui, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_pre_tick_hover_says_tick_never_pick()
     {
         var (_, escape, _) = Build();

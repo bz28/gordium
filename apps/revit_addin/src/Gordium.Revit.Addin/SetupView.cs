@@ -421,21 +421,28 @@ internal sealed class SetupView : C.StackPanel
             };
             line.Children.Add(c);
         }
+        // Save and check is a save: where it would write a flat tick list's No that leaves a bedroom (or unit) with none,
+        // it says so first, as the page's Save does (FlatTicks.SaveAndCheckWarning; coordinator, 2026-12-20), and saves
+        // and checks only on "Save anyway and check"; Go back saves nothing and checks nothing
+        var open = _controls.Open;
+        var confirming = SaveConfirmation(open);
+        if (confirming is not null)
+            p.Children.Add(confirming);
         var save = Button(PaneWords.SaveAndCheck(0), primary: true, SaveTip);
         _save = save;
-        save.Click += (_, _) => _do.Save();
+        save.Click += (_, _) => Confirmed(open, FlatTicks.SaveCheckConfirmKey, _do.Save);
         // a slim button (GOD-6: "a lot smaller in vertical size"): the foot keeps more of the form in view
         save.Padding = new W.Thickness(10, 0, 10, 1);
         save.Margin = new W.Thickness(0, 0, 12, 2);
         save.Tag = SaveTag;
-        save.Visibility = SaveShown ? W.Visibility.Visible : W.Visibility.Collapsed;
+        save.Visibility = SaveShown && confirming is null ? W.Visibility.Visible : W.Visibility.Collapsed;
         line.Children.Add(save);
         // Ben's decision 1 of 2026-12-06: the five facts before checking ("Check without them" is gone); "Check zoning
         // only" while only the district is known: always made, shown as what is typed allows (SaveWords, run below and on
         // each keystroke; review round 2 of the eval fixes: made only when offered as drawn, it never came for a box emptied
         // after all five were chosen)
         {
-            var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => _do.ZoningOnly());
+            var zoning = CauseCardsView.Link(PaneWords.CheckZoningOnly, () => Confirmed(open, FlatTicks.ZoningOnlyConfirmKey, _do.ZoningOnly));
             zoning.ToolTip = "Checks with what is set now and shows Zoning alone, every other topic off (a fail anywhere still shows); the rules a blank fact decides need review, never a pass";
             zoning.VerticalAlignment = W.VerticalAlignment.Center;
             zoning.Margin = new W.Thickness(0, 0, 12, 2);
@@ -463,6 +470,73 @@ internal sealed class SetupView : C.StackPanel
         foot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
         foot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         return foot;
+    }
+
+    /// <summary>Save and check's confirmation's tags (the renders find them).</summary>
+    internal const string SaveCheckConfirmTag = "setup.save_check_confirm", SaveCheckConfirmTextTag = "setup.save_check_confirm_text",
+                          SaveAnywayTag = "setup.save_anyway", SaveCheckBackTag = "setup.save_check_back";
+
+    /// <summary>Save and check (or Check zoning only) clicked: straight on where nothing it writes needs saying; else its
+    /// confirmation opened in the foot, nothing written and nothing checked.</summary>
+    private void Confirmed(HashSet<string> open, string key, Action go)
+    {
+        if (FlatTicks.SaveAndCheckWarning(_screen, _draft) is null)
+        {
+            open.Remove(FlatTicks.SaveCheckConfirmKey);
+            open.Remove(FlatTicks.ZoningOnlyConfirmKey);
+            go();
+            return;
+        }
+        open.Remove(key == FlatTicks.SaveCheckConfirmKey ? FlatTicks.ZoningOnlyConfirmKey : FlatTicks.SaveCheckConfirmKey);
+        open.Add(key);
+        _do.Redraw();
+    }
+
+    /// <summary>The confirmation over the foot's buttons while one is open and still has something to say, else null
+    /// (a tick changed since that leaves nothing to say: the key goes, the buttons act at once).</summary>
+    private C.StackPanel? SaveConfirmation(HashSet<string> open)
+    {
+        var key = open.Contains(FlatTicks.SaveCheckConfirmKey) ? FlatTicks.SaveCheckConfirmKey
+                : open.Contains(FlatTicks.ZoningOnlyConfirmKey) ? FlatTicks.ZoningOnlyConfirmKey : null;
+        if (key is null)
+            return null;
+        if (FlatTicks.SaveAndCheckWarning(_screen, _draft) is not { } words)
+        {
+            open.Remove(key);
+            return null;
+        }
+        var panel = new C.StackPanel { Tag = SaveCheckConfirmTag, Margin = new W.Thickness(0, 0, 0, 8) };
+        var text = Ink(Words(words, Body, wrap: true), PanelTokens.StatusReview);
+        text.Tag = SaveCheckConfirmTextTag;
+        var said = new C.Border { Child = text, CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 0, 0, 8) };
+        said.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+        W.Automation.AutomationProperties.SetLiveSetting(said, W.Automation.AutomationLiveSetting.Assertive);
+        panel.Children.Add(said);
+        var buttons = new C.WrapPanel();
+        var anyway = Button(FlatTicks.SaveAnyway, primary: false, "Saves exactly what is said above, then checks");
+        anyway.Tag = SaveAnywayTag;
+        anyway.Padding = new W.Thickness(10, 0, 10, 1);
+        anyway.Margin = new W.Thickness(0, 0, 8, 0);
+        anyway.Click += (_, _) =>
+        {
+            open.Remove(key);
+            if (key == FlatTicks.SaveCheckConfirmKey)
+                _do.Save();
+            else
+                _do.ZoningOnly();
+        };
+        var back = Button(FlatTicks.GoBack, primary: true, "Nothing is saved and nothing is checked");
+        back.Tag = SaveCheckBackTag;
+        back.Padding = new W.Thickness(10, 0, 10, 1);
+        back.Click += (_, _) =>
+        {
+            open.Remove(key);
+            _do.Redraw();
+        };
+        buttons.Children.Add(back);                          // Go back first and the primary: a fail is never saved unread
+        buttons.Children.Add(anyway);
+        panel.Children.Add(buttons);
+        return panel;
     }
 
     private static readonly string SaveTip =
