@@ -23,7 +23,7 @@ public enum RowStatus { Fail, NeedsYou, ByHand, Pass, NotChecked }
 
 /// <summary>What the filter buttons show: everything, one status, or one kind of job (GOD-20, Ben approved 2026-12-18:
 /// Needs input, something to add, mark or measure in the model; Architect review, where the code leaves the decision to
-/// the architect; fails always kept: safety rule 2). Needs you and Architect review are no filters (statuses the rows and
+/// the architect; fails always kept: safety rule 2). The NeedsYou and ByHand statuses have no filter of their own (the rows and
 /// counts keep; GOD-12 item 7 retired Needs you's view, which no control opened): a result's "Answer N questions" opens
 /// the Needs input filter's tree at the result (<see cref="CalmPane.AnswerWay"/>).</summary>
 public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass, NeedsInput, Review }
