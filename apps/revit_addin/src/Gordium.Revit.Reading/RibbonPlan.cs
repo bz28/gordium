@@ -4,7 +4,8 @@ namespace Gordium.Revit.Reading;
 /// <param name="Id">Revit's name for the button, kept stable. Revit names an add-in's Quick Access Toolbar copy and
 /// keyboard shortcut by tab, panel and name, so moving a button to another panel loses them once: Mark facts, About,
 /// Read inside and Record houses moved panels in the ribbon pass (PR 2); Check project and Set up moved to the Gordium
-/// panel, and Summary and Export to Excel into the Export pull-down, in the GOD-21 ribbon (Results left it): a copy or shortcut
+/// panel, and Summary and Export to Excel into the Export pull-down, in the GOD-21 ribbon (Results left it); the Export
+/// pull-down's Summary and Excel workbook moved from the Results panel to the Gordium panel in GOD-30: a copy or shortcut
 /// made before must be added again by the architect, once (nothing restores it).</param>
 /// <param name="Text">The words under the icon; a line break where Revit should wrap a large button's words.</param>
 /// <param name="ToolTip">One line, shown on hover.</param>
@@ -22,7 +23,7 @@ public sealed record RibbonButton(string Id, string Text, string ToolTip, IReadO
     public string LongDescriptionText => string.Join("\n", LongDescription);
 }
 
-/// <summary>A pull-down on a panel (one button that drops its own list): the Results panel's Export (the summary and
+/// <summary>A pull-down on a panel (one button that drops its own list): the Gordium panel's Export (the summary and
 /// the workbook, GOD-21 ribbon, Ben 2026-12-19), and the trial's test tools in one "Trial" pull-down, out of the
 /// architect's way (UI polish, change 48).</summary>
 /// <param name="Id">Revit's name for the pull-down.</param>
@@ -50,9 +51,9 @@ public sealed record RibbonPanel(string Name, IReadOnlyList<RibbonButton> Button
 
 /// <summary>
 /// The Gordium tab as data (docs/revit/ui_design_pass.md section 2.2; the GOD-21 ribbon, Ben 2026-12-19): which panels
-/// and buttons exist, their words and icons. An architect sees <b>Gordium</b> (Project details and Check, two large
-/// buttons in work order; both open the Gordium pane, so there is no Show pane button), <b>Results</b> (one Export pull-down: the summary to print or save as PDF, and the Excel
-/// workbook) and <b>Help</b> (About, small); the trial's test tools are one <b>Trial</b> pull-down on the Help panel,
+/// and buttons exist, their words and icons. An architect sees <b>Gordium</b> (Project details, Check and the Export
+/// pull-down, in work order: GOD-30; both buttons open the Gordium pane, so there is no Show pane button; Export holds
+/// the summary to print or save as PDF, and the Excel workbook) and <b>Help</b> (About, small); the trial's test tools are one <b>Trial</b> pull-down on the Help panel,
 /// made only in a trial build or with <c>GORDIUM_TRIAL=1</c>. The add-in builds the ribbon from this list
 /// (App.OnStartup), so what it shows is what is tested here. No Settings button yet: there is nothing to set.
 /// </summary>
@@ -105,10 +106,9 @@ public static class RibbonPlan
          "If a fact is missing (zone, use…), the pane asks for it first, in Project details."],
         RibbonIcons.CheckProject);
 
-    private static readonly RibbonPanel Main = new(Tab, [DetailsButton, CheckButton]);
-
-    /// <summary>The Results panel's one pull-down: the summary (a printable web page for now: its name says so, until a
-    /// real PDF exists) and the Excel workbook.</summary>
+    /// <summary>The Gordium panel's pull-down, after Check (GOD-30, the pane design pass: one panel in work order, Project
+    /// details → Check → Export): the summary (a printable web page for now: its name says so, until a real PDF exists)
+    /// and the Excel workbook.</summary>
     private static readonly RibbonPulldown Export = new(ExportMenu, "Export", "Save the last check: a summary to print, or an Excel workbook",
         RibbonIcons.Export,
     [
@@ -124,10 +124,13 @@ public static class RibbonPlan
             RibbonIcons.Excel),
     ]);
 
-    private static readonly RibbonPanel Results = new("Results", [], Export);
+    /// <summary>Project details, Check, then Export: one panel in the order the work goes (GOD-30; the Results panel that
+    /// held Export alone is gone).</summary>
+    private static readonly RibbonPanel Main = new(Tab, [DetailsButton, CheckButton], Export);
 
-    private static readonly RibbonButton AboutButton = new(About, "About", "Which Gordium build Revit loaded, and where its log is",
-        ["Shows Revit's version, the add-in's build and the .NET runtime it runs on.",
+    private static readonly RibbonButton AboutButton = new(About, "About", "That Gordium's rules are drafts, which build Revit loaded, and its log",
+        ["Says the rules are drafts: drafted from the code's text and verified by code, not yet reviewed by an architect.",
+         "Shows Revit's version, the add-in's build and the .NET runtime it runs on.",
          "Nothing is sent anywhere."],
         RibbonIcons.About, AnyTime: true);
 
@@ -155,9 +158,9 @@ public static class RibbonPlan
             RibbonIcons.TrialTool),
     ]);
 
-    /// <summary>The tab's panels in order: Gordium, Results, Help (with the Trial pull-down when <paramref name="trial"/>).</summary>
+    /// <summary>The tab's panels in order: Gordium, Help (with the Trial pull-down when <paramref name="trial"/>).</summary>
     public static IReadOnlyList<RibbonPanel> Panels(bool trial) =>
-        [Main, Results, trial ? Help with { Pulldown = TrialTools } : Help];
+        [Main, trial ? Help with { Pulldown = TrialTools } : Help];
 
     /// <summary>Every button on the tab, panel by panel (a pull-down's buttons after its panel's own).</summary>
     public static IEnumerable<RibbonButton> Buttons(bool trial) => Panels(trial).SelectMany(p => p.All);
