@@ -123,10 +123,15 @@ P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
     ([3.9999999], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
     ([0.0000005], [0.0], ast.Gt, "in", F, "0 in measured · > 0 in needed"),
     ([-0.000001], [0.0], ast.GtE, "in", P, "0 in measured · ≥ 0 in needed"),      # never "-0"
-    # a strict limit's pass too close to tell apart in words is said "at" it, a fail "just under" or "just over"
-    ([4.0], [4.0], ast.Lt, "in", P, "at 4 in measured · < 4 in allowed"),
-    ([32.0], [32.0], ast.GtE, "in", F, "just under 32 in measured · ≥ 32 in needed"),
-    ([25.0], [25.0], ast.LtE, "ft", F, "just over 25 ft measured · ≤ 25 ft allowed"),
+    # too close to tell apart in words (within the checker's AT_LIMIT, which grows with the number): "about" the
+    # limit, reading neither way, its shortest digits (review round 8: "just over" pointed the wrong way, and 12
+    # places said float noise)
+    ([4.0], [4.0], ast.Lt, "in", P, "about 4 in measured · < 4 in allowed"),
+    ([32.0], [32.0], ast.GtE, "in", F, "about 32 in measured · ≥ 32 in needed"),
+    ([1297368.532], [1297368.533], ast.GtE, "in", P, "about 1,297,368.533 in measured · ≥ 1,297,368.533 in needed"),
+    # a status and numbers far apart (no real path makes one): the true numbers, never a made-up "about 32"
+    ([30.0], [32.0], ast.GtE, "in", P, "30 in measured · ≥ 32 in needed"),
+    ([40.0], [32.0], ast.GtE, "in", F, "40 in measured · ≥ 32 in needed"),
     # a row in review: the stricter rounding, no reading decided
     ([31.999], [32.0], ast.GtE, "in", R, "31.99 in measured · ≥ 32 in needed"),
 ])
@@ -137,7 +142,8 @@ def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, 
     got = panel_data.figure(values, limits, op, unit, status)
     assert got["words"] == want
     assert not re.search(r"compl|pass|fail|-0\b", got["words"], re.I)
-    _reads_as(got, op, status)
+    if _checker(op, got["measured"], got["limit"]) == status or status == present.REVIEW:
+        _reads_as(got, op, status)                                     # (a status the numbers can't give: said true)
     worst = min(range(len(values)), key=lambda k: panel_data._margin(values[k], op, limits[k]))
     assert got["measured"] == values[worst] and got["limit"] == limits[worst] and got["readings"] == len(values)
 
@@ -148,24 +154,37 @@ def _reads_as(got: dict, op, status):
     need = need.split(" ", 1)[1].rsplit(" ", 1)[0]                     # past the sign, before "needed"/"allowed"
     if status not in (present.COMPLIES, present.FAILS):
         return
-    if head.startswith(("at ", "just ")):
-        assert head.startswith("at ") == (status == present.COMPLIES), got["words"]
-        return
+    if head.startswith("about "):
+        return                                                         # reads neither way: the status says which
     a, b = panel_data.said_number(head), panel_data.said_number(need)
     met = {ast.GtE: a >= b, ast.Gt: a > b, ast.LtE: a <= b, ast.Lt: a < b}[op]
     assert met == (status == present.COMPLIES), got["words"]
 
 
+def _checker(op, got: float, limit: float) -> str:
+    """The status the checker's own comparison gives (rule_format.formula, within its AT_LIMIT)."""
+    met = formula._ORDERING[op](formula._exact(got), formula._exact(limit))
+    return present.COMPLIES if met else present.FAILS
+
+
 @pytest.mark.parametrize("op", [ast.GtE, ast.Gt, ast.LtE, ast.Lt])
 def test_a_figure_never_reads_against_its_status_however_close(op):
-    """Around every limit, at and within the checker's AT_LIMIT, each side, each status: the words read the way the
-    status says. It fails if the figure decides meet or miss from the numbers itself (any comparison, tolerant or not,
-    disagrees with one status or the other at the limit)."""
-    for limit in (0.0, 4.0, 32.0, 32.005, 7.75, 1200.5):
+    """Around every limit, at and within the checker's AT_LIMIT (which grows with the number), each side: the words
+    read the way the checker's status says, and a status the numbers can't give is said with the true numbers, never
+    a made-up figure. It fails if the figure decides meet or miss from the numbers itself (an exact comparison
+    disagrees with the checker's within AT_LIMIT)."""
+    for limit in (0.0, 4.0, 32.0, 32.005, 7.75, 1200.5, 600000.25, 1297368.533):
         for d in (0.0, 1e-12, 1e-9, 1e-7, 1e-6, 1e-5, 0.004, 0.006, 0.01, 0.5):
             for got in (limit - d, limit + d):
                 for status in (present.COMPLIES, present.FAILS):
-                    _reads_as(panel_data.figure([got], [limit], op, "in", status), op, status)
+                    f = panel_data.figure([got], [limit], op, "in", status)
+                    if status == _checker(op, got, limit):
+                        _reads_as(f, op, status)
+                    elif not f["words"].startswith("about "):
+                        # a status the numbers can't give: the true figure said, never a made-up one
+                        head = f["words"].split(" measured")[0]
+                        assert abs(float(panel_data.said_number(head)) - got) <= 0.01, f["words"]
+                    assert not re.search(r"\bjust\b", f["words"]) and not re.search(r"\.\d{13}", f["words"]), f["words"]
 
 
 def test_a_door_that_complies_carries_its_measured_figure(maine):
