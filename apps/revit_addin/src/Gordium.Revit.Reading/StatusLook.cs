@@ -3,7 +3,7 @@ namespace Gordium.Revit.Reading;
 /// <summary>What the panel draws for a verdict, a group or a count: its shape and word as well as its colour (colour
 /// is never the only sign). Stale is its own: results the model changed after are never drawn as any verdict's
 /// colour, least of all a pass's.</summary>
-public enum PanelStatus { Fails, Review, Complies, MetAsStated, NotApplicable, Stale, NotChecked }
+public enum PanelStatus { Fails, Review, Complies, MetAsStated, NotApplicable, Stale, NotChecked, Stopped }
 
 /// <summary>One status glyph (16 by 16, WPF path markup): its outline, drawn in the status colour and filled with
 /// <see cref="Fill"/> when it has one, and its mark inside, stroked in <see cref="MarkInk"/> (the status colour when
@@ -46,6 +46,7 @@ public static class StatusLook
         PanelStatus.NotApplicable => "Not applicable",
         PanelStatus.Stale => "Stale: these results may not hold for the model now",   // why: the banner (PaneWords.StaleTitle)
         PanelStatus.NotChecked => "Not checked by Gordium yet",
+        PanelStatus.Stopped => "Stopped: nothing was checked",                      // an error is not a result (never the "?")
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 
@@ -64,6 +65,7 @@ public static class StatusLook
         PanelStatus.NotApplicable => PanelTokens.StatusNa,
         PanelStatus.Stale => PanelTokens.StatusStale,
         PanelStatus.NotChecked => PanelTokens.StatusNa,
+        PanelStatus.Stopped => PanelTokens.StatusNa,                // grey: a check that stopped says nothing passes or fails
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 
@@ -77,7 +79,7 @@ public static class StatusLook
         PanelStatus.Review => PanelTokens.StatusReviewFill,
         PanelStatus.Complies => PanelTokens.StatusPassFill,
         PanelStatus.MetAsStated => PanelTokens.StatusByHandFill,
-        PanelStatus.NotApplicable or PanelStatus.NotChecked => PanelTokens.StatusNaFill,
+        PanelStatus.NotApplicable or PanelStatus.NotChecked or PanelStatus.Stopped => PanelTokens.StatusNaFill,
         PanelStatus.Stale => PanelTokens.BgHover,
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
@@ -96,7 +98,9 @@ public static class StatusLook
     /// comply, needs review and complies a round icon, a disc in the status colour with its glyph on it in
     /// <see cref="PanelTokens.StatusOn"/> (white in light, dark in dark); met as stated a rounded square with ✎ (a call
     /// the architect made: never the disc of what Gordium measured); not applicable an open circle with a dash; stale an
-    /// open circle with a clock's hands; not checked yet a dashed circle with a short dash: never filled, never green.
+    /// open circle with a clock's hands; not checked yet a dashed circle with a short dash: never filled, never green;
+    /// stopped (a check that ended in an error: the redesign's "Errors and empty states") an open circle with a stop
+    /// square, grey, never the "?" of needs review.
     /// Every one a different outline and mark.</summary>
     public static Glyph GlyphOf(PanelStatus s) => s switch
     {
@@ -109,6 +113,7 @@ public static class StatusLook
         PanelStatus.NotApplicable => new(Circle, "M 5,8 H 11", null),
         PanelStatus.Stale => new(Circle, "M 8,4.5 V 8 L 10.4,9.6", null),
         PanelStatus.NotChecked => new(DashedCircle, "M 6.2,8 H 9.8", null),
+        PanelStatus.Stopped => new(Circle, "M 6,6 H 10 V 10 H 6 Z", null),
         _ => throw new ArgumentOutOfRangeException(nameof(s)),
     };
 
