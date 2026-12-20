@@ -276,11 +276,25 @@ public sealed class AddressLookupTests
         SetupScreen Screen() => SetupScreen.Build(held, [], options, draft, lookup: lookup);
         Assert.True(ScreenOne.HeldDoubted(Screen(), draft));
         Assert.Equal("R-1b", Screen().ZoneHeld);
-        // the form's district row gone (an unsaved Zoning untick drops it from the field list) changes nothing: the
-        // check was sent with the saved books and the saved, doubted district (review round 5 of #542)
-        var noRow = Screen() with { Fields = Screen().Fields.Where(x => x.Mark != Marks.Zone).ToList() };
-        Assert.DoesNotContain(noRow.Fields, x => x.Mark == Marks.Zone);
-        Assert.True(ScreenOne.HeldDoubted(noRow, draft));
+        // Zoning unticked in the form, not saved: the district row goes, and changes nothing: the check was sent with the
+        // saved books and the saved, doubted district (review round 5 of #542)
+        var ithaca = options with { Place = PlaceInfo.Ithaca with { Books = [CodeBookTicks.Zoning, "new_york/new_york_state_residential"] },
+                                    Codes = [new("City of Ithaca Code, Chapter 325 Zoning", "City of Ithaca", null, "covers", "checks", "Zoning", null) { Key = CodeBookTicks.Zoning },
+                                             new("2025 Residential Code of New York State (RCNYS)", "New York State", null, "covers", "checks", "Egress", null) { Key = "new_york/new_york_state_residential" }] };
+        var untick = new SetupDraft();
+        untick.Choose(Marks.CodeBooks, SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/new_york_state_residential"]));
+        var unticked = SetupScreen.Build(held, [], ithaca, untick, lookup: lookup);
+        Assert.DoesNotContain(unticked.Fields, x => x.Mark == Marks.Zone);
+        Assert.True(ScreenOne.HeldDoubted(unticked, untick));
+        // the same books saved: the check sends no district, so a stale district mark is held by none, never doubted,
+        // never blocking a check the form gives no way to confirm (review round 6 of #542)
+        var savedOut = held with { ProjectMarks = new Dictionary<Guid, MarkValue>(held.ProjectMarks)
+        {
+            [Marks.CodeBooks.Guid] = new(true, Text: SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/new_york_state_residential"])),
+        } };
+        var outScreen = SetupScreen.Build(savedOut, [], ithaca, new SetupDraft(), lookup: lookup);
+        Assert.Null(outScreen.ZoneHeld);
+        Assert.False(ScreenOne.HeldDoubted(outScreen, null));
         // another address typed (not saved) changes nothing: the check was sent with the saved one (review round 3)
         var typed = new SetupDraft();
         typed.Choose(Marks.Address, "953 Danby Rd");

@@ -261,8 +261,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// is for (SetupFacts.PlaceChanged).</summary>
     public string? AddressSaved { get; init; }
 
-    /// <summary>The district the project holds (the "Gordium: Zoning district" mark's text), or null: what a check was
-    /// sent with, read from the saved model alone, never through the form's field list (which leaves the district out
+    /// <summary>The district the project holds (the "Gordium: Zoning district" mark's text), or null (none, or one the
+    /// saved books or the place leave out, never sent): what a check was sent with, read from the saved model alone, never through the form's field list (which leaves the district out
     /// when the draft unticks Zoning, so an unsaved untick hid a doubt: review round 5 of #542).</summary>
     public string? ZoneHeld { get; init; }
 
@@ -418,7 +418,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
             AddressSaved = ProjectFacts.Address(model),
-            ZoneHeld = Marks.Text(SetupFacts.Get(model, Marks.Zone)),
+            // a district the check sets aside (the saved books leave zoning out, or the place has none) is held by no
+            // check: never doubted, never blocking one (review round 6 of #542); the draft's unsaved ticks never count
+            ZoneHeld = options?.Place is { Zoning: false } || CodeBookTicks.ZoningLeftOut(model, options, null)
+                ? null : Marks.Text(SetupFacts.Get(model, Marks.Zone)),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         // a district the lookup isn't sure of, shown and not confirmed: the form waits for it, and no check is sent on it,
