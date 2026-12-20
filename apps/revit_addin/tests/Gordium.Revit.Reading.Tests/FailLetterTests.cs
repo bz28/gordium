@@ -241,6 +241,26 @@ public sealed class FailLetterTests
         // a book never checked says so, never "no fails" (review round 2)
         Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Pass, 0));
         Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0));
+        // a book partly checked says its rules not checked too: no filter shows them (review round 4)
+        Assert.Equal("BCNYS: no fails · 3 rules under other filters · 40 not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 40));
+        // and the tree passes them in: on the real answers, each hidden book's line says its rules not checked
+        var said = 0;
+        foreach (var (name, m) in Real())
+        {
+            var tally = PaneTree.Count(m.Views!);
+            var fail = new HashSet<string>();
+            PaneTree.Choose(fail, PaneFilter.Fail);
+            if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false) is not { } laid)
+                continue;
+            foreach (var book in m.Views!.Code.Where(b => tally.NotChecked[b] > 0 && !tally.Counts[b].IsZero))
+                if (laid.OfType<HiddenBookEntry>().FirstOrDefault(h => h.Book == FailLetter.BookName(book.Title)) is { } line)
+                {
+                    Assert.EndsWith($" · {tally.NotChecked[book]} not checked", line.Words, StringComparison.Ordinal);
+                    said++;
+                    Output($"{name}: {line.Words}");
+                }
+        }
+        Output($"{said} hidden books' lines say their rules not checked");
         Assert.Equal("BCNYS", FailLetter.BookName("2025 Building Code of New York State (BCNYS)"));
         Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", FailLetter.BookName("City of Ithaca Code, Chapter 325 Zoning"));
     }

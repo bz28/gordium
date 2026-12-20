@@ -113,12 +113,20 @@ def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(
     ([0.00003], [0.0], ast.Gt, "sf", "0.00003 sq ft measured · > 0 sq ft needed"),
     # one that misses it stays rounded the stricter way (it already reads as missing it)
     ([31.999], [32.0], ast.GtE, "in", "31.99 in measured · ≥ 32 in needed"),
+    # and one a hair past its limit never reads as meeting it (review round 4: the rounding's nudge said 32 - 1e-12 as
+    # "32 in" against "≥ 32 in"): said to the places that tell them apart
+    ([32 - 1e-12], [32.0], ast.GtE, "in", "31.999999999999 in measured · ≥ 32 in needed"),
+    ([25 + 1e-11], [25.0], ast.LtE, "ft", "25.00000000001 ft measured · ≤ 25 ft allowed"),
 ])
 def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, limits, op, unit, want):
     """A pass card says what was measured (the pane redesign, 2026-12-20): the same numbers the comparison used, the
     worst reading of several, rounded the stricter way, never a status word."""
     got = panel_data.figure(values, limits, op, unit)
     assert got["words"] == want
+    # the said numbers meet, or miss, the limit exactly as the comparison did
+    nums = re.findall(r"-?[\d,]+(?:\.\d+)?", got["words"])
+    shown, need = (float(n.replace(",", "")) for n in nums[:2])
+    assert panel_data._meets(op, shown, need) == panel_data._meets(op, got["measured"], got["limit"])
     assert not re.search(r"compl|pass|fail", got["words"], re.I)
     worst = min(range(len(values)), key=lambda k: panel_data._margin(values[k], op, limits[k]))
     assert got["measured"] == values[worst] and got["limit"] == limits[worst] and got["readings"] == len(values)

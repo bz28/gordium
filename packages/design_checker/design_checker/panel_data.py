@@ -399,10 +399,12 @@ def figure(values: list, limits: list, op, unit: str) -> dict:
     shown = _ceil(got) if maximum else _floor(got)
     need = _floor(limit) if maximum else _ceil(limit)
     said_got, said_need = _amount(shown, unit), _amount(need, unit)
-    # rounding the stricter way can only make a figure that meets its limit read as missing it ("32 in measured · ≥
-    # 32.01 in needed" of 32.006 against 32.005; "4 in measured · < 4 in allowed" of 3.99996 under a strict limit):
-    # then both are said as measured, to the fewest places that still tell them apart the way the comparison did
-    if _meets(op, got, limit) and not _meets(op, shown, need):
+    # rounding the stricter way can make a figure that meets its limit read as missing it ("32 in measured · ≥ 32.01
+    # in needed" of 32.006 against 32.005; "4 in measured · < 4 in allowed" of 3.99996 under a strict limit), and the
+    # rounding helpers' nudge (_floor, _ceil) one a hair past its limit read as meeting it ("32 in measured · ≥ 32 in
+    # needed" of 32 - 1e-12: review round 4 of GOD-28): either way both are said as measured, to the fewest places
+    # that still tell them apart the way the comparison did
+    if _meets(op, got, limit) != _meets(op, shown, need):
         said_got, said_need = _apart(got, limit, op, unit)
     sign = SIGNS[op]
     words = (("worst " if len(values) > 1 else "") + said_got + " measured · " + sign + " "
@@ -421,11 +423,12 @@ def _amount_to(x: float, unit: str, places: int) -> str:
 
 
 def _apart(got: float, limit: float, op, unit: str) -> tuple[str, str]:
-    """A figure that meets its limit and its limit, each to the fewest places (3 and up) whose said numbers still meet
-    it the way the comparison did; at the most, every digit (repr) of both."""
+    """A figure and its limit, each to the fewest places (3 and up) whose said numbers still meet it, or miss it, the
+    way the comparison did; at the most, every digit (repr) of both."""
+    meets = _meets(op, got, limit)
     for places in range(3, 13):
         a, b = round(got, places), round(limit, places)
-        if _meets(op, a, b):
+        if _meets(op, a, b) == meets:
             return _amount_to(got, unit, places), _amount_to(limit, unit, places)
     return (f"{got!r} {UNIT_WORDS.get(unit, unit)}".rstrip(), f"{limit!r} {UNIT_WORDS.get(unit, unit)}".rstrip())
 
