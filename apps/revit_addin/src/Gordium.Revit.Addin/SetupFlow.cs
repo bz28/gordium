@@ -110,6 +110,18 @@ internal static class SetupRun
     /// is shown or another address is looked up).</summary>
     private static AddressLookupState? _lookup;
 
+    /// <summary>The address and district each project's results were checked with (its request's facts, recorded when
+    /// the answer is shown), by document key: what a doubt is judged against (ScreenOne.SentDoubted), never the form.</summary>
+    private static readonly Dictionary<string, SentDistrict> SentFor = new(StringComparer.Ordinal);
+
+    /// <summary>Records what <paramref name="doc"/>'s shown results were checked with.</summary>
+    internal static void Sent(Document doc, ProjectRequest request) => SentFor[Key(doc)] = SentDistrict.Of(request.Facts);
+
+    /// <summary>Whether this session's lookup of <paramref name="doc"/> doubts the district <paramref name="request"/>
+    /// sends (or sent) and the architect hasn't confirmed it: never a check sent on it, never its answer shown as current.</summary>
+    internal static bool Doubts(Document doc, ProjectRequest? request) =>
+        request is not null && _doc is not null && _doc.Equals(doc) && ScreenOne.SentDoubted(_lookup, SentDistrict.Of(request.Facts), Draft);
+
     /// <summary>The facts already filled in by itself from a lookup, by the lookup (a new lookup fills again).</summary>
     private static readonly HashSet<(AddressLookupState Lookup, MarkDefinition Mark)> Filled = [];
 
@@ -244,6 +256,25 @@ internal static class SetupRun
         return (screen, SetupGate.Decide(screen.Needed, Anyway.TryGetValue(Key(doc), out var a) ? a : null));
     }
 
+    /// <summary>Whether the results shown for <paramref name="doc"/> rest on a district this session's lookup doubts and
+    /// the architect hasn't confirmed: the district they were checked with, as recorded (<see cref="Sent"/>).</summary>
+    internal static bool ResultsDoubted(Document doc) =>
+        _doc is not null && _doc.Equals(doc) && SentFor.TryGetValue(Key(doc), out var sent) && ScreenOne.SentDoubted(_lookup, sent, Draft);
+
+    /// <summary>The form's screen for <paramref name="doc"/> when the district it holds is one this session's address
+    /// lookup isn't sure of and the architect hasn't confirmed or changed (ScreenOne.Doubt): no check is sent then, anyway
+    /// or not (the district a request sends is judged on the request itself: Doubts); null otherwise (no lookup of this
+    /// project with a doubted district: nothing read).</summary>
+    internal static SetupScreen? ZoneDoubted(Document doc)
+    {
+        if (_doc is null || !_doc.Equals(doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
+            return null;
+        var screen = Read(doc);
+        // the form showing the doubted district; the district the request actually sends is judged once it is read
+        // (CheckProject: Doubts, before the send)
+        return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) ? screen : null;
+    }
+
     /// <summary>Shows the form (Revit's thread): the screen given (Check project's) or read now (Mark facts, the
     /// results' Set up button); <paramref name="notice"/> says why it shows (a check that couldn't be sent).</summary>
     internal static void Show(UIApplication ui, Document doc, SetupScreen? screen = null, string? notice = null)
@@ -292,6 +323,10 @@ internal static class SetupRun
         if (AutoFill(_shown))
             _shown = SeenRooms(Screen(), ResultsPane.ShowsSetup());
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
+        // results checked on a district the field shows in doubt (the lookup ending, or the field changed back to the one
+        // it doubts) are kept no longer, nor shown as current anywhere (merge of #541: the Results tab shows them again)
+        if (_doc is not null && ResultsDoubted(_doc))
+            ResultsPane.ZoneDoubted(_doc);
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for
     }
@@ -594,6 +629,14 @@ internal static class SetupRun
                     Draft.Choose(mark, value, SetupSources.Found(done.Finding, mark));
             Redraw();
         },
+        // the district the lookup isn't sure of, confirmed by the architect's click (ScreenOne.Doubt): chosen with its map's
+        // source where the field doesn't show it yet, only while the lookup is for the address the form holds
+        ConfirmZone = zone =>
+        {
+            if (_model is not null)
+                ScreenOne.Confirm(Screen(), Draft, zone);
+            Redraw();
+        },
     };
 
     /// <summary>Shows a screen of the form by its old tab's key (kept with the folds open): "" step 1, or the rooms or
@@ -626,6 +669,7 @@ internal static class SetupRun
             if (Draft.SourceOf(mark) is not null)
                 Draft.Forget(mark);
         Filled.Clear();
+        Draft.ForgetZoneConfirmed();                         // a district confirmed against the last lookup: asked again
         SetupFacts.LookingUp(Draft, _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)), sent);
         _lookup = new AddressLookupState(sent, null, null);
         Redraw();
@@ -665,7 +709,7 @@ internal static class SetupRun
                     // the place its parcel map found the lot in, or outside it, for this address (saved on Save with
                     // it); a lookup that failed or doubts the lot changes nothing
                     SetupFacts.LookedUp(Draft, found, sent);
-                    Redraw();
+                    Redraw();                                // a doubt of the district on the field greys the results (Redraw)
                 });
             }
         });
@@ -719,6 +763,13 @@ internal static class SetupRun
                 // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
                 if (SetupGate.NeverSent(screen.Needed))
                 {
+                    // a district the lookup isn't sure of, unconfirmed: step 1, where its field says so (ScreenOne.Doubt)
+                    if (screen.Needed.Contains(SetupScreen.ZoneDoubtKey))
+                    {
+                        SetupPages.Show(Open, SetupPage.Project);
+                        said = (said + " " + ScreenOne.ConfirmZoneFirst).Trim();
+                        ResultsPane.Say(said);
+                    }
                     ShowKept(ui, doc, screen, null);
                     return;
                 }
