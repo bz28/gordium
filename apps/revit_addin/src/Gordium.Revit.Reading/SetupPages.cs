@@ -32,6 +32,11 @@ public static class SetupPages
     /// itself (design audit, 2026-12-19: step 3's foot said step 1's "Choose the zoning district"). Step 1 names its
     /// own missing answers (ScreenOne.ContinueWaits); the code books, their confirming; any other step says nothing,
     /// its Start button naming what it waits for.</summary>
+    /// <summary>Whether a press on a step's Back or Continue is the second of a double click (the mouse's click count,
+    /// which counts by time and place, not by button): it lands on the next step's button drawn in the same place, and
+    /// is never taken (Revit walkthrough test16: Back from step 4 went to step 2).</summary>
+    public static bool SecondClick(int clickCount) => clickCount > 1;
+
     public static bool FootSays(SetupPage page, bool booksToConfirm) =>
         page == SetupPage.Project || page == SetupPage.CodeBooks && booksToConfirm;
 
@@ -257,7 +262,9 @@ public static class SetupSummary
             : rows.Any(r => !r.LeftOut) ? "None ticked that applies" : "None ticked";
     }
 
-    /// <summary>Step 3's line: the sleeping rooms ticked, and the marks inside the building set.</summary>
+    /// <summary>Step 3's line: the sleeping rooms ticked, then the lists that still need the architect, named as step 3's
+    /// cards name them ("Needs you: Clear opening size, Room function"; Revit walkthrough test16: the summary said "8 of 10
+    /// marks set" without saying which), or "all set".</summary>
     public static string RoomsLine(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -266,9 +273,11 @@ public static class SetupSummary
             screen.Rooms.Count == 0 ? "No rooms drawn yet"
                 : $"{screen.Rooms.Count(r => r.Ticked)} of {screen.Rooms.Count} rooms ticked as sleeping rooms",
         };
-        var lines = SetupSteps.MoreLines(screen);
-        if (lines.Count > 0)
-            parts.Add($"{lines.Count(l => l.Done)} of {lines.Count} marks set");
+        var open = RoomsMarks.Marks(screen).Where(l => !l.Done).Select(RoomsMarks.PlainName).ToList();
+        if (open.Count > 0)
+            parts.Add("Needs you: " + string.Join(", ", open));
+        else if (RoomsMarks.Marks(screen).Count > 0)
+            parts.Add("every list set");
         return string.Join(" · ", parts);
     }
 

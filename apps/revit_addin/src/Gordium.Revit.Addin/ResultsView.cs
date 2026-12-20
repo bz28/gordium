@@ -361,7 +361,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         all.Children.Add(SelectionSlot);
         all.Children.Add(_bodyHost);
         Content = all;
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
         _sub.Text = PaneWords.NotCheckedYet;
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Welcome, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
         Welcome();
@@ -444,6 +444,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
     }
 
+    /// <summary>What the pane's body shows, its tabs following at once (Revit walkthrough test16: results drawn by Save
+    /// and check under a "Project details" tab still selected; every body change now goes through here).</summary>
+    private void ShowBody(W.UIElement? body)
+    {
+        _bodyHost.Child = body;
+        UpdateTabs();
+    }
+
     /// <summary>Which tab is selected now (the renders read it).</summary>
     internal PaneTab SelectedTab => PaneTabs.Selected(ShowsSetup);
 
@@ -505,7 +513,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var progress = Progressing();
         progress.Margin = new W.Thickness(0, 0, 0, 12);
         _missing.Children.Add(progress);
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
         Relayout();
     }
 
@@ -549,7 +557,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         _missing.Children.Add(frame);
         _sub.Text = PaneWords.NotCheckedYet;
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
         UpdateTabs();
     }
 
@@ -604,12 +612,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (_beforePick is not null)
                 return;
             _beforePick = _bodyHost.Child ?? new C.Border();
-            _bodyHost.Child = PickCard(cancel);
+            ShowBody(PickCard(cancel));
             return;
         }
         if (_beforePick is null)
             return;
-        _bodyHost.Child = _beforePick;
+        ShowBody(_beforePick);
         _beforePick = null;
         UpdateTabs();
     }
@@ -830,7 +838,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             _placed = [];
             _missing.Children.Add(first);
-            _bodyHost.Child = _missingScroll;
+            ShowBody(_missingScroll);
             _missingScroll.ScrollToTop();
             Relayout();
             return;
@@ -840,7 +848,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _placed = [];
             ShowMissing(content.Missing);
             _missing.Children.Add(Small(content.Files, top: 8));
-            _bodyHost.Child = _missingScroll;
+            ShowBody(_missingScroll);
             Relayout();
             return;
         }
@@ -871,7 +879,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _summary = () => Summary(model, parts, stale);
         _folds = folds;
         Chips(stale);
-        _bodyHost.Child = _results;
+        ShowBody(_results);
         Relayout();
         if (_detailId is { } open)                               // a detail open: shown again from this answer if its
             OpenDetail(open, keepOffset: true);                  // row is still listed (stale: saying so), else the list
@@ -1452,7 +1460,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _placed = [];
         _summary = null;
         _missing.Children.Clear();
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
         Relayout();
         _sub.Text = "Not checked";
         if (failure is null)
@@ -1561,7 +1569,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         _missing.Children.Add(frame);
         _sub.Text = SetupPages.Title;
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
         UpdateTabs();
     }
 
@@ -1804,7 +1812,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (!ReferenceEquals(_bodyHost.Child, _setupPage))
             {
                 _content = form;
-                _bodyHost.Child = _setupPage;
+                ShowBody(_setupPage);
                 FillSetupScroll();
             }
             UpdateTabs();
@@ -1950,7 +1958,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         page.Children.Add(_setupFoot);
         page.Children.Add(_setupScroll);
         _setupPage = page;
-        _bodyHost.Child = page;
+        ShowBody(page);
         _setupPad = 0;                                          // shown anew: no gap kept from an earlier form
         _setupBelow = 0;
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
@@ -2975,7 +2983,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (index < 0)
         {
             _detailId = null;
-            _bodyHost.Child = _content?.Model is null ? _missingScroll : _results;
+            ShowBody(_content?.Model is null ? _missingScroll : _results);
             return;
         }
         if (!keepOffset && _detailId is null && Find<C.ScrollViewer>(_list) is { } sv)
@@ -2989,7 +2997,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content?.Model?.Views is { } views)
             detail = detail with { Page = DetailPages.Of(detail, rows[index], ResultViews.CardsOf(views, id, _content?.Questions, _answers), DoneOf(id)) };
         _detail = DetailView.Build(detail, this, canStepBack: index > 0, canStepOn: index < rows.Count - 1);
-        _bodyHost.Child = _detail;
+        ShowBody(_detail);
         _detail.Focus();
     }
 
@@ -3006,7 +3014,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_detailId is not { } id)
             return;
         _detailId = null;
-        _bodyHost.Child = _results;
+        ShowBody(_results);
         _results.UpdateLayout();
         if (Find<C.ScrollViewer>(_list) is { } sv)
             sv.ScrollToVerticalOffset(_listOffset);
@@ -3083,7 +3091,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
         {
             _detailId = null;
-            _bodyHost.Child = _results;
+            ShowBody(_results);
             _view = ResultsViewKind.Topics;
             PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Needs input filter
             _openView.UnionWith(calm.Keys);
@@ -3101,7 +3109,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (CalmPane.PathTo(views, id, _content?.Questions, _answers) is not { Count: > 0 } path)
                 return;
             _detailId = null;
-            _bodyHost.Child = _results;
+            ShowBody(_results);
             _view = ResultsViewKind.Topics;
             PaneTree.Choose(_openView, PaneFilter.All);              // no filter prunes the way to it
             _openView.UnionWith(path);
@@ -3113,7 +3121,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (ResultViewList.AnswerWay(views, id, _content?.Questions, _answers) is not { } way)
             return;
         _detailId = null;
-        _bodyHost.Child = _results;
+        ShowBody(_results);
         _view = way.View;
         _openView.UnionWith(way.Keys);
         ShowSearch(false);

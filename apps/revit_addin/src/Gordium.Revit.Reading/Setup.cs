@@ -138,6 +138,11 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// <summary>Nothing left to set (nothing of the kind drawn counts as done: there is nothing to set).</summary>
     public bool Done => DoneWhen ?? Set >= Total;
 
+    /// <summary>What is not set, named one per line's own unit (a per-type line's types: "Casement 3'-0\" × 5'-0\" (12)"),
+    /// listed on its page so it shows what its count counts (Revit walkthrough test16: "33 of 93" over an empty page).
+    /// Empty when not named.</summary>
+    public IReadOnlyList<string> UnsetNames { get; init; } = [];
+
     /// <summary>A line whose blank has its own meaning says when it is done itself (the exits: once one is marked).</summary>
     public bool? DoneWhen { get; init; }
 
@@ -1966,7 +1971,11 @@ public static class SetupChecklist
                 clearUnset, true, false,
                 "The law needs the clear opening; Revit stores the frame size. Gordium fills a maker's published clear opening as a " +
                 "draft only where it holds that maker's data for the exact product; otherwise take it from the maker's tables.",
-                "Not confirmed: no clear opening is sent, so the opening's size rules need review.", [], clearNotes),
+                "Not confirmed: no clear opening is sent, so the opening's size rules need review.", [], clearNotes)
+            {
+                UnsetNames = [.. types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is null)
+                                      .Select(t => $"{TypeName(t.First())} ({t.Count()})")],
+            },
         };
         if (routes)
         {
@@ -2136,7 +2145,7 @@ public static class SetupChecklist
                    "load, and its story's, at needs review.",
                    suggestions, notes);
         // the rooms to clear said in the count itself, never only behind "Why?" (review round 4: "Select 2" read as to set)
-        line = line with { Picks = Pick(counted, Marks.RoomFunction, RoomFunctions.Table) };
+        line = line with { Picks = [.. Pick(counted, Marks.RoomFunction, RoomFunctions.Table).Select(p => p with { Words = RoomFunctions.Menu })] };
         if (clear.Count == 0 && unlisted.Count == 0)
             return line;
         var said = new List<string>();

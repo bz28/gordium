@@ -37,6 +37,9 @@ internal sealed class RoomsStep : ISetupStep
     private readonly bool _focusTitle;
     private readonly string? _focusCard;
 
+    /// <summary>The open set, read only (the filter's own reading of it).</summary>
+    private IReadOnlySet<string> _seen => _open as IReadOnlySet<string> ?? new HashSet<string>(_open);
+
     internal RoomsStep(SetupControls controls)
     {
         _c = controls;
@@ -143,9 +146,12 @@ internal sealed class RoomsStep : ISetupStep
                 _screen.Rooms.Count == 0 ? RoomsMarks.NoRooms(_screen.Noun) : RoomsMarks.SleepingLine(_screen.Rooms, _draft), null),
         };
         // a bedroom's or unit's one pick: the card counts its rows, adding up to them (Ben, 2026-12-19)
-        items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), $"Gordium: {l.Mark.Name} ({l.Title}). {l.WhyAsked}",
+        items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), RoomsMarks.MarkTip(l),
                                                                       l.Done, l.OnePick.Count > 0 ? OnePicks.CardLine(l, _draft)
-                                                                              : l.Done ? RoomsMarks.DoneLine(l) : RoomsMarks.NeedsLine(l), l)));
+                                                                              : l.Done ? RoomsMarks.DoneLine(l)
+                                                                              : l.YesNo.Count > 0 || l.Picks.Count > 0
+                                                                                  ? ListPages.Counts(_screen, _draft, l.Key) is var (need, total) ? RoomsMarks.NeedsLine(l, need, total) : ""
+                                                                                  : RoomsMarks.NeedsLine(l), l)));
         return items;
     }
 
@@ -330,8 +336,8 @@ internal sealed class RoomsStep : ISetupStep
     /// <summary>The page's actions as its content made them, for the foot.</summary>
     private C.WrapPanel _foot = new();
 
-    /// <summary>The page's foot, pinned: Back, then the one primary action (Accept, else Save, else the statement, else
-    /// Show in model), every other a text button.</summary>
+    /// <summary>The page's foot, pinned: the one primary action (Accept, else Save, else the statement; nothing left to
+    /// answer, "Done"), every other a text button. Back is the head's alone (walkthrough test16: Back shown twice).</summary>
     private C.Border Foot(Item i)
     {
         var line = new C.WrapPanel { Tag = PageFootTag };
@@ -346,7 +352,11 @@ internal sealed class RoomsStep : ISetupStep
         // other list's, the architect's own answers (a bedroom's pick one, however many windows it writes)
         var sleeping = i.Key == RoomsMarks.SleepingKey;
         var unsaved = sleeping ? ListPages.Writes(_screen, _draft, i.Key).Count : ListPages.Unsaved(_screen, _draft, i.Key);
-        if (unsaved > 0)
+        // the page's Accept writes its own answers too (walkthrough test16): said on it, no Save beside it
+        var accepting = _foot.Children.OfType<C.Button>().FirstOrDefault(x => Equals(x.Tag, AcceptAllTag));
+        if (unsaved > 0 && accepting is { Content: string acceptWords })
+            accepting.Content = ListPages.AcceptLabel(acceptWords, _screen, _draft, i.Key);
+        else if (unsaved > 0)
         {
             var (picks, answers) = ListPages.UnsavedParts(_screen, _draft, i.Key);
             var said = sleeping ? ListPages.Count(unsaved, "room") : ListPages.PartsWords(picks, answers);
@@ -370,6 +380,8 @@ internal sealed class RoomsStep : ISetupStep
             back.ToolTip = $"Back to {SetupPages.Name(SetupPage.Rooms)}: nothing on this page is left to accept";
             back.SetResourceReference(W.FrameworkElement.StyleProperty, "button.primary");
         }
+        else
+            line.Children.Remove(back);                       // the head's "‹ Back" is the page's one Back (walkthrough test16)
         foreach (var b in actions.OrderBy(b => ReferenceEquals(b, primary) ? 0 : 1))
         {
             if (ReferenceEquals(b, primary))
@@ -402,7 +414,7 @@ internal sealed class RoomsStep : ISetupStep
                          (SetupSteps.SuggestsLine(l) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
         all.Tag = AcceptAllTag;
         // counted as written (one per element and mark: SetupWrites.Accept)
-        all.Click += (_, _) => _do.AcceptList(l.Key, l.Suggestions, ListPages.SavedWords(SetupWrites.Accept(l.Suggestions).Count, "answer", RoomsMarks.PlainName(l)));
+        all.Click += (_, _) => _do.AcceptList(l.Key, l.Suggestions, ListPages.AcceptSaid(_screen, _draft, l.Key, l.Suggestions, 0, SetupWrites.Accept(l.Suggestions).Count, RoomsMarks.PlainName(l)));
         _foot.Children.Add(all);
         if (l.Unset.Count > 0)
             _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n), $"Selects the {l.Unset.Count} not set in Revit"));
@@ -431,6 +443,13 @@ internal sealed class RoomsStep : ISetupStep
         inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
         foreach (var n in l.Notes)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
+        // what its count counts, named (never a count over an empty page)
+        foreach (var name in l.UnsetNames)
+        {
+            var row = Words(name, Body, wrap: true, top: 4);
+            row.Tag = UnsetNameTag;
+            inside.Children.Add(row);
+        }
         inside.Children.Add(Muted(l.IfBlank, top: 8, wrap: true));
         if (l.Unset.Count > 0)
             _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n),
@@ -599,7 +618,7 @@ internal sealed class RoomsStep : ISetupStep
         {
             foreach (var g in rows.GroupBy(r => r.Row.Group))
             {
-                var shown = g.Where(r => !NeedsOnly || ListPages.Needs(r)).OrderBy(r => ListPages.Needs(r) ? 0 : 1).ToList();
+                var shown = g.Where(r => ListPages.Shown(_seen, r.Row.Key, ListPages.Needs(r))).OrderBy(r => ListPages.Needs(r) ? 0 : 1).ToList();
                 if (shown.Count == 0)
                     continue;
                 if (!string.IsNullOrEmpty(g.Key))
@@ -629,7 +648,7 @@ internal sealed class RoomsStep : ISetupStep
                 inside.Children.Add(section);
                 inside.Children.Add(Muted(ListPages.OthersWhy(list.Key), top: 0, wrap: true));
             }
-            var grid = new C.Primitives.UniformGrid { Columns = 1, Tag = TwoColumnsTag };
+            var grid = new ColumnsPanel { Columns = 1, Tag = TwoColumnsTag };
             foreach (var (room, boxes) in TickBoxes.Levels(list))
                 if (OpeningsRow(list, room, boxes) is { } row)
                     grid.Children.Add(row);
@@ -638,7 +657,7 @@ internal sealed class RoomsStep : ISetupStep
         else if (!list.Openings)
             foreach (var (level, all) in TickBoxes.Levels(list))
             {
-                var boxes = all.Where(b => !NeedsOnly || ListPages.Needs(b)).ToList();
+                var boxes = all.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b))).ToList();
                 if (boxes.Count == 0)
                     continue;
                 var label = Ink(Words(level, Caption, semibold: true, top: 8), PanelTokens.TextMuted);
@@ -682,7 +701,7 @@ internal sealed class RoomsStep : ISetupStep
                 var all = Button(OnePicks.AcceptWords(n, others.Count), primary: true, picks + chips + "Anything else stays as it is. One undo step.");
                 all.Tag = AcceptAllTag;
                 // written whole, back to step 3 saying so (a write refused keeps the page, saying why)
-                all.Click += (_, _) => _do.AcceptList(list.Key, take, words);
+                all.Click += (_, _) => _do.AcceptList(list.Key, take, ListPages.AcceptSaid(_screen, _draft, list.Key, take, n, SetupWrites.Accept(others).Count, RoomsMarks.PlainName(line)));
                 buttons.Children.Add(all);
             }
         }
@@ -718,6 +737,8 @@ internal sealed class RoomsStep : ISetupStep
     internal const string WhyPicksTag = "setup.picks_why";
     internal const string AcceptMoreTag = "setup.accept_more";
     internal const string OthersTag = "setup.page_others";
+    internal const string UnsetNameTag = "setup.page_unset_name";
+    internal const string YesTag = "setup.chip_yes";
     internal const string OnePickTag = "setup.one_pick";
     internal const string PickStateTag = "setup.pick_state";
     internal const string PickReasonTag = "setup.pick_reason";
@@ -760,6 +781,7 @@ internal sealed class RoomsStep : ISetupStep
             // Choose…, or back to what the model already holds whole (that one Yes, every other No; an exit door row the Yes it shows by itself): the pick taken back,
             // nothing written; any other choice a pick (review round 3)
             var back = value is null || OnePicks.Complete(line, g, value);
+            ListPages.Touch(_open, g.Key);
             _do.Pick(line.Mark, g.Key, g.Name, back ? null : value);
         };
         var tag = PickTagChip(r.State, r.Shown == OnePicks.None);
@@ -866,7 +888,7 @@ internal sealed class RoomsStep : ISetupStep
         // a sleeping room none of whose windows is marked Yes needs review, decided on all of its boxes (never on those the
         // filter shows); the filter hides a room only when nothing in it needs the architect
         var noneMarked = list.Key == "escape_opening" && boxes.Any(b => b.SleepingRoom) && !boxes.Any(b => b.Answer == TickAnswer.Yes && !b.Pending);
-        var shown = boxes.Where(b => !NeedsOnly || ListPages.Needs(b)).ToList();
+        var shown = boxes.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b))).ToList();
         if (shown.Count == 0 && !noneMarked)
             return null;
         var row = new C.Grid { Margin = new W.Thickness(0, 4, 12, 4), Tag = OpeningsRowTag };
@@ -908,7 +930,7 @@ internal sealed class RoomsStep : ISetupStep
         foreach (var (group, all) in PickLists.Groups(list))
         {
             // the ones not answered first; "Hide answered" hides the rest
-            var boxes = all.Where(b => !NeedsOnly || ListPages.Needs(b, list.NoneWord)).OrderBy(b => ListPages.Needs(b, list.NoneWord) ? 0 : 1).ToList();
+            var boxes = all.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b, list.NoneWord))).OrderBy(b => ListPages.Needs(b, list.NoneWord) ? 0 : 1).ToList();
             if (boxes.Count == 0)
                 continue;
             var label = Muted(group, top: 8, wrap: true);         // a plain label, as the tick lists' (no capitals)
@@ -931,7 +953,7 @@ internal sealed class RoomsStep : ISetupStep
             var all = Button(RoomsMarks.AcceptAll(line.Suggestions.Count), primary: true,
                              (SetupSteps.SuggestsLine(line) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
             all.Tag = AcceptAllTag;
-            all.Click += (_, _) => _do.AcceptList(line.Key, line.Suggestions, ListPages.SavedWords(SetupWrites.Accept(line.Suggestions).Count, "pick", RoomsMarks.PlainName(line)));
+            all.Click += (_, _) => _do.AcceptList(line.Key, line.Suggestions, ListPages.AcceptSaid(_screen, _draft, line.Key, line.Suggestions, SetupWrites.Accept(line.Suggestions).Count, 0, RoomsMarks.PlainName(line)));
             _foot.Children.Add(all);
         }
         var select = needs ? line.Unset : line.SavedIds;
@@ -972,6 +994,7 @@ internal sealed class RoomsStep : ISetupStep
             if (word is null || word == (b.Shown ?? PickLists.NotSet))
                 return;
             // Not set, or back to what the mark holds: the pick taken back (a blank is never written)
+            ListPages.Touch(_open, b.Id);
             _do.Pick(list.Mark, b.Id, b.Name, word == PickLists.NotSet || word == b.Held ? null : word);
         };
         // "suggested" after the menu, as a one-pick row's tag (one place for a row's state on every page)
@@ -1037,12 +1060,12 @@ internal sealed class RoomsStep : ISetupStep
     }
 
     /// <summary>The grids that change their columns with the page's width.</summary>
-    private static IEnumerable<C.Primitives.UniformGrid> Grids(W.DependencyObject root)
+    private static IEnumerable<ColumnsPanel> Grids(W.DependencyObject root)
     {
         for (var i = 0; i < M.VisualTreeHelper.GetChildrenCount(root); i++)
         {
             var c = M.VisualTreeHelper.GetChild(root, i);
-            if (c is C.Primitives.UniformGrid { Tag: TwoColumnsTag or FourColumnsTag } g)
+            if (c is ColumnsPanel { Tag: TwoColumnsTag or FourColumnsTag } g)
                 yield return g;
             foreach (var d in Grids(c))
                 yield return d;
@@ -1061,19 +1084,25 @@ internal sealed class RoomsStep : ISetupStep
     {
         var name = Words(list.Openings ? TickBoxes.ChipName(b.Name) : OnePicks.NormalCase(b.Name), Body, semibold: b.Answer == TickAnswer.Yes && !b.Suggested, wrap: true);
         name.MaxWidth = list.Openings ? 150 : 190;
-        var mark = b.Answer == TickAnswer.No ? (b.Pending ? TickBoxes.SuggestsNoWord : TickBoxes.NoWord)
-                 : b.Answer == TickAnswer.Blank ? "?" : b.Suggested ? (list.Key == RoomsMarks.SleepingKey ? TickBoxes.PreTickedWord : TickBoxes.SuggestedWord) : null;
+        // every chip says its value in words (walkthrough test16): "WN03 · Yes", "WN03 · No (suggested)", "WN03 · ?"
+        var mark = TickBoxes.ChipWord(b, list.Key == RoomsMarks.SleepingKey);
         var content = new C.StackPanel { Orientation = C.Orientation.Horizontal };
         content.Children.Add(name);
         var pill = Pill(b.Answer, b.Suggested, name);
-        if (mark is not null)
         {
+            var dot = Words("·", Caption);
+            dot.FontSize = 11;
+            dot.VerticalAlignment = W.VerticalAlignment.Center;
+            dot.Margin = new W.Thickness(4, 0, 0, 0);
+            Ink(dot, b.Answer == TickAnswer.Yes && !b.Suggested ? PanelTokens.AccentInk : PanelTokens.TextMuted);
+            content.Children.Add(dot);
             var tag = Words(mark, Caption);
-            tag.Tag = b.Answer == TickAnswer.Blank ? BlankTag : b.Suggested ? SuggestedTag : NoTag;
+            tag.Tag = b.Answer == TickAnswer.Blank ? BlankTag : b.Suggested || b.Pending ? SuggestedTag : b.Answer == TickAnswer.No ? NoTag : YesTag;
             tag.FontSize = 11;
             tag.VerticalAlignment = W.VerticalAlignment.Center;
-            tag.Margin = new W.Thickness(6, 0, 0, 0);
-            Ink(tag, b.Answer == TickAnswer.Yes ? PanelTokens.Accent : b.Answer == TickAnswer.Blank ? PanelTokens.StatusReview : PanelTokens.TextMuted);
+            tag.Margin = new W.Thickness(4, 0, 0, 0);
+            Ink(tag, b.Answer == TickAnswer.Yes ? (b.Suggested ? PanelTokens.Accent : PanelTokens.AccentInk)
+                     : b.Answer == TickAnswer.Blank ? PanelTokens.StatusReview : PanelTokens.TextMuted);
             content.Children.Add(tag);
         }
         pill.Child = content;
@@ -1100,6 +1129,7 @@ internal sealed class RoomsStep : ISetupStep
         };
         tick.Click += (_, _) =>
         {
+            ListPages.Touch(_open, b.Id);                     // kept in view under Hide answered until the page is left
             if (list.Key == RoomsMarks.SleepingKey)
                 _do.TickRoom(b.Id, tick.IsChecked == true);
             else
@@ -1124,5 +1154,61 @@ internal sealed class RoomsStep : ISetupStep
         face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
         face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
         return new C.ControlTemplate(typeof(C.Button)) { VisualTree = face };
+    }
+}
+
+/// <summary>Rows of <see cref="Columns"/> cells, each row as tall as its own tallest cell (a UniformGrid made every row
+/// the tallest's height: 85 px gaps under one-chip rooms, Revit walkthrough test16).</summary>
+internal sealed class ColumnsPanel : C.Panel
+{
+    private int _columns = 1;
+
+    public int Columns
+    {
+        get => _columns;
+        set
+        {
+            if (_columns == value)
+                return;
+            _columns = value;
+            InvalidateMeasure();
+        }
+    }
+
+    protected override W.Size MeasureOverride(W.Size available)
+    {
+        var n = Math.Max(1, Columns);
+        var cell = double.IsInfinity(available.Width) ? double.PositiveInfinity : available.Width / n;
+        double height = 0, row = 0, widest = 0;
+        for (var i = 0; i < InternalChildren.Count; i++)
+        {
+            var c = InternalChildren[i];
+            c.Measure(new W.Size(cell, double.PositiveInfinity));
+            row = Math.Max(row, c.DesiredSize.Height);
+            widest = Math.Max(widest, c.DesiredSize.Width);
+            if (i % n == n - 1 || i == InternalChildren.Count - 1)
+            {
+                height += row;
+                row = 0;
+            }
+        }
+        return new W.Size(double.IsInfinity(cell) ? widest * n : available.Width, height);
+    }
+
+    protected override W.Size ArrangeOverride(W.Size final)
+    {
+        var n = Math.Max(1, Columns);
+        var cell = final.Width / n;
+        double y = 0;
+        for (var start = 0; start < InternalChildren.Count; start += n)
+        {
+            var row = 0.0;
+            for (var i = start; i < Math.Min(start + n, InternalChildren.Count); i++)
+                row = Math.Max(row, InternalChildren[i].DesiredSize.Height);
+            for (var i = start; i < Math.Min(start + n, InternalChildren.Count); i++)
+                InternalChildren[i].Arrange(new W.Rect((i - start) * cell, y, cell, row));
+            y += row;
+        }
+        return final;
     }
 }

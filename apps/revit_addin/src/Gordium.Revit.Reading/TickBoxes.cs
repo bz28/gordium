@@ -365,6 +365,20 @@ public static class TickBoxes
         return $"{name}: {what}";
     }
 
+    /// <summary>A chip's value in words, beside its name on every chip (Revit walkthrough test16: a click turned "WN03
+    /// suggested No" into a filled "WN03" with no word): "Yes", "No", "No (suggested)", "Yes (suggested)", a sleeping
+    /// room Gordium ticked "Yes (pre-ticked)", not answered "?".</summary>
+    public static string ChipWord(TickBox box, bool sleeping = false)
+    {
+        ArgumentNullException.ThrowIfNull(box);
+        return box.Answer switch
+        {
+            TickAnswer.Yes => box.Pending ? "Yes (suggested)" : box.Suggested ? (sleeping ? $"Yes ({PreTickedWord})" : "Yes (suggested)") : "Yes",
+            TickAnswer.No => box.Pending ? "No (suggested)" : NoWord,
+            _ => "?",
+        };
+    }
+
     /// <summary>A box's answer to a screen reader ("not answered", "Yes, suggested", "No suggested, not accepted").</summary>
     public static string BoxStatus(TickBox box)
     {

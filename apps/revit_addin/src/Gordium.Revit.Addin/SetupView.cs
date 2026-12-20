@@ -372,6 +372,13 @@ internal sealed class SetupView : C.StackPanel
     /// it can be clicked follow the draft there too) and shown only where it is the action.</summary>
     private bool SaveShown => Page is SetupPage.MoreFacts or SetupPage.Summary;
 
+    /// <summary>A double click's second press on Back or Continue: never taken (SetupPages.SecondClick).</summary>
+    private static void SecondClickIgnored(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (SetupPages.SecondClick(e.ClickCount))
+            e.Handled = true;
+    }
+
     private C.Border MakeFooter()
     {
         var p = new C.StackPanel();
@@ -383,6 +390,7 @@ internal sealed class SetupView : C.StackPanel
             b.Margin = new W.Thickness(0, 0, 8, 2);
             b.Tag = BackTag;
             b.Click += (_, _) => _do.Page(back, false);
+            b.PreviewMouseLeftButtonDown += SecondClickIgnored;
             line.Children.Add(b);
         }
         if (SetupPages.Next(Page, FromSummary) is { } next)
@@ -394,6 +402,7 @@ internal sealed class SetupView : C.StackPanel
             c.Tag = ContinueTag;
             _continue = c;
             // Continue on the code books confirms them with the facts as they are (the summary's highlight goes)
+            c.PreviewMouseLeftButtonDown += SecondClickIgnored;
             c.Click += (_, _) =>
             {
                 if (Page == SetupPage.CodeBooks)

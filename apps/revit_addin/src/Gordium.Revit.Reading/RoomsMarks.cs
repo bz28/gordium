@@ -81,6 +81,28 @@ public static class RoomsMarks
         return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
     }
 
+    /// <summary>A needs-you card's line for a list answered on its page (chips or menus): the page's own count, so card
+    /// and page agree (Revit walkthrough test16: the card said "1 suggested" over a page saying "All answered"):
+    /// "3 of 12 not answered · which window each bedroom escapes by", or "All answered · ..." with answers not saved.</summary>
+    public static string NeedsLine(ChecklistLine l, int need, int total)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var state = need <= 0 ? "All answered" : $"{need} of {total} not answered";
+        return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
+    /// <summary>A card's tooltip: the parameter the list writes, named once, then why it is asked ("Gordium: Escape opening.
+    /// ..."; the line's title only where it says more: walkthrough test16 showed "Gordium: Gordium: Escape opening (Escape
+    /// opening)").</summary>
+    public static string MarkTip(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var name = l.Mark.Name.StartsWith("Gordium: ", StringComparison.Ordinal) ? l.Mark.Name : "Gordium: " + l.Mark.Name;
+        var bare = name["Gordium: ".Length..];
+        var title = string.Equals(l.Title, bare, StringComparison.OrdinalIgnoreCase) ? "" : $" ({l.Title})";
+        return $"{name}{title}. {l.WhyAsked}";
+    }
+
     /// <summary>One of <paramref name="noun"/>: "window and door types" → "window or door type" (an "and" of a list is
     /// one "or" the other; each part's last word's plural s dropped: "windows and doors" → "window or door").</summary>
     public static string One(string noun)

@@ -449,8 +449,13 @@ internal static class SetupRun
         SelectHere = (uids, done) => Select(uids, say: false, done),
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
         // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
+        // its own answers not saved written with it (walkthrough test16), then forgotten from the draft
         AcceptList = (list, accepted, words) => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
-                                                      () => (SetupWrites.Accept(accepted), []), committed: () => ListPages.Saved(Open, list, words)),
+                                                      () => (ListPages.AcceptWrites(Screen(), Draft, list, accepted), []), committed: () =>
+                                                      {
+                                                          ListPages.Forget(Screen(), Draft, list);
+                                                          ListPages.Saved(Open, list, words);
+                                                      }),
         // a list page's Save: its share of Save and check's writes, made again from the model read now (a room renamed or
         // drawn since the page was drawn is never written under what it showed), in its own undo step
         SaveList = (list, name) =>

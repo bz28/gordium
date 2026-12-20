@@ -215,7 +215,7 @@ public sealed class PaneTests
         Assert.Contains("_missing.Children.Add(frame);", welcome, StringComparison.Ordinal);    // the empty body only
         Assert.Contains("_everShown |= content.Model is not null;", view, StringComparison.Ordinal);
         // results replace the body the welcome is in
-        Assert.Contains("_bodyHost.Child = _results;", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
+        Assert.Contains("ShowBody(_results);", Between(view, "    internal void Show(PanelContent content)", "\n    }\n"), StringComparison.Ordinal);
     }
 
     /// <summary>No Check again in the header before anything was checked (the welcome's Check project and the form's

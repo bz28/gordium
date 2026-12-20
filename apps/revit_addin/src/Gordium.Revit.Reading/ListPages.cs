@@ -60,6 +60,24 @@ public static class ListPages
 
     /// <summary>The page closed (‹ Back, Esc, the form's Back): step 3's cards again, the keyboard on the card it came
     /// from. Nothing written, nothing forgotten: the picks stay in the draft.</summary>
+    /// <summary>The keys of the rows and chips the architect changed on the page open now.</summary>
+    public const string TouchedPrefix = "rooms.touched:";
+
+    /// <summary>A row or chip changed on the page: kept in view under "Hide answered" until the page is left (Revit
+    /// walkthrough test16: a chip ticked under the filter vanished at once, its new answer unseen).</summary>
+    public static void Touch(ISet<string> open, string id)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        open.Add(TouchedPrefix + id);
+    }
+
+    /// <summary>Whether a row or chip shows: the filter off, or it needs the architect, or they changed it on this page.</summary>
+    public static bool Shown(IReadOnlySet<string> open, string id, bool needs)
+    {
+        ArgumentNullException.ThrowIfNull(open);
+        return !open.Contains(NeedsOnlyKey) || needs || open.Contains(TouchedPrefix + id);
+    }
+
     public static void Close(ISet<string> open)
     {
         ArgumentNullException.ThrowIfNull(open);
@@ -86,7 +104,8 @@ public static class ListPages
     {
         ArgumentNullException.ThrowIfNull(open);
         foreach (var k in open.Where(k => k.StartsWith(Prefix, StringComparison.Ordinal) || k.StartsWith(SavedPrefix, StringComparison.Ordinal)
-                                          || k.StartsWith(FocusCardPrefix, StringComparison.Ordinal) || k == FocusTitleKey || k == NeedsOnlyKey).ToList())
+                                          || k.StartsWith(FocusCardPrefix, StringComparison.Ordinal) || k.StartsWith(TouchedPrefix, StringComparison.Ordinal)
+                                          || k == FocusTitleKey || k == NeedsOnlyKey).ToList())
             open.Remove(k);
     }
 
@@ -233,7 +252,9 @@ public static class ListPages
             var picks = PickLists.Of(line, draft);
             return (picks.NotAnswered, picks.Boxes.Count);
         }
-        return (line.Unset.Count, line.Unset.Count + line.SavedIds.Count);
+        // the card's own count, in the line's own unit (a per-type line's types, never their elements: walkthrough
+        // test16 said "33 of 93" under a card saying "2 types")
+        return (Math.Max(0, line.Total - line.Set), line.Total);
     }
 
     /// <summary>The page's header count, in the amber line's words (a suggestion not accepted is not answered): "9 of 12
@@ -273,6 +294,33 @@ public static class ListPages
         var take = OnePicks.Accepts(line, draft).Concat(others).ToList();
         return (take, n, others, SavedWords(n, SetupWrites.Accept(others).Count, RoomsMarks.PlainName(line)));
     }
+
+    /// <summary>What a page's Accept writes (Revit walkthrough test16: "Accept 14" left the architect's own pick unsaved,
+    /// the card still under Needs you): Gordium's suggestions accepted and the page's own answers not saved, as one undo
+    /// step; where both write one element's mark, the architect's answer, never Gordium's.</summary>
+    public static IReadOnlyList<MarkWrite> AcceptWrites(SetupScreen screen, SetupDraft? draft, string list, IReadOnlyList<Suggestion> accepted)
+    {
+        ArgumentNullException.ThrowIfNull(accepted);
+        var own = Writes(screen, draft, list);
+        var mine = own.Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        return [.. SetupWrites.Accept(accepted).Where(w => !mine.Contains((w.Element, w.Mark.Guid))), .. own];
+    }
+
+    /// <summary>What step 3 says once a page's Accept is written: Gordium's picks and answers (<paramref name="picks"/>,
+    /// <paramref name="answers"/>, less any the architect's own answer replaces) with the page's own not saved.</summary>
+    public static string AcceptSaid(SetupScreen screen, SetupDraft? draft, string list, IReadOnlyList<Suggestion> accepted, int picks, int answers, string name)
+    {
+        ArgumentNullException.ThrowIfNull(accepted);
+        var (p, a) = UnsavedParts(screen, draft, list);
+        var mine = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        var replaced = SetupWrites.Accept(accepted).Count(w => mine.Contains((w.Element, w.Mark.Guid)));
+        var fromAnswers = Math.Min(replaced, answers);
+        return SavedWords(Math.Max(0, picks - (replaced - fromAnswers)) + p, answers - fromAnswers + a, name);
+    }
+
+    /// <summary>A page's Accept with its own answers not saved: "Accept 14 and save 1 pick" (it writes both).</summary>
+    public static string AcceptLabel(string accept, SetupScreen screen, SetupDraft? draft, string list) =>
+        UnsavedParts(screen, draft, list) is var (p, a) && p + a > 0 ? $"{accept} and save {PartsWords(p, a)}" : accept;
 
     /// <summary>The tag of the foot's primary among its buttons' tags, or null: then "Done" is.</summary>
     public static string? Primary(IReadOnlyList<string?> tags) => Answering.FirstOrDefault(tags.Contains);

@@ -575,7 +575,7 @@ internal static class Program
                                   "05: a tick is Yes; the unticked are the saved No and the 4 not answered");
                             // inside the card, no drop-down (Ben, 2026-12-19): the chips' key drawn, a pre-tick named for what Save does
                             Check(FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox) && said.Contains(TickBoxes.TapWords)
-                                  && said.Contains(TickBoxes.PreTickedLegend) && said.Count(t => t == TickBoxes.PreTickedWord) == 4,
+                                  && said.Contains(TickBoxes.PreTickedLegend) && said.Count(t => t == $"Yes ({TickBoxes.PreTickedWord})") == 4,
                                   "05: the rooms inside the card as chips, with their key; Gordium's 4 ticks say pre-ticked (Save marks them)");
                             var blanks = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankTag));
                             Check(blanks == 4, $"05: each room not answered says ? (never drawn as a No) ({blanks})");
@@ -646,7 +646,11 @@ internal static class Program
                                 // the screen's question once, as the frame's title (never repeated in the body)
                                 Check(said.Count(t => t == RoomsMarks.Question) == 1, $"05e: the question said once ({said.Count(t => t == RoomsMarks.Question)})");
                                 Check(said.Contains(RoomsMarks.NeedsHeading(needs)), $"05e: the NEEDS YOU heading ({RoomsMarks.NeedsHeading(needs)})");
-                                var missing = expected.Where(l => !l.Done).SelectMany(l => new[] { RoomsMarks.PlainName(l), RoomsMarks.NeedsLine(l) })
+                                // a chip or menu list's card says its page's count (walkthrough test16); any other, its own line
+                                string CardSays(ChecklistLine l) => l.OnePick.Count > 0 ? OnePicks.CardLine(l, marksDraft)
+                                    : l.YesNo.Count > 0 || l.Picks.Count > 0 ? ListPages.Counts(marksScreen, marksDraft, l.Key) is var (n, t) ? RoomsMarks.NeedsLine(l, n, t) : ""
+                                    : RoomsMarks.NeedsLine(l);
+                                var missing = expected.Where(l => !l.Done).SelectMany(l => new[] { RoomsMarks.PlainName(l), CardSays(l) })
                                                       .Where(w => !said.Contains(w)).ToList();
                                 Check(missing.Count == 0, "05e: each card by its plain name and its one status line" + (missing.Count == 0 ? "" : " (missing: " + string.Join(" | ", missing) + ")"));
                                 Check(expected.All(l => l.Key != SetupSteps.SleepingRoomsKey), "05e: the sleeping rooms are their own item, never a mark twice");
@@ -858,8 +862,8 @@ internal static class Program
                                 var accept = Tagged(RoomsStep.AcceptAllTag);
                                 var foot = FindAll<Border>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, SetupView.FootTag));
                                 Check(accept?.Content as string == OnePicks.AcceptWords(2, PendingOthers(navEscape)) && foot is not null && FindAll<Button>(foot).Contains(accept)
-                                      && FindAll<Button>(foot).Any(b => Equals(b.Tag, SetupView.BackTag)) && !FindAll<SetupView>(p.View).Single().IsAncestorOf(foot),
-                                      "05m: the page's Accept 2 picks and Back pinned in the foot, outside the scrolling page");
+                                      && !FindAll<Button>(foot).Any(b => Equals(b.Tag, SetupView.BackTag)) && !FindAll<SetupView>(p.View).Single().IsAncestorOf(foot),
+                                      "05m: the page's Accept pinned in the foot, outside the scrolling page; Back the head's alone (walkthrough test16)");
                                 var progress = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ProgressTag));
                                 var (need, total) = ListPages.Counts(navScreen, navDraft, "escape_opening");
                                 Check(progress is not null && TextOf(progress) == ListPages.Progress(need, total),
@@ -887,11 +891,17 @@ internal static class Program
                                 Settle(p.View);
                                 var n = OnePicks.AcceptRows(navEscape, navDraft).Count;
                                 var more = PendingOthers(navEscape);
-                                Click(Tagged(RoomsStep.AcceptAllTag));
+                                var (ownPicks, ownAnswers) = ListPages.UnsavedParts(navScreen, navDraft, "escape_opening");
+                                var acceptButton = Tagged(RoomsStep.AcceptAllTag);
+                                Check(ownPicks + ownAnswers > 0 && (acceptButton?.Content as string ?? "").EndsWith(" and save " + ListPages.PartsWords(ownPicks, ownAnswers), StringComparison.Ordinal)
+                                      && Tagged(RoomsStep.SaveListTag) is null,
+                                      $"05m: with the architect's own pick unsaved, the one Accept says it saves it too ({acceptButton?.Content})");
+                                Click(acceptButton);
                                 Settle(p.View);
                                 var savedLine = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.SavedLineTag));
                                 Check(ListPages.Open(open) is null && Cards().Count > 0 && savedLine is not null
-                                      && TextOf(savedLine) == "✓ " + ListPages.SavedWords(n, more, "Escape windows"),
+                                      && TextOf(savedLine) == "✓ " + ListPages.SavedWords(n + ownPicks, more + ownAnswers, "Escape windows")
+                                      && ListPages.Unsaved(navScreen, navDraft, "escape_opening") == 0,
                                       $"05m: Accept returns to step 3, saying {(savedLine is null ? "nothing" : TextOf(savedLine))}");
                             }, width: 680);
                             var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");

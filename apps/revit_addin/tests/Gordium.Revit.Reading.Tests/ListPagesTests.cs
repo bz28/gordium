@@ -199,8 +199,8 @@ public sealed class ListPagesTests
         // element and mark), never a suggestion twice
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("committed is not null ? \"Saved as one undo step (Ctrl+Z undoes it).\"", flow, StringComparison.Ordinal);
-        Assert.Contains("ListPages.SavedWords(SetupWrites.Accept(l.Suggestions).Count", Env.SetupUi, StringComparison.Ordinal);
-        Assert.Contains("ListPages.SavedWords(SetupWrites.Accept(line.Suggestions).Count", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("ListPages.AcceptSaid(_screen, _draft, l.Key, l.Suggestions, 0, SetupWrites.Accept(l.Suggestions).Count", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("ListPages.AcceptSaid(_screen, _draft, line.Key, line.Suggestions, SetupWrites.Accept(line.Suggestions).Count, 0", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("SavedWords(l.Suggestions.Count", Env.SetupUi, StringComparison.Ordinal);
     }
 
@@ -330,7 +330,7 @@ public sealed class ListPagesTests
         Assert.Equal("Saved 1 pick and 1 answer in Escape windows", words);
         // and the page's button sends exactly this take
         Assert.Contains("var (take, n, others, words) = ListPages.PageAccept(line, list, _draft);", Env.SetupUi, StringComparison.Ordinal);
-        Assert.Contains("_do.AcceptList(list.Key, take, words)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("_do.AcceptList(list.Key, take, ListPages.AcceptSaid(_screen, _draft, list.Key, take, n, SetupWrites.Accept(others).Count", Env.SetupUi, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -374,5 +374,114 @@ public sealed class ListPagesTests
         ListPages.Show(open, RoomsMarks.SleepingKey);
         Assert.Equal(RoomsMarks.SleepingKey, ListPages.Keep(open, new SetupScreen("building", [], [], [], [])));
         Assert.Contains("List = ListPages.Keep(_open, _screen);", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    // Revit walkthrough test16 (2026-12-19)
+    [Fact]
+    public void Every_chip_says_its_value_in_words()
+    {
+        TickBox B(TickAnswer a, bool pending = false, bool suggested = false) => new("W", "WN03", "Living", a, suggested, a == TickAnswer.Blank, "") { Pending = pending };
+        Assert.Equal("Yes", TickBoxes.ChipWord(B(TickAnswer.Yes)));
+        Assert.Equal("No", TickBoxes.ChipWord(B(TickAnswer.No)));
+        Assert.Equal("No (suggested)", TickBoxes.ChipWord(B(TickAnswer.No, pending: true, suggested: true)));
+        Assert.Equal("Yes (suggested)", TickBoxes.ChipWord(B(TickAnswer.Yes, pending: true, suggested: true)));
+        Assert.Equal("Yes (pre-ticked)", TickBoxes.ChipWord(B(TickAnswer.Yes, suggested: true), sleeping: true));
+        Assert.Equal("?", TickBoxes.ChipWord(B(TickAnswer.Blank)));
+        // the chip draws it, whatever its answer (never a Yes with no word)
+        Assert.Contains("var mark = TickBoxes.ChipWord(b, list.Key == RoomsMarks.SleepingKey);", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Hide_answered_keeps_what_was_just_changed_until_the_page_is_left()
+    {
+        var open = new HashSet<string> { SetupPages.RoomsKey };
+        ListPages.Show(open, "escape_opening");
+        open.Add(ListPages.NeedsOnlyKey);
+        Assert.False(ListPages.Shown(open, "WN03", needs: false));
+        ListPages.Touch(open, "WN03");                                         // the architect ticks it
+        Assert.True(ListPages.Shown(open, "WN03", needs: false));
+        ListPages.Close(open);                                                 // left: forgotten
+        open.Add(ListPages.NeedsOnlyKey);
+        Assert.False(ListPages.Shown(open, "WN03", needs: false));
+        Assert.Contains("ListPages.Touch(_open, b.Id);", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_page_s_accept_saves_the_architect_s_own_answers_too()
+    {
+        var line = EscapeWithOthers();
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        draft.TickMark(Marks.EscapeOpening, "D1", "D1", true);                 // their own answer, over Gordium's No
+        var list = TickBoxes.Of(line, draft);
+        var (take, picks, others, _) = ListPages.PageAccept(line, list, draft);
+        var writes = ListPages.AcceptWrites(screen, draft, "escape_opening", take);
+        Assert.Contains(writes, w => w.Element == "D1" && w.Value.Integer == 1);   // theirs written, never Gordium's No
+        Assert.DoesNotContain(writes, w => w.Element == "D1" && w.Value.Integer == 0);
+        Assert.Contains(writes, w => w.Element == "W3" && w.Value.Integer == 0);
+        Assert.Equal("Saved 1 pick and 2 answers in Escape windows",
+                     ListPages.AcceptSaid(screen, draft, "escape_opening", take, picks, SetupWrites.Accept(others).Count, "Escape windows"));
+        Assert.Equal("Accept 1 pick and 1 more and save 1 answer", ListPages.AcceptLabel(OnePicks.AcceptWords(picks, others.Count), screen, draft, "escape_opening"));
+        // the flow writes them in the same undo step, then forgets them from the draft
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("() => (ListPages.AcceptWrites(Screen(), Draft, list, accepted), [])", flow, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_list_card_says_its_page_s_count()
+    {
+        var line = EscapeWithOthers() with { OnePick = [] };
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        foreach (var id in new[] { "W1", "W2", "W3", "D1" })
+            draft.TickMark(Marks.EscapeOpening, id, id, false);
+        var (need, total) = ListPages.Counts(screen, draft, "escape_opening");
+        Assert.Equal(0, need);
+        Assert.StartsWith("All answered", RoomsMarks.NeedsLine(line, need, total), StringComparison.Ordinal);   // never "4 suggested"
+        Assert.Contains("RoomsMarks.NeedsLine(l, need, total)", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_per_type_page_counts_and_names_its_types_as_its_card_does()
+    {
+        var line = new ChecklistLine("clear_opening", Marks.ClearConfirmed, "Clear opening confirmed", "window and door types", 4, 6,
+                                     [.. Enumerable.Range(0, 33).Select(i => $"e{i}")], true, false, "", "", [], [])
+        { UnsetNames = ["Casement 3'-0\" × 5'-0\" (20)", "Single-Flush 3'-0\" × 7'-0\" (13)"] };
+        var screen = new SetupScreen("building", [], [line], [], []);
+        Assert.Equal((2, 6), ListPages.Counts(screen, null, "clear_opening"));      // types, never their 33 elements
+        Assert.StartsWith("2 window and door types", RoomsMarks.NeedsLine(line), StringComparison.Ordinal);
+        Assert.Contains("foreach (var name in l.UnsetNames)", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Polish_from_the_walkthrough()
+    {
+        var line = EscapeWithOthers();
+        Assert.StartsWith("Gordium: Escape opening (Escape windows). ", RoomsMarks.MarkTip(line), StringComparison.Ordinal);
+        Assert.StartsWith("Gordium: Escape opening. ", RoomsMarks.MarkTip(line with { Title = "Escape opening" }), StringComparison.Ordinal);   // never "Gordium: Gordium:"
+        Assert.Equal("Residential", RoomFunctions.Menu[0]);                                                  // a home's uses first
+        Assert.Equal(RoomFunctions.Words.Count, RoomFunctions.Menu.Count);
+        Assert.Equal(RoomFunctions.Words.Order(), RoomFunctions.Menu.Order());
+        Assert.True(SetupPages.SecondClick(2));                                 // a double click never skips a step
+        Assert.False(SetupPages.SecondClick(1));
+        Assert.Contains("b.PreviewMouseLeftButtonDown += SecondClickIgnored;", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("line.Children.Remove(back);", Env.SetupUi, StringComparison.Ordinal);       // one Back on a page
+        Assert.Contains("new ColumnsPanel { Columns = 1, Tag = TwoColumnsTag }", Env.SetupUi, StringComparison.Ordinal);               // rows as tall as their own
+    }
+
+    [Fact]
+    public void Every_change_of_the_pane_s_body_moves_its_tabs()
+    {
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(view, @"_bodyHost\.Child = "));       // ShowBody's alone
+        Assert.Contains("_bodyHost.Child = body;\n        UpdateTabs();", view.Replace("\r\n", "\n", StringComparison.Ordinal), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_summary_names_step_three_s_lists_that_need_you()
+    {
+        var line = EscapeWithOthers();
+        var screen = new SetupScreen("building", [], [line], [], []);
+        Assert.Contains("Needs you: Escape windows", SetupSummary.RoomsLine(screen), StringComparison.Ordinal);
     }
 }

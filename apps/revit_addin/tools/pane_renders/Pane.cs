@@ -44,6 +44,7 @@ internal sealed class Pane
             {
                 AcceptList = (list, _, words) =>
                 {
+                    ListPages.Forget(screen, draft, list);          // as the flow does once written (its own answers with it)
                     ListPages.Saved(open, list, words);
                     _view.RedrawSetup(screen, draft, drawn!, null, open);
                 },

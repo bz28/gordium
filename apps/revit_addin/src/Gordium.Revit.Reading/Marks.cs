@@ -1463,6 +1463,17 @@ public static class RoomFunctions
 
     public static IReadOnlyList<string> Words => Table.Words;
 
+    /// <summary>The uses a home or apartment building holds, first in a room's menu in this order (Revit walkthrough
+    /// test16: the menu opened on airport uses). Ithaca's residential districts are Gordium's first; a dwelling's rooms are
+    /// residential, its plant and storage rooms, its entries and outdoor rooms, its garage, a gym or office.</summary>
+    public static IReadOnlyList<string> HomeFirst { get; } =
+        ["Residential", "Accessory storage or mechanical equipment room", "Vestibule", "Porch", "Balcony", "Deck", "Terrace",
+         "Parking garage", "Exercise room", "Locker room", "Business area", "Storage, stock or shipping area", "Day care"];
+
+    /// <summary>A room's menu: <see cref="HomeFirst"/>, then every other word A to Z; each of Table 1004.5's words once.</summary>
+    public static IReadOnlyList<string> Menu { get; } =
+        [.. HomeFirst, .. Table.Words.Except(HomeFirst, StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase)];
+
     /// <summary>The row a typed word names: one of the words, or the row's own id ("business", "day_care"), in any case;
     /// null for anything else. The id is read as its row (review round 8: sent as typed, the checker matched it to its
     /// row while the add-in said it wasn't one, and "Business" in capitals didn't match), and always sent as the id.</summary>
