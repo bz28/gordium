@@ -105,6 +105,11 @@ def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(
     ([36.0, 33.5, 35.0], [32.0] * 3, ast.GtE, "in", "worst 33.5 in measured · ≥ 32 in needed"),
     ([6.0, 7.5], [7.75, 7.75], ast.LtE, "in", "worst 7.5 in measured · ≤ 7.75 in allowed"),
     ([120.0], [70.0], ast.GtE, "sf", "120 sq ft measured · ≥ 70 sq ft needed"),
+    # a figure that meets its limit never reads as missing it once rounded: said to the places that tell them apart
+    ([32.006], [32.005], ast.GtE, "in", "32.006 in measured · ≥ 32.005 in needed"),
+    ([6.994], [6.995], ast.LtE, "in", "6.994 in measured · ≤ 6.995 in allowed"),
+    # one that misses it stays rounded the stricter way (it already reads as missing it)
+    ([31.999], [32.0], ast.GtE, "in", "31.99 in measured · ≥ 32 in needed"),
 ])
 def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, limits, op, unit, want):
     """A pass card says what was measured (the pane redesign, 2026-12-20): the same numbers the comparison used, the
