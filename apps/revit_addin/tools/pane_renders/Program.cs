@@ -1601,7 +1601,9 @@ internal static class Program
                         p.Click();
                         p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-20));
                         Settle(p.View);
-                        Check(Save() is { IsEnabled: false }, "16w: Save is greyed while the check runs");
+                        // the redesign's "Check running" (PR #544): the results, and their questions card's Save, give way to the progress
+                        // card; whatever is still drawn is greyed. Either way it can't be clicked during the check
+                        Check(Save() is not { IsEnabled: true }, "16w: Save can't be clicked while the check runs (gone with the results, or greyed)");
                         Check(FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content as string is "Summary" or "Export to Excel").All(b => !b.IsEnabled),
                               "16w: Summary and Excel greyed while the check runs");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckWords.Waiting)
