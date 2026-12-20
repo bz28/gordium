@@ -388,7 +388,7 @@ public static class PaneWords
     /// <summary>Said when an answer is saved (Enter on the card's foot) while a check runs: nothing is written.</summary>
     public const string SaveWhileChecking = "A check is running: save your answers once it ends. Nothing was written.";
 
-    /// <summary>Whether the foot's Summary and Excel, and a questions card's Save, can be clicked: never while a check runs
+    /// <summary>Whether the foot's Summary and Excel, and the pane foot's one Save, can be clicked: never while a check runs
     /// (they would act on results the check is about to replace, or start a second check).</summary>
     public static bool ActionsOpen(bool checking) => !checking;
 
