@@ -102,8 +102,8 @@ LEAD_INS = ("aren't measured", "isn't measured", "isn't read", "aren't read", "i
 
 # ---- A: project data --------------------------------------------------------------------------------------------------
 
-GROUPS_ASKED = "not stated (Setup: Occupancy groups)"
-CONSTRUCTION = "not stated (Setup: Construction type)"
+GROUPS_ASKED = "not stated (Project details: Occupancy groups)"
+CONSTRUCTION = "not stated (Project details: Construction type)"
 SPRINKLERS = {"none": "none", "nfpa_13": "NFPA 13 throughout (903.3.1.1)", "nfpa_13r": "NFPA 13R (903.3.1.2)",
               "nfpa_13d": "NFPA 13D (903.3.1.3)"}
 

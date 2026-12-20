@@ -109,7 +109,7 @@ def facts_of(name: str) -> dict:
 
 
 def interior_of(name: str):
-    """The house's interior description, stated a new building (the Setup's Project work: New building): every golden
+    """The house's interior description, stated a new building (Project details' Project work: New building): every golden
     house is a made-up or transcribed new house, so the guard for work on an existing house (Appendix BO,
     design_checker/existing_work.py) stays out of its sheets."""
     path = HOUSES[name][0]
