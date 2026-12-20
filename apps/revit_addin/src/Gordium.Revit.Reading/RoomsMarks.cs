@@ -81,6 +81,15 @@ public static class RoomsMarks
         return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
     }
 
+    /// <summary>A needs-you card's line in the list's own count words (the exits marked; a room to clear), never the
+    /// suggestions' count over them (review round 3 of the walkthrough fixes: "2 suggested" hid "1 to clear").</summary>
+    public static string OwnLine(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var state = l.CountWords is not null ? MarkState(l).TrimEnd('.') : NeedsLine(l);
+        return l.CountWords is not null && Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
     /// <summary>A needs-you card's line for a list answered on its page (chips or menus): the page's own count, so card
     /// and page agree (Revit walkthrough test16: the card said "1 suggested" over a page saying "All answered"):
     /// "3 of 12 not answered · which window each bedroom escapes by", or "All answered · ..." with answers not saved.</summary>

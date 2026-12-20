@@ -556,7 +556,9 @@ public sealed class ListPagesTests
         Assert.True(ListPages.Unsaved(screen, draft, "room_function") > 0);
         var said = ListPages.CardLine(screen, draft, line);
         Assert.DoesNotContain("All answered", said, StringComparison.Ordinal);
-        Assert.Equal(RoomsMarks.NeedsLine(line), said);
+        // the room to clear said, never the suggestions' count over it (review round 3)
+        Assert.Contains("1 to clear", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("suggested", said, StringComparison.Ordinal);
     }
 
     [Fact]
