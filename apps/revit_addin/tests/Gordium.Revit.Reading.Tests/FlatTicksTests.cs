@@ -216,7 +216,7 @@ public sealed class FlatTicksTests
     {
         var (_, escape, _) = Build();
         var line = escape with { NeedsOne = [.. escape.NeedsOne, new NeedsOne("x", "Bedroom 3, Apartment 103", "Apartment 103", [])] };
-        Assert.Equal(["x"], FlatTicks.Without(line, []).Select(g => g.Key).Where(k => k == "x"));
+        Assert.Equal(["x"], FlatTicks.Without(line, null, []).Select(g => g.Key).Where(k => k == "x"));
     }
 
     [Fact]
@@ -264,12 +264,70 @@ public sealed class FlatTicksTests
     public void Each_bedroom_and_apartment_needs_one_with_its_own_windows_or_doors()
     {
         var (_, escape, exit) = Build();
-        Assert.Equal(["101-1", "104-1"], escape.NeedsOne.Select(g => g.Key));
-        Assert.Equal(["Bedroom, Apartment 101", "Bedroom, Apartment 104"], escape.NeedsOne.Select(g => g.Name));
-        Assert.Equal(["wn01", "wn02"], escape.NeedsOne[0].Members);
+        var bedrooms = FlatTicks.Bedrooms(escape, null);
+        Assert.Equal(["101-1", "104-1"], bedrooms.Select(g => g.Key));
+        Assert.Equal(["Bedroom, Apartment 101", "Bedroom, Apartment 104"], bedrooms.Select(g => g.Name));
+        Assert.Equal(["wn01", "wn02"], bedrooms[0].Members);
+        Assert.Contains(escape.NeedsOne, g => g.Key == "101-2" && !g.Taken);      // every room asked of, a bedroom or not
         Assert.Equal(["Apartment 101", "Apartment 104"], exit.NeedsOne.Select(g => g.Name));
         Assert.Equal(["d104a", "d104b"], exit.NeedsOne[1].Members);
         Assert.True(FlatTicks.Applies(escape) && FlatTicks.Applies(exit));
+    }
+
+    [Fact]
+    public void A_room_ticked_as_a_sleeping_room_but_not_saved_is_named_and_said_to_fail_only_once_saved()
+    {
+        // review round 1 of #546: the Living room of 101 ticked on the Sleeping rooms page, not saved, its door left
+        // unticked here: named, as failing once its tick is saved (until then its rules need review, never fail)
+        var (_, escape, _) = Build();
+        var draft = new SetupDraft();
+        draft.TickRoom("101-2", true);
+        Assert.Equal(["101-1", "101-2", "104-1"], FlatTicks.Bedrooms(escape, draft).Select(g => g.Key));
+        var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
+        Assert.Equal(["101-2"], c.Without.Select(g => g.Key));
+        Assert.Contains("1 room ticked as a sleeping room but not saved as one has no escape window ticked either (Living, Apartment 101): "
+                        + "once saved as a sleeping room, it will fail wherever the code requires one. Save anyway?", c.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("1 bedroom has", c.Text, StringComparison.Ordinal);
+        Assert.Equal("2 of 3 bedrooms have an escape window ticked", FlatTicks.Header(escape, draft));
+        // a bedroom unticked there is no bedroom here: never named, never counted
+        var off = new SetupDraft();
+        off.TickRoom("101-1", false);
+        off.TickMark(Marks.EscapeOpening, "wn01", escape.YesNo.Single(e => e.Id == "wn01").Name, false);
+        Assert.Empty(FlatTicks.Confirm(escape, off, Seen(escape, off)).Without);
+        Assert.Equal("1 of 1 bedroom has an escape window ticked", FlatTicks.Header(escape, off));
+    }
+
+    [Fact]
+    public void A_room_only_taken_as_a_bedroom_by_its_name_is_said_to_fail_once_saved_never_now()
+    {
+        // blank in the model, ticked by its name on the Sleeping rooms page (review round 1 of #546: the checker reads
+        // no sleeping rooms while one is blank, so its rules need review until it is saved)
+        var model = new RevitModel
+        {
+            Document = "flat", ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("201-1", "BEDROOM 2", "201-1", true) with { Instance = M() }, Room("201-2", "LIVING", "201-2", false), Window("w1", 3, 5, "Casement")],
+        };
+        var escape = SetupChecklist.Build(model, [new("w1", "201-1", null, "l1", "Level 1", 0)], "building", routes: true).Single(l => l.Key == "escape_opening");
+        var bed = Assert.Single(FlatTicks.Bedrooms(escape, null));
+        Assert.True(bed is { Taken: true, Saved: false });
+        var draft = new SetupDraft();
+        draft.TickMark(Marks.EscapeOpening, "w1", escape.YesNo.Single(e => e.Id == "w1").Name, false);
+        var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
+        // named in normal case, as its row says it (review round 1 of #546: "BEDROOM 2, Apartment 201")
+        Assert.Contains("(Bedroom 2, Apartment 201): once saved as a sleeping room, it will fail", c.Text, StringComparison.Ordinal);
+        Assert.Contains("W1 in Bedroom 2, Apt 201", c.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_pre_tick_hover_says_tick_never_pick()
+    {
+        var (_, escape, _) = Build();
+        var row = FlatTicks.Rows(escape, new SetupDraft()).Single(r => r.E.Id == "wn01");
+        Assert.DoesNotContain("pick it", row.Why, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("tick it and untick this one", row.Why, StringComparison.Ordinal);
+        // the doors' line says the noted doors too (review round 1 of #546)
+        var (_, _, exit) = Build();
+        Assert.Contains("noted as egress", FlatTicks.PreTickLine(exit, new SetupDraft()), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -290,7 +348,7 @@ public sealed class FlatTicksTests
                       Window("wa1", 3, 5, "Casement") with { LevelName = on }],
         };
         var escape = SetupChecklist.Build(model, [new("wa1", "a1b", null, "l1", on, 0)], "building", routes: true).Single(l => l.Key == "escape_opening");
-        Assert.Equal([TickBoxes.LevelOf(on)], escape.NeedsOne.Select(g => g.Group));   // the safe side (review round 7)
+        Assert.Equal([TickBoxes.LevelOf(on)], FlatTicks.Bedrooms(escape, null).Select(g => g.Group));   // the safe side (review round 7)
         Assert.Equal([TickBoxes.LevelOf(on)], escape.YesNo.Select(e => e.Group));
     }
 

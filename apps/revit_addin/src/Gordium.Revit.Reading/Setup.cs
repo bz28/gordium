@@ -170,9 +170,10 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// Empty for every other line.</summary>
     public IReadOnlyList<YesNoElement> YesNo { get; init; } = [];
 
-    /// <summary>What needs one Yes among the line's elements (the flat tick lists, Ben 2026-12-20: each bedroom its escape
-    /// window, each dwelling unit its exit door): the page's header counts them, and its Save's confirmation names every
-    /// one left with none ticked. Writes nothing.</summary>
+    /// <summary>What may need one Yes among the line's elements (the flat tick lists, Ben 2026-12-20: each bedroom its
+    /// escape window, each dwelling unit its exit door; every room, which are bedrooms <see cref="FlatTicks.Bedrooms"/>
+    /// says): the page's header counts them, and its Save's confirmation names every one left with none ticked. Writes
+    /// nothing.</summary>
     public IReadOnlyList<NeedsOne> NeedsOne { get; init; } = [];
 
     /// <summary>A line answered with a word per element (PickLists: How windows open, Room use, Exits, Room function).</summary>
@@ -229,13 +230,24 @@ public sealed record YesNoElement(string Id, string Name, string? Level, bool? V
     public string? Unit { get; init; }
 }
 
-/// <summary>One room or dwelling unit that needs one Yes among its windows or doors: a bedroom its escape window
-/// (RCNYS R310.1 / R319.1, BCNYS 1031.2), a dwelling unit its exit door (R318.2).</summary>
+/// <summary>One room or dwelling unit that may need one Yes among its windows or doors: a bedroom its escape window
+/// (RCNYS R310.1 / R319.1, BCNYS 1031.2), a dwelling unit its exit door (R318.2). Every room is one, since the
+/// architect may tick any as a sleeping room: <see cref="FlatTicks.Bedrooms"/> says which are bedrooms now.</summary>
 /// <param name="Key">The room's UniqueId, or "unit:" and the unit's number.</param>
 /// <param name="Name">The room or unit as the confirmation names it ("Bedroom 2", "Apartment 304").</param>
 /// <param name="Group">Its apartment or level ("Apartment 304"), or "".</param>
 /// <param name="Members">The UniqueIds of the windows and doors asked of it (never one not asked: MootMarks).</param>
-public sealed record NeedsOne(string Key, string Name, string Group, IReadOnlyList<string> Members);
+public sealed record NeedsOne(string Key, string Name, string Group, IReadOnlyList<string> Members)
+{
+    /// <summary>It needs one as the model alone shows it: a dwelling unit always; a room, where the Sleeping rooms page
+    /// ticks it with no tick of the architect's (marked Yes, or blank and ticked by its name, a bed or a note). The
+    /// architect's own tick there, saved or not, decides over it (<see cref="FlatTicks.Bedrooms"/>).</summary>
+    public bool Taken { get; init; } = true;
+
+    /// <summary>The model holds it as needing one: a dwelling unit always; a room marked a sleeping room. Else (a room
+    /// only ticked, its mark blank or No) its rules need review, never fail, until its tick is saved.</summary>
+    public bool Saved { get; init; } = true;
+}
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
 /// <param name="Noun">The building in words ("house", "building").</param>
@@ -1793,7 +1805,7 @@ public static class SetupChecklist
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
                         $"the largest operable window of {RoomName(room)}, a sleeping room, by its frame ({Feet(w.TypeWidth)} x " +
                         $"{Feet(w.TypeHeight)}){(OperationOf(w) is null ? ", its operation not set" : "")}: the law measures its " +
-                        $"clear opening, which the check reads once set{only}. If another window is the intended one, pick it instead"));
+                        $"clear opening, which the check reads once set{only}. If another window is the intended one, tick it and untick this one"));
                 else if (Noted(w) is not null || (RevitNotes.Contrary(w) is not null
                                                   && !string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase)))
                     continue;   // noted as an escape opening, or an operable one whose note says something else of it ("Egress?",
@@ -1920,8 +1932,12 @@ public static class SetupChecklist
         string? UnitKey(MarkedElement r) => unitOf.TryGetValue(r.UniqueId, out var u) ? u : null;
         var escapeRows = new List<NeedsOne>();
         var served = openings.Where(o => !escapeMoot.Contains(o.UniqueId)).ToLookup(Served);
-        // every sleeping room a row, one with no opening drawn too (it needs the architect: review round 3)
-        var bedrooms = rooms.Where(r => SleepingRoom(r.UniqueId)).ToList();
+        // every room, one with no opening drawn too (it needs the architect: review round 3): which are bedrooms is the
+        // Sleeping rooms page's, the draft's ticks over the model's (FlatTicks.Bedrooms; review round 1 of #546: a room
+        // ticked there but not saved was never warned of), so each says how that page shows it from the model alone
+        // (marked, or ticked by its name, a bed or a note) and whether the model holds it Yes
+        var bedrooms = rooms;
+        var pageTicks = SleepingRooms.Rows(model, null).ToDictionary(r => r.Id, r => r.Ticked, StringComparer.Ordinal);
         string RowName(MarkedElement r) => unitOf.ContainsKey(r.UniqueId) && !string.IsNullOrWhiteSpace(r.Name)
             // under its apartment the room's own name ("Bedroom 1"), its number added where two share a name
             ? rooms.Count(b => GroupOf(b) == GroupOf(r) && string.Equals(b.Name?.Trim(), r.Name.Trim(), StringComparison.OrdinalIgnoreCase)) > 1
@@ -1930,9 +1946,12 @@ public static class SetupChecklist
         foreach (var room in bedrooms.OrderBy(r => RoomNames.SortKey(GroupOf(r)), StringComparer.OrdinalIgnoreCase)
                                      .ThenBy(r => RoomNames.SortKey(RowName(r)), StringComparer.OrdinalIgnoreCase))
         {
-            // named as the confirmation says it: "Bedroom 2, Apartment 304" under an apartment, else its name and number
-            escapeRows.Add(new(room.UniqueId, unitOf.ContainsKey(room.UniqueId) ? $"{RowName(room)}, {GroupOf(room)}" : RowName(room),
-                               GroupOf(room), [.. served[room.UniqueId].Select(o => o.UniqueId)]));
+            // named as the confirmation says it: "Bedroom 2, Apartment 304" under an apartment, else its name and number, in
+            // normal case as its rows say it (review round 1 of #546: "BEDROOM 2, Apartment 304")
+            var said = RoomNames.NormalCase(RowName(room));
+            escapeRows.Add(new(room.UniqueId, unitOf.ContainsKey(room.UniqueId) ? $"{said}, {GroupOf(room)}" : said,
+                               GroupOf(room), [.. served[room.UniqueId].Select(o => o.UniqueId)])
+            { Taken = pageTicks.GetValueOrDefault(room.UniqueId), Saved = Yes(room, Marks.SleepingRoom) == true });
         }
         // a unit's doors to the outside, where the rooms' numbers name the units; a house (one unit) its doors to the
         // outside. A unit with a door to a room of no unit (a corridor, a shared hall: its real way out, between two

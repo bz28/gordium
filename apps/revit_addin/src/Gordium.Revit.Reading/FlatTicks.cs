@@ -146,11 +146,12 @@ public static class FlatTicks
     public static string? Header(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (line.NeedsOne.Count == 0)
+        var needs = Bedrooms(line, draft);
+        if (needs.Count == 0)
             return null;
         var ticked = Rows(line, draft).Where(r => r.Ticked).Select(r => r.E.Id).ToHashSet(StringComparer.Ordinal);
-        var n = line.NeedsOne.Count(g => g.Members.Any(ticked.Contains));
-        var m = line.NeedsOne.Count;
+        var n = needs.Count(g => g.Members.Any(ticked.Contains));
+        var m = needs.Count;
         return $"{n} of {m} {Needer(line.Key, m)} {(m == 1 ? "has" : "have")} {Needed(line.Key)} ticked";
     }
 
@@ -162,7 +163,7 @@ public static class FlatTicks
         if (!Rows(line, draft).Any(r => r.Source == FlatSource.PreTicked))
             return null;
         return line.Key == TickBoxes.ExitDoorKey
-            ? "Gordium pre-ticked each door to the outside on the entry level. Check them, then Save."
+            ? "Gordium pre-ticked each door to the outside on the entry level, and each door you noted as egress. Check them, then Save."
             : "Gordium pre-ticked the largest window in each bedroom. Check them, then Save.";
     }
 
@@ -200,16 +201,30 @@ public static class FlatTicks
         return writes;
     }
 
+    /// <summary>What needs one now: every dwelling unit; every room the Sleeping rooms page shows ticked, the
+    /// architect's own tick there (saved or not) over how the model alone shows it (review round 1 of #546: a room ticked
+    /// there but not saved was never named).</summary>
+    public static IReadOnlyList<NeedsOne> Bedrooms(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return [.. line.NeedsOne.Where(g => line.Key == TickBoxes.ExitDoorKey ? g.Taken : draft?.RoomTick(g.Key) ?? g.Taken)];
+    }
+
+    /// <summary>Whether a bedroom's own mark is Yes in the model, not unticked by the architect: one left with none
+    /// fails. Else (ticked by Gordium or the architect, not saved) its rules need review until its tick is saved.</summary>
+    private static bool Held(ChecklistLine line, NeedsOne g, SetupDraft? draft) =>
+        line.Key == TickBoxes.ExitDoorKey || g.Saved && draft?.RoomTick(g.Key) != false;
+
     /// <summary>Every bedroom (or unit) that would have no window (or door) Yes once <paramref name="writes"/> are made:
     /// each of its members' value then (the write's, else the model's) none Yes. One with none drawn is listed too.</summary>
-    public static IReadOnlyList<NeedsOne> Without(ChecklistLine line, IReadOnlyList<MarkWrite> writes)
+    public static IReadOnlyList<NeedsOne> Without(ChecklistLine line, SetupDraft? draft, IReadOnlyList<MarkWrite> writes)
     {
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(writes);
         var then = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
         foreach (var w in writes)
             then[w.Element] = w.Value.Integer == 1;
-        return [.. line.NeedsOne.Where(g => !g.Members.Any(m => then.GetValueOrDefault(m) == true))];
+        return [.. Bedrooms(line, draft).Where(g => !g.Members.Any(m => then.GetValueOrDefault(m) == true))];
     }
 
     /// <summary>What Save will do, in words, before it does it (Ben, 2026-12-20): "2 windows will be saved as No: WN33 in
@@ -227,7 +242,9 @@ public static class FlatTicks
         var yes = writes.Count - nos.Count;
         var pre = seen.Where(s => s.PreTicked).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
         var preTicks = writes.Count(w => w.Value.Integer == 1 && pre.Contains(w.Element));
-        var without = Without(line, writes);
+        var without = Without(line, draft, writes);
+        var held = without.Where(g => Held(line, g, draft)).ToList();
+        var pending = without.Where(g => !Held(line, g, draft)).ToList();
         var said = new List<string>();
         if (nos.Count > 0)
             said.Add($"{Openings(nos.Count, nos.Count(w => door.Contains(w.Element)))} will be saved as No: " +
@@ -236,12 +253,19 @@ public static class FlatTicks
             said.Add($"{yes} will be saved as Yes" + (preTicks == 0 ? "." : preTicks == yes
                 ? yes == 1 ? "; that tick is Gordium's and wasn't changed." : $"; all {yes} ticks are Gordium's and weren't changed."
                 : $"; {preTicks} of those ticks {(preTicks == 1 ? "is" : "are")} Gordium's and weren't changed."));
-        if (without.Count > 0)
-            said.Add($"{without.Count} {Needer(line.Key, without.Count)} {(without.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
-                     $"({string.Join("; ", without.Select(g => RoomNames.NormalCase(g.Name)))}): " +
+        if (held.Count > 0)
+            said.Add($"{held.Count} {Needer(line.Key, held.Count)} {(held.Count == 1 ? "has" : "have")} no {Needed(line.Key)[3..].TrimStart()} ticked " +
+                     $"({string.Join("; ", held.Select(g => g.Name))}): " +
                      (line.Key == TickBoxes.ExitDoorKey
-                         ? without.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
-                         : without.Count == 1 ? "it will fail wherever the code requires one." : "they will fail wherever the code requires one."));
+                         ? held.Count == 1 ? "its exit door rule won't pass." : "their exit door rule won't pass."
+                         : held.Count == 1 ? "it will fail wherever the code requires one." : "they will fail wherever the code requires one."));
+        // a room ticked as a sleeping room but not saved as one: its rules need review until then, then fail (the
+        // checker reads no sleeping rooms while one is blank: model_measurement interior _given)
+        if (pending.Count > 0)
+            said.Add($"{pending.Count} {(pending.Count == 1 ? "room" : "rooms")} ticked as {(pending.Count == 1 ? "a sleeping room" : "sleeping rooms")} " +
+                     $"but not saved as {(pending.Count == 1 ? "one has" : "ones have")} no escape window ticked either " +
+                     $"({string.Join("; ", pending.Select(g => g.Name))}): once saved as {(pending.Count == 1 ? "a sleeping room, it" : "sleeping rooms, they")} " +
+                     "will fail wherever the code requires one.");
         if (writes.Count == 0)
             said.Add("Nothing changes in the model.");
         said.Add(without.Count > 0 ? "Save anyway?" : "Save?");

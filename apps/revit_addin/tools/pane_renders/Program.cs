@@ -777,7 +777,7 @@ internal static class Program
                                 Check(new[] { "101", "102", "103", "104" }.All(u => labels.Any(t => t.Contains($", Apt {u}", StringComparison.Ordinal)))
                                       && !said.Any(t => t.StartsWith("Apartment ", StringComparison.Ordinal)),
                                       "05j: one flat list, no headings: each row says its room and apartment (\"Bedroom 2, Apt 304\")");
-                                Check(escapeLine.NeedsOne.Count == 6 && said.Contains(FlatTicks.Header(escapeLine, flatDraft)!),
+                                Check(FlatTicks.Bedrooms(escapeLine, flatDraft).Count == 6 && said.Contains(FlatTicks.Header(escapeLine, flatDraft)!),
                                       $"05j: the head counts the bedrooms with one ticked ({FlatTicks.Header(escapeLine, flatDraft)})");
                             }, width: 680);
                             // its Save's confirmation: what will be No, Gordium's ticks never touched, every bedroom left with none
