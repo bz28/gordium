@@ -149,13 +149,13 @@ public sealed class HandChecksTests
         }
         Assert.Equal(before.Total.Pass, after.Total.Pass);
         Assert.Equal(1, after.Total.Pass);
-        // drawn: each ticked row keeps the by-hand mark (✎) and says what it is, architect review (GOD-20), never "✓ Pass"
+        // drawn: each ticked row keeps the review mark (✎) and says it is reviewed by you and still open (GOD-30), never "✓ Pass"
         var rows = Layout(m, all).OfType<ListRowEntry>().ToList();
         Assert.Equal(3, rows.Count(r => r.Mark?.Done == true));
         foreach (var r in rows.Where(r => r.Mark?.Done == true))
         {
             Assert.Equal(RowStatus.ByHand, r.Mark!.Status);
-            Assert.Equal("✎ Architect review", PaneTree.StatusText(r.Mark!, stale: false));
+            Assert.Equal("✎ Reviewed by you · still open", PaneTree.StatusText(r.Mark!, stale: false));
             Assert.StartsWith("Architect review, reviewed by you, still open: ", PaneTree.RowName(r.Mark!, false, r.Row.Row.Name), StringComparison.Ordinal);
         }
         // the Pass filter shows no ticked row
@@ -231,7 +231,7 @@ public sealed class HandChecksTests
         // the checker's "does not comply" with no failing row: its own words, the hand checks still counted open
         var dnc = Small(state: "does_not_comply");
         Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Title);
-        Assert.Contains("2 to review (2 reviewed by you)", CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line, StringComparison.Ordinal);
+        Assert.Contains("2 rules to review (2 reviewed by you)", CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Line, StringComparison.Ordinal);
         // stale, zoning only, a use detail, an unknown status word, a law with nothing counted, zoning beside a law, a
         // law the answer doesn't list, nothing complying: each the same verdict, ticked or not
         var m = Small();

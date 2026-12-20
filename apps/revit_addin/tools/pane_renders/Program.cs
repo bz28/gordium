@@ -2466,12 +2466,40 @@ internal static class Program
                                 Check(shown.Contains(lineSaid, StringComparison.Ordinal) && lineSaid.Contains(PaneJobs.SectionsWords(before.Sections), StringComparison.Ordinal),
                                       $"40m {tag}: the line still says {PaneJobs.SectionsWords(before.Sections)}, its rules reviewed beside them ({lineSaid} / {shown})");
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                // its rows still Architect review, each "Reviewed by you · still open" (GOD-30 review round 2:
-                                // read off the pane's own marks, every place of the section, never an empty list on screen)
-                                var marks = PaneTree.Count(views, ticks).Marks;
-                                Check(section.Places.Count > 0 && section.Places.All(x => marks.TryGetValue(x.Id, out var mk) && mk.Status == RowStatus.ByHand && mk.Done == true
-                                                                                             && PaneTree.StatusText(mk, false) == PaneTree.ReviewedText),
-                                      $"40m {tag}: its {section.Places.Count} places stay Architect review, each \"{PaneTree.ReviewedText}\"");
+                                // its rows still Architect review, each "Reviewed by you · still open" (GOD-30 review rounds 2
+                                // and 3: read off what the pane drew, every place of the section, never an empty list): its
+                                // "Reviewed by you" groups opened, each place's row found, its mark and its drawn words read
+                                var mine = section.Places.Select(x => x.Id).ToHashSet(StringComparer.Ordinal);
+                                var groups = list.Items.OfType<CheckedByYouItem>().Where(g => g.Entry.Holds.Overlaps(mine)).Select(g => g.Entry.Key).ToList();
+                                Check(groups.Count > 0, $"40m {tag}: its places gathered under \"Reviewed by you\" ({groups.Count})");
+                                foreach (var k in groups)
+                                {
+                                    p.Toggle(k);
+                                    Settle(p.View);
+                                }
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                var drawn = 0;
+                                foreach (var id in mine)
+                                {
+                                    var row = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Row.Row.Id == id);
+                                    if (row is not { Mark: { Status: RowStatus.ByHand, Done: true } })
+                                        continue;
+                                    list.ScrollIntoView(row);
+                                    Settle(p.View);
+                                    if (list.ItemContainerGenerator.ContainerFromItem(row) is FrameworkElement rc
+                                        && FindAll<TextBlock>(rc).Any(t => t.IsVisible && TextOf(t) == PaneTree.ReviewedText)
+                                        && !FindAll<TextBlock>(rc).Any(t => t.IsVisible && TextOf(t).Contains('✓')))
+                                        drawn++;
+                                }
+                                Check(drawn == mine.Count, $"40m {tag}: each of its {mine.Count} places drawn as Architect review, \"{PaneTree.ReviewedText}\", no ✓ ({drawn})");
+                                foreach (var k in groups)
+                                {
+                                    p.Toggle(k);
+                                    Settle(p.View);
+                                }
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                list.ScrollIntoView(list.Items[0]);             // the filter bar drawn again, at the top
+                                Settle(p.View);
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore == passAfter, $"40m {tag}: the Pass count never moves ({passBefore} / {passAfter})");

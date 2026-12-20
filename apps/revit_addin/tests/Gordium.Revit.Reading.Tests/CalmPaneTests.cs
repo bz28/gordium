@@ -287,7 +287,10 @@ public sealed class CalmPaneTests
             In("zoning", UxAnswers.Item("c1", "complies")),
             In("stairs_ramps_and_doors", UxAnswers.Item("c2", "complies")));
         Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(Model(dncPart, DesignDevelopment), At).Title);
-        Assert.Contains(": does not comply. ", RibbonBadge.Of(Model(dncPart, DesignDevelopment), At).ToolTip, StringComparison.Ordinal);
+        var dncTip = RibbonBadge.Of(Model(dncPart, DesignDevelopment), At).ToolTip;
+        Assert.Contains(": does not comply. ", dncTip, StringComparison.Ordinal);
+        // the part-of-the-code branch itself (its own words), never the last branch alone (review round 3)
+        Assert.Contains(CalmPane.PartWords(Model(dncPart, DesignDevelopment).Views!.Sets!).TrimEnd('.'), dncTip, StringComparison.Ordinal);
         // the checker not saying the design complies
         var checker = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(checker, CheckSetChoice.All), At).Title);

@@ -1312,7 +1312,8 @@ public sealed class EntryView : C.Border
     internal const string ReviewIntroTag = "pane.review_intro";
 
     /// <summary>The Architect review filter's first line (GOD-30): one sentence, in body text with the review blue's edge
-    /// (the filter's own colour and its rows'), never selected; muted once stale.</summary>
+    /// (the filter's own colour and its rows'); a keyboard stop the list keeps selected (GOD-30 review round 1), a click on
+    /// it swallowed; muted once stale.</summary>
     private static W.UIElement ReviewIntroView(ReviewIntroItem item)
     {
         var t = Typed(new C.TextBlock { Text = ReviewIntroEntry.Words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(8, 4, 8, 4) }, Body);
