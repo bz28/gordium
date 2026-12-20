@@ -304,12 +304,8 @@ public static class CheckWords
     /// while it waited, so a click looked like nothing happened).</summary>
     public const string Waiting = "Checking…";
 
-    /// <summary>The header button once the results are out of date (GOD-12 item 5: it said "Check again" while every
-    /// edge was greyed in stripes, and Ben asked for "Update").</summary>
-    public const string Update = "Update";
-
     /// <summary>What any words outside the header button say to send the architect to it (GOD-12 PR 5, review round 5).
-    /// The button has three names (Check, Check again, Update) and an edit in the model changes it under any words that
+    /// The button has two names (Check, Check again: the redesign's one name, never "Update" or "Start check") and an edit in the model changes it under any words that
     /// name it, so no words but its own label name it: they say this, which is true whatever it shows. A source scan
     /// (DetailTests.No_words_name_the_header_button) holds every other string to it.</summary>
     public const string RunAgain = "run the check again";
@@ -326,15 +322,16 @@ public static class CheckWords
     /// card's note, a refusal, the Setup list).</summary>
     public const string AtTop = " (the button at the top of the pane)";
 
-    /// <summary>What a screen reader says for <see cref="Update"/>: "Update results: the model changed after the 14:32
-    /// check", or for the earlier results after a cancel, "Update results: these are from the 14:32 check, before the
-    /// check you cancelled".</summary>
-    public static string UpdateName(StaleReason reason, DateTime checkedAt)
+    /// <summary>What a screen reader says for the out-of-date banner's <see cref="CheckAgain"/> (the redesign: one name,
+    /// "Check again", where GOD-12 item 5 had "Update"): "Check again: the model changed after the 14:32 check", or for
+    /// the earlier results after a cancel, "Check again: these are from the 14:32 check, before the check you
+    /// cancelled".</summary>
+    public static string StaleName(StaleReason reason, DateTime checkedAt)
     {
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         return reason == StaleReason.Cancelled
-            ? $"Update results: these are from the {at} check, {PaneWords.StaleBefore(reason)}"
-            : $"Update results: the model changed after the {at} check";
+            ? $"Check again: these are from the {at} check, {PaneWords.StaleBefore(reason)}"
+            : $"Check again: the model changed after the {at} check";
     }
 
     /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:

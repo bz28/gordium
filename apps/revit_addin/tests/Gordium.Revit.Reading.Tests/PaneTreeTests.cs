@@ -319,16 +319,13 @@ public sealed class PaneTreeTests
                         view.Replace("\r\n", "\n"), StringComparison.Ordinal);
     }
 
-    /// <summary>GOD-12 item 5: once the results are out of date, a Fail, Needs you or Check-by-hand edge keeps its hue
-    /// dimmed, and a Pass (or Not checked) edge is the stale grey: never green, never a hatch.</summary>
+    /// <summary>The redesign (Ben approved 2026-12-19): once the results are out of date every edge is the stale grey, no
+    /// colour left at all (GOD-12 item 5 kept Fail, Needs you and Check by hand dimmed): never green, never a hatch.</summary>
     [Fact]
-    public void An_out_of_date_edge_keeps_fail_needs_and_by_hand_dimmed_and_is_never_green()
+    public void An_out_of_date_edge_is_the_stale_grey_for_every_status_and_never_green()
     {
-        Assert.Equal(PanelTokens.TreeFailStale, PaneTree.StaleColour(RowStatus.Fail));
-        Assert.Equal(PanelTokens.TreeNeedsStale, PaneTree.StaleColour(RowStatus.NeedsYou));
-        Assert.Equal(PanelTokens.TreeByHandStale, PaneTree.StaleColour(RowStatus.ByHand));
-        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.Pass));       // the bar grey, never the text ink
-        Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(RowStatus.NotChecked)); // (review round 2)
+        foreach (var rs in Enum.GetValues<RowStatus>())
+            Assert.Equal(PanelTokens.StatusStaleBar, PaneTree.StaleColour(rs));   // the bar grey, never the text ink, never a hue
         foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
         {
             var c = PanelTokens.Colours(theme);
@@ -337,13 +334,8 @@ public sealed class PaneTreeTests
             {
                 var colour = c[PaneTree.StaleColour(s)];
                 Assert.DoesNotContain(colour, green);
-                Assert.NotEqual(c[PaneTree.Colour(s)], colour);                 // dimmed or grey: never the current edge
+                Assert.NotEqual(c[PaneTree.Colour(s)], colour);                 // grey: never the current edge
             }
-            // each dimmed edge keeps its own hue: red stays reddest, blue bluest
-            Rgb Of(RowStatus s) => c[PaneTree.StaleColour(s)];
-            Assert.True(Of(RowStatus.Fail).R > Of(RowStatus.Fail).G && Of(RowStatus.Fail).R > Of(RowStatus.Fail).B);
-            Assert.True(Of(RowStatus.ByHand).B > Of(RowStatus.ByHand).R && Of(RowStatus.ByHand).B > Of(RowStatus.ByHand).G);
-            Assert.True(Of(RowStatus.NeedsYou).R > Of(RowStatus.NeedsYou).B && Of(RowStatus.NeedsYou).G > Of(RowStatus.NeedsYou).B);
         }
         // the add-in: the tree line's edge too, and no hatch left anywhere in the pane
         string Addin(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", f), Encoding.UTF8).Replace("\r\n", "\n");

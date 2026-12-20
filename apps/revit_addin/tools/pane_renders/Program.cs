@@ -1863,6 +1863,32 @@ internal static class Program
                         // begun from Project details: the Results tab, the progress there; the form a tab away (GOD-21 idea 3)
                         Check(p.Tab == PaneTab.Results && !FindAll<SetupView>(p.View).Any(v => v.IsVisible), "22: the check's progress on the Results tab, the form a click away");
                     });
+                    // the redesign's "Check running": over results, the results go (never shown greyed as "being
+                    // replaced"), the progress on the Results tab with a bar that fills by step; an edit during the check
+                    // never brings them back; a cancel does, marked out of date behind its banner
+                    Step(make(theme, []), "22b_checking_over_results_apartment", 740, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now.AddSeconds(-3), "apt");
+                        Settle(p.View);
+                        double Bar() => FindAll<ProgressBar>(p.View).Single(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressBarTag)).Value;
+                        var reading = Bar();
+                        p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-1), "apt");
+                        p.Stale();                                       // an edit while it runs
+                        Settle(p.View);
+                        Check(p.Tab == PaneTab.Results && FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.ProgressTag)),
+                              "22b: the progress on the Results tab");
+                        Check(!FindAll<ListBox>(p.View).Any(l => l.IsVisible), "22b: the old results gone while it runs, an edit too");
+                        Check(!FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.StaleStripTag)), "22b: no out-of-date banner over the progress");
+                        Check(!FindAll<ProgressBar>(p.View).Any(b => b.IsVisible && b.IsIndeterminate), "22b: the bar fills, never a spinner");
+                        Check(reading > 0 && Bar() > reading && Bar() < 1, $"22b: the bar fills by step ({reading:0.00} then {Bar():0.00})");
+                        NoComplies(p.View, "22b checking over results");
+                        p.Cancelled(PanelHad.Results);
+                        Settle(p.View);
+                        Check(FindAll<ListBox>(p.View).Any(l => l.IsVisible), "22b: cancelled, the earlier results back");
+                        OutOfDate(p.View, "22b cancelled");
+                    });
                     var failures = new (string Name, CheckFailure Failure)[]
                     {
                         ("23_error_timeout", CheckFailures.Of(new WorkerTimeoutException("t") { Limit = TimeSpan.FromSeconds(60), Silent = true, Command = "check_site" },
@@ -1883,6 +1909,18 @@ internal static class Program
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == failure.Title), $"{name}: its own title");
                             if (name == "23_error_timeout")
                                 Check(failure.Title == "The check took too long" && failure.Action == FailureAction.TryAgainWithMoreTime, "23: the check's own time-out, with more time");
+                            // the redesign's "Errors and empty states": the grey stopped icon, never the "?" of needs
+                            // review; the safety line first after the title, in bold; at most one primary button
+                            var glyphs = FindAll<Viewbox>(card.Parent as FrameworkElement ?? card).Where(v => v.IsVisible).Select(v => v.ToolTip as string).ToList();
+                            Check(glyphs.Contains(StatusLook.Word(PanelStatus.Stopped)) && !glyphs.Contains(StatusLook.Word(PanelStatus.Review)),
+                                  $"{name}: the stopped icon, never needs review's ({string.Join(", ", glyphs)})");
+                            var lines = card.Children.OfType<TextBlock>().Where(t => t.IsVisible).ToList();
+                            Check(lines.Count >= 3 && TextOf(lines[0]) == failure.Title && Equals(lines[1].Tag, ResultsView.SafetyTag)
+                                  && TextOf(lines[1]).StartsWith("Nothing was checked, so nothing here passes or fails.", StringComparison.Ordinal)
+                                  && lines[1].FontWeight == FontWeights.SemiBold && TextOf(lines[2]) == failure.Words,
+                                  $"{name}: title, the safety line in bold, then the cause");
+                            var primaries = FindAll<Button>(card).Count(b => b.IsVisible && b.Style == p.View.TryFindResource("button.primary"));
+                            Check(primaries == (failure.ActionWords is null ? 0 : 1), $"{name}: one primary button ({primaries})");
                         });
                     Step(make(theme, []), "27_stale_slim_apartment", 740, dark, p =>
                     {
@@ -3182,19 +3220,22 @@ internal static class Program
         Check(green == 0, $"{what}: nothing in a complies colour ({green})");
     }
 
-    /// <summary>GOD-12 item 5, on a pane whose results are out of date: the header button says "Update" (its screen-reader
-    /// name why), the strip pinned under the header says the model changed, and nothing is drawn in stripes.</summary>
+    /// <summary>The redesign's "Check again / what changed" (GOD-12 item 5 before it), on a pane whose results are out of
+    /// date: one banner pinned under the header says the model changed, with one button, Check again (its screen-reader
+    /// name why); no "Update" anywhere, no second check button (the header's hidden), and nothing drawn in stripes.</summary>
     private static void OutOfDate(FrameworkElement view, string what)
     {
         Settle(view);
-        var update = FindAll<Button>(view).Where(b => b.IsVisible && b.Content is string w && w == CheckWords.Update).ToList();
-        Check(update.Count == 1, $"{what}: the header button says Update ({update.Count})");
-        Check(update.All(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Update results: ", StringComparison.Ordinal)),
-              $"{what}: Update's screen-reader name says why");
-        Check(!FindAll<Button>(view).Any(b => b.IsVisible && b.Content is string w && w == CheckWords.CheckAgain), $"{what}: no Check again while out of date");
+        Check(!FindAll<Button>(view).Any(b => b.IsVisible && ButtonWords(b) == "Update"), $"{what}: no Update button (the redesign: Check again)");
         var strip = FindAll<Border>(view).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
-        Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("Model changed after ", StringComparison.Ordinal)),
-              $"{what}: the strip under the header says the model changed");
+        Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("Model changed after ", StringComparison.Ordinal)
+                                                                                  || TextOf(t).StartsWith("Results from ", StringComparison.Ordinal)),
+              $"{what}: the banner under the header says the results are out of date");
+        var again = FindAll<Button>(view).Where(b => b.IsVisible && ButtonWords(b) == CheckWords.CheckAgain).ToList();
+        Check(again.Count == 1 && strip is not null && FindAll<Button>(strip).Contains(again[0]),
+              $"{what}: one Check again, the banner's ({again.Count})");
+        Check(again.All(b => System.Windows.Automation.AutomationProperties.GetName(b).StartsWith("Check again: ", StringComparison.Ordinal)),
+              $"{what}: Check again's screen-reader name says why");
         // and only the strip says so (the Revit spot-check of GOD-12: a banner under it said it again); its longer
         // words are its tooltip
         var said = FindAll<TextBlock>(view).Where(t => t.IsVisible).Select(TextOf)
@@ -3203,6 +3244,14 @@ internal static class Program
         var striped = FindAll<System.Windows.Shapes.Shape>(view).Count(x => x.IsVisible && (x.Fill is LinearGradientBrush || x.Stroke is LinearGradientBrush));
         Check(striped == 0, $"{what}: nothing drawn in stripes ({striped})");
     }
+
+    /// <summary>A button's words: its text, or its text block's.</summary>
+    private static string? ButtonWords(Button b) => b.Content switch
+    {
+        string w => w,
+        TextBlock t => TextOf(t),
+        _ => null,
+    };
 
     internal static int Failures;
 
