@@ -305,7 +305,7 @@ public sealed class PaneJobsTests
             // the counts add up on screen (Ben, 2026-12-20): "N to do" is exactly Needs input's and Architect review's
             // buttons added, the law sections of rules to check by hand among them, never said apart
             Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
-            Assert.DoesNotContain("sections to check by hand", pane.Line, StringComparison.Ordinal);
+            Assert.DoesNotContain(" to review", pane.Line, StringComparison.Ordinal);   // never the sections said apart ("N sections to review": counted twice)
             if (m.Views.Work.Fails.Count > 0)
                 Assert.StartsWith($"{m.Views.Work.Fails.Count} fail", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("wait on you", pane.Line, StringComparison.Ordinal);

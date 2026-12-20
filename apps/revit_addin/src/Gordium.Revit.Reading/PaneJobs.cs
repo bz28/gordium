@@ -234,7 +234,7 @@ public static class PaneJobs
     /// <summary>What a law section of rules to check by hand is counted under (never a rule key: those have no unit separator).</summary>
     private const string SectionItem = "\u001fsection:";
 
-    /// <summary>"36 sections to check by hand" (GOD-20).</summary>
+    /// <summary>"36 sections to review" (GOD-20; GOD-30 says review).</summary>
     public static string SectionsWords(int n) => n == 1 ? "1 section to review" : $"{n} sections to review";
 
     /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 for architect review": a job's count in words.</summary>

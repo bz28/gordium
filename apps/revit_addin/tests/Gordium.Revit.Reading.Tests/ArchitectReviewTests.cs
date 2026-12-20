@@ -176,7 +176,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             var pane = CalmPane.Verdict(m, At, jobs: true);
             // the counts add up on screen (Ben, 2026-12-20): "N to do" is the two job buttons' counts added, sections included
             Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
-            Assert.DoesNotContain("sections to check by hand", pane.Line, StringComparison.Ordinal);
+            Assert.DoesNotContain(" to review", pane.Line, StringComparison.Ordinal);   // never the sections said apart ("N sections to review": counted twice)
             Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
             Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);
             Assert.Equal(CalmPane.Verdict(m, At).Status, pane.Status);
@@ -491,7 +491,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("ReviewIntroItem => \"list.opener\"", list, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
-        Assert.Contains("or HandSectionTickItem or ReviewIntroItem,", view, StringComparison.Ordinal);
+        Assert.Contains("or HandSectionTickItem or ReviewIntroItem   // the explainer's words reached (GOD-30)", view, StringComparison.Ordinal);
         Assert.Contains("is not (HandSectionTickItem or ReviewIntroItem)", view, StringComparison.Ordinal);
     }
 }

@@ -3566,7 +3566,7 @@ internal static class Program
         // counts add up on screen (Ben, 2026-12-20): "N to do" is the Needs input and Architect review buttons added
         var toDo = PaneTree.JobCount(PaneFilter.NeedsInput, jobs) + PaneTree.JobCount(PaneFilter.Review, jobs);
         Check(!work.Told || toDo == 0 || (drawnLine is not null && TextOf(drawnLine).Contains($" · {toDo} to do", StringComparison.Ordinal)
-                                          && !TextOf(drawnLine).Contains("sections to check by hand", StringComparison.Ordinal)),
+                                          && !TextOf(drawnLine).Contains(" to review", StringComparison.Ordinal)),
               $"{tag}: the verdict's line says the {toDo} things to do, the two job buttons added");
         // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)
         var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
