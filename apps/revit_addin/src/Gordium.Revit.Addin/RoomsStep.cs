@@ -409,7 +409,7 @@ internal sealed class RoomsStep : ISetupStep
             inside.Children.Add(ChipLegend(list));
         // the room lists' amber line (what is still blank); a window or door line's rows say "needs you" themselves
         var blankBoxes = list.Boxes.Count(b => b.Answer == TickAnswer.Blank || b.Pending);
-        if (!list.Openings && list.NotAnswered > 0 || list.Openings && blankBoxes > 0 && rows.Count == 0)
+        if (!list.Openings && list.NotAnswered > 0 || list.Openings && blankBoxes > 0)
         {
             var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 10, 0, 0), Tag = NotAnsweredTag };
             amber.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
@@ -423,7 +423,7 @@ internal sealed class RoomsStep : ISetupStep
         // undo step; never a row the model or the architect answered.
         if (list.Openings && line is not null)
         {
-            var n = rows.Count(r => r.State == PickState.GordiumsPick);
+            var n = OnePicks.AcceptRows(line, _draft).Count;
             if (n > 0)
             {
                 var take = OnePicks.Accepts(line, _draft);
@@ -535,12 +535,13 @@ internal sealed class RoomsStep : ISetupStep
             if (menu.SelectedItem is not C.ComboBoxItem { Tag: var v } || (string?)v == r.Shown)
                 return;
             var value = (string?)v;
-            // Choose…, or back to what the model holds (one Yes, nothing more): the pick taken back, nothing written
-            var back = value is null || value == OnePicks.Held(line, g) && r.More == 0;
+            // Choose…, or back to what the model already holds whole (that one Yes, every other No): the pick taken back,
+            // nothing written; any other choice a pick (review round 3)
+            var back = value is null || OnePicks.Complete(line, g, value);
             _do.Pick(line.Mark, g.Key, g.Name, back ? null : value);
         };
         row.Children.Add(menu);
-        var tag = PickTagChip(r.State);
+        var tag = PickTagChip(r.State, r.Shown == OnePicks.None);
         C.Grid.SetColumn(tag, 2);
         row.Children.Add(tag);
         var hover = new C.Border { CornerRadius = new W.CornerRadius(5), Padding = new W.Thickness(0, 2, 0, 2), Child = row, Background = M.Brushes.Transparent };
@@ -558,9 +559,11 @@ internal sealed class RoomsStep : ISetupStep
     }
 
     /// <summary>A row's tag: Gordium's pick (light accent), ✓ in model (green ink), needs you (amber), your pick.</summary>
-    private static C.Border PickTagChip(PickState state)
+    private static C.Border PickTagChip(PickState state, bool none)
     {
-        var words = Words(OnePicks.Tag(state), Caption);
+        var words = Words(OnePicks.Tag(state, none), Caption);
+        if (none && state == PickState.InModel)
+            state = PickState.NeedsYou;                      // none marked: amber, never a green tick
         var chip = new C.Border
         {
             CornerRadius = new W.CornerRadius(10), Padding = new W.Thickness(8, 1, 8, 1), Margin = new W.Thickness(8, 0, 0, 0),

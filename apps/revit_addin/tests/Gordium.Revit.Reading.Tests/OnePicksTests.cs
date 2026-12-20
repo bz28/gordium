@@ -33,7 +33,7 @@ public sealed class OnePicksTests
 
     // apartment 101: a bedroom with a large casement (wn01) and a small awning (wn02), both blank; apartment 104: a bedroom
     // with two windows both marked Yes (wn07, wn08), and two doors to the outside; a corridor marked Corridor
-    private static (IReadOnlyList<ChecklistLine> Lines, ChecklistLine Escape, ChecklistLine Exit) Build()
+    private static (IReadOnlyList<ChecklistLine> Lines, ChecklistLine Escape, ChecklistLine Exit) Build(params OpeningSides[] more)
     {
         var model = new RevitModel
         {
@@ -45,13 +45,13 @@ public sealed class OnePicksTests
                 Room("c1", "Corridor", "C1", false, use: "Corridor"),
                 Window("wn01", 3, 5, "Casement"), Window("wn02", 2, 3, "Awning"),
                 Window("wn07", 3, 5, "Casement", true), Window("wn08", 3, 5, "Double hung", true),
-                Door("d101"), Door("d104a"), Door("d104b"),
+                Door("d101"), Door("d104a"), Door("d104b"), Door("d101c"),
             ],
             ProjectMarks = new Dictionary<Guid, MarkValue>(),
         };
         OpeningSides Out(string id, string room) => new(id, room, null, "l1", "Level 1", 0);
         var lines = SetupChecklist.Build(model, [Out("wn01", "101-1"), Out("wn02", "101-1"), Out("wn07", "104-1"), Out("wn08", "104-1"),
-                                                 Out("d101", "101-2"), Out("d104a", "104-2"), Out("d104b", "104-2")], "building", routes: true);
+                                                 Out("d101", "101-2"), Out("d104a", "104-2"), Out("d104b", "104-2"), .. more], "building", routes: true);
         return (lines, lines.Single(l => l.Key == "escape_opening"), lines.Single(l => l.Key == "exit_door"));
     }
 
@@ -126,7 +126,8 @@ public sealed class OnePicksTests
     public void A_bedroom_with_no_window_that_opens_needs_you_and_is_never_written()
     {
         var (_, escape, _) = Build();
-        var line = escape with { OnePick = [new PickGroup("x", "Bedroom", "Apartment 103", ["wnx"], [])], Suggestions = [] };
+        var line = escape with { OnePick = [new PickGroup("x", "Bedroom", "Apartment 103", ["wnx"], [])], Suggestions = [],
+                                 YesNo = [.. escape.YesNo, new YesNoElement("wnx", "WNX", null, null)] };
         var row = Assert.Single(OnePicks.Rows(line, new SetupDraft()));
         Assert.True(row is { State: PickState.NeedsYou, Shown: null });
         Assert.StartsWith("No window in this room opens", row.Reason, StringComparison.Ordinal);
@@ -146,10 +147,63 @@ public sealed class OnePicksTests
         Assert.Equal(4, pass.Total);
     }
 
+    [Fact]
+    public void A_yes_in_the_model_with_another_blank_needs_you_and_accept_takes_gordium_s_no()
+    {
+        var (_, escape, _) = Build();
+        var half = escape with { YesNo = [.. escape.YesNo.Select(e => e.Id == "wn01" ? e with { Value = true } : e)],
+                                 Suggestions = [new("wn02", false, Marks.EscapeOpening, new MarkValue(true, 0), "No", "wn02", "WN01 is marked")] };
+        var row = OnePicks.Rows(half, new SetupDraft())[0];
+        Assert.True(row is { State: PickState.NeedsYou, Shown: null });       // Choose…: choosing WN01 is then a pick
+        Assert.StartsWith("WN01 is marked Yes; WN02 not answered. Accept marks it No", row.Reason, StringComparison.Ordinal);
+        Assert.Equal([("wn02", 0)], OnePicks.Accepts(half, new SetupDraft()).Select(x => (x.Element, x.Value.Integer)));
+        // choosing the held one again is a pick (it isn't whole in the model): WN02 written No
+        Assert.False(OnePicks.Complete(half, half.OnePick[0], "wn01"));
+        var draft = new SetupDraft();
+        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", "wn01");
+        Assert.Equal([("wn02", 0)], OnePicks.Writes(half, draft).Select(w => (w.Element, w.Value.Integer)));
+    }
+
+    [Fact]
+    public void Accept_never_writes_a_no_gordium_does_not_suggest()
+    {
+        var (_, escape, _) = Build();
+        var noNo = escape with { Suggestions = [.. escape.Suggestions.Where(x => x.Value.Integer == 1)] };   // wn02 noted, say
+        Assert.Equal(["wn01"], OnePicks.Accepts(noNo, new SetupDraft()).Where(x => x.Element is "wn01" or "wn02").Select(x => x.Element));
+    }
+
+    [Fact]
+    public void A_pick_no_longer_the_row_s_is_neither_shown_nor_written()
+    {
+        var (_, escape, _) = Build();
+        var draft = new SetupDraft();
+        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", "gone");
+        Assert.NotEqual(PickState.YourPick, OnePicks.Rows(escape, draft)[0].State);
+        Assert.Empty(OnePicks.Writes(escape, draft));
+    }
+
+    [Fact]
+    public void A_door_is_never_called_largest_and_apartments_sort_by_number()
+    {
+        var (_, escape, exit) = Build();
+        Assert.All(exit.OnePick.SelectMany(g => g.Options), o => Assert.False(o.Largest));
+        Assert.True(string.CompareOrdinal(OnePicks.SortKey("Apartment 2"), OnePicks.SortKey("Apartment 10")) < 0);
+    }
+
+    [Fact]
+    public void An_apartment_with_a_door_into_a_corridor_gets_no_row_its_way_out_not_asked_here()
+    {
+        var (_, _, exit) = Build(new OpeningSides("d101c", "101-2", "c1", "l1", "Level 1", 0));
+        Assert.Equal(["Apartment 104"], exit.OnePick.Select(g => g.Name));
+    }
+
     [Theory]
     [InlineData("101-1", "101")]
     [InlineData("2B-3", "2B")]
     [InlineData("B-101", null)]
+    [InlineData("BR-1", null)]
+    [InlineData("C-1", null)]
+    [InlineData("2-01", null)]
     [InlineData("101", null)]
     [InlineData("101-", null)]
     [InlineData(null, null)]

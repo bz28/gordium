@@ -31,31 +31,59 @@ public static class OnePicks
     /// <summary>The menu's word before a choice.</summary>
     public const string Choose = "Choose…";
 
-    /// <summary>Each row as drawn. The architect's pick first; else what the model marks (the first Yes, "+N" for more;
-    /// every one No: None of these); else Gordium's suggested Yes; else needs you, with why.</summary>
+    /// <summary>Each row as drawn. The architect's pick first (one still the row's); else what the model marks (the first
+    /// Yes, "+N" for more; every one No: None of these), needing the architect while another is blank; else Gordium's
+    /// suggested Yes (the largest window's where two are suggested); else needs you, with why.</summary>
     public static IReadOnlyList<PickRowView> Rows(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
         var value = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
+        var name = line.YesNo.ToDictionary(e => e.Id, e => e.Name, StringComparer.Ordinal);
         var yes = line.Suggestions.Where(s => s.Value.Integer == 1).Select(s => s.Element).ToHashSet(StringComparer.Ordinal);
+        var no = line.Suggestions.Where(s => s.Value.Integer == 0).Select(s => s.Element).ToHashSet(StringComparer.Ordinal);
+        var exit = line.Key == TickBoxes.ExitDoorKey;
         return [.. line.OnePick.Select(g =>
         {
-            if (draft?.Picked(line.Mark, g.Key, g.Name) is { } mine)
+            if (draft?.Picked(line.Mark, g.Key, g.Name) is { } mine && (mine == None || g.Members.Contains(mine, StringComparer.Ordinal)))
                 return new PickRowView(g, mine, 0, PickState.YourPick, null);
             var held = g.Members.Where(m => value.GetValueOrDefault(m) == true).ToList();
+            var blank = g.Members.Where(m => value.GetValueOrDefault(m) is null).ToList();
             if (held.Count > 0)
-                return new PickRowView(g, held[0], held.Count - 1, PickState.InModel, null);
-            if (g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == false))
-                return new PickRowView(g, None, 0, PickState.InModel, null);
-            if (g.Members.FirstOrDefault(yes.Contains) is { } suggested)
+                return blank.Count == 0 || held.Count > 1
+                    ? new PickRowView(g, held[0], held.Count - 1, PickState.InModel, null)
+                    // the others still blank: not answered, so the row's rules need review (review round 3). "Choose…"
+                    // shown, so choosing the one marked Yes is a pick (it marks the others No)
+                    : new PickRowView(g, null, 0, PickState.NeedsYou,
+                        $"{TickBoxes.ChipName(name[held[0]])} is marked Yes; {string.Join(", ", blank.Select(m => TickBoxes.ChipName(name[m])))} not answered. " +
+                        (blank.All(no.Contains) ? $"Accept marks {(blank.Count == 1 ? "it" : "them")} No, or pick" : "Pick") +
+                        $" the {(exit ? "exit door" : "escape window")} to mark the others No.");
+            if (g.Members.Count > 0 && blank.Count == 0)
+                return new PickRowView(g, None, 0, PickState.InModel, exit ? "No door is marked its exit, so its exit rule fails." : "No window is marked its escape opening, so its escape rule fails.");
+            var suggested = g.Options.Where(o => yes.Contains(o.Id)).OrderByDescending(o => o.Largest).Select(o => o.Id).FirstOrDefault()
+                            ?? g.Members.FirstOrDefault(yes.Contains);
+            if (suggested is not null)
                 return new PickRowView(g, suggested, 0, PickState.GordiumsPick, null);
-            var why = g.Options.Count == 0
-                ? line.Key == TickBoxes.ExitDoorKey ? "No door out of it is drawn. Pick one, or leave it and it shows as needs review."
-                                                    : "No window in this room opens. Pick one, or leave it and it shows as needs review."
-                : "Gordium couldn't tell which one. Pick one, or leave it and it shows as needs review.";
-            return new PickRowView(g, null, 0, PickState.NeedsYou, why);
+            var why = g.Members.Count == 0 ? exit ? "No door out of it is drawn." : "No window or door is drawn in this room."
+                : g.Options.Count == 0 ? exit ? "No door out of it is drawn." : "No window in this room opens."
+                : "Gordium couldn't tell which one.";
+            return new PickRowView(g, null, 0, PickState.NeedsYou, why + (g.Members.Count == 0 ? " Its rules show as needs review." : " Pick one, or leave it and it shows as needs review."));
         })];
     }
+
+    /// <summary>Whether the model already holds what the row shows: its one Yes and every other No (None of these: all
+    /// No). Choosing that again takes a pick back; any other choice is a pick (review round 3: "+1" and a blank other
+    /// could never be finished).</summary>
+    public static bool Complete(ChecklistLine line, PickGroup g, string? shown)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(g);
+        var value = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
+        return shown is not null && g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == (m == shown));
+    }
+
+    /// <summary>A heading's or name's sort key: its numbers padded, so "Apartment 2" comes before "Apartment 10".</summary>
+    public static string SortKey(string text) =>
+        System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\d+", m => m.Value.PadLeft(8, '0'));
 
     /// <summary>The writes Save makes for the rows the architect picked: the one picked Yes, every other member No
     /// (None of these: all No), each only where the model holds something else. Never a row not picked: a suggestion is
@@ -89,25 +117,37 @@ public static class OnePicks
                ?? (g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == false) ? None : null);
     }
 
-    /// <summary>What "Accept N picks" writes for the rows showing Gordium's pick, as a pick of the architect's would (Ben,
-    /// 2026-12-19: one pick, the room's others No): Gordium's suggested Yes on the one shown, and No on each other member
-    /// still blank (its own suggested No where it has one). Never a row the model or the architect answered.</summary>
+    /// <summary>What "Accept N picks" writes: on each row showing Gordium's pick its suggested Yes, and on each row
+    /// showing Gordium's pick or a Yes the model holds, Gordium's suggested No on the room's other blank ones. Never a No
+    /// Gordium doesn't suggest (a window noted EGRESS or "Egress?" stays blank: review round 3); never a row the
+    /// architect answered.</summary>
     public static IReadOnlyList<Suggestion> Accepts(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
-        var element = line.YesNo.ToDictionary(e => e.Id, StringComparer.Ordinal);
+        var blank = line.YesNo.Where(e => e.Value is null).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
         var suggested = line.Suggestions.Where(s => !s.OnType).GroupBy(s => s.Element, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var take = new List<Suggestion>();
-        foreach (var r in Rows(line, draft).Where(r => r.State == PickState.GordiumsPick && r.Shown is not null))
+        foreach (var r in AcceptRows(line, draft))
         {
-            take.Add(suggested[r.Shown!]);
-            var pick = element.TryGetValue(r.Shown!, out var p) ? p.Name : r.Shown!;
-            foreach (var m in r.Row.Members.Where(m => m != r.Shown && element.TryGetValue(m, out var e) && e.Value is null))
-                take.Add(suggested.TryGetValue(m, out var s) && s.Value.Integer == 0 ? s
-                    : new Suggestion(m, false, line.Mark, new MarkValue(true, 0), "No", element[m].Name,
-                                     $"{r.Row.Name}'s {(line.Key == TickBoxes.ExitDoorKey ? "exit door" : "escape opening")} is picked as {pick}: one is what the law asks"));
+            if (r.State == PickState.GordiumsPick)
+                take.Add(suggested[r.Shown!]);
+            take.AddRange(r.Row.Members.Where(m => m != r.Shown && blank.Contains(m) && suggested.TryGetValue(m, out var s) && s.Value.Integer == 0)
+                                       .Select(m => suggested[m]));
         }
         return take;
+    }
+
+    /// <summary>The rows Accept N picks answers (N): Gordium's picks, and a Yes the model holds whose others Gordium
+    /// suggests No.</summary>
+    public static IReadOnlyList<PickRowView> AcceptRows(ChecklistLine line, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var blankNo = line.Suggestions.Where(s => !s.OnType && s.Value.Integer == 0).Select(s => s.Element).ToHashSet(StringComparer.Ordinal);
+        var blank = line.YesNo.Where(e => e.Value is null).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        var heldYes = line.YesNo.Where(e => e.Value == true).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        return [.. Rows(line, draft).Where(r => r.State == PickState.GordiumsPick
+                                             || r.State == PickState.NeedsYou && r.Row.Members.Any(heldYes.Contains)
+                                                && r.Row.Members.Where(blank.Contains).All(blankNo.Contains))];
     }
 
     /// <summary>The ids the rows decide (never drawn again as a tick box).</summary>
@@ -130,7 +170,8 @@ public static class OnePicks
                 parts.Add($"{n} {words}");
         }
         Add(rows.Count(r => r.State == PickState.GordiumsPick), "picked by Gordium");
-        Add(rows.Count(r => r.State == PickState.InModel), "already in your model");
+        Add(rows.Count(r => r.State == PickState.InModel && r.Shown != None), "already in your model");
+        Add(rows.Count(r => r.State == PickState.InModel && r.Shown == None), "none marked in your model");
         Add(rows.Count(r => r.State == PickState.YourPick), "picked by you");
         Add(rows.Count(r => r.State == PickState.NeedsYou), rows.Count(r => r.State == PickState.NeedsYou) == 1 ? "needs you" : "need you");
         return $"{rows.Count} {noun}" + (parts.Count == 0 ? "" : " · " + string.Join(", ", parts));
@@ -157,8 +198,9 @@ public static class OnePicks
     }
 
     /// <summary>A row's tag in words.</summary>
-    public static string Tag(PickState s) => s switch
+    public static string Tag(PickState s, bool none = false) => s switch
     {
+        PickState.InModel when none => "none marked",
         PickState.YourPick => "your pick",
         PickState.InModel => "✓ in model",
         PickState.GordiumsPick => "Gordium's pick",
@@ -167,8 +209,9 @@ public static class OnePicks
 
     /// <summary>A dwelling unit's key from a room's number, as drawn sets number an apartment's rooms: what comes before
     /// its last "-" when one or two letters or digits follow it ("101" of "101-1", "2B" of "2B-3"); else null (the model
-    /// names no units: "B-101" is a building's room 101, never unit B).</summary>
+    /// names no units: "B-101" is a building's room 101, "BR-1" a bedroom, "2-01" a level's room: never a unit). The
+    /// unit part has a digit and two characters or more; the checklist takes it only where two rooms or more share it.</summary>
     public static string? UnitOf(string? number) =>
-        number?.Trim() is { Length: > 2 } n && n.LastIndexOf('-') is > 0 and var at && n.Length - at - 1 is 1 or 2
-        && n[(at + 1)..].All(char.IsLetterOrDigit) ? n[..at].Trim() : null;
+        number?.Trim() is { Length: > 3 } n && n.LastIndexOf('-') is > 1 and var at && n.Length - at - 1 is 1 or 2
+        && n[(at + 1)..].All(char.IsLetterOrDigit) && n[..at].Any(char.IsDigit) ? n[..at].Trim() : null;
 }

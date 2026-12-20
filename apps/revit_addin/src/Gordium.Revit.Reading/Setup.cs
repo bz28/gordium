@@ -1842,33 +1842,47 @@ public static class SetupChecklist
                 Door = MarkReading.KindOf(o) == MarkedKind.Door,
             })];
         // one pick per bedroom and per dwelling unit (Ben, 2026-12-19): a bedroom's own windows and doors (every one the
-        // pick decides; the menu offers those that open), under its unit ("Unit 101", from the rooms' numbers) or level
-        string GroupOf(MarkedElement r) => OnePicks.UnitOf(r.Number) is { } u ? $"Apartment {u}" : TickBoxes.LevelOf(r.LevelName);
+        // pick decides; the menu offers those that open), under its apartment (from the rooms' numbers: a unit two or more
+        // rooms share, OnePicks.UnitOf) or its level
+        var unitOf = rooms.Where(r => OnePicks.UnitOf(r.Number) is not null).ToDictionary(r => r.UniqueId, r => OnePicks.UnitOf(r.Number)!, StringComparer.Ordinal);
+        foreach (var lone in unitOf.GroupBy(kv => kv.Value).Where(g => g.Count() < 2).SelectMany(g => g).ToList())
+            unitOf.Remove(lone.Key);                         // one room alone is no apartment (review round 3: "BR-1")
+        string GroupOf(MarkedElement r) => unitOf.TryGetValue(r.UniqueId, out var u) ? $"Apartment {u}" : TickBoxes.LevelOf(r.LevelName);
         PickOption Option(MarkedElement o, double largest) => new(o.UniqueId, Tag(o),
             o.TypeWidth is not null || o.TypeHeight is not null ? $"{Feet(o.TypeWidth)} × {Feet(o.TypeHeight)}" : null,
-            largest > 0 && (o.TypeWidth ?? 0) * (o.TypeHeight ?? 0) >= largest);
+            largest > 0 && MarkReading.KindOf(o) == MarkedKind.Window && (o.TypeWidth ?? 0) * (o.TypeHeight ?? 0) >= largest);
         var escapeRows = new List<PickGroup>();
-        foreach (var g in openings.Where(o => !escapeMoot.Contains(o.UniqueId)).GroupBy(Served)
-                                  .Where(g => g.Key is not null && SleepingRoom(g.Key)).OrderBy(g => GroupOf(roomById[g.Key!]), StringComparer.OrdinalIgnoreCase)
-                                  .ThenBy(g => RoomName(roomById[g.Key!]), StringComparer.OrdinalIgnoreCase))
+        var served = openings.Where(o => !escapeMoot.Contains(o.UniqueId)).ToLookup(Served);
+        // every sleeping room a row, one with no opening drawn too (it needs the architect: review round 3)
+        var bedrooms = rooms.Where(r => SleepingRoom(r.UniqueId)).ToList();
+        string RowName(MarkedElement r) => unitOf.ContainsKey(r.UniqueId) && !string.IsNullOrWhiteSpace(r.Name)
+            // under its apartment the room's own name ("Bedroom 1"), its number added where two share a name
+            ? bedrooms.Count(b => GroupOf(b) == GroupOf(r) && string.Equals(b.Name?.Trim(), r.Name.Trim(), StringComparison.OrdinalIgnoreCase)) > 1
+                ? $"{r.Name.Trim()} ({r.Number!.Trim()})" : r.Name.Trim()
+            : RoomName(r);
+        foreach (var room in bedrooms.OrderBy(r => OnePicks.SortKey(GroupOf(r)), StringComparer.OrdinalIgnoreCase)
+                                     .ThenBy(r => OnePicks.SortKey(RowName(r)), StringComparer.OrdinalIgnoreCase))
         {
+            var g = served[room.UniqueId].ToList();
             var open = g.Where(o => !string.Equals(OperationOf(o), "Fixed", StringComparison.OrdinalIgnoreCase)).ToList();
             var largest = open.Where(o => MarkReading.KindOf(o) == MarkedKind.Window).Select(o => (o.TypeWidth ?? 0) * (o.TypeHeight ?? 0)).DefaultIfEmpty(0).Max();
-            // under its apartment, the room's own name ("Bedroom 1"): the number would say the apartment twice
-            var room = roomById[g.Key!];
-            escapeRows.Add(new(g.Key!, OnePicks.UnitOf(room.Number) is not null && !string.IsNullOrWhiteSpace(room.Name) ? room.Name.Trim() : RoomName(room), GroupOf(room), [.. g.Select(o => o.UniqueId)],
-                               [.. open.Select(o => Option(o, largest))]));
+            escapeRows.Add(new(room.UniqueId, RowName(room), GroupOf(room), [.. g.Select(o => o.UniqueId)], [.. open.Select(o => Option(o, largest))]));
         }
-        // a unit's doors out of it (one side its rooms, the other not), where the rooms' numbers name the units; a house
-        // (one unit) its doors to the outside. Elsewhere the doors stay tick boxes.
+        // a unit's doors to the outside, where the rooms' numbers name the units; a house (one unit) its doors to the
+        // outside. A unit with a door to a room of no unit (a corridor, a shared hall: its real way out, between two
+        // rooms and so never asked) gets no row: its menu would offer only a balcony's door (review round 3). Elsewhere
+        // the doors stay tick boxes.
         var exitRows = new List<PickGroup>();
-        var unitOf = rooms.Where(r => OnePicks.UnitOf(r.Number) is not null).ToDictionary(r => r.UniqueId, r => OnePicks.UnitOf(r.Number)!, StringComparer.Ordinal);
         var askedDoors = doors.Where(d => !exitMoot.Contains(d.UniqueId)).ToList();
         if (unitOf.Count > 0)
-            foreach (var u in unitOf.Values.Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase))
+            foreach (var u in unitOf.Values.Distinct(StringComparer.Ordinal).OrderBy(OnePicks.SortKey, StringComparer.OrdinalIgnoreCase))
             {
                 bool In(string? id) => id is not null && unitOf.TryGetValue(id, out var x) && x == u;
-                var outOf = askedDoors.Where(d => side.TryGetValue(d.UniqueId, out var s) && In(s.FromRoom) != In(s.ToRoom)).ToList();
+                bool Other(string? id) => id is not null && roomById.ContainsKey(id) && !In(id);
+                var touching = doors.Where(d => side.TryGetValue(d.UniqueId, out var s) && In(s.FromRoom) != In(s.ToRoom)).ToList();
+                if (touching.Any(d => side[d.UniqueId] is var s && (In(s.FromRoom) ? Other(s.ToRoom) : Other(s.FromRoom))))
+                    continue;                                // a door into another room: the unit's way out isn't asked here
+                var outOf = touching.Where(askedDoors.Contains).ToList();
                 if (outOf.Count > 0)
                     exitRows.Add(new($"unit:{u}", $"Apartment {u}", TickBoxes.LevelOf(rooms.First(r => In(r.UniqueId)).LevelName),
                                      [.. outOf.Select(d => d.UniqueId)], [.. outOf.Select(d => Option(d, 0))]));
@@ -1955,7 +1969,8 @@ public static class SetupChecklist
             var crossing = rooms.Where(r => RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) != "corridor").ToList();
             lines.Add(new ChecklistLine("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, crossing, YesNoSet), crossing.Count,
                           NotGiven(Marks.PassThrough, crossing, YesNoSet), false, false,
-                          "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent.", route, [], [])
+                          "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent." +
+                          (crossing.Count < rooms.Count ? " Not asked of a room used as a corridor: a route may cross it anyway." : ""), route, [], [])
                       { YesNo = [.. Each(Marks.PassThrough).Where(e => crossing.Any(r => r.UniqueId == e.Id))], NotAsked = rooms.Count - crossing.Count });
             // only the exits are marked: every other door stays blank (not an exit), so the line counts the exits
             var exits = Given(Marks.Exit, doors, ExitSet);

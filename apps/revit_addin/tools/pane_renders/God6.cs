@@ -135,8 +135,8 @@ internal static class God6Data
             new("wn06", "103-1", null, "l1", "Level 1", 0),
             new("wn07", "104-1", null, "l1", "Level 1", 0), new("wn08", "104-1", null, "l1", "Level 1", 0),
             new("wn09", "101-3", null, "l1", "Level 1", 0),
-            new("d101", "101-3", "c1", "l1", "Level 1", 0), new("d102", "102-3", "c1", "l1", "Level 1", 0),
-            new("d103", "103-2", "c1", "l1", "Level 1", 0), new("d104", "104-2", "c1", "l1", "Level 1", 0),
+            new("d101", "101-3", null, "l1", "Level 1", 0), new("d102", "102-3", "c1", "l1", "Level 1", 0),
+            new("d103", "103-2", "c1", "l1", "Level 1", 0), new("d104", "104-2", null, "l1", "Level 1", 0),
             new("d1", "c1", null, "l1", "Level 1", 0),
             new("d101x", "101-3", null, "l1", "Level 1", 0), new("d104a", "104-2", null, "l1", "Level 1", 0), new("d104b", "104-1", null, "l1", "Level 1", 0),
         };
