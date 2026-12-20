@@ -114,20 +114,23 @@ P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
     ([6.994], [6.995], ast.LtE, "in", P, "6.994 in measured · ≤ 6.995 in allowed"),
     ([3.99996], [4.0], ast.Lt, "in", P, "3.99996 in measured · < 4 in allowed"),
     ([0.00003], [0.0], ast.Gt, "sf", P, "0.00003 sq ft measured · > 0 sq ft needed"),
-    # the checker's status decides, never the figure: within its AT_LIMIT a pass is said as meeting, and a strict
-    # limit's fail as missing, however close (review rounds 4 to 6 re-decided it from the numbers)
-    ([32 - 1e-12], [32.0], ast.GtE, "in", P, "32 in measured · ≥ 32 in needed"),
-    ([31.999999], [32.0], ast.GtE, "in", P, "32 in measured · ≥ 32 in needed"),
-    ([4.000001], [4.0], ast.LtE, "in", P, "4 in measured · ≤ 4 in allowed"),
-    ([3.999999], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
-    ([3.9999999], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
-    ([0.0000005], [0.0], ast.Gt, "in", F, "0 in measured · > 0 in needed"),
-    ([-0.000001], [0.0], ast.GtE, "in", P, "0 in measured · ≥ 0 in needed"),      # never "-0"
-    # too close to tell apart in words (within the checker's AT_LIMIT, which grows with the number): "about" the
-    # limit, reading neither way, its shortest digits (review round 8: "just over" pointed the wrong way, and 12
-    # places said float noise)
-    ([4.0], [4.0], ast.Lt, "in", P, "about 4 in measured · < 4 in allowed"),
-    ([32.0], [32.0], ast.GtE, "in", F, "about 32 in measured · ≥ 32 in needed"),
+    # two numbers the checker counts as equal (apart, within its AT_LIMIT, which grows with the number): "about" the
+    # limit, reading neither way, whatever the status (review rounds 4 to 6 re-decided meet or miss from the numbers;
+    # round 8: "just over" pointed the wrong way; round 10: rounding pushed noise a whole step, "31.99 in")
+    ([32 - 1e-12], [32.0], ast.GtE, "in", P, "about 32 in measured · ≥ 32 in needed"),
+    ([31.999999], [32.0], ast.GtE, "in", P, "about 32 in measured · ≥ 32 in needed"),
+    ([4.000001], [4.0], ast.LtE, "in", P, "about 4 in measured · ≤ 4 in allowed"),
+    ([3.999999], [4.0], ast.Lt, "in", F, "about 4 in measured · < 4 in allowed"),
+    ([3.9999999], [4.0], ast.Lt, "in", F, "about 4 in measured · < 4 in allowed"),
+    ([0.0000005], [0.0], ast.Gt, "in", F, "about 0 in measured · > 0 in needed"),
+    ([-0.000001], [0.0], ast.GtE, "in", P, "about 0 in measured · ≥ 0 in needed"),      # never "-0"
+    ([32 - 1e-8], [32.0], ast.GtE, "in", R, "about 32 in measured · ≥ 32 in needed"),     # in review too, never "31.99"
+    # exactly at the limit: said as it is
+    ([32.0], [32.0], ast.GtE, "in", P, "32 in measured · ≥ 32 in needed"),
+    ([4.0], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
+    # a status the numbers can't give (no real path makes one): the true numbers, never a made-up figure
+    ([4.0], [4.0], ast.Lt, "in", P, "4 in measured · < 4 in allowed"),
+    ([32.0], [32.0], ast.GtE, "in", F, "32 in measured · ≥ 32 in needed"),
     ([1297368.532], [1297368.533], ast.GtE, "in", P, "about 1,297,368.54 in measured · ≥ 1,297,368.54 in needed"),
     ([1e6 / 3 + 0.0002], [1e6 / 3], ast.LtE, "sf", P, "about 333,333.33 sq ft measured · ≤ 333,333.33 sq ft allowed"),
     # a fail's worst reading is one the checker fails, never a strict limit's reading it passes with less room (round 9:

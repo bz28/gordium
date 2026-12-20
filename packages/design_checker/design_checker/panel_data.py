@@ -398,11 +398,12 @@ def figure(values: list, limits: list, op, unit: str, status: str | None = None)
 
     It never decides meet or miss itself (review rounds 4 to 6 of GOD-28 re-decided it, each time a new edge): the
     row's status, the checker's, is <paramref status>, and the numbers are only formatted so they never visibly
-    contradict it. A pass whose rounded figures read as missing (32.006 against ≥ 32.005; 3.99996 under < 4), or a
-    fail whose read as meeting, is said to the fewest places (3 and up) that read its way; where none does (the checker
-    counting two numbers within its AT_LIMIT as equal), "about" the limit, which reads neither way: the status says
-    which (review round 8: "just over" pointed the wrong way). A row in review keeps the stricter rounding. Words only:
-    never a status word."""
+    contradict it. Two numbers the checker counts as equal (apart, but within its AT_LIMIT: geometry's noise) are said
+    "about" the limit, reading neither way, whatever the status (review rounds 8 to 10: rounding the stricter way
+    pushed noise a whole step, "31.99 in" of 31.99999999). Otherwise, a pass whose rounded figures read as missing
+    (32.006 against ≥ 32.005; 3.99996 under < 4), or a fail whose read as meeting, is said to the fewest places (3 and
+    up) that read its way, which outside AT_LIMIT always exist; a status the numbers can't give keeps the true
+    numbers, never a made-up figure. A row in review keeps the stricter rounding. Words only: never a status word."""
     maximum = op in (ast.LtE, ast.Lt)
     want = {present.COMPLIES: True, present.FAILS: False}.get(status)
     # a fail's worst reading is one the checker fails (review round 9: by raw margin alone, a strict limit's reading
@@ -415,8 +416,11 @@ def figure(values: list, limits: list, op, unit: str, status: str | None = None)
     got, limit = float(values[worst]), float(limits[worst])
     said_got = _amount(_ceil(got) if maximum else _floor(got), unit)
     said_need = _amount(_floor(limit) if maximum else _ceil(limit), unit)
-    if want is not None and _reads_met(op, said_got, said_need) != want:
-        said_got, said_need = _reading(got, limit, op, unit, want, (said_got, said_need))
+    apart = abs(formula._exact(got) - formula._exact(limit))
+    if 0 < apart <= formula._at_limit(formula._exact(got), formula._exact(limit)):
+        said_got = "about " + said_need
+    elif want is not None and _reads_met(op, said_got, said_need) != want:
+        said_got, said_need = _reading(got, limit, op, unit, want) or (said_got, said_need)
     sign = SIGNS[op]
     words = (("worst " if len(values) > 1 else "") + said_got + " measured · " + sign + " "
              + said_need + (" allowed" if maximum else " needed"))
@@ -446,22 +450,14 @@ def _amount_to(x: float, unit: str, places: int) -> str:
     return f"{text} {UNIT_WORDS.get(unit, unit)}".rstrip() if unit else text
 
 
-def _reading(got: float, limit: float, op, unit: str, want: bool, stricter: tuple[str, str]) -> tuple[str, str]:
-    """The figure and its limit, to the fewest places (3 and up) that read as meeting it (<paramref want>) or as
-    missing it; where none does (the two within the checker's AT_LIMIT, which it counts as equal), the figure said as
-    "about" the limit, as the line says the limit, reading neither way. Further apart than that,
-    the numbers and the status disagree for real: the true numbers (<paramref stricter>) are said, never a made-up
-    figure (review round 8)."""
+def _reading(got: float, limit: float, op, unit: str, want: bool) -> tuple[str, str] | None:
+    """The figure and its limit, to the fewest places (3 to 12) that read as meeting it (<paramref want>) or as
+    missing it; None where none does (a status the numbers can't give)."""
     for places in range(3, 13):
         a, b = _amount_to(got, unit, places), _amount_to(limit, unit, places)
         if _reads_met(op, a, b) == want:
             return a, b
-    exact_got, exact_limit = formula._exact(got), formula._exact(limit)
-    if abs(exact_got - exact_limit) > formula._at_limit(exact_got, exact_limit):
-        return stricter
-    # the limit as the figure line says it, rounded the stricter way to two places (round 9: its shortest digits were
-    # still 16 of them for a worked-out limit, 333,333.3333333333)
-    return "about " + stricter[1], stricter[1]
+    return None
 
 
 def _ratio_lengths(name: str, values: list, limits: list, more) -> dict | None:
