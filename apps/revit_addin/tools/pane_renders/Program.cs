@@ -1544,6 +1544,9 @@ internal static class Program
                                      + FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && Equals(t.Tag, SetupView.GroupsTag));
                         var yesNo = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).Count(t => t.IsVisible && (t.Content as string) is "Yes" or "No");
                         Check(combos >= 2 && yesNo >= 2, $"16 questions: asked in the card ({combos} dropdowns, {yesNo} Yes/No buttons)");
+                        // the list draws only what is on screen: with many questions the card's foot (Save, the scope note)
+                        // is below the fold, scrolled to first
+                        ToAnswerFoot(p.View);
                         var save = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && b.Content as string == ProjectQuestions.SaveWords(0));
                         Check(save is { IsEnabled: false }, "16 questions: Save is off until an answer is chosen (nothing is written before)");
                         var cardScoped = answerGroup.Rows.Any(r => views.Scoped.Contains(r.Id));
@@ -1792,6 +1795,7 @@ internal static class Program
                     {
                         p.Show(title, when, scopedRows, Labels(apartmentScoped), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
+                        ToAnswerFoot(p.View);
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)), "16s: the scope note in the card, for its own result");
                     });
                     // UI polish PR 4b: What changed with what the architect changed (change 40; two checks of one
@@ -3399,6 +3403,20 @@ internal static class Program
             v.UpdateLayout();
             System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(() => { }, System.Windows.Threading.DispatcherPriority.ApplicationIdle);
         }
+    }
+
+    /// <summary>Scrolls the pane's list to the questions card's foot (its scope note and Save): the list draws only
+    /// what is on screen, and a card of many questions puts its foot below the fold.</summary>
+    private static void ToAnswerFoot(FrameworkElement view)
+    {
+        Settle(view);
+        foreach (var list in FindAll<ListBox>(view).Where(l => l.IsVisible))
+            if (list.Items.OfType<AnswerFootItem>().FirstOrDefault() is { } foot)
+            {
+                list.ScrollIntoView(foot);
+                Settle(view);
+                return;
+            }
     }
 
     /// <summary>Scrolls the pane's list so its "Fix these first" entry is at the top.</summary>
