@@ -416,7 +416,10 @@ public sealed class AddressLookupTests
         var check = Addin("CheckProject.cs");
         Assert.Contains("if (step != SetupStep.Show && SetupRun.ZoneDoubted(doc) is { } doubted)", check, StringComparison.Ordinal);
         var flow = Addin("SetupFlow.cs");
-        Assert.Contains("screen.Needed.Contains(SetupScreen.ZoneDoubtKey) || ScreenOne.HeldDoubted(screen, Draft) ? screen : null", flow, StringComparison.Ordinal);
+        Assert.Contains("return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) ? screen : null;", flow, StringComparison.Ordinal);
+        // every door reaches the read's end: the request itself judged there, before it is sent (Ben, 2026-12-20)
+        Assert.True(check.IndexOf("if (SetupRun.Doubts(doc, request))", StringComparison.Ordinal) is var gate and >= 0
+                    && gate < check.IndexOf("_ => check.Send(request)", StringComparison.Ordinal));
         Assert.Contains("Draft.ForgetZoneConfirmed();", flow, StringComparison.Ordinal);
         Assert.Contains("ScreenOne.Confirm(Screen(), Draft, zone)", flow, StringComparison.Ordinal);
         var step = Addin("ProjectStep.cs");
