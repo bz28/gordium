@@ -28,11 +28,11 @@ public sealed class HandChecks
     /// <summary>Nothing ticked.</summary>
     public static HandChecks None { get; } = new([]);
 
-    /// <summary>The words the tick says beside a Check-by-hand row.</summary>
-    public const string TickWords = "Done, I checked it";
+    /// <summary>The words the tick says beside a row for architect review (GOD-30: "Reviewed"; was "Done, I checked it").</summary>
+    public const string TickWords = "Reviewed";
 
-    /// <summary>The tick's hover: it is the architect's own check, and never a pass (the row's and the result page's).</summary>
-    public const string TickTip = "Your own check: kept in this Revit project. It never makes the rule pass.";
+    /// <summary>The tick's hover: it is the architect's own review, and never a pass (the row's and the result page's).</summary>
+    public const string TickTip = "Your own review, kept in this Revit project. Reviewed never makes a rule pass.";
 
     /// <summary>The tick's hover while the results are out of date (it can't be ticked then).</summary>
     public const string TickStaleTip = CheckWords.RunAgainStart + " before ticking: the model changed since this check";   // never the button's name (round 5)

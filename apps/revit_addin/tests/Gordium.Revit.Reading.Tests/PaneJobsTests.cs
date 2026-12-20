@@ -379,10 +379,10 @@ public sealed class PaneJobsTests
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2", "r3" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 to do · 3 sections to check by hand", PaneJobs.Line(work, JobCounts.Zero with { Fixes = 1, Review = 4, Pass = 11, Sections = 3 }));
-        Assert.Equal("1 section to check by hand", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11, Sections = 1 }));
+        Assert.Equal("2 to do · 3 sections to review", PaneJobs.Line(work, JobCounts.Zero with { Fixes = 1, Review = 4, Pass = 11, Sections = 3 }));
+        Assert.Equal("1 section to review", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11, Sections = 1 }));
         Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }));
-        Assert.Equal("2 sections to check by hand · 1 rule checked by you",
+        Assert.Equal("2 sections to review · 1 rule checked by you",
                      PaneJobs.Line(work, JobCounts.Zero with { Review = 2, Pass = 11, Sections = 2 }, reviewDone: 1));
         var counts = JobCounts.Zero with { Checklist = 1, Questions = 2, Fixes = 3, Review = 9, Sections = 5 };
         Assert.Equal(counts.ToDo, counts.Items + counts.Sections);

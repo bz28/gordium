@@ -156,7 +156,7 @@ public sealed class HandChecksTests
         {
             Assert.Equal(RowStatus.ByHand, r.Mark!.Status);
             Assert.Equal("✎ Architect review", PaneTree.StatusText(r.Mark!, stale: false));
-            Assert.StartsWith("Architect review, done: you checked it: ", PaneTree.RowName(r.Mark!, false, r.Row.Row.Name), StringComparison.Ordinal);
+            Assert.StartsWith("Architect review, reviewed by you, still open: ", PaneTree.RowName(r.Mark!, false, r.Row.Row.Name), StringComparison.Ordinal);
         }
         // the Pass filter shows no ticked row
         Assert.DoesNotContain(Layout(m, all, PaneFilter.Pass).OfType<ListRowEntry>(), r => r.Mark?.Done == true);
@@ -192,27 +192,27 @@ public sealed class HandChecksTests
         var m = Small();
         // no ticks: as before
         var none = CalmPane.Verdict(m, At);
-        Assert.Equal((CalmPane.NeedsReview, "2 rules to check by hand"), (none.Title, none.Line));
+        Assert.Equal((CalmPane.NeedsReview, "2 rules to review"), (none.Title, none.Line));
         Assert.Equal(none, CalmPane.Verdict(m, At, HandChecks.None));
         // one rule of two done (H): needs review, one left
         var h = HandChecks.None.With(Row(m, "general.h@-/s1"), true);
-        Assert.Equal((CalmPane.NeedsReview, "1 rule left to check by hand (1 done)"), (CalmPane.Verdict(m, At, h).Title, CalmPane.Verdict(m, At, h).Line));
+        Assert.Equal((CalmPane.NeedsReview, "1 rule left to review (1 reviewed)"), (CalmPane.Verdict(m, At, h).Title, CalmPane.Verdict(m, At, h).Line));
         // L ticked at one door of two: L is not done
         var half = h.With(Row(m, "general.l@-/d1"), true);
         Assert.Equal(new[] { "H" }, HandChecks.DoneRules(m.Views!.Work, half));
-        Assert.Equal("1 rule left to check by hand (1 done)", CalmPane.Verdict(m, At, half).Line);
+        Assert.Equal("1 rule left to review (1 reviewed)", CalmPane.Verdict(m, At, half).Line);
         // every one ticked: still "Needs review", the same as the Summary's (Ben, 2026-12-14: never Complies while
         // anything is open, one verdict everywhere); the line says they are all done, by the architect
         var all = TickAll(m.Views!);
         var v = CalmPane.Verdict(m, At, all);
         Assert.Equal((CalmPane.NeedsReview, PanelStatus.Review), (v.Title, v.Status));
-        Assert.Equal("2 rules to check by hand · all 2 done by you", v.Line);
+        Assert.Equal("2 rules to review · all 2 reviewed by you", v.Line);
         foreach (var ticks in new[] { HandChecks.None, h, half, all })
             AssertSameVerdict(m, ticks, "small");
         // one rule, ticked: "done by you"
         var one = Model(Answer("needs_review", In("10", "W", UxAnswers.Item("general.w@-/d1", "complies", "W")),
                                In("11", "H", UxAnswers.Item("general.h@-/s1", "needs_review", "H"), "confirm")));
-        Assert.Equal("1 rule to check by hand · done by you", CalmPane.Verdict(one, At, TickAll(one.Views!)).Line);
+        Assert.Equal("1 rule to review · reviewed by you", CalmPane.Verdict(one, At, TickAll(one.Views!)).Line);
     }
 
     [Fact]
@@ -227,7 +227,7 @@ public sealed class HandChecksTests
         };
         // a question: the line says it waits, and the hand checks done
         var q = Small(question: true);
-        Assert.Equal("1 rule waits on you · 2 to check by hand · all 2 done by you", CalmPane.Verdict(q, At, TickAll(q.Views!)).Line);
+        Assert.Equal("1 rule waits on you · 2 to review · all 2 reviewed by you", CalmPane.Verdict(q, At, TickAll(q.Views!)).Line);
         // the checker's "does not comply" with no failing row: its own words, the hand checks still counted open
         var dnc = Small(state: "does_not_comply");
         Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At, TickAll(dnc.Views!)).Title);
@@ -323,10 +323,10 @@ public sealed class HandChecksTests
             ? int.Parse(x.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
         var printed = CalmPane.Verdict(m, At);
         var pane = CalmPane.Verdict(m, At, checks);
-        Assert.Equal(work.ByHand.Count, Said(printed.Line, "to check by hand"));
+        Assert.Equal(work.ByHand.Count, Said(printed.Line, "to review"));
         if (buttons.Done > 0 && buttons.ByHandLeft > 0)
-            Assert.Equal((buttons.ByHandLeft, buttons.Done), (Said(pane.Line, "left to check by hand"),
-                int.Parse(System.Text.RegularExpressions.Regex.Match(pane.Line, @"left to check by hand \((\d+) done\)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)));
+            Assert.Equal((buttons.ByHandLeft, buttons.Done), (Said(pane.Line, "left to review"),
+                int.Parse(System.Text.RegularExpressions.Regex.Match(pane.Line, @"left to review \((\d+) reviewed\)").Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)));
         // the verdict never takes the ticks: the word and status the Summary and Excel say
         Assert.Equal((printed.Title, printed.Status), (pane.Title, pane.Status));
         if (buttons.Done > 0 && buttons.ByHandLeft == 0)
@@ -342,16 +342,16 @@ public sealed class HandChecksTests
         Assert.Equal(new StatusCounts(0, 1, 2, 1) { Done = 1 }, tally.Total);
         Assert.Equal(["✕ Fail 0", "✓ Pass 1", "All"],                       // no Check by hand button since plan A5
                      PaneTree.Filters.Where(f => PaneTree.JobsOf(f) is null).Select(f => PaneTree.ChipWords(f, tally.Total)));
-        Assert.Equal("✎ Check by hand 1 left · 1 done", PaneTree.ChipWords(PaneFilter.ByHand, tally.Total));
+        Assert.Equal("✎ Architect review 1 left · 1 reviewed", PaneTree.ChipWords(PaneFilter.ByHand, tally.Total));
         var bc = m.Views!.Code.Single();
-        Assert.Equal("? 1 · ✎ 1 left · 1 done · ✓ 1", tally.Counts[bc].Short);
-        Assert.Equal("1 needs you, 1 left to check by hand, 1 done, 1 passes", tally.Counts[bc].Spoken);
+        Assert.Equal("? 1 · ✎ 1 left · 1 reviewed · ✓ 1", tally.Counts[bc].Short);
+        Assert.Equal("1 needs you, 1 left to review, 1 reviewed, 1 passes", tally.Counts[bc].Spoken);
         // chapter 11 holds H alone: nothing left there
-        Assert.Equal("✎ 0 left · 1 done", tally.Counts[bc.Children.Single(c => c.Number == "11")].Short);
+        Assert.Equal("✎ 0 left · 1 reviewed", tally.Counts[bc.Children.Single(c => c.Number == "11")].Short);
         // the filter bar the pane draws says the same
         Assert.Equal(tally.Total, Assert.IsType<FilterBarEntry>(Layout(m, h)[0]).Counts);
         // no tick: the words as before
-        Assert.Equal("✎ Check by hand 2", PaneTree.ChipWords(PaneFilter.ByHand, PaneTree.Count(m.Views!).Total));
+        Assert.Equal("✎ Architect review 2", PaneTree.ChipWords(PaneFilter.ByHand, PaneTree.Count(m.Views!).Total));
         AssertTickedAddsUp(m, h);
         AssertTickedAddsUp(m, TickAll(m.Views!));
         PaneTreeTests.AssertAddsUp(m);
@@ -544,7 +544,7 @@ public sealed class HandChecksTests
     private static (string Key, int Fail, int NeedsYou, int ByHand, int Pass) Statuses(CodeNodeEntry n) =>
         (n.Key, n.Counts!.Fail, n.Counts.NeedsYou, n.Counts.ByHand, n.Counts.Pass);
 
-    /// <summary>A row ticked "Done, I checked it" leaves its section's list for the section's "Checked by you (1)", folded,
+    /// <summary>A row ticked "Done, I checked it" leaves its section's list for the section's "Reviewed by you (1)", folded,
     /// at the section's end; opened, it is listed under it, still Check by hand. Only where it is listed changes: every
     /// count, status and the verdict are as before, it is never under Pass, and unticked it is back in place.</summary>
     [Fact]
@@ -562,8 +562,8 @@ public sealed class HandChecksTests
         Assert.Equal((1, false, "result"), (group.Lines, group.Open, group.Noun));
         Assert.Equal([h.Id], group.Holds);
         Assert.Equal(CheckedByYou.KeyOf(group.Key[..^CheckedByYou.Suffix.Length]), group.Key);
-        Assert.Equal("Checked by you (1)", CheckedByYou.Words(group));
-        Assert.Equal("Checked by you, 1 result (still to check by hand, never a pass), folded", ResultViewList.Spoken(group));
+        Assert.Equal("Reviewed by you (1)", CheckedByYou.Words(group));
+        Assert.Equal("Reviewed by you, 1 result (still open, never a pass), folded", ResultViewList.Spoken(group));
         // at its section's end: its section's line above it, nothing of the section after it
         var at = after.IndexOf(group);
         var section = after.Take(at).OfType<CodeNodeEntry>().Last(n => n.Depth < group.Depth);
@@ -590,7 +590,7 @@ public sealed class HandChecksTests
     }
 
     /// <summary>A rule of two places goes with its line only when both are ticked; one ticked, its line stays (the place
-    /// ticked under it). Its "Checked by you (2)" counts the two results.</summary>
+    /// ticked under it). Its "Reviewed by you (2)" counts the two results.</summary>
     [Fact]
     public void A_rule_of_two_places_gathers_with_its_line_only_when_both_are_ticked()
     {
@@ -606,8 +606,8 @@ public sealed class HandChecksTests
         // review round 2: it counts the results it holds, as its noun says ("2 results"), never the one rule line
         Assert.Equal((2, "result"), (group.Lines, group.Noun));
         Assert.Equal(group.Holds.Count, group.Lines);
-        Assert.Equal("Checked by you (2)", CheckedByYou.Words(group));
-        Assert.StartsWith("Checked by you, 2 results (still", CheckedByYou.Spoken(group), StringComparison.Ordinal);
+        Assert.Equal("Reviewed by you (2)", CheckedByYou.Words(group));
+        Assert.StartsWith("Reviewed by you, 2 results (still", CheckedByYou.Spoken(group), StringComparison.Ordinal);
         Assert.Equal([d1.Id, d2.Id], group.Holds.Order(StringComparer.Ordinal));
         Assert.DoesNotContain(folded.OfType<RuleLineEntry>(), e => e.Places.Any(r => r.Id == d1.Id));
         var opened = Opened(m, both, group.Key);

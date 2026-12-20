@@ -174,11 +174,11 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(sections.Count, jobs.Sections);
             Assert.Equal(reviewRules.Count(r => !hand.ByRule.ContainsKey(r)) + sections.Count, jobs.Review);
             var pane = CalmPane.Verdict(m, At, jobs: true);
-            Assert.Contains($"{jobs.NeedsInput + jobs.Review - jobs.Sections} to do · {jobs.Sections} sections to check by hand", pane.Line, StringComparison.Ordinal);
+            Assert.Contains($"{jobs.NeedsInput + jobs.Review - jobs.Sections} to do · {jobs.Sections} sections to review", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
             Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);
             Assert.Equal(CalmPane.Verdict(m, At).Status, pane.Status);
-            Assert.Contains($"{v.Work.ByHand.Count} to check by hand", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);   // the Summary's, as before
+            Assert.Contains($"{v.Work.ByHand.Count} to review", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);   // the Summary's, as before
             output.WriteLine($"{name}: {pane.Line}");
         }
     }
@@ -456,13 +456,13 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
     {
         var four = new HandSection("hand:0/0", "1010 Doors, Gates and Turnstiles", ["A", "B", "C", "D"], []);
         var one = four with { Rules = ["A"] };
-        Assert.Equal("I checked the 4 by-hand rules here", HandSections.Words(four));
-        Assert.Equal("I checked the 1 by-hand rule here", HandSections.Words(one));
+        Assert.Equal("I reviewed the 4 rules here", HandSections.Words(four));
+        Assert.Equal("I reviewed the 1 rule here", HandSections.Words(one));
         Assert.Equal("Ticks only the 4 rules here that you check against the code's words. Calls and open questions in this "
                      + "section stay open. Kept in this Revit project; a tick never makes a rule pass.", HandSections.Tip(four));
         Assert.StartsWith("Ticks only the 1 rule here", HandSections.Tip(one), StringComparison.Ordinal);
-        Assert.Equal("I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles", HandSections.Name(four));
-        Assert.Equal("I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles, done: you checked them",
+        Assert.Equal("I reviewed the 4 rules in 1010 Doors, Gates and Turnstiles", HandSections.Name(four));
+        Assert.Equal("I reviewed the 4 rules in 1010 Doors, Gates and Turnstiles, reviewed by you, still open",
                      HandSections.Spoken(new HandSectionTickEntry("k", four, 2, true, false)));
         Assert.Equal(HandSections.Name(one), HandSections.Spoken(new HandSectionTickEntry("k", one, 2, false, false)));
         foreach (var said in new[] { HandSections.Words(four), HandSections.Tip(four), HandSections.Name(four), HandSections.TickWords })

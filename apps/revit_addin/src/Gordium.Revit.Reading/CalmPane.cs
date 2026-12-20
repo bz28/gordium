@@ -201,11 +201,11 @@ public static class CalmPane
                                 : $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
         var left = work.ByHand.Count - done;
         if (done > 0 && left > 0)
-            parts.Add($"{Rules(left)} left to check by hand ({done} done)");
+            parts.Add($"{Rules(left)} left to review ({done} reviewed)");
         else if (done > 0)
-            parts.Add($"{Rules(done)} to check by hand · {(done == 1 ? "done" : $"all {done} done")} by you");
+            parts.Add($"{Rules(done)} to review · {(done == 1 ? "reviewed" : $"all {done} reviewed")} by you");
         else if (work.ByHand.Count > 0)
-            parts.Add($"{Rules(work.ByHand.Count)} to check by hand");
+            parts.Add($"{Rules(work.ByHand.Count)} to review");
         // the rules Gordium doesn't check yet counted; a whole code book it doesn't check here named by its own line
         // ("Local zoning: not checked": client-model eval of 2026-12-08, the line said "1 not checked yet" and never what)
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
@@ -246,6 +246,9 @@ public static class CalmPane
         // per rule), filtering the same tree
         var jobs = PaneJobs.Of(model, checks);
         entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
+        // Architect review: one sentence first, what the list is and that Reviewed never makes a rule pass (GOD-30)
+        if (filter == PaneFilter.Review)
+            entries.Add(new ReviewIntroEntry(stale));
         // what holds most results back, said once with its reach and whose fix it is (GOD-18), under All
         Blockers.Entries(entries, model, filter, stale);
         // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
@@ -317,8 +320,8 @@ public static class CalmPane
         return Calmed(line, Verdict(model, checkedAt).Title == ComplyTitle);
     }
 
-    /// <summary>Words of the pane before the calm one, said as the calm pane says them: "to check by hand" for "for you to
-    /// confirm against the code"; and, unless the design may be said to comply (<paramref name="mayComply"/>), with no
+    /// <summary>Words of the pane before the calm one, said as the calm pane says them: "for architect review" for "for you
+    /// to confirm against the code" (GOD-30: never "check by hand"); and, unless the design may be said to comply (<paramref name="mayComply"/>), with no
     /// pass word: "Nothing fails yet." left off, "Nothing fails and nothing needs review" said as "Nothing needs review",
     /// "Every result Gordium checked complies." as "Nothing is open in the topics shown.", and any other "complies" as
     /// "meets the code".</summary>
@@ -331,9 +334,9 @@ public static class CalmPane
         var s = System.Text.RegularExpressions.Regex.Replace(words,
             @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
             m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} something from you and " +
-                 $"{m.Groups[3].Value} {(m.Groups[3].Value == "1" ? "rule" : "rules")} {m.Groups[4].Value} to check by hand",
+                 $"{m.Groups[3].Value} {(m.Groups[3].Value == "1" ? "rule" : "rules")} {m.Groups[4].Value} for architect review",
             System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
-        s = s.Replace("for you to confirm against the code", "to check by hand", StringComparison.Ordinal);
+        s = s.Replace("for you to confirm against the code", "for architect review", StringComparison.Ordinal);
         if (mayComply)
             return s;
         s = s.Replace("Nothing fails yet. ", "", StringComparison.Ordinal)

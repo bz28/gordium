@@ -1595,9 +1595,9 @@ internal static class Program
                             Settle(p.View);
                             var callout = FindAll<Border>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag));
                             var tick = callout is null ? null : FindAll<CheckBox>(callout).SingleOrDefault(b => Equals(b.Tag, DetailView.DoneTag));
-                            Check(tick is { IsVisible: true, IsEnabled: true, IsChecked: false }, "17c: the Done, I checked it tick in the headline box, not ticked");
-                            Check(tick?.Content is TextBlock { Text: HandChecks.TickWords }, "17c: it says Done, I checked it");
-                            Check((tick?.ToolTip as string)?.Contains("It never makes the rule pass", StringComparison.Ordinal) == true, "17c: its hover says it never makes the rule pass");
+                            Check(tick is { IsVisible: true, IsEnabled: true, IsChecked: false }, "17c: the Reviewed tick in the headline box, not ticked");
+                            Check(tick?.Content is TextBlock { Text: HandChecks.TickWords }, "17c: it says Reviewed");
+                            Check((tick?.ToolTip as string)?.Contains("Reviewed never makes a rule pass", StringComparison.Ordinal) == true, "17c: its hover says Reviewed never makes a rule pass");
                             Check(FindAll<CheckBox>(p.View).Count(b => b.IsVisible) == 1, "17c: one tick on the page (no Mark as looked at)");
                             Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Equals("What to do", StringComparison.OrdinalIgnoreCase) || TextOf(t).Contains("looked at", StringComparison.OrdinalIgnoreCase))),
                                   "17c: no What to do box, no looked at");
@@ -2241,14 +2241,14 @@ internal static class Program
                                 if (list.ItemContainerGenerator.ContainerFromItem(group) is FrameworkElement gc)
                                 {
                                     var texts = FindAll<TextBlock>(gc).Where(t => t.IsVisible).ToList();
-                                    Check(texts.Any(t => TextOf(t) == CheckedByYou.Mark) && texts.Any(t => TextOf(t) == "Checked by you (1)") && !texts.Any(t => TextOf(t).Contains("done by you", StringComparison.Ordinal)),
-                                          $"40k {tag}: a tick and \"Checked by you (1)\", never \"done by you\" again ({string.Join(" | ", texts.Select(TextOf))})");
+                                    Check(texts.Any(t => TextOf(t) == CheckedByYou.Mark) && texts.Any(t => TextOf(t) == "Reviewed by you (1)") && !texts.Any(t => TextOf(t).Contains("done by you", StringComparison.Ordinal)),
+                                          $"40k {tag}: a tick and \"Reviewed by you (1)\", never \"done by you\" again ({string.Join(" | ", texts.Select(TextOf))})");
                                     var blue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHandInk)).Color;
                                     var edgeBlue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHand)).Color;
                                     Check(texts.All(t => t.Foreground is SolidColorBrush b && b.Color == blue), $"40k {tag}: its words in the by-hand blue");
                                     Check(FindAll<System.Windows.Shapes.Rectangle>(gc).Any(r => r.IsVisible && r.Fill is SolidColorBrush f && f.Color == edgeBlue), $"40k {tag}: its edge the by-hand blue");
                                     NoComplies(gc, $"40k {tag}: Checked by you");
-                                    Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Checked by you, 1 result (still to check by hand", StringComparison.Ordinal),
+                                    Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Reviewed by you, 1 result (still open, never a pass", StringComparison.Ordinal),
                                           $"40k {tag}: a screen reader hears it ({System.Windows.Automation.AutomationProperties.GetName(gc)})");
                                 }
                                 else
@@ -2260,6 +2260,22 @@ internal static class Program
                                 var back = list.Items.OfType<RowItem>().SingleOrDefault(r => r.Row.Row.Id == one.Row.Row.Id);
                                 Check(back is { Mark: { Status: RowStatus.ByHand, Done: true } } && list.Items.IndexOf(back) > list.Items.IndexOf(list.Items.OfType<CheckedByYouItem>().First(g => g.Entry.Key == group.Entry.Key)),
                                       $"40k {tag}: opened, the row listed under it, still Check by hand, ticked");
+                                // GOD-30: the ticked row says "✎ Reviewed by you · still open", in grey (never a status
+                                // colour, never a ✓), and its rule stays counted under Architect review
+                                if (back is not null)
+                                {
+                                    list.ScrollIntoView(back);
+                                    Settle(p.View);
+                                    if (list.ItemContainerGenerator.ContainerFromItem(back) is FrameworkElement bc)
+                                    {
+                                        var muted = ((SolidColorBrush)bc.FindResource(PanelTokens.TextMuted)).Color;
+                                        var word = FindAll<TextBlock>(bc).FirstOrDefault(t => t.IsVisible && TextOf(t) == PaneTree.ReviewedText);
+                                        Check(word is { Foreground: SolidColorBrush wb } && wb.Color == muted,
+                                              $"40k {tag}: the ticked row says \"{PaneTree.ReviewedText}\" in grey");
+                                        Check(!FindAll<TextBlock>(bc).Any(t => t.IsVisible && TextOf(t).Contains('✓')), $"40k {tag}: no ✓ on the ticked row");
+                                        NoComplies(bc, $"40k {tag}: the ticked row");
+                                    }
+                                }
                                 list.ScrollIntoView(list.Items.OfType<CheckedByYouItem>().First(g => g.Entry.Key == group.Entry.Key));
                             });
                         // GOD-20: Architect review (was "Your call") holds every rule to check by hand, which "For you to
@@ -2292,6 +2308,31 @@ internal static class Program
                                       $"40l {tag}: no section at the foot");
                                 var rowWords = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && TextOf(t).EndsWith(PaneTree.ReviewWord, StringComparison.Ordinal)).ToList();
                                 Check(rowWords.Count > 0, $"40l {tag}: its rows say \"{PaneTree.ReviewWord}\"");
+                                // GOD-30: the list opens on one sentence saying what it is and that Reviewed never passes
+                                Check(list.Items.OfType<ReviewIntroItem>().Count() == 1
+                                      && list.Items.IndexOf(list.Items.OfType<ReviewIntroItem>().First()) == list.Items.IndexOf(list.Items.OfType<FilterBarItem>().First()) + 1,
+                                      $"40l {tag}: one line after the filters says what Architect review is");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == ReviewIntroEntry.Words), $"40l {tag}: \"{ReviewIntroEntry.Words}\" drawn");
+                                // the filter, its rows and the sentence's edge share one colour, the review blue
+                                var blueEdge = ((SolidColorBrush)p.View.FindResource(PanelTokens.TreeByHand)).Color;
+                                Check(FindAll<FrameworkElement>(p.View).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, EntryView.ReviewIntroTag)) is { } intro
+                                      && FindAll<System.Windows.Shapes.Rectangle>(intro).Any(r => r.Fill is SolidColorBrush f && f.Color == blueEdge),
+                                      $"40l {tag}: the sentence's edge is the review blue");
+                                Check(PaneTree.ColourOf(PaneFilter.Review) == RowStatus.ByHand, $"40l {tag}: the filter is drawn in the rows' blue");
+                                // the code's own words on an architect review row that has them (the checker's quote)
+                                var quotedRow = list.Items.OfType<RowItem>().FirstOrDefault(r => r.Mark is { Status: RowStatus.ByHand, InGroup: false }
+                                                                                                && r.Row.Row.Quotes.FirstOrDefault()?.Text is { Length: > 0 });
+                                Check(quotedRow is not null, $"40l {tag}: an architect review row with the code's words listed");
+                                if (quotedRow is not null)
+                                {
+                                    list.ScrollIntoView(quotedRow);
+                                    Settle(p.View);
+                                    Check(list.ItemContainerGenerator.ContainerFromItem(quotedRow) is FrameworkElement qc
+                                          && FindAll<TextBlock>(qc).Any(t => t.IsVisible && TextOf(t).StartsWith("“", StringComparison.Ordinal)),
+                                          $"40l {tag}: the architect review row shows the code's words on its card");
+                                    list.ScrollIntoView(list.Items[0]);
+                                    Settle(p.View);
+                                }
                             });
                         // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
                         // check by hand have one "I checked the by-hand rules here"; clicked, every open place of exactly its rules
@@ -2345,7 +2386,7 @@ internal static class Program
                                 Check(after.Sections == before.Sections - 1, $"40m {tag}: the section leaves the count once ({before.Sections} -> {after.Sections})");
                                 // the pane's own line after the click says it (never only the model recounted)
                                 Check(after.Sections == 0
-                                          ? !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("to check by hand", StringComparison.Ordinal))
+                                          ? !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("sections to review", StringComparison.Ordinal))
                                           : FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(PaneJobs.SectionsWords(after.Sections), StringComparison.Ordinal)),
                                       $"40m {tag}: the line says {PaneJobs.SectionsWords(after.Sections)}");
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", StringComparison.Ordinal)),
@@ -2457,9 +2498,9 @@ internal static class Program
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" done", StringComparison.Ordinal)
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" reviewed", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
-                                      $"40g {tag}: a section's counts say the rules left and done");
+                                      $"40g {tag}: a section's counts say the rules left and reviewed");
                                 // the compact lines with the done counts in them: each tree line still one line, its counts too
                                 var (doneLines, doneTall) = NotOneLine(p);
                                 Check(doneLines > 0 && doneTall.Count == 0,
@@ -3002,6 +3043,9 @@ internal static class Program
             noGroups.Forget(Marks.OccupancyGroups);
             Interaction.GroupTicks(im, isides, options, noGroups);
         }
+        // the Gordium tab and Check's badge in each state, light and dark (GOD-30: RibbonRender)
+        foreach (var dark in new[] { false, true })
+            RibbonRender.Draw(_out, dark, Check);
         File.WriteAllText(Path.Combine(_out, "numbers.tsv"), Numbers.ToString());
         Console.WriteLine(Numbers.ToString());
         Console.WriteLine(Failures == 0 ? "ALL CHECKS OK" : $"{Failures} CHECKS FAILED");

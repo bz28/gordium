@@ -182,7 +182,7 @@ public static class CauseCards
         CardAction.Show => "Show",
         CardAction.ShowAndProperties => "Show and open Properties",
         CardAction.ProjectInformation => "Open Project Information",
-        CardAction.ByHand => "Check by hand",
+        CardAction.ByHand => "Review",
         CardAction.Decide => "Decide",
         _ => "",
     };
@@ -202,7 +202,7 @@ public static class CauseCards
             CauseKind.Mark when marks.Count > 0 => $"Set {names} in Properties" + OnType(marks) +
                 (action == CardAction.ShowAndProperties ? "." : ", on the element the card names (the card has none to select)."),
             CauseKind.Mark => "No Gordium mark is named for this: do what the card says, or decide it by hand.",
-            CauseKind.MeasureByHand => "Gordium doesn't read or measure this yet: check each row by hand against the law's words.",
+            CauseKind.MeasureByHand => "Gordium doesn't read or measure this yet: review each row against the law's words.",
             CauseKind.Decide => "A person decides: open each row, read the law's words, and decide.",
             _ => null,
         };

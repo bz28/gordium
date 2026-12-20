@@ -36,37 +36,38 @@ public static class HandSections
     /// <summary>The tick's words without its count (where a count can't be said: a check's message, a comment). It ticks
     /// only the section's rules to check by hand, never the whole section: a call or an open question the same section
     /// lists stays open (review round 5 of GOD-20: 16 of the four-unit's 33 sections list one).</summary>
-    public const string TickWords = "I checked the by-hand rules here";
+    public const string TickWords = "I reviewed the rules here";
 
-    /// <summary>"4 by-hand rules", "1 by-hand rule".</summary>
+    /// <summary>"4 rules", "1 rule": the section's rules to review against the code's words (GOD-30: "review", never "by
+    /// hand", in what the architect reads).</summary>
     private static string ByHandRules(HandSection s)
     {
         var n = (s ?? throw new ArgumentNullException(nameof(s))).Rules.Count;
-        return n == 1 ? "1 by-hand rule" : $"{n} by-hand rules";
+        return n == 1 ? "1 rule" : $"{n} rules";
     }
 
-    /// <summary>The tick's words with its rules' count: "I checked the 4 by-hand rules here".</summary>
-    public static string Words(HandSection s) => $"I checked the {ByHandRules(s)} here";
+    /// <summary>The tick's words with its rules' count: "I reviewed the 4 rules here".</summary>
+    public static string Words(HandSection s) => $"I reviewed the {ByHandRules(s)} here";
 
     /// <summary>The tick's hover: what it ticks (only the section's rules to check against the code's words, counted),
     /// what it leaves open (the section's calls and open questions), and that it never makes a rule pass.</summary>
     public static string Tip(HandSection s)
     {
         var n = (s ?? throw new ArgumentNullException(nameof(s))).Rules.Count;
-        return $"Ticks only the {RuleCounts.RulesWords(n)} here that you check against the code's words. Calls and open "
-               + "questions in this section stay open. Kept in this Revit project; a tick never makes a rule pass.";
+        return $"Ticks only the {RuleCounts.RulesWords(n)} here that you review against the code's words. Calls and open "
+               + "questions in this section stay open. Kept in this Revit project; Reviewed never makes a rule pass.";
     }
 
-    /// <summary>The tick's name for a screen reader: "I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles"
+    /// <summary>The tick's name for a screen reader: "I reviewed the 4 rules in 1010 Doors, Gates and Turnstiles"
     /// (its count and section; its ticked state the box says itself).</summary>
     public static string Name(HandSection s) =>
-        $"I checked the {ByHandRules(s)} in {(s ?? throw new ArgumentNullException(nameof(s))).Title}";
+        $"I reviewed the {ByHandRules(s)} in {(s ?? throw new ArgumentNullException(nameof(s))).Title}";
 
     /// <summary>What a screen reader says of the list's line: its <see cref="Name"/>, then whether it is done or out of
-    /// date ("I checked the 4 by-hand rules in 1010 Doors, done: you checked them").</summary>
+    /// date ("I reviewed the 4 rules in 1010 Doors, reviewed by you, still open").</summary>
     public static string Spoken(HandSectionTickEntry e) =>
         Name((e ?? throw new ArgumentNullException(nameof(e))).Section)
-        + (e.Done ? ", done: you checked them" : "") + (e.Stale ? ", out of date" : "");
+        + (e.Done ? ", reviewed by you, still open" : "") + (e.Stale ? ", out of date" : "");
 
     /// <summary>The rules with a call for the architect to make (a <see cref="FixKind.Decide"/> ask on a place in review):
     /// each is an item of its own under Architect review, in no section, so a section's tick never ticks it. It is done

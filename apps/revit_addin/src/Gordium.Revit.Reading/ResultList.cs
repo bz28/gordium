@@ -206,7 +206,7 @@ public static class ResultList
     {
         ListSection.Fails => "Does not comply",
         ListSection.Review => "Needs review",
-        ListSection.ByHand => "Check by hand or not checked yet",
+        ListSection.ByHand => "Architect review or not checked yet",
         ListSection.Complies => SettledTitle(rows.Select(r => r.Row.Verdict)),
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };

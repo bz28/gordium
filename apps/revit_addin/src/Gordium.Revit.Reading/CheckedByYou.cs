@@ -27,20 +27,20 @@ public static class CheckedByYou
     /// <summary>The group's key in a section.</summary>
     public static string KeyOf(string sectionKey) => (sectionKey ?? throw new ArgumentNullException(nameof(sectionKey))) + Suffix;
 
-    /// <summary>Its words: "Checked by you (3)".</summary>
-    public static string Words(CheckedByYouEntry e) => $"Checked by you ({(e ?? throw new ArgumentNullException(nameof(e))).Lines})";
+    /// <summary>Its words: "Reviewed by you (3)" (GOD-30: "Reviewed", the tick's own word; was "Checked by you").</summary>
+    public static string Words(CheckedByYouEntry e) => $"Reviewed by you ({(e ?? throw new ArgumentNullException(nameof(e))).Lines})";
 
     /// <summary>Its mark: the architect review ✎, in the by-hand blue (never the pass's ✓ or green).</summary>
     public const string Mark = "✎";
 
     /// <summary>Its hover.</summary>
-    public const string Tip = "Your own checks, gathered at the end of this section. Each is still to check by hand: a tick never makes a rule pass.";
+    public const string Tip = "Your own reviews, gathered at the end of this section. Each is still open: Reviewed never makes a rule pass.";
 
-    /// <summary>What a screen reader says: "Checked by you, 3 results (still to check by hand, never a pass), folded".</summary>
+    /// <summary>What a screen reader says: "Reviewed by you, 3 results (still open, never a pass), folded".</summary>
     public static string Spoken(CheckedByYouEntry e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return $"Checked by you, {e.Lines} {e.Noun}{(e.Lines == 1 ? "" : "s")} (still to check by hand, never a pass)"
+        return $"Reviewed by you, {e.Lines} {e.Noun}{(e.Lines == 1 ? "" : "s")} (still open, never a pass)"
                + (e.Open ? ", open" : ", folded");
     }
 }

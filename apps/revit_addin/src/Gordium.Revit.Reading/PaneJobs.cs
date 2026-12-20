@@ -234,7 +234,7 @@ public static class PaneJobs
     private const string SectionItem = "\u001fsection:";
 
     /// <summary>"36 sections to check by hand" (GOD-20).</summary>
-    public static string SectionsWords(int n) => n == 1 ? "1 section to check by hand" : $"{n} sections to check by hand";
+    public static string SectionsWords(int n) => n == 1 ? "1 section to review" : $"{n} sections to review";
 
     /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 for architect review": a job's count in words.</summary>
     public static string Words(Job j, int n) => j switch

@@ -339,7 +339,7 @@ public sealed class DetailTests(RealWorker worker) : IClassFixture<RealWorker>
 
     [Theory]
     [InlineData(Verdict.NeedsReview, false, "Resolve what the reason above says")]
-    [InlineData(Verdict.NeedsReview, true, "Check it by hand against the law's words below")]
+    [InlineData(Verdict.NeedsReview, true, "Review it against the law's words below")]
     [InlineData(Verdict.NotChecked, false, "Give what the check needs")]
     public void A_needs_review_says_how_it_is_resolved_by_its_place(Verdict v, bool byHand, string first)
     {

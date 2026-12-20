@@ -305,6 +305,14 @@ internal sealed class HandSectionTickItem(IListHost host, HandSectionTickEntry e
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
+/// <summary>The Architect review filter's first line: what the list is, and that Reviewed never makes a rule pass (GOD-30).</summary>
+internal sealed class ReviewIntroItem(IListHost host, ReviewIntroEntry entry) : ListItem(host)
+{
+    internal ReviewIntroEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ReviewIntroEntry.Words;
+}
+
 /// <summary>A rule's repeated results with one cause, as one row (GOD-17: IssueGroupEntry).</summary>
 internal sealed class IssueGroupItem(IListHost host, IssueGroupEntry entry) : ListItem(host)
 {
@@ -465,6 +473,7 @@ public sealed class EntryView : C.Border
             DetailsItem d => DetailsView(d),
             CheckedByYouItem y => CheckedByYouView(y),
             HandSectionTickItem h => HandSectionTickView(h),
+            ReviewIntroItem r => ReviewIntroView(r),
             IssueGroupItem g => IssueGroupView(g),
             BlockerItem b => BlockerView(b),
             BlockersHeadItem h => BlockersHeadView(h),
@@ -1209,7 +1218,8 @@ public sealed class EntryView : C.Border
     {
         var line = new C.StackPanel { Orientation = C.Orientation.Horizontal, Tag = RowStatusTag };
         var word = Typed(new C.TextBlock { Text = PaneTree.StatusText(mark, stale), FontWeight = W.FontWeights.SemiBold }, Caption);
-        Ink(word, stale ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
+        // a row ticked Reviewed (GOD-30): "✎ Reviewed by you · still open" in grey, never a status colour and never a ✓
+        Ink(word, stale || mark.Done == true ? PanelTokens.TextMuted : PaneTree.Ink(mark.Status));
         line.Children.Add(word);
         if (PaneTree.ShownTag(mark) is { } tag)
         {
@@ -1288,6 +1298,22 @@ public sealed class EntryView : C.Border
         var box = new C.Border { Padding = new W.Thickness(12 + 16 * e.Depth, 2, 0, 2), Child = tick };
         box.MouseLeftButtonDown += (_, a) => a.Handled = true;             // a line with a tick, never selected
         return Edged(box, RowStatus.ByHand, e.Stale);
+    }
+
+    /// <summary>The tag of the Architect review filter's first line (the renders find it by it).</summary>
+    internal const string ReviewIntroTag = "pane.review_intro";
+
+    /// <summary>The Architect review filter's first line (GOD-30): one sentence, in body text with the review blue's edge
+    /// (the filter's own colour and its rows'), never selected; muted once stale.</summary>
+    private static W.UIElement ReviewIntroView(ReviewIntroItem item)
+    {
+        var t = Typed(new C.TextBlock { Text = ReviewIntroEntry.Words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(8, 4, 8, 4) }, Body);
+        Ink(t, item.Entry.Stale ? PanelTokens.TextMuted : PanelTokens.Text);
+        var line = Edged(t, RowStatus.ByHand, item.Entry.Stale);
+        line.Tag = ReviewIntroTag;
+        line.Margin = new W.Thickness(0, 4, 0, 6);
+        line.MouseLeftButtonDown += (_, a) => a.Handled = true;            // a sentence, never selected
+        return line;
     }
 
     /// <summary>A line with its status's edge at its left (the one tree: a red edge always leads to a fail).</summary>
@@ -1643,8 +1669,9 @@ public sealed class EntryView : C.Border
             }
             text.Children.Add(cause);
         }
-        // a fail's short quote of the code's own words; a row not checked says why where its own words don't
-        if (mark is { Status: RowStatus.Fail, InGroup: false } && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
+        // a fail's short quote of the code's own words, and an architect review row's (GOD-30: judging the rule means
+        // reading them, so they are on its card); a row not checked says why where its own words don't
+        if (mark is { InGroup: false } && PaneTree.QuotesTheCode(mark) && r.Quotes.FirstOrDefault()?.Text is { Length: > 0 } quote)
         {
             var q = Muted("“" + (quote.Length > QuoteLength ? quote[..QuoteLength].TrimEnd() + "…" : quote) + "”", top: 2);
             q.FontStyle = W.FontStyles.Italic;
