@@ -1889,6 +1889,38 @@ internal static class Program
                         Check(FindAll<ListBox>(p.View).Any(l => l.IsVisible), "22b: cancelled, the earlier results back");
                         OutOfDate(p.View, "22b cancelled");
                     });
+                    // review round 1 of PR 3: a check begun from a result's detail lands back on it; one that fails
+                    // over out-of-date results keeps the header's button; a cancel over "Not checked yet" brings it back
+                    Step(make(theme, []), "22c_check_from_detail_then_fail_apartment", 740, dark, p =>
+                    {
+                        bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
+                        var exitsRow = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal));
+                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.OpenResult(exitsRow.Id);
+                        Settle(p.View);
+                        Check(Detail(), "22c: the result's detail open");
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        Settle(p.View);
+                        Check(!Detail(), "22c: the detail gone while the check runs");
+                        p.Show(title, when.AddMinutes(1), rows, Labels(apartment), questions, key: "apt");
+                        Settle(p.View);
+                        Check(Detail(), "22c: the answer lands back on the result's detail");
+                        p.Stale();
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        p.FailedAfterCheck(CheckFailures.Of(new WorkerExitedException("e", 1, ""), "d"));
+                        Settle(p.View);
+                        Check(FindAll<Button>(p.View).Any(b => b.IsVisible && ButtonWords(b) == CheckWords.CheckAgain && !Equals(b.Tag, ResultsView.StaleAgainTag)),
+                              "22c: a check failed over out-of-date results: the header's Check again still there");
+                        Check(!FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, ResultsView.StaleStripTag)), "22c: no out-of-date banner over the error");
+                        p.NotChecked(title, "apt");
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        p.Cancelled(PanelHad.Missing);
+                        Settle(p.View);
+                        Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, ResultsView.NotCheckedTag)),
+                              "22c: cancelled over Not checked yet: its card back, never an empty list");
+                    });
                     var failures = new (string Name, CheckFailure Failure)[]
                     {
                         ("23_error_timeout", CheckFailures.Of(new WorkerTimeoutException("t") { Limit = TimeSpan.FromSeconds(60), Silent = true, Command = "check_site" },

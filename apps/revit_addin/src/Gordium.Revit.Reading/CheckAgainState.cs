@@ -67,7 +67,9 @@ public sealed class CheckAgainState
         Line = Checking;
         var held = _held;
         _held = "";
-        return currentStatus == line ? held : currentStatus;
+        // a blank line while busy is the progress card saying it in the line's place (the redesign's "Check running"):
+        // the held line too (review round 1 of PR 3)
+        return currentStatus == line || currentStatus.Length == 0 ? held : currentStatus;
     }
 
     /// <summary>The line to show after a redraw that would show <paramref name="shown"/>: the progress line while

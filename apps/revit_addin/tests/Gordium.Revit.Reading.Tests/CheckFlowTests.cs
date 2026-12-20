@@ -544,6 +544,16 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
     [Fact]
     public void Out_of_date_results_show_one_banner_with_one_check_again_button_never_update()
     {
+        // review round 1 of PR 3: a line a redraw held while the progress card blanked the line is said when it ends
+        var held = new CheckAgainState();
+        held.Running(CheckWords.Reading);
+        held.Status("Added 3 Gordium marks to this project.");
+        Assert.Equal("Added 3 Gordium marks to this project.", held.Stop(""));
+        // the header's button shown again once nothing out of date is held, and on Project details' other pages
+        var source = Addin("ResultsView.cs");
+        Assert.Contains("else if (_hiddenForStale)\n            _again.Visibility = W.Visibility.Visible;", Between(source, "    private void HeaderButton()", "\n    }\n"), StringComparison.Ordinal);
+        var summary = Between(source, "    private void SummaryHeader()", "\n    }\n");
+        Assert.Contains(": PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;", summary, StringComparison.Ordinal);
         var state = new CheckAgainState();
         Assert.Equal("Check again", state.Button(everShownResults: true));
         Assert.Equal("Check", state.Button(everShownResults: false));
@@ -570,7 +580,8 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         Assert.Contains("head.Children.Add(_staleStrip);", view, StringComparison.Ordinal);
         Assert.Contains("_staleAgain = CauseCardsView.Primary(CheckWords.CheckAgain, () => _checkAgain());", view, StringComparison.Ordinal);
         var strip = Between(view, "    private void StaleStrip()", "\n    }\n");
-        Assert.Contains("if (_content is { Model: { Stale: not null } m } c && !_checkAgainState.Busy)", strip, StringComparison.Ordinal);
+        Assert.Contains("if (_content is { Model: { Stale: not null } m } c && !_checkAgainState.IsRunning)", strip, StringComparison.Ordinal);
+        Assert.Contains("_staleAgain.Visibility = _checkAgainState.Busy ? W.Visibility.Collapsed : W.Visibility.Visible;", strip, StringComparison.Ordinal);
         Assert.Contains("_staleWords.Text = PaneWords.StaleStrip(why, c.When);", strip, StringComparison.Ordinal);
         Assert.Contains("W.Automation.AutomationProperties.SetName(_staleAgain, CheckWords.StaleName(why, c.When));", strip, StringComparison.Ordinal);
         var show = Between(view, "    internal void Show(PanelContent content)", "\n    }\n");

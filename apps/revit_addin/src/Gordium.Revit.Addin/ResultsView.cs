@@ -522,7 +522,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private void ProgressBody()
     {
         _sub.Text = CheckWords.Waiting;                         // "Checking…": never "Checked 14:32" over no results
-        _detailId = null;
+        // _detailId kept (review round 1): a check begun from a result's detail lands back on it when the answer comes
+        // (Show opens it again if its row is still listed, else the list)
         _placed = [];
         _summary = null;
         _missing.Children.Clear();
@@ -1630,8 +1631,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.ClearValue(W.Automation.AutomationProperties.NameProperty);
         // out of date with nothing waiting: the banner's Check again is the one button, the header's hidden; a click
         // waiting or a check running, the header's back ("Checking…", Cancel)
+        // and shown again once nothing out of date is held (review round 1: a check that failed over out-of-date results
+        // left its error card with no header button)
         if (stale)
             _again.Visibility = _checkAgainState.Busy ? W.Visibility.Visible : W.Visibility.Collapsed;
+        else if (_hiddenForStale)
+            _again.Visibility = W.Visibility.Visible;
+        _hiddenForStale = stale && !_checkAgainState.Busy;
         StaleStrip();
     }
 
@@ -1639,20 +1645,26 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// "Model changed after 14:32" (PaneWords.StaleStrip), the longer words on hover.</summary>
     private void StaleStrip()
     {
-        // never while a check waits or runs: its results are gone from the body then (the progress in their place)
-        if (_content is { Model: { Stale: not null } m } c && !_checkAgainState.Busy)
+        // never while a check runs: its results are gone from the body then (the progress in their place); while a click
+        // waits for Revit the results are still on screen, so the banner stays, its button gone (the header's says
+        // "Checking…": one button)
+        if (_content is { Model: { Stale: not null } m } c && !_checkAgainState.IsRunning)
         {
             var why = m.StaleKind ?? StaleReason.ModelChanged;
             _staleWords.Text = PaneWords.StaleStrip(why, c.When);
             _staleStrip.ToolTip = PaneWords.StaleWords(why, c.When);
             W.Automation.AutomationProperties.SetName(_staleStrip, _staleWords.Text);
             W.Automation.AutomationProperties.SetName(_staleAgain, CheckWords.StaleName(why, c.When));
-            _staleAgain.IsEnabled = _checkAgainState.Enabled;
+            _staleAgain.Visibility = _checkAgainState.Busy ? W.Visibility.Collapsed : W.Visibility.Visible;
             _staleStrip.Visibility = W.Visibility.Visible;
         }
         else
             _staleStrip.Visibility = W.Visibility.Collapsed;
     }
+
+    /// <summary>Whether <see cref="HeaderButton"/> hid the header's button for the out-of-date banner's (so it shows it
+    /// again, and only it, once nothing out of date is held).</summary>
+    private bool _hiddenForStale;
 
     /// <summary>The out-of-date banner's Check again's tag (the renders find it by it).</summary>
     internal const string StaleAgainTag = "pane.stale_again";
@@ -1891,7 +1903,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 // the results kept behind the form read as the cancelled check's earlier ones, never as current
                 if (_last is { Model: { Stale: null } kept } last)
                     _last = last with { Model = ResultRows.Stale(kept, last.When, CheckWords.CancelledStale(last.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" };
-                if (_content is { Model: null } missing && !ShowsSetup)
+                if (_content is { Model: null, Missing.Count: 0 } notChecked && !ShowsSetup)
+                    NotChecked(notChecked.Project, notChecked.Key ?? notChecked.Project);   // "Not checked yet" again, never an empty list (review round 1)
+                else if (_content is { Model: null } missing && !ShowsSetup)
                 {
                     // what to fill in, as it was (the progress took its place); drawn here, never through Show, which
                     // would let go of the results kept for the Results tab
@@ -2061,20 +2075,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         UpdateTabs();
     }
 
+    /// <summary>The Project details summary has one check button, its footer's (the redesign's "Summary": Start check
+    /// and "Check again" sat on one screen): the header's is hidden there while nothing waits or runs (a click waiting
+    /// says "Checking…" there, a check running Cancel), and shown again as Project details shows it on any other page
+    /// (review round 1: Edit from the summary left every step page with no check button).</summary>
+    private void SummaryHeader()
+    {
+        if (!ShowsSetup || _checkAgainState.Busy || _setup is null)
+            return;
+        _again.Visibility = _setup.Page == SetupPage.Summary ? W.Visibility.Collapsed
+            : PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+    }
+
     /// <summary>The form drawn again at the same scroll position; only while it is shown (never over results). The
     /// control just used (a Yes / No clicked, a box where Enter was pressed) stays where it was on screen, and keeps the
     /// keyboard: the form is made anew on every choice, and what changed above it (a banner gone, a fact moved into or
     /// out of the steps, a line of help) would otherwise move every row under the pointer, so a quick second click
     /// landed on another row (reported 2026-11-29).</summary>
-    /// <summary>The Project details summary has one check button, its footer's (the redesign's "Summary": Start check
-    /// and "Check again" sat on one screen): the header's is hidden there while nothing waits or runs (a click waiting
-    /// says "Checking…" there, a check running Cancel).</summary>
-    private void SummaryHeader()
-    {
-        if (ShowsSetup && _setup is { Page: SetupPage.Summary } && !_checkAgainState.Busy)
-            _again.Visibility = W.Visibility.Collapsed;
-    }
-
     internal void RedrawSetup(SetupScreen screen, SetupDraft draft, SetupHandlers handlers, string? notice, HashSet<string> open, bool force = false)
     {
         if (_setupScroll is null || !force && !ShowsSetup)
