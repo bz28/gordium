@@ -623,7 +623,13 @@ public sealed class SetupTests
     {
         var check = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CheckProject.cs"));
         var options = check.IndexOf("SetupRun.Options(check.Worker, log, doc);", StringComparison.Ordinal);
-        Assert.True(options > 0 && options < check.IndexOf("SetupRun.Needs(doc)", StringComparison.Ordinal));
+        // the gate: the Needs whose step decides form or check (the GOD-21 first-time screen's Project details reads the
+        // form's screen alone, its step dropped, and its form asks the options itself: SetupFlow's AskOptions)
+        var gate = check.IndexOf("var (setup, step) = check.Anyway ? (null, SetupStep.SendAnyway) : SetupRun.Needs(doc);", StringComparison.Ordinal);
+        Assert.True(options > 0 && options < gate);
+        Assert.Equal(1, check.Split("var (setup, step) =").Length - 1);                   // one gate
+        Assert.Contains("var (setup, _) = SetupRun.Needs(doc);", check, StringComparison.Ordinal);
+        Assert.Equal(3, check.Split("SetupRun.Needs(doc)").Length - 1);                   // the gate, its edition recheck, Project details' screen
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         // (kept with the address they were asked for: the address decides the place, 2026-12-07; and with the place a
         // Look up saved for it, never read from the address's words, 2026-12-08)

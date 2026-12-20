@@ -155,9 +155,10 @@ public static class CheckFailures
         "Revit stopped the read, so nothing was sent and nothing was checked. Your model wasn't changed.",
         "Try again; if it happens again, send the details to support.", FailureAction.TryAgain, details);
 
-    /// <summary>The project being checked was closed before the answer.</summary>
+    /// <summary>The project the pane shows was closed: during a check, or with only the form open and nothing checked yet
+    /// (the ribbon's Project details, the first-time screen), so "run a check", never "again".</summary>
     public static CheckFailure Closed(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
-        "Nothing was checked. Open it and click Check.", null, FailureAction.None, details);
+        $"Nothing was checked. Open it and {CheckWords.RunFirst}.", null, FailureAction.None, details);
 
     /// <summary>Revit didn't take the check's next step (its ExternalEvent was refused).</summary>
     public static CheckFailure NotStarted(string details, bool afterRead = false) => afterRead

@@ -611,7 +611,8 @@ internal static class SetupRun
         {
             if (_doc is not { IsValidObject: true } doc)
             {
-                ResultsPane.Say("The project is closed: open it and click Check.");
+                // the form opens before any check too (the GOD-21 first-time screen's Project details): "a check", never "again"
+                ResultsPane.Say($"The project is closed: open it and {CheckWords.RunFirst}.");
                 return;
             }
             var (writes, problems) = make();

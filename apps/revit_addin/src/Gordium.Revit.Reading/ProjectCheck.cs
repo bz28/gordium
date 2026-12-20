@@ -56,7 +56,7 @@ public static class ProjectCheck
         ArgumentNullException.ThrowIfNull(asker);
         if (SameDesign(outside, inside) is { } differs)
             throw new ReadRefusedException("the outside and the inside weren't read in the same design (" + differs +
-                                           "): nothing is sent; click Check again");
+                                           "): nothing is sent; " + CheckWords.RunAgain);
         var read = ProjectFacts.Read(inside, place);
         var building = BuildingFacts.Read(inside);
         IReadOnlyList<string> missing = [.. read.Missing, .. building.Missing];
