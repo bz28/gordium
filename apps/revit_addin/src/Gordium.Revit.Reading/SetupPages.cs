@@ -517,6 +517,21 @@ public static class ScreenOne
         return new ZoneDoubt(zone, shown is not null, shown is not null ? DoubtWords : $"{DoubtStart} (the map shows {zone}): confirm or change.", why);
     }
 
+    /// <summary>Whether results checked on the project's saved district rest on one the lookup doubts and the architect
+    /// hasn't confirmed: the district Project Information holds (what a check was sent with), never what the form shows
+    /// (review round 2 of the #541 merge: another district picked, not saved, left the saved one's passes current).
+    /// A district picked by hand confirms only itself (<see cref="SetupDraft.ZoneConfirmed"/>).</summary>
+    public static bool HeldDoubted(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        draft ??= new SetupDraft();
+        return !screen.ZoningLeftOut
+               && screen.Lookup is { Finding: { Found: true, Zone: { } zone } found } lookup && !found.Sure("zone")
+               && SetupFacts.LookupFor(lookup, AddressNow(screen, draft))
+               && screen.Fields.FirstOrDefault(f => f.Mark == Marks.Zone) is { Current: { } held } && held == zone
+               && !draft.ZoneConfirmed(zone);
+    }
+
     /// <summary>The district field's Confirm (the architect's click): the district the lookup doubts (<see cref="Doubt"/>,
     /// only while it is <paramref name="zone"/>, the one the button named) chosen with its map's source where the field
     /// doesn't show it yet, and confirmed. Nothing is written until Save. Returns whether it confirmed.</summary>

@@ -244,6 +244,12 @@ internal static class SetupRun
         return (screen, SetupGate.Decide(screen.Needed, Anyway.TryGetValue(Key(doc), out var a) ? a : null));
     }
 
+    /// <summary>Whether results of <paramref name="doc"/> rest on a district this session's lookup doubts and the
+    /// architect hasn't confirmed (ScreenOne.HeldDoubted, from what was read last: no model read).</summary>
+    internal static bool ResultsDoubted(Document doc) =>
+        _model is not null && _doc is not null && _doc.Equals(doc) && _lookup is { Finding: { Found: true, Zone: not null } found }
+        && !found.Sure("zone") && ScreenOne.HeldDoubted(Screen(), Draft);
+
     /// <summary>The form's screen for <paramref name="doc"/> when the district it holds is one this session's address
     /// lookup isn't sure of and the architect hasn't confirmed or changed (ScreenOne.Doubt): no check is sent then, anyway
     /// or not; null otherwise (no lookup of this project with a doubted district: nothing read).</summary>
@@ -305,7 +311,7 @@ internal static class SetupRun
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         // results checked on a district the field shows in doubt (the lookup ending, or the field changed back to the one
         // it doubts) are kept no longer, nor shown as current anywhere (merge of #541: the Results tab shows them again)
-        if (_shown.ZoneDoubt is { Shown: true })
+        if (_shown.ZoneDoubt is { Shown: true } || ScreenOne.HeldDoubted(_shown, Draft))
             ResultsPane.ZoneDoubted(_doc);
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for

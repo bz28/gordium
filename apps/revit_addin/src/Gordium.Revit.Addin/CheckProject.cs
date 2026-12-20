@@ -74,7 +74,7 @@ public sealed class CheckProjectCommand : IExternalCommand
             ResultsPane.FirstTime(ui, doc);
             return (Result.Succeeded, null);
         }
-        if (start == CheckStart.ShowKept && !again && SetupRun.ZoneDoubted(doc) is null
+        if (start == CheckStart.ShowKept && !again && !SetupRun.ResultsDoubted(doc)
             && Kept.MayStand(key, KeptContext(doc), ResultsPane.Holds()) is { } seen && App.Worker is { IsStopped: false } worker)
         {
             ShowKeptIfStands(ui, doc, key, seen, worker);
@@ -682,7 +682,7 @@ public sealed class CheckProjectCommand : IExternalCommand
             files = $"Logged to {Trial.LogPath()}";
         // a Look up that ended while the checker worked doubts the district it was sent with: shown greyed, never kept
         // (merge of #541's review: the doubt was asked only as a check began)
-        var doubted = model is { Stale: null } && SetupRun.ZoneDoubted(doc) is not null;
+        var doubted = model is { Stale: null } && SetupRun.ResultsDoubted(doc);
         if (doubted)
             model = ResultRows.Stale(model!, when, ScreenOne.DoubtedSince(when), StaleReason.ZoneDoubted);
         // the project's marks read once for everything below (a full read of its rooms, doors, windows and levels with

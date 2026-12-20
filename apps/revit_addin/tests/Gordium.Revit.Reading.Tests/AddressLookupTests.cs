@@ -264,6 +264,24 @@ public sealed class AddressLookupTests
             Assert.DoesNotContain("model changed", words, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("district", words, StringComparison.Ordinal);
         }
+        // the district the results rest on is the saved one (review round 2 of the merge): R-1b saved and doubted stays
+        // in doubt when another district is picked in the form (not saved) and until R-1b itself is confirmed
+        var f = Looked("106 Ithaca Rd", "106_ithaca_rd");
+        var unsure = f with { Statuses = new Dictionary<string, string>(f.Statuses) { ["zone"] = "needs_review" } };
+        var lookup = new AddressLookupState("106 Ithaca Rd", null, unsure);
+        var (house, options) = House();
+        var held = house with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-1b") } };
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Address, "106 Ithaca Rd");
+        SetupScreen Screen() => SetupScreen.Build(held, [], options, draft, lookup: lookup);
+        Assert.True(ScreenOne.HeldDoubted(Screen(), draft));
+        draft.Choose(Marks.Zone, "R-2a");                                   // picked, not saved: confirms R-2a only
+        Assert.Null(ScreenOne.Doubt(Screen(), draft));                      // the form shows no doubt
+        Assert.True(ScreenOne.HeldDoubted(Screen(), draft));                // the saved R-1b's results still in doubt
+        draft.Choose(Marks.Zone, "R-1b");                                   // R-1b picked by hand: confirmed
+        Assert.False(ScreenOne.HeldDoubted(Screen(), draft));
+        var saved = house with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-2a") } };
+        Assert.False(ScreenOne.HeldDoubted(SetupScreen.Build(saved, [], options, new SetupDraft(), lookup: lookup), null));   // another saved
         // the kept answer forgotten: Check runs, never shows the old passes as standing
         var kept = new KeptCheck();
         kept.Answered(new KeptAnswer("doc", at, new KeptChecker("1", "s", "f", new Dictionary<string, string>(), "b"), "ctx"), fresh: true);
@@ -274,7 +292,7 @@ public sealed class AddressLookupTests
         var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var flow = File.ReadAllText(Path.Combine(src, "SetupFlow.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
         // on every redraw of the form (the lookup ending, or the field changed back to the doubted district)
-        Assert.Contains("if (_shown.ZoneDoubt is { Shown: true })\n            ResultsPane.ZoneDoubted(_doc);", flow, StringComparison.Ordinal);
+        Assert.Contains("if (_shown.ZoneDoubt is { Shown: true } || ScreenOne.HeldDoubted(_shown, Draft))\n            ResultsPane.ZoneDoubted(_doc);", flow, StringComparison.Ordinal);
         // the ribbon's followed check greyed too (badge, Summary, Excel), saying the district is in doubt
         var followed = new FollowedState();
         var shownModel = new ResultModel(Verdict.Complies, "Complies", "c", [], [], "");
@@ -285,9 +303,9 @@ public sealed class AddressLookupTests
         Assert.Contains("PaneExtras.ZoneDoubted(DocKeys.Of(doc));", File.ReadAllText(Path.Combine(src, "ResultsPane.cs")), StringComparison.Ordinal);
         // an answer arriving while the district is in doubt is greyed and never kept; Check never shows kept results then
         var checkSrc = File.ReadAllText(Path.Combine(src, "CheckProject.cs"));
-        Assert.Contains("var doubted = model is { Stale: null } && SetupRun.ZoneDoubted(doc) is not null;", checkSrc, StringComparison.Ordinal);
+        Assert.Contains("var doubted = model is { Stale: null } && SetupRun.ResultsDoubted(doc);", checkSrc, StringComparison.Ordinal);
         Assert.Contains("fresh: !stale && !doubted &&", checkSrc, StringComparison.Ordinal);
-        Assert.Contains("!again && SetupRun.ZoneDoubted(doc) is null", checkSrc, StringComparison.Ordinal);
+        Assert.Contains("!again && !SetupRun.ResultsDoubted(doc)", checkSrc, StringComparison.Ordinal);
         var pane = File.ReadAllText(Path.Combine(src, "ResultsPane.cs"));
         Assert.Contains("CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));", pane, StringComparison.Ordinal);
         Assert.Contains("_view.MarkStale(StaleReason.ZoneDoubted);", pane, StringComparison.Ordinal);

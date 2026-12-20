@@ -1851,7 +1851,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         switch (restored)
         {
             case PanelHad.Results when _content is { Model: { } model } content:
-                Show(content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
+                // greyed already for a doubted district: its words kept (it, not the cancel, is what to act on)
+                Show(model.StaleKind == StaleReason.ZoneDoubted ? content
+                     : content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
                 break;
             case PanelHad.Missing:
                 // the results kept behind the form read as the cancelled check's earlier ones, never as current
