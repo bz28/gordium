@@ -396,7 +396,9 @@ public sealed class MakerClearOpeningsTests
         // (GOD-6: what follows the read is AfterRead's, the marks added carried there)
         Assert.Contains("CheckRead.Begin(doc, check, new CheckRead.Before(added.Count, clear, view, ask, anyway, Again: false));", check);
         Assert.Contains("check.Read(prepared, before.MarksAdded, ask, clear);", check);
-        Assert.Contains("Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale);", check);
+        // (GOD-21 kept results: the context the model was read in goes with the answer shown)
+        Assert.Contains("Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale,\n" +
+                        "                 readContext: check.ReadContext);", check.Replace("\r\n", "\n", StringComparison.Ordinal));
         Assert.Contains("File.WriteAllText(file, clear + run.FullText + \"\\n\"", check);
         Assert.Contains("ClearWords: clear", check);
         Assert.True(check.IndexOf("RevitMarks.TryPrefill(", StringComparison.Ordinal) < check.IndexOf("StreetEdges.Ask(", StringComparison.Ordinal));
@@ -451,7 +453,9 @@ public sealed class MakerClearOpeningsTests
         var onScreen = read.After(ClearPrefills.StatusLine(0, raw), wrote: false).Done!;
         Assert.DoesNotContain("boom", onScreen, StringComparison.Ordinal);
         Assert.StartsWith("Gordium couldn't write the makers' clear openings: fill them by hand", onScreen, StringComparison.Ordinal);
-        Assert.True(check.IndexOf("var clear = \"\";", StringComparison.Ordinal) < check.IndexOf("        try", StringComparison.Ordinal));
+        // in the read (ReadAndSend), the words kept outside its try (GOD-21's KeptContext, above it in the file, has its own)
+        var readAndSend = check[check.IndexOf("internal static void ReadAndSend(UIApplication ui, Document doc, CheckRun check)", StringComparison.Ordinal)..];
+        Assert.InRange(readAndSend.IndexOf("var clear = \"\";", StringComparison.Ordinal), 0, readAndSend.IndexOf("        try", StringComparison.Ordinal));
     }
 
     [Fact]
