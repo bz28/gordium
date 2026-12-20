@@ -630,6 +630,38 @@ internal sealed class ResultsPane : IDockablePaneProvider
         view is { IsTemplate: false } && doc.GetElement(id) is { } e && !e.IsHidden(view)
         && new FilteredElementCollector(doc, view.Id).WhereElementIsNotElementType().WherePasses(new ElementIdSetFilter([id])).Any();
 
+    /// <summary>Opens a view that shows one of <paramref name="ids"/> when the active view shows none (ShowView.Order: the
+    /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
+    /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
+    /// one, or when no view does (Revit's own search then, as before). Never changes the model.</summary>
+    private static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
+    {
+        try
+        {
+            if (ids.Any(id => Shows(doc, uidoc.ActiveView, id)))
+                return;
+            var level = ShowView.LevelOf(ids.Select(id => doc.GetElement(id)?.LevelId is { } l && l != ElementId.InvalidElementId ? l.Value : (long?)null));
+            var views = new FilteredElementCollector(doc).OfClass(typeof(Autodesk.Revit.DB.View)).Cast<Autodesk.Revit.DB.View>()
+                .Where(v => !v.IsTemplate && v.CanBePrinted)
+                .Select(v => new ShowView.ViewCandidate(v.Id.Value,
+                                                    v is ViewPlan { ViewType: ViewType.FloorPlan } ? ShowView.ViewKind.FloorPlan
+                                                    : v is View3D ? ShowView.ViewKind.ThreeD : ShowView.ViewKind.Other,
+                                                    v is ViewPlan p && p.GenLevel is { } g ? g.Id.Value : null, v.Name,
+                                                    v is View3D { IsPerspective: true }))
+                .ToList();
+            foreach (var id in ShowView.Order(views, level))
+                if (doc.GetElement(new ElementId(id)) is Autodesk.Revit.DB.View view && ids.Any(e => Shows(doc, view, e)))
+                {
+                    uidoc.ActiveView = view;
+                    return;
+                }
+        }
+        catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+        {
+            // a view Revit won't open from here: its own search then, as before (never a failed Show)
+        }
+    }
+
     /// <summary>What Edit type says when the active view doesn't show the element: its type isn't opened (the view's would
     /// be), and how to get there.</summary>
     internal static string EditTypeNotInView(string type) =>
@@ -682,6 +714,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
             Say(PaneWords.NotInModelNow());
             return 0;
         }
+        // a view that shows them opened first (GOD-21 walkthrough: Revit's "There is no open view that shows any of the
+        // highlighted elements" and its ~7 s search of the closed views): the elements' level's floor plan, else a 3D view
+        if (zoom)
+            OpenViewShowing(uidoc, doc, found);
         PaneExtras.OwnSelection(found);                    // the pane's own selection: the selection strip leaves it be
         uidoc.Selection.SetElementIds(found);
         if (zoom)
