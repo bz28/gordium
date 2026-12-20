@@ -2,7 +2,7 @@
 # Gordium's own add-in isn't touched. Revit has to be closed (it keeps the file open).
 #   install.ps1          install            install.ps1 -Trial    also answer hands-free trial runs (Trial.cs)
 #   install.ps1 -Remove  take it out again
-#   install.ps1 -Python <python.exe>   a Python other than the repo's .venv (it needs pyyaml)
+#   install.ps1 -Python <python.exe>   a Python other than the repo's .venv (any with pyyaml: the checker's code is read from this clone, Checker.cs)
 param([switch]$Trial, [switch]$Remove, [string]$Python = "")
 $ErrorActionPreference = "Stop"
 $to = Join-Path $env:LOCALAPPDATA "GordiumDocs"

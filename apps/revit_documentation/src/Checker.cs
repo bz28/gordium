@@ -61,6 +61,8 @@ internal sealed class Checker
             start.ArgumentList.Add(a);
         start.Environment["PYTHONIOENCODING"] = "utf-8";
         start.Environment["PYTHONDONTWRITEBYTECODE"] = "1";
+        // rule_format (utf8_console) from this clone too, so any Python with PyYAML runs it
+        start.Environment["PYTHONPATH"] = Path.GetFullPath(Path.Combine(folder, "..", "rule_format"));
         lock (_said) _said.Clear();
         _python = Process.Start(start) ?? throw new InvalidOperationException("the checker didn't start");
         _python.ErrorDataReceived += (_, e) => { if (e.Data is not null) lock (_said) _said.AppendLine(e.Data); };

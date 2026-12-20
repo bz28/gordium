@@ -20,6 +20,9 @@
   <ItemGroup>
     <EmbeddedResource Include="src\gordium_look\PanelStyles.xaml" LogicalName="GordiumDocs.PanelStyles.xaml" />
     <Page Remove="src\gordium_look\PanelStyles.xaml" />
+    <!-- tools\ builds on its own (the pane renderer is its own program) -->
+    <Compile Remove="tools\**" />
+    <None Remove="tools\**" />
     <Reference Include="RevitAPI" HintPath="$(RevitDir)\RevitAPI.dll" Private="false" />
     <Reference Include="RevitAPIUI" HintPath="$(RevitDir)\RevitAPIUI.dll" Private="false" />
   </ItemGroup>

@@ -10,11 +10,15 @@ internal static class Program
     [STAThread]
     private static int Main(string[] args)
     {
-        var (script, outDir, root) = (JsonNode.Parse(File.ReadAllText(args[0]))!, args[1], args[2]);
+        // args: <script.json> <out dir> <repo> [python.exe]; the Python given, else GORDIUM_PYTHON, else the repo's .venv
+        var (script, outDir, repo) = (JsonNode.Parse(File.ReadAllText(args[0]))!, args[1], args[2]);
+        var python = args.Length > 3 ? args[3]
+            : Environment.GetEnvironmentVariable("GORDIUM_PYTHON") is { Length: > 0 } p ? p
+            : Path.Combine(repo, ".venv", "Scripts", "python.exe");
         File.WriteAllText(Path.Combine(AppContext.BaseDirectory, "settings.json"), new JsonObject
         {
-            ["python"] = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".gordium_file_venv", "Scripts", "python.exe"),
-            ["folder"] = root,
+            ["python"] = python,
+            ["folder"] = Path.Combine(repo, "packages", "documentation_steps"),
         }.ToJsonString());
         _ = new Application { ShutdownMode = ShutdownMode.OnExplicitShutdown };
         var host = new Host { Read = (JsonObject)JsonNode.Parse(File.ReadAllText(script["read"]!.GetValue<string>()))! };

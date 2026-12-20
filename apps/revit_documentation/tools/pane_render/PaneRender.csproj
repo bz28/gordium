@@ -1,6 +1,6 @@
 <Project>
   <!-- Draws the pane's own files off-screen to PNGs, from the checker's real answers, so layout is looked at without Revit.
-       tools/pane_render/render.sh <script.json> <out dir>. What it builds is kept out of OneDrive. -->
+       tools/pane_render/render.sh <script.json> <out dir> [python.exe]. What it builds is kept out of OneDrive. -->
   <PropertyGroup>
     <BaseIntermediateOutputPath>$(LOCALAPPDATA)\GordiumDocs\build\render_obj\</BaseIntermediateOutputPath>
     <OutputPath>$(LOCALAPPDATA)\GordiumDocs\build\render\</OutputPath>
@@ -17,7 +17,7 @@
     <AssemblyName>GordiumDocs</AssemblyName>
     <RootNamespace>GordiumDocs</RootNamespace>
     <EnableDefaultItems>false</EnableDefaultItems>
-    <Pane>..\..\revit_button\src\</Pane>
+    <Pane>..\..\src\</Pane>
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="Program.cs;$(Pane)DocPane.cs;$(Pane)LazyList.cs;$(Pane)Look.cs;$(Pane)Controls.cs;$(Pane)Checker.cs;$(Pane)PaneHands.cs;$(Pane)gordium_look\PanelTheme.cs" />

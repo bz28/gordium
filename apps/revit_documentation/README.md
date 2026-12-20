@@ -15,7 +15,7 @@ It is a separate add-in from Gordium's own (`apps/revit_addin`): its own name, f
 
 ## Install
 
-You need Revit 2027, the .NET 10 SDK, and this repo's `.venv` (it needs only PyYAML).
+You need Revit 2027, the .NET 10 SDK, and a Python with PyYAML: this repo's `.venv`, or any other. The checker's code is read from this clone, so nothing else needs installing.
 
 1. Close Revit.
 2. From this folder, in PowerShell: `powershell -ExecutionPolicy Bypass -File install.ps1` (`-Python <python.exe>` for another Python).
@@ -63,4 +63,4 @@ Approving a group also fills in the room's own **Occupancy** field, if it is bla
 |---|---|
 | `src\` | The panel: `DocPane.cs` (the pane), `RoomRead.cs` (what is read from the model), `DocJob.cs` (writes, one undo per click), `DocMarks.cs` (the marks), `Checker.cs` (the Python checker, kept running) |
 | `src\gordium_look\` | Copies of Gordium's pane look (colours, fonts, styles), so the two panels look alike |
-| `tools\pane_render\` | Draws the pane off-screen from a sample read, with no Revit (`render.sh <script.json> <out dir>`) |
+| `tools\pane_render\` | Draws the pane off-screen from a sample read, with no Revit (`render.sh <script.json> <out dir> [python.exe]`; the Python given, else `GORDIUM_PYTHON`, else this repo's `.venv`) |
