@@ -307,12 +307,21 @@ internal static class Program
                             var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreRulesTag)) is { } t ? TextOf(t) : null).ToList();
                             Check(first is not null && rows.Count == first.Facts.Count && said.SequenceEqual(first.Facts.Select(MoreFacts.RulesWords)),
                                   $"03m: the open topic's facts in order, each saying what it settles ({string.Join(" | ", said)})");
-                            // each blank yes/no fact a toggle that starts blank ("Not answered"), never a side selected
-                            var blankToggles = rows.Select((r, k) => (r, f: first!.Facts[k].Field))
-                                .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null && moreDraft.Chosen(x.f.Mark) is null)
-                                .Select(x => FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.ToggleTag))).ToList();
-                            Check(blankToggles.Count > 0 && blankToggles.All(b => b is not null && System.Windows.Automation.AutomationProperties.GetItemStatus(b) == YesNoToggle.NotAnswered),
-                                  $"03m: every blank fact's toggle starts blank ({blankToggles.Count} toggles)");
+                            // each blank yes/no fact a toggle that starts blank ("Not answered"), never a side selected; a yes/no
+                            // fact whose answers aren't Yes and No (the lot's survey: Survey or Tax map) is a menu, blank as
+                            // "Choose…" (Decision 5: any other single answer is a menu)
+                            var blank = rows.Select((r, k) => (r, f: first!.Facts[k].Field))
+                                .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null && moreDraft.Chosen(x.f.Mark) is null).ToList();
+                            var toggleSaid = blank.Where(x => YesNoToggle.Fits(SetupSteps.Choices(x.f)))
+                                .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.ToggleTag)) is { } b
+                                    ? System.Windows.Automation.AutomationProperties.GetItemStatus(b) : "no toggle")).ToList();
+                            Check(toggleSaid.Count > 0 && toggleSaid.All(x => x.Said == YesNoToggle.NotAnswered),
+                                  $"03m: every blank fact's toggle starts blank ({string.Join(", ", toggleSaid.Select(x => $"{x.Name}: {x.Said}"))})");
+                            var menuSaid = blank.Where(x => !YesNoToggle.Fits(SetupSteps.Choices(x.f)))
+                                .Select(x => (x.f.Mark.Name, Said: FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.MenuTag)) is { } m
+                                    ? System.Windows.Automation.AutomationProperties.GetItemStatus(m) : "no menu")).ToList();
+                            Check(menuSaid.All(x => x.Said == YesNoToggle.NotAnswered),
+                                  $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             Check(FindAll<TextBox>(form).Any(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.SearchTag)), "03m: the search over the facts");
                             scrollTo(p, card);
                         });
