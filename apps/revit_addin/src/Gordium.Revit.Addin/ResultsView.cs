@@ -215,6 +215,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     // or what was chosen here since
     private readonly Dictionary<string, CheckSetChoice> _chosen = new(StringComparer.Ordinal);
     private string? _detailId;                                // the row whose detail is shown, or null for the list
+    private string? _detailKey;                               // the project (key) that detail was opened on
     private double _listOffset;                               // where the list was scrolled when the detail opened
     private bool _quiet;                                      // a selection the panel makes itself: never sent to Revit
 
@@ -921,12 +922,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Relayout();
         if (_detailId is { } open)                               // a detail open: shown again from this answer if its
         {                                                        // row is still listed (stale: saying so), else the list
-            // a new check folds the list afresh, so a row it still holds may sit under a fold: the way to it opened, as a
-            // click from the selection strip opens it (review round 1 of PR 3: a check begun from a detail landed on the list)
-            if (Details.Among(_entries, open).Item2 < 0 && _placed.Any(r => r.Row.Id == open))
-                OpenResult(open);
+            // only the project the detail was open on (row ids are rule ids, shared across projects: review round 3); a new
+            // check folds the list afresh, so a row it still holds may sit under a fold: its folds opened, never the filter,
+            // search or view the architect chose (a row they hide: the list, as before)
+            if (_detailKey != (content.Key ?? content.Project))
+                _detailId = null;
             else
+            {
+                if (Details.Among(_entries, open).Item2 < 0 && _placed.Any(r => r.Row.Id == open))
+                    OpenFoldsTo(open);
                 OpenDetail(open, keepOffset: true);
+            }
         }
         else if (_landOn is { } land && _view == ResultsViewKind.Topics
                  && _items.FindIndex(i => i is TopicItem t && t.Entry.Key == land) is var at and >= 0)
@@ -3097,6 +3103,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!keepOffset && _detailId is null && Find<C.ScrollViewer>(_list) is { } sv)
             _listOffset = sv.VerticalOffset;
         _detailId = id;
+        _detailKey = _content is { } shown ? shown.Key ?? shown.Project : null;
         _selectedId = id;
         var stale = _content?.Model?.Stale is not null ? _content.When : (DateTime?)null;
         var detail = Details.Of(rows[index], index, rows.Count, _content?.Labels, stale, _content?.Ids, _content?.Model?.StaleKind ?? StaleReason.ModelChanged);
@@ -3675,6 +3682,24 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>A result opened from the selection strip (UI change 14): its detail, after clearing a filter, a search
     /// or the fold that hides it in the list.</summary>
+    /// <summary>The folds over a result opened (its code book's way, its issue group, its "Checked by you"), keeping the
+    /// filter, search and view: a check begun from its detail lands back on it (review rounds 1 and 3 of PR 3).</summary>
+    private void OpenFoldsTo(string id)
+    {
+        if (_content?.Model?.Views is not { } views)
+            return;
+        var keys = Calm ? CalmPane.PathTo(views, id, _content?.Questions, _answers)
+            : ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers) is var (to, way) && to == _view ? way : null;
+        if (keys is { Count: > 0 })
+            _openView.UnionWith(keys);
+        Relayout();
+        if (OpenByYouHolding(id, _entries) is { } held)
+        {
+            _openView.Add(held);
+            Relayout();
+        }
+    }
+
     internal void OpenResult(string id)
     {
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)

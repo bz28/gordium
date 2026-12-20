@@ -1921,6 +1921,21 @@ internal static class Program
                         Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, ResultsView.NotCheckedTag)),
                               "22c: cancelled over Not checked yet: its card back, never an empty list");
                     });
+                    // review round 3 of PR 3: a detail lands back only on the project it was open on (row ids are rule ids)
+                    Step(make(theme, []), "22d_detail_never_opens_on_another_project_apartment", 740, dark, p =>
+                    {
+                        bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
+                        var exitsRow = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal));
+                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.OpenResult(exitsRow.Id);
+                        Settle(p.View);
+                        Check(Detail(), "22d: the result's detail open on apt");
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "other");
+                        p.Show("Other project", when.AddMinutes(1), rows, Labels(apartment), questions, key: "other");
+                        Settle(p.View);
+                        Check(!Detail(), "22d: another project checked: its list, never the same rule's detail opened");
+                    });
                     var failures = new (string Name, CheckFailure Failure)[]
                     {
                         ("23_error_timeout", CheckFailures.Of(new WorkerTimeoutException("t") { Limit = TimeSpan.FromSeconds(60), Silent = true, Command = "check_site" },
