@@ -1,0 +1,203 @@
+# The facts an occupancy group turns on that the model doesn't say. Two answers: a toggle. More: a tick list. A count: a
+# number. `scope` building: asked once, kept on Project Information; room: asked of the room, kept on the Room.
+# `from`: Gordium's own project fact that already answers it (read only).
+facts:
+  governing_code:
+    scope: building
+    ask: Which code is it built to?
+    short: Code it is built to
+    answers: [Building Code, Residential Code]
+    section: '101.2'
+  dwelling_units:
+    scope: building
+    ask: How many dwelling units?
+    short: Dwelling units
+    number: {min: 1}
+    from: dwelling_units
+    section: '310.3'
+  stay:
+    scope: building
+    ask: How long do the dwellings' occupants stay?
+    short: Dwellings' stay
+    answers: [30 days or less, Over 30 days]
+    section: '310.2'
+  guest_stay:
+    scope: building
+    ask: How long do hotel guests stay?
+    short: Hotel guests' stay
+    answers: [30 days or less, Over 30 days]
+    section: '310.2'
+  shared_stay:
+    scope: building
+    ask: How long do shared living's occupants stay?
+    short: Shared living's stay
+    answers: [30 days or less, Over 30 days]
+    section: '310.2'
+  hazard_any:
+    scope: building
+    ask: Hazardous materials over the Table 307.1 limits in the building?
+    short: Hazardous materials over Table 307.1 limits in the building
+    answers: ['No', 'Yes']
+    section: '307.1'
+  hazard:
+    scope: room
+    ask: Hazardous materials over the Table 307.1 limits here?
+    short: Hazardous materials over Table 307.1 limits
+    answers: ['No', 'Yes']
+    section: '307.1'
+  hazard_kind:
+    scope: room
+    ask: Which hazard?
+    short: Hazard
+    answers: [Detonation, Deflagration or accelerated burning, Supports combustion or physical hazard, Health hazard, Semiconductor fabrication]
+    section: '307.1'
+  accessory:
+    scope: room
+    ask: Is it accessory to another use?
+    short: Accessory to another use
+    answers: ['No', 'Yes']
+    section: 303.1.2
+  serves:
+    scope: room
+    ask: Which group does it serve?
+    short: Serves
+    groups: true
+    section: '302.1'
+  tenant_load:
+    scope: room
+    ask: What is the occupant load of its whole building or tenant space?
+    short: Tenant space occupant load
+    number: {min: 1}
+    section: 303.1.1
+  stated_load:
+    scope: room
+    ask: What is its occupant load?
+    short: Occupant load
+    number: {min: 1}
+    section: '1004.5'
+  seats:
+    scope: room
+    ask: How many fixed seats?
+    short: Fixed seats
+    number: {min: 1}
+    section: '1004.6'
+  spectators:
+    scope: room
+    ask: Spectator seating?
+    short: Spectator seating
+    answers: ['No', 'Yes']
+    section: '303.5'
+  water_sf:
+    scope: room
+    ask: How large is the water surface (sq ft)?
+    short: Water surface, sq ft
+    number: {min: 0}
+    section: 1004.3
+  grades:
+    scope: room
+    ask: Which students?
+    short: Students
+    answers: [Through 12th grade, Above 12th grade]
+    section: '305.1'
+  kitchen_serves:
+    scope: room
+    ask: Does it serve a restaurant, cafeteria or similar dining here?
+    short: Serves dining here
+    answers: ['No', 'Yes']
+    section: '303.3'
+  low_hazard_goods:
+    scope: room
+    ask: Are only low-hazard goods of the §311.3 list stored?
+    short: Only §311.3 low-hazard goods
+    answers: ['No', 'Yes']
+    section: '311.3'
+  made_goods:
+    scope: room
+    ask: What is made?
+    short: Made here
+    answers: [Noncombustible, Other goods]
+    section: '306.3'
+  alcohol:
+    scope: room
+    ask: Alcohol content?
+    short: Alcohol content
+    answers: [20% or less, Over 20%]
+    section: '306.3'
+  parking:
+    scope: room
+    ask: Who parks here?
+    short: Parking
+    answers: [Owner or tenants, Public]
+    section: '406.4'
+  persons_in_care:
+    scope: building
+    ask: How many persons are in day care?
+    short: Persons in day care
+    number: {min: 1}
+    section: '308.5'
+  care_place:
+    scope: room
+    ask: Where is its day care given?
+    short: Day care given in
+    answers: [A dwelling unit, 'A place of worship, during services', Another building]
+    section: '308.5'
+  care_age:
+    scope: room
+    ask: Who is in day care here?
+    short: In day care
+    answers: [Children over 2½, Children 2½ or younger, Both ages of children, Adults]
+    section: '308.5'
+  children_older:
+    scope: building
+    ask: How many children over 2½ are in day care?
+    short: Children over 2½ in day care
+    number: {min: 0}
+    section: '305.2'
+  children_young:
+    scope: building
+    ask: How many children 2½ or younger are in day care?
+    short: Children 2½ or younger in day care
+    number: {min: 0}
+    section: 308.5.1
+  care_exit:
+    scope: room
+    ask: On the level of exit discharge, with its own exit door outside?
+    short: Own exit door at grade
+    answers: ['No', 'Yes']
+    section: 308.5.1
+  residents:
+    scope: building
+    ask: How many persons live here in 24-hour custodial care, staff not counted?
+    short: In custodial care
+    number: {min: 1}
+    section: '308.2'
+  patients:
+    scope: building
+    ask: How many of the patients in 24-hour care can't leave without help?
+    short: Can't leave without help
+    number: {min: 0}
+    section: '308.3'
+  patients_all:
+    scope: building
+    ask: How many patients are in 24-hour care?
+    short: In 24-hour medical care
+    number: {min: 1}
+    section: 308.3.2
+  detained:
+    scope: building
+    ask: How many persons are under restraint or security?
+    short: Under restraint
+    number: {min: 1}
+    section: '308.4'
+  occupants:
+    scope: building
+    ask: How many occupants live here?
+    short: Occupants
+    number: {min: 1}
+    section: '310.3'
+  guest_rooms:
+    scope: building
+    ask: How many guest rooms?
+    short: Guest rooms
+    number: {min: 1}
+    section: '310.4'

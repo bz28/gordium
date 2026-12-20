@@ -1,0 +1,93 @@
+# What a room can be used for, in the order the pane lists it: its label (what the Room's mark keeps), the table of
+# decisions.yaml that gives its group, the Table 1004.5 row its occupant load is counted by (the rulebook's occupant_load_factors.yaml; seats:
+# 1004.6's fixed seats; pool: water and deck, 1004.3) and the words a room's name says it with. A word under two uses is
+# unclear: the architect picks. `main: false`: a room that takes the group it serves, never one others are said to serve.
+uses:
+# Business
+- {id: office, label: Office, list: Business, table: business, load: business, names: [office, offices, advisor, advisors, drafting, drafting room, office unit, office suite, commercial, manager, reception office, open office, workstations, admin, administration, study office, principal, coach]}
+- {id: home_office, label: Home office, list: Dwelling, table: dwelling, load: residential, names: [office, study, study room, den]}
+- {id: meeting, label: Meeting or conference room, list: Assembly, table: assembly_other, assembly: true, load: assembly_unconcentrated, names: [meeting, conference, board room, boardroom, huddle, study room]}
+- {id: bank, label: Bank, list: Business, table: business, load: business, names: [bank, teller, banking]}
+- {id: salon, label: Barber or beauty shop, list: Business, table: business, hazard: true, load: business, names: [salon, barber, beauty, hair, nail, spa]}
+- {id: clinic, label: Outpatient clinic, list: Business, table: business, hazard: true, load: outpatient, names: [exam, examination, clinic, consultation, dental, treatment, treatment room, procedure, operatory]}
+- {id: laboratory, label: 'Laboratory, testing and research', list: Business, table: business, hazard: true, load: business, names: [lab, laboratory, research lab, test lab, testing lab, science lab]}
+- {id: print_shop, label: Print shop, list: Business, table: business, hazard: true, load: business, names: [print shop, copy center]}
+- {id: vehicle_showroom, label: Motor vehicle showroom, list: Business, table: business, hazard: true, load: mercantile, names: [car showroom, vehicle showroom, auto showroom]}
+- {id: laundry_service, label: 'Laundry or dry cleaning, self-service or pick-up', list: Business, table: business, hazard: true, load: business, names: [laundromat, dry cleaning, self service laundry, dry cleaner pickup]}
+- {id: training, label: 'Training or skills, not a school', list: Business, table: training, load: classroom, names: [instruction, computer lab, language lab, training, training room, tutoring, martial arts, dance studio, yoga studio, studio]}
+- {id: animal_care, label: Animal hospital or kennel, list: Business, table: business, load: business, names: [kennel, kennels, animal holding, animal care, veterinary, animal hospital]}
+- {id: post_office, label: Post office, list: Business, table: business, load: business, names: [post office]}
+- {id: radio_tv, label: 'Radio or television station, no audience', list: Business, table: business, load: business, names: [radio, television, tv studio, broadcast, recording studio]}
+- {id: data_center, label: Information technology equipment room, list: Support, main: false, table: building_services, hazard: true, load: information_technology, names: [data closet, it closet, telecom closet, tel data closet, server, server room, data center, data, it, it room, idf, mdf, telecom, tele data, telephone, network]}
+# Assembly
+- {id: dining, label: 'Dining, tables and chairs', list: Assembly, table: dining, assembly: true, load: assembly_unconcentrated, names: [dining, dining room, dining area, dining hall, restaurant, cafe, café, cafeteria, food court, banquet dining, tasting room, tasting, tap room, taproom, seating, seating area, breakfast room, lunch room, lunchroom]}
+- {id: bar, label: 'Bar or tavern, standing', list: Assembly, table: dining, assembly: true, load: assembly_standing, names: [bar, tavern, pub, nightclub, tap room, taproom, lounge bar]}
+- {id: banquet, label: 'Banquet hall, chairs only', list: Assembly, table: dining, assembly: true, load: assembly_concentrated, names: [banquet, banquet hall, ballroom, function room, event, events, event space]}
+- {id: theater, label: 'Theater, fixed seats', list: Assembly, table: theater, assembly: true, load: seats, names: [theater, theatre, cinema, concert hall, auditorium, screening]}
+- {id: lecture_hall, label: 'Lecture hall, fixed seats', list: Assembly, table: assembly_other, assembly: true, load: seats, names: [lecture, lecture hall, auditorium]}
+- {id: worship, label: Place of worship, list: Assembly, table: assembly_other, assembly: true, load: assembly_concentrated, names: [sanctuary, chapel, worship, worship hall, nave, church, synagogue, mosque, temple, prayer, meditation]}
+- {id: community_hall, label: 'Community hall, chairs only', list: Assembly, table: assembly_other, assembly: true, load: assembly_concentrated, names: [community, community room, community hall, multipurpose, multi purpose, assembly, assembly hall, fellowship, fellowship hall, social hall, great hall]}
+- {id: common_room, label: 'Common room or lounge, tables and chairs', list: Assembly, table: assembly_other, assembly: true, load: assembly_unconcentrated, names: [lounge, common room, common area, common, break room, breakroom, staff lounge, employee lounge, employee, employees, club room, clubhouse, game room, games, recreation, rec room, activity, activity room, amenity]}
+- {id: exhibition, label: Gallery or museum, list: Assembly, table: assembly_other, assembly: true, load: exhibit_gallery_museum, names: [gallery, museum, exhibit, exhibition, exhibition hall, exhibits]}
+- {id: library_reading, label: Library reading room, list: Assembly, table: assembly_other, assembly: true, load: library_reading_room, names: [library, reading, reading room, study room]}
+- {id: library_stack, label: Library stacks, list: Assembly, table: assembly_other, assembly: true, load: library_stack, names: [stacks, library stacks, stack]}
+- {id: courtroom, label: Courtroom, list: Assembly, table: assembly_other, assembly: true, load: courtroom, names: [courtroom, court room]}
+- {id: gym, label: Gym or exercise room, list: Assembly, table: sport, assembly: true, load: exercise_room, names: [gym, gymnasium, fitness, fitness center, exercise, exercise room, weight, weight room, weights, yoga, studio]}
+- {id: pool, label: 'Swimming pool, with its deck', list: Assembly, table: sport, assembly: true, load: pool, names: [pool, swimming pool, main pool, natatorium, indoor pool]}
+- {id: pool_deck, label: Pool deck, list: Assembly, table: sport, assembly: true, load: pool_deck, names: [deck, decks, pool deck]}
+- {id: rink, label: Skating rink, list: Assembly, table: sport, assembly: true, load: rink_pool, names: [rink, ice rink, skating]}
+- {id: bowling, label: Bowling alley, list: Assembly, table: assembly_other, assembly: true, load: bowling_center, names: [bowling, bowling alley, bowling lanes]}
+- {id: waiting, label: Transportation waiting area, list: Assembly, table: assembly_other, assembly: true, load: airport_waiting, names: [departure lounge, bus waiting, train waiting, terminal waiting]}
+- {id: stage, label: Stage or platform, list: Assembly, table: theater, assembly: true, load: stage_platform, names: [stage, platform]}
+- {id: outdoor_sport, label: Grandstand or bleachers, list: Assembly, table: outdoor_sport, load: seats, names: [bleachers, grandstand, stadium]}
+# Education and care
+- {id: classroom, label: Classroom, list: Education and care, table: classroom, load: classroom, names: [instruction, instructional, computer lab, computer classroom, language lab, science lab, classroom, class room, class, seminar, kindergarten, teaching]}
+- {id: shop_class, label: Shop or vocational classroom, list: Education and care, table: classroom, hazard: true, load: vocational_shop, names: [vocational, shop class, makerspace, art room, art studio]}
+- {id: religious_education, label: 'Religious education, accessory to worship', list: Education and care, table: religious_education, load: classroom, names: [sunday school, religious education, bible study]}
+- {id: day_care, label: Day care, list: Education and care, table: day_care, load: day_care, names: [day care, daycare, childcare, child care, nursery, infant, infants, toddler, toddlers, preschool, pre k, playroom, play room]}
+- {id: custodial_care, label: 'Custodial care, 24 hours', list: Education and care, table: custodial_care, load: institutional_sleeping, names: [assisted living, group home, resident room, resident bedroom, halfway house]}
+- {id: medical_care, label: 'Hospital or nursing, 24 hours', list: Education and care, table: medical_care, load: inpatient_treatment, names: [patient, patient room, ward, nursing unit, nursing home, icu, operating theater, operating theatre, operating room, surgery]}
+- {id: detention, label: Detention, list: Education and care, table: detention, load: institutional_sleeping, names: [cell, holding, detention, jail, holding cell]}
+# Residential
+- {id: dwelling_sleeping, label: 'Dwelling, sleeping', list: Dwelling, table: dwelling, load: residential, names: [bedroom, bed room, bed, br, master bedroom, primary bedroom, master suite, primary suite, nursery, suite]}
+- {id: dwelling_living, label: 'Dwelling, living, dining or kitchen', list: Dwelling, table: dwelling, load: residential, names: [living, living room, family, family room, kitchen, kitchenette, dining, dining room, great room, den, sitting, sitting room, parlor, library, lounge, breakfast, breakfast nook, playroom, play room, sunroom, sun room, recreation, rec room]}
+- {id: dwelling_unit, label: 'Dwelling unit, whole', list: Dwelling, table: dwelling, load: residential, names: [apartment, apt, unit, dwelling, studio, studio apartment, efficiency, loft, townhouse, flat, residence, suite]}
+- {id: live_work, label: Live/work unit, list: Dwelling, table: live_work, names: [live work, live work unit, live work loft, live work loft unit, live work studio]}
+- {id: guest_room, label: Hotel or motel guest room, list: Residential, table: hotel, load: residential, names: [guest room, guestroom, hotel room, guest suite, king, queen, double queen, suite]}
+- {id: lodging_room, label: Lodging house guest room, list: Residential, table: lodging, load: residential, names: [guest room, guestroom, guest bedroom, suite]}
+- {id: dormitory, label: 'Dormitory, boarding or shared living', list: Residential, table: congregate, load: dormitory, names: [dorm, dormitory, dorm room, bunk, bunk room, bunkroom, sleeping, sleeping room, fraternity]}
+# Mercantile
+- {id: retail, label: Retail sales floor, list: Mercantile, table: mercantile, hazard: true, load: mercantile, names: [retail, commercial retail, retail commercial, commercial, commercial unit, commercial space, retail unit, retail space, store, shop, sales, sales floor, sales area, showroom, mercantile, mercantile showroom, market, grocery, boutique, pharmacy, drug store, merchandise, deli, cold cuts, checkout, cashier]}
+# Factory
+- {id: commercial_kitchen, label: Commercial kitchen, list: Factory and kitchens, table: kitchen, load: commercial_kitchen, names: [commercial kitchen, cafe kitchen, restaurant kitchen, bar kitchen, kitchen, prep kitchen, food prep, prep, prep area, dishwashing, dish, dishwash, scullery, cook line, pantry kitchen, servery]}
+- {id: bakery, label: Bakery production, list: Factory and kitchens, table: bakery, hazard: true, load: industrial, names: [bakery, baking]}
+- {id: brewing, label: Beverage production, list: Factory and kitchens, table: brewing, hazard: true, load: industrial, names: [brewery, brewing, brewhouse, brew house, fermentation, distillery, winery, bottling, canning]}
+- {id: factory, label: Manufacturing or assembly line, list: Factory and kitchens, table: factory, hazard: true, load: industrial, names: [production, manufacturing, fabrication, machine shop, workshop, shop floor, assembly line, plant]}
+- {id: woodworking, label: Woodworking, list: Factory and kitchens, table: woodworking, hazard: true, load: industrial, names: [woodworking, wood shop, woodshop, millwork, cabinet shop, carpentry]}
+- {id: laundry_plant, label: Commercial laundry plant, list: Factory and kitchens, table: laundry_plant, hazard: true, load: industrial, names: [laundry plant, commercial laundry, dry cleaning, dry cleaning plant]}
+# Storage and vehicles
+- {id: storage, label: Storage room, list: Storage and vehicles, main: accessory, table: storage, hazard: true, load: accessory_storage_mechanical, names: [storage, storage room, store room, storeroom, stock, stock room, stockroom, dry storage, dry goods, warehouse, receiving, deliveries, delivery, loading, loading dock, shipping, vault, archive, archives, records, bulk storage, meat, vegetables, produce, inventory, attic storage, tool storage, bike storage, bicycle storage, bike room, cold cuts]}
+- {id: warehouse, label: Warehouse, list: Storage and vehicles, table: storage, hazard: true, load: warehouse, names: [warehouse, distribution]}
+- {id: hazard_storage, label: Chemical or fuel storage, list: Storage and vehicles, table: storage, hazard: true, load: accessory_storage_mechanical, names: [chemical, chemicals, chemical storage, hazardous, hazmat, hazardous storage, flammable, flammable storage, fuel, fuel storage, paint storage, gas storage, propane]}
+- {id: cold_storage, label: Walk-in cooler or freezer, list: Storage and vehicles, main: accessory, table: storage, hazard: true, load: accessory_storage_mechanical, names: [cooler, walk in cooler, walk in, walk in freezer, freezer, refrigerator, cold storage, keg, keg room]}
+- {id: parking, label: Garage or parking, list: Storage and vehicles, table: parking, load: parking_garage, names: [garage, parking, parking garage, carport, car park]}
+- {id: repair_garage, label: Vehicle repair, list: Storage and vehicles, table: repair_garage, hazard: true, load: industrial, names: [repair, repair bay, auto repair, auto shop, auto body, service bay, vehicle repair]}
+- {id: utility_building, label: 'Shed, barn or utility structure', list: Storage and vehicles, table: utility, load: agricultural, names: [shed, barn, stable, greenhouse]}
+# Support
+- {id: corridor, label: Corridor or hall, list: Support, main: false, table: support, names: [corridor, hall, hallway, passage, passageway, circulation, gallery hall, egress corridor, back hall, front hall, service corridor]}
+- {id: stair, label: Stair, list: Support, main: false, table: support, names: [stair, stairs, stairway, stairwell, stair hall, exit stair, egress stair, back stair hall, front stair hall, landing, steps]}
+- {id: lobby, label: 'Lobby, entry or reception', list: Support, main: false, table: support, names: [lobby, entry hall, entrance hall, entry, entrance, entryway, foyer, vestibule, vest, vestib, reception, airlock, mudroom, mud room, mud, waiting, waiting room, waiting area, hall reception, reception hall, elevator lobby]}
+- {id: elevator, label: Elevator, list: Support, main: false, table: support, names: [elevator, lift, elev]}
+- {id: toilet, label: Toilet or bathroom, list: Support, main: false, table: support, names: [toilet, toilets, bathroom, bath, wc, restroom, rest room, restrooms, washroom, lavatory, lav, powder, powder room, men, mens, women, womens, men s, women s, unisex, half bath, shower, showers, shower room, ensuite, en suite, water closet, ada toilet, ada bath, gender neutral]}
+- {id: locker, label: Locker or changing room, list: Support, main: false, table: support, load: locker_room, names: [locker, lockers, locker room, changing, changing room, dressing, dressing room, employee, employees]}
+- {id: closet, label: Closet, list: Support, main: false, table: closet, names: [closet, closets, clo, cl, walk in closet, wic, linen, pantry, linen pantry, coat, coats, coat room, cloak, wardrobe, linen closet, coat closet]}
+- {id: janitor, label: Janitor closet, list: Support, main: false, table: closet, hazard: true, names: [janitor, janitors, janitor s, jan, custodial, custodian, housekeeping, cleaning, mop, jc, janitor closet]}
+- {id: laundry, label: 'Laundry, accessory', list: Support, main: false, table: support, names: [laundry, laundry room, washer dryer]}
+- {id: workroom, label: Copy or work room, list: Support, main: false, table: support, load: business, names: [copy, copy room, work room, workroom, mail, mail room, mailroom, print, file room, files]}
+- {id: mechanical, label: Mechanical or electrical room, list: Support, main: false, table: building_services, hazard: true, load: accessory_storage_mechanical, names: [electrical closet, elec closet, electrical distribution, boiler plant, water treatment, mechanical closet, mechanical, mechanical room, mech, electrical, electrical room, elec, boiler, boiler room, furnace, hvac, utility, utility room, utilities, plant room, pump, pump room, sprinkler, sprinkler room, fire pump, water heater, meter, meter room, elevator machine, elevator machine room, machine room, equipment, equipment room, mech equipment, generator, transformer, water service]}
+- {id: roof_deck, label: Occupied roof, list: Support, main: false, table: roof_deck, names: [deck, decks, green roof, roof deck, roof terrace, rooftop, terrace]}
+- {id: shaft, label: 'Shaft, void or unexcavated', list: Support, main: false, table: unoccupied, names: [shaft, wall void, wall cavity, green roof, chase, void, open to below, open below, unexcavated, crawl space, crawlspace, duct, duct shaft, plenum, mech shaft, unoccupied]}
+# last words that name a room only alone or after a word that says nothing ("Main hall"): after any other they are unclear
+weak: [hall, lab, laboratory, clinic, shop, holding, treatment, distribution, screening, theater, theatre, plant, deck, decks, study, landing, steps, platform, stage, bar, pool, store, market, unit, cell, plenum, void, data, network, print, mail, equipment, reading, waiting, common, gallery]
+# words a name can hold that say nothing of the use
+ignore: [unlabelled, unlabeled, untitled, tbd, typ, typical, nic, new, existing, exist, ex, future, proposed, renovated, main, small, large, upper, lower, front, back, rear, north, south, east, west, left, right, staff, public, private, shared, no, number, accessible, ada, the, a, 'on', of, first, second, third, fourth, '1st', '2nd', '3rd', '4th', floor, level, lvl, basement, ground, area, space, room, rm, master, primary, typical, typ, coed, unisex, vacant, tenant, u, s, b, m, r, e, f]

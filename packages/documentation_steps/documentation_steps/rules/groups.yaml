@@ -1,0 +1,31 @@
+# The occupancy groups of Section 302.1 (2025 Building Code of New York State), their names and the colour each is
+# shaded with on the plan and in the legend. none is not a group: what a space outside Chapter 3 is.
+groups:
+  A-1: {name: 'Theaters', section: '303.2', colour: '#8FB8DE'}
+  A-2: {name: 'Food and drink', section: '303.3', colour: '#6FA3D4'}
+  A-3: {name: 'Other assembly', section: '303.4', colour: '#AECBE8'}
+  A-4: {name: 'Indoor sports, spectators', section: '303.5', colour: '#4F8AC4'}
+  A-5: {name: 'Outdoor assembly', section: '303.6', colour: '#C9DDF0'}
+  B: {name: Business, section: '304.1', colour: '#A9C4BD'}
+  E: {name: Educational, section: '305.1', colour: '#C5B3DC'}
+  F-1: {name: 'Factory, moderate hazard', section: '306.2', colour: '#D3A083'}
+  F-2: {name: 'Factory, low hazard', section: '306.3', colour: '#E6C3AE'}
+  H-1: {name: 'Detonation hazard', section: '307.3', colour: '#D9534F'}
+  H-2: {name: 'Deflagration hazard', section: '307.4', colour: '#E07B78'}
+  H-3: {name: 'Physical hazard', section: '307.5', colour: '#E79A97'}
+  H-4: {name: 'Health hazard', section: '307.6', colour: '#EEB8B6'}
+  H-5: {name: 'Semiconductor fabrication', section: '307.7', colour: '#F4D2D1'}
+  I-1: {name: 'Custodial care', section: '308.2', colour: '#E3A7C4'}
+  I-2: {name: 'Medical care', section: '308.3', colour: '#D487AD'}
+  I-3: {name: 'Detention', section: '308.4', colour: '#C36A96'}
+  I-4: {name: 'Day care', section: '308.5', colour: '#EFC6D9'}
+  M: {name: Mercantile, section: '309.1', colour: '#E9B872'}
+  R-1: {name: 'Transient residential', section: '310.2', colour: '#7FB77E'}
+  R-2: {name: 'Apartments, permanent', section: '310.3', colour: '#9CCB9B'}
+  R-3: {name: 'One or two units', section: '310.4', colour: '#BBDDBA'}
+  R-4: {name: 'Small custodial care', section: '310.5', colour: '#62A261'}
+  S-1: {name: 'Storage, moderate hazard', section: '311.2', colour: '#E8D36B'}
+  S-2: {name: 'Storage, low hazard', section: '311.3', colour: '#F5EAB0'}
+  U: {name: Utility, section: '312.1', colour: '#C9C4B8'}
+other:
+  none: {name: No group needed, section: '302.1', colour: '#E9E6DF'}

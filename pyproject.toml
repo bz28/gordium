@@ -28,9 +28,10 @@ labeling = ["anthropic==1.15.0"]
 [tool.setuptools.packages.find]
 where = ["packages/rule_format", "packages/document_extraction", "packages/section_labeling", "packages/rule_drafting",
          "packages/rule_export", "packages/project_report", "packages/model_measurement", "packages/design_checker",
-         "packages/envelope_builder", "packages/site_lookup", "packages/permit_sheets", "packages/excel_export"]
+         "packages/envelope_builder", "packages/site_lookup", "packages/permit_sheets", "packages/excel_export",
+         "packages/documentation_steps"]
 include = ["rule_format*", "document_extraction*", "section_labeling*", "rule_drafting*", "rule_export*", "project_report*",
-           "model_measurement*", "design_checker*", "envelope_builder*", "site_lookup*", "permit_sheets*", "excel_export*"]
+           "model_measurement*", "design_checker*", "envelope_builder*", "site_lookup*", "permit_sheets*", "excel_export*", "documentation_steps*"]
 
 [tool.setuptools.package-data]
 rule_format = ["*.yaml"]
@@ -38,6 +39,7 @@ section_labeling = ["*.yaml"]
 rule_drafting = ["*.yaml"]
 site_lookup = ["*.yaml", "adapters/*/*.yaml"]   # each place's lookup data
 design_checker = ["place.json"]   # the plugin's copy of its place's settings (rule_format/place.py)
+documentation_steps = ["rules/*.yaml", "read_format.md"]   # its rules (Revit Documentation steps 01-02)
 
 [tool.pytest.ini_options]
 # apps/revit_addin/tools: the add-in's Python helpers (extract_build_data.py), tested with the packages; tests: the
