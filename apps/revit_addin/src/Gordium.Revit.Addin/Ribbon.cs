@@ -12,8 +12,8 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// The Gordium tab, built from <see cref="RibbonPlan"/> (docs/revit/ui_design_pass.md section 2.2; UI polish change
-/// 48; the GOD-21 ribbon, Ben 2026-12-19): Gordium (Project details and Check, large, in work order),
-/// Results (one Export pull-down: Summary (print or save as PDF), Excel workbook), Help (About small, and the Trial
+/// 48; the GOD-21 ribbon, Ben 2026-12-19; GOD-30): Gordium (Project details and Check, large, then the Export pull-down:
+/// Summary (print or save as PDF), Excel workbook; in work order), Help (About small, and the Trial
 /// pull-down only in a trial build or with <c>GORDIUM_TRIAL=1</c>). Each button's 16 and 32 px icons are drawn by <see cref="RibbonIcons"/> in Revit's theme;
 /// Revit doesn't switch an add-in's images by theme, so they are swapped on ThemeChanged (as Autodesk's own sample
 /// does: The Building Coder, "Dark Icons", 2023). The request files the trial runs by (App's Idling handler) never
