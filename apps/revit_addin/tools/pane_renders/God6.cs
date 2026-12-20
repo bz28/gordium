@@ -87,4 +87,60 @@ internal static class God6Data
             ProjectAddress = "106 Ithaca Rd, Ithaca, NY 14850",          // never a place assumed (Ben, 2026-12-08)
         };
     }
+
+    /// <summary>A small apartment building as the step 3 redesign draws it (Ben, 2026-12-19): four apartments numbered as
+    /// drawn sets number them ("101-1": apartment 101's room 1), each bedroom with its windows. Apartment 101's windows
+    /// blank (Gordium picks the largest that opens); 102's marked in the model; 103's bedroom has only a fixed window
+    /// (needs you); 104's bedroom has two windows both marked Yes (shown "+1"). A corridor, whose Pass through isn't asked.</summary>
+    internal static (RevitModel Model, List<OpeningSides> Sides) FlatsModel()
+    {
+        static Dictionary<Guid, MarkValue> M(params (MarkDefinition Mark, MarkValue Value)[] marks) => marks.ToDictionary(m => m.Mark.Guid, m => m.Value);
+        static MarkedElement Room(string id, string name, string number, bool? sleeping = null, string? use = null) => new()
+        {
+            UniqueId = id, BuiltInCategory = Marks.Rooms, Name = name, Number = number, LevelName = "Level 1", Placement = RoomPlacement.Placed, Area = 120,
+            Instance = M([.. sleeping is { } s ? new[] { (Marks.SleepingRoom, new MarkValue(true, s ? 1 : 0)) } : [],
+                          .. use is not null ? new[] { (Marks.Use, new MarkValue(true, Text: use)) } : []]),
+        };
+        static MarkedElement Window(string id, string tag, double w, double h, string operation, bool? escape = null) => new()
+        {
+            UniqueId = id, BuiltInCategory = Marks.Windows, Name = $"{operation} {w * 12:0}\" x {h * 12:0}\"", Family = $"Window-{operation}", Number = tag,
+            LevelName = "Level 1", TypeUniqueId = $"type-{operation}-{w}-{h}", TypeWidth = w, TypeHeight = h,
+            Type = M((Marks.Operation, new MarkValue(true, Text: operation))),
+            Instance = escape is { } e ? M((Marks.EscapeOpening, new MarkValue(true, e ? 1 : 0))) : [],
+        };
+        static MarkedElement Door(string id, string tag) => new()
+        {
+            UniqueId = id, BuiltInCategory = Marks.Doors, Name = "Single-Flush 36\" x 84\"", Family = "Single-Flush", Number = tag, LevelName = "Level 1",
+            TypeUniqueId = "type-door", TypeWidth = 3, TypeHeight = 7,
+        };
+        var marked = new List<MarkedElement>
+        {
+            Room("101-1", "Bedroom 1", "101-1", true), Room("101-2", "Bedroom 2", "101-2", true), Room("101-3", "Living", "101-3", false),
+            Room("102-1", "Bedroom 1", "102-1", true), Room("102-2", "Bedroom 2", "102-2", true), Room("102-3", "Living", "102-3", false),
+            Room("103-1", "Bedroom", "103-1", true), Room("103-2", "Living", "103-2", false),
+            Room("104-1", "Bedroom", "104-1", true), Room("104-2", "Living", "104-2", false),
+            Room("c1", "Corridor", "C1", false, use: "Corridor"),
+            Window("wn01", "WN01", 3, 5, "Casement"), Window("wn02", "WN02", 3, 5, "Casement"), Window("wn03", "WN03", 2, 3, "Awning"),
+            Window("wn04", "WN04", 3, 5, "Casement", true), Window("wn05", "WN05", 3, 5, "Casement", true),
+            Window("wn06", "WN06", 4, 4, "Fixed"),
+            Window("wn07", "WN07", 3, 5, "Casement", true), Window("wn08", "WN08", 3, 5, "Double hung", true),
+            Window("wn09", "WN09", 4, 5, "Fixed"),
+            Door("d101", "D101"), Door("d102", "D102"), Door("d103", "D103"), Door("d104", "D104"), Door("d1", "D1"),
+            Door("d101x", "D101X"), Door("d104a", "D104A"), Door("d104b", "D104B"),
+        };
+        var sides = new List<OpeningSides>
+        {
+            new("wn01", "101-1", null, "l1", "Level 1", 0), new("wn02", "101-2", null, "l1", "Level 1", 0), new("wn03", "101-2", null, "l1", "Level 1", 0),
+            new("wn04", "102-1", null, "l1", "Level 1", 0), new("wn05", "102-2", null, "l1", "Level 1", 0),
+            new("wn06", "103-1", null, "l1", "Level 1", 0),
+            new("wn07", "104-1", null, "l1", "Level 1", 0), new("wn08", "104-1", null, "l1", "Level 1", 0),
+            new("wn09", "101-3", null, "l1", "Level 1", 0),
+            new("d101", "101-3", "c1", "l1", "Level 1", 0), new("d102", "102-3", "c1", "l1", "Level 1", 0),
+            new("d103", "103-2", "c1", "l1", "Level 1", 0), new("d104", "104-2", "c1", "l1", "Level 1", 0),
+            new("d1", "c1", null, "l1", "Level 1", 0),
+            new("d101x", "101-3", null, "l1", "Level 1", 0), new("d104a", "104-2", null, "l1", "Level 1", 0), new("d104b", "104-1", null, "l1", "Level 1", 0),
+        };
+        return (new RevitModel { Document = "four flats", Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>(),
+                                 ProjectAddress = "106 Ithaca Rd, Ithaca, NY 14850" }, sides);
+    }
 }

@@ -545,17 +545,17 @@ internal static class Program
                         var screen = SetupScreen.Build(rooms, [], real, seen);
                         Step(make(theme, []), "05_setup_sleeping_rooms_house", 900, dark, p =>
                         {
-                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey), TickBoxes.DropKey(RoomsMarks.SleepingKey)]);
+                            p.Setup(title, screen, seen, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                             Settle(p.View);
                             // GOD-21's Rooms & openings: the sleeping rooms an item (a NEEDS YOU card while a room is left blank),
                             // its Review the rooms by level, one 28 px row a room, why on its hover, the tick's source in a chip
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "Sleeping rooms")
                                   && FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.ReviewTag)),
                                   "05: the sleeping rooms are a card with Review while a room is left blank");
-                            var roomRows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
+                            var roomRows = FindAll<CheckBox>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
                             var rows = roomRows.Count;
                             Check(rows == screen.Rooms.Count && rows == 9, $"05: every room drawn has its row ({rows})");
-                            Check(roomRows.All(r => r.MinHeight == RoomsStep.RowHeight && r.ActualHeight < 2 * RoomsStep.RowHeight + 1),
+                            Check(roomRows.All(r => r.ActualHeight >= RoomsStep.RowHeight - 4 && r.ActualHeight < 2 * RoomsStep.RowHeight + 1),
                                   "05: each room a compact chip, one line or two (its name never cut short)");
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             var whys = roomRows.Select(r => (r.ToolTip as TextBlock)?.Text).ToList();
@@ -568,13 +568,15 @@ internal static class Program
                             Check(suggested == 4, $"05: each tick Gordium read (3 names, 1 bed) says suggested ({suggested})");
                             var nos = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag));
                             Check(nos == 1, $"05: the room marked not a sleeping room shows No beside its box ({nos})");
-                            var boxes = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && c.Parent is DockPanel d && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
+                            var boxes = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, RoomsStep.RoomTag)).ToList();
                             Check(boxes.Count(c => c.IsChecked == true) == 4 && boxes.Count(c => c.IsChecked != true) == 5,
                                   "05: a tick is Yes; the unticked are the saved No and the 4 not answered");
-                            // the drop-down's face counts as the card does (Ben's look at it live: never a number the card contradicts)
-                            var faceWords = TickBoxes.Summary(TickBoxes.Sleeping(screen.Rooms, seen));
-                            Check(said.Contains(faceWords) && faceWords == "4 suggested · 1 already marked · 4 not answered",
-                                  $"05: the face says the line in short ({faceWords})");
+                            // inside the card, no drop-down (Ben, 2026-12-19): the chips' key drawn, a pre-tick named for what Save does
+                            Check(FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox) && said.Contains(TickBoxes.TapWords)
+                                  && said.Contains(TickBoxes.PreTickedLegend) && said.Count(t => t == TickBoxes.PreTickedWord) == 4,
+                                  "05: the rooms inside the card as chips, with their key; Gordium's 4 ticks say pre-ticked (Save marks them)");
+                            var blanks = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankTag));
+                            Check(blanks == 4, $"05: each room not answered says ? (never drawn as a No) ({blanks})");
                             Check(said.Contains("Level 1") && said.Contains("Level 2") && !said.Contains("LEVEL 1"),
                                   "05: the rooms under a plain label for each level (no heading rows, no fold)");
                             Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankNoteTag)), "05: a blank never passes, said above the footer");
@@ -593,7 +595,7 @@ internal static class Program
                         var both = SetupScreen.Build(rooms, [], real, stated);
                         Step(make(theme, []), "05c_setup_sleeping_rooms_stated_house", 900, dark, p =>
                         {
-                            p.Setup(title, both, stated, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey), TickBoxes.DropKey(RoomsMarks.SleepingKey)]);
+                            p.Setup(title, both, stated, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             Check(said.Any(t => t.Contains("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
@@ -607,18 +609,12 @@ internal static class Program
                             var foldedScreen = SetupScreen.Build(rooms, [], real, folded);
                             Step(make(theme, []), "05d_setup_rooms_every_level_shown_house", 700, dark, p =>
                             {
-                                // every room shown in the open drop-down (no fold: Ben's look at it live, 2026-12-19); "The
-                                // unticked ones are No" covers exactly the not-answered ones shown that it may cover
-                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey), TickBoxes.DropKey(RoomsMarks.SleepingKey)]);
+                                // every room shown inside the card (no fold, no drop-down: Ben, 2026-12-19)
+                                p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                                 Settle(p.View);
-                                var rows = FindAll<DockPanel>(p.View).Count(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag));
-                                Check(rows == foldedScreen.Rooms.Count, $"05d: every room shown in the drop-down ({rows})");
+                                var rows = FindAll<CheckBox>(p.View).Count(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag));
+                                Check(rows == foldedScreen.Rooms.Count, $"05d: every room shown in the card ({rows})");
                                 Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.LevelTag)), "05d: no fold buttons");
-                                // the drop-down at most 60% of the pane's height, scrolling inside
-                                var scroll = FindAll<ScrollViewer>(p.View).FirstOrDefault(v => v.IsVisible && v.MaxHeight < double.PositiveInfinity && v.Content is StackPanel);
-                                var paneHeight = Window.GetWindow(p.View)?.ActualHeight ?? p.View.ActualHeight;
-                                Check(scroll is not null && scroll.MaxHeight <= Math.Max(200, paneHeight * 0.6) + 1,
-                                      $"05d: the drop-down at most 60% of the pane's height ({scroll?.MaxHeight:0} of {paneHeight:0} px)");
                                 // closed, no room is drawn and no statement can be made
                                 p.Setup(title, foldedScreen, folded, [SetupView.RoomsTab]);
                                 Settle(p.View);
@@ -657,16 +653,16 @@ internal static class Program
                             if (marksScreen.Lines.FirstOrDefault(l => l.Key == "can_be_locked") is { YesNo.Count: > 0 } lockedLine)
                                 Step(make(theme, []), "05g_setup_locked_rooms_ticks_apartment", 900, dark, p =>
                                 {
-                                    p.Setup("Four-unit apartment", marksScreen, marksDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("can_be_locked"), TickBoxes.DropKey("can_be_locked")]);
+                                    p.Setup("Four-unit apartment", marksScreen, marksDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("can_be_locked")]);
                                     Settle(p.View);
                                     var ticks = TickBoxes.Of(lockedLine, marksDraft);
-                                    var boxes = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && c.Parent is DockPanel d && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
+                                    var boxes = FindAll<CheckBox>(p.View).Where(c => c.IsVisible && Equals(c.Tag, RoomsStep.RoomTag)).ToList();
                                     Check(boxes.Count >= ticks.Boxes.Count && boxes.Count(c => c.IsChecked == true) == ticks.Boxes.Count(b => b.Answer == TickAnswer.Yes),
                                           $"05g: each room a box, ticked only where Yes ({boxes.Count})");
                                     var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                     Check(ticks.NotAnswered == 0 || said.Contains(TickBoxes.NotAnsweredLine(ticks.NotAnswered)),
                                           $"05g: the amber line counts {ticks.NotAnswered} not answered");
-                                    Check(said.Contains(TickBoxes.Ask("can_be_locked")) && said.Contains(TickBoxes.Legend), "05g: what a tick asks, and the key");
+                                    Check(said.Contains(TickBoxes.Ask("can_be_locked")) && said.Contains(TickBoxes.TapWords), "05g: what a tick asks, and the chips' key");
                                     Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag)) == (ticks.NotAnswered > 0),
                                           "05g: The unticked ones are No offered while any is not answered");
                                 }, width: 680);
@@ -692,10 +688,9 @@ internal static class Program
                                   "05f: the apartment's rooms are suggested a function with its caveat (the fixture holds the case)");
                             Step(make(theme, []), "05f_setup_marks_why_open_apartment", 1400, dark, p =>
                             {
-                                p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, .. opened.Select(SetupControls.WhyKey), .. opened.Select(l => RoomsStep.OpenKey(l.Key)),
-                                                                                    .. opened.Select(l => TickBoxes.DropKey(l.Key))]);
-                                // (the tick and menu lines open to their drop-downs: GOD-21, checked in 05h and 05i; their
-                                // suggestions' reasons said in the drop-down's foot)
+                                p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, .. opened.Select(SetupControls.WhyKey), .. opened.Select(l => RoomsStep.OpenKey(l.Key))]);
+                                // (the tick and menu lines open inside their cards: GOD-21, checked in 05h and 05i; their
+                                // suggestions' reasons said under them)
                                 var menus = opened.Where(l => l.YesNo.Count > 0 || l.Picks.Count > 0).ToList();
                                 opened = [.. opened.Where(l => l.YesNo.Count == 0 && l.Picks.Count == 0)];
                                 Settle(p.View);
@@ -719,13 +714,10 @@ internal static class Program
                             if (whyScreen.Lines.FirstOrDefault(l => l.Key == "escape_opening") is { YesNo.Count: > 0 } escape)
                                 Step(make(theme, []), "05h_setup_escape_windows_ticks_apartment", 900, dark, p =>
                                 {
-                                    p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("escape_opening"), TickBoxes.DropKey("escape_opening")]);
+                                    p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("escape_opening")]);
                                     Settle(p.View);
                                     var list = TickBoxes.Of(escape, whyDraft);
-                                    var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).SingleOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.TicksFaceTag));
-                                    Check(face is not null && FindAll<TextBlock>(face).Any(t => TextOf(t) == TickBoxes.Summary(list)),
-                                          $"05h: the face says the line in short ({TickBoxes.Summary(list)})");
-                                    var rows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
+                                    var rows = FindAll<CheckBox>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
                                     Check(rows.Count == list.Boxes.Count && list.Boxes.Count + list.FoldedNos.Count == escape.YesNo.Count,
                                           $"05h: each window asked a box, or in the folded line ({rows.Count} + {list.FoldedNos.Count} of {escape.YesNo.Count})");
                                     var pendingNo = list.Boxes.Count(b => b.Pending && b.Answer == TickAnswer.No);
@@ -735,22 +727,20 @@ internal static class Program
                                     Check(list.FoldedNos.Count == 0 || FindAll<StackPanel>(p.View).Any(x => x.IsVisible && Equals(x.Tag, RoomsStep.FoldedNosTag)),
                                           "05h: the suggested Nos of windows to rooms that aren't bedrooms folded into one line");
                                     var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                    Check(said.Contains(TickBoxes.NotAnsweredLine(list.NotAnswered, openings: true)),
-                                          $"05h: the amber line counts the suggestions and blanks not answered ({list.NotAnswered})");
+                                    Check(!list.Boxes.Any(b => b.Answer == TickAnswer.Blank || b.Pending) || said.Contains(TickBoxes.AmberLine(list)),
+                                          $"05h: the amber line counts the suggestions and blanks not answered ({TickBoxes.AmberLine(list)})");
                                     Check(escape.Suggestions.Count == 0 || FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)),
-                                          $"05h: Accept all in the drop-down's foot ({escape.Suggestions.Count} suggestions)");
+                                          $"05h: Accept all under the list ({escape.Suggestions.Count} suggestions)");
                                 }, width: 680);
                             // GOD-21's menus (Ben, 2026-12-19): Room use as the tick lists, a menu per room in place of the
                             // tick; a suggestion pre-chosen and tagged, never counted answered; Not set never written
                             if (whyScreen.Lines.FirstOrDefault(l => l.Key == "room_use") is { Picks.Count: > 0 } useLine)
                                 Step(make(theme, []), "05i_setup_room_use_menus_apartment", 900, dark, p =>
                                 {
-                                    p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("room_use"), TickBoxes.DropKey("room_use")]);
+                                    p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("room_use")]);
                                     Settle(p.View);
                                     var list = PickLists.Of(useLine, whyDraft);
-                                    var face = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View).SingleOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.TicksFaceTag));
-                                    Check(face is not null && FindAll<TextBlock>(face).Any(t => TextOf(t) == PickLists.Summary(list)),
-                                          $"05i: the face says the line in short ({PickLists.Summary(list)})");
+                                    Check(FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox), "05i: the menus inside the card (no drop-down)");
                                     var rows = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.PickTag)).ToList();
                                     Check(rows.Count == list.Boxes.Count, $"05i: each room a row with its menu ({rows.Count} of {list.Boxes.Count})");
                                     var menus = rows.Select(r => FindAll<ComboBox>(r).Single()).ToList();
@@ -761,6 +751,66 @@ internal static class Program
                                     Check(PickLists.Writes(useLine, whyDraft).Count == 0, "05i: nothing shown is written by Save, a suggestion included");
                                 }, width: 680);
                         }
+                        // the step 3 redesign (Ben, 2026-12-19): escape windows one pick per bedroom, under its apartment, each
+                        // tagged; unit entry doors one per apartment; Pass through never asked of a corridor
+                        {
+                            var (flats, flatSides) = God6Data.FlatsModel();
+                            var flatDraft = new SetupDraft();
+                            flatDraft.Choose(Marks.Use, "multiple_family");
+                            flatDraft.Choose(Marks.OccupancyGroups, "R-2");
+                            var flatScreen = SetupScreen.Build(flats, flatSides, real, flatDraft);
+                            var escapeLine = flatScreen.Lines.Single(l => l.Key == "escape_opening");
+                            Step(make(theme, []), "05j_setup_escape_one_pick_flats", 1100, dark, p =>
+                            {
+                                p.Setup("Four flats", flatScreen, flatDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("escape_opening")]);
+                                Settle(p.View);
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                var rows = OnePicks.Rows(escapeLine, flatDraft);
+                                var drawn = FindAll<StackPanel>(p.View).Where(x => x.IsVisible && Equals(x.Tag, RoomsStep.OnePickTag)).ToList();
+                                Check(drawn.Count == 6 && rows.Count == 6, $"05j: a row per bedroom ({drawn.Count})");
+                                Check(new[] { "Apartment 101", "Apartment 102", "Apartment 103", "Apartment 104" }.All(said.Contains),
+                                      "05j: the bedrooms under their apartments, in normal case");
+                                var card = OnePicks.CardLine(escapeLine, flatDraft);
+                                Check(card == "6 bedrooms · 2 picked by Gordium, 3 already in your model, 1 needs you" && said.Contains(card),
+                                      $"05j: the card counts add up to the bedrooms ({card})");
+                                var states = rows.Select(r => r.State).ToList();
+                                Check(states.SequenceEqual([PickState.GordiumsPick, PickState.GordiumsPick, PickState.InModel, PickState.InModel, PickState.NeedsYou, PickState.InModel]),
+                                      "05j: 101's picked by Gordium, 102's and 104's in the model, 103's needs you");
+                                var menus = drawn.Select(d => FindAll<ComboBox>(d).Single()).ToList();
+                                var bed2 = menus[1].Items.Cast<ComboBoxItem>().Select(i => (string)i.Content).ToList();
+                                Check(bed2.SequenceEqual(["WN02 · 3'-0\" × 5'-0\" · largest", "WN03 · 2'-0\" × 3'-0\"", OnePicks.None]),
+                                      $"05j: a bedroom's menu its own windows that open, the largest said, then None of these ({string.Join(" | ", bed2)})");
+                                Check(((ComboBoxItem)menus[5].SelectedItem).Content is string two && two.EndsWith("+1", StringComparison.Ordinal),
+                                      "05j: a bedroom with two windows marked Yes shows the first, +1");
+                                Check(((ComboBoxItem)menus[4].SelectedItem).Content as string == OnePicks.Choose
+                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.PickReasonTag)),
+                                      "05j: the bedroom whose only window is fixed needs you, saying why");
+                                Check(said.Contains(OnePicks.Question("escape_opening")) && said.Contains(OnePicks.WhyPicks("escape_opening")),
+                                      "05j: one question and one why line");
+                                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag) && b.Content as string == OnePicks.AcceptWords(2))
+                                      && OnePicks.Accepts(escapeLine, flatDraft).Count(x => x.Value.Integer == 1) == 2,
+                                      "05j: Accept 2 picks, writing exactly Gordium's two Yes");
+                                Check(TickBoxes.AllWrites(flatScreen, flatDraft).Count == 0 && FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox),
+                                      "05j: nothing shown is written by Save; no drop-down");
+                            }, width: 680);
+                            var exitLine = flatScreen.Lines.Single(l => l.Key == "exit_door");
+                            Step(make(theme, []), "05k_setup_unit_doors_one_pick_flats", 900, dark, p =>
+                            {
+                                p.Setup("Four flats", flatScreen, flatDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("exit_door")]);
+                                Settle(p.View);
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                var rows = OnePicks.Rows(exitLine, flatDraft);
+                                Check(rows.Select(r => r.Row.Name).SequenceEqual(["Apartment 101", "Apartment 104"]),
+                                      $"05k: a row per apartment with a door out ({string.Join(", ", rows.Select(r => r.Row.Name))})");
+                                Check(rows.All(r => r.State == PickState.GordiumsPick) && said.Contains(OnePicks.CardLine(exitLine, flatDraft)),
+                                      $"05k: each apartment's door picked by Gordium, counted on the card ({OnePicks.CardLine(exitLine, flatDraft)})");
+                                Check(said.Contains(OnePicks.Question("exit_door")) && said.Contains(TickBoxes.OtherOpenings("exit_door")),
+                                      "05k: the question, and the corridor's door as a chip under Other doors");
+                            }, width: 680);
+                            var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");
+                            Check(passLine.YesNo.All(e => e.Id != "c1") && passLine.NotAsked == 1,
+                                  "05l: Pass through never asked of the corridor (its answer changes nothing: IBC 1014.2, decision 1a)");
+                        }
                         var ticked = new SetupDraft();
                         ticked.SeeRooms(SleepingRooms.Rows(rooms, ticked));
                         ticked.TickRoom("den", false);
@@ -768,11 +818,11 @@ internal static class Program
                         var changed = SetupScreen.Build(rooms, [], real, ticked);
                         Step(make(theme, []), "05b_setup_sleeping_rooms_changed_house", 900, dark, p =>
                         {
-                            p.Setup(title, changed, ticked, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey), TickBoxes.DropKey(RoomsMarks.SleepingKey)]);
+                            p.Setup(title, changed, ticked, [SetupView.RoomsTab, RoomsStep.OpenKey(RoomsMarks.SleepingKey)]);
                             Settle(p.View);
                             var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                             // GOD-21 idea 2: the architect's untick is a No ("No" beside it), their tick a Yes; each says why on hover
-                            var whys = FindAll<DockPanel>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).Select(r => (r.ToolTip as TextBlock)?.Text).ToList();
+                            var whys = FindAll<CheckBox>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).Select(r => (r.ToolTip as TextBlock)?.Text).ToList();
                             Check(whys.Contains("Ticked by you") && whys.Contains("Unticked by you"), "05b: the architect's own ticks say so");
                             var nos = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag));
                             Check(nos == 1, $"05b: the den, unticked by the architect, shows No; the office, ticked over its saved No, none ({nos})");
@@ -2924,25 +2974,33 @@ internal static class Program
 
     /// <summary>A line's suggestions are said under its Why? (opened), once: what Gordium suggests never rides on the
     /// count's line (where it once wrapped the count to three lines).</summary>
-    /// <summary>Opens every step 3 drop-down shown, as a click on its face does.</summary>
-    private static void OpenDrops(FrameworkElement view)
-    {
-        foreach (var face in FindAll<System.Windows.Controls.Primitives.ToggleButton>(view).Where(t => t.IsVisible && Equals(t.Tag, RoomsStep.TicksFaceTag) && t.IsChecked != true).ToList())
-        {
-            face.IsChecked = true;
-            face.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent));
-        }
-        Settle(view);
-    }
-
     private static void SuggestionsOnAccept(FrameworkElement view, string what, ChecklistLine line)
     {
         // step 3's NEEDS YOU card (GOD-21's redesign): its plain name and the count suggested, never the suggestion's
         // words; its Review opened, the Accept all's hover says what Gordium suggests
         Settle(view);
         var form = FindAll<SetupView>(view).Single();
+        if (line.OnePick.Count > 0)
+        {
+            // one pick per bedroom or apartment (Ben, 2026-12-19): the card counts its rows, Accept N picks for Gordium's,
+            // and why it picked them said once under the rows
+            var status = OnePicks.CardLine(line, null);
+            var n = OnePicks.Rows(line, null).Count(r => r.State == PickState.GordiumsPick);
+            var shown = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+            var accept = FindAll<Button>(form).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag) && b.Content as string == OnePicks.AcceptWords(n));
+            Check(shown.Contains(status) && shown.Contains(OnePicks.WhyPicks(line.Key)) && (n == 0 || accept),
+                  $"{what}: step 3's “{RoomsMarks.PlainName(line)}” card says “{status}”, why its picks, and {OnePicks.AcceptWords(n)}");
+            return;
+        }
+        if (line.YesNo.Count > 0 && TickBoxes.Of(line, null).FoldedNos.Count == line.Suggestions.Count)
+        {
+            // every suggestion a No on a window or door serving no bedroom: one folded line with its own Accept
+            var folded = FindAll<StackPanel>(form).Any(x => x.IsVisible && Equals(x.Tag, RoomsStep.FoldedNosTag));
+            Check(folded && FindAll<TextBlock>(form).Any(t => t.IsVisible && TextOf(t) == RoomsMarks.NeedsLine(line)),
+                  $"{what}: step 3's “{RoomsMarks.PlainName(line)}” card says “{RoomsMarks.NeedsLine(line)}”, its suggested Nos in one line with its Accept");
+            return;
+        }
         var said = SetupSteps.SuggestsLine(line)!;
-        OpenDrops(view);                                 // a tick list's Accept all is in its drop-down's foot (GOD-21)
         var card = FindAll<DockPanel>(form).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag)
             && FindAll<TextBlock>(d).Any(t => TextOf(t) == RoomsMarks.PlainName(line)));
         var counted = card is not null && FindAll<TextBlock>(card).Any(t => TextOf(t) == RoomsMarks.NeedsLine(line)

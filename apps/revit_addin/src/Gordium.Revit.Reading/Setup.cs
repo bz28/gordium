@@ -165,6 +165,10 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// Empty for every other line.</summary>
     public IReadOnlyList<YesNoElement> YesNo { get; init; } = [];
 
+    /// <summary>A Yes / No line answered by one pick per row (OnePicks: a bedroom's escape window, a unit's exit door);
+    /// its other elements stay tick boxes.</summary>
+    public IReadOnlyList<PickGroup> OnePick { get; init; } = [];
+
     /// <summary>A line answered with a word per element (PickLists: How windows open, Room use, Exits, Room function).</summary>
     public IReadOnlyList<PickElement> Picks { get; init; } = [];
 
@@ -1607,6 +1611,9 @@ public static class SetupChecklist
     private static List<PickElement> Pick(IEnumerable<MarkedElement> rooms, MarkDefinition m, WordTable table) =>
         [.. rooms.Select(r => new PickElement(r.UniqueId, RoomName(r), TickBoxes.LevelOf(r.LevelName), Word(r, m, table), table.Words))];
 
+    /// <summary>A window's or door's tag alone ("WN01": its Mark), else its name.</summary>
+    private static string Tag(MarkedElement e) => string.IsNullOrWhiteSpace(e.Number) ? OpeningName(e) : e.Number.Trim();
+
     private static string RoomName(MarkedElement e) => ElementNames.Of("Rooms", e.Name, e.Number, null, 0);
 
     private static string OpeningName(MarkedElement e) =>
@@ -1834,6 +1841,44 @@ public static class SetupChecklist
                 Size = o.TypeWidth is not null || o.TypeHeight is not null ? $"{Feet(o.TypeWidth)} × {Feet(o.TypeHeight)}" : null,
                 Door = MarkReading.KindOf(o) == MarkedKind.Door,
             })];
+        // one pick per bedroom and per dwelling unit (Ben, 2026-12-19): a bedroom's own windows and doors (every one the
+        // pick decides; the menu offers those that open), under its unit ("Unit 101", from the rooms' numbers) or level
+        string GroupOf(MarkedElement r) => OnePicks.UnitOf(r.Number) is { } u ? $"Apartment {u}" : TickBoxes.LevelOf(r.LevelName);
+        PickOption Option(MarkedElement o, double largest) => new(o.UniqueId, Tag(o),
+            o.TypeWidth is not null || o.TypeHeight is not null ? $"{Feet(o.TypeWidth)} × {Feet(o.TypeHeight)}" : null,
+            largest > 0 && (o.TypeWidth ?? 0) * (o.TypeHeight ?? 0) >= largest);
+        var escapeRows = new List<PickGroup>();
+        foreach (var g in openings.Where(o => !escapeMoot.Contains(o.UniqueId)).GroupBy(Served)
+                                  .Where(g => g.Key is not null && SleepingRoom(g.Key)).OrderBy(g => GroupOf(roomById[g.Key!]), StringComparer.OrdinalIgnoreCase)
+                                  .ThenBy(g => RoomName(roomById[g.Key!]), StringComparer.OrdinalIgnoreCase))
+        {
+            var open = g.Where(o => !string.Equals(OperationOf(o), "Fixed", StringComparison.OrdinalIgnoreCase)).ToList();
+            var largest = open.Where(o => MarkReading.KindOf(o) == MarkedKind.Window).Select(o => (o.TypeWidth ?? 0) * (o.TypeHeight ?? 0)).DefaultIfEmpty(0).Max();
+            // under its apartment, the room's own name ("Bedroom 1"): the number would say the apartment twice
+            var room = roomById[g.Key!];
+            escapeRows.Add(new(g.Key!, OnePicks.UnitOf(room.Number) is not null && !string.IsNullOrWhiteSpace(room.Name) ? room.Name.Trim() : RoomName(room), GroupOf(room), [.. g.Select(o => o.UniqueId)],
+                               [.. open.Select(o => Option(o, largest))]));
+        }
+        // a unit's doors out of it (one side its rooms, the other not), where the rooms' numbers name the units; a house
+        // (one unit) its doors to the outside. Elsewhere the doors stay tick boxes.
+        var exitRows = new List<PickGroup>();
+        var unitOf = rooms.Where(r => OnePicks.UnitOf(r.Number) is not null).ToDictionary(r => r.UniqueId, r => OnePicks.UnitOf(r.Number)!, StringComparer.Ordinal);
+        var askedDoors = doors.Where(d => !exitMoot.Contains(d.UniqueId)).ToList();
+        if (unitOf.Count > 0)
+            foreach (var u in unitOf.Values.Distinct(StringComparer.Ordinal).Order(StringComparer.OrdinalIgnoreCase))
+            {
+                bool In(string? id) => id is not null && unitOf.TryGetValue(id, out var x) && x == u;
+                var outOf = askedDoors.Where(d => side.TryGetValue(d.UniqueId, out var s) && In(s.FromRoom) != In(s.ToRoom)).ToList();
+                if (outOf.Count > 0)
+                    exitRows.Add(new($"unit:{u}", $"Apartment {u}", TickBoxes.LevelOf(rooms.First(r => In(r.UniqueId)).LevelName),
+                                     [.. outOf.Select(d => d.UniqueId)], [.. outOf.Select(d => Option(d, 0))]));
+            }
+        else if (noun == "house")
+        {
+            var out1 = outside.Where(askedDoors.Contains).ToList();   // doors to the outside (one side no Room)
+            if (out1.Count > 0)
+                exitRows.Add(new("unit:house", "The house", "", [.. out1.Select(d => d.UniqueId)], [.. out1.Select(d => Option(d, 0))]));
+        }
         var lines = new List<ChecklistLine>
         {
             new("sleeping_room", Marks.SleepingRoom, "Sleeping room", "rooms",
@@ -1847,14 +1892,14 @@ public static class SetupChecklist
                 WhyNotAsked("Which opening is a room's emergency escape and rescue opening is the design's intent; Revit doesn't record it.",
                             escapeMoot.Count, MootMarks.EscapeWhy, n => n == 1 ? "window or door" : "windows and doors"),
                 Blank(Marks.EscapeOpening), escapeSuggestions, [])
-            { NotAsked = escapeMoot.Count, YesNo = Openings(openings, Marks.EscapeOpening, escapeMoot) },
+            { NotAsked = escapeMoot.Count, YesNo = Openings(openings, Marks.EscapeOpening, escapeMoot), OnePick = escapeRows },
             new("exit_door", Marks.ExitDoor, "Exit door", "doors",
                 doors.Count(d => Yes(d, Marks.ExitDoor) is not null), doors.Count - exitMoot.Count,
                 doors.Where(d => Yes(d, Marks.ExitDoor) is null && !exitMoot.Contains(d.UniqueId)).Select(d => d.UniqueId).ToList(), false, true,
                 WhyNotAsked($"Which door is the {noun}'s required exit is the design's intent; Revit doesn't record it.",
                             exitMoot.Count, MootMarks.ExitWhy, n => n == 1 ? "door" : "doors"),
                 Blank(Marks.ExitDoor), exitSuggestions, [])
-            { NotAsked = exitMoot.Count, YesNo = Openings(doors, Marks.ExitDoor, exitMoot) },
+            { NotAsked = exitMoot.Count, YesNo = Openings(doors, Marks.ExitDoor, exitMoot), OnePick = exitRows },
             new("operation", Marks.Operation, "Operation", "window and door types", opSet, types.Count, opUnset, true, false,
                 "Revit's families don't say how a window or door opens in a way Gordium can read, and the law measures each kind's opening its own way.",
                 Blank(Marks.Operation), opSuggestions, [])
@@ -1904,10 +1949,14 @@ public static class SetupChecklist
                           NotGiven(Marks.CanBeLocked, rooms, YesNoSet), false, false,
                           "Whether a room can be locked against those passing through is hardware and operation, not drawn in Revit.", route, [], [])
                       { YesNo = Each(Marks.CanBeLocked) });
-            lines.Add(new ChecklistLine("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, rooms, YesNoSet), rooms.Count,
-                          NotGiven(Marks.PassThrough, rooms, YesNoSet), false, false,
+            // never asked of a room whose use is held as Corridor: a route may cross a corridor whatever Pass through says
+            // (IBC 1014.2, decision 1a: docs/decisions/2026-11-20_route_measurement.md; routes/intervening.py), so its
+            // answer changes nothing (Ben, 2026-12-19). A blank use leaves it asked.
+            var crossing = rooms.Where(r => RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) != "corridor").ToList();
+            lines.Add(new ChecklistLine("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, crossing, YesNoSet), crossing.Count,
+                          NotGiven(Marks.PassThrough, crossing, YesNoSet), false, false,
                           "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent.", route, [], [])
-                      { YesNo = Each(Marks.PassThrough) });
+                      { YesNo = [.. Each(Marks.PassThrough).Where(e => crossing.Any(r => r.UniqueId == e.Id))], NotAsked = rooms.Count - crossing.Count });
             // only the exits are marked: every other door stays blank (not an exit), so the line counts the exits
             var exits = Given(Marks.Exit, doors, ExitSet);
             lines.Add(new("exit", Marks.Exit, "Exits", "doors", exits, doors.Count,

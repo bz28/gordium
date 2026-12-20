@@ -148,7 +148,7 @@ public sealed class TickBoxesTests
     [Fact]
     public void The_words_count_what_is_not_answered_and_name_each_box_with_its_answer()
     {
-        Assert.Equal("3 not answered yet. Unticked rooms without “No” count as not answered, so their rules need review.", TickBoxes.NotAnsweredLine(3));
+        Assert.Equal("3 not answered yet. A room marked ? is not answered, so its rules need review until you tap it or say the rest are No.", TickBoxes.NotAnsweredLine(3));
         var list = TickBoxes.Of(Locked(Apartment), new SetupDraft());
         Assert.Equal("Corridor (corridor): can be locked", TickBoxes.BoxName(list, list.Boxes.Single(b => b.Id == "corridor")));
         Assert.Equal("not answered", TickBoxes.BoxStatus(list.Boxes.Single(b => b.Id == "corridor")));
@@ -197,8 +197,11 @@ public sealed class TickBoxesTests
         Assert.True(wn02 is { Answer: TickAnswer.No, Pending: true });
         Assert.Equal("No suggested, not accepted", TickBoxes.BoxStatus(wn02));
         Assert.Equal(TickAnswer.No, list.Boxes.Single(b => b.Id == "WN05").Answer);      // saved No: never blank
-        // the suggestions and the blank all count not answered (WN01, WN02, WN03)
-        Assert.Equal(3, list.NotAnswered);
+        // the suggestions, the blank and the folded suggested No all count not answered (WN01, WN02, WN03, WN04): all
+        // blank in the model, one count for the card and its amber line (review round 2)
+        Assert.Equal(4, list.NotAnswered);
+        Assert.Equal(3, list.Suggested);
+        Assert.Equal("1 not answered and 3 suggested, not accepted yet: their rules need review until you answer or accept.", TickBoxes.AmberLine(list));
         // Save writes nothing: a suggestion is taken only by Accept
         Assert.Empty(TickBoxes.Writes(line, draft));
         // "The unticked ones are No" covers the blank alone, never a suggestion

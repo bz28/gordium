@@ -558,7 +558,8 @@ public sealed class CheckSetsTests
     {
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         // a choice made in the pane is the content's own (a stale redraw or a restore never brings back the one read)
-        Assert.Contains("_content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };", view, StringComparison.Ordinal);
+        // (Keep: the results held behind the Project details tab kept in step too, GOD-21)
+        Assert.Contains("Keep(_content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } });", view, StringComparison.Ordinal);
         // a new check opens what the filtered What to fix lists
         Assert.Contains("_openView.UnionWith(ResultViewList.OpenAtFirst(filtered));", view, StringComparison.Ordinal);
         // and what that opens is in the filtered views: here the fail is in a set off, so the first group of work opens

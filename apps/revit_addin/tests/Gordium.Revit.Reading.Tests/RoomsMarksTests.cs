@@ -120,7 +120,8 @@ public sealed class RoomsMarksTests
         Assert.Equal("Escape opening", RoomsMarks.PlainName(Line("something_new", 0, 1)));
         Assert.Equal("3 of 3 windows and doors", RoomsMarks.DoneLine(Line("exit_door", 3, 3)));
         // the screen sorts by the line's own Done, the same rule as before (nothing new decides set or blank)
-        Assert.Contains("l.Done, l.Done ? RoomsMarks.DoneLine(l) : RoomsMarks.NeedsLine(l), l)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("l.Done, l.OnePick.Count > 0 ? OnePicks.CardLine(l, _draft)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains(": l.Done ? RoomsMarks.DoneLine(l) : RoomsMarks.NeedsLine(l), l)", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("RoomsMarks.SleepingDone(_screen.Rooms, _draft)", Env.SetupUi, StringComparison.Ordinal);
         // nothing a suggestion proposes is written but by Accept; no "Do this later"
         Assert.Contains("all.Click += (_, _) => _do.Accept(l.Suggestions);", Env.SetupUi, StringComparison.Ordinal);

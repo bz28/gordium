@@ -1,0 +1,158 @@
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>The step 3 redesign (Ben, 2026-12-19): each bedroom picks one escape window, each apartment one exit door.
+/// A pick writes that one Yes and the room's others No; None of these writes all No; a bedroom whose model marks two
+/// Yes shows the first, "+1", and nothing is rewritten unless the architect picks. A blank is never written; a
+/// suggestion only by Accept. Pass through is never asked of a corridor.</summary>
+public sealed class OnePicksTests
+{
+    private static Dictionary<Guid, MarkValue> M(params (MarkDefinition Mark, MarkValue Value)[] marks) => marks.ToDictionary(m => m.Mark.Guid, m => m.Value);
+
+    private static MarkedElement Room(string id, string name, string number, bool sleeping, string? use = null) => new()
+    {
+        UniqueId = id, BuiltInCategory = Marks.Rooms, Name = name, Number = number, LevelName = "Level 1", Placement = RoomPlacement.Placed, Area = 120,
+        Instance = use is null ? M((Marks.SleepingRoom, new MarkValue(true, sleeping ? 1 : 0)))
+                               : M((Marks.SleepingRoom, new MarkValue(true, sleeping ? 1 : 0)), (Marks.Use, new MarkValue(true, Text: use))),
+    };
+
+    private static MarkedElement Window(string id, double w, double h, string operation, bool? escape = null) => new()
+    {
+        UniqueId = id, BuiltInCategory = Marks.Windows, Name = $"{operation} window", Family = $"Window-{operation}", Number = id.ToUpperInvariant(),
+        LevelName = "Level 1", TypeUniqueId = $"type-{operation}-{w}-{h}", TypeWidth = w, TypeHeight = h,
+        Type = M((Marks.Operation, new MarkValue(true, Text: operation))),
+        Instance = escape is { } e ? M((Marks.EscapeOpening, new MarkValue(true, e ? 1 : 0))) : [],
+    };
+
+    private static MarkedElement Door(string id) => new()
+    {
+        UniqueId = id, BuiltInCategory = Marks.Doors, Name = "Single-Flush", Family = "Single-Flush", Number = id.ToUpperInvariant(), LevelName = "Level 1",
+        TypeUniqueId = "type-door", TypeWidth = 3, TypeHeight = 7,
+    };
+
+    // apartment 101: a bedroom with a large casement (wn01) and a small awning (wn02), both blank; apartment 104: a bedroom
+    // with two windows both marked Yes (wn07, wn08), and two doors to the outside; a corridor marked Corridor
+    private static (IReadOnlyList<ChecklistLine> Lines, ChecklistLine Escape, ChecklistLine Exit) Build()
+    {
+        var model = new RevitModel
+        {
+            Document = "flats",
+            Marked =
+            [
+                Room("101-1", "Bedroom", "101-1", true), Room("101-2", "Living", "101-2", false),
+                Room("104-1", "Bedroom", "104-1", true), Room("104-2", "Living", "104-2", false),
+                Room("c1", "Corridor", "C1", false, use: "Corridor"),
+                Window("wn01", 3, 5, "Casement"), Window("wn02", 2, 3, "Awning"),
+                Window("wn07", 3, 5, "Casement", true), Window("wn08", 3, 5, "Double hung", true),
+                Door("d101"), Door("d104a"), Door("d104b"),
+            ],
+            ProjectMarks = new Dictionary<Guid, MarkValue>(),
+        };
+        OpeningSides Out(string id, string room) => new(id, room, null, "l1", "Level 1", 0);
+        var lines = SetupChecklist.Build(model, [Out("wn01", "101-1"), Out("wn02", "101-1"), Out("wn07", "104-1"), Out("wn08", "104-1"),
+                                                 Out("d101", "101-2"), Out("d104a", "104-2"), Out("d104b", "104-2")], "building", routes: true);
+        return (lines, lines.Single(l => l.Key == "escape_opening"), lines.Single(l => l.Key == "exit_door"));
+    }
+
+    [Fact]
+    public void Each_bedroom_is_one_row_under_its_apartment_with_its_windows_that_open_the_largest_said()
+    {
+        var (_, escape, _) = Build();
+        Assert.Equal(["101-1", "104-1"], escape.OnePick.Select(g => g.Key));
+        Assert.Equal(["Apartment 101", "Apartment 104"], escape.OnePick.Select(g => g.Group));
+        Assert.Equal("Bedroom", escape.OnePick[0].Name);                 // the number not said twice under its apartment
+        var options = escape.OnePick[0].Options;
+        Assert.Equal(["wn01", "wn02"], options.Select(o => o.Id));
+        Assert.Equal("WN01 · 3'-0\" × 5'-0\" · largest", OnePicks.Label(options[0]));
+        Assert.False(options[1].Largest);
+        // the rows' windows are never tick boxes too
+        Assert.DoesNotContain(TickBoxes.Of(escape, new SetupDraft()).Boxes, b => b.Id is "wn01" or "wn02" or "wn07" or "wn08");
+    }
+
+    [Fact]
+    public void A_pick_writes_its_window_yes_and_the_room_s_others_no_and_nothing_without_one()
+    {
+        var (_, escape, _) = Build();
+        var draft = new SetupDraft();
+        var rows = OnePicks.Rows(escape, draft);
+        Assert.True(rows[0] is { State: PickState.GordiumsPick, Shown: "wn01" });   // Gordium's suggestion, not written
+        Assert.Empty(OnePicks.Writes(escape, draft));
+        Assert.Empty(TickBoxes.Writes(escape, draft));
+        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", "wn02");
+        Assert.Equal(PickState.YourPick, OnePicks.Rows(escape, draft)[0].State);
+        Assert.Equal([("wn01", 0), ("wn02", 1)], TickBoxes.Writes(escape, draft).Select(w => (w.Element, w.Value.Integer)).OrderBy(x => x.Element));
+        // made under another name (the room renamed since): nothing written
+        var renamed = new SetupDraft();
+        renamed.Pick(Marks.EscapeOpening, "101-1", "Bedroom 9", "wn02");
+        Assert.Empty(OnePicks.Writes(escape, renamed));
+    }
+
+    [Fact]
+    public void None_of_these_writes_every_window_of_the_room_no()
+    {
+        var (_, escape, _) = Build();
+        var draft = new SetupDraft();
+        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", OnePicks.None);
+        Assert.Equal([("wn01", 0), ("wn02", 0)], OnePicks.Writes(escape, draft).Select(w => (w.Element, w.Value.Integer)).OrderBy(x => x.Element));
+    }
+
+    [Fact]
+    public void Two_windows_marked_yes_show_the_first_plus_one_and_are_rewritten_only_by_a_pick()
+    {
+        var (lines, escape, _) = Build();
+        var draft = new SetupDraft();
+        var row = OnePicks.Rows(escape, draft)[1];
+        Assert.True(row is { State: PickState.InModel, Shown: "wn07", More: 1 });
+        Assert.EndsWith("+1", OnePicks.Label(row.Row.Options.Single(o => o.Id == "wn07"), row.More), StringComparison.Ordinal);
+        Assert.Empty(OnePicks.Writes(escape, draft));
+        Assert.DoesNotContain(OnePicks.Accepts(escape, draft), s => s.Element is "wn07" or "wn08");
+        // the first picked: the second becomes No, a change over a saved Yes, so the check waits for Save
+        draft.Pick(Marks.EscapeOpening, "104-1", "Bedroom", "wn07");
+        Assert.Equal([("wn08", 0)], OnePicks.Writes(escape, draft).Select(w => (w.Element, w.Value.Integer)));
+        Assert.True(TickBoxes.ChangesHeld(new SetupScreen("building", [], lines, [], []), draft));
+    }
+
+    [Fact]
+    public void Accept_writes_gordium_s_pick_yes_and_the_room_s_others_no_never_a_row_the_model_answered()
+    {
+        var (_, escape, _) = Build();
+        var take = OnePicks.Accepts(escape, new SetupDraft());
+        Assert.Equal([("wn01", 1), ("wn02", 0)], take.Select(s => (s.Element, s.Value.Integer)).OrderBy(x => x.Element));
+        Assert.Equal("2 bedrooms · 1 picked by Gordium, 1 already in your model", OnePicks.CardLine(escape, new SetupDraft()));
+    }
+
+    [Fact]
+    public void A_bedroom_with_no_window_that_opens_needs_you_and_is_never_written()
+    {
+        var (_, escape, _) = Build();
+        var line = escape with { OnePick = [new PickGroup("x", "Bedroom", "Apartment 103", ["wnx"], [])], Suggestions = [] };
+        var row = Assert.Single(OnePicks.Rows(line, new SetupDraft()));
+        Assert.True(row is { State: PickState.NeedsYou, Shown: null });
+        Assert.StartsWith("No window in this room opens", row.Reason, StringComparison.Ordinal);
+        Assert.Empty(OnePicks.Writes(line, new SetupDraft()));
+        Assert.Empty(OnePicks.Accepts(line, new SetupDraft()));
+    }
+
+    [Fact]
+    public void Each_apartment_picks_one_door_out_and_the_corridor_is_never_asked_pass_through()
+    {
+        var (lines, _, exit) = Build();
+        Assert.Equal(["Apartment 101", "Apartment 104"], exit.OnePick.Select(g => g.Name));
+        Assert.Equal(["d104a", "d104b"], exit.OnePick[1].Members);
+        var pass = lines.Single(l => l.Key == "pass_through");
+        Assert.DoesNotContain(pass.YesNo, e => e.Id == "c1");
+        Assert.Equal(1, pass.NotAsked);
+        Assert.Equal(4, pass.Total);
+    }
+
+    [Theory]
+    [InlineData("101-1", "101")]
+    [InlineData("2B-3", "2B")]
+    [InlineData("B-101", null)]
+    [InlineData("101", null)]
+    [InlineData("101-", null)]
+    [InlineData(null, null)]
+    public void A_unit_is_what_a_room_number_says_before_its_last_dash(string? number, string? unit) =>
+        Assert.Equal(unit, OnePicks.UnitOf(number));
+}

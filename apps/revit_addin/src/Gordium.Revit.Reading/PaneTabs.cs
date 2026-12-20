@@ -71,7 +71,7 @@ public static class PaneTabs
         };
 
     /// <summary>The Results tab's card for a project set up and never checked.</summary>
-    public const string NotCheckedWords = "Not checked yet. Check reads the model and checks it against the project's details as saved.";
+    public const string NotCheckedWords = "No results to show for this project yet. Check reads the model and checks it against the project's details as saved.";
 
     /// <summary>The card's one button.</summary>
     public const string CheckButton = "Check";

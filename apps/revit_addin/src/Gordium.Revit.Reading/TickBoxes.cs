@@ -52,7 +52,10 @@ public sealed record TickBox(string Id, string Name, string Level, TickAnswer An
 public sealed record TickList(string Key, MarkDefinition Mark, IReadOnlyList<TickBox> Boxes)
 {
     /// <summary>How many boxes are not answered (a suggestion not accepted yet included).</summary>
-    public int NotAnswered => Boxes.Count(b => b.Answer == TickAnswer.Blank || b.Pending);
+    public int NotAnswered => Boxes.Count(b => b.Answer == TickAnswer.Blank || b.Pending) + FoldedNos.Count;   // all still blank in the model
+
+    /// <summary>How many are Gordium's suggestions not taken yet (the folded Nos included): blank in the model.</summary>
+    public int Suggested => Boxes.Count(b => b.Pending) + FoldedNos.Count;
 
     /// <summary>A window or door line (its boxes grouped by the room each serves).</summary>
     public bool Openings { get; init; }
@@ -93,8 +96,11 @@ public static class TickBoxes
                             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var folded = new List<Suggestion>();
         var boxes = new List<TickBox>();
+        var picked = OnePicks.Members(line);                     // decided by a row's one pick (OnePicks), never a box
         foreach (var e in openings ? line.YesNo.OrderBy(e => e.SleepingRoom ? 0 : string.IsNullOrEmpty(e.Room) ? 2 : 1).ToList() : line.YesNo)
         {
+            if (picked.Contains(e.Id))
+                continue;
             var mine = draft?.MarkTick(line.Mark, e.Id, e.Name);
             var stated = mine is null && e.Value is null && draft?.StatedMarkNo(line.Mark, e.Id, e.Name) == true;
             var offer = mine is null && !stated && e.Value is null && suggested.TryGetValue(e.Id, out var x) ? x : null;
@@ -153,13 +159,15 @@ public static class TickBoxes
         if (draft is null)
             return [];
         var writes = new List<MarkWrite>();
-        foreach (var e in line.YesNo)
+        var picked = OnePicks.Members(line);
+        foreach (var e in line.YesNo.Where(e => !picked.Contains(e.Id)))   // a row's members: its one pick's (below)
         {
             var yes = draft.MarkTick(line.Mark, e.Id, e.Name)
                       ?? (e.Value is null && draft.StatedMarkNo(line.Mark, e.Id, e.Name) ? false : null);
             if (yes is { } y && y != e.Value)
                 writes.Add(new MarkWrite(e.Id, false, line.Mark, new MarkValue(true, y ? 1 : 0), e.Name));
         }
+        writes.AddRange(OnePicks.Writes(line, draft));
         return writes;
     }
 
@@ -172,6 +180,18 @@ public static class TickBoxes
                 .. PickLists.AllWrites(screen, draft)];
     }
 
+    /// <summary>The amber line under a list: what is still blank in the model, in the face's own words (review round 2:
+    /// the face and this line counted differently).</summary>
+    public static string AmberLine(TickList list)
+    {
+        ArgumentNullException.ThrowIfNull(list);
+        var blank = list.Boxes.Count(b => b.Answer == TickAnswer.Blank);
+        if (list.Suggested == 0)
+            return NotAnsweredLine(blank, list.Openings);
+        return (blank == 0 ? "" : $"{blank} not answered and ") + $"{list.Suggested} suggested, not accepted yet: " +
+               (list.Suggested + blank == 1 ? "its rules need" : "their rules need") + " review until you answer or accept.";
+    }
+
     /// <summary>Whether a box's answer not saved differs from a value its mark holds (a saved Yes unticked, a saved No
     /// ticked): the check would read the saved value, not what the form shows, so it is refused until Save (review round 1:
     /// an unsaved untick of Pass through over a saved Yes checked as Yes). A blank's answer not saved never blocks: the
@@ -180,7 +200,10 @@ public static class TickBoxes
     {
         ArgumentNullException.ThrowIfNull(screen);
         return screen.Lines.Where(l => l.YesNo.Count > 0).Any(l => Writes(l, draft).Any(w => l.YesNo.Any(e => e.Id == w.Element && e.Value is not null)))
-               || PickLists.ChangesHeld(screen, draft);
+               || PickLists.ChangesHeld(screen, draft)
+               // a sleeping room's tick over a saved Yes or No too (review round 2: a saved No ticked and not saved was
+               // checked as No, its escape rules skipped while the form showed it ticked)
+               || SleepingRooms.Writes(screen.Rooms, draft).Any(w => screen.Rooms.Any(r => r.Id == w.Element && r.Marked is not null));
     }
 
     /// <summary>What Save does to the per-room Yes / No lines (not the sleeping rooms: SleepingRooms.SaveWords), in words
@@ -266,13 +289,16 @@ public static class TickBoxes
         // a suggestion called marked (Ben's look at it live, 2026-12-19: "21 ticked" beside "15 suggested")
         // a sleeping room's pre-tick (its name, a bed) is a suggestion too, Save writing it (SleepingRooms.Writes)
         var marked = list.Boxes.Count(b => b.Answer != TickAnswer.Blank && !b.Pending && !b.Suggested);
-        var suggested = list.Boxes.Count(b => b.Pending || b.Suggested) + list.FoldedNos.Count;
+        var suggested = list.Suggested;
+        var preTicked = list.Boxes.Count(b => b.Suggested && !b.Pending);   // a sleeping room's pre-tick: Save marks it
         var blank = list.Boxes.Count(b => b.Answer == TickAnswer.Blank);
         var parts = new List<string>();
+        if (preTicked > 0)
+            parts.Add($"{preTicked} pre-ticked");
         if (suggested > 0)
             parts.Add($"{suggested} suggested");
         if (marked > 0)
-            parts.Add($"{marked} already marked");
+            parts.Add($"{marked} marked");
         if (list.Key == "escape_opening")
         {
             var without = Levels(list).Count(g => g.Boxes.Any(b => b.SleepingRoom) && !g.Boxes.Any(b => b.Answer == TickAnswer.Yes && !b.Pending));
@@ -310,7 +336,7 @@ public static class TickBoxes
     public static string NotAnsweredLine(int n, bool openings = false) =>
         (n == 1 ? "1 not answered yet." : $"{n} not answered yet.") + (openings
             ? " A suggestion counts until you accept it; their rules need review until then."
-            : " Unticked rooms without “No” count as not answered, so their rules need review.");
+            : " A room marked ? is not answered, so its rules need review until you tap it or say the rest are No.");
 
     /// <summary>The key under the boxes.</summary>
     public const string Legend = "☑ = Yes · ☐ with “No” = No · ☐ alone = not answered.";
@@ -321,8 +347,23 @@ public static class TickBoxes
     /// <summary>The small word beside an unticked box answered No.</summary>
     public const string NoWord = "No";
 
-    /// <summary>The small tag beside a box Gordium ticked from its reading (taken only as today's rules say).</summary>
+    /// <summary>The small tag beside a suggestion not taken (a window's or door's): saved only by Accept.</summary>
     public const string SuggestedWord = "suggested";
+
+    /// <summary>The small tag beside a sleeping room Gordium ticked from its name, a bed or its room data: Save marks it
+    /// (SleepingRooms.Writes), so never called a suggestion, which Save never writes (review round 2).</summary>
+    public const string PreTickedWord = "pre-ticked";
+
+    /// <summary>The room chips' key word for a sleeping room Gordium ticked (saved on Save).</summary>
+    public const string PreTickedLegend = "Gordium's tick (saved on Save)";
+
+    /// <summary>Under the room chips' key.</summary>
+    public const string TapWords = "Tap a room to switch it.";
+
+    /// <summary>The heading over a window or door line's other openings (those serving no bedroom, or out of no unit).</summary>
+    public static string OtherOpenings(string key) => key == ExitDoorKey ? "Other doors" : "Other windows and doors";
+
+    /// <summary>The sleeping rooms' key: a pre-tick is saved with the rest.</summary>
 
     /// <summary>The line under a list's card: what a tick asks, per list.</summary>
     public static string Ask(string key) => key switch
