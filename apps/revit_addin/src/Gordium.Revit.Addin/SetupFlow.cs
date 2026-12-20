@@ -110,6 +110,18 @@ internal static class SetupRun
     /// is shown or another address is looked up).</summary>
     private static AddressLookupState? _lookup;
 
+    /// <summary>The address and district each project's results were checked with (its request's facts, recorded when
+    /// the answer is shown), by document key: what a doubt is judged against (ScreenOne.SentDoubted), never the form.</summary>
+    private static readonly Dictionary<string, SentDistrict> SentFor = new(StringComparer.Ordinal);
+
+    /// <summary>Records what <paramref name="doc"/>'s shown results were checked with.</summary>
+    internal static void Sent(Document doc, ProjectRequest request) => SentFor[Key(doc)] = SentDistrict.Of(request.Facts);
+
+    /// <summary>Whether this session's lookup of <paramref name="doc"/> doubts the district <paramref name="request"/>
+    /// sends (or sent) and the architect hasn't confirmed it: never a check sent on it, never its answer shown as current.</summary>
+    internal static bool Doubts(Document doc, ProjectRequest? request) =>
+        request is not null && _doc is not null && _doc.Equals(doc) && ScreenOne.SentDoubted(_lookup, SentDistrict.Of(request.Facts), Draft);
+
     /// <summary>The facts already filled in by itself from a lookup, by the lookup (a new lookup fills again).</summary>
     private static readonly HashSet<(AddressLookupState Lookup, MarkDefinition Mark)> Filled = [];
 
@@ -244,24 +256,23 @@ internal static class SetupRun
         return (screen, SetupGate.Decide(screen.Needed, Anyway.TryGetValue(Key(doc), out var a) ? a : null));
     }
 
-    /// <summary>Whether results of <paramref name="doc"/> rest on a district this session's lookup doubts and the
-    /// architect hasn't confirmed (ScreenOne.HeldDoubted, from what was read last: no model read).</summary>
+    /// <summary>Whether the results shown for <paramref name="doc"/> rest on a district this session's lookup doubts and
+    /// the architect hasn't confirmed: the district they were checked with, as recorded (<see cref="Sent"/>).</summary>
     internal static bool ResultsDoubted(Document doc) =>
-        _model is not null && _doc is not null && _doc.Equals(doc) && _lookup is { Finding: { Found: true, Zone: not null } found }
-        && !found.Sure("zone") && ScreenOne.HeldDoubted(Screen(), Draft);
+        _doc is not null && _doc.Equals(doc) && SentFor.TryGetValue(Key(doc), out var sent) && ScreenOne.SentDoubted(_lookup, sent, Draft);
 
     /// <summary>The form's screen for <paramref name="doc"/> when the district it holds is one this session's address
     /// lookup isn't sure of and the architect hasn't confirmed or changed (ScreenOne.Doubt): no check is sent then, anyway
-    /// or not, nor while the saved district is the doubted one (ScreenOne.HeldDoubted); null otherwise (no lookup of this
+    /// or not (the district a request sends is judged on the request itself: Doubts); null otherwise (no lookup of this
     /// project with a doubted district: nothing read).</summary>
     internal static SetupScreen? ZoneDoubted(Document doc)
     {
         if (_doc is null || !_doc.Equals(doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
             return null;
         var screen = Read(doc);
-        // the form showing the doubted district, or the saved one (what the check is sent with) doubted while another is
-        // picked, not saved (review round 4 of the #541 merge: a check restarted from the Results tab went out on it)
-        return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) || ScreenOne.HeldDoubted(screen, Draft) ? screen : null;
+        // the form showing the doubted district; the district the request actually sends is judged once it is read
+        // (CheckProject: Doubts, before the send)
+        return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) ? screen : null;
     }
 
     /// <summary>Shows the form (Revit's thread): the screen given (Check project's) or read now (Mark facts, the
@@ -314,7 +325,7 @@ internal static class SetupRun
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         // results checked on a district the field shows in doubt (the lookup ending, or the field changed back to the one
         // it doubts) are kept no longer, nor shown as current anywhere (merge of #541: the Results tab shows them again)
-        if (ScreenOne.HeldDoubted(_shown, Draft))
+        if (_doc is not null && ResultsDoubted(_doc))
             ResultsPane.ZoneDoubted(_doc);
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for
@@ -345,7 +356,7 @@ internal static class SetupRun
 
     /// <summary>The place the options are for: the one the project's address is in, as the worker decided it (Ben's
     /// adjustment 6, "the address decides the codes"), or null until known (then none is assumed: the worker places the address itself).</summary>
-    internal static PlaceInfo? Place => CodeBookTicks.PlaceSent(_options);
+    internal static PlaceInfo? Place => _options?.Place is { } p ? p with { Books = CodeBookTicks.Keys(_options.Codes) } : null;
 
     /// <summary>The place mark's text the project holds, or null.</summary>
     private static string? PlaceSaved() =>

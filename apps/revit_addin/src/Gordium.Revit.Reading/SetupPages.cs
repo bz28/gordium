@@ -517,22 +517,14 @@ public static class ScreenOne
         return new ZoneDoubt(zone, shown is not null, shown is not null ? DoubtWords : $"{DoubtStart} (the map shows {zone}): confirm or change.", why);
     }
 
-    /// <summary>Whether results checked on the project's saved district rest on one the lookup doubts and the architect
-    /// hasn't confirmed: the district Project Information holds (what a check was sent with), never what the form shows
-    /// (review round 2 of the #541 merge: another district picked, not saved, left the saved one's passes current).
-    /// A district picked by hand confirms only itself (<see cref="SetupDraft.ZoneConfirmed"/>).</summary>
-    public static bool HeldDoubted(SetupScreen screen, SetupDraft? draft)
-    {
-        ArgumentNullException.ThrowIfNull(screen);
-        draft ??= new SetupDraft();
-        // the saved address and district (what a check is sent with), never the form's unsaved edits (review round 3),
-        // the district read from the saved model, never the field list a draft's unsaved Zoning untick empties (round 5);
-        // zoning left out or not is not asked: greying results with no zoning in them is only ever safe
-        return screen.Lookup is { Finding: { Found: true, Zone: { } zone } found } lookup && !found.Sure("zone")
-               && SetupFacts.LookupFor(lookup, AddressNow(screen, new SetupDraft()))
-               && screen.ZoneHeld == zone
-               && !draft.ZoneConfirmed(zone);
-    }
+    /// <summary>Whether a check rests on a district the lookup doubts and the architect hasn't confirmed: the district and
+    /// address the check itself sent (<paramref name="sent"/>, recorded as it was sent), compared with the lookup; nothing
+    /// is worked out again from the form (Ben, 2026-12-20: review rounds 5 to 9 of #542 each found a way a district worked
+    /// out from the form's address, ticks or options disagreed with the one the check sent). A district picked by hand
+    /// confirms only itself (<see cref="SetupDraft.ZoneConfirmed"/>).</summary>
+    public static bool SentDoubted(AddressLookupState? lookup, SentDistrict? sent, SetupDraft? draft) =>
+        sent is { Zone: { } zone } && lookup is { Finding: { Found: true, Zone: { } doubted } found } && !found.Sure("zone")
+        && doubted == zone && SetupFacts.LookupFor(lookup, sent.Address) && !(draft ?? new SetupDraft()).ZoneConfirmed(zone);
 
     /// <summary>The district field's Confirm (the architect's click): the district the lookup doubts (<see cref="Doubt"/>,
     /// only while it is <paramref name="zone"/>, the one the button named) chosen with its map's source where the field
@@ -652,3 +644,16 @@ public static class ScreenOne
 /// <param name="Words">What the field says ("Gordium isn't sure of the district: confirm or change.").</param>
 /// <param name="Why">The lookup's reason for its doubt, or null.</param>
 public sealed record ZoneDoubt(string Zone, bool Shown, string Words, string? Why);
+
+/// <summary>The address and district a check sent (its request's lot facts, "address" and "zone"; null where it sent none:
+/// a place with no zoning, or zoning unticked, sends no district). Recorded as it is sent, so the results it gives are
+/// judged against what was checked, never against the form.</summary>
+public sealed record SentDistrict(string? Address, string? Zone)
+{
+    /// <summary>What a request's lot facts sent.</summary>
+    public static SentDistrict Of(System.Text.Json.Nodes.JsonObject facts)
+    {
+        ArgumentNullException.ThrowIfNull(facts);
+        return new(facts["address"]?.GetValue<string>(), facts["zone"]?.GetValue<string>());
+    }
+}

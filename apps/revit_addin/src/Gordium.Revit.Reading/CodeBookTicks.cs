@@ -73,12 +73,6 @@ public static class CodeBookTicks
         return ZoningLeftOut(Sent(here ?? held, place, Keys(options?.Codes)));
     }
 
-    /// <summary>The place a check is sent with from these options: theirs, with its books the codes list ticks (the
-    /// worker's place carries none). The one rule for the check (SetupRun.Place) and for the district the form says it
-    /// rests on (SetupScreen.ZoneHeld), so the two never disagree on which saved books count (review round 8 of #542).</summary>
-    public static PlaceInfo? PlaceSent(PlaceOptions? options) =>
-        options?.Place is { } p ? p with { Books = Keys(options.Codes) } : null;
-
     /// <summary>The key a place's own zoning is ticked by.</summary>
     public const string Zoning = "zoning";
 

@@ -264,78 +264,40 @@ public sealed class AddressLookupTests
             Assert.DoesNotContain("model changed", words, StringComparison.OrdinalIgnoreCase);
             Assert.Contains("district", words, StringComparison.Ordinal);
         }
-        // the district the results rest on is the saved one (review round 2 of the merge): R-1b saved and doubted stays
-        // in doubt when another district is picked in the form (not saved) and until R-1b itself is confirmed
+        // judged on what the check sent (its request's address and district, recorded), never worked out from the form
+        // (Ben, 2026-12-20; review rounds 5 to 9 of #542 each found the form and the check disagreeing)
         var f = Looked("106 Ithaca Rd", "106_ithaca_rd");
         var unsure = f with { Statuses = new Dictionary<string, string>(f.Statuses) { ["zone"] = "needs_review" } };
         var lookup = new AddressLookupState("106 Ithaca Rd", null, unsure);
-        var (house, options) = House();
-        // the saved address and district: what a check is sent with
-        var held = house with { ProjectAddress = "106 Ithaca Rd", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-1b") } };
-        var draft = new SetupDraft();
-        SetupScreen Screen() => SetupScreen.Build(held, [], options, draft, lookup: lookup);
-        Assert.True(ScreenOne.HeldDoubted(Screen(), draft));
-        Assert.Equal("R-1b", Screen().ZoneHeld);
-        // Zoning unticked in the form, not saved: the district row goes, and changes nothing: the check was sent with the
-        // saved books and the saved, doubted district (review round 5 of #542)
-        var ithaca = options with { Place = PlaceInfo.Ithaca,                 // no books, as the worker sends it: PlaceSent fills them
-                                    Codes = [new("City of Ithaca Code, Chapter 325 Zoning", "City of Ithaca", null, "covers", "checks", "Zoning", null) { Key = CodeBookTicks.Zoning },
-                                             new("2025 Residential Code of New York State (RCNYS)", "New York State", null, "covers", "checks", "Egress", null) { Key = "new_york/new_york_state_residential" }] };
-        var untick = new SetupDraft();
-        untick.Choose(Marks.CodeBooks, SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/new_york_state_residential"]));
-        var unticked = SetupScreen.Build(held, [], ithaca, untick, lookup: lookup);
-        Assert.DoesNotContain(unticked.Fields, x => x.Mark == Marks.Zone);
-        Assert.True(ScreenOne.HeldDoubted(unticked, untick));
-        // the same books saved: the check sends no district, so a stale district mark is held by none, never doubted,
-        // never blocking a check the form gives no way to confirm (review round 6 of #542)
-        var savedOut = held with { ProjectMarks = new Dictionary<Guid, MarkValue>(held.ProjectMarks)
-        {
-            [Marks.CodeBooks.Guid] = new(true, Text: SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/new_york_state_residential"])),
-            [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, "106 Ithaca Rd")),
-        } };
-        Assert.Null(ProjectFacts.Read(savedOut, CodeBookTicks.PlaceSent(ithaca)).Facts["zone"]);    // the check itself sends no district
-        var outScreen = SetupScreen.Build(savedOut, [], ithaca, new SetupDraft(), lookup: lookup);
-        Assert.Null(outScreen.ZoneHeld);
-        Assert.False(ScreenOne.HeldDoubted(outScreen, null));
-        // another address typed (not saved), its options the state-wide place with no zoning: the check in flight was
-        // sent with the saved address and R-1b, so its results stay in doubt (review round 7 of #542)
-        var typedB = new SetupDraft();
-        typedB.Choose(Marks.Address, "953 Danby Rd");
-        var stateWide = options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null) { Address = "953 Danby Rd" } };   // the worker names the address it placed
-        var typedScreen = SetupScreen.Build(held, [], stateWide, typedB, lookup: lookup);
-        Assert.Equal("R-1b", typedScreen.ZoneHeld);
-        Assert.True(ScreenOne.HeldDoubted(typedScreen, typedB));
-        // and the zone sent is exactly the check's own (one rule, never two copies)
-        Assert.Equal((string?)ProjectFacts.Read(savedOut, CodeBookTicks.PlaceSent(ithaca)).Facts["zone"], outScreen.ZoneHeld);
-        // saved books none of which is a book here any more: the check sends every book, zoning with them, and R-1b; the
-        // form holds R-1b too, in doubt (review round 8 of #542: the form read the books unfiltered and held none)
-        var retired = savedOut with { ProjectMarks = new Dictionary<Guid, MarkValue>(savedOut.ProjectMarks)
-        {
-            [Marks.CodeBooks.Guid] = new(true, Text: SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/retired_key"])),
-        } };
-        Assert.Equal("R-1b", (string?)ProjectFacts.Read(retired, CodeBookTicks.PlaceSent(ithaca)).Facts["zone"]);
-        var retiredScreen = SetupScreen.Build(retired, [], ithaca, new SetupDraft(), lookup: lookup);
-        Assert.Equal("R-1b", retiredScreen.ZoneHeld);
-        Assert.True(ScreenOne.HeldDoubted(retiredScreen, null));
-        // another address typed (not saved) changes nothing: the check was sent with the saved one (review round 3)
+        var sent = SentDistrict.Of(new System.Text.Json.Nodes.JsonObject { ["address"] = "106 Ithaca Rd", ["zone"] = "R-1b" });
+        Assert.Equal(new SentDistrict("106 Ithaca Rd", "R-1b"), sent);
+        Assert.True(ScreenOne.SentDoubted(lookup, sent, null));
+        // the address changed mid-check (typed, not saved): the check sent 106 Ithaca Rd and R-1b, so its results stay in
+        // doubt; the form isn't asked
         var typed = new SetupDraft();
         typed.Choose(Marks.Address, "953 Danby Rd");
-        Assert.True(ScreenOne.HeldDoubted(SetupScreen.Build(held, [], options, typed, lookup: lookup), typed));
-        // a lookup of another address than the saved one says nothing of the saved district
-        Assert.False(ScreenOne.HeldDoubted(SetupScreen.Build(held with { ProjectAddress = "953 Danby Rd" }, [], options, new SetupDraft(), lookup: lookup), null));
-        // the doubted district only chosen in the form (another saved): no results rest on it, nothing greyed
-        var chip = new SetupDraft();
-        chip.Choose(Marks.Address, "106 Ithaca Rd");
-        chip.Choose(Marks.Zone, "R-1b", "From the map");
-        var savedOther = house with { ProjectAddress = "106 Ithaca Rd", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-2a") } };
-        Assert.False(ScreenOne.HeldDoubted(SetupScreen.Build(savedOther, [], options, chip, lookup: lookup), chip));
-        draft.Choose(Marks.Zone, "R-2a");                                   // picked, not saved: confirms R-2a only
-        Assert.Null(ScreenOne.Doubt(Screen(), draft));                      // the form shows no doubt
-        Assert.True(ScreenOne.HeldDoubted(Screen(), draft));                // the saved R-1b's results still in doubt
-        draft.Choose(Marks.Zone, "R-1b");                                   // R-1b picked by hand: confirmed
-        Assert.False(ScreenOne.HeldDoubted(Screen(), draft));
-        var saved = held with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-2a") } };
-        Assert.False(ScreenOne.HeldDoubted(SetupScreen.Build(saved, [], options, new SetupDraft(), lookup: lookup), null));   // another saved
+        Assert.True(ScreenOne.SentDoubted(lookup, sent, typed));
+        // Zoning unticked in the form, not saved: the check sent R-1b all the same, still in doubt
+        var untick = new SetupDraft();
+        untick.Choose(Marks.CodeBooks, SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/new_york_state_residential"]));
+        Assert.True(ScreenOne.SentDoubted(lookup, sent, untick));
+        // the stuck form: a check that sent no district (books saved without zoning, an old district mark kept) is never
+        // in doubt, so it never blocks a check the form gives no way to confirm
+        var noZone = SentDistrict.Of(new System.Text.Json.Nodes.JsonObject { ["address"] = "106 Ithaca Rd", ["jurisdiction"] = ProjectFacts.Jurisdiction });
+        Assert.Null(noZone.Zone);
+        Assert.False(ScreenOne.SentDoubted(lookup, noZone, null));
+        // a lookup of another address than the one sent says nothing of it
+        Assert.False(ScreenOne.SentDoubted(lookup, sent with { Address = "953 Danby Rd" }, null));
+        // another district sent: not the doubted one
+        Assert.False(ScreenOne.SentDoubted(lookup, sent with { Zone = "R-2a" }, null));
+        // a lookup sure of it: no doubt
+        Assert.False(ScreenOne.SentDoubted(new AddressLookupState("106 Ithaca Rd", null, f), sent, null));
+        // another district picked (not saved) confirms only itself; R-1b picked by hand confirms R-1b
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Zone, "R-2a");
+        Assert.True(ScreenOne.SentDoubted(lookup, sent, draft));
+        draft.Choose(Marks.Zone, "R-1b");
+        Assert.False(ScreenOne.SentDoubted(lookup, sent, draft));
         // the kept answer forgotten: Check runs, never shows the old passes as standing
         var kept = new KeptCheck();
         kept.Answered(new KeptAnswer("doc", at, new KeptChecker("1", "s", "f", new Dictionary<string, string>(), "b"), "ctx"), fresh: true);
@@ -346,7 +308,9 @@ public sealed class AddressLookupTests
         var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var flow = File.ReadAllText(Path.Combine(src, "SetupFlow.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
         // on every redraw of the form (the lookup ending, or the field changed back to the doubted district)
-        Assert.Contains("if (ScreenOne.HeldDoubted(_shown, Draft))\n            ResultsPane.ZoneDoubted(_doc);", flow, StringComparison.Ordinal);
+        Assert.Contains("if (_doc is not null && ResultsDoubted(_doc))\n            ResultsPane.ZoneDoubted(_doc);", flow, StringComparison.Ordinal);
+        // judged against what the shown results were checked with, recorded when shown, never the form
+        Assert.Contains("SentFor.TryGetValue(Key(doc), out var sent) && ScreenOne.SentDoubted(_lookup, sent, Draft);", flow, StringComparison.Ordinal);
         // the ribbon's followed check greyed too (badge, Summary, Excel), saying the district is in doubt
         var followed = new FollowedState();
         var shownModel = new ResultModel(Verdict.Complies, "Complies", "c", [], [], "");
@@ -357,12 +321,14 @@ public sealed class AddressLookupTests
         Assert.Contains("PaneExtras.ZoneDoubted(DocKeys.Of(doc));", File.ReadAllText(Path.Combine(src, "ResultsPane.cs")), StringComparison.Ordinal);
         // an answer arriving while the district is in doubt is greyed and never kept; Check never shows kept results then
         var checkSrc = File.ReadAllText(Path.Combine(src, "CheckProject.cs"));
-        Assert.Contains("var doubted = model is { Stale: null } && SetupRun.ResultsDoubted(doc);", checkSrc, StringComparison.Ordinal);
+        Assert.Contains("var doubted = model is { Stale: null } && SetupRun.Doubts(doc, run.Prepared.Request);", checkSrc, StringComparison.Ordinal);
+        Assert.Contains("SetupRun.Sent(doc, checkedWith);", checkSrc, StringComparison.Ordinal);
         Assert.Contains("fresh: !stale && !doubted &&", checkSrc, StringComparison.Ordinal);
         Assert.Contains("!again && !SetupRun.ResultsDoubted(doc)", checkSrc, StringComparison.Ordinal);
-        // the send gate blocks on the saved district too, not only on what the form shows (review round 4)
-        Assert.Contains("return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) || ScreenOne.HeldDoubted(screen, Draft) ? screen : null;",
-                        File.ReadAllText(Path.Combine(src, "SetupFlow.cs")), StringComparison.Ordinal);
+        // no check sent on the doubted district: judged on the request read, before the send (review round 4, and 5 to 9)
+        Assert.Contains("if (SetupRun.Doubts(doc, request))", checkSrc, StringComparison.Ordinal);
+        Assert.True(checkSrc.IndexOf("if (SetupRun.Doubts(doc, request))", StringComparison.Ordinal)
+                    < checkSrc.IndexOf("_ => check.Send(request)", StringComparison.Ordinal));
         var pane = File.ReadAllText(Path.Combine(src, "ResultsPane.cs"));
         Assert.Contains("CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));", pane, StringComparison.Ordinal);
         Assert.Contains("_view.MarkStale(StaleReason.ZoneDoubted);", pane, StringComparison.Ordinal);

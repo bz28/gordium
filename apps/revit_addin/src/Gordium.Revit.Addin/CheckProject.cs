@@ -401,6 +401,20 @@ public sealed class CheckProjectCommand : IExternalCommand
                 check.End(shown ? "nothing_sent" : "cancelled");
                 return;
             }
+            // the district this request sends, if this session's lookup doubts it and the architect hasn't confirmed it:
+            // nothing sent, the form asks (judged on the request itself: review rounds 5 to 9 of #542)
+            if (SetupRun.Doubts(doc, request))
+            {
+                Blocked();
+                var asked = CheckRun.Flow.NothingSent(check.Ticket);
+                if (asked)
+                {
+                    ResultsPane.NothingSent();
+                    SetupRun.Show(ui, doc, notice: clear + ScreenOne.DoubtWords);
+                }
+                check.End(asked ? "setup" : "cancelled");
+                return;
+            }
             Blocked();
             // the read's end, then the send through the panel's ExternalEvent, which Revit raises only once it is idle,
             // after the input it queued meanwhile: a Cancel clicked during the read is handled first, and then nothing is
@@ -682,9 +696,12 @@ public sealed class CheckProjectCommand : IExternalCommand
             files = $"Logged to {Trial.LogPath()}";
         // a Look up that ended while the checker worked doubts the district it was sent with: shown greyed, never kept
         // (merge of #541's review: the doubt was asked only as a check began)
-        var doubted = model is { Stale: null } && SetupRun.ResultsDoubted(doc);
+        var doubted = model is { Stale: null } && SetupRun.Doubts(doc, run.Prepared.Request);
         if (doubted)
             model = ResultRows.Stale(model!, when, ScreenOne.DoubtedSince(when), StaleReason.ZoneDoubted);
+        // what these results were checked with, recorded: a later Look up's doubt is judged against it (SetupRun.Sent)
+        if (model is not null && run.Prepared.Request is { } checkedWith)
+            SetupRun.Sent(doc, checkedWith);
         // the project's marks read once for everything below (a full read of its rooms, doors, windows and levels with
         // their marks, and the phase checked): read once each by the four of them, it was 3.1 s of Europa's 4.4 s show on
         // Revit's thread (live, 2026-12-14; one read 0.9 s). Nothing below writes to the model, so one read is what

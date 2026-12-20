@@ -261,11 +261,6 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// is for (SetupFacts.PlaceChanged).</summary>
     public string? AddressSaved { get; init; }
 
-    /// <summary>The district the project holds (the "Gordium: Zoning district" mark's text), or null (none, or one the
-    /// saved books or the place leave out, never sent): what a check was sent with, read from the saved model alone, never through the form's field list (which leaves the district out
-    /// when the draft unticks Zoning, so an unsaved untick hid a doubt: review round 5 of #542).</summary>
-    public string? ZoneHeld { get; init; }
-
     /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
     public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
 
@@ -418,12 +413,6 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
             AddressSaved = ProjectFacts.Address(model),
-            // exactly the district the check sends (ProjectFacts.Read, the one rule): one it sets aside (the saved books
-            // leave zoning out, or the saved place has none) is held by no check, never doubted, never blocking one
-            // (review round 6 of #542); the form's unsaved edits never count, the options for a typed address included,
-            // as Read takes a place only for the saved address (round 7); the place as the check sends it, its books
-            // included (CodeBookTicks.PlaceSent, round 8)
-            ZoneHeld = ProjectFacts.Read(model, CodeBookTicks.PlaceSent(options)).Facts["zone"]?.GetValue<string>(),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         // a district the lookup isn't sure of, shown and not confirmed: the form waits for it, and no check is sent on it,
