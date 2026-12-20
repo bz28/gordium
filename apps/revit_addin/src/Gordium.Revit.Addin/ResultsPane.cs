@@ -39,7 +39,44 @@ internal sealed class ResultsPane : IDockablePaneProvider
         // Summary and Export to Excel in the results' foot (PR 7 of the redesign): the ribbon's own, run on Revit's thread
         SaveSummary = () => Post("Summary", _ => SaveSummaryCommand.Run()),
         ExportExcel = () => Post("Export to Excel", _ => ExportExcelCommand.Run()),
+        // the two tabs (GOD-21 idea 3): never a check
+        DetailsTab = DetailsTab, ResultsTabNone = ResultsTabNone,
     };
+
+    /// <summary>The Project details tab: the setup flow of the project the pane shows (else the active one), where the
+    /// architect left it (SetupRun.Resume), else opened as the ribbon's Project details opens it (the summary once set
+    /// up, otherwise step 1: CheckProjectCommand.OpenDetails). Nothing is checked.</summary>
+    private static void DetailsTab() => Post(PaneTabs.Details, ui =>
+    {
+        if (TabDocument(ui) is not { } doc)
+        {
+            Say("Open a project (not a family) to fill in its details.");
+            return;
+        }
+        if (!SetupRun.Resume(ui, doc))
+            CheckProjectCommand.OpenDetails(ui, doc);
+    });
+
+    /// <summary>The Results tab with no check held for the project shown: the first-time screen for a project never set
+    /// up (as Check decides it, from Project Information: SetupRun.ShowBeforeRead), else "Not checked yet" with Check.
+    /// Nothing is checked.</summary>
+    private static void ResultsTabNone() => Post(PaneTabs.Results, ui =>
+    {
+        if (TabDocument(ui) is not { } doc)
+            return;                                          // no project: the pane stays as it is
+        if (PaneTabs.Decide(false, CheckRun.Flow.Running, SetupRun.ShowBeforeRead(doc)) == ResultsTabShows.FirstTime)
+            FirstTime(ui, doc);
+        else if (!CheckRun.Flow.Running)
+        {
+            _checked = doc;
+            View().NotChecked(doc.Title, DocKeys.Of(doc));
+        }
+    });
+
+    /// <summary>The project the tabs are for: the one the pane shows, else the active one; null with none open (or a family).</summary>
+    private static Document? TabDocument(UIApplication ui) =>
+        _checked is { IsValidObject: true } shown ? shown
+        : ui.ActiveUIDocument?.Document is { IsFamilyDocument: false } active ? active : null;
 
     /// <summary>The check sets chosen in the pane, kept on Project Information (<see cref="CheckSetsMark"/>), so the
     /// team sees the same view; nothing is checked again (the checker ran every rule). A write Revit refuses is said,
@@ -463,7 +500,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// <summary>A check cancelled: the panel back to what it showed before it (<see cref="ResultsView.Restore"/>).</summary>
     internal static void Cancelled(PanelHad had, string? why)
     {
-        View().EndProgress();
+        View().EndProgress(cancelled: true);                    // the form a check moved away from kept for Restore
         View().Restore(had, why);
     }
 

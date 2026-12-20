@@ -21,13 +21,37 @@ internal sealed class Pane
             SaveSets = w => asked.Add("sets " + w),
             EditTypeOf = (uid, _) => asked.Add("edit type " + uid),
             SaveTicks = saveTicks ?? ((_, _, _) => { }),
+            DetailsTab = () => asked.Add("details tab"),
+            ResultsTabNone = () => asked.Add("results tab none"),
         };
     }
 
     public FrameworkElement View => _view;
 
-    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null)
+    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
+        Setup(title, screen, draft, open, key, live: false);
+
+    /// <summary>The form, <paramref name="live"/>: drawn again on every redraw it asks for (a card opened, Back), its list
+    /// page's Accept taken as written whole (as the flow does once Revit commits it: ListPages.Saved).</summary>
+    public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open, string? key, bool live)
     {
+        open ??= [];
+        if (live)
+        {
+            SetupHandlers? drawn = null;
+            drawn = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
+                                     () => _view.RedrawSetup(screen, draft, drawn!, null, open))
+            {
+                AcceptList = (list, _, words) =>
+                {
+                    ListPages.Forget(screen, draft, list);          // as the flow does once written (its own answers with it)
+                    ListPages.Saved(open, list, words);
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
+            };
+            _view.ShowSetup(title, screen, draft, drawn, null, open, key);
+            return;
+        }
         // a box typed in follows the draft as the flow's does (SetupFlow's Type: no redraw; emptied, nothing chosen,
         // except a number or length box, kept emptied: SetupDraft.Emptied)
         var h = new SetupHandlers((_, _) => { },
@@ -45,8 +69,8 @@ internal sealed class Pane
     /// <summary>A check cancelled: the pane back to what it had (CheckFlow.Restored), the progress ended.</summary>
     public void Cancelled(PanelHad had)
     {
+        _view.EndProgress(cancelled: true);                 // as ResultsPane.Cancelled does, in its order (review round 1)
         _view.Restore(had, null);
-        _view.EndProgress();
     }
 
     /// <summary>A check ended with nothing sent (a fact still missing), as CheckProject ends it: the pane told, the
@@ -115,6 +139,15 @@ internal sealed class Pane
     public (int Shown, int Total, int Cards) Cards => (Fixes.Shown(_view.Groups, _view.AllShown).Count, _view.Groups.Count, _view.AllCards.Count);
 
     public void Stale() => _view.MarkStale();
+
+    /// <summary>A tab clicked (GOD-21 idea 3).</summary>
+    public void ClickTab(PaneTab tab) => _view.ClickTab(tab);
+
+    /// <summary>The tab selected now.</summary>
+    public PaneTab Tab => _view.SelectedTab;
+
+    /// <summary>The Results tab's "Not checked yet", as ResultsPane shows it for a project set up and never checked.</summary>
+    public void NotChecked(string project, string key) => _view.NotChecked(project, key);
 
     /// <summary>The switch (Topics or By code with check sets, What to fix or By code without), or a view the switch
     /// no longer offers forced for its render (the chapters).</summary>
