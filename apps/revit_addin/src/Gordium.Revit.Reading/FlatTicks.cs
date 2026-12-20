@@ -247,9 +247,9 @@ public static class FlatTicks
             said.Add($"{Openings(nos.Count, nos.Count(w => door.Contains(w.Element)))} will be saved as No: " +
                      $"{string.Join("; ", nos.Select(w => byId.TryGetValue(w.Element, out var e) ? NoName(e) : w.Label))}.");
         if (yes > 0)
-            said.Add($"{yes} will be saved as Yes" + (preTicks == 0 ? "." : preTicks == yes
+            said.Add($"{(nos.Count > 0 ? yes.ToString(System.Globalization.CultureInfo.InvariantCulture) : Openings(yes, writes.Count(w => door.Contains(w.Element))))} will be saved as Yes" + (preTicks == 0 ? "." : preTicks == yes
                 ? yes == 1 ? "; that tick is Gordium's and wasn't changed." : $"; all {yes} ticks are Gordium's and weren't changed."
-                : $"; {preTicks} of those ticks {(preTicks == 1 ? "is" : "are")} Gordium's and weren't changed."));
+                : $"; {preTicks} of those ticks {(preTicks == 1 ? "is Gordium's and wasn't" : "are Gordium's and weren't")} changed."));
         // a bedroom with none can never pass; it fails where the code requires one once the checker reads the sleeping
         // rooms, which it does only when every room's Sleeping room mark is set (model_measurement interior _given: one
         // blank and every sleeping-room rule needs review; review rounds 1 and 2 of #546), so said as that

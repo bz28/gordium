@@ -893,33 +893,52 @@ internal static class Program
                             // saves nothing; "Save anyway and check" goes ahead
                             Step(make(theme, []), "05o_setup_save_and_check_confirm_flats", 900, dark, p =>
                             {
+                                // the five facts chosen, on the summary, where Save and check is offered and can be clicked
                                 var scDraft = new SetupDraft();
+                                scDraft.Choose(Marks.Zone, "R-3a");
                                 scDraft.Choose(Marks.Use, "multiple_family");
                                 scDraft.Choose(Marks.OccupancyGroups, "R-2");
-                                var scScreen = SetupScreen.Build(flats, flatSides, real, scDraft);
+                                scDraft.Choose(Marks.StoriesAboveGradePlane, "3");
+                                scDraft.Choose(Marks.SprinklerSystem, "None");
+                                scDraft.Choose(Marks.ProjectWork, "New building");
+                                var scScreen = SetupScreen.Build(flats, flatSides, real, scDraft, setsAsked: true);
                                 var scEscape = scScreen.Lines.Single(l => l.Key == "escape_opening");
                                 var bed = FlatTicks.Bedrooms(scEscape, scDraft).First(g => g.Members.Count > 0);
                                 foreach (var id in bed.Members)
                                     scDraft.TickMark(Marks.EscapeOpening, id, scEscape.YesNo.Single(e => e.Id == id).Name, false);
-                                var open = new HashSet<string> { SetupView.RoomsTab };
+                                var open = new HashSet<string> { SetupPages.SummaryKey, SetupSummary.ConfirmedKey(scScreen, scDraft) };
                                 p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
                                 Settle(p.View);
-                                Button? Tagged(string tag) => FindAll<Button>(p.View).FirstOrDefault(b => Equals(b.Tag, tag));
+                                Button? Shown(string tag) => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && b.IsEnabled && Equals(b.Tag, tag));
                                 void Click(Button? b) => b?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, b));
+                                Check(Shown(SetupView.SaveTag) is not null,
+                                      $"05o: Save and check offered and clickable (left: {string.Join(", ", SetupSteps.Of(scScreen, scDraft).Where(st => !st.Done).Select(st => st.Key))})");
                                 var warning = FlatTicks.SaveAndCheckWarning(scScreen, scDraft);
                                 Check(warning is not null && warning.Contains(bed.Name, StringComparison.Ordinal), $"05o: the warning names the bedroom ({warning})");
-                                Click(Tagged(SetupView.SaveTag));
+                                Click(Shown(SetupView.SaveTag));
                                 Settle(p.View);
                                 var text = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag));
-                                Check(text is not null && TextOf(text) == warning && p.SaveAndChecks == 0,
-                                      "05o: Save and check shows the confirmation first, nothing saved or checked");
-                                Click(Tagged(SetupView.SaveCheckBackTag));
+                                Check(text is not null && TextOf(text) == warning && p.SaveAndChecks == 0 && Shown(SetupView.SaveTag) is null,
+                                      "05o: Save and check shows the confirmation first, nothing saved or checked, its button gone");
+                                Click(Shown(SetupView.SaveCheckBackTag));
                                 Settle(p.View);
                                 Check(p.SaveAndChecks == 0 && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag)),
                                       "05o: Go back saves nothing and checks nothing");
-                                Click(Tagged(SetupView.SaveTag));
+                                Click(Shown(SetupView.SaveTag));
                                 Settle(p.View);
-                                Click(Tagged(SetupView.SaveAnywayTag));
+                                // leaving the summary drops it: never kept behind another screen (review round 3)
+                                SetupPages.Show(open, SetupPage.Project);
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag)) && p.SaveAndChecks == 0,
+                                      "05o: another screen never keeps the confirmation");
+                                SetupPages.Show(open, SetupPage.Summary);
+                                open.Add(SetupSummary.ConfirmedKey(scScreen, scDraft));
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Click(Shown(SetupView.SaveTag));
+                                Settle(p.View);
+                                Click(Shown(SetupView.SaveAnywayTag));
                                 Settle(p.View);
                                 Check(p.SaveAndChecks == 1, "05o: Save anyway and check goes ahead");
                             }, width: 680);

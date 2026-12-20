@@ -515,10 +515,17 @@ internal sealed class SetupView : C.StackPanel
         var buttons = new C.WrapPanel();
         var anyway = Button(FlatTicks.SaveAnyway, primary: false, "Saves exactly what is said above, then checks");
         anyway.Tag = SaveAnywayTag;
+        // only while what it came from could act itself (review round 3 of #546): the five facts and the code books
+        // confirmed for Save and check, Check zoning only while it is offered
+        anyway.IsEnabled = key == FlatTicks.SaveCheckConfirmKey
+            ? SetupSteps.CanStart(_screen, _draft) && !SetupSummary.BooksNeedConfirm(_screen, _draft, open)
+            : SetupSteps.ZoningOnly(_screen, _draft);
         anyway.Padding = new W.Thickness(10, 0, 10, 1);
         anyway.Margin = new W.Thickness(0, 0, 8, 0);
         anyway.Click += (_, _) =>
         {
+            if (!anyway.IsEnabled)
+                return;
             open.Remove(key);
             if (key == FlatTicks.SaveCheckConfirmKey)
                 _do.Save();

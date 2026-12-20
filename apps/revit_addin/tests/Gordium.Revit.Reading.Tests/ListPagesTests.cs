@@ -505,4 +505,25 @@ public sealed class ListPagesTests
         Assert.Contains("It also saves your 1 answer on this page", ListPages.AcceptTip("Writes.", screen, draft, "escape_opening"), StringComparison.Ordinal);
         Assert.Contains("accepting.ToolTip = ListPages.AcceptTip(plain, _screen, _draft, i.Key);", Env.SetupUi, StringComparison.Ordinal);
     }
+
+    // design audit, 2026-12-19
+    [Fact]
+    public void Step_three_s_done_marks_are_grey_never_the_pass_green()
+    {
+        Assert.Equal(PanelTokens.TextMuted, ListPages.DoneInk);
+        Assert.NotEqual(PanelTokens.TreePassInk, ListPages.DoneInk);
+        Assert.DoesNotContain("TreePassInk", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_step_s_foot_says_only_what_is_missing_on_that_step()
+    {
+        Assert.True(SetupPages.FootSays(SetupPage.Project, false));
+        Assert.True(SetupPages.FootSays(SetupPage.CodeBooks, true));
+        Assert.False(SetupPages.FootSays(SetupPage.CodeBooks, false));
+        Assert.False(SetupPages.FootSays(SetupPage.Rooms, false));       // never step 1's "Choose the zoning district"
+        Assert.False(SetupPages.FootSays(SetupPage.Rooms, true));
+        Assert.False(SetupPages.FootSays(SetupPage.MoreFacts, false));
+        Assert.Contains("!SetupPages.FootSays(Page,", Env.SetupUi, StringComparison.Ordinal);
+    }
 }

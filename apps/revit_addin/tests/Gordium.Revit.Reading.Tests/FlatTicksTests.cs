@@ -356,6 +356,32 @@ public sealed class FlatTicksTests
     }
 
     [Fact]
+    public void Save_and_check_s_confirmation_is_never_kept_behind_another_screen()
+    {
+        // review round 3 of #546: it followed the architect to step 1, its Save anyway past the five facts
+        var open = new HashSet<string> { FlatTicks.SaveCheckConfirmKey, FlatTicks.ZoningOnlyConfirmKey };
+        SetupPages.Show(open, SetupPage.Project);
+        Assert.DoesNotContain(FlatTicks.SaveCheckConfirmKey, open);
+        Assert.DoesNotContain(FlatTicks.ZoningOnlyConfirmKey, open);
+        // and its Save anyway acts only where its origin could
+        var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
+        Assert.Contains("? SetupSteps.CanStart(_screen, _draft) && !SetupSummary.BooksNeedConfirm(_screen, _draft, open)", ui, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_confirmation_with_no_no_says_what_it_saves_yes()
+    {
+        // review round 3 of #546: "1 will be saved as Yes" had no noun with no No before it
+        var (_, escape, _) = Build();
+        var draft = new SetupDraft();
+        foreach (var e in escape.YesNo.Where(e => e.Value is null && e.Id != "wn01"))
+            draft.TickMark(Marks.EscapeOpening, e.Id, e.Name, true);
+        var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
+        Assert.Equal(0, c.No);
+        Assert.StartsWith("6 windows and doors will be saved as Yes; 1 of those ticks is Gordium's and wasn't changed.", c.Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_form_s_save_and_check_goes_through_its_confirmation()
     {
         var ui = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupView.cs"));
