@@ -242,6 +242,17 @@ internal static class SetupRun
         return (screen, SetupGate.Decide(screen.Needed, Anyway.TryGetValue(Key(doc), out var a) ? a : null));
     }
 
+    /// <summary>The form's screen for <paramref name="doc"/> when the district it holds is one this session's address
+    /// lookup isn't sure of and the architect hasn't confirmed or changed (ScreenOne.Doubt): no check is sent then, anyway
+    /// or not; null otherwise (no lookup of this project with a doubted district: nothing read).</summary>
+    internal static SetupScreen? ZoneDoubted(Document doc)
+    {
+        if (_doc is null || !_doc.Equals(doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
+            return null;
+        var screen = Read(doc);
+        return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) ? screen : null;
+    }
+
     /// <summary>Shows the form (Revit's thread): the screen given (Check project's) or read now (Mark facts, the
     /// results' Set up button); <paramref name="notice"/> says why it shows (a check that couldn't be sent).</summary>
     internal static void Show(UIApplication ui, Document doc, SetupScreen? screen = null, string? notice = null)
@@ -516,6 +527,14 @@ internal static class SetupRun
                     Draft.Choose(mark, value, SetupSources.Found(done.Finding, mark));
             Redraw();
         },
+        // the district the lookup isn't sure of, confirmed by the architect's click (ScreenOne.Doubt): chosen with its map's
+        // source where the field doesn't show it yet, only while the lookup is for the address the form holds
+        ConfirmZone = zone =>
+        {
+            if (_model is not null)
+                ScreenOne.Confirm(Screen(), Draft, zone);
+            Redraw();
+        },
     };
 
     /// <summary>Shows a screen of the form by its old tab's key (kept with the folds open): "" step 1, or the rooms or
@@ -548,6 +567,7 @@ internal static class SetupRun
             if (Draft.SourceOf(mark) is not null)
                 Draft.Forget(mark);
         Filled.Clear();
+        Draft.ForgetZoneConfirmed();                         // a district confirmed against the last lookup: asked again
         SetupFacts.LookingUp(Draft, _model is null ? null : Marks.Text(SetupFacts.Value(_model, Marks.Address)), sent);
         _lookup = new AddressLookupState(sent, null, null);
         Redraw();
@@ -637,6 +657,13 @@ internal static class SetupRun
                 // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
                 if (SetupGate.NeverSent(screen.Needed))
                 {
+                    // a district the lookup isn't sure of, unconfirmed: step 1, where its field says so (ScreenOne.Doubt)
+                    if (screen.Needed.Contains(SetupScreen.ZoneDoubtKey))
+                    {
+                        SetupPages.Show(Open, SetupPage.Project);
+                        said = (said + " " + ScreenOne.ConfirmZoneFirst).Trim();
+                        ResultsPane.Say(said);
+                    }
                     ShowKept(ui, doc, screen, null);
                     return;
                 }

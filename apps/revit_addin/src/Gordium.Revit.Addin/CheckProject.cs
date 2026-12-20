@@ -272,6 +272,10 @@ public sealed class CheckProjectCommand : IExternalCommand
             // round 1 of the five facts)
             if (step != SetupStep.Show && CodeEditionMark.Read(doc).Blocked)
                 (setup, step) = (SetupRun.Needs(doc).Screen, SetupStep.Show);
+            // nor on a district the address lookup isn't sure of and the architect hasn't confirmed, anyway too (the GOD-21
+            // walkthrough: never a pass resting on it; SetupGate.NeverSent)
+            if (step != SetupStep.Show && SetupRun.ZoneDoubted(doc) is { } doubted)
+                (setup, step) = (doubted, SetupStep.Show);
             // always sent with what is stated (Ben's decision 1 of 2026-12-06): the five facts are the form's gate, and every
             // other fact left blank (the property line's source, the street edge) makes the rules it decides need review,
             // never a pass; it is asked in the topic that uses it, never before the check

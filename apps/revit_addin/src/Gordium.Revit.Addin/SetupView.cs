@@ -59,6 +59,10 @@ internal sealed record SetupHandlers(
     /// <summary>Choose what the lookup found, all at once (the draft only, written on Save).</summary>
     public Action<IReadOnlyList<(MarkDefinition Mark, string Value)>> ChooseAll { get; init; } = _ => { };
 
+    /// <summary>The district the lookup isn't sure of confirmed by the architect (ScreenOne.Doubt's Confirm): chosen with its
+    /// map's source where the field doesn't show it yet, and confirmed (the draft only, written on Save).</summary>
+    public Action<string> ConfirmZone { get; init; } = _ => { };
+
     /// <summary>Accept the five facts' suggestions (the draft only, written on Save: never a fact without this click).</summary>
     public Action<IReadOnlyList<FactSuggestion>> AcceptFacts { get; init; } = _ => { };
 

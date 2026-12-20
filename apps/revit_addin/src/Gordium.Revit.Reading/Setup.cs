@@ -247,6 +247,14 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// <summary>The key <see cref="Needed"/> lists while the project is said to be under an earlier edition.</summary>
     public const string EditionKey = "code_edition";
 
+    /// <summary>The key <see cref="Needed"/> lists while the district shown is one the address lookup isn't sure of and the
+    /// architect hasn't confirmed or changed (<see cref="ScreenOne.Doubt"/>).</summary>
+    public const string ZoneDoubtKey = "zone_unconfirmed";
+
+    /// <summary>The lookup's doubt about the district, said on the district field (<see cref="ScreenOne.Doubt"/> with the
+    /// draft the screen was built with), or null.</summary>
+    public ZoneDoubt? ZoneDoubt { get; init; }
+
     /// <summary>The code that governs, its edition and the facts that decide it (<see cref="GoverningCode"/>).</summary>
     public GoverningCode? Governing { get; init; }
 
@@ -355,6 +363,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             AddressSaved = ProjectFacts.Address(model),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
+        // a district the lookup isn't sure of, shown and not confirmed: the form waits for it, and no check is sent on it,
+        // anyway or not (SetupGate.NeverSent: never a pass resting on a district nobody confirmed)
+        var doubt = ScreenOne.Doubt(screen, draft);
+        screen = screen with { ZoneDoubt = doubt, Needed = doubt is { Shown: true } ? [.. needed, ZoneDoubtKey] : needed };
         var steps = SetupSteps.Of(screen, draft);
         return screen with
         {
@@ -934,6 +946,25 @@ public sealed class SetupDraft
     /// <summary>The architect chose <paramref name="value"/> for <paramref name="mark"/> ("Yes", a word, a number as typed).</summary>
     public void Choose(MarkDefinition mark, string value)
     {
+        Set(mark, value);
+        // a district picked or typed by the architect's own hand is theirs: it settles a lookup's doubt about the
+        // district (ScreenOne.Doubt), the same value as the map's included (GOD-21 walkthrough, 2026-12-19)
+        if (mark == Marks.Zone)
+            _zoneConfirmed = value;
+    }
+
+    /// <summary>The architect chose <paramref name="value"/> for <paramref name="mark"/> from what Gordium found there
+    /// (<paramref name="source"/>, said in the form's chip beside it: <see cref="SetupSources"/>), by their own click.
+    /// Never a confirmation of a district the lookup doubts: only <see cref="ConfirmZone"/> or a hand pick is.</summary>
+    public void Choose(MarkDefinition mark, string value, string source)
+    {
+        ArgumentNullException.ThrowIfNull(source);
+        Set(mark, value);
+        _sources[mark.Guid] = (value, source);
+    }
+
+    private void Set(MarkDefinition mark, string value)
+    {
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(value);
         // a hand answer that changes the value is the architect's, even one equal to a map's (a box's Enter over the same
@@ -944,14 +975,23 @@ public sealed class SetupDraft
         _noneOfTheOthers.Remove(mark.Guid);               // a hand answer ends "None of the others"' claim on the line
     }
 
-    /// <summary>The architect chose <paramref name="value"/> for <paramref name="mark"/> from what Gordium found there
-    /// (<paramref name="source"/>, said in the form's chip beside it: <see cref="SetupSources"/>), by their own click.</summary>
-    public void Choose(MarkDefinition mark, string value, string source)
+    /// <summary>The architect confirmed <paramref name="zone"/> as the lot's district, over a lookup that isn't sure of it
+    /// (the district field's Confirm: <see cref="ScreenOne.Doubt"/>). Kept through Save (the district then held is the
+    /// one confirmed), forgotten by <see cref="Clear"/> and by a new lookup (<see cref="ForgetZoneConfirmed"/>).</summary>
+    public void ConfirmZone(string zone)
     {
-        ArgumentNullException.ThrowIfNull(source);
-        Choose(mark, value);
-        _sources[mark.Guid] = (value, source);
+        ArgumentException.ThrowIfNullOrWhiteSpace(zone);
+        _zoneConfirmed = zone;
     }
+
+    /// <summary>Whether the architect confirmed or chose <paramref name="zone"/> by hand (<see cref="ConfirmZone"/>, a hand
+    /// pick of the district).</summary>
+    public bool ZoneConfirmed(string zone) => _zoneConfirmed is not null && _zoneConfirmed == zone;
+
+    /// <summary>A new lookup starts: what was confirmed against the last one no longer answers its doubt.</summary>
+    public void ForgetZoneConfirmed() => _zoneConfirmed = null;
+
+    private string? _zoneConfirmed;
 
     /// <summary>Where the value chosen for <paramref name="mark"/> came from, while it is still the value that came from
     /// there (a value chosen by hand since has none); null for a value typed or chosen by hand, or nothing chosen.</summary>
@@ -1100,6 +1140,7 @@ public sealed class SetupDraft
         _chosen.Clear();
         _noneOfTheOthers.Clear();
         _sources.Clear();
+        _zoneConfirmed = null;
         PickedWords = null;
         ForgetRooms();
     }
@@ -1278,7 +1319,8 @@ public static class SetupGate
     /// an earlier edition than Gordium has (review round 1 of the five facts: "anyway" once sent it against the 2025 books).</summary>
     public static bool NeverSent(IReadOnlyCollection<string> needed) =>
         (needed ?? throw new ArgumentNullException(nameof(needed))).Contains(SetupScreen.EditionKey)
-        || needed.Contains(Marks.Address.Name);       // nor with no address: it decides the place (Ben, 2026-12-08)
+        || needed.Contains(Marks.Address.Name)        // nor with no address: it decides the place (Ben, 2026-12-08)
+        || needed.Contains(SetupScreen.ZoneDoubtKey);  // nor on a district the lookup doubts, unconfirmed (GOD-21 walkthrough)
 
     /// <summary>Whether Check project shows the form: something needed is missing, unless the architect already chose
     /// "Check now anyway" for exactly what is missing (or more) in this session: a fact newly missing shows it again.</summary>

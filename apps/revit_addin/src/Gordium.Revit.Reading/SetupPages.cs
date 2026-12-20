@@ -458,9 +458,61 @@ public static class ScreenOne
             return null;
         var source = SetupSources.Found(found, Marks.Zone);
         if (!found.Sure("zone"))
-            return (zone, $"Map shows {zone}, not sure. Accept?", source);
+            // nothing shown yet, or the map's own district shown: the district field itself says the doubt (Doubt)
+            return shown is null ? null : (zone, $"Map shows {zone}, not sure. Accept?", source);
         return shown is null ? null : (zone, $"Map shows {zone}; the project holds {shown}. Accept?", source);
     }
+
+    /// <summary>A district the address lookup isn't sure of (its zone's status not "suggested": part of the lot off the
+    /// map, a rezoning that may not be on it...), said on the district field itself until the architect confirms it or
+    /// changes it (GOD-21 walkthrough, 2026-12-19: the doubt sat in a closed "3 things to review" fold while the field
+    /// showed the district as found "used live"). <see cref="ZoneDoubt.Shown"/>: the field shows that very district (held
+    /// in the project, or chosen in the form): until confirmed it is no answer, so the zoning step is not done and no
+    /// check is sent on it (SetupSteps.Of, SetupGate.NeverSent). Null when there is no doubt to say: zoning left out, no
+    /// lookup for the address the form holds, the lookup sure of the district or naming none, another district shown
+    /// (the architect's own), or the district confirmed or picked by hand (<see cref="SetupDraft.ZoneConfirmed"/>).</summary>
+    public static ZoneDoubt? Doubt(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        draft ??= new SetupDraft();
+        if (screen.ZoningLeftOut
+            || screen.Lookup is not { Finding: { Found: true, Zone: { } zone } found } lookup || found.Sure("zone")
+            || !SetupFacts.LookupFor(lookup, AddressNow(screen, draft)))
+            return null;
+        var field = screen.Fields.FirstOrDefault(f => f.Mark == Marks.Zone);
+        if (field is null || draft.ZoneConfirmed(zone))
+            return null;
+        var shown = draft.Chosen(Marks.Zone) ?? field.Current;
+        // another district shown is the architect's own answer (ZoneAsk offers the map's beside it); nothing shown, the
+        // map's district is offered to confirm only where Gordium has its rules (never an unknown district chosen)
+        if (shown is not null && shown != zone || shown is null && screen.Zones?.Contains(zone) != true)
+            return null;
+        var why = found.Reasons.TryGetValue("zone", out var r) ? r : null;
+        return new ZoneDoubt(zone, shown is not null, shown is not null ? DoubtWords : $"{DoubtStart} (the map shows {zone}): confirm or change.", why);
+    }
+
+    /// <summary>The district field's Confirm (the architect's click): the district the lookup doubts (<see cref="Doubt"/>,
+    /// only while it is <paramref name="zone"/>, the one the button named) chosen with its map's source where the field
+    /// doesn't show it yet, and confirmed. Nothing is written until Save. Returns whether it confirmed.</summary>
+    public static bool Confirm(SetupScreen screen, SetupDraft draft, string zone)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (Doubt(screen, draft) is not { } doubt || doubt.Zone != zone || screen.Lookup?.Finding is not { } found)
+            return false;
+        if (!doubt.Shown)
+            draft.Choose(Marks.Zone, zone, SetupSources.Found(found, Marks.Zone));
+        draft.ConfirmZone(zone);
+        return true;
+    }
+
+    /// <summary>The district field's words while the lookup isn't sure of the district it shows.</summary>
+    public const string DoubtWords = DoubtStart + ": confirm or change.";
+
+    private const string DoubtStart = "Gordium isn't sure of the district";
+
+    /// <summary>The footer while the district shown waits to be confirmed or changed.</summary>
+    public const string ConfirmZoneFirst = "Confirm or change the zoning district to continue.";
 
     /// <summary>The short words for each screen 1 answer still missing, in the form's order ("stories", "sprinklers").</summary>
     public static IReadOnlyList<string> Missing(IReadOnlyList<SetupTask> live, SetupDraft draft)
@@ -494,6 +546,10 @@ public static class ScreenOne
         // a number box emptied over a held value said first, as it is typed (the final pass's review round: never only
         // after a refused Save), as the check's footer says it
         var emptied = string.Concat(screen.Fields.Where(draft.Emptied).Select(f => SetupDraft.EmptiedShort(f) + " "));
+        // a district the lookup isn't sure of, shown and not confirmed: never an answer (Doubt)
+        if (Doubt(screen, draft) is { Shown: true })
+            return missing.Count == 0 ? emptied + ConfirmZoneFirst
+                : $"{emptied}Confirm or change the zoning district, and answer {PaneWords.And(missing)} to continue.";
         return missing.Count == 0 ? null : $"{emptied}Answer {PaneWords.And(missing)} to continue.";
     }
 
@@ -516,14 +572,26 @@ public static class ScreenOne
     }
 
     /// <summary>The lines to review, folded under one amber line ("2 things to review"): every line the
-    /// lookup doubts or asks, kept, none dropped.</summary>
-    public static IReadOnlyList<string> ToCheck(AddressFinding finding)
+    /// lookup doubts or asks, kept, none dropped; but the one the district field itself says (<paramref name="onField"/>:
+    /// <see cref="Doubt"/> shown there), never said twice.</summary>
+    public static IReadOnlyList<string> ToCheck(AddressFinding finding, ZoneDoubt? onField = null)
     {
         ArgumentNullException.ThrowIfNull(finding);
-        return finding.Found ? finding.Lines.Where(l => l.Doubt).Select(l => l.Words).ToList() : [];
+        if (!finding.Found)
+            return [];
+        var said = onField is not null && onField.Zone == finding.Zone ? finding.ZoneUnsureLine : null;
+        return finding.Lines.Where(l => l.Doubt && l.Words != said).Select(l => l.Words).ToList();
     }
 
     /// <summary>The fold's line: "1 thing to review", "3 things to review" (Ben, 2026-12-19: the results' "Check by hand"
     /// is another thing, a rule's status).</summary>
     public static string ToCheckLine(int n) => n == 1 ? "1 thing to review" : $"{n.ToString(System.Globalization.CultureInfo.InvariantCulture)} things to review";
 }
+
+/// <summary>A district the address lookup isn't sure of, said on the district field (<see cref="ScreenOne.Doubt"/>).</summary>
+/// <param name="Zone">The district the map shows.</param>
+/// <param name="Shown">Whether the field shows that district now (held or chosen): then it waits for Confirm or a change,
+/// and nothing is checked on it; false: nothing is shown, and Confirm chooses it.</param>
+/// <param name="Words">What the field says ("Gordium isn't sure of the district: confirm or change.").</param>
+/// <param name="Why">The lookup's reason for its doubt, or null.</param>
+public sealed record ZoneDoubt(string Zone, bool Shown, string Words, string? Why);
