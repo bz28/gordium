@@ -48,9 +48,17 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
         catch (Exception x)
         {
             Settings.Log(x.ToString());
-            Working = false;
-            Pane.Problem(x.Message);
+            Wrong(x.Message);
         }
+    }
+
+    /// <summary>Work that ended without an answer: the answer drawn stays, marked if the model changed since it was read.</summary>
+    private void Wrong(string words)
+    {
+        Working = false;
+        Pane.Problem(words);
+        if (_changed)
+            Pane.Stale();
     }
 
     // ---- what Revit tells us ------------------------------------------------------------------------------------------
@@ -191,9 +199,12 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
 
     private JsonObject Read(Document doc)
     {
-        _changed = false;
         _ours = true;                       // reading the enclosed areas opens a transaction that is rolled back
-        try { Last = RoomRead.Read(doc, Levels(doc)); }
+        try
+        {
+            Last = RoomRead.Read(doc, Levels(doc));
+            _changed = false;               // only a read that worked has seen the changes
+        }
         finally { _ours = false; }
         return (JsonObject)Last.DeepClone();
     }
@@ -213,7 +224,7 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
             return;                         // another project came to the front meanwhile
         Working = false;
         if (answer is null)
-            Pane.Problem(wrong);
+            Wrong(wrong);
         else
             Guard(() =>
             {
