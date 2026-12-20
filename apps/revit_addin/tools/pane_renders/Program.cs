@@ -583,13 +583,13 @@ internal static class Program
                                   "05: the rooms under a plain label for each level (no heading rows, no fold)");
                             var save = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.SaveListTag));
                             Check(save?.ToolTip is string saveTip && saveTip.StartsWith("Marks 4 rooms as sleeping rooms.", StringComparison.Ordinal)
-                                  && save.Content as string == "Save 4 answers",
+                                  && save.Content as string == "Save 4 rooms",
                                   "05: the page's Save says it marks the ticked rooms only");
                             Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.NotAnsweredTag))
-                                  && said.Contains(TickBoxes.NotAnsweredLine(4)),
-                                  "05: the amber line counts the 4 rooms not answered (never written No)");
-                            Check(!said.Contains(ListPages.Progress(4, 9)) && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.ProgressTag) && TextOf(t).Length > 0),
-                                  "05: the page's head never counts what its amber line says");
+                                  && said.Contains(ListPages.ChipsWhy),
+                                  "05: the amber line says what a room not answered leaves (never written No)");
+                            Check(said.Contains(ListPages.Progress(4, 9)) && !said.Contains(TickBoxes.NotAnsweredLine(4)),
+                                  "05: the page's head counts the 4 not answered, once (the amber line never counts again)");
                             var allNo = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag));
                             Check(allNo is { IsEnabled: true } && (allNo.ToolTip as string ?? "").Contains("3 rooms", StringComparison.Ordinal),
                                   "05: \"The unticked ones are No\" offered for the 3 it may cover (never the closet, named for a bedroom), never made for the architect");
@@ -606,7 +606,7 @@ internal static class Program
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.SaveListTag)
                                                                    && (b.ToolTip as string ?? "").StartsWith("Marks 4 rooms as sleeping rooms and 3 as not.", StringComparison.Ordinal)),
                                   "05c: with the architect's statement, Save marks the others not sleeping rooms");
-                            Check(said.Contains(TickBoxes.NotAnsweredLine(1)) && said.Any(t => t.Contains("Bedroom 1 closet (203)", StringComparison.Ordinal)),
+                            Check(said.Any(t => t.StartsWith("1 of ", StringComparison.Ordinal) && t.EndsWith(" not answered yet", StringComparison.Ordinal)) && said.Any(t => t.Contains("Bedroom 1 closet (203)", StringComparison.Ordinal)),
                                   "05c: a room named for a bedroom (its closet) is never in the statement: still not answered, and named");
                             Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.TakeBackTag)), "05c: the statement can be taken back");
                         });
@@ -666,8 +666,8 @@ internal static class Program
                                     Check(boxes.Count >= ticks.Boxes.Count && boxes.Count(c => c.IsChecked == true) == ticks.Boxes.Count(b => b.Answer == TickAnswer.Yes),
                                           $"05g: each room a box, ticked only where Yes ({boxes.Count})");
                                     var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                    Check(ticks.NotAnswered == 0 || said.Contains(TickBoxes.NotAnsweredLine(ticks.NotAnswered)),
-                                          $"05g: the amber line counts {ticks.NotAnswered} not answered");
+                                    Check(ticks.NotAnswered == 0 || said.Contains(ListPages.ChipsWhy),
+                                          $"05g: the amber line says what the {ticks.NotAnswered} not answered leave");
                                     Check(said.Contains(TickBoxes.Ask("can_be_locked")) && said.Contains(TickBoxes.TapWords), "05g: what a tick asks, and the chips' key");
                                     Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AllNoTag)) == (ticks.NotAnswered > 0),
                                           "05g: The unticked ones are No offered while any is not answered");
@@ -734,19 +734,19 @@ internal static class Program
                                     Settle(p.View);
                                     var list = TickBoxes.Of(escape, whyDraft);
                                     var rows = FindAll<CheckBox>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
-                                    Check(rows.Count == list.Boxes.Count && list.Boxes.Count + list.FoldedNos.Count == escape.YesNo.Count,
-                                          $"05h: each window asked a box, or in the folded line ({rows.Count} + {list.FoldedNos.Count} of {escape.YesNo.Count})");
+                                    Check(rows.Count == list.Boxes.Count && list.Boxes.Count == escape.YesNo.Count,
+                                          $"05h: each window asked a box, none folded away ({rows.Count} of {escape.YesNo.Count})");
                                     var pendingNo = list.Boxes.Count(b => b.Pending && b.Answer == TickAnswer.No);
                                     var noTags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag) && TextOf(t) == TickBoxes.NoWord);
                                     Check(noTags == list.Boxes.Count(b => b.Answer == TickAnswer.No && !b.Pending),
                                           $"05h: the grey No only for a real No, never a suggestion ({noTags}; {pendingNo} suggested No)");
-                                    Check(list.FoldedNos.Count == 0 || FindAll<StackPanel>(p.View).Any(x => x.IsVisible && Equals(x.Tag, RoomsStep.FoldedNosTag)),
-                                          "05h: the suggested Nos of windows to rooms that aren't bedrooms folded into one line");
                                     var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                    Check(!list.Boxes.Any(b => b.Answer == TickAnswer.Blank || b.Pending) || said.Contains(TickBoxes.AmberLine(list)),
-                                          $"05h: the amber line counts the suggestions and blanks not answered ({TickBoxes.AmberLine(list)})");
-                                    Check(escape.Suggestions.Count == 0 || FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)),
-                                          $"05h: Accept all under the list ({escape.Suggestions.Count} suggestions)");
+                                    Check(list.NotAnswered == 0 || said.Contains(ListPages.ChipsWhy),
+                                          "05h: the amber line says what a window not answered leaves");
+                                    Check(said.Contains(ListPages.TapOpenings) && !said.Contains(TickBoxes.TapWords),
+                                          "05h: the chips' key speaks of windows and doors, never rooms");
+                                    Check(escape.Suggestions.Count == 0 || FindAll<Button>(p.View).Count(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Accept", StringComparison.Ordinal)) == 1,
+                                          $"05h: one Accept on the page ({escape.Suggestions.Count} suggestions)");
                                 }, width: 680);
                             // GOD-21's menus (Ben, 2026-12-19): Room use as the tick lists, a menu per room in place of the
                             // tick; a suggestion pre-chosen and tagged, never counted answered; Not set never written
@@ -806,7 +806,7 @@ internal static class Program
                                       "05j: the bedroom whose only window is fixed needs you, saying why");
                                 Check(said.Contains(OnePicks.Question("escape_opening")) && said.Contains(OnePicks.WhyPicks("escape_opening")),
                                       "05j: one question and one why line");
-                                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag) && b.Content as string == OnePicks.AcceptWords(2))
+                                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag) && b.Content as string == OnePicks.AcceptWords(2, PendingOthers(escapeLine)))
                                       && OnePicks.Accepts(escapeLine, flatDraft).Count(x => x.Value.Integer == 1) == 2,
                                       "05j: Accept 2 picks, writing exactly Gordium's two Yes");
                                 Check(TickBoxes.AllWrites(flatScreen, flatDraft).Count == 0 && FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox),
@@ -822,9 +822,11 @@ internal static class Program
                                 Check(rows.Select(r => r.Row.Name).SequenceEqual(["Apartment 101", "Apartment 104"]),
                                       $"05k: a row per apartment with a door out ({string.Join(", ", rows.Select(r => r.Row.Name))})");
                                 var (need, total) = ListPages.Counts(flatScreen, flatDraft, "exit_door");
-                                Check(rows.All(r => r.State == PickState.GordiumsPick) && said.Contains(ListPages.Progress(need, total)),
-                                      $"05k: each apartment's door picked by Gordium, counted in the page's header ({ListPages.Progress(need, total)})");
-                                Check(said.Contains(OnePicks.Question("exit_door")) && said.Contains(TickBoxes.OtherOpenings("exit_door")),
+                                // the head counts what is not answered, once; the amber line says only what that leaves
+                                Check(rows.All(r => r.State == PickState.GordiumsPick) && said.Contains(ListPages.Progress(need, total))
+                                      && said.Count(t => t.Contains("not answered yet", StringComparison.Ordinal)) == 1,
+                                      $"05k: each apartment's door picked by Gordium; one not-answered count on the page, the head's");
+                                Check(said.Contains(OnePicks.Question("exit_door")) && said.Contains(ListPages.OthersHeading("exit_door", TickBoxes.Of(exitLine, flatDraft).Boxes.Count)),
                                       "05k: the question, and the corridor's door as a chip under Other doors");
                             }, width: 680);
                             // GOD-21's list pages (Ben, 2026-12-19): step 3 a short list of cards; a card opens its list's own page
@@ -855,7 +857,7 @@ internal static class Program
                                       "05m: a card opens its list's page in place of step 3's cards, Back and its name on top");
                                 var accept = Tagged(RoomsStep.AcceptAllTag);
                                 var foot = FindAll<Border>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, SetupView.FootTag));
-                                Check(accept?.Content as string == OnePicks.AcceptWords(2) && foot is not null && FindAll<Button>(foot).Contains(accept)
+                                Check(accept?.Content as string == OnePicks.AcceptWords(2, PendingOthers(navEscape)) && foot is not null && FindAll<Button>(foot).Contains(accept)
                                       && FindAll<Button>(foot).Any(b => Equals(b.Tag, SetupView.BackTag)) && !FindAll<SetupView>(p.View).Single().IsAncestorOf(foot),
                                       "05m: the page's Accept 2 picks and Back pinned in the foot, outside the scrolling page");
                                 var progress = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ProgressTag));
@@ -884,11 +886,12 @@ internal static class Program
                                 Click(CardOf("Escape windows"));
                                 Settle(p.View);
                                 var n = OnePicks.AcceptRows(navEscape, navDraft).Count;
+                                var more = PendingOthers(navEscape);
                                 Click(Tagged(RoomsStep.AcceptAllTag));
                                 Settle(p.View);
                                 var savedLine = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.SavedLineTag));
                                 Check(ListPages.Open(open) is null && Cards().Count > 0 && savedLine is not null
-                                      && TextOf(savedLine) == "✓ " + ListPages.SavedWords(n, "pick", "Escape windows"),
+                                      && TextOf(savedLine) == "✓ " + ListPages.SavedWords(n, more, "Escape windows"),
                                       $"05m: Accept returns to step 3, saying {(savedLine is null ? "nothing" : TextOf(savedLine))}");
                             }, width: 680);
                             var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");
@@ -3101,22 +3104,26 @@ internal static class Program
             // one pick per bedroom or apartment (Ben, 2026-12-19): Accept N picks for Gordium's, and why it picked them
             // said once under the rows
             var n = OnePicks.Rows(line, null).Count(r => r.State == PickState.GordiumsPick);
-            var accept = FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag) && b.Content as string == OnePicks.AcceptWords(n));
-            Check(shown.Contains(OnePicks.WhyPicks(line.Key)) && (n == 0 || accept),
-                  $"{what}: the “{RoomsMarks.PlainName(line)}” page says why its picks, and {OnePicks.AcceptWords(n)}");
-            return;
-        }
-        if (line.YesNo.Count > 0 && TickBoxes.Of(line, null).FoldedNos.Count == line.Suggestions.Count)
-        {
-            // every suggestion a No on a window or door serving no bedroom: one folded line with its own Accept
-            Check(FindAll<StackPanel>(p.View).Any(x => x.IsVisible && Equals(x.Tag, RoomsStep.FoldedNosTag)),
-                  $"{what}: the “{RoomsMarks.PlainName(line)}” page folds its suggested Nos in one line with its Accept");
+            var words = OnePicks.AcceptWords(n, PendingOthers(line));
+            var accepts = FindAll<Button>(p.View).Where(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Accept", StringComparison.Ordinal)).ToList();
+            Check(shown.Contains(OnePicks.WhyPicks(line.Key)) && (n + PendingOthers(line) == 0 || accepts.Count == 1 && accepts[0].Content as string == words),
+                  $"{what}: the “{RoomsMarks.PlainName(line)}” page says why its picks, and its one {words}");
+            var others = TickBoxes.Of(line, null).Boxes.Count;
+            Check(others == 0 || shown.Contains(ListPages.OthersHeading(line.Key, others)) && shown.Contains(ListPages.OthersWhy(line.Key)),
+                  $"{what}: the other windows and doors a section of their own, saying why ({others})");
             return;
         }
         var all = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)
             && b.Content is string c && c == RoomsMarks.AcceptAll(line.Suggestions.Count));
         Check(all?.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal),
               $"{what}: on the “{RoomsMarks.PlainName(line)}” page, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”" + (all is null ? " (no Accept all)" : ""));
+    }
+
+    /// <summary>Gordium's suggestions on a pick page's other chips, which its one Accept takes with the picks.</summary>
+    private static int PendingOthers(ChecklistLine line)
+    {
+        var shown = TickBoxes.Of(line, null).Boxes.Where(b => b.Pending).Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
+        return line.Suggestions.Count(x => !x.OnType && shown.Contains(x.Element));
     }
 
     /// <summary>No text in the review colour on a form with nothing set (UI polish change 8: status colours are for

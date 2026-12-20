@@ -239,6 +239,31 @@ public static class OnePicks
     /// <summary>"Accept 15 picks".</summary>
     public static string AcceptWords(int n) => n == 1 ? "Accept 1 pick" : $"Accept {n} picks";
 
+    /// <summary>The one Accept of a pick page (Ben, 2026-12-19: no second Accept): Gordium's picks and its suggestions on
+    /// the other windows and doors together, "Accept 2 picks and 15 more"; the picks alone, "Accept 2 picks"; the others
+    /// alone, "Accept 15".</summary>
+    public static string AcceptWords(int picks, int more) =>
+        more <= 0 ? AcceptWords(picks) : picks <= 0 ? $"Accept {more}" : $"{AcceptWords(picks)} and {more} more";
+
+    /// <summary>A room's name as a row shows it, in normal case (Ben, 2026-12-19: "BEDROOM 1" is "Bedroom 1", as the
+    /// mockup): only a name written all in capitals changes, its first word capitalised and the rest lower case, a word
+    /// of three letters or fewer kept (an abbreviation: "BR 2", "MBR", "WIC"). Shown only: what is written and the draft's
+    /// names are the model's own.</summary>
+    public static string NormalCase(string name)
+    {
+        if (string.IsNullOrEmpty(name) || !name.Any(char.IsLetter) || name.Any(char.IsLower))
+            return name ?? "";
+        var first = true;
+        return System.Text.RegularExpressions.Regex.Replace(name, @"\p{L}+", m =>
+        {
+            var w = m.Value;
+            var keep = w.Length <= 3;
+            var said = keep ? w : first ? w[0] + w[1..].ToLowerInvariant() : w.ToLowerInvariant();
+            first = false;
+            return said;
+        });
+    }
+
     /// <summary>An option in a menu: "WN01 · 3'-0\" × 5'-0\" · largest", "+1" where the model marks one more Yes.</summary>
     public static string Label(PickOption o, int more = 0)
     {

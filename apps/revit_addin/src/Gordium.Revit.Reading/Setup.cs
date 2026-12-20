@@ -1103,6 +1103,26 @@ public sealed class SetupDraft
         _picked.Clear();
     }
 
+    /// <summary>One list's answers forgotten once its own Save wrote them whole (step 3's list pages, ListPages.Writes):
+    /// <paramref name="mark"/>'s ticks, statement and picks; null, the sleeping rooms' ticks and statement (the rooms
+    /// shown stay seen). Kept, they would stand over a Ctrl+Z or a later change in Properties and be written again by
+    /// Save and check (review round 1 of the list pages).</summary>
+    public void ForgetList(MarkDefinition? mark)
+    {
+        if (mark is null)
+        {
+            _rooms.Clear();
+            _statedNot.Clear();
+            return;
+        }
+        foreach (var k in _marked.Keys.Where(k => k.Mark == mark.Guid).ToList())
+            _marked.Remove(k);
+        foreach (var k in _statedNo.Keys.Where(k => k.Mark == mark.Guid).ToList())
+            _statedNo.Remove(k);
+        foreach (var k in _picked.Keys.Where(k => k.Mark == mark.Guid).ToList())
+            _picked.Remove(k);
+    }
+
     // ---- a line answered with a word per element (How windows open, Room use, Exits, Room function: GOD-21) -------
 
     private readonly Dictionary<(Guid Mark, string Id), (string Word, string Name)> _picked = [];

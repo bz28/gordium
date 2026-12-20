@@ -65,7 +65,7 @@ internal sealed class RoomsStep : ISetupStep
     internal const string ChipTag = "setup.rooms_chip";
     internal const string MarkTag = "setup.rooms_mark";
     internal const string MarkWhyTag = "setup.rooms_mark_why";
-    internal const string AcceptAllTag = "setup.rooms_accept_all";
+    internal const string AcceptAllTag = ListPages.AcceptTag;
 
     /// <summary>One room row's height, as the design gives it (28 px).</summary>
     internal const double RowHeight = 28;
@@ -119,7 +119,7 @@ internal sealed class RoomsStep : ISetupStep
     internal const string PageTitleTag = "setup.page_title";
     internal const string ProgressTag = "setup.page_progress";
     internal const string NeedsOnlyTag = "setup.page_needs_only";
-    internal const string SaveListTag = "setup.page_save";
+    internal const string SaveListTag = ListPages.SaveTag;
     internal const string PageFootTag = "setup.page_foot";
 
     /// <summary>The last "Selected N" line drawn (one at a time).</summary>
@@ -162,7 +162,7 @@ internal sealed class RoomsStep : ISetupStep
         if (ListPages.SavedLine(_open) is { } saved)
         {
             // what the page's Accept or Save wrote, once written whole (never an Undo here: Ctrl+Z, or Undo changes)
-            var line = Ink(Words("✓ " + saved, Caption, wrap: true, top: 8), PanelTokens.TreePassInk);
+            var line = Ink(Words("✓ " + saved, Caption, wrap: true, top: 8), ListPages.DoneInk);
             line.Tag = SavedLineTag;
             Children.Add(line);
         }
@@ -174,7 +174,7 @@ internal sealed class RoomsStep : ISetupStep
         }
         if (done.Count > 0)
         {
-            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.TreePassInk));
+            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), ListPages.DoneInk));
             var showAll = done.Count <= 3 || _open.Contains(MoreSetKey) || done.Skip(2).Any(i => i.Key == _focusCard);
             foreach (var i in showAll ? done : done.Take(2))
                 Children.Add(SetLine(i));
@@ -317,17 +317,13 @@ internal sealed class RoomsStep : ISetupStep
             C.DockPanel.SetDock(only, C.Dock.Right);
             line.Children.Add(only);
         }
-        // the count, unless the page's amber line says it (never the same words twice)
-        var progress = Muted(_amber ? "" : ListPages.Progress(need, total), top: 0, wrap: true);
+        // the page's one count of what is not answered (its amber line says only what that leaves)
+        var progress = Muted(ListPages.Progress(need, total), top: 0, wrap: true);
         progress.Tag = ProgressTag;
         line.Children.Add(progress);
-        if (line.Children.Count > 1 || !_amber)
-            head.Children.Add(line);
+        head.Children.Add(line);
         return head;
     }
-
-    /// <summary>The page's body holds the amber line counting what is not answered (the head then doesn't).</summary>
-    private bool _amber;
 
     /// <summary>Whether the page shows only what is not answered (its filter on).</summary>
     private bool NeedsOnly => List is not null && _open.Contains(ListPages.NeedsOnlyKey);
@@ -347,10 +343,13 @@ internal sealed class RoomsStep : ISetupStep
         back.Click += (_, _) => Close();
         line.Children.Add(back);
         // this list's own answers not saved: its Save writes them now (exactly its share of Save and check's)
-        var unsaved = ListPages.Unsaved(_screen, _draft, i.Key);
+        // the rooms' Save counts the rooms it marks (Gordium's pre-ticks with the architect's own: "Save 4 rooms"); any
+        // other list's, the architect's own answers (a bedroom's pick one, however many windows it writes)
+        var sleeping = i.Key == RoomsMarks.SleepingKey;
+        var unsaved = sleeping ? ListPages.Writes(_screen, _draft, i.Key).Count : ListPages.Unsaved(_screen, _draft, i.Key);
         if (unsaved > 0)
         {
-            var noun = ListPages.Noun(i.Line);
+            var noun = sleeping ? "room" : ListPages.Noun(i.Line);
             // the rooms' Save said as the form's foot says it ("Marks 4 rooms as sleeping rooms."): a pre-tick is written Yes
             var save = Button($"Save {ListPages.Count(unsaved, noun)}", primary: false,
                               i.Key == RoomsMarks.SleepingKey && SleepingRooms.SaveWords(_screen.Rooms, _draft) is { } marks
@@ -362,8 +361,15 @@ internal sealed class RoomsStep : ISetupStep
         }
         var actions = _foot.Children.OfType<C.Button>().ToList();
         _foot.Children.Clear();
-        var primary = actions.FirstOrDefault(b => Equals(b.Tag, AcceptAllTag)) ?? actions.FirstOrDefault(b => Equals(b.Tag, SaveListTag))
-                      ?? actions.FirstOrDefault(b => Equals(b.Tag, AllNoTag)) ?? actions.FirstOrDefault();
+        // one primary, an answer's (Accept, Save, the unticked ones are No); none left to answer, "Done" (going back) is,
+        // never "Show in model" (Ben, 2026-12-19)
+        var primary = ListPages.Primary(actions.Select(b => b.Tag as string).ToList()) is { } tag ? actions.First(b => Equals(b.Tag, tag)) : null;
+        if (primary is null)
+        {
+            back.Content = ListPages.Done;
+            back.ToolTip = $"Back to {SetupPages.Name(SetupPage.Rooms)}: nothing on this page is left to accept";
+            back.SetResourceReference(W.FrameworkElement.StyleProperty, "button.primary");
+        }
         foreach (var b in actions.OrderBy(b => ReferenceEquals(b, primary) ? 0 : 1))
         {
             if (ReferenceEquals(b, primary))
@@ -395,12 +401,19 @@ internal sealed class RoomsStep : ISetupStep
         var all = Button(RoomsMarks.AcceptAll(l.Suggestions.Count), primary: true,
                          (SetupSteps.SuggestsLine(l) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
         all.Tag = AcceptAllTag;
-        all.Click += (_, _) => _do.AcceptList(l.Key, l.Suggestions, ListPages.SavedWords(l.Suggestions.Count, "answer", RoomsMarks.PlainName(l)));
+        // counted as written (one per element and mark: SetupWrites.Accept)
+        all.Click += (_, _) => _do.AcceptList(l.Key, l.Suggestions, ListPages.SavedWords(SetupWrites.Accept(l.Suggestions).Count, "answer", RoomsMarks.PlainName(l)));
         _foot.Children.Add(all);
         if (l.Unset.Count > 0)
             _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n), $"Selects the {l.Unset.Count} not set in Revit"));
+        // each suggestion with what it rests on, no Accept of its own: the foot's Accept all is the page's one (Ben)
         foreach (var sug in l.Suggestions)
-            inside.Children.Add(_c.SuggestionRow(sug));
+        {
+            var row = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = SuggestionTag };
+            row.Children.Add(Words($"{OnePicks.NormalCase(sug.Label)}: {sug.Words}", Caption, semibold: true, wrap: true));
+            row.Children.Add(Muted("Based on: " + sug.Basis, wrap: true));
+            inside.Children.Add(row);
+        }
         foreach (var n in l.Notes)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
         // what a blank leaves (the Why fold's words; each suggestion's caveats are in its basis above: never listed twice)
@@ -474,7 +487,7 @@ internal sealed class RoomsStep : ISetupStep
         right.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(right, C.Dock.Right);
         row.Children.Add(right);
-        var tick = Ink(Words("✓", Body, semibold: true), PanelTokens.TreePassInk);
+        var tick = Ink(Words("✓", Body, semibold: true), ListPages.DoneInk);
         tick.Width = 16;
         tick.VerticalAlignment = W.VerticalAlignment.Top;
         C.DockPanel.SetDock(tick, C.Dock.Left);
@@ -562,11 +575,10 @@ internal sealed class RoomsStep : ISetupStep
     /// <summary>The tags of the tick boxes' parts (GOD-21 idea 2).</summary>
     internal const string TicksTag = "setup.ticks";
     internal const string NotAnsweredTag = "setup.ticks_not_answered";
-    internal const string AllNoTag = "setup.ticks_all_no";
+    internal const string AllNoTag = ListPages.AllNoTag;
     internal const string TakeBackTag = "setup.ticks_take_back";
     internal const string NoTag = "setup.ticks_no";
     internal const string SuggestedTag = "setup.ticks_suggested";
-    internal const string FoldedNosTag = "setup.ticks_folded_nos";
     internal const string NoneMarkedTag = "setup.ticks_none_marked";
     internal const string BlankTag = "setup.ticks_blank";
 
@@ -607,7 +619,16 @@ internal sealed class RoomsStep : ISetupStep
         if (list.Openings && list.Boxes.Count > 0)
         {
             if (rows.Count > 0)
-                inside.Children.Add(Ink(Words(TickBoxes.OtherOpenings(list.Key), Caption, semibold: true, top: 12), PanelTokens.TextMuted));
+            {
+                // a section of its own in the list's flow, never folded (Ben, 2026-12-19: they need answering): its name and
+                // count, and why Gordium needs each (a blank one leaves every opening of its kind unread: the measuring's
+                // required yes / no, model_measurement/interior _given)
+                var section = Ink(Words(ListPages.OthersHeading(list.Key, list.Boxes.Count), Body, semibold: true, wrap: true, top: 16), PanelTokens.Text);
+                section.Tag = OthersTag;
+                W.Automation.AutomationProperties.SetHeadingLevel(section, W.Automation.AutomationHeadingLevel.Level3);
+                inside.Children.Add(section);
+                inside.Children.Add(Muted(ListPages.OthersWhy(list.Key), top: 0, wrap: true));
+            }
             var grid = new C.Primitives.UniformGrid { Columns = 1, Tag = TwoColumnsTag };
             foreach (var (room, boxes) in TickBoxes.Levels(list))
                 if (OpeningsRow(list, room, boxes) is { } row)
@@ -633,59 +654,46 @@ internal sealed class RoomsStep : ISetupStep
             foreach (var g in Grids(inside))
                 g.Columns = inside.ActualWidth >= 560 ? 2 : 1;
         };
-        if (list.FoldedNos.Count > 0 && line is not null)
-            inside.Children.Add(FoldedNos(list, line));
-        if (!list.Openings)
-            inside.Children.Add(ChipLegend(list));
-        // the room lists' amber line (what is still blank); a window or door line's rows say "needs you" themselves
-        var blankBoxes = list.Boxes.Count(b => b.Answer == TickAnswer.Blank || b.Pending);
-        if (!list.Openings && list.NotAnswered > 0 || list.Openings && blankBoxes > 0)
+        if (list.Boxes.Count > 0)
+            inside.Children.Add(ChipLegend(list));            // one key for every page's chips
+        // the amber line: what a chip not answered leaves (its count is the head's, said once)
+        if (list.NotAnswered > 0)
         {
-            var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 10, 0, 0), Tag = NotAnsweredTag };
+            var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 8, 0, 0), Tag = NotAnsweredTag };
             amber.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
-            amber.Child = Ink(Words(TickBoxes.AmberLine(list), Caption, wrap: true), PanelTokens.StatusReview);
-            W.Automation.AutomationProperties.SetName(amber, TickBoxes.AmberLine(list));
+            amber.Child = Ink(Words(ListPages.ChipsWhy, Caption, wrap: true), PanelTokens.StatusReview);
+            W.Automation.AutomationProperties.SetName(amber, ListPages.ChipsWhy);
             inside.Children.Add(amber);
-            _amber = rows.Count == 0;                         // a pick list's amber line counts its other chips alone
         }
         var buttons = _foot;                                   // the page's foot (Foot: one primary, the rest text)
-        // Accept N picks: Gordium's picks on the rows showing them, N the card's count (as a pick: the one Yes, the
-        // others No; an exit door row its Yes alone). Its suggestions on the other chips their own button (the folded Nos theirs). Written now, one
-        // undo step; never a row the model or the architect answered.
+        // the page's one Accept (Ben, 2026-12-19: no second Accept): Gordium's picks on the rows showing them (as a pick:
+        // the one Yes, the others No; an exit door row its Yes alone) and its suggestions on the chips marked
+        // "suggested", written now as one undo step; never a row or chip the model or the architect answered
         if (list.Openings && line is not null)
         {
             var n = OnePicks.AcceptRows(line, _draft).Count;
-            if (n > 0)
-            {
-                var take = OnePicks.Accepts(line, _draft);
-                var all = Button(OnePicks.AcceptWords(n), primary: true,
-                                 OnePicks.YesOnly(line)
-                                     ? $"Writes Gordium's {(n == 1 ? "pick" : "picks")} shown above as Yes, nothing else: the other doors stay as they are, below. One undo step."
-                                     : $"Writes Gordium's {(n == 1 ? "pick" : "picks")} shown above as Yes, and its suggested No on the others in the same room where it has one; any other stays blank until you pick. One undo step.");
-                all.Tag = AcceptAllTag;
-                // written whole, back to step 3 saying so (a write refused keeps the page, saying why)
-                all.Click += (_, _) => _do.AcceptList(list.Key, take, ListPages.SavedWords(n, "pick", RoomsMarks.PlainName(line)));
-                buttons.Children.Add(all);
-            }
             var shown = list.Boxes.Where(b => b.Pending).Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
             var others = line.Suggestions.Where(x => !x.OnType && shown.Contains(x.Element)).ToList();
-            if (others.Count > 0)
+            if (n + others.Count > 0)
             {
-                var more = Button(rows.Count > 0 ? $"Accept {others.Count} more" : RoomsMarks.AcceptAll(others.Count), primary: rows.Count == 0,
-                                  "Writes Gordium's suggestions on the chips marked “suggested”: " + string.Join("; ", others.Take(4).Select(x => $"{x.Label}: {x.Words}")) +
-                                  (others.Count > 4 ? $"; {others.Count - 4} more" : "") + ". One undo step.");
-                more.Tag = rows.Count == 0 ? AcceptAllTag : AcceptMoreTag;
-                if (rows.Count == 0)
-                    more.Click += (_, _) => _do.AcceptList(list.Key, others, ListPages.SavedWords(others.Count, "answer", RoomsMarks.PlainName(line)));
-                else
-                    more.Click += (_, _) => _do.Accept(others);       // the chips' own: the page stays, its picks to do
-                buttons.Children.Add(more);
+                var take = OnePicks.Accepts(line, _draft).Concat(others).ToList();
+                var picks = n == 0 ? "" : OnePicks.YesOnly(line)
+                    ? $"Writes Gordium's {(n == 1 ? "pick" : "picks")} above as Yes (the unit's other doors stay as they are). "
+                    : $"Writes Gordium's {(n == 1 ? "pick" : "picks")} above as Yes, and its suggested No on the others in the same room where it has one. ";
+                var chips = others.Count == 0 ? "" : "And its suggestions on the chips marked “suggested”: " +
+                    string.Join("; ", others.Take(4).Select(x => $"{x.Label}: {x.Words}")) + (others.Count > 4 ? $"; {others.Count - 4} more" : "") + ". ";
+                var all = Button(OnePicks.AcceptWords(n, others.Count), primary: true, picks + chips + "Anything else stays as it is. One undo step.");
+                all.Tag = AcceptAllTag;
+                // written whole, back to step 3 saying so (a write refused keeps the page, saying why)
+                var words = ListPages.SavedWords(n, SetupWrites.Accept(others).Count, RoomsMarks.PlainName(line));
+                all.Click += (_, _) => _do.AcceptList(list.Key, take, words);
+                buttons.Children.Add(all);
             }
         }
         var covers = TickBoxes.Covers(list, _open);
         if (covers.Count > 0)
         {
-            var no = Button(TickBoxes.AllNo, primary: !list.Openings, TickBoxes.AllNoTip(covers.Count, 0, list.Openings));
+            var no = Button(TickBoxes.AllNo, primary: false, TickBoxes.AllNoTip(covers.Count, 0, list.Openings));
             no.Tag = AllNoTag;
             var ids = covers.Select(b => b.Id).ToList();       // exactly the boxes this draw shows not answered
             no.Click += (_, _) => _do.StateNo(list.Key, ids);
@@ -713,6 +721,7 @@ internal sealed class RoomsStep : ISetupStep
 
     internal const string WhyPicksTag = "setup.picks_why";
     internal const string AcceptMoreTag = "setup.accept_more";
+    internal const string OthersTag = "setup.page_others";
     internal const string OnePickTag = "setup.one_pick";
     internal const string PickStateTag = "setup.pick_state";
     internal const string PickReasonTag = "setup.pick_reason";
@@ -727,7 +736,7 @@ internal sealed class RoomsStep : ISetupStep
     {
         var g = r.Row;
         var panel = new C.StackPanel { Tag = OnePickTag };
-        var name = Words(g.Name, Body, wrap: true);
+        var name = Words(OnePicks.NormalCase(g.Name), Body, wrap: true);
         name.VerticalAlignment = W.VerticalAlignment.Center;
         name.Margin = new W.Thickness(6, 0, 8, 0);
         name.Cursor = System.Windows.Input.Cursors.Hand;
@@ -773,7 +782,7 @@ internal sealed class RoomsStep : ISetupStep
         return panel;
     }
 
-    /// <summary>A row's tag: Gordium's pick (light accent), ✓ in model (green ink), needs you (amber), your pick.</summary>
+    /// <summary>A row's tag: Gordium's pick (light accent), ✓ in model (grey: green is a measured pass's alone), needs you (amber), your pick.</summary>
     private static C.Border PickTagChip(PickState state, bool none)
     {
         var words = Words(OnePicks.Tag(state, none), Caption);
@@ -791,7 +800,7 @@ internal sealed class RoomsStep : ISetupStep
                 Ink(words, PanelTokens.Accent);
                 break;
             case PickState.InModel:
-                Ink(words, PanelTokens.TreePassInk);
+                Ink(words, ListPages.DoneInk);
                 break;
             case PickState.NeedsYou:
                 chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
@@ -804,24 +813,33 @@ internal sealed class RoomsStep : ISetupStep
         return chip;
     }
 
-    /// <summary>The room chips' key, drawn as the chips are.</summary>
+    /// <summary>The chips' key, the same on every page: a small swatch of each look beside its word, never a pill that
+    /// reads as a button (Ben, 2026-12-19: "why is it Yes and No buttons still?"), then that a tap switches a chip.</summary>
     private W.UIElement ChipLegend(TickList list)
     {
         var key = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = ChipLegendTag };
         void Add(TickAnswer a, bool gordiums, string words)
         {
-            var w = Words(words, Caption);
-            var chip = Pill(a, gordiums, w);
-            chip.Child = w;
-            chip.Margin = new W.Thickness(0, 0, 6, 2);
-            key.Children.Add(chip);
+            var swatch = Pill(a, gordiums, new C.TextBlock());
+            swatch.Width = 14;
+            swatch.Height = 10;
+            swatch.Padding = new W.Thickness(0);
+            swatch.CornerRadius = new W.CornerRadius(5);
+            swatch.VerticalAlignment = W.VerticalAlignment.Center;
+            var item = new C.StackPanel { Orientation = C.Orientation.Horizontal, Margin = new W.Thickness(0, 0, 16, 4) };
+            item.Children.Add(swatch);
+            var w = Muted(words, top: 0, wrap: false);
+            w.Margin = new W.Thickness(4, 0, 0, 0);
+            w.VerticalAlignment = W.VerticalAlignment.Center;
+            item.Children.Add(w);
+            key.Children.Add(item);
         }
         Add(TickAnswer.Yes, false, "Yes");
         Add(TickAnswer.Yes, true, list.Key == RoomsMarks.SleepingKey ? TickBoxes.PreTickedLegend : "Gordium's pick");
         Add(TickAnswer.No, false, "No");
         Add(TickAnswer.Blank, false, "? not answered");
-        var tap = Muted(TickBoxes.TapWords, top: 2);
-        tap.Margin = new W.Thickness(4, 2, 0, 0);
+        var tap = Muted(list.Openings ? ListPages.TapOpenings : TickBoxes.TapWords, top: 0, wrap: true);
+        tap.Margin = new W.Thickness(0, 0, 0, 4);
         key.Children.Add(tap);
         return key;
     }
@@ -858,7 +876,7 @@ internal sealed class RoomsStep : ISetupStep
         var row = new C.Grid { Margin = new W.Thickness(0, 4, 12, 4), Tag = OpeningsRowTag };
         row.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(2, W.GridUnitType.Star) });
         row.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(3, W.GridUnitType.Star) });
-        var name = Words(room, Body, wrap: true);
+        var name = Words(OnePicks.NormalCase(room), Body, wrap: true);
         name.Margin = new W.Thickness(0, 4, 8, 0);
         row.Children.Add(name);
         var right = new C.StackPanel();
@@ -917,7 +935,7 @@ internal sealed class RoomsStep : ISetupStep
             var all = Button(RoomsMarks.AcceptAll(line.Suggestions.Count), primary: true,
                              (SetupSteps.SuggestsLine(line) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
             all.Tag = AcceptAllTag;
-            all.Click += (_, _) => _do.AcceptList(line.Key, line.Suggestions, ListPages.SavedWords(line.Suggestions.Count, "pick", RoomsMarks.PlainName(line)));
+            all.Click += (_, _) => _do.AcceptList(line.Key, line.Suggestions, ListPages.SavedWords(SetupWrites.Accept(line.Suggestions).Count, "pick", RoomsMarks.PlainName(line)));
             _foot.Children.Add(all);
         }
         var select = needs ? line.Unset : line.SavedIds;
@@ -931,10 +949,9 @@ internal sealed class RoomsStep : ISetupStep
         {
             var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 10, 0, 0), Tag = NotAnsweredTag };
             amber.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
-            amber.Child = Ink(Words(PickLists.NotAnsweredLine(list.NotAnswered), Caption, wrap: true), PanelTokens.StatusReview);
-            W.Automation.AutomationProperties.SetName(amber, PickLists.NotAnsweredLine(list.NotAnswered));
+            amber.Child = Ink(Words(ListPages.PicksWhy, Caption, wrap: true), PanelTokens.StatusReview);
+            W.Automation.AutomationProperties.SetName(amber, ListPages.PicksWhy);
             inside.Children.Add(amber);
-            _amber = true;
         }
         return inside;
     }
@@ -967,7 +984,7 @@ internal sealed class RoomsStep : ISetupStep
         tag.FontSize = 11;
         tag.VerticalAlignment = W.VerticalAlignment.Center;
         tag.Margin = new W.Thickness(8, 0, 0, 0);
-        var name = Words(b.Name, Body, wrap: true);              // whole, wrapping: never cut short
+        var name = Words(OnePicks.NormalCase(b.Name), Body, wrap: true);   // whole, wrapping, in normal case
         name.VerticalAlignment = W.VerticalAlignment.Center;
         name.Margin = new W.Thickness(0, 0, 8, 0);
         name.ToolTip = Tip($"Selects {b.Name} in Revit and zooms to it");
@@ -1036,36 +1053,6 @@ internal sealed class RoomsStep : ISetupStep
         }
     }
 
-    /// <summary>The suggested Nos of windows and doors serving no sleeping room, folded into one line with its own Accept
-    /// (those alone, written now as one undo step); its › lists each with its reason.</summary>
-    private W.UIElement FoldedNos(TickList list, ChecklistLine line)
-    {
-        var key = $"rooms.folded_nos:{list.Key}";
-        var open = _open.Contains(key);
-        var panel = new C.StackPanel { Margin = new W.Thickness(0, 10, 0, 0), Tag = FoldedNosTag };
-        var row = new C.DockPanel { LastChildFill = true };
-        var accept = Button("Accept", primary: false, $"Writes these {list.FoldedNos.Count} suggested Nos now, as one undo step");
-        accept.Margin = new W.Thickness(8, 0, 0, 0);
-        accept.Click += (_, _) => _do.Accept(list.FoldedNos);
-        C.DockPanel.SetDock(accept, C.Dock.Right);
-        row.Children.Add(accept);
-        var words = TickBoxes.FoldedLine(list, line.YesNo);
-        var head = new C.Button
-        {
-            Content = Words((open ? "⌄ " : "› ") + words, Caption, wrap: true), Cursor = System.Windows.Input.Cursors.Hand,
-            HorizontalAlignment = W.HorizontalAlignment.Left, VerticalAlignment = W.VerticalAlignment.Center,
-            ToolTip = open ? "Hide the list" : "Show each one with its reason", Template = Bare(),
-        };
-        W.Automation.AutomationProperties.SetName(head, words);
-        head.Click += (_, _) => _c.Toggle(key);
-        row.Children.Add(head);
-        panel.Children.Add(row);
-        if (open)
-            foreach (var sug in list.FoldedNos)
-                panel.Children.Add(_c.SuggestionRow(sug));
-        return panel;
-    }
-
     /// <summary>Whether the list's "The unticked ones are No" covers any box now (Take back then shows).</summary>
     private bool Stated(TickList list, ChecklistLine? line) =>
         list.Key == RoomsMarks.SleepingKey ? SleepingRooms.Covered(_screen.Rooms, _draft).Count > 0
@@ -1076,7 +1063,7 @@ internal sealed class RoomsStep : ISetupStep
     /// hover. A tap on a blank one ticks it Yes; it never becomes No but by a tap on a Yes, or the statement.</summary>
     private W.UIElement Box(TickList list, TickBox b)
     {
-        var name = Words(list.Openings ? TickBoxes.ChipName(b.Name) : b.Name, Body, semibold: b.Answer == TickAnswer.Yes && !b.Suggested, wrap: true);
+        var name = Words(list.Openings ? TickBoxes.ChipName(b.Name) : OnePicks.NormalCase(b.Name), Body, semibold: b.Answer == TickAnswer.Yes && !b.Suggested, wrap: true);
         name.MaxWidth = list.Openings ? 150 : 190;
         var mark = b.Answer == TickAnswer.No ? (b.Pending ? TickBoxes.SuggestsNoWord : TickBoxes.NoWord)
                  : b.Answer == TickAnswer.Blank ? "?" : b.Suggested ? (list.Key == RoomsMarks.SleepingKey ? TickBoxes.PreTickedWord : TickBoxes.SuggestedWord) : null;

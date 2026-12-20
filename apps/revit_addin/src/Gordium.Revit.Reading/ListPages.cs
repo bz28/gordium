@@ -54,10 +54,14 @@ public static class ListPages
             open.Add(FocusCardPrefix + was);
     }
 
-    /// <summary>Written (the page's Accept or Save, committed whole): back to step 3, which says <paramref name="words"/>.</summary>
-    public static void Saved(ISet<string> open, string words)
+    /// <summary>Written (the page's Accept or Save, committed whole): back to step 3, which says <paramref name="words"/>.
+    /// Only from that list's page or step 3's cards: a write Revit committed late never closes another list's page the
+    /// architect has opened since (the pane's top still says it was saved; review round 1 of the list pages).</summary>
+    public static void Saved(ISet<string> open, string list, string words)
     {
         ArgumentNullException.ThrowIfNull(open);
+        if (Open([.. open]) is { } now && now != list)
+            return;
         Close(open);
         open.Add(SavedPrefix + words);
     }
@@ -81,6 +85,12 @@ public static class ListPages
     /// <summary>"Saved 15 picks in Escape windows".</summary>
     public static string SavedWords(int n, string noun, string list) => $"Saved {Count(n, noun)} in {list}";
 
+    /// <summary>A pick page's one Accept said: "Saved 1 pick and 6 answers in Escape windows" (its picks, and the other
+    /// windows' and doors' suggestions taken with them); either alone as <see cref="SavedWords(int, string, string)"/>.</summary>
+    public static string SavedWords(int picks, int answers, string list) =>
+        picks <= 0 ? SavedWords(answers, "answer", list) : answers <= 0 ? SavedWords(picks, "pick", list)
+            : $"Saved {Count(picks, "pick")} and {Count(answers, "answer")} in {list}";
+
     /// <summary>"1 pick", "3 answers".</summary>
     public static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
@@ -101,11 +111,29 @@ public static class ListPages
             : [];
     }
 
+    /// <summary>A list's own answers forgotten from the draft once its Save wrote them whole (never before: a Save refused
+    /// keeps them). Kept, they would stand over a Ctrl+Z or a later change in Properties, show "unsaved" again and be
+    /// written back by Save and check (review round 1 of the list pages).</summary>
+    public static void Forget(SetupScreen screen, SetupDraft draft, string list)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(draft);
+        if (list == RoomsMarks.SleepingKey)
+            draft.ForgetList(null);
+        else if (screen.Lines.FirstOrDefault(l => l.Key == list) is { } line)
+            draft.ForgetList(line.Mark);
+    }
+
     /// <summary>How many of a list's answers are not saved, as step 3's card and the page's Save say: a bedroom's or
     /// unit's pick one answer however many windows or doors it writes (its Yes and the room's others No; "1 picked by you"
     /// on the card is "1 unsaved pick", never 2), any other element one each. 0 exactly when its Save writes nothing.</summary>
     public static int Unsaved(SetupScreen screen, SetupDraft? draft, string list)
     {
+        // the rooms: the architect's own ticks and statement alone, never Gordium's pre-ticks (written by Save too, but
+        // no answer of theirs: the card never says "4 unsaved answers" on a first visit; review round 1)
+        if (list == RoomsMarks.SleepingKey)
+            return SleepingRooms.Writes(screen.Rooms, draft).Count(w => screen.Rooms.FirstOrDefault(r => r.Id == w.Element) is { } r
+                                                                     && (r.ByYou || draft?.StatedNot(r.Id, r.Name) == true && !r.Ticked));
         var writes = Writes(screen, draft, list);
         if (writes.Count == 0 || screen.Lines.FirstOrDefault(l => l.Key == list) is not { OnePick.Count: > 0 } line)
             return writes.Count;
@@ -155,7 +183,7 @@ public static class ListPages
         {
             var ticks = TickBoxes.Of(line, draft);
             var rows = line.OnePick.Count > 0 ? OnePicks.Rows(line, draft) : [];
-            return (rows.Count(Needs) + ticks.Boxes.Count(Needs) + ticks.FoldedNos.Count, rows.Count + ticks.Boxes.Count + ticks.FoldedNos.Count);
+            return (rows.Count(Needs) + ticks.Boxes.Count(Needs), rows.Count + ticks.Boxes.Count);
         }
         if (line.Picks.Count > 0)
         {
@@ -168,4 +196,42 @@ public static class ListPages
     /// <summary>The page's header count, in the amber line's words (a suggestion not accepted is not answered): "9 of 12
     /// not answered yet", or "All answered". Never "needs you", which step 3's card says only of a row Gordium can't pick.</summary>
     public static string Progress(int need, int total) => need <= 0 ? "All answered" : $"{need} of {total} not answered yet";
+
+    /// <summary>The ink of step 3's done marks ("✓ in model", "✓ Saved 15 picks", ALL SET and its ✓): grey, never the
+    /// pass green, which means a rule measured and passed (design audit, 2026-12-19); amber stays for needs you.</summary>
+    public const string DoneInk = PanelTokens.TextMuted;
+
+    /// <summary>The foot's button going back when nothing on the page is left to accept (then the primary).</summary>
+    public const string Done = "Done";
+
+    /// <summary>Tags of the foot's buttons that answer, in the order one is made primary: Accept, Save, "The unticked
+    /// ones are No". Showing in the model, or taking a No back, never is (Ben, 2026-12-19).</summary>
+    public static readonly IReadOnlyList<string> Answering = [AcceptTag, SaveTag, AllNoTag];
+
+    /// <summary>The foot's buttons' tags.</summary>
+    public const string AcceptTag = "setup.rooms_accept_all", SaveTag = "setup.page_save", AllNoTag = "setup.ticks_all_no";
+
+    /// <summary>The tag of the foot's primary among its buttons' tags, or null: then "Done" is.</summary>
+    public static string? Primary(IReadOnlyList<string?> tags) => Answering.FirstOrDefault(tags.Contains);
+
+    /// <summary>The heading of a window or door line's section for the openings serving no bedroom (Ben, 2026-12-19: a
+    /// section in the list's flow, never folded): "Other windows and doors (15) · not in a bedroom".</summary>
+    public static string OthersHeading(string key, int n) =>
+        $"{TickBoxes.OtherOpenings(key)} ({n}) · {(key == TickBoxes.ExitDoorKey ? "not a unit's way out" : "not in a bedroom")}";
+
+    /// <summary>Why Gordium asks of each: one left blank leaves every one of its kind unread, so every rule on them
+    /// needs review (model_measurement interior: a blank Yes / No not set aside by moot.py stops the list); a basement's
+    /// windows are asked too (RCNYS R310.1, IBC 1031.2).</summary>
+    public static string OthersWhy(string key) => key == TickBoxes.ExitDoorKey
+        ? "Gordium needs each one answered: while any is blank, it can't tell which door is the way out, so the exit door rules need review."
+        : "Gordium needs each one answered: while any is blank, it can't tell which openings are escape openings (a basement needs one too), so those rules need review.";
+
+    /// <summary>The chips' key's last words on a window or door page (a room page's: TickBoxes.TapWords).</summary>
+    public const string TapOpenings = "Tap a window or door to switch it.";
+
+    /// <summary>The amber line under chips not answered: what that leaves (the count is the head's).</summary>
+    public const string ChipsWhy = "A chip marked ? is not answered, so its rules need review until you answer it.";
+
+    /// <summary>The amber line under pick rows not answered.</summary>
+    public const string PicksWhy = "A row with no pick is not answered, so its rules need review until you pick one.";
 }

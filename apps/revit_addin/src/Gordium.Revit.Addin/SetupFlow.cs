@@ -450,7 +450,7 @@ internal static class SetupRun
         // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
         // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
         AcceptList = (list, accepted, words) => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
-                                                      () => (SetupWrites.Accept(accepted), []), committed: () => ListPages.Saved(Open, words)),
+                                                      () => (SetupWrites.Accept(accepted), []), committed: () => ListPages.Saved(Open, list, words)),
         // a list page's Save: its share of Save and check's writes, made again from the model read now (a room renamed or
         // drawn since the page was drawn is never written under what it showed), in its own undo step
         SaveList = (list, words) => Write("Save the list", SetupWrites.ListTransaction, () =>
@@ -458,7 +458,11 @@ internal static class SetupRun
             if (_doc is { IsValidObject: true } now)
                 _model = RevitMarks.Model(now);
             return (ListPages.Writes(Screen(), Draft, list), []);
-        }, committed: () => ListPages.Saved(Open, words)),
+        }, committed: () =>
+        {
+            ListPages.Forget(Screen(), Draft, list);         // written: the model holds them now (never kept over a Ctrl+Z)
+            ListPages.Saved(Open, list, words);
+        }),
         Zoom = Zoom,
         Tab = tab =>
         {
@@ -692,7 +696,8 @@ internal static class SetupRun
                 ["applied"] = applied, ["refused"] = refused, ["problems"] = problems,
             });
             var said = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
-                .Prepend(status == "Committed" ? $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
+                // a list page's write: step 3 says what was saved, by its own count (picks); never a second number here
+                .Prepend(status == "Committed" ? committed is not null ? "Saved as one undo step (Ctrl+Z undoes it)." : $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
                 .Where(s => s.Length > 0));
             // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
             // saying why, and nothing is checked on facts the architect didn't get)

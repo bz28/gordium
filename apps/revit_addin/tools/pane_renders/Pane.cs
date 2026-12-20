@@ -42,9 +42,9 @@ internal sealed class Pane
             drawn = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
                                      () => _view.RedrawSetup(screen, draft, drawn!, null, open))
             {
-                AcceptList = (_, _, words) =>
+                AcceptList = (list, _, words) =>
                 {
-                    ListPages.Saved(open, words);
+                    ListPages.Saved(open, list, words);
                     _view.RedrawSetup(screen, draft, drawn!, null, open);
                 },
             };

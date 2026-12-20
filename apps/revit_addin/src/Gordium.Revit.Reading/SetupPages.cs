@@ -28,6 +28,13 @@ public enum SetupPage
 /// one key at most).</summary>
 public static class SetupPages
 {
+    /// <summary>Whether a step's foot says, under its button, what the check waits for: only where that is on the step
+    /// itself (design audit, 2026-12-19: step 3's foot said step 1's "Choose the zoning district"). Step 1 names its
+    /// own missing answers (ScreenOne.ContinueWaits); the code books, their confirming; any other step says nothing,
+    /// its Start button naming what it waits for.</summary>
+    public static bool FootSays(SetupPage page, bool booksToConfirm) =>
+        page == SetupPage.Project || page == SetupPage.CodeBooks && booksToConfirm;
+
     /// <summary>How many steps the flow has (the progress bar's segments).</summary>
     public const int Count = 4;
 

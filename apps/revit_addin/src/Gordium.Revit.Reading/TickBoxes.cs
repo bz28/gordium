@@ -52,16 +52,14 @@ public sealed record TickBox(string Id, string Name, string Level, TickAnswer An
 public sealed record TickList(string Key, MarkDefinition Mark, IReadOnlyList<TickBox> Boxes)
 {
     /// <summary>How many boxes are not answered (a suggestion not accepted yet included).</summary>
-    public int NotAnswered => Boxes.Count(b => b.Answer == TickAnswer.Blank || b.Pending) + FoldedNos.Count;   // all still blank in the model
+    public int NotAnswered => Boxes.Count(b => b.Answer == TickAnswer.Blank || b.Pending);   // all still blank in the model
 
-    /// <summary>How many are Gordium's suggestions not taken yet (the folded Nos included): blank in the model.</summary>
-    public int Suggested => Boxes.Count(b => b.Pending) + FoldedNos.Count;
+    /// <summary>How many are Gordium's suggestions not taken yet: blank in the model.</summary>
+    public int Suggested => Boxes.Count(b => b.Pending);
 
     /// <summary>A window or door line (its boxes grouped by the room each serves).</summary>
     public bool Openings { get; init; }
 
-    /// <summary>The window and door suggestions of No folded into one line, each with its reason (never a box).</summary>
-    public IReadOnlyList<Suggestion> FoldedNos { get; init; } = [];
 }
 
 public static class TickBoxes
@@ -87,14 +85,13 @@ public static class TickBoxes
     /// <para>A window or door line (its elements serve rooms: <see cref="YesNoElement.Room"/>) is grouped by the room
     /// each serves, sleeping rooms first; a blank one with Gordium's suggestion shows it (Yes ticked, No with "No"), each
     /// "suggested" and not answered until Accept takes it (never Save); the suggested Nos of windows and doors serving no
-    /// sleeping room (every door's, for the exit doors) are folded into one line (<see cref="TickList.FoldedNos"/>).</para></summary>
+    /// sleeping room (every door's, for the exit doors) are boxes in their own section.</para></summary>
     public static TickList Of(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
         var openings = line.YesNo.Any(e => e.Room is not null);
         var suggested = line.Suggestions.Where(x => !x.OnType).GroupBy(x => x.Element, StringComparer.Ordinal)
                             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-        var folded = new List<Suggestion>();
         var boxes = new List<TickBox>();
         var picked = OnePicks.Members(line, draft);                     // decided by a row's one pick (OnePicks), never a box
         foreach (var e in openings ? line.YesNo.OrderBy(e => e.SleepingRoom ? 0 : string.IsNullOrEmpty(e.Room) ? 2 : 1).ToList() : line.YesNo)
@@ -104,11 +101,6 @@ public static class TickBoxes
             var mine = draft?.MarkTick(line.Mark, e.Id, e.Name);
             var stated = mine is null && e.Value is null && draft?.StatedMarkNo(line.Mark, e.Id, e.Name) == true;
             var offer = mine is null && !stated && e.Value is null && suggested.TryGetValue(e.Id, out var x) ? x : null;
-            if (offer is { Value.Integer: 0 } && (line.Key == ExitDoorKey || !e.SleepingRoom))
-            {
-                folded.Add(offer);                                   // one line, each reason under its ›
-                continue;
-            }
             var (answer, why) = mine switch
             {
                 true => (TickAnswer.Yes, "Ticked by you"),
@@ -129,7 +121,7 @@ public static class TickBoxes
                 Pending = offer is not null, Detail = e.Size, SleepingRoom = e.SleepingRoom,
             });
         }
-        return new(line.Key, line.Mark, boxes) { Openings = openings, FoldedNos = folded };
+        return new(line.Key, line.Mark, boxes) { Openings = openings };
     }
 
     /// <summary>The exit doors' line key.</summary>
@@ -221,21 +213,6 @@ public static class TickBoxes
 
     private static string Count(int n, string noun) => n == 1 ? $"1 {noun}" : $"{n} {noun}s";
 
-    /// <summary>The folded suggested Nos in one line: "12 windows and 3 doors open only to rooms that aren't bedrooms: No
-    /// (suggested)"; the exit doors: "4 doors between two rooms, not to the outside: No (suggested)".</summary>
-    public static string FoldedLine(TickList list, IReadOnlyList<YesNoElement> elements)
-    {
-        ArgumentNullException.ThrowIfNull(list);
-        ArgumentNullException.ThrowIfNull(elements);
-        var doors = elements.Where(e => e.Door).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
-        var d = list.FoldedNos.Count(x => doors.Contains(x.Element));
-        var w = list.FoldedNos.Count - d;
-        var what = string.Join(" and ", new[] { w > 0 ? Count(w, "window") : null, d > 0 ? Count(d, "door") : null }.OfType<string>());
-        var one = list.FoldedNos.Count == 1;
-        return list.Key == ExitDoorKey
-            ? $"{what} between two rooms, not to the outside: No (suggested)"
-            : $"{what} {(one ? "opens" : "open")} only to rooms that aren't bedrooms: No (suggested)";
-    }
 
     /// <summary>Under a sleeping room's openings with none ticked: it needs review until one is marked.</summary>
     public static string NoneMarked(string key) => key == ExitDoorKey
@@ -285,7 +262,7 @@ public static class TickBoxes
     public static string Summary(TickList list)
     {
         ArgumentNullException.ThrowIfNull(list);
-        // the same counts as the card's: its "N suggested" is every suggestion not taken (the folded Nos included), never
+        // the same counts as the card's: its "N suggested" is every suggestion not taken, never
         // a suggestion called marked (Ben's look at it live, 2026-12-19: "21 ticked" beside "15 suggested")
         // a sleeping room's pre-tick (its name, a bed) is a suggestion too, Save writing it (SleepingRooms.Writes)
         var marked = list.Boxes.Count(b => b.Answer != TickAnswer.Blank && !b.Pending && !b.Suggested);

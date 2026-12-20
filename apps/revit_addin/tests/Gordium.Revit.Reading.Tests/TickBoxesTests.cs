@@ -160,7 +160,7 @@ public sealed class TickBoxesTests
     }
 
     // the escape windows (Ben, 2026-12-19): bedroom 1 has a suggested Yes (WN01) and a suggested No (WN02); bedroom 2 has
-    // a blank with no suggestion (WN03); the living room's WN04 is a suggested No (folded); WN05 is saved No
+    // a blank with no suggestion (WN03); the living room's WN04 is a suggested No (a box of its own); WN05 is saved No
     private static ChecklistLine Escape()
     {
         static Suggestion S(string id, bool yes) =>
@@ -186,10 +186,11 @@ public sealed class TickBoxesTests
         var draft = new SetupDraft();
         var list = TickBoxes.Of(line, draft);
         Assert.True(list.Openings);
-        // grouped by the room served, sleeping rooms first; the living room's suggested No folded, never a box
-        Assert.Equal(["WN01", "WN02", "WN03", "WN05"], list.Boxes.Select(b => b.Id));
-        Assert.Equal(["Bedroom 1", "Bedroom 2"], TickBoxes.Levels(list).Select(l => l.Level));
-        Assert.Equal(["WN04"], list.FoldedNos.Select(x => x.Element));
+        // grouped by the room served, sleeping rooms first; the living room's suggested No a box of its own, never folded
+        // away (Ben, 2026-12-19: a blank one stops the measuring's list, so it needs answering like any)
+        Assert.Equal(["WN01", "WN02", "WN03", "WN05", "WN04"], list.Boxes.Select(b => b.Id));
+        Assert.Equal(["Bedroom 1", "Bedroom 2", "Living"], TickBoxes.Levels(list).Select(l => l.Level));
+        Assert.True(list.Boxes.Single(b => b.Id == "WN04") is { Answer: TickAnswer.No, Pending: true, SleepingRoom: false });
         var wn01 = list.Boxes.Single(b => b.Id == "WN01");
         Assert.True(wn01 is { Answer: TickAnswer.Yes, Pending: true, Suggested: true, Coverable: false });
         Assert.Equal("3'-0\" × 5'-0\"", wn01.Detail);
@@ -206,7 +207,6 @@ public sealed class TickBoxesTests
         Assert.Empty(TickBoxes.Writes(line, draft));
         // "The unticked ones are No" covers the blank alone, never a suggestion
         Assert.Equal(["WN03"], TickBoxes.Covers(list, new HashSet<string>()).Select(b => b.Id));
-        Assert.Equal("1 window opens only to rooms that aren't bedrooms: No (suggested)", TickBoxes.FoldedLine(list, line.YesNo));
     }
 
     [Fact]

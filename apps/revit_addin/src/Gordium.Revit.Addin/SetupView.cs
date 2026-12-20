@@ -494,7 +494,8 @@ internal sealed class SetupView : C.StackPanel
             // greyed button (review round 1 of part 1)
             var said = confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy : PaneWords.FactsFooter(_screen, _draft);
             _footWords.Text = said;
-            _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
+            // only what is missing on this step (SetupPages.FootSays): never step 1's facts under step 3's foot
+            _footWords.Visibility = start || !SetupPages.FootSays(Page, confirm && SetupSteps.CanStart(_screen, _draft)) ? W.Visibility.Collapsed : W.Visibility.Visible;
             if (Page == SetupPage.Project)
             {
                 _footWords.Text = waits ?? "";
