@@ -13,12 +13,12 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 26979 >>
+<< /Length 26971 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Residential Code 2025\): 1 does not comply · 7 to review · 10 comply · 13 parts not read yet · 109 sections not checked yet \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 708.4 Td (Not checked yet by Gordium: 109 code sections, check them by hand \(code_analysis.csv line 124\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 708.4 Td (Not checked yet by Gordium: 109 code sections, review them \(code_analysis.csv line 124\)) Tj ET
 0.6 w [] 0 d
 0.9 0.9 0.9 rg 0.1 0.1 0.1 RG 68 692.4 m 994 692.4 l 994 677.4 l 68 677.4 l h B
 BT /F2 7 Tf 0 0 0 rg 71 682.4 Td (#) Tj ET
@@ -339,7 +339,7 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 176.9 Td (appliance \(a gas range, a furnace, 
 0.1 0.1 0.1 RG 994 239.9 m 994 172.9 l S
 0.4 w [] 0 d
 0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 172.9 m 994 172.9 l 994 157.9 l 68 157.9 l h B
-BT /F2 7.5 Tf 0 0 0 rg 71 162.9 Td (Check by hand: not read by Gordium yet) Tj ET
+BT /F2 7.5 Tf 0 0 0 rg 71 162.9 Td (Architect review: not read by Gordium yet) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 71 148.9 Td (9) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 94.83 148.9 Td (Handrails) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 210.58 148.9 Td (10 rules) Tj ET
@@ -352,7 +352,7 @@ BT /F2 7 Tf 0.54 0.33 0 rg 605.49 148.9 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 148.9 Td (R320.2, R320.3,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 139.9 Td (R320.4, R320.5,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 130.9 Td (R320.6) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 148.9 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 148.9 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 126.9 m 994 126.9 l S
 0.3 w [] 0 d
@@ -385,7 +385,7 @@ BT /F2 7 Tf 0.54 0.33 0 rg 605.49 117.9 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 117.9 Td (R321.1.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 108.9 Td (R321.1.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 99.9 Td (R321.1.3) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 117.9 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 117.9 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 95.9 m 994 95.9 l S
 0.3 w [] 0 d
@@ -417,7 +417,7 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 506.76 86.9 Td () Tj ET
 BT /F2 7 Tf 0.54 0.33 0 rg 605.49 86.9 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 86.9 Td (R315.2, R315.3,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 77.9 Td (R319.1) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 86.9 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 86.9 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 73.9 m 994 73.9 l S
 0.3 w [] 0 d
@@ -448,7 +448,7 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 506.76 64.9 Td () Tj ET
 1 0.95 0.84 rg 602.49 73.9 m 684.2 73.9 l 684.2 53.4 l 602.49 53.4 l h f
 BT /F2 7 Tf 0.54 0.33 0 rg 605.49 64.9 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 64.9 Td (R319.1, R319.6) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 64.9 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 64.9 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 53.4 m 994 53.4 l S
 0.3 w [] 0 d
@@ -507,13 +507,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (8b63) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (0f5df23fa9724793498231d11aead1b7a89a6029b346939054053dc184a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (95680) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (dee7a6b245258fa5a42e60af3fac7931ca39e9875e1ccc1876aa219e3be9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cdeb) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (fb8231394ccc5de3f025b484498a21a4c2f64b579973f2b2db0b1698e30c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (26e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (dd1e100511e2d4881c056e27988258b73eed8f871633c1d8751433d42e6) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (f86ff) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -536,7 +536,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 26011 >>
+<< /Length 25974 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -559,7 +559,7 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 506.76 698.4 Td () Tj ET
 1 0.95 0.84 rg 602.49 707.4 m 684.2 707.4 l 684.2 686.9 l 602.49 686.9 l h f
 BT /F2 7 Tf 0.54 0.33 0 rg 605.49 698.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 698.4 Td (R319.1) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 698.4 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 698.4 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 686.9 m 994 686.9 l S
 0.3 w [] 0 d
@@ -590,7 +590,7 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 506.76 677.9 Td () Tj ET
 1 0.95 0.84 rg 602.49 686.9 m 684.2 686.9 l 684.2 666.4 l 602.49 666.4 l h f
 BT /F2 7 Tf 0.54 0.33 0 rg 605.49 677.9 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 677.9 Td (R319.1) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 677.9 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 677.9 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 666.4 m 994 666.4 l S
 0.3 w [] 0 d
@@ -623,7 +623,7 @@ BT /F2 7 Tf 0.54 0.33 0 rg 605.49 657.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 657.4 Td (R318.3,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 648.4 Td (R318.3.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 639.4 Td (R318.3.2) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 657.4 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 657.4 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 635.4 m 994 635.4 l S
 0.3 w [] 0 d
@@ -656,7 +656,7 @@ BT /F2 7 Tf 0.54 0.33 0 rg 605.49 626.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 626.4 Td (R318.7.12,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 617.4 Td (R318.7.12.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 608.4 Td (R318.7.12.2) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 626.4 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 626.4 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 604.4 m 994 604.4 l S
 0.3 w [] 0 d
@@ -689,7 +689,7 @@ BT /F2 7 Tf 0.54 0.33 0 rg 605.49 595.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 595.4 Td (R318.7.13,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 586.4 Td (R318.7.13.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 577.4 Td (R318.7.13.2) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 595.4 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 595.4 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 573.4 m 994 573.4 l S
 0.3 w [] 0 d
@@ -722,7 +722,7 @@ BT /F2 7 Tf 0.54 0.33 0 rg 605.49 564.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 564.4 Td (R318.8.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 555.4 Td (R318.8.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 546.4 Td (R318.8.3) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 564.4 Td (Not read from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 564.4 Td (Not read from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 542.4 m 994 542.4 l S
 0.3 w [] 0 d
@@ -762,7 +762,7 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 488.4 Td (R319.4.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 479.4 Td (R319.4.2.1,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 470.4 Td (R319.4.2.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 461.4 Td (R319.6) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 533.4 Td (Not measured from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 533.4 Td (Not measured from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 457.4 m 994 457.4 l S
 0.3 w [] 0 d
@@ -796,7 +796,7 @@ BT /F2 7 Tf 0.54 0.33 0 rg 605.49 448.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 448.4 Td (R315.5.2.2,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 439.4 Td (R318.7.3,) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 430.4 Td (R318.7.6) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 448.4 Td (Not measured from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 448.4 Td (Not measured from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 426.4 m 994 426.4 l S
 0.3 w [] 0 d
@@ -828,7 +828,7 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 506.76 417.4 Td () Tj ET
 1 0.95 0.84 rg 602.49 426.4 m 684.2 426.4 l 684.2 404.4 l 602.49 404.4 l h f
 BT /F2 7 Tf 0.54 0.33 0 rg 605.49 417.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 417.4 Td (R318.3.1) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 417.4 Td (Not measured from the model yet: check by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 417.4 Td (Not measured from the model yet: review these) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 404.4 m 994 404.4 l S
 0.3 w [] 0 d
@@ -852,8 +852,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 417.4 Td (Not measured from the model yet: che
 BT /F1 7 Tf 0.1 0.1 0.1 rg 71 395.4 Td (22) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 94.83 395.4 Td (Not checked yet by Gordium) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 210.58 395.4 Td (Not checked yet by Gordium: hallway width \(R318.6\), ceiling) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 210.58 386.4 Td (height of a new house's rooms \(R313.1\) and 107 more: check) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 210.58 377.4 Td (these by hand) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 210.58 386.4 Td (height of a new house's rooms \(R313.1\) and 107 more:) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 210.58 377.4 Td (review these) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 210.58 368.9 Td (code_analysis.csv line 124) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 408.04 395.4 Td () Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 506.76 395.4 Td () Tj ET
@@ -861,8 +861,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 506.76 395.4 Td () Tj ET
 1 0.95 0.84 rg 602.49 404.4 m 684.2 404.4 l 684.2 365.9 l 602.49 365.9 l h f
 BT /F2 7 Tf 0.54 0.33 0 rg 605.49 395.4 Td (NEEDS REVIEW) Tj ET
 BT /F1 7 Tf 0.1 0.1 0.1 rg 687.2 395.4 Td () Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 395.4 Td (109 code sections Gordium doesn't check yet: check each by hand \(listed) Tj ET
-BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 386.4 Td (below; by name in the CSV\)) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 395.4 Td (109 code sections Gordium doesn't check yet: review each \(listed below; by) Tj ET
+BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 386.4 Td (name in the CSV\)) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 68 365.9 m 994 365.9 l S
 0.3 w [] 0 d
@@ -885,13 +885,13 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 386.4 Td (below; by name in the CSV\)) Tj ET
 0.1 0.1 0.1 RG 994 404.4 m 994 365.9 l S
 0.6 w [] 0 d
 1 0.95 0.84 rg 0.1 0.1 0.1 RG 68 365.9 m 994 365.9 l 994 262.9 l 68 262.9 l h B
-BT /F2 10 Tf 0.54 0.33 0 rg 78.84 347.9 Td (NEEDS REVIEW: not checked yet by Gordium, check these 109 code sections by hand: R318.6, R313.1, R313.1.1, R318.1, R319.1.1, R321.2.2, R318.7.5.3, R318.7.5.2.1, R318.7.7, R325.6, R325.7,) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 86.01 334.9 Td (R318.4, R318.7.11.2, R316.3, R314.2, R314.3, R314.5, R315.1, R315.4, R315.5, R315.5.1, R315.5.2.3, R315.5.3.1, R315.5.3.2, BO105.10.5, BO105.10.6, BO105.10.7, BO105.11, BO105.9, BO108.2,) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 81.83 321.9 Td (BO108.3, R102.6, R102.6.1, R102.6.2, R302.3, R302.3.1, R302.3.2, R302.3.3, R302.3.3.1, R302.3.3.2, R302.3.4, R302.3.5, R302.3.6, R302.3.6.1, R302.3.6.2, R302.3.6.3, R302.3.7, R310.2.2, R310.3.1,) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 98.23 308.9 Td (R310.4, R310.6, R316.2, R318.5, R318.7.5.4, R318.7.9, R319.4.3, R319.4.4, R319.5, R319.5.1, R319.7, R320.7, R321.1.4, R507.10, R507.10.1, R507.10.1.1, R507.10.1.2, R507.10.2, R507.10.3,) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 92.43 295.9 Td (R507.10.4, BF101.1, BF101.2, BF103.1, BO101.1, BO102.1, BO102.1.2, BO102.4, BO102.5, BO102.6, BO104.1, BO104.1.1, BO105.1, BO105.1.1, BO105.1.2, BO105.1.3, BO105.2.2, BO105.2.3,) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 90.75 282.9 Td (BO105.3, BO105.8, BO105.10.1, BO105.10.2, BO105.10.3, BO105.10.4, BO105.12, BO105.13, BO106.1.1, BO106.1.2, BO106.6, BO106.7, BO106.7.1, BO107.1, BO107.2, BO107.2.1, BO107.2.2,) Tj ET
-BT /F2 10 Tf 0.54 0.33 0 rg 380.36 269.9 Td (BO107.2.6, BO108.4, BO109.1, BO109.8.1, BO109.8.5, BO109.8.6) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 79.11 347.9 Td (NEEDS REVIEW: not checked yet by Gordium, review these 109 code sections: R318.6, R313.1, R313.1.1, R318.1, R319.1.1, R321.2.2, R318.7.5.3, R318.7.5.2.1, R318.7.7, R325.6, R325.7, R318.4,) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 82.12 334.9 Td (R318.7.11.2, R316.3, R314.2, R314.3, R314.5, R315.1, R315.4, R315.5, R315.5.1, R315.5.2.3, R315.5.3.1, R315.5.3.2, BO105.10.5, BO105.10.6, BO105.10.7, BO105.11, BO105.9, BO108.2, BO108.3,) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 85.72 321.9 Td (R102.6, R102.6.1, R102.6.2, R302.3, R302.3.1, R302.3.2, R302.3.3, R302.3.3.1, R302.3.3.2, R302.3.4, R302.3.5, R302.3.6, R302.3.6.1, R302.3.6.2, R302.3.6.3, R302.3.7, R310.2.2, R310.3.1, R310.4,) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 91.28 308.9 Td (R310.6, R316.2, R318.5, R318.7.5.4, R318.7.9, R319.4.3, R319.4.4, R319.5, R319.5.1, R319.7, R320.7, R321.1.4, R507.10, R507.10.1, R507.10.1.1, R507.10.1.2, R507.10.2, R507.10.3, R507.10.4,) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 95.49 295.9 Td (BF101.1, BF101.2, BF103.1, BO101.1, BO102.1, BO102.1.2, BO102.4, BO102.5, BO102.6, BO104.1, BO104.1.1, BO105.1, BO105.1.1, BO105.1.2, BO105.1.3, BO105.2.2, BO105.2.3, BO105.3,) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 86.58 282.9 Td (BO105.8, BO105.10.1, BO105.10.2, BO105.10.3, BO105.10.4, BO105.12, BO105.13, BO106.1.1, BO106.1.2, BO106.6, BO106.7, BO106.7.1, BO107.1, BO107.2, BO107.2.1, BO107.2.2, BO107.2.6,) Tj ET
+BT /F2 10 Tf 0.54 0.33 0 rg 407.32 269.9 Td (BO108.4, BO109.1, BO109.8.1, BO109.8.5, BO109.8.6) Tj ET
 0.4 w [] 0 d
 0.96 0.96 0.96 rg 0.1 0.1 0.1 RG 68 262.9 m 994 262.9 l 994 247.9 l 68 247.9 l h B
 BT /F2 7.5 Tf 0 0 0 rg 71 252.9 Td (Complies) Tj ET
@@ -1001,8 +1001,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 152.9 Td () Tj ET
 0.1 0.1 0.1 RG 994 161.9 m 994 114.4 l S
 0.6 w [] 0 d
 0.1 0.1 0.1 RG 68 114.4 m 994 114.4 l S
-BT /F1 6 Tf 0.35 0.35 0.35 rg 68 100.4 Td (Grouped as Gordium's panel groups the check: what does not comply \(each rule, with Required and Proposed\), what needs review, what to check by hand because Gordium can't read it yet, and what complies. A row's result is the most cautious of its rules \(the check's own results\). Every rule's own row, with its rule id, part, measured values,) Tj ET
-BT /F1 6 Tf 0.35 0.35 0.35 rg 68 92.4 Td (citation and the code's words, is in code_analysis.csv and permit_sheets.xlsx at the lines given. Required and Proposed are for reading: never rounded toward compliance; they never decide a result. Rules that don't apply are not listed.) Tj ET
+BT /F1 6 Tf 0.35 0.35 0.35 rg 68 100.4 Td (Grouped as Gordium's panel groups the check: what does not comply \(each rule, with Required and Proposed\), what needs review, what to review because Gordium can't read it yet, and what complies. A row's result is the most cautious of its rules \(the check's own results\). Every rule's own row, with its rule id, part, measured values, citation and) Tj ET
+BT /F1 6 Tf 0.35 0.35 0.35 rg 68 92.4 Td (the code's words, is in code_analysis.csv and permit_sheets.xlsx at the lines given. Required and Proposed are for reading: never rounded toward compliance; they never decide a result. Rules that don't apply are not listed.) Tj ET
 1.2 w [] 0 d
 0.1 0.1 0.1 RG 54 770.4 m 1202.4 770.4 l 1202.4 21.6 l 54 21.6 l h S
 1.2 w [] 0 d
@@ -1041,13 +1041,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (8b63) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (0f5df23fa9724793498231d11aead1b7a89a6029b346939054053dc184a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (95680) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (dee7a6b245258fa5a42e60af3fac7931ca39e9875e1ccc1876aa219e3be9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cdeb) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (fb8231394ccc5de3f025b484498a21a4c2f64b579973f2b2db0b1698e30c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (26e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (dd1e100511e2d4881c056e27988258b73eed8f871633c1d8751433d42e6) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (f86ff) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1070,12 +1070,12 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 8791 >>
+<< /Length 8784 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: FLOOR AT 10'-0") Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Residential Code 2025\): 1 does not comply · 7 to review · 10 comply · 13 parts not read yet · 109 sections not checked yet \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 708.4 Td (Not checked yet by Gordium: 109 code sections, check them by hand \(code_analysis.csv line 124\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 708.4 Td (Not checked yet by Gordium: 109 code sections, review them \(code_analysis.csv line 124\)) Tj ET
 1.6 w [] 0 d
 0.93 0.95 0.98 rg 0.1 0.1 0.1 RG 113.2 402.4 m 383.2 402.4 l 383.2 672.4 l 113.2 672.4 l h B
 BT /F2 7 Tf 0 0 0 rg 227 541.4 Td (BEDROOM 3) Tj ET
@@ -1211,13 +1211,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (8b63) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (0f5df23fa9724793498231d11aead1b7a89a6029b346939054053dc184a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (95680) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (dee7a6b245258fa5a42e60af3fac7931ca39e9875e1ccc1876aa219e3be9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cdeb) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (fb8231394ccc5de3f025b484498a21a4c2f64b579973f2b2db0b1698e30c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (26e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (dd1e100511e2d4881c056e27988258b73eed8f871633c1d8751433d42e6) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (f86ff) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1240,12 +1240,12 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 10185 >>
+<< /Length 10178 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
 BT /F2 7.5 Tf 0.7 0.15 0.12 rg 68 728.4 Td (Egress result: DOES NOT COMPLY) Tj ET
 BT /F1 7.5 Tf 0.1 0.1 0.1 rg 68 718.4 Td (Egress \(NY State Residential Code 2025\): 1 does not comply · 7 to review · 10 comply · 13 parts not read yet · 109 sections not checked yet \(the check's own count\)) Tj ET
-BT /F2 7.5 Tf 0.54 0.33 0 rg 68 708.4 Td (Not checked yet by Gordium: 109 code sections, check them by hand \(code_analysis.csv line 124\)) Tj ET
+BT /F2 7.5 Tf 0.54 0.33 0 rg 68 708.4 Td (Not checked yet by Gordium: 109 code sections, review them \(code_analysis.csv line 124\)) Tj ET
 0.6 w [] 0 d
 0.9 0.9 0.9 rg 0.1 0.1 0.1 RG 68 692.4 m 994 692.4 l 994 668.4 l 68 668.4 l h B
 BT /F2 7 Tf 0 0 0 rg 71 682.4 Td (Mark) Tj ET
@@ -1405,13 +1405,13 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 524.9 Td (8b63) Tj ET
 0.55 0.55 0.55 RG 1008 514.9 m 1202.4 514.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 506.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 497.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (0f5df23fa9724793498231d11aead1b7a89a6029b346939054053dc184a) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (95680) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 489.9 Td (dee7a6b245258fa5a42e60af3fac7931ca39e9875e1ccc1876aa219e3be9) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 481.9 Td (cdeb) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 471.9 m 1202.4 471.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 463.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (fb8231394ccc5de3f025b484498a21a4c2f64b579973f2b2db0b1698e30c) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (26e8) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 454.9 Td (dd1e100511e2d4881c056e27988258b73eed8f871633c1d8751433d42e6) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 446.9 Td (f86ff) Tj ET
 0.3 w [] 0 d
 0.55 0.55 0.55 RG 1008 436.9 m 1202.4 436.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 428.9 Td (INTERIOR DRAWING CHECKED) Tj ET
@@ -1444,16 +1444,16 @@ xref
 0000000141 00000 n 
 0000000238 00000 n 
 0000000340 00000 n 
-0000027371 00000 n 
-0000027508 00000 n 
-0000053571 00000 n 
-0000053708 00000 n 
-0000062550 00000 n 
-0000062688 00000 n 
-0000072926 00000 n 
-0000073065 00000 n 
+0000027363 00000 n 
+0000027500 00000 n 
+0000053526 00000 n 
+0000053663 00000 n 
+0000062498 00000 n 
+0000062636 00000 n 
+0000072867 00000 n 
+0000073006 00000 n 
 trailer
 << /Size 14 /Root 1 0 R /Info 13 0 R >>
 startxref
-73193
+73134
 %%EOF
