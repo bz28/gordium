@@ -1992,13 +1992,19 @@ internal static class Program
                     Step(make(theme, []), "22e_detail_hidden_by_filter_keeps_it_apartment", 740, dark, p =>
                     {
                         bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
-                        var all = rows.Groups.SelectMany(g => g.AllRows).ToList();
-                        Check(all.Any(r => r.Verdict == Verdict.DoesNotComply), "22e: the apartment has a fail (the Fail filter stays after a check only then)");
+                        // the apartment's real answer has no fail (the Fail filter would fall back to All): one stair result made
+                        // to fail, far from the passing zoning use row, so the filter stays and hides that row
+                        var failRows = ResultRows.Build(LoadFailing(Path.Combine(answers, "four_unit_apartment_check_answer.json"),
+                                                                cs => cs == "stairs_ramps_and_doors"), "New Construction", [], null);
+                        var all = failRows.Groups.SelectMany(g => g.AllRows).ToList();
+                        var hasFail = all.Any(r => r.Verdict == Verdict.DoesNotComply);
+                        Check(hasFail, "22e: the apartment has a fail (the Fail filter stays after a check only then)");
+                        if (!hasFail) return;
                         // a passing row with a fold a fresh check leaves closed: opened for it and left open, they'd leak
-                        var first = ResultViewList.OpenAtFirst(rows.Views!).ToHashSet(StringComparer.Ordinal);
-                        IEnumerable<string> Closed(string id) => CalmPane.PathTo(rows.Views!, id, questions).Where(k => !first.Contains(k));
+                        var first = ResultViewList.OpenAtFirst(failRows.Views!).ToHashSet(StringComparer.Ordinal);
+                        IEnumerable<string> Closed(string id) => CalmPane.PathTo(failRows.Views!, id, questions).Where(k => !first.Contains(k));
                         var passing = all.First(r => r.Verdict == Verdict.Complies && Closed(r.Id).Any());
-                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.Show(title, when, failRows, Labels(apartment), questions, key: "apt");
                         p.OpenResult(passing.Id);
                         Settle(p.View);
                         Check(Detail(), "22e: a passing result's detail open");
@@ -2006,7 +2012,7 @@ internal static class Program
                         Settle(p.View);
                         p.Click();
                         p.Progress(CheckStage.Reading, DateTime.Now, "apt");
-                        p.Show(title, when.AddMinutes(1), rows, Labels(apartment), questions, key: "apt");
+                        p.Show(title, when.AddMinutes(1), failRows, Labels(apartment), questions, key: "apt");
                         Settle(p.View);
                         Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)), "22e: the Fail filter kept after the check");
                         Check(!Detail(), "22e: the passing result the Fail filter hides: the filtered list, never the filter reset to show it");
