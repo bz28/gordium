@@ -1,0 +1,66 @@
+# Revit Documentation (apps/revit_documentation)
+
+A side panel in Revit 2027 that helps an architect classify rooms.
+
+It is for buildings under the Building Code of New York State. The Residential Code has no occupancy groups, so a building with homes in it is asked first which code it is built to. If the answer is the Residential Code, neither step applies, nothing is checked and nothing passes.
+
+- **Step 1, Confirm room uses.** The panel suggests what each room is used for, mostly from its name. You confirm or correct it.
+- **Step 2, Classify occupancies.** It suggests each room's occupancy group under the 2025 Building Code of New York State and cites the section. You approve it or choose another.
+
+The panel reads and writes the model. A separate checker, in plain Python with no AI, decides what to suggest and what passes.
+
+It does not do a full code review. It covers only these two steps, and the architect makes every decision.
+
+It is a separate add-in from Gordium's own (`apps/revit_addin`): its own name, folder and ribbon panel, so the two never clash. The checker it talks to is `packages/documentation_steps`.
+
+## Install
+
+You need Revit 2027, the .NET 10 SDK, and this repo's `.venv` (it needs only PyYAML).
+
+1. Close Revit.
+2. From this folder, in PowerShell: `powershell -ExecutionPolicy Bypass -File install.ps1` (`-Python <python.exe>` for another Python).
+3. Open Revit. If the build is not signed (this computer's Gordium trial certificate, as `sign_addin.ps1` makes), Revit asks whether to load it.
+
+It installs to `%LOCALAPPDATA%\GordiumDocs`, for your Windows user only, and runs the checker from this clone. After changing C#, install again. After changing Python or a rule, restart Revit. `-Remove` takes it out; marks already in projects stay.
+
+## Use
+
+1. Open a project. On the **Gordium** tab, click **Rooms and groups**.
+2. Tick the floor plans to check, then click **Check**. Only rooms on those plans' levels are checked. Clicking a plan's name opens it. Your ticks are remembered on this computer, not in the model.
+3. Step 1: confirm the suggested uses, one by one or all at once. Choose a use where the panel has none. For an enclosed space with no room, choose **Place room** or **Not a room**.
+4. Click **Next**.
+5. Step 2: answer the questions, then approve the groups. The plan shows each room's group in colour. This is a preview, not part of the model.
+
+Clicking a row shows its room in Revit. Selecting a room in Revit opens its row. If the panel says the model changed, click **Check again**.
+
+## Safety rules
+
+- Nothing is written without a click.
+- Each click that writes is one undo, even when it covers many rooms.
+- A room passes step 2 only with a confirmed use and an approved group the code allows. If you approve a group the code does not allow, the room is marked "Not allowed".
+- Unclear rooms are asked about. So is any missing fact that could change the group.
+- Where the code leaves the choice to a person, the room stays open for review, even after you approve a group.
+- If the model changes while a click is being worked out, nothing is written.
+
+## What is written into the model
+
+The first click that confirms, answers or approves adds four text parameters to the project.
+
+| Mark | Kept on | Holds |
+|---|---|---|
+| `Gordium: Room use` | Room | The confirmed use |
+| `Gordium: Group facts` | Room and Project Information | Your answers to the questions |
+| `Gordium: Occupancy group` | Room | The approved group |
+| `Gordium: Not rooms` | Project Information | Spaces you said are not rooms |
+
+Approving a group also fills in the room's own **Occupancy** field, if it is blank or holds the last approved group. Other text there is left alone. Revit may not let the field be filled in for rooms in repeated groups or key schedules. The approval is still kept, and the panel says how many rooms were affected.
+
+**Place room** adds a Room to the model.
+
+## Folders
+
+| Path | Contents |
+|---|---|
+| `src\` | The panel: `DocPane.cs` (the pane), `RoomRead.cs` (what is read from the model), `DocJob.cs` (writes, one undo per click), `DocMarks.cs` (the marks), `Checker.cs` (the Python checker, kept running) |
+| `src\gordium_look\` | Copies of Gordium's pane look (colours, fonts, styles), so the two panels look alike |
+| `tools\pane_render\` | Draws the pane off-screen from a sample read, with no Revit (`render.sh <script.json> <out dir>`) |
