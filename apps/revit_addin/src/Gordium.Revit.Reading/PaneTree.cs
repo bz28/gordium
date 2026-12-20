@@ -84,7 +84,7 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
 /// isn't checked (a "Not checked" row the row's own words don't explain).</summary>
 public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string? Why = null)
 {
-    /// <summary>A Architect review row's tick (<see cref="HandChecks"/>): true ticked, false not; null where the row offers
+    /// <summary>An Architect review row's tick (<see cref="HandChecks"/>): true ticked, false not; null where the row offers
     /// none. Never changes <see cref="Status"/>: a ticked row is still "Check by hand", never a pass.</summary>
     public bool? Done { get; init; }
 
