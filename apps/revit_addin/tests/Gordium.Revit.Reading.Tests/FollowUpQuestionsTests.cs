@@ -170,7 +170,7 @@ public sealed class FollowUpQuestionsTests
     }
 
     /// <summary>Review round 1: a result's page offered the follow-ups the card held back ("Answer 5 questions" with one
-    /// question in the card).</summary>
+    /// question in the card). Since GOD-29 the page asks them in place: the same questions as the card.</summary>
     [Fact]
     public void A_results_page_offers_the_questions_the_card_shows()
     {
@@ -181,13 +181,19 @@ public sealed class FollowUpQuestionsTests
         DetailPage Page(SetupDraft? draft) =>
             DetailPages.Of(Details.Of(p, at, placed.Count, null, null), p, ResultViews.CardsOf(m.Views!, p.Row.Id, Fields(), draft));
         var held = Page(null);
-        Assert.Equal("Answer 1 question", held.ActionWords);
+        // answered on the page itself (design pass section 12, Decision 6): no button that sends the architect away, and
+        // the page's questions are the card's, follow-ups held back the same way
+        Assert.Equal(CalloutAction.Answer, held.Action);
+        Assert.Null(held.ActionWords);
+        int Asked(SetupDraft? draft) => ResultViews.QuestionsOf(m.Views!, p.Row.Id, Fields(), draft).Count;
+        Assert.Equal(1, Asked(null));
         // the page's asks: its headline and those listed in its box (GOD-12 item 3: no What to do steps)
         var said = held.Asks.Prepend(held.Headline!).ToList();
         Assert.Contains(said, s => s.StartsWith("Is there an ADU", StringComparison.Ordinal));
         Assert.DoesNotContain(said, s => s.StartsWith("Is the ADU detached", StringComparison.Ordinal));
-        Assert.Equal("Answer 2 questions", Page(Draft((Marks.AccessoryDwellingUnit, "Yes"))).ActionWords);
-        Assert.Equal("Answer 1 question", Page(Draft((Marks.AccessoryDwellingUnit, "No"))).ActionWords);
+        Assert.Equal(2, Asked(Draft((Marks.AccessoryDwellingUnit, "Yes"))));
+        Assert.Equal(1, Asked(Draft((Marks.AccessoryDwellingUnit, "No"))));
+        Assert.Null(Page(Draft((Marks.AccessoryDwellingUnit, "Yes"))).ActionWords);
         // without the fields (not read), the follow-ups are held back the same way
         Assert.Equal(1, ResultViews.CardsOf(m.Views!, p.Row.Id).Count(c => c.Kind == FixKind.Answer));
     }

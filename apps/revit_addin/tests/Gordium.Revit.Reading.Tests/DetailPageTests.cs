@@ -255,8 +255,9 @@ public sealed class DetailPageTests
             var questions = asks.Count(a => a.Kind == FixKind.Answer);
             if (questions > 0)
             {
+                // answered on the page itself (design pass section 12, Decision 6): no button sending the architect away
                 Assert.Equal(CalloutAction.Answer, page.Action);
-                Assert.Equal(questions == 1 ? "Answer 1 question" : $"Answer {questions} questions", page.ActionWords);
+                Assert.Null(page.ActionWords);
             }
         }
         // the brief's row: two exits from Apartment South L1 waits on the occupancy group among its questions (the
@@ -265,7 +266,9 @@ public sealed class DetailPageTests
         var exitQuestions = ResultViews.CardsOf(m.Views!, exits.Row.Row.Id).Count(c => c.Kind == FixKind.Answer);
         Assert.True(exitQuestions >= 2, $"{exitQuestions} questions");
         Assert.Equal(CalloutAction.Answer, exits.Page.Action);
-        Assert.Equal($"Answer {exitQuestions} questions", exits.Page.ActionWords);
+        Assert.Null(exits.Page.ActionWords);
+        // the page asks each of them in place: the card's questions for this result, each once
+        Assert.Equal(exitQuestions, ResultViews.QuestionsOf(m.Views!, exits.Row.Row.Id).Count);
         Assert.Contains("Set the occupancy group.", exits.Page.Asks);
         Assert.Equal(exits.Page.Asks.Any(st => st.StartsWith("Work out the occupant load by hand", StringComparison.Ordinal)),
                      ResultViews.CardsOf(m.Views!, exits.Row.Row.Id).Any(c => c.Headline.StartsWith("Work out the occupant load", StringComparison.Ordinal)));
@@ -396,7 +399,7 @@ public sealed class DetailPageTests
         var draft = new SetupDraft();
         Assert.Empty(ProjectQuestions.Writes(questions, draft).Writes);
         Assert.Equal(0, ProjectQuestions.Unsaved(questions, draft));
-        Assert.Equal("Save and check again", ProjectQuestions.SaveWords(0));
+        Assert.Equal("Save and check", ProjectQuestions.SaveWords(0));
         draft.Choose(Marks.SprinklerSystem, SprinklerWords.Table.Words[0]);
         draft.Choose(Marks.CornerLot, "No");
         draft.Choose(Marks.Zone, "R-1b");                                       // not a question here: never written from the card
@@ -404,7 +407,7 @@ public sealed class DetailPageTests
         Assert.Empty(problems);
         Assert.Equal([Marks.SprinklerSystem, Marks.CornerLot], writes.Select(w => w.Mark).OrderBy(x => x == Marks.CornerLot));
         Assert.All(writes, w => Assert.Equal(SetupFacts.ProjectInformation, w.Element));
-        Assert.Equal("Save 2 answers and check again", ProjectQuestions.SaveWords(ProjectQuestions.Unsaved(questions, draft)));
+        Assert.Equal("Save 2 answers and check", ProjectQuestions.SaveWords(ProjectQuestions.Unsaved(questions, draft)));
         // a count that isn't a whole number is refused with why, and not written
         draft.Choose(Marks.DwellingUnits, "four");
         var refused = ProjectQuestions.Writes(questions, draft);
@@ -452,7 +455,7 @@ public sealed class DetailPageTests
         Assert.True(ResultList.Stops(foot));
         Assert.True(ResultViewList.Saves(foot, "Enter"));
         Assert.False(ResultViewList.Saves(question, "Enter"));
-        Assert.Contains("Save and check again", ResultViewList.Spoken(foot), StringComparison.Ordinal);
+        Assert.Contains("Save at the foot of the pane", ResultViewList.Spoken(foot), StringComparison.Ordinal);
         // review round 2: the foot says the scope note drawn in it, and promises no answer that isn't chosen
         Assert.StartsWith(string.Join(" ", new[] { foot.Scope, ResultViewList.FootWords }.OfType<string>()), ResultViewList.Spoken(foot), StringComparison.Ordinal);
         Assert.DoesNotContain("the answers chosen", ResultViewList.Spoken(foot), StringComparison.Ordinal);

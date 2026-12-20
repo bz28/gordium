@@ -191,7 +191,7 @@ public sealed class CalmSetupTests
         Assert.Contains("if (!ReferenceEquals(child, _tabs))\n                    child.IsEnabled = !value;", setup, StringComparison.Ordinal);
         Assert.DoesNotContain("_setup.IsEnabled = false", view, StringComparison.Ordinal);
         Assert.Contains("_setup.ReadOnly = true;", view, StringComparison.Ordinal);
-        Assert.Contains("{ ReadOnly = _checkAgainState.IsRunning }", view, StringComparison.Ordinal);
+        Assert.Contains("{ ReadOnly = _checkAgainState.IsRunning, CheckedBefore = _everShown }", view, StringComparison.Ordinal);
         // item 3: the form stays in view while the check runs, on every tab
         Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: false));
         // item 5: the kept scroll applied when the form is shown anew
