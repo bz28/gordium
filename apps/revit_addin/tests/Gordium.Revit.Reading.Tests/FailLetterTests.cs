@@ -327,7 +327,7 @@ public sealed class FailLetterTests
         Assert.Equal("From the check at 21:24, before the check you cancelled", PaneWords.ExportFrom(At, CalmPane.DoesNotComply, stale: true, StaleReason.Cancelled));
         // one secondary button in the foot (Check again is the screen's one primary, in the header), greyed while a check runs
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
-        Assert.Contains("private bool ExportEnabled => !_checkAgainState.Busy;", view, StringComparison.Ordinal);
+        Assert.Contains("private bool ExportEnabled => PaneWords.ActionsOpen(CheckRuns);", view, StringComparison.Ordinal);
         Assert.DoesNotContain("Content = \"Export to Excel\"", view, StringComparison.Ordinal);
         Assert.DoesNotContain("new C.Button { Content = \"Summary\"", view, StringComparison.Ordinal);
         // review round 1: the menu in the pane's theme (dark too), and which check it exports said on the button

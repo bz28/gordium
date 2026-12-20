@@ -241,9 +241,14 @@ public sealed class PaneTreeTests
         // each status's filter (a job's: PaneJobsTests)
         foreach (var f in PaneTree.Filters.Where(f => f is not PaneFilter.All && PaneTree.JobsOf(f) is null))
         {
-            var rows = Layout(m, AllOpen(m, f)).OfType<ListRowEntry>().ToList();
+            var laid = Layout(m, AllOpen(m, f));
+            var rows = laid.OfType<ListRowEntry>().ToList();
             Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
-            Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
+            // the Fail filter's whole list is the numbered letter (GOD-28): its fails are its items, never tree rows
+            if (f is PaneFilter.Fail)
+                Assert.Contains(laid, e => e is FailItemEntry);
+            else
+                Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
         }
         // Check by hand: no button of its own; the lock is under Architect review (GOD-20: the section at the foot is gone)
         Assert.Contains(Layout(m, AllOpen(m, PaneFilter.Review)).OfType<ListRowEntry>(), e => e.Row.Row.RuleKey == "L" && e.Mark!.Status == RowStatus.ByHand);
