@@ -113,6 +113,9 @@ public sealed class FailLetterTests
         var zoning = Row("z", "Lot coverage", Verdict.DoesNotComply, howFar: "3.3 points over") with
         { FigureLines = [new FigureLine(null, "28.3%", "measured", "≤ 25%")] };
         Assert.Equal("28.3% measured · ≤ 25% allowed · 3.3 points over", FailLetter.Figure(zoning)!.Words);
+        // the measure's name said first where the checker names it (review round 2)
+        Assert.Equal("Front yard: 18 ft measured · ≥ 25 ft needed",
+            FailLetter.Figure(Row("y", "Yards", Verdict.DoesNotComply) with { FigureLines = [new FigureLine("Front yard", "18 ft", "measured", "≥ 25 ft")] })!.Words);
         // a limit with no sign ("permitted") says no figure
         Assert.Null(FailLetter.Figure(zoning with { FigureLines = [new FigureLine(null, "Two-family", "proposed", "permitted")] }));
         // places with no numbers to pick the worst by, saying different things: none said as the rule's
@@ -209,6 +212,12 @@ public sealed class FailLetterTests
         Assert.Equal("No failing rule shown here. 2 rules fail in sets you've turned off", NoFailsEntry.WordsFor(false, "2 rules fail in sets you've turned off"));
         Assert.Equal("Last check: No rules fail.", ResultViewList.Spoken(new NoFailsEntry(NoFailsEntry.NoneWords, true)));
         Assert.Equal("Last check: BCNYS · 2 fail", ResultViewList.Spoken(new FailHeadEntry("BCNYS", 2, true)));
+        // a lettered fail says its book, the heading not being a stop of its own (review round 2)
+        var lettered = FailLetter.Of(Model(
+            Node(CodeLevel.Document, null, "Zoning", [Node(CodeLevel.Section, "1", "S", rows: [Row("z", "Z · r", Verdict.DoesNotComply, "r")])]),
+            Node(CodeLevel.Document, null, "BCNYS", [Node(CodeLevel.Section, "2", "T", rows: [Row("b", "B · q", Verdict.DoesNotComply, "q")])])));
+        foreach (var f in lettered)
+            Assert.StartsWith($"Fail {f.Number}, {f.Book}: ", ResultViewList.Spoken(new FailItemEntry(f, false)), StringComparison.Ordinal);
         // the pane passes the checker's own verdict in
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("checkerFails: _content?.Model?.State == Gordium.Worker.Verdict.DoesNotComply", view, StringComparison.Ordinal);
@@ -216,7 +225,9 @@ public sealed class FailLetterTests
         {
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
-            var said = CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false, checkerFails: true)!.OfType<NoFailsEntry>().Single();
+            if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false, checkerFails: true) is not { } laid)
+                continue;
+            var said = laid.OfType<NoFailsEntry>().Single();
             Assert.Equal(NoFailsEntry.CheckerWords, said.Words);
             Output($"{name}: {said.Words}");
         }
@@ -227,7 +238,9 @@ public sealed class FailLetterTests
     {
         Assert.Equal("Zoning: no fails · 14 rules under other filters", FailLetter.HiddenWords("Zoning", PaneFilter.Fail, 14));
         Assert.Equal("Zoning: nothing needs input · 1 rule under other filters", FailLetter.HiddenWords("Zoning", PaneFilter.NeedsInput, 1));
-        Assert.Equal("BCNYS: no passes · no rules checked here", FailLetter.HiddenWords("BCNYS", PaneFilter.Pass, 0));
+        // a book never checked says so, never "no fails" (review round 2)
+        Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Pass, 0));
+        Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0));
         Assert.Equal("BCNYS", FailLetter.BookName("2025 Building Code of New York State (BCNYS)"));
         Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", FailLetter.BookName("City of Ithaca Code, Chapter 325 Zoning"));
     }

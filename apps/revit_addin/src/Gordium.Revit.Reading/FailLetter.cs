@@ -229,8 +229,9 @@ public static class FailLetter
                 return new FigureSaid(lead, head[lead.Length..], f.Words[at..], far);
             }
         }
-        if (row.FigureLines is [{ Measured: { Length: > 0 } got, Limit: var limit, How: var how }] && Signed(limit) is { } need)
-            return new FigureSaid("", got, $" {how} · {limit} {need}", far);
+        // which measure it is said first where the checker names it ("Front yard: 18 ft measured …"; review round 2)
+        if (row.FigureLines is [{ Measured: { Length: > 0 } got, Limit: var limit, How: var how, What: var what }] && Signed(limit) is { } need)
+            return new FigureSaid(string.IsNullOrWhiteSpace(what) ? "" : what + ": ", got, $" {how} · {limit} {need}", far);
         return null;
     }
 
@@ -254,6 +255,7 @@ public static class FailLetter
     /// <summary>"City of Ithaca Zoning: no fails · 14 rules under other filters": a hidden book's grey line, its count the
     /// book's rules the filters count (the tree's, by rule), or "nothing checked here" where it has none.</summary>
     public static string HiddenWords(string book, PaneFilter filter, int rules) =>
-        $"{book}: {NoneWords(filter)} · " + (rules == 0 ? "no rules checked here"
-            : $"{RuleCounts.RulesWords(rules)} under other filters");
+        // a book with no rule checked says only that (review round 2: "no fails" over a book never checked reassured)
+        rules == 0 ? $"{book}: not checked"
+            : $"{book}: {NoneWords(filter)} · {RuleCounts.RulesWords(rules)} under other filters";
 }
