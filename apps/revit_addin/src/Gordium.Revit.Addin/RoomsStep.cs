@@ -356,6 +356,8 @@ internal sealed class RoomsStep : ISetupStep
         if (unsaved > 0 && accepting is { Content: string acceptWords })
         {
             accepting.Content = ListPages.AcceptLabel(acceptWords, _screen, _draft, i.Key);
+            // a screen reader says the label as shown (review round 2 of the walkthrough fixes: it kept "Accept all 14")
+            System.Windows.Automation.AutomationProperties.SetName(accepting, (string)accepting.Content);
             if (accepting.ToolTip is C.ToolTip { Content: C.TextBlock { Text: var said } } t)
                 t.Content = new C.TextBlock { Text = ListPages.AcceptTip(said, _screen, _draft, i.Key), TextWrapping = W.TextWrapping.Wrap, MaxWidth = 360 };
             else if (accepting.ToolTip is string plain)
@@ -415,11 +417,12 @@ internal sealed class RoomsStep : ISetupStep
     {
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = MarkWhyTag };
         inside.Children.Add(Muted(l.WhyAsked + " " + RoomsMarks.NothingSaved, top: 0, wrap: true));
-        var all = Button(RoomsMarks.AcceptAll(l.Suggestions.Count), primary: true,
+        var taken = ListPages.NotAnswered(_screen, _draft, l.Key, l.Suggestions);
+        var all = Button(RoomsMarks.AcceptAll(taken.Count), primary: true,
                          (SetupSteps.SuggestsLine(l) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
         all.Tag = AcceptAllTag;
-        // counted as written (one per element and mark: SetupWrites.Accept)
-        all.Click += (_, _) => _do.AcceptList(l.Key, l.Suggestions, ListPages.AcceptSaid(_screen, _draft, l.Key, l.Suggestions, 0, SetupWrites.Accept(l.Suggestions).Count, RoomsMarks.PlainName(l)));
+        // counted as written (one per element and mark: SetupWrites.Accept), never one the architect answered
+        all.Click += (_, _) => _do.AcceptList(l.Key, taken, ListPages.AcceptSaid(_screen, _draft, l.Key, taken, 0, SetupWrites.Accept(taken).Count, RoomsMarks.PlainName(l)));
         _foot.Children.Add(all);
         if (l.Unset.Count > 0)
             _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n), $"Selects the {l.Unset.Count} not set in Revit"));
@@ -953,12 +956,15 @@ internal sealed class RoomsStep : ISetupStep
             drop.Children.Add(Muted($"{(r.Count() == 1 ? r.First().Label + ": " + r.First().Words : $"{r.Count()} suggested {r.First().Words}")} · based on {r.Key}", top: 3, wrap: true));
         if (reasons.Count > 6)
             drop.Children.Add(Muted($"{reasons.Count - 6} more reasons: on each one's hover", top: 3, wrap: true));
-        if (line.Suggestions.Count > 0)
+        // the suggestions on rows the architect hasn't picked: a picked row is saved as picked, counted once (review
+        // round 2 of the walkthrough fixes)
+        var taken = ListPages.NotAnswered(_screen, _draft, line.Key, line.Suggestions);
+        if (taken.Count > 0)
         {
-            var all = Button(RoomsMarks.AcceptAll(line.Suggestions.Count), primary: true,
+            var all = Button(RoomsMarks.AcceptAll(taken.Count), primary: true,
                              (SetupSteps.SuggestsLine(line) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
             all.Tag = AcceptAllTag;
-            all.Click += (_, _) => _do.AcceptList(line.Key, line.Suggestions, ListPages.AcceptSaid(_screen, _draft, line.Key, line.Suggestions, SetupWrites.Accept(line.Suggestions).Count, 0, RoomsMarks.PlainName(line)));
+            all.Click += (_, _) => _do.AcceptList(line.Key, taken, ListPages.AcceptSaid(_screen, _draft, line.Key, taken, SetupWrites.Accept(taken).Count, 0, RoomsMarks.PlainName(line)));
             _foot.Children.Add(all);
         }
         var select = needs ? line.Unset : line.SavedIds;

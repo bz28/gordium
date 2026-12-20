@@ -199,8 +199,8 @@ public sealed class ListPagesTests
         // element and mark), never a suggestion twice
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("committed is not null ? \"Saved as one undo step (Ctrl+Z undoes it).\"", flow, StringComparison.Ordinal);
-        Assert.Contains("ListPages.AcceptSaid(_screen, _draft, l.Key, l.Suggestions, 0, SetupWrites.Accept(l.Suggestions).Count", Env.SetupUi, StringComparison.Ordinal);
-        Assert.Contains("ListPages.AcceptSaid(_screen, _draft, line.Key, line.Suggestions, SetupWrites.Accept(line.Suggestions).Count, 0", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("ListPages.AcceptSaid(_screen, _draft, l.Key, taken, 0, SetupWrites.Accept(taken).Count", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("ListPages.AcceptSaid(_screen, _draft, line.Key, taken, SetupWrites.Accept(taken).Count, 0", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("SavedWords(l.Suggestions.Count", Env.SetupUi, StringComparison.Ordinal);
     }
 
@@ -507,6 +507,56 @@ public sealed class ListPagesTests
             draft.TickMark(Marks.EscapeOpening, id, id, false);
         Assert.StartsWith("All answered", ListPages.CardLine(screen2, draft, line), StringComparison.Ordinal);
         Assert.Contains("ListPages.CardLine(_screen, _draft, l)", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    // review round 2 of the walkthrough fixes: a menu page (Room function), Gordium suggesting a word on two rooms and
+    // the architect picking another on one of them
+    private static ChecklistLine FunctionMenu()
+    {
+        static Suggestion S(string id) => new(id, false, Marks.RoomFunction, new MarkValue(true, Text: "residential"), "residential", id, "named");
+        return new ChecklistLine("room_function", Marks.RoomFunction, "Room function (occupant loads)", "rooms", 0, 2, ["r1", "r2"], false, false, "", "",
+                                 [S("r1"), S("r2")], [])
+        {
+            Picks = [new PickElement("r1", "R1", "Level 1", null, ["residential", "business"]), new PickElement("r2", "R2", "Level 1", null, ["residential", "business"])],
+        };
+    }
+
+    [Fact]
+    public void An_accept_writes_the_architect_s_answer_never_gordium_s_on_the_same_element()
+    {
+        var line = FunctionMenu();
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        draft.Pick(Marks.RoomFunction, "r1", "R1", "business");
+        // every suggestion passed in, the one on r1 included: r1 is written once, with the architect's word
+        var writes = ListPages.AcceptWrites(screen, draft, "room_function", line.Suggestions);
+        Assert.Equal(["business"], writes.Where(w => w.Element == "r1").Select(w => w.Value.Text));
+        Assert.Equal(["residential"], writes.Where(w => w.Element == "r2").Select(w => w.Value.Text));
+        Assert.Equal(2, writes.Count);
+        // step 3 says what was written: 2 picks, not 3
+        Assert.Equal(ListPages.SavedWords(2, 0, "room function"),
+                     ListPages.AcceptSaid(screen, draft, "room_function", line.Suggestions, 2, 0, "room function"));
+        // the menu page takes only the suggestion on the row not picked, so its label counts what is written
+        var taken = ListPages.NotAnswered(screen, draft, "room_function", line.Suggestions);
+        Assert.Equal(["r2"], taken.Select(x => x.Element));
+        Assert.Contains("ListPages.NotAnswered(_screen, _draft, line.Key, line.Suggestions)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("RoomsMarks.AcceptAll(taken.Count)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("AutomationProperties.SetName(accepting, (string)accepting.Content)", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_card_with_a_room_to_clear_says_it_never_all_answered()
+    {
+        var line = FunctionMenu() with { CountWords = "Room function: 0 of 3 rooms set, 1 to clear (a function on a corridor: C1)" };
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        draft.Pick(Marks.RoomFunction, "r1", "R1", "business");
+        draft.Pick(Marks.RoomFunction, "r2", "R2", "business");
+        Assert.Equal(0, ListPages.Counts(screen, draft, "room_function").Need);
+        Assert.True(ListPages.Unsaved(screen, draft, "room_function") > 0);
+        var said = ListPages.CardLine(screen, draft, line);
+        Assert.DoesNotContain("All answered", said, StringComparison.Ordinal);
+        Assert.Equal(RoomsMarks.NeedsLine(line), said);
     }
 
     [Fact]

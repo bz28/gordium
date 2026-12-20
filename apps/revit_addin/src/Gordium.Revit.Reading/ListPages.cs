@@ -318,17 +318,30 @@ public static class ListPages
         return SavedWords(Math.Max(0, picks - (replaced - fromAnswers)) + p, answers - fromAnswers + a, name);
     }
 
-    /// <summary>A needs-you card's line for a chip or menu list: "All answered" only where the page answers every one
-    /// and some are not saved yet (walkthrough test16: "1 suggested" over "All answered"); a line the page can't
-    /// count whole (the exits: none marked needs one, though no door is blank; a room to clear) its own words, as does
-    /// one the page says nothing is left on (review of the walkthrough fixes); else the page's count.</summary>
+    /// <summary>A needs-you card's line for a chip or menu list: a line the page can't count whole (the exits: none
+    /// marked needs one, though no door is blank; a room to clear, never counted as not answered) its own words, first
+    /// (review round 2 of the walkthrough fixes: a corridor's function to clear read "All answered"); else "All
+    /// answered" only where the page answers every one and some are not saved yet (walkthrough test16: "1 suggested"
+    /// over "All answered"); one the page says nothing is left on its own words; else the page's count.</summary>
     public static string CardLine(SetupScreen screen, SetupDraft? draft, ChecklistLine line)
     {
         ArgumentNullException.ThrowIfNull(line);
+        if (line.CountWords is not null)
+            return RoomsMarks.NeedsLine(line);
         var (need, total) = Counts(screen, draft, line.Key);
         if (need <= 0 && Unsaved(screen, draft, line.Key) > 0)
             return RoomsMarks.NeedsLine(line, 0, total);
-        return line.CountWords is not null || need <= 0 ? RoomsMarks.NeedsLine(line) : RoomsMarks.NeedsLine(line, need, total);
+        return need <= 0 ? RoomsMarks.NeedsLine(line) : RoomsMarks.NeedsLine(line, need, total);
+    }
+
+    /// <summary>A menu page's suggestions its Accept takes: those on an element whose mark the architect hasn't
+    /// answered on the page (review round 2 of the walkthrough fixes: "Accept all 14 and save 1 pick" counted the
+    /// picked row twice, though 14 were written).</summary>
+    public static IReadOnlyList<Suggestion> NotAnswered(SetupScreen screen, SetupDraft? draft, string list, IReadOnlyList<Suggestion> suggestions)
+    {
+        ArgumentNullException.ThrowIfNull(suggestions);
+        var mine = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        return [.. suggestions.Where(x => !SetupWrites.Accept([x]).Any(w => mine.Contains((w.Element, w.Mark.Guid))))];
     }
 
     /// <summary>A page's Accept with its own answers not saved: "Accept 14 and save 1 pick" (it writes both).</summary>
