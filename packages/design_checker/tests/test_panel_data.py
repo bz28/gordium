@@ -119,6 +119,13 @@ def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(
     ([7 + 1e-15], [7.0], ast.LtE, "ft", "7 ft measured · ≤ 7 ft allowed"),
     ([3.9999999], [4.0], ast.Lt, "in", "4 in measured · < 4 in allowed"),
     ([0.0000005], [0.0], ast.Gt, "in", "0 in measured · > 0 in needed"),
+    # at exactly AT_LIMIT from the limit, as the checker reads the decimals (review round 6: the floats' difference
+    # put 31.999999 a hair past it, a pass said as missing)
+    ([31.999999], [32.0], ast.GtE, "in", "32 in measured · ≥ 32 in needed"),
+    ([4.000001], [4.0], ast.LtE, "in", "4 in measured · ≤ 4 in allowed"),
+    ([3.999999], [4.0], ast.Lt, "in", "4 in measured · < 4 in allowed"),
+    # never "-0" (review round 6)
+    ([-0.000001], [0.0], ast.GtE, "in", "0 in measured · ≥ 0 in needed"),
 ])
 def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, limits, op, unit, want):
     """A pass card says what was measured (the pane redesign, 2026-12-20): the same numbers the comparison used, the
@@ -128,7 +135,9 @@ def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, 
     # the said numbers meet, or miss, the limit exactly as the checker's own comparison does
     nums = re.findall(r"-?[\d,]+(?:\.\d+)?", got["words"])
     shown, need = (float(n.replace(",", "")) for n in nums[:2])
-    assert formula._ORDERING[op](shown, need) == formula._ORDERING[op](got["measured"], got["limit"])
+    assert not got["words"].startswith("-0 ") and " -0 " not in got["words"]
+    exact = formula._exact
+    assert formula._ORDERING[op](exact(shown), exact(need)) == formula._ORDERING[op](exact(got["measured"]), exact(got["limit"]))
     assert not re.search(r"compl|pass|fail", got["words"], re.I)
     worst = min(range(len(values)), key=lambda k: panel_data._margin(values[k], op, limits[k]))
     assert got["measured"] == values[worst] and got["limit"] == limits[worst] and got["readings"] == len(values)

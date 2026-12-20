@@ -415,12 +415,16 @@ def figure(values: list, limits: list, op, unit: str) -> dict:
 def _meets(op, value: float, limit: float) -> bool:
     """Whether value meets limit as the checker's own comparison says (rule_format.formula: two numbers within
     AT_LIMIT count as equal, so 32 - 1e-12 meets ≥ 32 and 3.9999999 misses < 4; review round 5 of GOD-28: an exact
-    comparison said a checker's pass to every digit as missing its limit)."""
-    return bool(formula._ORDERING[op](value, limit))
+    comparison said a checker's pass to every digit as missing its limit), on the decimals it reads them as
+    (formula._exact: 31.999999 is 31999999/10^6, so it sits exactly at AT_LIMIT under 32, as the checker sees it; review
+    round 6: the floats' difference landed a hair off it, the other way)."""
+    return bool(formula._ORDERING[op](formula._exact(value), formula._exact(limit)))
 
 
 def _amount_to(x: float, unit: str, places: int) -> str:
     text = f"{x:,.{places}f}".rstrip("0").rstrip(".")
+    if text == "-0":
+        text = "0"                                   # never "-0 in" (review round 6: -0.000001 said to 3 places)
     return f"{text} {UNIT_WORDS.get(unit, unit)}".rstrip() if unit else text
 
 

@@ -250,7 +250,9 @@ public sealed class FailLetterTests
             var tally = PaneTree.Count(m.Views!);
             // the books' not checked are the verdict's, each once (review round 5: rules that don't apply were counted)
             IEnumerable<ResultRow> RowsOf(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsOf));
-            var inTree = m.Views!.Code.SelectMany(RowsOf).Select(r => r.RuleKey).Where(m.Views.Work.NotChecked.Contains).Distinct().Count();
+            // (and the laws that didn't run: review round 6, no filter shows them either)
+            var inTree = m.Views!.Code.SelectMany(RowsOf).Select(r => r.RuleKey)
+                          .Where(k => m.Views.Work.NotChecked.Contains(k) || m.Views.Work.LawsDown.Contains(k)).Distinct().Count();
             Assert.Equal(inTree, m.Views.Code.Sum(b => tally.NotChecked[b]));
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);

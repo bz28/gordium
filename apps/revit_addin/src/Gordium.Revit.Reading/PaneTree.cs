@@ -531,7 +531,8 @@ public static class PaneTree
         /// <summary>Each node's counts (by reference: two nodes alike are two nodes).</summary>
         public IReadOnlyDictionary<CodeNode, StatusCounts> Counts { get; }
 
-        /// <summary>Each node's rules not checked, those of the verdict's "N not checked" (<see cref="RuleWork.NotChecked"/>:
+        /// <summary>Each node's rules not checked, those of the verdict's "N not checked" and "N laws didn't run"
+        /// (<see cref="RuleWork.NotChecked"/>, <see cref="RuleWork.LawsDown"/>:
         /// no filter button counts them; a filter's grey line says them: review round 4 of GOD-28), each rule once, where
         /// <see cref="Counts"/> counts it.</summary>
         public IReadOnlyDictionary<CodeNode, int> NotChecked { get; }
@@ -613,9 +614,10 @@ public static class PaneTree
                 {
                     var st = RuleStatus(work, r.RuleKey, worst[r.RuleKey]);
                     c = c.With(st);
-                    // the rules the verdict's "N not checked" counts, no other (review round 5: a rule that doesn't
-                    // apply, or met as stated, is no button's either, but it was checked)
-                    if (work.NotChecked.Contains(r.RuleKey))
+                    // the rules the verdict's "N not checked" counts and the laws that didn't run (its "N laws didn't
+                    // run"), no other (review round 5: a rule that doesn't apply, or met as stated, was checked; round 6:
+                    // a law that didn't run was counted nowhere, no filter showing it)
+                    if (work.NotChecked.Contains(r.RuleKey) || work.LawsDown.Contains(r.RuleKey))
                         nc++;
                     if (st == RowStatus.ByHand && done.Contains(r.RuleKey))
                         c = c with { Done = c.Done + 1 };
