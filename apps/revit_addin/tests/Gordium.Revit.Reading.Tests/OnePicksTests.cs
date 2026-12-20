@@ -217,20 +217,20 @@ public sealed class OnePicksTests
         Assert.True(OnePicks.IsLevel("B1", "B1 - Basement"));
         Assert.False(OnePicks.IsLevel("101", "Level 1"));
         Assert.False(OnePicks.IsLevel("2B", "Level 2"));
-        // the level's number with a level letter before it, or inside a word of the level's (review round 5)
+        // the level's number, a level letter before it or inside a word of the level's (review round 5)
         Assert.True(OnePicks.IsLevel("L1", "Level 1"));
         Assert.True(OnePicks.IsLevel("01", "L1"));
         Assert.True(OnePicks.IsLevel("01", "1st Floor"));
         Assert.True(OnePicks.IsLevel("B1", "Basement 1"));
-        Assert.False(OnePicks.IsLevel("A1", "Level 1"));                 // a letter no word of the level begins: a unit's
         Assert.False(OnePicks.IsLevel("12", "Level 1"));
-        // the level's own number only, its letter its own or the word's before it (review round 6)
-        Assert.False(OnePicks.IsLevel("A1", "Building A - Level 1"));    // a building's unit A1
-        Assert.False(OnePicks.IsLevel("10", "Level 2 (10'-0\")"));        // an elevation's number
-        Assert.True(OnePicks.IsLevel("L1", "Building A - Level 1"));
-        Assert.True(OnePicks.IsLevel("02", "02 - Second Floor"));
-        Assert.False(OnePicks.IsLevel("02", "Tower 2 Level 3"));          // the tower's number, not the level's
-        Assert.True(OnePicks.IsLevel("03", "Tower 2 Level 3"));
+        // a decimal elevation or another number in the name never hides the level's own (review round 7)
+        Assert.True(OnePicks.IsLevel("01", "Level 1 - EL 412.50"));
+        Assert.True(OnePicks.IsLevel("02", "Level 2 (EL. 12.00)"));
+        Assert.True(OnePicks.IsLevel("02", "Level 2 - Bldg 3"));
+        // read broadly on purpose: a unit whose number may be its level's is grouped by level, its doors tick boxes,
+        // never a floor read as one apartment whose one exit pick writes No on the others (review round 7)
+        Assert.True(OnePicks.IsLevel("A1", "Building A - Level 1"));
+        Assert.True(OnePicks.IsLevel("10", "Level 2 (10'-0\")"));
         var model = new RevitModel
         {
             Document = "corridor", ProjectMarks = new Dictionary<Guid, MarkValue>(),
@@ -242,7 +242,7 @@ public sealed class OnePicksTests
     }
 
     [Fact]
-    public void A_building_s_unit_on_a_level_named_for_the_building_is_still_an_apartment()
+    public void A_unit_whose_number_may_be_its_level_s_is_grouped_by_level_never_a_floor_by_apartment()
     {
         var on = "Building A - Level 1";
         var model = new RevitModel
@@ -252,7 +252,7 @@ public sealed class OnePicksTests
                       Window("wa1", 3, 5, "Casement") with { LevelName = on }],
         };
         var escape = SetupChecklist.Build(model, [new("wa1", "a1b", null, "l1", on, 0)], "building", routes: true).Single(l => l.Key == "escape_opening");
-        Assert.Equal(["Apartment A1"], escape.OnePick.Select(g => g.Group));
+        Assert.Equal([TickBoxes.LevelOf(on)], escape.OnePick.Select(g => g.Group));   // the safe side (review round 7)
     }
 
     [Fact]

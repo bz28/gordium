@@ -79,34 +79,25 @@ public static class OnePicks
         return shown is not null && g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == (m == shown));
     }
 
-    /// <summary>Whether a room number's prefix is its level's own number, so the number counts rooms on the level, not in
-    /// a unit: that number with at most one letter before it ("10" of "Level 10", "B1" of "B1 - Basement", "L1" or "01"
-    /// of "Level 1", "01" of "L1" or "1st Floor", "B1" of "Basement 1"; review round 5). The level's own number is its
-    /// last word that is a number (a letter before it, "st" "nd" "rd" "th" after it allowed), never another number in
-    /// its name (the "10" of "Level 2 (10'-0\")", the "2" of "Tower 2 Level 3"), and the letter is that word's own or
-    /// begins the word before it (review round 6: "A1" of "Building A - Level 1" is a unit's). A letter after the number
-    /// is a unit's ("2B" of "Level 2"), and so is any other letter ("A1" of "Level 1").</summary>
+    /// <summary>Whether a room number's prefix may be its level's own number, so the number counts rooms on the level,
+    /// not in a unit: a word of the level's ("10" of "Level 10", "B1" of "B1 - Basement"), or its number, with at most one
+    /// letter before it, equal to any number in the level's name ("L1" or "01" of "Level 1", "01" of "L1", "1st Floor"
+    /// or "Level 1 - EL 412.50"). A letter after the number is a unit's ("2B" of "Level 2").
+    /// <para>Read broadly on purpose (review rounds 4 to 7 swung between too narrow and too wide): a level read as one
+    /// apartment would give the floor one exit door pick, writing No on every other door out of it (real apartments'
+    /// exits); an apartment read as a level only loses its heading and its row, its doors staying tick boxes. So a unit
+    /// whose number may be its level's ("A1" of "Building A - Level 1", "10" of "Level 2 (10'-0\")") is grouped by level.</para></summary>
     public static bool IsLevel(string prefix, string? level)
     {
         if (string.IsNullOrWhiteSpace(level) || string.IsNullOrWhiteSpace(prefix))
             return false;
-        var words = level.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries);
-        var m = System.Text.RegularExpressions.Regex.Match(prefix.Trim(), @"^([A-Za-z]?)0*(\d+)$");
-        if (!m.Success)
-            return false;
-        var at = Array.FindLastIndex(words, w => LevelNumber.IsMatch(w));
-        if (at < 0)
-            return false;
-        var own = LevelNumber.Match(words[at]);
-        var letter = m.Groups[1].Value;
-        return own.Groups[2].Value == m.Groups[2].Value
-               && (letter.Length == 0 || string.Equals(letter, own.Groups[1].Value, StringComparison.OrdinalIgnoreCase)
-                   || at > 0 && words[at - 1].StartsWith(letter, StringComparison.OrdinalIgnoreCase));
+        var p = prefix.Trim();
+        if (level.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries)
+                 .Any(w => string.Equals(w.TrimStart('0'), p.TrimStart('0'), StringComparison.OrdinalIgnoreCase)))
+            return true;
+        var m = System.Text.RegularExpressions.Regex.Match(p, @"^[A-Za-z]?0*(\d+)$");
+        return m.Success && System.Text.RegularExpressions.Regex.Matches(level, @"\d+").Any(d => d.Value.TrimStart('0') == m.Groups[1].Value);
     }
-
-    /// <summary>A word that is a level's number: "1", "01", "L1", "1st" (its letter, then its digits).</summary>
-    private static readonly System.Text.RegularExpressions.Regex LevelNumber =
-        new(@"^([A-Za-z]?)0*(\d+)(?:st|nd|rd|th)?$", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
 
     /// <summary>A heading's or name's sort key: its numbers padded, so "Apartment 2" comes before "Apartment 10".</summary>
     public static string SortKey(string text) =>
