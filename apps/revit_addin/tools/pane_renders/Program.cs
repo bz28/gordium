@@ -1599,6 +1599,12 @@ internal static class Program
                         }
                         Check(Save() is { IsEnabled: true }, "16w: an answer chosen, Save is on before the check");
                         p.Click();
+                        Settle(p.View);
+                        // clicked, before Revit takes the check: the results and their foot are still drawn, so Export ▾ is
+                        // there, greyed (GOD-28 review round 13: after Progress it is gone with the results, which proves nothing)
+                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportButtonTag)).ToList() is [_, ..] exports
+                              && exports.All(b => !b.IsEnabled),
+                              "16w: Export ▾ is there and greyed once the check is clicked");
                         p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-20));
                         Settle(p.View);
                         // the redesign's "Check running" (PR #544): the results, and their questions card's Save, give way to the progress
