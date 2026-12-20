@@ -498,7 +498,7 @@ public sealed class ListPagesTests
         var screen = new SetupScreen("building", [], [exits], [], []);
         Assert.Equal(0, ListPages.Counts(screen, null, "exits").Need);
         Assert.DoesNotContain("All answered", ListPages.CardLine(screen, null, exits), StringComparison.Ordinal);
-        Assert.Contains("RoomsMarks.NeedsLine(line)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "ListPages.cs")), StringComparison.Ordinal);
+        Assert.Equal(RoomsMarks.OwnLine(exits), ListPages.CardLine(screen, null, exits));         // its own count words
         // the page answering every one, some not saved: "All answered"
         var line = EscapeWithOthers() with { OnePick = [] };
         var screen2 = new SetupScreen("building", [], [line], [], []);

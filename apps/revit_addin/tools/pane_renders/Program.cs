@@ -646,9 +646,10 @@ internal static class Program
                                 // the screen's question once, as the frame's title (never repeated in the body)
                                 Check(said.Count(t => t == RoomsMarks.Question) == 1, $"05e: the question said once ({said.Count(t => t == RoomsMarks.Question)})");
                                 Check(said.Contains(RoomsMarks.NeedsHeading(needs)), $"05e: the NEEDS YOU heading ({RoomsMarks.NeedsHeading(needs)})");
-                                // a chip or menu list's card says its page's count (walkthrough test16); any other, its own line
+                                // a chip or menu list's card says its page's count (walkthrough test16), or its own count words (the exits, a room
+                                // to clear), as the add-in works it out; any other, its own line
                                 string CardSays(ChecklistLine l) => l.OnePick.Count > 0 ? OnePicks.CardLine(l, marksDraft)
-                                    : l.YesNo.Count > 0 || l.Picks.Count > 0 ? ListPages.Counts(marksScreen, marksDraft, l.Key) is var (n, t) ? RoomsMarks.NeedsLine(l, n, t) : ""
+                                    : l.YesNo.Count > 0 || l.Picks.Count > 0 ? ListPages.CardLine(marksScreen, marksDraft, l)
                                     : RoomsMarks.NeedsLine(l);
                                 var missing = expected.Where(l => !l.Done).SelectMany(l => new[] { RoomsMarks.PlainName(l), CardSays(l) })
                                                       .Where(w => !said.Contains(w)).ToList();
