@@ -174,7 +174,9 @@ public sealed class FailLetterTests
             var placed = ResultList.Place(m);
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
-            var underFail = CalmPane.Layout(v, placed, fail, null, null, false)!;
+            // (an answer the calm pane doesn't draw, with no check sets: the older views, no letter)
+            if (CalmPane.Layout(v, placed, fail, null, null, false) is not { } underFail)
+                continue;
             var letter = FailLetter.Of(v);
             Assert.Equal(letter.Select(f => f.Number), underFail.OfType<FailItemEntry>().Select(e => e.Fail.Number));
             Assert.Empty(underFail.OfType<ListRowEntry>());                    // no tree rows: the letter lists them

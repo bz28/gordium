@@ -347,7 +347,8 @@ public sealed class ResultListTests
                         "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem\n" +
                         "                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem\n" +
                         "                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem\n" +
-                        "                                            or HandSectionTickItem,   // a section's \"I checked the by-hand rules here\": Enter or Space ticks it (GOD-20)\n" +
+                        "                                            or HandSectionTickItem    // a section's \"I checked the by-hand rules here\": Enter or Space ticks it (GOD-20)\n" +
+                        "                                            or FailItemItem or NoFailsItem or HiddenBookItem,   // the fails' letter: Space or Enter shows a fail\n" +
 
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
@@ -441,7 +442,9 @@ public sealed class ResultListTests
         Assert.Contains("_list.SelectionChanged += (_, _) => Selected();", view, StringComparison.Ordinal);
         // Show alone zooms: the row's Show (or Space) in the list, Show in its detail (DetailView), and an issue group's
         // "Select all N in model" (GOD-17: its elements together), each an explicit press
-        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
+        // (and a numbered fail's Show, GOD-28: every element of its failing results together)
+        Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
+        Assert.Contains("        _zoom(fail.Rows[0] with { Name = fail.Rows.Count > 1 ? $\"{fail.Place} · {fail.Name}\" : fail.Rows[0].Name, Elements = fail.Elements });", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(group.Rows[0] with { Name = $\"{group.CountWords} · {group.RuleName}\", Elements = group.Elements });", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(uid is null ? row.Row : row.Row with { Elements = [uid] });", view, StringComparison.Ordinal);
         Assert.Contains("            case I.Key.Space when SelectedRow is { } row:\n                ShowRow(row);", view, StringComparison.Ordinal);

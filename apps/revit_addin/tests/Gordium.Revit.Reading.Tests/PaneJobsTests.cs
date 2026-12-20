@@ -315,7 +315,7 @@ public sealed class PaneJobsTests
 
     /// <summary>Review round 1 of A4, kept by GOD-20: a rule is counted once under Architect review, however many places
     /// and asks; once every place of it is ticked done it leaves the count, yet its results stay under the filter (in their
-    /// section's "Checked by you"), and the line says it ("N rules checked by you"), never left out of it.</summary>
+    /// section's "Checked by you"), and the line says it ("N rules reviewed by you"), never left out of it.</summary>
     [Fact]
     public void A_rule_ticked_done_leaves_the_count_and_stays_listed_and_said()
     {
@@ -345,7 +345,7 @@ public sealed class PaneJobsTests
                          after.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))));
             var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);
             Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, ticked.Title);
-            Assert.Contains($"{RuleCounts.RulesWords(done.Count)} checked by you", ticked.Line, StringComparison.Ordinal);
+            Assert.Contains($"{RuleCounts.RulesWords(done.Count)} reviewed by you", ticked.Line, StringComparison.Ordinal);
             // under Architect review, opened, every place ticked is still listed (in "Checked by you")
             var open = AllOpen(m, PaneFilter.Review);
             var lay = CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
@@ -366,10 +366,10 @@ public sealed class PaneJobsTests
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 rules checked by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 2));
-        Assert.Equal("1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 1));
+        Assert.Equal("2 rules reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 2));
+        Assert.Equal("1 rule reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 1));
         // one left to review and one done: both said
-        Assert.Equal("1 to do · 1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
+        Assert.Equal("1 to do · 1 rule reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
     }
 
     /// <summary>The counts add up on screen (Ben, 2026-12-20; it replaces GOD-20's "N to do · M sections to check by
@@ -383,7 +383,7 @@ public sealed class PaneJobsTests
         Assert.Equal("5 to do", PaneJobs.Line(work, JobCounts.Zero with { Fixes = 1, Review = 4, Pass = 11, Sections = 3 }));
         Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11, Sections = 1 }));
         Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }));
-        Assert.Equal("2 to do · 1 rule checked by you",
+        Assert.Equal("2 to do · 1 rule reviewed by you",
                      PaneJobs.Line(work, JobCounts.Zero with { Review = 2, Pass = 11, Sections = 2 }, reviewDone: 1));
         var buttons = JobCounts.Zero with { Checklist = 2, Questions = 3, Fixes = 4, Review = 9, Sections = 5 };
         Assert.Equal($"{PaneTree.JobCount(PaneFilter.NeedsInput, buttons) + PaneTree.JobCount(PaneFilter.Review, buttons)} to do",

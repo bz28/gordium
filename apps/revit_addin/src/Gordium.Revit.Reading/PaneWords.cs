@@ -376,8 +376,9 @@ public static class PaneWords
     public const string SummaryItem = "Summary (print or save as PDF)";
     public const string ExcelItem = "Excel workbook";
 
-    /// <summary>The foot's hint, where a second button was (one primary a screen: Check again, in the header).</summary>
-    public const string FootHint = "Fixed something? Check again.";
+    /// <summary>The foot's hint, where a second button was (one primary a screen: the header's): "Fixed something? Run the
+    /// check again." (CheckWords.RunAgain: no words but the button's own label name it).</summary>
+    public static string FootHint { get; } = $"Fixed something? {Capital(CheckWords.RunAgain)}.";
 
     /// <summary>The Export menu's last line, which check it exports: "From the check at 21:24 · Does not comply"; once
     /// stale, "From the check at 21:20, before the model changed" (its files then refuse, saying why: never exported as

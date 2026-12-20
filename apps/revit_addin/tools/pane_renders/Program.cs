@@ -2350,8 +2350,8 @@ internal static class Program
                                                                           && (after.ToDo == 0 ? !TextOf(t).Contains(" to do", StringComparison.Ordinal)
                                                                                               : TextOf(t).Contains($" · {after.ToDo} to do", StringComparison.Ordinal))),
                                       $"40m {tag}: the line says {after.ToDo} to do");
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", StringComparison.Ordinal)),
-                                      $"40m {tag}: the line says its rules checked by you");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{RuleCounts.RulesWords(section.Rules.Count)} reviewed by you", StringComparison.Ordinal)),
+                                      $"40m {tag}: the line says its rules reviewed by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore == passAfter, $"40m {tag}: the Pass count never moves ({passBefore} / {passAfter})");
@@ -2454,8 +2454,8 @@ internal static class Program
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 // the line under the verdict says the rules done (GOD-20: the fold at the foot that said them is gone)
-                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules checked by you", StringComparison.Ordinal)),
-                                      $"40g {tag}: the line says the 2 rules checked by you");
+                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules reviewed by you", StringComparison.Ordinal)),
+                                      $"40g {tag}: the line says the 2 rules reviewed by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");

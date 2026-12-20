@@ -207,7 +207,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
-            Assert.Contains("1 rule checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+            Assert.Contains("1 rule reviewed by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
             output.WriteLine($"{name}: {rule} ticked, {v.Work.ByHandPlaces[rule].Count} place(s)");
         }
     }
@@ -277,7 +277,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(before.Total with { Done = section.Rules.Count }, after.Total);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
-            Assert.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+            Assert.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} reviewed by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
             // drawn: its tick done, every other section's not; its places still listed under Architect review, ticked
             var opened = Opened(m, PaneFilter.Review, checks);
             Assert.All(opened.OfType<HandSectionTickEntry>(), t => Assert.Equal(t.Section.Key == section.Key, t.Done));

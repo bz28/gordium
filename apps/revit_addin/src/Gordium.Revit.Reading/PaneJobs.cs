@@ -251,7 +251,7 @@ public static class PaneJobs
     /// are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts rules); the
     /// verdict is the same everywhere.</summary>
     /// <remarks><paramref name="reviewDone"/>: the rules the architect ticked done, which leave Architect review's count
-    /// but are still open: said ("2 rules checked by you"), never left out of the line (A4's review round 2).</remarks>
+    /// but are still open: said ("2 rules reviewed by you": say review, Ben 2026-12-19), never left out of the line (A4's review round 2).</remarks>
     public static string Line(RuleWork work, JobCounts jobs, int reviewDone = 0)
     {
         ArgumentNullException.ThrowIfNull(work);
@@ -269,7 +269,7 @@ public static class PaneJobs
             // were one ever left without, its rules are said, never hidden
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
         if (reviewDone > 0)
-            parts.Add($"{RuleCounts.RulesWords(reviewDone)} checked by you");
+            parts.Add($"{RuleCounts.RulesWords(reviewDone)} reviewed by you");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
         if (notCheckedRules > 0)
             parts.Add($"{notCheckedRules} not checked");

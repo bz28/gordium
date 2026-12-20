@@ -224,8 +224,11 @@ public sealed class PaneTreeTests
             // as a new check opens it (each book with a fail open down to it), with the filter chosen
             var open = ResultViewList.OpenAtFirst(m.Views!).ToHashSet();
             PaneTree.Choose(open, f);
-            var shown = Layout(m, open).OfType<ListRowEntry>().Where(e => e.Row.Row.Verdict == Verdict.DoesNotComply)
-                                       .Select(e => e.Row.Row.Id).Distinct().Order(StringComparer.Ordinal).ToList();
+            // its row in the tree, or its item in the numbered letter (the Fail filter's whole list since GOD-28)
+            var laid = Layout(m, open);
+            var shown = laid.OfType<ListRowEntry>().Where(e => e.Row.Row.Verdict == Verdict.DoesNotComply).Select(e => e.Row.Row.Id)
+                            .Concat(laid.OfType<FailItemEntry>().SelectMany(i => i.Fail.Rows).Select(r => r.Id))
+                            .Distinct().Order(StringComparer.Ordinal).ToList();
             Assert.True(fails.SequenceEqual(shown), $"{f}: {fails.Count} fails, {shown.Count} shown");
         }
     }
@@ -723,7 +726,9 @@ public sealed class PaneTreeTests
         PaneTree.Choose(open, PaneTree.OpensOn(failing.Views!));
         var first = Layout(failing, open);
         Assert.Equal(PaneFilter.Fail, Assert.IsType<FilterBarEntry>(first[0]).Filter);
-        Assert.Equal(["d1", "f1"], first.OfType<ListRowEntry>().Select(e => e.Row.Row.Id).Order(StringComparer.Ordinal));
+        // the fails as the numbered letter (GOD-28), each failing rule once, no tree rows beside it
+        Assert.Equal(["d1", "f1"], first.OfType<FailItemEntry>().SelectMany(i => i.Fail.Rows).Select(r => r.Id).Order(StringComparer.Ordinal));
+        Assert.Empty(first.OfType<ListRowEntry>());
         // the verdict and every count as with All
         Assert.Equal(verdict, CalmPane.Verdict(failing, At));
         Assert.Equal(new StatusCounts(2, 3, 1, 2), Assert.IsType<FilterBarEntry>(first[0]).Counts);

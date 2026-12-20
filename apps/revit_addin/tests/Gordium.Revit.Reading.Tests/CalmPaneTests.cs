@@ -99,8 +99,11 @@ public sealed class CalmPaneTests
     }
 
     /// <summary>The results the list shows as rows of the tree with <paramref name="status"/>.</summary>
+    // (a fail is shown as its row in the tree or in the numbered letter: under the Fail filter, the letter alone, GOD-28)
     private static List<string> Shown(IReadOnlyList<ListEntry> entries, RowStatus status) =>
-        [.. entries.OfType<ListRowEntry>().Where(e => e.Mark?.Status == status).Select(e => e.Row.Row.Id)];
+        [.. entries.OfType<ListRowEntry>().Where(e => e.Mark?.Status == status).Select(e => e.Row.Row.Id)
+                   .Concat(status == RowStatus.Fail ? entries.OfType<FailItemEntry>().SelectMany(f => f.Fail.Rows).Select(r => r.Id) : [])
+                   .Distinct(StringComparer.Ordinal)];
 
     // a fail in zoning (turned off in design development) beside a question and many rules to check by hand
     private static CheckResult Mixed(int byHand = 40) => Answer("does_not_comply",
