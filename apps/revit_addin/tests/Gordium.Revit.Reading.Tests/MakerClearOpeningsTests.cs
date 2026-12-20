@@ -396,7 +396,9 @@ public sealed class MakerClearOpeningsTests
         // (GOD-6: what follows the read is AfterRead's, the marks added carried there)
         Assert.Contains("CheckRead.Begin(doc, check, new CheckRead.Before(added.Count, clear, view, ask, anyway, Again: false));", check);
         Assert.Contains("check.Read(prepared, before.MarksAdded, ask, clear);", check);
-        Assert.Contains("Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale);", check);
+        // (GOD-21 kept results: the context the model was read in goes with the answer shown)
+        Assert.Contains("Show(ui, doc, run, check.MarksAdded, check.Ask, check.Clear, check.ReadAt, stale: use == AnswerUse.ShowStale,\n" +
+                        "                 readContext: check.ReadContext);", check.Replace("\r\n", "\n", StringComparison.Ordinal));
         Assert.Contains("File.WriteAllText(file, clear + run.FullText + \"\\n\"", check);
         Assert.Contains("ClearWords: clear", check);
         Assert.True(check.IndexOf("RevitMarks.TryPrefill(", StringComparison.Ordinal) < check.IndexOf("StreetEdges.Ask(", StringComparison.Ordinal));
@@ -411,7 +413,13 @@ public sealed class MakerClearOpeningsTests
         Assert.Equal(3, calls.Length);
         foreach (var call in calls)
             Assert.Contains(".After(ClearPrefills.StatusLine(", call[..call.IndexOf(';')], StringComparison.Ordinal);
-        Assert.Equal(3, check.Split("ResultsPane.Reveal(ui);").Length - 1);
+        // each failure brings the pane up on the line before its card (the GOD-21 ribbon's kept results bring it up too:
+        // a fourth Reveal, not a failure's)
+        var lines = check.Replace("\r\n", "\n", StringComparison.Ordinal).Split('\n');
+        var failed = Enumerable.Range(0, lines.Length).Where(i => lines[i].TrimStart().StartsWith("ResultsPane.Failed(", StringComparison.Ordinal)).ToList();
+        Assert.Equal(3, failed.Count);
+        Assert.All(failed, i => Assert.StartsWith("ResultsPane.Reveal(ui);", lines[i - 1].TrimStart(), StringComparison.Ordinal));
+        Assert.Equal(4, check.Split("ResultsPane.Reveal(ui);").Length - 1);
         var reveal = Src("ResultsPane.cs");
         reveal = reveal[reveal.IndexOf("internal static void Reveal(UIApplication ui)", StringComparison.Ordinal)..];
         reveal = reveal[..reveal.IndexOf("\n    }\n", StringComparison.Ordinal)];
@@ -445,7 +453,9 @@ public sealed class MakerClearOpeningsTests
         var onScreen = read.After(ClearPrefills.StatusLine(0, raw), wrote: false).Done!;
         Assert.DoesNotContain("boom", onScreen, StringComparison.Ordinal);
         Assert.StartsWith("Gordium couldn't write the makers' clear openings: fill them by hand", onScreen, StringComparison.Ordinal);
-        Assert.True(check.IndexOf("var clear = \"\";", StringComparison.Ordinal) < check.IndexOf("        try", StringComparison.Ordinal));
+        // in the read (ReadAndSend), the words kept outside its try (GOD-21's KeptContext, above it in the file, has its own)
+        var readAndSend = check[check.IndexOf("internal static void ReadAndSend(UIApplication ui, Document doc, CheckRun check)", StringComparison.Ordinal)..];
+        Assert.InRange(readAndSend.IndexOf("var clear = \"\";", StringComparison.Ordinal), 0, readAndSend.IndexOf("        try", StringComparison.Ordinal));
     }
 
     [Fact]

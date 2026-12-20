@@ -511,7 +511,7 @@ public sealed class HandChecksTests
         Assert.Contains("FocusTick(row.Id);", view, StringComparison.Ordinal);
         // review round 3: any save not made takes the tick back (the project closed, Revit refused the write, it threw),
         // so the verdict never rests on a tick the project doesn't keep; and Tab never stops on a box that is disabled
-        Assert.Matches(@"\{\s*refused\(null\);\s*Say\(""The project checked is closed", pane);
+        Assert.Matches(@"\{\s*refused\(null\);\s*Say\(\$?""The project checked is closed", pane);   // its words take CheckWords' (#540)
         Assert.Matches(@"catch\s*\{\s*refused\(Kept\(doc, key\)\);\s*throw;\s*\}", pane);
         Assert.Matches(@"if \(why is not null\)\s*\{\s*refused\(Kept\(doc, key\)\);\s*Say\(why\);\s*\}\s*\}, \(\) => refused\(null\)\);", pane);
         Assert.Contains("c.IsVisible && c.Focusable && c.IsEnabled)];", view, StringComparison.Ordinal);

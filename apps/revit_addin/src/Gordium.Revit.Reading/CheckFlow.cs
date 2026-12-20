@@ -314,6 +314,11 @@ public static class CheckWords
     /// (DetailTests.No_words_name_the_header_button) holds every other string to it.</summary>
     public const string RunAgain = "run the check again";
 
+    /// <summary><see cref="RunAgain"/> where nothing was checked in this session yet (Save summary's and Export to
+    /// Excel's refusals): names no button either, since the ribbon's command and the header's button are both "Check"
+    /// (GOD-21 ribbon) and the header's changes under any words that name it.</summary>
+    public const string RunFirst = "run a check";
+
     /// <summary><see cref="RunAgain"/> at the start of a sentence.</summary>
     public const string RunAgainStart = "Run the check again";
 
@@ -409,5 +414,5 @@ public static class CheckWords
         $"Gordium's checker stopped before answering ({why}): nothing was checked. {RunAgainStart}{AtTop}.";
 
     /// <summary>The project being checked was closed before the answer.</summary>
-    public const string Closed = "The project being checked was closed: nothing was checked. Open it and click Check.";
+    public const string Closed = "The project being checked was closed: nothing was checked. Open it and " + RunAgain + ".";
 }

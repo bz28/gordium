@@ -100,7 +100,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         if (_checked is not { IsValidObject: true } doc)
         {
             refused(null);
-            Say("The project checked is closed: open it and click Check.");
+            Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
         string? why;
@@ -128,7 +128,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         if (_checked is not { IsValidObject: true } doc)
         {
             refused(null);
-            Say("The project checked is closed: open it and click Check.");
+            Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
         string? why;
@@ -182,7 +182,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         if (_checked is not { IsValidObject: true } doc)
         {
-            Say("The project checked is closed: open it and click Check.");
+            Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
         var (applied, refused, status) = RevitMarks.Write(doc, SetupWrites.FactsTransaction, writes);
@@ -208,7 +208,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         if (_checked is not { IsValidObject: true } doc)
         {
-            Say("The project checked is closed: open it and click Check.");
+            Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
         var (applied, refused, status) = RevitMarks.Write(doc, UseReadings.Transaction, writes);
@@ -234,7 +234,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     {
         if (_checked is not { IsValidObject: true } doc)
         {
-            Say("The project checked is closed: open it and click Check.");
+            Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
             return;
         }
         var (applied, refused, status) = RevitMarks.Write(doc, NotAStairReadings.Transaction, writes);
@@ -618,7 +618,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
         if (_checked is { IsValidObject: true } doc)
             SetupRun.Show(ui, doc);
         else
-            Say("The project checked is closed: open it and click Check.");
+            Say($"The project checked is closed: open it and {CheckWords.RunAgain}.");
     });
 
     private static void Zoom(ResultRow row) => Post("Show in model", ui => ShowElements(ui, row, zoom: true));

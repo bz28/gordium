@@ -718,8 +718,8 @@ public static class PaneWords
     /// <summary>Why no compliance summary is made of stale results (PR #168), by why.</summary>
     public static string StaleSummaryRefusal(string at, StaleReason reason) => reason switch
     {
-        StaleReason.Cancelled => $"These results are from the check at {at}, {StaleBefore(reason)}, so they may not hold: click Check, then save the summary.",
-        _ => $"The model changed after the check at {at}, so its results may not hold: click Check, then save the summary.",
+        StaleReason.Cancelled => $"These results are from the check at {at}, {StaleBefore(reason)}, so they may not hold: {CheckWords.RunAgain}, then save the summary.",
+        _ => $"The model changed after the check at {at}, so its results may not hold: {CheckWords.RunAgain}, then save the summary.",
     };
 
     /// <summary>The stale banner's title, from why: "The model changed after this check (14:32)", or for a cancelled

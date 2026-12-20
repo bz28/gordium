@@ -206,7 +206,7 @@ public sealed class ComplianceSummaryTests
     public void A_stale_answer_or_nothing_checked_is_never_summarised()
     {
         var stale = ResultRows.Stale(Zoning(), At);
-        Assert.Equal("The model changed after the check at 14:32, so its results may not hold: click Check, then save the summary.",
+        Assert.Equal("The model changed after the check at 14:32, so its results may not hold: run the check again, then save the summary.",
                      ComplianceSummary.Refusal(stale, At));
         Assert.Throws<InvalidOperationException>(() => ComplianceSummary.Html(stale, "P", At, Made));
         Assert.NotNull(ComplianceSummary.Refusal(null, At));
