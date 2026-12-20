@@ -2454,14 +2454,24 @@ internal static class Program
                                 var after = PaneJobs.Of(views, ticks).Counts;
                                 // GOD-30 (the pane design pass): a Reviewed tick never changes a count, a section's included
                                 Check(after == before, $"40m {tag}: no count moves ({before} -> {after})");
-                                // the pane's own line after the click says it (never only the model recounted)
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(PaneJobs.SectionsWords(before.Sections), StringComparison.Ordinal)),
-                                      $"40m {tag}: the line still says {PaneJobs.SectionsWords(before.Sections)}");
-                                // its rows still listed, each "Reviewed by you · still open"
-                                Check(Results(list).Where(r => section.Places.Any(x => x.Id == r.Id)).All(r => r.Status == RowStatus.ByHand),
-                                      $"40m {tag}: its places stay Architect review");
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", StringComparison.Ordinal)),
-                                      $"40m {tag}: the line says its rules checked by you");
+                                // the pane's own line after the click says it (never only the model recounted): the whole line
+                                // PaneJobs.Line says with the counts from before the tick and its rules reviewed, its words
+                                // taken from the code (never typed here). Read off the verdict box by its tag, the list
+                                // scrolled back to its top first (on CI the deep section's scroll left the top unrealised)
+                                list.ScrollIntoView(list.Items[0]);
+                                Settle(p.View);
+                                var lineSaid = PaneJobs.Line(views.Work, before, section.Rules.Count);
+                                var verdictBox = FindAll<StackPanel>(p.View).FirstOrDefault(b => Equals(b.Tag, ResultsView.VerdictTag));
+                                var shown = verdictBox is null ? "" : string.Join(" | ", FindAll<TextBlock>(verdictBox).Select(TextOf));
+                                Check(shown.Contains(lineSaid, StringComparison.Ordinal) && lineSaid.Contains(PaneJobs.SectionsWords(before.Sections), StringComparison.Ordinal),
+                                      $"40m {tag}: the line still says {PaneJobs.SectionsWords(before.Sections)}, its rules reviewed beside them ({lineSaid} / {shown})");
+                                list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+                                // its rows still Architect review, each "Reviewed by you · still open" (GOD-30 review round 2:
+                                // read off the pane's own marks, every place of the section, never an empty list on screen)
+                                var marks = PaneTree.Count(views, ticks).Marks;
+                                Check(section.Places.Count > 0 && section.Places.All(x => marks.TryGetValue(x.Id, out var mk) && mk.Status == RowStatus.ByHand && mk.Done == true
+                                                                                             && PaneTree.StatusText(mk, false) == PaneTree.ReviewedText),
+                                      $"40m {tag}: its {section.Places.Count} places stay Architect review, each \"{PaneTree.ReviewedText}\"");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore == passAfter, $"40m {tag}: the Pass count never moves ({passBefore} / {passAfter})");

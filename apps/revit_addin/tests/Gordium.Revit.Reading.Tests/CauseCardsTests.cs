@@ -125,7 +125,7 @@ public sealed class CauseCardsTests
         Assert.Empty(CauseCards.MarksOf(load));                                                        // the worker: "no mark for it yet"
         var loadLabels = load.Elements.ToDictionary(e => e, e => "space");
         Assert.Equal(CardAction.Show, CauseCards.Action(load, loadLabels));
-        Assert.Equal("No Gordium mark is named for this: do what the card says, or decide it by hand.", CauseCards.Note(load, loadLabels));
+        Assert.Equal("No Gordium mark is named for this: do what the card says, or decide it yourself.", CauseCards.Note(load, loadLabels));
 
         Assert.Equal(CardAction.ByHand, CauseCards.Action(cards.Values.Last(), labels));
         Assert.Equal("Review", CauseCards.ButtonWords(CardAction.ByHand));

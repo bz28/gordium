@@ -201,7 +201,7 @@ public static class CauseCards
             CauseKind.Mark when action == CardAction.ProjectInformation => $"Set {names} on Project Information.",
             CauseKind.Mark when marks.Count > 0 => $"Set {names} in Properties" + OnType(marks) +
                 (action == CardAction.ShowAndProperties ? "." : ", on the element the card names (the card has none to select)."),
-            CauseKind.Mark => "No Gordium mark is named for this: do what the card says, or decide it by hand.",
+            CauseKind.Mark => "No Gordium mark is named for this: do what the card says, or decide it yourself.",
             CauseKind.MeasureByHand => "Gordium doesn't read or measure this yet: review each row against the law's words.",
             CauseKind.Decide => "A person decides: open each row, read the law's words, and decide.",
             _ => null,

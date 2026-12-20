@@ -281,6 +281,13 @@ public sealed class CalmPaneTests
         // review round 2 (safety rule 4): the badge says what the verdict says, never Complies with a topic off
         Assert.Equal(BadgeKind.Complies, RibbonBadge.Of(Model(whole, CheckSetChoice.All), At).Kind);
         Assert.Equal(BadgeKind.Unclear, RibbonBadge.Of(Model(whole, DesignDevelopment), At).Kind);
+        // GOD-30 review round 2: part of the code checked and the checker's "does not comply" with no failing row the
+        // add-in shows: the tooltip says the pane's own word, never "needs review"
+        var dncPart = Answer("does_not_comply",
+            In("zoning", UxAnswers.Item("c1", "complies")),
+            In("stairs_ramps_and_doors", UxAnswers.Item("c2", "complies")));
+        Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(Model(dncPart, DesignDevelopment), At).Title);
+        Assert.Contains(": does not comply. ", RibbonBadge.Of(Model(dncPart, DesignDevelopment), At).ToolTip, StringComparison.Ordinal);
         // the checker not saying the design complies
         var checker = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(checker, CheckSetChoice.All), At).Title);
