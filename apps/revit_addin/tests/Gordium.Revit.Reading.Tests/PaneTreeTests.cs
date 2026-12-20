@@ -741,9 +741,9 @@ public sealed class PaneTreeTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("PaneTree.Choose(_openView, PaneTree.OpensOn(views, filterBefore));", view, StringComparison.Ordinal);
         Assert.Contains("var filterBefore = _shownCheck is { } shownBefore && shownBefore.Project == (content.Key ?? content.Project) ? PaneTree.FilterOf(_openView) : (PaneFilter?)null;", view, StringComparison.Ordinal);
-        // the chosen, filled button: filled to its edge, and a ring in the text colour where the keyboard is
+        // the chosen, filled button: filled to its edge; where the keyboard is, the shared 2 px focus ring (no ring of its own)
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
-        Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsKeyboardFocusWithin", list, StringComparison.Ordinal);
         Assert.Contains("face.SetResourceReference(C.Border.BorderBrushProperty, fill);", list, StringComparison.Ordinal);
     }
 

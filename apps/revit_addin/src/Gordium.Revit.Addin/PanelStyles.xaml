@@ -6,7 +6,7 @@
      so swapping that dictionary when Revit's theme changes recolours them all; every font is a type token's family
      and size (PanelLook.Shared: "type.body.family", "type.body.size"). No colour or font is written here
      (PanelThemeTests). Every control the keyboard can reach shows the 2 px focus ring (focus.ring, in the focus token)
-     when the keyboard is on it, never none; every padding and margin is on the 4 px scale (PanelTokens.SpaceStep).
+     when the keyboard is on it, never none, and is the only focus mark on it (no border recoloured on focus too); every padding and margin is on the 4 px scale (PanelTokens.SpaceStep).
      Plain buttons are the brand's sand (bg.button: Decision 7 of the pane redesign). Loaded with XamlReader
      (PanelLook): no x:Class, no pack URI. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -61,9 +61,6 @@
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.selected}" />
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource text.muted}" />
               <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.pane}" />
@@ -88,9 +85,6 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource text}" />
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource text}" />
             </Trigger>
             <!-- pressed (GOD-12 item 1: a click showed nothing): the accent gives way to the selected fill, its words in
@@ -136,9 +130,6 @@
               <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.selected}" />
               <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource text.muted}" />
             </Trigger>
@@ -175,9 +166,6 @@
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource marked}" />
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource accent}" />
             </Trigger>
           </ControlTemplate.Triggers>
@@ -457,9 +445,6 @@
                           HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
           </Border>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
@@ -533,9 +518,6 @@
             </Popup>
           </Grid>
           <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-              <Setter TargetName="Toggle" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>

@@ -450,12 +450,22 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
             var head = m.Groups[1].Value;
             var body = m.Groups[2].Value;
             var target = System.Text.RegularExpressions.Regex.Match(head, @"TargetType=""(?:\{x:Type )?(\w+)\}?""").Groups[1].Value;
-            if (!focusable.Contains(target) || head.Contains("BasedOn", StringComparison.Ordinal))
+            if (!focusable.Contains(target))
                 continue;
+            if (head.Contains("BasedOn", StringComparison.Ordinal))
+            {
+                // a style built on another keeps its ring (button.primary on Button's): no focus border of its own
+                Assert.DoesNotMatch(@"Trigger Property=""IsKeyboardFocus(ed|Within)""", body);
+                continue;
+            }
             if (body.Contains(@"Property=""Focusable"" Value=""False""", StringComparison.Ordinal))
                 continue;                                                          // a heading the keyboard never stops on
             checkedStyles++;
             Assert.Matches(@"Property=""FocusVisualStyle"" Value=""\{StaticResource focus\.ring(\.inside)?\}""", body);
+            // the outside ring is the only focus mark: no border recoloured on keyboard focus beside it (review round 2:
+            // two outlines on every button, box and field)
+            if (body.Contains("{StaticResource focus.ring}", StringComparison.Ordinal))
+                Assert.DoesNotMatch(@"Trigger Property=""IsKeyboardFocus(ed|Within)""", body);
         }
         Assert.True(checkedStyles >= 10, $"{checkedStyles} styles checked");
         foreach (var ring in new[] { "focus.ring", "focus.ring.inside" })
