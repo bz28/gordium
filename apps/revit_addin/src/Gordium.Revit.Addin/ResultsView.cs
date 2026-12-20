@@ -920,7 +920,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         ShowBody(_results);
         Relayout();
         if (_detailId is { } open)                               // a detail open: shown again from this answer if its
-            OpenDetail(open, keepOffset: true);                  // row is still listed (stale: saying so), else the list
+        {                                                        // row is still listed (stale: saying so), else the list
+            // a new check folds the list afresh, so a row it still holds may sit under a fold: the way to it opened, as a
+            // click from the selection strip opens it (review round 1 of PR 3: a check begun from a detail landed on the list)
+            if (Details.Among(_entries, open).Item2 < 0 && _placed.Any(r => r.Row.Id == open))
+                OpenResult(open);
+            else
+                OpenDetail(open, keepOffset: true);
+        }
         else if (_landOn is { } land && _view == ResultsViewKind.Topics
                  && _items.FindIndex(i => i is TopicItem t && t.Entry.Key == land) is var at and >= 0)
             _list.ScrollIntoView(_items[at]);
