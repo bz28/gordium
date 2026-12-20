@@ -39,8 +39,36 @@ internal sealed record SetupHandlers(
     /// pane's top says to switch; review round 2).</summary>
     public Action<IReadOnlyList<string>, Action<int>> SelectHere { get; init; } = (_, _) => { };
 
+    /// <summary>A list page's Accept (GOD-21's list pages, Ben 2026-12-19): the list's key, Gordium's suggestions written
+    /// now as one undo step (as Accept), and the words step 3 says once they are written whole ("Saved 2 picks in Escape
+    /// windows"): only then does the page close; a write refused keeps it open, saying why.</summary>
+    public Action<string, IReadOnlyList<Suggestion>, string> AcceptList { get; init; } = (_, _, _) => { };
+
+    /// <summary>A list page's Save: the list's key, its share of Save and check's writes (ListPages.Writes, made again on
+    /// Revit's thread from the model read then) written now as one undo step, and the words step 3 says once written whole.</summary>
+    public Action<string, string> SaveList { get; init; } = (_, _) => { };
+
+    /// <summary>A row's name clicked on a list page: its elements selected in Revit and shown (zoomed to), as Revit's own
+    /// Show does; said at the pane's top only when it can't be done.</summary>
+    public Action<IReadOnlyList<string>> Zoom { get; init; } = _ => { };
+
     /// <summary>A room ticked or unticked in the Sleeping rooms tab (the draft only, written on Save).</summary>
     public Action<string, bool> TickRoom { get; init; } = (_, _) => { };
+
+    /// <summary>A per-room Yes / No line's box ticked (true: Yes) or unticked (false: No) by the architect: the mark, the
+    /// room's UniqueId and the name it was shown under (the draft only, written on Save: GOD-21 idea 2).</summary>
+    public Action<MarkDefinition, string, string, bool> TickMark { get; init; } = (_, _, _, _) => { };
+
+    /// <summary>A word picked from an element's menu (GOD-21's drop-downs): the mark, what it is on, the name it was shown
+    /// under, and the word (null: the pick taken back). The draft only, written on Save.</summary>
+    public Action<MarkDefinition, string, string, string?> Pick { get; init; } = (_, _, _, _) => { };
+
+    /// <summary>"The unticked ones are No" on a list (its key: TickList.Key), for exactly the rooms (UniqueIds) its boxes
+    /// showed not answered; the flow covers only those still not answered (the draft only, written on Save).</summary>
+    public Action<string, IReadOnlyList<string>> StateNo { get; init; } = (_, _) => { };
+
+    /// <summary>The statement taken back on a list (its key): every box it covered blank again.</summary>
+    public Action<string> TakeBackNo { get; init; } = _ => { };
 
     /// <summary>Look up the address given (off Revit's thread; the form shows what the maps say).</summary>
     public Action<string> LookUp { get; init; } = _ => { };
@@ -126,7 +154,16 @@ internal sealed class SetupView : C.StackPanel
             [SetupPage.Rooms] = new RoomsStep(_controls),
             [SetupPage.MoreFacts] = new MoreFactsStep(_controls),
         };
-        if (Page != SetupPage.Summary)
+        W.UIElement? page = null;
+        if (_steps.GetValueOrDefault(Page) is RoomsStep { List: not null } rooms)
+        {
+            // a list's own page: "‹ Back" and its name in place of the steps' bar and question, usable while a check runs
+            // (read only, as the bar is); its body made first, the head counting only what the body doesn't say
+            page = ((ISetupStep)rooms).Body();
+            _tabs = rooms.PageHead();
+            Children.Add(_tabs);
+        }
+        else if (Page != SetupPage.Summary)
         {
             _tabs = SetupFrame.Head(Page, _steps[Page], p => _do.Page(p, FromSummary));
             Children.Add(_tabs);
@@ -139,9 +176,20 @@ internal sealed class SetupView : C.StackPanel
             Children.Add(_tabs = SetupFrame.Summary(SetupPages.Steps.Select(p => (p, _steps[p])).ToList(), p => _do.Page(p, true)));
         else
         {
-            Children.Add(_steps[Page].Body());
+            Children.Add(page ?? _steps[Page].Body());
         }
-        Footer = MakeFooter();
+        // a list's own page on step 3 (GOD-21's list pages): its actions pinned in place of the form's foot
+        Footer = _steps.GetValueOrDefault(Page) is RoomsStep { PageFoot: { } foot } ? foot : MakeFooter();
+    }
+
+    /// <summary>The list whose page step 3 shows, as the open set held it when the form was built; null for its cards.</summary>
+    internal string? ListKey => _steps.GetValueOrDefault(Page) is RoomsStep { List: { } list } ? list : null;
+
+    /// <summary>The list's page closed (‹ Back, Esc, the foot's Back): step 3's cards again, every pick kept in the draft.</summary>
+    internal void CloseList()
+    {
+        ListPages.Close(_open);
+        _do.Redraw();
     }
 
     /// <summary>The screens' keys in the folds kept open (one at most: none is step 1, The project).</summary>
@@ -324,6 +372,13 @@ internal sealed class SetupView : C.StackPanel
     /// it can be clicked follow the draft there too) and shown only where it is the action.</summary>
     private bool SaveShown => Page is SetupPage.MoreFacts or SetupPage.Summary;
 
+    /// <summary>A double click's second press on Back or Continue: never taken (SetupPages.SecondClick).</summary>
+    private static void SecondClickIgnored(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (SetupPages.SecondClick(e.ClickCount))
+            e.Handled = true;
+    }
+
     private C.Border MakeFooter()
     {
         var p = new C.StackPanel();
@@ -335,6 +390,7 @@ internal sealed class SetupView : C.StackPanel
             b.Margin = new W.Thickness(0, 0, 8, 2);
             b.Tag = BackTag;
             b.Click += (_, _) => _do.Page(back, false);
+            b.PreviewMouseLeftButtonDown += SecondClickIgnored;
             line.Children.Add(b);
         }
         if (SetupPages.Next(Page, FromSummary) is { } next)
@@ -346,6 +402,7 @@ internal sealed class SetupView : C.StackPanel
             c.Tag = ContinueTag;
             _continue = c;
             // Continue on the code books confirms them with the facts as they are (the summary's highlight goes)
+            c.PreviewMouseLeftButtonDown += SecondClickIgnored;
             c.Click += (_, _) =>
             {
                 if (Page == SetupPage.CodeBooks)
@@ -446,7 +503,8 @@ internal sealed class SetupView : C.StackPanel
             // greyed button (review round 1 of part 1)
             var said = confirm && SetupSteps.CanStart(_screen, _draft) ? PaneWords.ConfirmBooksWhy : PaneWords.FactsFooter(_screen, _draft);
             _footWords.Text = said;
-            _footWords.Visibility = start ? W.Visibility.Collapsed : W.Visibility.Visible;
+            // only what is missing on this step (SetupPages.FootSays): never step 1's facts under step 3's foot
+            _footWords.Visibility = start || !SetupPages.FootSays(Page, confirm && SetupSteps.CanStart(_screen, _draft)) ? W.Visibility.Collapsed : W.Visibility.Visible;
             if (Page == SetupPage.Project)
             {
                 _footWords.Text = waits ?? "";

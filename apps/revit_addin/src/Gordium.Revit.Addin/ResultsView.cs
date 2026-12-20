@@ -262,6 +262,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                          TextTrimming = W.TextTrimming.CharacterEllipsis }, "type.title");
         titleLine.Children.Add(_title);
         head.Children.Add(titleLine);
+        // the two tabs, always there (GOD-21 idea 3): Project details | Results; switching never runs anything
+        head.Children.Add(TabStrip());
         head.Children.Add(_sub);
         _status.Visibility = W.Visibility.Collapsed;
         _status.FontStyle = W.FontStyles.Italic;
@@ -361,7 +363,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         all.Children.Add(SelectionSlot);
         all.Children.Add(_bodyHost);
         Content = all;
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
         _sub.Text = PaneWords.NotCheckedYet;
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Welcome, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
         Welcome();
@@ -369,6 +371,197 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>Whether a check's results were ever shown in this pane (the welcome shows until then: PaneWords.WelcomeShows).</summary>
     private bool _everShown;
+
+    // ---- the tabs (GOD-21 idea 3, Ben 2026-12-19): "Project details | Results" ------------------------------------
+
+    /// <summary>The Project details tab clicked: the setup flow where the architect left it (on Revit's thread: the
+    /// summary once set up, else step 1); nothing is checked. Nothing by default.</summary>
+    internal Action DetailsTab { get; init; } = () => { };
+
+    /// <summary>The Results tab clicked with no check held for the project shown and none running: decides on Revit's
+    /// thread between the first-time screen and "Not checked yet" (<see cref="NotChecked"/>); nothing is checked.
+    /// Nothing by default.</summary>
+    internal Action ResultsTabNone { get; init; } = () => { };
+
+    /// <summary>The tabs' tag, and each tab's (the renders find them by it).</summary>
+    internal const string TabsTag = "pane.tabs";
+    internal const string DetailsTabTag = "pane.tab.details";
+    internal const string ResultsTabTag = "pane.tab.results";
+    internal const string NotCheckedTag = "pane.not_checked";
+
+    private readonly Dictionary<PaneTab, (C.Button Button, C.Border Line, C.TextBlock Words)> _tabs = [];
+
+    /// <summary>The last check's results the pane holds (kept while the setup flow is on screen, greyed by every change
+    /// to the project as the results on screen are): what the Results tab shows again, never a new check. Only one
+    /// project's: another project shown lets it go.</summary>
+    private PanelContent? _last;
+
+    /// <summary>The two tabs under the title: each a button (Tab reaches it, Enter or Space clicks it), its name saying
+    /// which is selected; the selected one underlined in the accent and bold.</summary>
+    private C.Border TabStrip()
+    {
+        var strip = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        foreach (var tab in new[] { PaneTab.Details, PaneTab.Results })
+        {
+            var words = Typed(new C.TextBlock { Text = PaneTabs.Words(tab) }, Body);
+            var line = new C.Border { BorderThickness = new W.Thickness(0, 0, 0, 2), Padding = new W.Thickness(10, 6, 10, 5), Child = words };
+            line.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Accent);
+            // a bare template: the words and their underline only, the button's keyboard focus the pane's 2 px focus ring (PanelStyles' Button style)
+            var face = new W.FrameworkElementFactory(typeof(C.Border));
+            face.SetValue(C.Border.BackgroundProperty, new M.SolidColorBrush());   // see-through (no colour): the whole tab takes the click
+            face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+            var button = new C.Button
+            {
+                Content = line, Template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = face },
+                Cursor = I.Cursors.Hand, Tag = tab == PaneTab.Details ? DetailsTabTag : ResultsTabTag, ToolTip = PaneTabs.Tip(tab),
+            };
+            var which = tab;
+            button.Click += (_, _) => ClickTab(which);
+            strip.Children.Add(button);
+            _tabs[tab] = (button, line, words);
+        }
+        var frame = new C.Border { Child = strip, BorderThickness = new W.Thickness(0, 0, 0, 1), Margin = new W.Thickness(0, 6, 0, 4), Tag = TabsTag };
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        UpdateTabs();
+        return frame;
+    }
+
+    /// <summary>The tab selected follows what the pane shows (PaneTabs.Selected): Project details while the setup flow
+    /// is on screen, else Results.</summary>
+    private void UpdateTabs()
+    {
+        var selected = PaneTabs.Selected(ShowsSetup || _beforePick is not null && _setupPage is not null && ReferenceEquals(_beforePick, _setupPage));
+        foreach (var (tab, (button, line, words)) in _tabs)
+        {
+            var on = tab == selected;
+            line.BorderThickness = new W.Thickness(0, 0, 0, on ? 2 : 0);
+            line.Padding = new W.Thickness(10, 6, 10, on ? 5 : 7);
+            words.FontWeight = on ? W.FontWeights.SemiBold : W.FontWeights.Normal;
+            if (on)
+                words.ClearValue(C.TextBlock.ForegroundProperty);
+            else
+                words.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+            W.Automation.AutomationProperties.SetName(button, PaneTabs.Name(tab, on));
+            W.Automation.AutomationProperties.SetItemStatus(button, on ? "selected" : "");
+        }
+    }
+
+    /// <summary>What the pane's body shows, its tabs following at once (Revit walkthrough test16: results drawn by Save
+    /// and check under a "Project details" tab still selected; every body change now goes through here).</summary>
+    private void ShowBody(W.UIElement? body)
+    {
+        _bodyHost.Child = body;
+        UpdateTabs();
+    }
+
+    /// <summary>Which tab is selected now (the renders read it).</summary>
+    internal PaneTab SelectedTab => PaneTabs.Selected(ShowsSetup);
+
+    /// <summary>A tab clicked: never a check. Project details: the setup flow where it was left (DetailsTab, on Revit's
+    /// thread). Results: the last check held for the project shown, as it is (stale ones greyed); with none, a running
+    /// check's progress, else the first-time screen or "Not checked yet" (ResultsTabNone decides on Revit's thread).</summary>
+    internal void ClickTab(PaneTab tab)
+    {
+        if (_beforePick is not null)
+        {
+            UpdateTabs();                                       // a street edge being picked: its card (with Cancel) stays (review round 1)
+            return;
+        }
+        if (tab == PaneTab.Details)
+        {
+            if (!ShowsSetup)
+                DetailsTab();
+            UpdateTabs();
+            return;
+        }
+        if (ShowsResultsTab)
+        {
+            UpdateTabs();
+            return;
+        }
+        var key = _content is { } c ? c.Key ?? c.Project : null;
+        var held = _last is { } last && key is not null && (last.Key ?? last.Project) == key;
+        switch (PaneTabs.Decide(held, _checkAgainState.IsRunning, neverSetUp: null))
+        {
+            case ResultsTabShows.LastResults:
+                Show(_last!);
+                break;
+            case ResultsTabShows.Progress:
+                ProgressBody();
+                break;
+            default:
+                ResultsTabNone();                               // decided on Revit's thread: first time, or not checked
+                break;
+        }
+        UpdateTabs();
+    }
+
+    /// <summary>The results shown changed in place (a by-hand tick, a sets choice): the copy the Results tab keeps (_last)
+    /// changes with them, never showing the old ticks when the tab is clicked again (review round 1).</summary>
+    private void Keep(PanelContent next)
+    {
+        if (ReferenceEquals(_last, _content))
+            _last = next;
+        _content = next;
+    }
+
+    /// <summary>The Results tab while a check runs and no results are held: the check's progress card as the body.</summary>
+    private void ProgressBody()
+    {
+        _detailId = null;
+        _placed = [];
+        _summary = null;
+        _missing.Children.Clear();
+        var progress = Progressing();
+        progress.Margin = new W.Thickness(0, 0, 0, 12);
+        _missing.Children.Add(progress);
+        ShowBody(_missingScroll);
+        Relayout();
+    }
+
+    /// <summary>The setup form's content when a check begun from it moved the pane to the Results tab: a cancelled check
+    /// with no results to go back to brings the form back as it was (Restore).</summary>
+    private PanelContent? _formBehind;
+
+    /// <summary>Whether the Results tab's own content is on screen already (a check's results, the first-time screen,
+    /// "Not checked yet", a failure, the welcome): a click on it changes nothing.</summary>
+    private bool ShowsResultsTab => !ShowsSetup && _beforePick is null
+                                    && (ReferenceEquals(_bodyHost.Child, _results) || _missing.Children.Count > 0 && ReferenceEquals(_bodyHost.Child, _missingScroll)
+                                        && !_missing.Children.OfType<W.FrameworkElement>().Any(e => Equals(e.Tag, ProgressTag)));
+
+    /// <summary>The Results tab for a project set up and never checked: "Not checked yet" and one Check button (the
+    /// header's Check: a new check). Nothing is checked until it is clicked.</summary>
+    internal void NotChecked(string project, string key)
+    {
+        _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        if ((_last?.Key ?? _last?.Project) != key)
+            _last = null;
+        StaleStrip();
+        if (!_checkAgainState.IsRunning)
+            HeaderButton();
+        _failed = false;
+        _detailId = null;
+        _placed = [];
+        _summary = null;
+        _title.Text = PaneWords.HeaderTitle(project);
+        _checkingProject = project;
+        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Results, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        Say(_checkAgainState.Status(""), announce: true);
+        _missing.Children.Clear();
+        var card = new C.StackPanel { Tag = NotCheckedTag };
+        card.Children.Add(Typed(new C.TextBlock { Text = PaneTabs.NotCheckedWords, TextWrapping = W.TextWrapping.Wrap }, Body));
+        var go = CauseCardsView.Primary(PaneTabs.CheckButton, () => _checkAgain());
+        go.HorizontalAlignment = W.HorizontalAlignment.Left;
+        go.Margin = new W.Thickness(0, 12, 0, 0);
+        card.Children.Add(go);
+        var frame = new C.Border { Child = card, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(12, 10, 12, 12) };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        _missing.Children.Add(frame);
+        _sub.Text = PaneWords.NotCheckedYet;
+        ShowBody(_missingScroll);
+        UpdateTabs();
+    }
 
     /// <summary>The empty body (the intuitive pane, change 1): the check's progress card while one runs, and the
     /// first-run welcome while no results were ever shown here (PaneWords.WelcomeShows); never over results or the
@@ -421,13 +614,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (_beforePick is not null)
                 return;
             _beforePick = _bodyHost.Child ?? new C.Border();
-            _bodyHost.Child = PickCard(cancel);
+            ShowBody(PickCard(cancel));
             return;
         }
         if (_beforePick is null)
             return;
-        _bodyHost.Child = _beforePick;
+        ShowBody(_beforePick);
         _beforePick = null;
+        UpdateTabs();
     }
 
     private W.UIElement? _beforePick;
@@ -622,7 +816,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         _openFiltered = false;
         _content = content;
+        // what the Results tab shows again (GOD-21 idea 3): this check; a check that sent nothing has no results to keep
+        _last = content.Model is not null ? content : null;
         _failed = false;
+        UpdateTabs();
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
         _everShown |= content.Model is not null;
@@ -647,7 +844,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             _placed = [];
             _missing.Children.Add(first);
-            _bodyHost.Child = _missingScroll;
+            ShowBody(_missingScroll);
             _missingScroll.ScrollToTop();
             Relayout();
             return;
@@ -657,7 +854,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _placed = [];
             ShowMissing(content.Missing);
             _missing.Children.Add(Small(content.Files, top: 8));
-            _bodyHost.Child = _missingScroll;
+            ShowBody(_missingScroll);
             Relayout();
             return;
         }
@@ -688,7 +885,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _summary = () => Summary(model, parts, stale);
         _folds = folds;
         Chips(stale);
-        _bodyHost.Child = _results;
+        ShowBody(_results);
         Relayout();
         if (_detailId is { } open)                               // a detail open: shown again from this answer if its
             OpenDetail(open, keepOffset: true);                  // row is still listed (stale: saying so), else the list
@@ -1243,6 +1440,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The model changed since the check: everything shown greyed (ResultRows.Stale), with why, once.</summary>
     internal void MarkStale()
     {
+        // the results kept behind the setup flow greyed too: the Results tab never shows them as current (GOD-21 idea 3)
+        if (_last is { Model: { Stale: null } kept } last && !ReferenceEquals(last, _content))
+            _last = last with { Model = ResultRows.Stale(kept, last.When), MarksAdded = 0, ClearWords = "" };
         if (_content is not { Model: { Stale: null } model } content)
             return;
         Show(content with { Model = ResultRows.Stale(model, content.When), MarksAdded = 0, ClearWords = "" });
@@ -1257,6 +1457,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _failed = true;
         _title.Text = PaneWords.HeaderTitle(null);              // nothing of a project shown: never the last one's name
         _content = null;
+        _last = null;                                           // the rows taken down: the Results tab never shows them again
+        UpdateTabs();
         if (!_checkAgainState.IsRunning)
             HeaderButton();                                     // no results: never "Update"
         StaleStrip();
@@ -1264,7 +1466,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _placed = [];
         _summary = null;
         _missing.Children.Clear();
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
         Relayout();
         _sub.Text = "Not checked";
         if (failure is null)
@@ -1347,6 +1549,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void FirstTime(string project, string key, Action fill)
     {
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
+        if ((_last?.Key ?? _last?.Project) != key)
+            _last = null;                                       // another project's results let go
         StaleStrip();
         if (!_checkAgainState.IsRunning)
             HeaderButton();
@@ -1371,7 +1575,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         _missing.Children.Add(frame);
         _sub.Text = SetupPages.Title;
-        _bodyHost.Child = _missingScroll;
+        ShowBody(_missingScroll);
+        UpdateTabs();
     }
 
     /// <summary>The first-time card's tag (the renders find it).</summary>
@@ -1494,8 +1699,28 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Welcome(_checkAgainState.Line);
             Say("");
         }
+        else if (!ShowsSetup && ReferenceEquals(_bodyHost.Child, _missingScroll)
+                 && _missing.Children.OfType<C.Border>().Any(b => b.Child is C.StackPanel { Tag: NotCheckedTag }))
+        {
+            ProgressBody();                                     // "Not checked yet"'s Check: the progress in its place, its button gone (review round 1)
+            Say(_checkAgainState.Line);
+        }
+        else if (ShowsSetup && stage == CheckStage.Reading && !ReferenceEquals(_formBehind, _content))
+        {
+            // a check begun from Project details (Check, Save and check): the Results tab at once, the progress there
+            // (GOD-21 idea 3: Check selects Results), the last results under it when held, else the progress card
+            _formBehind = _content;
+            var key = _content is { } c ? c.Key ?? c.Project : null;
+            if (_last is { } last && key is not null && (last.Key ?? last.Project) == key)
+                Show(last);
+            else
+                ProgressBody();
+            Say(_checkAgainState.Line);
+            UpdateTabs();
+        }
         else if (ShowsSetup)
         {
+            // Project details opened again while the check runs: its progress over the form, as before
             var card = Progressing();
             card.Margin = new W.Thickness(12, 8, 12, 12);
             _setupFoot.Child = card;
@@ -1541,7 +1766,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The check ended (shown, failed, cancelled) or never began: the button Check again, usable, and the
     /// line a redraw held meanwhile (or a failure's words) shown.</summary>
-    internal void EndProgress()
+    internal void EndProgress(bool cancelled = false)
     {
         _ticks?.Stop();
         _ticks = null;
@@ -1551,6 +1776,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.IsEnabled = _checkAgainState.Enabled;
         _progressCard = null;
         _stage = CheckStage.Idle;
+        if (!cancelled)
+            _formBehind = null;                                 // the check over (a cancel's Restore, next, uses it and lets go)
         _preview.Ended();                                       // no check runs: no form shows the topics card
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         FillSetupScroll();                                      // the form back as it was (no check runs)
@@ -1578,15 +1805,36 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     internal void Restore(PanelHad had, string? why)
     {
         // what is actually restored (CheckFlow.Restored), and its words: never "the results below" with none below
-        var restored = CheckFlow.Restored(had, Had);
         _ended = false;                                         // cancelled: the earlier results never say "Checked"
         _preview.Forget();                                      // cancelled: the pick made while it ran applies to no later check
+        if (_formBehind is { } form && _setupPage is not null)
+        {
+            // a check begun from Project details (the pane moved to Results): back to the form as it was, whatever the
+            // Results tab showed meanwhile; the results kept read as the cancelled check's earlier ones (review round 1:
+            // the form never came back, and held results were wiped)
+            _formBehind = null;
+            if (_last is { Model: { Stale: null } kept } held)
+                _last = held with { Model = ResultRows.Stale(kept, held.When, CheckWords.CancelledStale(held.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" };
+            if (!ReferenceEquals(_bodyHost.Child, _setupPage))
+            {
+                _content = form;
+                ShowBody(_setupPage);
+                FillSetupScroll();
+            }
+            UpdateTabs();
+            Say(why ?? CheckWords.Cancelled(PanelHad.Missing));
+            return;
+        }
+        var restored = CheckFlow.Restored(had, Had);
         switch (restored)
         {
             case PanelHad.Results when _content is { Model: { } model } content:
                 Show(content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
                 break;
             case PanelHad.Missing:
+                // the results kept behind the form read as the cancelled check's earlier ones, never as current
+                if (_last is { Model: { Stale: null } kept } last)
+                    _last = last with { Model = ResultRows.Stale(kept, last.When, CheckWords.CancelledStale(last.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" };
                 break;                                      // what to fill in, as it was
             default:
                 Failed(null);                               // the empty or error state: no rows
@@ -1679,6 +1927,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var kept = PaneScroll.KeptOnShow(sameView, _content is { } was ? was.Key ?? was.Project : null, key ?? project,
                                          PaneScroll.Release(_setupScroll?.VerticalOffset ?? 0, _setupPad));
         _setupNotice = notice;
+        _formBehind = null;
+        // the results stay behind the form for the Results tab (GOD-21 idea 3), only this project's
+        if ((_last?.Key ?? _last?.Project) != (key ?? project))
+            _last = null;
         // the project's identity kept with the form (a topic picked while its check runs is that project's only: review round 1)
         _content = new PanelContent(project, DateTime.Now, null, [], 0, new Dictionary<string, string>(), "", "", Key: key);
         StaleStrip();                                           // the form: no results, no strip
@@ -1712,7 +1964,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         page.Children.Add(_setupFoot);
         page.Children.Add(_setupScroll);
         _setupPage = page;
-        _bodyHost.Child = page;
+        ShowBody(page);
         _setupPad = 0;                                          // shown anew: no gap kept from an earlier form
         _setupBelow = 0;
         RedrawSetup(screen, draft, handlers, notice, open, force: true);
@@ -1738,6 +1990,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             ProgressOverSetup();
         }
         Relayout();
+        UpdateTabs();
     }
 
     /// <summary>The form drawn again at the same scroll position; only while it is shown (never over results). The
@@ -1752,9 +2005,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var offset = _setupScroll.VerticalOffset;
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
+        var list = _setup?.ListKey;
         _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
-        var otherPage = tab is { } was && was != _setup.Page;
+        // a list's page opened or closed on step 3 is another screen too: at its top (GOD-21's list pages)
+        var otherPage = tab is { } was && (was != _setup.Page || list != _setup.ListKey);
         if (otherPage)
         {
             _setupPad = 0;                                      // another screen: its page starts at the top, no gap
@@ -2090,7 +2345,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var ticks = before.With(row, done);
         if (ticks.Words() == before.Words())
             return;
-        _content = _content with { Ticks = ticks };
+        Keep(_content with { Ticks = ticks });
         // the summary's verdict reads the content's ticks when drawn again: the list made again draws it; the keyboard
         // back on the box it ticked (review round 2: the list drawn again took the box with it)
         var keyboard = _list.IsKeyboardFocusWithin;
@@ -2115,7 +2370,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var back = now.Ticks.Refused(row, done, kept);
             if (ReferenceEquals(back, now.Ticks))
                 return;
-            _content = now with { Ticks = back };
+            Keep(now with { Ticks = back });
             Relayout();
             RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
@@ -2134,7 +2389,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var ticks = before.WithAll(rows, done);
         if (ticks.Words() == before.Words())
             return;
-        _content = _content with { Ticks = ticks };
+        Keep(_content with { Ticks = ticks });
         // the keyboard back on the section's box it ticked (as a row's: review round 1 of A5)
         var keyboard = _list.IsKeyboardFocusWithin;
         var section = _items.OfType<HandSectionTickItem>().FirstOrDefault(h => h.Entry.Section.Places.SequenceEqual(rows))?.Entry.Key;
@@ -2154,7 +2409,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var back = now.Ticks.RefusedAll(mine, done, kept, before);
             if (back.Words() == now.Ticks.Words())
                 return;
-            _content = now with { Ticks = back };
+            Keep(now with { Ticks = back });
             Relayout();
             RefreshTicks();                     // the result page's tick too: Relayout leaves the page as it is (review round 1)
         });
@@ -2571,6 +2826,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private void PanelKeys(object sender, I.KeyEventArgs e)
     {
+        // Esc on a list's page (GOD-21's list pages): back to step 3's cards, its picks kept; never while a menu's list is
+        // open (Esc closes that first, as it always has)
+        if (e.Key == I.Key.Escape && I.Keyboard.Modifiers == I.ModifierKeys.None && _setup is { ListKey: not null } form
+            && ReferenceEquals(_bodyHost.Child, _setupPage) && !MenuOpen(form))
+        {
+            form.CloseList();
+            e.Handled = true;
+            return;
+        }
         if (_detail is not null && ReferenceEquals(_bodyHost.Child, _detail) && DetailKey(e))
         {
             e.Handled = true;
@@ -2583,6 +2847,17 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _search.SelectAll();
             e.Handled = true;
         }
+    }
+
+    /// <summary>Whether a menu (a combo box) on <paramref name="root"/> has its list open.</summary>
+    private static bool MenuOpen(W.DependencyObject root)
+    {
+        if (root is C.ComboBox { IsDropDownOpen: true })
+            return true;
+        for (var i = 0; i < M.VisualTreeHelper.GetChildrenCount(root); i++)
+            if (MenuOpen(M.VisualTreeHelper.GetChild(root, i)))
+                return true;
+        return false;
     }
 
     /// <summary>The search box shown or folded (Search on the filters' line, or Ctrl+F); a folded box keeps no words.</summary>
@@ -2714,7 +2989,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (index < 0)
         {
             _detailId = null;
-            _bodyHost.Child = _content?.Model is null ? _missingScroll : _results;
+            ShowBody(_content?.Model is null ? _missingScroll : _results);
             return;
         }
         if (!keepOffset && _detailId is null && Find<C.ScrollViewer>(_list) is { } sv)
@@ -2728,7 +3003,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_content?.Model?.Views is { } views)
             detail = detail with { Page = DetailPages.Of(detail, rows[index], ResultViews.CardsOf(views, id, _content?.Questions, _answers), DoneOf(id)) };
         _detail = DetailView.Build(detail, this, canStepBack: index > 0, canStepOn: index < rows.Count - 1);
-        _bodyHost.Child = _detail;
+        ShowBody(_detail);
         _detail.Focus();
     }
 
@@ -2745,7 +3020,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (_detailId is not { } id)
             return;
         _detailId = null;
-        _bodyHost.Child = _results;
+        ShowBody(_results);
         _results.UpdateLayout();
         if (Find<C.ScrollViewer>(_list) is { } sv)
             sv.ScrollToVerticalOffset(_listOffset);
@@ -2822,7 +3097,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (views.Sets is not null && CalmPane.AnswerWay(views, id, _content?.Questions, _answers) is { } calm)
         {
             _detailId = null;
-            _bodyHost.Child = _results;
+            ShowBody(_results);
             _view = ResultsViewKind.Topics;
             PaneTree.Choose(_openView, PaneFilter.All);              // its keys choose the Needs input filter
             _openView.UnionWith(calm.Keys);
@@ -2840,7 +3115,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             if (CalmPane.PathTo(views, id, _content?.Questions, _answers) is not { Count: > 0 } path)
                 return;
             _detailId = null;
-            _bodyHost.Child = _results;
+            ShowBody(_results);
             _view = ResultsViewKind.Topics;
             PaneTree.Choose(_openView, PaneFilter.All);              // no filter prunes the way to it
             _openView.UnionWith(path);
@@ -2852,7 +3127,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (ResultViewList.AnswerWay(views, id, _content?.Questions, _answers) is not { } way)
             return;
         _detailId = null;
-        _bodyHost.Child = _results;
+        ShowBody(_results);
         _view = way.View;
         _openView.UnionWith(way.Keys);
         ShowSearch(false);
@@ -3181,7 +3456,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _chosen[_content.Key ?? _content.Project] = choice;
         // the choice is the content's own from here (a stale redraw or a restore shows it again, never the one read
         // with the check)
-        _content = _content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } };
+        Keep(_content with { Sets = choice, Model = _content.Model with { Views = ResultViews.Filtered(views, choice) } });
         if (_headline is not null && _content.Model.Stale is null)
             _headline.Text = HeadlineWords(_content.Model);
         _sub.Text = SubWords(_content);                          // the header's time (or stale words) with the choice

@@ -217,7 +217,9 @@ internal static class SetupRun
         // project's gate asks with them (zoning unticked: no district asked) while the check reads the books saved
         // (review of #457: the form reopened asking for a district it hid)
         if (!ResultsPane.ShowsSetup())
-            return CodeBookTicks.Changed(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
+            // with the tabs the form's draft lives on behind the Results tab (Resume shows it again): a fact typed and not
+            // saved stops the check too (review round 2: the check ran on the saved value, the hidden form showing another)
+            return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;
         // a fact typed or a box emptied only: what the check reads differs from what the form shows; a room's tick not
         // saved is read blank, its rules in review, never a pass (and Gordium's own pre-ticks count once the tab is seen:
         // review, never a block for looking)
@@ -252,6 +254,18 @@ internal static class SetupRun
         // while the form stays open)
         SetupPages.Show(Open, SetupPages.Opening(screen, notice));
         ShowKept(ui, doc, screen, notice, fresh: true);    // opened afresh: at its top (round 3 of the GOD-7 Setup)
+    }
+
+    /// <summary>The pane's Project details tab (GOD-21 idea 3): the form of <paramref name="doc"/> shown again where the
+    /// architect left it (its screen, its choices not saved, its notice while it holds), read now; false when it wasn't
+    /// left open for this project this session (never shown, or saved and checked since), for the caller to open it
+    /// afresh. Nothing is written or checked.</summary>
+    internal static bool Resume(UIApplication ui, Document doc)
+    {
+        if (_doc is null || !_doc.Equals(doc) || _shown is null)
+            return false;
+        ShowKept(ui, doc, Read(doc), _notice);
+        return true;
     }
 
     /// <summary>Shows the form with the notice it had, while the facts it names are still the ones needed
@@ -433,6 +447,33 @@ internal static class SetupRun
         Redraw: Redraw)
     {
         SelectHere = (uids, done) => Select(uids, say: false, done),
+        // a list page's Accept (GOD-21's list pages): written as Accept writes, and only once written whole (nothing
+        // refused) back to step 3, which says what was saved; refused, the page stays and the pane says why
+        // its own answers not saved written with it (walkthrough test16), then forgotten from the draft
+        AcceptList = (list, accepted, words) => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
+                                                      () => (ListPages.AcceptWrites(Screen(), Draft, list, accepted), []), committed: () =>
+                                                      {
+                                                          ListPages.Forget(Screen(), Draft, list);
+                                                          ListPages.Saved(Open, list, words);
+                                                      }),
+        // a list page's Save: its share of Save and check's writes, made again from the model read now (a room renamed or
+        // drawn since the page was drawn is never written under what it showed), in its own undo step
+        SaveList = (list, name) =>
+        {
+            var words = "";
+            Write("Save the list", SetupWrites.ListTransaction, () =>
+            {
+                if (_doc is { IsValidObject: true } now)
+                    _model = RevitMarks.Model(now);
+                words = ListPages.SavedNow(Screen(), Draft, list, name);     // counted from the writes made now
+                return (ListPages.Writes(Screen(), Draft, list), []);
+            }, committed: () =>
+            {
+                ListPages.Forget(Screen(), Draft, list);     // written: the model holds them now (never kept over a Ctrl+Z)
+                ListPages.Saved(Open, list, words);
+            });
+        },
+        Zoom = Zoom,
         Tab = tab =>
         {
             ShowTab(tab);
@@ -496,6 +537,43 @@ internal static class SetupRun
                     BuildingChecklist.OnScreen(BuildingChecklist.Items(Screen()), Open.Contains(SetupView.ChecklistMoreKey)), Draft));
             else if (!ticked)
                 Draft.TakeBackNoneOfTheOthers();
+            Redraw();
+        },
+        // a per-room Yes / No box ticked or unticked (GOD-21 idea 2): the draft only, written on Save
+        Pick = (mark, id, name, word) =>
+        {
+            Draft.Pick(mark, id, name, word);
+            Redraw();
+        },
+        TickMark = (mark, room, name, yes) =>
+        {
+            Draft.TickMark(mark, room, name, yes);
+            Redraw();
+        },
+        // "The unticked ones are No": exactly the boxes shown not answered, still not answered now (never a folded
+        // level's, never a room drawn or renamed since)
+        StateNo = (list, ids) =>
+        {
+            if (_shown is { } shown && TickBoxes.All(shown, Draft).FirstOrDefault(l => l.Key == list) is { } ticks)
+            {
+                var asked = ids.ToHashSet(StringComparer.Ordinal);
+                var covered = ticks.Boxes.Where(b => asked.Contains(b.Id) && b.Answer == TickAnswer.Blank && b.Coverable).ToList();
+                if (list == RoomsMarks.SleepingKey)
+                {
+                    var ids2 = covered.Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
+                    Draft.StateNotSleeping(SleepingRooms.Uncovered(shown.Rooms, Draft).Where(r => ids2.Contains(r.Id)));
+                }
+                else
+                    Draft.StateMarksNo(ticks.Mark, covered.Select(b => (b.Id, b.Name)));
+            }
+            Redraw();
+        },
+        TakeBackNo = list =>
+        {
+            if (list == RoomsMarks.SleepingKey)
+                Draft.TakeBackNotSleeping();
+            else if (_shown?.Lines.FirstOrDefault(l => l.Key == list) is { } line)
+                Draft.TakeBackMarksNo(line.Mark);
             Redraw();
         },
         // the statement covers exactly the rooms the tab shows unticked now (never one drawn or renamed later)
@@ -606,7 +684,7 @@ internal static class SetupRun
     /// <summary>One write (Revit's thread): the writes made from what is chosen now, in one transaction; then the
     /// form read again, and the check run by itself when nothing needed is left.</summary>
     private static void Write(string what, string transaction, Func<(IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems)> make,
-                              bool checkAfter = false) =>
+                              bool checkAfter = false, Action? committed = null) =>
         ResultsPane.Post(what, ui =>
         {
             if (_doc is not { IsValidObject: true } doc)
@@ -619,13 +697,17 @@ internal static class SetupRun
             var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
             if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
                 Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
+            // written whole: the caller's next screen (a list page back to step 3); never over a write refused or not made
+            if (committed is not null && status == "Committed" && refused.Count == 0 && problems.Count == 0)
+                committed();
             Trial.Log("setup", new Dictionary<string, object?>
             {
                 ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,
                 ["applied"] = applied, ["refused"] = refused, ["problems"] = problems,
             });
             var said = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
-                .Prepend(status == "Committed" ? $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
+                // a list page's write: step 3 says what was saved, by its own count (picks); never a second number here
+                .Prepend(status == "Committed" ? committed is not null ? "Saved as one undo step (Ctrl+Z undoes it)." : $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
                 .Where(s => s.Length > 0));
             // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
             // saying why, and nothing is checked on facts the architect didn't get)
@@ -711,6 +793,38 @@ internal static class SetupRun
         if (say)
             ResultsPane.Say(SetupSteps.SelectedWords(ids.Count, opened));
         done?.Invoke(ids.Count);
+    });
+
+    /// <summary>A list page's row clicked: its elements selected and shown in Revit (UIDocument.ShowElements, as Revit's
+    /// own Show: the view zoomed to them, another view opened only where none shows them), the form kept in front. Said
+    /// at the pane's top only when they can't be shown.</summary>
+    private static void Zoom(IReadOnlyList<string> uids) => ResultsPane.Post("Show them", ui =>
+    {
+        if (_doc is not { IsValidObject: true } doc || ui.ActiveUIDocument is not { } uidoc || !uidoc.Document.Equals(doc))
+        {
+            ResultsPane.Say("Switch to the project being set up to select its elements.");
+            return;
+        }
+        var ids = uids.Select(u => doc.GetElement(u)?.Id).OfType<ElementId>().ToList();
+        if (ids.Count == 0)
+        {
+            ResultsPane.Say(RoomsMarks.NoneFound);
+            return;
+        }
+        uidoc.Selection.SetElementIds(ids);
+        try
+        {
+            uidoc.ShowElements(ids);
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException)
+        {
+            ResultsPane.Say("Selected; Revit found no view that shows them.");
+        }
+        catch (InvalidOperationException)
+        {
+            ResultsPane.Say("Selected; Revit found no view that shows them.");
+        }
+        ResultsPane.Reveal(ui);
     });
 
     /// <summary>The street edge picked on the plan: Revit's pick (its words and confirmation, on Revit's thread), in a

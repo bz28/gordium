@@ -120,7 +120,9 @@ public sealed class RoomsMarksTests
         Assert.Equal("Escape opening", RoomsMarks.PlainName(Line("something_new", 0, 1)));
         Assert.Equal("3 of 3 windows and doors", RoomsMarks.DoneLine(Line("exit_door", 3, 3)));
         // the screen sorts by the line's own Done, the same rule as before (nothing new decides set or blank)
-        Assert.Contains("l.Done, l.Done ? RoomsMarks.DoneLine(l) : RoomsMarks.NeedsLine(l), l)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("l.Done, l.OnePick.Count > 0 ? OnePicks.CardLine(l, _draft)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains(": l.Done ? RoomsMarks.DoneLine(l)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains(": RoomsMarks.NeedsLine(l), l)", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("RoomsMarks.SleepingDone(_screen.Rooms, _draft)", Env.SetupUi, StringComparison.Ordinal);
         // nothing a suggestion proposes is written but by Accept; no "Do this later"
         Assert.Contains("all.Click += (_, _) => _do.Accept(l.Suggestions);", Env.SetupUi, StringComparison.Ordinal);
@@ -146,7 +148,7 @@ public sealed class RoomsMarksTests
         Assert.Equal(["office", "loft"], line.SavedIds);
         Assert.Equal("Sleeping 1", RoomsMarks.SavedTag(("Sleeping", 1)));
         // the screen draws them and selects only those holding a value
-        Assert.Contains("_do.SelectHere(l.SavedIds, n =>", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("ShowButton(l.SavedIds, inside, n => RoomsMarks.SelectedSavedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
         // already set: what was selected, never an instruction to set them (review round 2)
         Assert.Equal("Selected 2 rooms holding these values.", RoomsMarks.SelectedSavedLine(line with { Noun = "rooms" }, 2));
         Assert.DoesNotContain("Set", RoomsMarks.SelectedSavedLine(line, 1), StringComparison.Ordinal);
@@ -161,7 +163,9 @@ public sealed class RoomsMarksTests
     public void The_selected_line_is_written_only_once_Revit_has_selected_with_the_count_it_found()
     {
         // the line comes from the selection's callback (never before it, never when another document is active)
-        Assert.Contains("_do.SelectHere(l.Unset, n =>", Env.SetupUi, StringComparison.Ordinal);
+        // (a list page's Show in model: ShowButton writes its line in the selection's callback)
+        Assert.Contains("ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("sel.Click += (_, _) => _do.SelectHere(ids, n =>", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("RoomsMarks.SelectedLine(l, n)", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("RoomsMarks.SelectedLine(l),", Env.SetupUi, StringComparison.Ordinal);
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));

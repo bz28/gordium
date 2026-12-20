@@ -25,8 +25,8 @@ public static class RoomsMarks
     /// <summary>The heading over what is not done yet ("NEEDS YOU · 4").</summary>
     public static string NeedsHeading(int count) => $"NEEDS YOU · {count}";
 
-    /// <summary>The heading over what is done.</summary>
-    public const string SetHeading = "SET FROM THE MODEL";
+    /// <summary>The heading over what is done (Ben's design bar, 2026-12-19: done cards under "All set").</summary>
+    public const string SetHeading = "ALL SET";
 
     /// <summary>The line above the footer: a blank never passes.</summary>
     public const string BlankNote = "Anything left blank shows as “needs review” in the results, never a pass.";
@@ -79,6 +79,37 @@ public static class RoomsMarks
             : l.CountWords is not null ? MarkState(l).TrimEnd('.')
             : $"{left} of {l.Total} {l.Noun} not set";
         return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
+    /// <summary>A needs-you card's line in the list's own count words (the exits marked; a room to clear), never the
+    /// suggestions' count over them (review round 3 of the walkthrough fixes: "2 suggested" hid "1 to clear").</summary>
+    public static string OwnLine(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var state = l.CountWords is not null ? MarkState(l).TrimEnd('.') : NeedsLine(l);
+        return l.CountWords is not null && Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
+    /// <summary>A needs-you card's line for a list answered on its page (chips or menus): the page's own count, so card
+    /// and page agree (Revit walkthrough test16: the card said "1 suggested" over a page saying "All answered"):
+    /// "3 of 12 not answered · which window each bedroom escapes by", or "All answered · ..." with answers not saved.</summary>
+    public static string NeedsLine(ChecklistLine l, int need, int total)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var state = need <= 0 ? "All answered" : $"{need} of {total} not answered";
+        return Plain.TryGetValue(l.Key, out var p) ? $"{state} · {p.For}" : state;
+    }
+
+    /// <summary>A card's tooltip: the parameter the list writes, named once, then why it is asked ("Gordium: Escape opening.
+    /// ..."; the line's title only where it says more: walkthrough test16 showed "Gordium: Gordium: Escape opening (Escape
+    /// opening)").</summary>
+    public static string MarkTip(ChecklistLine l)
+    {
+        ArgumentNullException.ThrowIfNull(l);
+        var name = l.Mark.Name.StartsWith("Gordium: ", StringComparison.Ordinal) ? l.Mark.Name : "Gordium: " + l.Mark.Name;
+        var bare = name["Gordium: ".Length..];
+        var title = string.Equals(l.Title, bare, StringComparison.OrdinalIgnoreCase) ? "" : $" ({l.Title})";
+        return $"{name}{title}. {l.WhyAsked}";
     }
 
     /// <summary>One of <paramref name="noun"/>: "window and door types" → "window or door type" (an "and" of a list is

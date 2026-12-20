@@ -11,13 +11,15 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// Step 3, Rooms &amp; openings, "Check what Gordium read from the model" (Linear GOD-21; Ben's redesign of 2026-12-19).
-/// NEEDS YOU: one card per item not done (the sleeping rooms while any room is left blank, each in-model mark line that
-/// isn't Done), with Review where it has suggestions (inline: Accept all, Select in model, each suggestion's Accept, its
-/// Why) or Show (selects what isn't set). SET FROM THE MODEL: each done item a ✓ line that opens; the sleeping rooms'
-/// opens to the rooms by level, each ticked where SleepingRooms ticks it, and the statement that the others aren't
-/// sleeping rooms. Done is the lines' own rule (ChecklistLine.Done; the rooms: SleepingRooms.LeftBlank), unchanged. Nothing
-/// a suggestion proposes is written until Accept; the ticks are the draft's until the last screen saves (SleepingRooms.Writes:
-/// a No only where the architect says so). A blank says needs review in the results, never pass.
+/// Step 3 is a short list of cards, one per list: NEEDS YOU first (amber dot, plain name, one line of counts, "Review ›"),
+/// then ALL SET (a muted ●, "Show ›"). A card opens its list's own page in place of the cards (ListPages, Ben 2026-12-19): "‹ Back"
+/// and its name on top, how many are not answered yet, the one question, the list itself (a bedroom's or unit's one pick, a
+/// room's tick chip, an element's menu, a line's suggestions), and its actions pinned at the pane's foot (Accept N picks,
+/// Save, Show in model). Back, Esc and the foot's Back close it, every pick kept in the draft; the card then says how many
+/// are not saved. Accept and Save write now, as one undo step, and only once written whole return to step 3, which says
+/// what was saved. Done is the lines' own rule (ChecklistLine.Done; the rooms: SleepingRooms.LeftBlank), unchanged. Nothing
+/// a suggestion proposes is written but by Accept; a tick or pick is the draft's until its list's Save or the last
+/// screen's (SleepingRooms.Writes: a No only where the architect says so). A blank says needs review, never pass.
 /// </summary>
 internal sealed class RoomsStep : ISetupStep
 {
@@ -30,6 +32,14 @@ internal sealed class RoomsStep : ISetupStep
     private readonly C.StackPanel _list = new();
     private bool _drawn;
 
+    /// <summary>The keyboard's place on this draw, taken from the open set once (ListPages): the page's title, or the card
+    /// the page closed back to.</summary>
+    private readonly bool _focusTitle;
+    private readonly string? _focusCard;
+
+    /// <summary>The open set, read only (the filter's own reading of it).</summary>
+    private IReadOnlySet<string> _seen => _open as IReadOnlySet<string> ?? new HashSet<string>(_open);
+
     internal RoomsStep(SetupControls controls)
     {
         _c = controls;
@@ -37,6 +47,17 @@ internal sealed class RoomsStep : ISetupStep
         _draft = controls.Draft;
         _do = controls.Do;
         _open = controls.Open;
+        // the page open, while its list is still on the screen (a line gone from the model: step 3's cards)
+        List = ListPages.Keep(_open, _screen);                // its list gone: forgotten, never reopened unasked (round 2)
+        if (SetupPages.Of(_open) == SetupPage.Rooms)
+        {
+            _focusTitle = List is not null && _open.Remove(ListPages.FocusTitleKey);
+            if (_open.FirstOrDefault(k => k.StartsWith(ListPages.FocusCardPrefix, StringComparison.Ordinal)) is { } card)
+            {
+                _open.Remove(card);
+                _focusCard = card[ListPages.FocusCardPrefix.Length..];
+            }
+        }
     }
 
     /// <summary>The tags the renders find the parts by.</summary>
@@ -46,7 +67,7 @@ internal sealed class RoomsStep : ISetupStep
     internal const string ChipTag = "setup.rooms_chip";
     internal const string MarkTag = "setup.rooms_mark";
     internal const string MarkWhyTag = "setup.rooms_mark_why";
-    internal const string AcceptAllTag = "setup.rooms_accept_all";
+    internal const string AcceptAllTag = ListPages.AcceptTag;
 
     /// <summary>One room row's height, as the design gives it (28 px).</summary>
     internal const double RowHeight = 28;
@@ -59,12 +80,24 @@ internal sealed class RoomsStep : ISetupStep
 
     public bool NeedsConfirm => false;
 
+    /// <summary>The list whose page is shown, or null for step 3's cards.</summary>
+    internal string? List { get; }
+
+    /// <summary>The page's foot (its actions and Back), for the form to pin in place of its own; null on step 3's cards.</summary>
+    internal C.Border? PageFoot { get; private set; }
+
     W.UIElement ISetupStep.Body()
     {
         if (!_drawn)
         {
             _drawn = true;
-            RoomsPage();
+            // every room on this step is noted as seen (SetupFlow.SeenRooms): Save writes a room's pre-tick (Yes, the
+            // stricter answer) or the architect's own choice, never a No unseen
+            _draft.SeeRooms(_screen.Rooms);
+            if (List is { } key)
+                ListPage(Items().First(i => i.Key == key));
+            else
+                RoomsPage();
         }
         return _body;
     }
@@ -75,32 +108,36 @@ internal sealed class RoomsStep : ISetupStep
     internal const string NeedsTag = "setup.rooms_needs";
     internal const string SetTag = "setup.rooms_set";
     internal const string ReviewTag = "setup.rooms_review";
-    internal const string ShowTag = "setup.rooms_show";
     internal const string BlankNoteTag = "setup.rooms_blank_note";
     internal const string MoreSetTag = "setup.rooms_more_set";
     internal const string SelectedTag = "setup.rooms_selected";
     internal const string SavedTag = "setup.rooms_saved";
+    internal const string UnsavedTag = "setup.rooms_unsaved";
+    internal const string SavedLineTag = "setup.rooms_saved_line";
 
-    /// <summary>The last "Selected N" line drawn under a card (one at a time).</summary>
+    /// <summary>The list page's parts' tags.</summary>
+    internal const string PageHeadTag = "setup.page_head";
+    internal const string PageBackTag = "setup.page_back";
+    internal const string PageTitleTag = "setup.page_title";
+    internal const string ProgressTag = "setup.page_progress";
+    internal const string NeedsOnlyTag = "setup.page_needs_only";
+    internal const string SaveListTag = ListPages.SaveTag;
+    internal const string PageFootTag = "setup.page_foot";
+
+    /// <summary>The last "Selected N" line drawn (one at a time).</summary>
     private C.TextBlock? _selected;
 
-    /// <summary>The open set's keys: an item opened (its Review, or a set line's ›), and the set lines past the first two.</summary>
-    internal static string OpenKey(string key) => "rooms.open:" + key;
+    /// <summary>The open set's keys: a list's page (ListPages), and the set lines past the first two.</summary>
+    internal static string OpenKey(string key) => ListPages.Key(key);
     internal const string MoreSetKey = "rooms.more_set";
 
     /// <summary>One item of the screen: the sleeping rooms or a mark's line, done or not by the same rule as before
     /// (a line's Done; the rooms: none left blank after Save).</summary>
     private sealed record Item(string Key, string Name, string Tip, bool Done, string Status, ChecklistLine? Line);
 
-    /// <summary>"Check what Gordium read from the model": NEEDS YOU, one card per item not done (Review where it has
-    /// suggestions, else Show); SET FROM THE MODEL, each done item a ✓ line that opens (› ), the first two shown and the
-    /// rest as "N more, all set"; then the line that a blank never passes. Nothing is written here but by Accept, a
-    /// room's tick and the statement (as before).</summary>
-    private void RoomsPage()
+    /// <summary>Step 3's items: the sleeping rooms, then each mark's line, with its card's one line of counts.</summary>
+    private List<Item> Items()
     {
-        // every room on this step is noted as seen (SetupFlow.SeenRooms): Save writes a room's pre-tick (Yes, the
-        // stricter answer) or the architect's own choice, never a No unseen
-        _draft.SeeRooms(_screen.Rooms);
         var items = new List<Item>
         {
             // no room drawn: the card says to place them (review round 1: the words were behind a Review never offered)
@@ -108,27 +145,47 @@ internal sealed class RoomsStep : ISetupStep
                 RoomsMarks.SleepingDone(_screen.Rooms, _draft),
                 _screen.Rooms.Count == 0 ? RoomsMarks.NoRooms(_screen.Noun) : RoomsMarks.SleepingLine(_screen.Rooms, _draft), null),
         };
-        items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), $"Gordium: {l.Mark.Name} ({l.Title}). {l.WhyAsked}",
-                                                                      l.Done, l.Done ? RoomsMarks.DoneLine(l) : RoomsMarks.NeedsLine(l), l)));
+        // a bedroom's or unit's one pick: the card counts its rows, adding up to them (Ben, 2026-12-19)
+        items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), RoomsMarks.MarkTip(l),
+                                                                      l.Done, l.OnePick.Count > 0 ? OnePicks.CardLine(l, _draft)
+                                                                              : l.Done ? RoomsMarks.DoneLine(l)
+                                                                              : l.YesNo.Count > 0 || l.Picks.Count > 0 ? ListPages.CardLine(_screen, _draft, l)
+                                                                                  : RoomsMarks.NeedsLine(l), l)));
+        return items;
+    }
+
+    /// <summary>"Check what Gordium read from the model": NEEDS YOU, one card per item not done; ALL SET, each done item
+    /// a row, the first two shown and the rest as "N more"; then the line that a blank never passes. A card or row opens
+    /// its list's page. Nothing is written here.</summary>
+    private void RoomsPage()
+    {
+        var items = Items();
         var needs = items.Where(i => !i.Done).ToList();
         var done = items.Where(i => i.Done).ToList();
         Children.Add(Muted(RoomsMarks.SubLine(needs.Count, done.Count), top: 0));
+        if (ListPages.SavedLine(_open) is { } saved)
+        {
+            // what the page's Accept or Save wrote, once written whole (never an Undo here: Ctrl+Z, or Undo changes)
+            var line = Ink(Words(saved, Caption, wrap: true, top: 8), ListPages.DoneInk);
+            line.Tag = SavedLineTag;
+            Children.Add(line);
+        }
         if (needs.Count > 0)
         {
-            Children.Add(Ink(Overline(RoomsMarks.NeedsHeading(needs.Count), top: 14), PanelTokens.TreeNeedsInk));
+            Children.Add(Ink(Overline(RoomsMarks.NeedsHeading(needs.Count), top: 16), PanelTokens.TreeNeedsInk));
             foreach (var i in needs)
-                Card(i);
+                Children.Add(Card(i));
         }
         if (done.Count > 0)
         {
-            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.TextMuted));
-            var showAll = done.Count <= 3 || _open.Contains(MoreSetKey);
+            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), ListPages.DoneInk));
+            var showAll = done.Count <= 3 || _open.Contains(MoreSetKey) || done.Skip(2).Any(i => i.Key == _focusCard);
             foreach (var i in showAll ? done : done.Take(2))
-                SetLine(i);
+                Children.Add(SetLine(i));
             if (!showAll)
             {
                 var rest = done.Skip(2).ToList();
-                var more = SetRow($"{rest.Count} more, all set", string.Join(" · ", rest.Select(r => r.Name)), false, () => _c.Toggle(MoreSetKey));
+                var more = SetRow($"{rest.Count} more", string.Join(" · ", rest.Select(r => r.Name)), "›", null, () => _c.Toggle(MoreSetKey));
                 more.Tag = MoreSetTag;
                 Children.Add(more);
             }
@@ -139,272 +196,1033 @@ internal sealed class RoomsStep : ISetupStep
         _body.Children.Add(_list);
     }
 
-    /// <summary>A needs-you card: amber dot, plain name (the mark's own on hover), one status line, one button.</summary>
-    private void Card(Item i)
+    /// <summary>The list's page opened from its card.</summary>
+    private void Open(string key)
     {
-        var open = _open.Contains(OpenKey(i.Key));
-        var l = i.Line;
-        // the rooms' list, or a line with suggestions, is reviewed here; any other line's unset elements are selected
-        var reviews = l is null ? _screen.Rooms.Count > 0 : l.Suggestions.Count > 0;
+        ListPages.Show(_open, key);
+        _do.Redraw();
+    }
+
+    /// <summary>The list's page closed: step 3's cards again, every pick kept in the draft.</summary>
+    private void Close()
+    {
+        ListPages.Close(_open);
+        _do.Redraw();
+    }
+
+    /// <summary>A card's "N unsaved picks" line, or null.</summary>
+    private string? Unsaved(Item i) => ListPages.UnsavedWords(_screen, _draft, i.Key);
+
+    /// <summary>A needs-you card, the whole card one button to its page: amber dot, plain name (the mark's own on hover),
+    /// one line of counts, any answers not saved, "Review ›".</summary>
+    private C.Button Card(Item i)
+    {
         var card = new C.DockPanel { LastChildFill = true, Tag = NeedsTag };
-        var button = reviews ? Button(open ? "Close" : "Review", primary: !open, open ? "Close the review" : "Look over what Gordium suggests, and accept it")
-                             : Button("Show", primary: false, l is null || l.Unset.Count == 0 ? "Nothing to select"
-                                 : l.PerType ? $"Selects every element of the types not set ({l.Unset.Count}): set it once per type with Edit Type in Properties"
-                                 : $"Selects the {l.Unset.Count} not set in Revit: set them together in Properties");
-        button.Tag = reviews ? ReviewTag : ShowTag;
-        button.VerticalAlignment = W.VerticalAlignment.Center;
-        if (reviews)
-            button.Click += (_, _) => _c.Toggle(OpenKey(i.Key));
-        else if (l is { Unset.Count: > 0 })
-            button.Click += (_, _) =>
-            {
-                // said under the card, never at the pane's top (Ben's walkthrough, 2026-12-19)
-                // the line written once Revit has selected them, with the count it found (review round 2)
-                _do.SelectHere(l.Unset, n =>
-                {
-                    if (_selected is { } old)
-                        (old.Parent as C.Panel)?.Children.Remove(old);
-                    var said = Muted(RoomsMarks.SelectedLine(l, n), top: 2, wrap: true);
-                    said.Tag = SelectedTag;
-                    said.ToolTip = Tip(SetupSteps.SelectedWords(n, opened: false));
-                    (button.Parent as C.DockPanel)?.Children.OfType<C.StackPanel>().LastOrDefault()?.Children.Add(said);
-                    _selected = said;
-                });
-            };
-        else
-            button.IsEnabled = false;
-        C.DockPanel.SetDock(button, C.Dock.Right);
-        card.Children.Add(button);
-        var dot = new S.Ellipse { Width = 8, Height = 8, Margin = new W.Thickness(0, 0, 10, 0), VerticalAlignment = W.VerticalAlignment.Center };
+        var go = Ink(Words("Review ›", Body, semibold: true), PanelTokens.Accent);
+        go.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(go, C.Dock.Right);
+        card.Children.Add(go);
+        var dot = new S.Ellipse { Width = 8, Height = 8, Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Center };
         dot.SetResourceReference(S.Shape.FillProperty, PanelTokens.TreeNeeds);          // the tree's Needs you amber
         C.DockPanel.SetDock(dot, C.Dock.Left);
         card.Children.Add(dot);
         var words = new C.StackPanel { Margin = new W.Thickness(0, 0, 8, 0) };
-        var name = Words(i.Name, Body, semibold: true, wrap: true);
-        name.ToolTip = Tip(i.Tip + (l is { Notes.Count: > 0 } && !reviews ? Environment.NewLine + string.Join(Environment.NewLine, l.Notes) : ""));
-        words.Children.Add(name);
+        words.Children.Add(Words(i.Name, Body, semibold: true, wrap: true));
         words.Children.Add(Muted(i.Status, top: 0, wrap: true));
+        var unsaved = Unsaved(i);
+        if (unsaved is not null)
+        {
+            var u = Ink(Words(unsaved, Caption, wrap: true), PanelTokens.StatusReview);
+            u.Tag = UnsavedTag;
+            words.Children.Add(u);
+        }
         card.Children.Add(words);
-        var box = new C.Border { Child = card, CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(12, 10, 12, 10), Margin = new W.Thickness(0, 4, 0, 0) };
-        box.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-        Children.Add(box);
-        if (open && reviews)
-            Children.Add(l is null ? RoomsInside() : Review(l));
+        var l = i.Line;
+        var button = RowButton(card, PanelTokens.BgHover, PanelTokens.BgSelected, new W.Thickness(0, 8, 0, 0));
+        button.Tag = ReviewTag;
+        button.ToolTip = Tip(i.Tip + (l is { Notes.Count: > 0 } ? Environment.NewLine + string.Join(Environment.NewLine, l.Notes) : ""));
+        W.Automation.AutomationProperties.SetName(button, $"{i.Name}: {i.Status}{(unsaved is null ? "" : ", " + unsaved)}. Review");
+        button.Click += (_, _) => Open(i.Key);
+        Focus(button, i.Key == _focusCard);
+        return button;
     }
 
-    /// <summary>A line's Review, inline: what it is and that nothing is saved until accepted, Accept all and Select in
-    /// model, each suggestion with its basis and its own Accept, the line's notes (its Why fold: WhyLine/WhyBody), and
-    /// that one with no suggestion stays needs review.</summary>
+    /// <summary>A done item's row: a muted ●, the plain name over its count (any answers not saved under it), "Show ›" to its page.</summary>
+    private C.Button SetLine(Item i)
+    {
+        var unsaved = Unsaved(i);
+        var head = SetRow(i.Name, i.Status, "Show ›", unsaved, () => Open(i.Key));
+        head.Tag = SetTag;
+        head.ToolTip = Tip(i.Tip);
+        W.Automation.AutomationProperties.SetName(head, $"{i.Name}: {i.Status}{(unsaved is null ? "" : ", " + unsaved)}. Show");
+        Focus(head, i.Key == _focusCard);
+        return head;
+    }
+
+    /// <summary>The keyboard given to <paramref name="e"/> once it is laid out, when <paramref name="now"/>.</summary>
+    private static void Focus(W.FrameworkElement e, bool now)
+    {
+        if (now)
+            e.Loaded += (_, _) => e.Focus();
+    }
+
+    /// <summary>A list's own page: its question, the list, and its actions in the foot (<see cref="PageFoot"/>). A needs
+    /// item shows what it still needs; a done one what is set, each changeable as on the needs page.</summary>
+    private void ListPage(Item i)
+    {
+        var l = i.Line;
+        var needs = !i.Done;
+        _foot = new C.WrapPanel();
+        W.UIElement content =
+            l is null ? RoomsInside(needs)
+            : l.YesNo.Count > 0 ? Ticks(TickBoxes.Of(l, _draft), l, needs)
+            : l.Picks.Count > 0 ? Picks(l, needs)
+            : l.Suggestions.Count > 0 ? Review(l)
+            : needs ? Unset(l)
+            : Saved(l);
+        Children.Add(content);
+        _body.Children.Add(_list);
+        PageFoot = Foot(i);
+    }
+
+    /// <summary>The page's head: "‹ Back" and the list's name on one line (the name a heading, the keyboard's on opening),
+    /// then how many are not answered yet and, on a long list, "Hide answered".</summary>
+    internal C.StackPanel PageHead()
+    {
+        var i = Items().First(x => x.Key == List);
+        var head = new C.StackPanel { Tag = PageHeadTag, Margin = new W.Thickness(0, 8, 0, 0) };
+        var top = new C.DockPanel { LastChildFill = true };
+        var back = Ghost(Button("‹ Back", primary: false, $"Back to {SetupPages.Name(SetupPage.Rooms)}; your picks are kept until you save them"));
+        back.Tag = PageBackTag;
+        back.Margin = new W.Thickness(-8, 0, 8, 0);            // the arrow on the form's left edge, its hover round it
+        back.Click += (_, _) => Close();
+        W.Automation.AutomationProperties.SetName(back, "Back to " + SetupPages.Name(SetupPage.Rooms));
+        C.DockPanel.SetDock(back, C.Dock.Left);
+        top.Children.Add(back);
+        var title = Words(i.Name, "type.title", semibold: true, wrap: true);
+        title.Tag = PageTitleTag;
+        title.VerticalAlignment = W.VerticalAlignment.Center;
+        title.Focusable = true;                                 // the keyboard lands here as the page opens
+        W.Automation.AutomationProperties.SetHeadingLevel(title, W.Automation.AutomationHeadingLevel.Level2);
+        Focus(title, _focusTitle);
+        top.Children.Add(title);
+        head.Children.Add(top);
+        var (need, total) = ListPages.Counts(_screen, _draft, i.Key);
+        var line = new C.DockPanel { LastChildFill = true, Margin = new W.Thickness(0, 8, 0, 0) };
+        if (total > ListPages.FilterAbove && (need > 0 || _open.Contains(ListPages.NeedsOnlyKey)))
+        {
+            var only = new C.CheckBox
+            {
+                Content = Words(ListPages.NeedsOnly, Caption), IsChecked = _open.Contains(ListPages.NeedsOnlyKey), Tag = NeedsOnlyTag,
+                VerticalAlignment = W.VerticalAlignment.Center, Cursor = System.Windows.Input.Cursors.Hand,
+                ToolTip = "Hides what is answered; nothing is changed or written",
+            };
+            only.Click += (_, _) => _c.Toggle(ListPages.NeedsOnlyKey);
+            C.DockPanel.SetDock(only, C.Dock.Right);
+            line.Children.Add(only);
+        }
+        // the page's one count of what is not answered (its amber line says only what that leaves)
+        var progress = Muted(ListPages.Progress(need, total), top: 0, wrap: true);
+        progress.Tag = ProgressTag;
+        line.Children.Add(progress);
+        head.Children.Add(line);
+        return head;
+    }
+
+    /// <summary>Whether the page shows only what is not answered (its filter on).</summary>
+    private bool NeedsOnly => List is not null && _open.Contains(ListPages.NeedsOnlyKey);
+
+    /// <summary>The page's actions as its content made them, for the foot.</summary>
+    private C.WrapPanel _foot = new();
+
+    /// <summary>The page's foot, pinned: the one primary action (Accept, else Save, else the statement; nothing left to
+    /// answer, "Done"), every other a text button. Back is the head's alone (walkthrough test16: Back shown twice).</summary>
+    private C.Border Foot(Item i)
+    {
+        var line = new C.WrapPanel { Tag = PageFootTag };
+        var back = Button("Back", primary: false, $"Back to {SetupPages.Name(SetupPage.Rooms)}; your picks are kept until you save them");
+        back.Tag = BackTag;
+        back.Padding = new W.Thickness(10, 0, 10, 1);
+        back.Margin = new W.Thickness(0, 0, 8, 0);
+        back.Click += (_, _) => Close();
+        line.Children.Add(back);
+        // this list's own answers not saved: its Save writes them now (exactly its share of Save and check's)
+        // the rooms' Save counts the rooms it marks (Gordium's pre-ticks with the architect's own: "Save 4 rooms"); any
+        // other list's, the architect's own answers (a bedroom's pick one, however many windows it writes)
+        var sleeping = i.Key == RoomsMarks.SleepingKey;
+        var unsaved = sleeping ? ListPages.Writes(_screen, _draft, i.Key).Count : ListPages.Unsaved(_screen, _draft, i.Key);
+        // the page's Accept writes its own answers too (walkthrough test16): said on it, no Save beside it
+        var accepting = _foot.Children.OfType<C.Button>().FirstOrDefault(x => Equals(x.Tag, AcceptAllTag));
+        if (unsaved > 0 && accepting is { Content: string acceptWords })
+        {
+            accepting.Content = ListPages.AcceptLabel(acceptWords, _screen, _draft, i.Key);
+            // a screen reader says the label as shown (review round 2 of the walkthrough fixes: it kept "Accept all 14")
+            System.Windows.Automation.AutomationProperties.SetName(accepting, (string)accepting.Content);
+            if (accepting.ToolTip is C.ToolTip { Content: C.TextBlock { Text: var said } } t)
+                t.Content = new C.TextBlock { Text = ListPages.AcceptTip(said, _screen, _draft, i.Key), TextWrapping = W.TextWrapping.Wrap, MaxWidth = 360 };
+            else if (accepting.ToolTip is string plain)
+                accepting.ToolTip = ListPages.AcceptTip(plain, _screen, _draft, i.Key);
+        }
+        else if (unsaved > 0)
+        {
+            var (picks, answers) = ListPages.UnsavedParts(_screen, _draft, i.Key);
+            var said = sleeping ? ListPages.Count(unsaved, "room") : ListPages.PartsWords(picks, answers);
+            // the rooms' Save said as the form's foot says it ("Marks 4 rooms as sleeping rooms."): a pre-tick is written Yes
+            var save = Button($"Save {said}", primary: false,
+                              i.Key == RoomsMarks.SleepingKey && SleepingRooms.SaveWords(_screen.Rooms, _draft) is { } marks
+                                  ? marks + " Written to the model now, as one undo step."
+                                  : $"Writes your {said} on this page to the model now, as one undo step");
+            save.Tag = SaveListTag;
+            save.Click += (_, _) => _do.SaveList(i.Key, i.Name);   // the words counted from what is written (SavedNow)
+            _foot.Children.Insert(0, save);
+        }
+        var actions = _foot.Children.OfType<C.Button>().ToList();
+        _foot.Children.Clear();
+        // one primary, an answer's (Accept, Save, the unticked ones are No); none left to answer, "Done" (going back) is,
+        // never "Show in model" (Ben, 2026-12-19)
+        var primary = ListPages.Primary(actions.Select(b => b.Tag as string).ToList()) is { } tag ? actions.First(b => Equals(b.Tag, tag)) : null;
+        if (ListPages.BackIsDone(primary is null, ListPages.Counts(_screen, _draft, i.Key).Need))
+        {
+            back.Content = ListPages.Done;
+            back.ToolTip = $"Back to {SetupPages.Name(SetupPage.Rooms)}: nothing on this page is left to accept";
+            back.SetResourceReference(W.FrameworkElement.StyleProperty, "button.primary");
+        }
+        else
+            line.Children.Remove(back);                       // the head's "‹ Back" is the page's one Back (walkthrough test16)
+        foreach (var b in actions.OrderBy(b => ReferenceEquals(b, primary) ? 0 : 1))
+        {
+            if (ReferenceEquals(b, primary))
+            {
+                b.SetResourceReference(W.FrameworkElement.StyleProperty, "button.primary");
+                b.Padding = new W.Thickness(10, 0, 10, 1);
+                b.Margin = new W.Thickness(0, 0, 8, 0);
+            }
+            else
+            {
+                Ghost(b);
+                b.Margin = new W.Thickness(0, 0, 4, 0);
+            }
+            line.Children.Add(b);
+        }
+        var foot = new C.Border { Child = line, BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 8, 12, 8), Tag = FootTag };
+        foot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        foot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        return foot;
+    }
+
+    /// <summary>A line's Review, on its page: what it is and that nothing is saved until accepted, each suggestion with
+    /// its basis and its own Accept, the line's notes, and that one with no suggestion stays needs review; Accept all and
+    /// Show in model in the foot.</summary>
     private W.UIElement Review(ChecklistLine l)
     {
-        var inside = new C.StackPanel { Margin = new W.Thickness(18, 4, 0, 8), Tag = MarkWhyTag };
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = MarkWhyTag };
         inside.Children.Add(Muted(l.WhyAsked + " " + RoomsMarks.NothingSaved, top: 0, wrap: true));
-        var buttons = new C.WrapPanel { Margin = new W.Thickness(0, 6, 0, 2) };
-        var all = Button(RoomsMarks.AcceptAll(l.Suggestions.Count), primary: true,
+        var taken = ListPages.NotAnswered(_screen, _draft, l.Key, l.Suggestions);
+        var all = Button(RoomsMarks.AcceptAll(taken.Count), primary: true,
                          (SetupSteps.SuggestsLine(l) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
         all.Tag = AcceptAllTag;
-        all.Margin = new W.Thickness(0, 0, 8, 0);
-        all.Click += (_, _) => _do.Accept(l.Suggestions);
-        buttons.Children.Add(all);
+        // counted as written (one per element and mark: SetupWrites.Accept), never one the architect answered
+        all.Click += (_, _) => _do.AcceptList(l.Key, taken, ListPages.AcceptSaid(_screen, _draft, l.Key, taken, 0, SetupWrites.Accept(taken).Count, RoomsMarks.PlainName(l)));
+        _foot.Children.Add(all);
         if (l.Unset.Count > 0)
-        {
-            var select = Button("Select in model", primary: false, $"Selects the {l.Unset.Count} not set in Revit");
-            select.Click += (_, _) => _do.Select(l.Unset);
-            buttons.Children.Add(select);
-        }
-        inside.Children.Add(buttons);
+            _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n), $"Selects the {l.Unset.Count} not set in Revit"));
+        // each suggestion with what it rests on, no Accept of its own: the foot's Accept all is the page's one (Ben)
         foreach (var sug in l.Suggestions)
-            inside.Children.Add(_c.SuggestionRow(sug));
+        {
+            var row = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = SuggestionTag };
+            row.Children.Add(Words($"{OnePicks.NormalCase(sug.Label)}: {sug.Words}", Caption, semibold: true, wrap: true));
+            row.Children.Add(Muted("Based on: " + sug.Basis, wrap: true));
+            inside.Children.Add(row);
+        }
         foreach (var n in l.Notes)
-            inside.Children.Add(Muted(n, top: 3, wrap: true));
+            inside.Children.Add(Muted(n, top: 4, wrap: true));
         // what a blank leaves (the Why fold's words; each suggestion's caveats are in its basis above: never listed twice)
         if (!l.Done)
-            inside.Children.Add(Muted(l.IfBlank, top: 6, wrap: true));
-        inside.Children.Add(Ink(Words(RoomsMarks.NoSuggestionNote, Caption, wrap: true, top: 6), PanelTokens.StatusReview));
+            inside.Children.Add(Muted(l.IfBlank, top: 8, wrap: true));
+        inside.Children.Add(Ink(Words(RoomsMarks.NoSuggestionNote, Caption, wrap: true, top: 8), PanelTokens.StatusReview));
         return inside;
     }
 
-    /// <summary>A done line: ✓, the plain name and its short count, › to open it (the rooms' list, or the line's Why).</summary>
-    private void SetLine(Item i)
+    /// <summary>A line Gordium has nothing to suggest for, on its page: why it is asked, its notes, what a blank leaves;
+    /// Show in model in the foot selects what isn't set, to set together in Properties.</summary>
+    private W.UIElement Unset(ChecklistLine l)
     {
-        var open = _open.Contains(OpenKey(i.Key));
-        var head = SetRow(i.Name, i.Status, open, () => _c.Toggle(OpenKey(i.Key)));
-        head.Tag = SetTag;
-        head.ToolTip = Tip(i.Tip);
-        W.Automation.AutomationProperties.SetName(head, $"{i.Name}: {i.Status}");
-        Children.Add(head);
-        if (!open)
-            return;
-        // the values saved on its elements as tags, and one Select in model (Ben, 2026-12-19); why the law needs it is the
-        // name's hover. The sleeping rooms' line is the checklist's own (its saved Yes and No), its rooms' ticks under it.
-        var line = i.Line ?? _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey);
-        if (line is not null)
-            Children.Add(Saved(line));
-        if (i.Line is null)
-            Children.Add(RoomsInside());
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = MarkWhyTag };
+        inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
+        foreach (var n in l.Notes)
+            inside.Children.Add(Muted(n, top: 4, wrap: true));
+        // what its count counts, named (never a count over an empty page)
+        foreach (var name in l.UnsetNames)
+        {
+            var row = Words(name, Body, wrap: true, top: 4);
+            row.Tag = UnsetNameTag;
+            inside.Children.Add(row);
+        }
+        inside.Children.Add(Muted(l.IfBlank, top: 8, wrap: true));
+        if (l.Unset.Count > 0)
+            _foot.Children.Add(ShowButton(l.Unset, inside, n => RoomsMarks.SelectedLine(l, n),
+                l.PerType ? $"Selects every element of the types not set ({l.Unset.Count}): set it once per type with Edit Type in Properties"
+                          : $"Selects the {l.Unset.Count} not set in Revit: set them together in Properties"));
+        return inside;
     }
 
-    /// <summary>A set line opened: its saved values as small tags (only what the marks hold: a blank is never counted),
-    /// then Select in model, which selects the elements holding them and says so under it.</summary>
+    /// <summary>"Show in model": selects <paramref name="ids"/> in Revit, then says what it selected at the foot of
+    /// <paramref name="under"/> (one such line at a time; said there, never at the pane's top).</summary>
+    private C.Button ShowButton(IReadOnlyList<string> ids, C.Panel under, Func<int, string> said, string tip)
+    {
+        var sel = Button(ShowInModel, primary: false, tip);
+        sel.Click += (_, _) => _do.SelectHere(ids, n =>
+        {
+            if (_selected is { } old)
+                (old.Parent as C.Panel)?.Children.Remove(old);
+            var words = Muted(said(n), top: 4, wrap: true);
+            words.Tag = SelectedTag;
+            words.ToolTip = Tip(SetupSteps.SelectedWords(n, opened: false));
+            under.Children.Add(words);
+            _selected = words;
+        });
+        return sel;
+    }
+
+    /// <summary>A done line with nothing to change here, on its page: its saved values as small tags (only what the marks
+    /// hold: a blank is never counted); Show in model in the foot selects the elements holding them.</summary>
     private W.UIElement Saved(ChecklistLine l)
     {
-        var inside = new C.StackPanel { Margin = new W.Thickness(42, 2, 12, 6), Tag = SavedTag };
-        var tags = new C.WrapPanel();
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = SavedTag };
+        inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
+        var tags = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0) };
         foreach (var v in l.Saved)
         {
-            var tag = new C.Border { CornerRadius = new W.CornerRadius(10), Padding = new W.Thickness(9, 2, 9, 2), Margin = new W.Thickness(0, 0, 6, 6),
+            var tag = new C.Border { CornerRadius = new W.CornerRadius(10), Padding = new W.Thickness(8, 2, 8, 2), Margin = new W.Thickness(0, 0, 8, 8),
                                      Child = Words(RoomsMarks.SavedTag(v), Caption) };
             tag.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
             tags.Children.Add(tag);
         }
         inside.Children.Add(tags);
+        // already set: the line says what was selected, never to set them (review round 2)
         if (l.SavedIds.Count > 0)
-        {
-            var select = Button("Select in model", primary: false, $"Selects the {l.SavedIds.Count} holding these values in Revit");
-            select.HorizontalAlignment = W.HorizontalAlignment.Left;
-            select.Click += (_, _) =>
-            {
-                // already set: the line says what was selected, never to set them (review round 2)
-                _do.SelectHere(l.SavedIds, n =>
-                {
-                    if (_selected is { } old)
-                        (old.Parent as C.Panel)?.Children.Remove(old);
-                    var said = Muted(RoomsMarks.SelectedSavedLine(l, n), top: 2, wrap: true);
-                    said.Tag = SelectedTag;
-                    inside.Children.Add(said);
-                    _selected = said;
-                });
-            };
-            inside.Children.Add(select);
-        }
+            _foot.Children.Add(ShowButton(l.SavedIds, inside, n => RoomsMarks.SelectedSavedLine(l, n), $"Selects the {l.SavedIds.Count} holding these values in Revit"));
         return inside;
     }
 
-    /// <summary>One row of SET FROM THE MODEL, on the cards' grid (Ben's walkthrough, 2026-12-19: the rows sat centred
-    /// and indented apart): a muted ● at the left edge, the name over its count, › at the right edge; the whole row a button.</summary>
-    private static C.Button SetRow(string name, string count, bool open, Action click)
+    /// <summary>One row of ALL SET, on the cards' grid: a muted ● at the left edge, the name over its count,
+    /// <paramref name="go"/> at the right edge; the whole row a button, its hover a fill.</summary>
+    private static C.Button SetRow(string name, string count, string go, string? unsaved, Action click)
     {
         var row = new C.DockPanel { LastChildFill = true };
-        var chevron = Muted(open ? "⌄" : "›", top: 0);
-        chevron.VerticalAlignment = W.VerticalAlignment.Center;
-        C.DockPanel.SetDock(chevron, C.Dock.Right);
-        row.Children.Add(chevron);
-        var tick = Ink(Words("●", Body, semibold: true), PanelTokens.TextMuted);   // never ✓ or green: a measured pass's alone
-        tick.Width = 18;
+        var right = Ink(Words(go, Body), PanelTokens.TextMuted);
+        right.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(right, C.Dock.Right);
+        row.Children.Add(right);
+        var tick = Ink(Words("●", Body, semibold: true), ListPages.DoneInk);   // never ✓ or green: a measured pass's alone
+        tick.Width = 16;
         tick.VerticalAlignment = W.VerticalAlignment.Top;
         C.DockPanel.SetDock(tick, C.Dock.Left);
         row.Children.Add(tick);
         var words = new C.StackPanel { Margin = new W.Thickness(0, 0, 8, 0) };
         words.Children.Add(Words(name, Body, wrap: true));
         words.Children.Add(Muted(count, top: 0, wrap: true));
-        row.Children.Add(words);
-        // a bare template: the row fills the pane's width and lines up with the cards above (padding as theirs)
-        var face = new W.FrameworkElementFactory(typeof(C.Border));
-        face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
-        face.SetValue(C.Border.PaddingProperty, new W.Thickness(12, 8, 12, 8));
-        face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
-        var button = new C.Button
+        if (unsaved is not null)
         {
-            Content = row, Template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = face },
-            HorizontalAlignment = W.HorizontalAlignment.Stretch, HorizontalContentAlignment = W.HorizontalAlignment.Stretch,
-            Cursor = System.Windows.Input.Cursors.Hand, Margin = new W.Thickness(0, 2, 0, 0),
-        };
+            var u = Ink(Words(unsaved, Caption, wrap: true), PanelTokens.StatusReview);
+            u.Tag = UnsavedTag;
+            words.Children.Add(u);
+        }
+        row.Children.Add(words);
+        var button = RowButton(row, null, PanelTokens.BgHover, new W.Thickness(0, 4, 0, 0));
         button.Click += (_, _) => click();
         return button;
     }
 
-    /// <summary>The rooms by level, each ticked as SleepingRooms ticks it, and the statement that the others aren't
-    /// sleeping rooms: inside the sleeping rooms' Review or ›.</summary>
-    private W.UIElement RoomsInside()
+    /// <summary>A whole row as one button (a card, an ALL SET row): its fill (<paramref name="fill"/>, or none), a
+    /// stronger fill on hover, WPF's own dashes showing the keyboard's focus.</summary>
+    private static C.Button RowButton(W.UIElement content, string? fill, string hover, W.Thickness margin)
     {
-        var inside = new C.StackPanel { Margin = new W.Thickness(4, 4, 0, 8) };
+        var face = new W.FrameworkElementFactory(typeof(C.Border));
+        face.SetValue(C.Border.BackgroundProperty, new W.TemplateBindingExtension(C.Control.BackgroundProperty));
+        face.SetValue(C.Border.CornerRadiusProperty, new W.CornerRadius(6));
+        face.SetValue(C.Border.PaddingProperty, new W.Thickness(12, 8, 12, 8));
+        face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+        var button = new C.Button
+        {
+            Content = content, Template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = face },
+            HorizontalAlignment = W.HorizontalAlignment.Stretch, HorizontalContentAlignment = W.HorizontalAlignment.Stretch,
+            Cursor = System.Windows.Input.Cursors.Hand, Margin = margin, Background = M.Brushes.Transparent,
+        };
+        void Rest()
+        {
+            if (fill is null)
+                button.Background = M.Brushes.Transparent;
+            else
+                button.SetResourceReference(C.Control.BackgroundProperty, fill);
+        }
+        Rest();
+        button.MouseEnter += (_, _) => button.SetResourceReference(C.Control.BackgroundProperty, hover);
+        button.MouseLeave += (_, _) => Rest();
+        return button;
+    }
+
+    /// <summary>A button drawn as text (a secondary action): the accent's words, no box, a light fill on hover, WPF's own
+    /// dashes showing the keyboard's focus; dimmed while disabled.</summary>
+    private static C.Button Ghost(C.Button b)
+    {
+        var face = new W.FrameworkElementFactory(typeof(C.Border));
+        face.SetValue(C.Border.BackgroundProperty, new W.TemplateBindingExtension(C.Control.BackgroundProperty));
+        face.SetValue(C.Border.PaddingProperty, new W.TemplateBindingExtension(C.Control.PaddingProperty));
+        face.SetValue(C.Border.CornerRadiusProperty, new W.CornerRadius(4));
+        var presenter = new W.FrameworkElementFactory(typeof(C.ContentPresenter));
+        presenter.SetValue(W.FrameworkElement.VerticalAlignmentProperty, W.VerticalAlignment.Center);
+        face.AppendChild(presenter);
+        b.ClearValue(W.FrameworkElement.StyleProperty);
+        b.Template = new C.ControlTemplate(typeof(C.Button)) { VisualTree = face };
+        b.Background = M.Brushes.Transparent;
+        b.BorderThickness = new W.Thickness(0);
+        b.Padding = new W.Thickness(8, 4, 8, 4);
+        b.Cursor = System.Windows.Input.Cursors.Hand;
+        b.SetResourceReference(C.Control.ForegroundProperty, PanelTokens.Accent);
+        b.MouseEnter += (_, _) => b.SetResourceReference(C.Control.BackgroundProperty, PanelTokens.BgHover);
+        b.MouseLeave += (_, _) => b.Background = M.Brushes.Transparent;
+        b.IsEnabledChanged += (_, _) => b.Opacity = b.IsEnabled ? 1 : 0.5;
+        return b;
+    }
+
+    /// <summary>The sleeping rooms as tick boxes (<see cref="Ticks"/>), each as SleepingRooms ticks it, with the count
+    /// line; or, with no room drawn, what to do.</summary>
+    private W.UIElement RoomsInside(bool needs)
+    {
         if (_screen.Rooms.Count == 0)
         {
-            inside.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
-            return inside;
+            var none = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8) };
+            none.Children.Add(Muted(RoomsMarks.NoRooms(_screen.Noun), top: 0, wrap: true));
+            return none;
         }
-        var count = Words(RoomsMarks.Count(_screen.Rooms), Caption, wrap: true);
-        count.Tag = CountTag;
-        count.ToolTip = Tip(SleepingRooms.TabSaveLine);
-        inside.Children.Add(count);
-        foreach (var level in RoomsMarks.Levels(_screen.Rooms))
+        return Ticks(TickBoxes.Sleeping(_screen.Rooms, _draft), _screen.Lines.FirstOrDefault(x => x.Key == SetupSteps.SleepingRoomsKey), needs);
+    }
+
+    /// <summary>The tags of the tick boxes' parts (GOD-21 idea 2).</summary>
+    internal const string TicksTag = "setup.ticks";
+    internal const string NotAnsweredTag = "setup.ticks_not_answered";
+    internal const string AllNoTag = ListPages.AllNoTag;
+    internal const string TakeBackTag = "setup.ticks_take_back";
+    internal const string NoTag = "setup.ticks_no";
+    internal const string SuggestedTag = "setup.ticks_suggested";
+    internal const string NoneMarkedTag = "setup.ticks_none_marked";
+    internal const string BlankTag = "setup.ticks_blank";
+
+    /// <summary>A per-room Yes / No line, on its page (Ben, 2026-12-19: no drop-down). A window or door line asks
+    /// one question, then a row per bedroom (or dwelling unit) with one pick from its own windows (or doors) and a tag
+    /// (Gordium's pick, In model, needs you: OnePicks), under its apartment, then one line saying why Gordium picked
+    /// what it did; any other window or door as a tick chip. A room line: its rooms as chips under level labels, a tap
+    /// switching Yes and No (dark Yes, light Gordium's tick, white No or not answered, "No" or "?" saying which). An
+    /// unanswered one is never written, never read as No. Accept N picks, the statement and Show in model in the foot.
+    /// Within each apartment the rows not answered come first; "Hide answered" hides the rest (never what
+    /// a button covers: the statement covers only boxes not answered, all shown).</summary>
+    private W.UIElement Ticks(TickList list, ChecklistLine? line, bool needs)
+    {
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = TicksTag };
+        var rows = line is { OnePick.Count: > 0 } ? OnePicks.Rows(line, _draft) : [];
+        inside.Children.Add(Words(rows.Count > 0 ? OnePicks.Question(list.Key) : TickBoxes.Ask(list.Key), Body, wrap: true));
+        if (rows.Count > 0 && line is not null)
         {
-            var head = Overline(level.Level.ToUpperInvariant(), top: 10);
-            head.Tag = LevelTag;
-            inside.Children.Add(head);
-            foreach (var r in level.Rooms)
-                inside.Children.Add(Room(r));
+            foreach (var g in rows.GroupBy(r => r.Row.Group))
+            {
+                var shown = g.Where(r => ListPages.Shown(_seen, r.Row.Key, ListPages.Needs(r))).OrderBy(r => ListPages.Needs(r) ? 0 : 1).ToList();
+                if (shown.Count == 0)
+                    continue;
+                if (!string.IsNullOrEmpty(g.Key))
+                {
+                    var label = Ink(Words(g.Key, Caption, semibold: true, top: 16), PanelTokens.TextMuted);
+                    label.Tag = LevelTag;
+                    inside.Children.Add(label);
+                }
+                foreach (var r in shown)
+                    inside.Children.Add(OnePickRow(line, r));
+            }
+            var why = Muted(OnePicks.WhyPicks(list.Key), top: 8, wrap: true);
+            why.Tag = WhyPicksTag;
+            inside.Children.Add(why);
         }
-        foreach (var e in Others())
-            inside.Children.Add(e);
+        // any other window or door (serving no bedroom) as tick chips, two columns where wide; a room line's chips by level
+        if (list.Openings && list.Boxes.Count > 0)
+        {
+            if (rows.Count > 0)
+            {
+                // a section of its own in the list's flow, never folded (Ben, 2026-12-19: they need answering): its name and
+                // count, and why Gordium needs each (a blank one leaves every opening of its kind unread: the measuring's
+                // required yes / no, model_measurement/interior _given)
+                var section = Ink(Words(ListPages.OthersHeading(list.Key, list.Boxes.Count), Body, semibold: true, wrap: true, top: 16), PanelTokens.Text);
+                section.Tag = OthersTag;
+                W.Automation.AutomationProperties.SetHeadingLevel(section, W.Automation.AutomationHeadingLevel.Level3);
+                inside.Children.Add(section);
+                inside.Children.Add(Muted(ListPages.OthersWhy(list.Key), top: 0, wrap: true));
+            }
+            var grid = new ColumnsPanel { Columns = 1, Tag = TwoColumnsTag };
+            foreach (var (room, boxes) in TickBoxes.Levels(list))
+                if (OpeningsRow(list, room, boxes) is { } row)
+                    grid.Children.Add(row);
+            inside.Children.Add(grid);
+        }
+        else if (!list.Openings)
+            foreach (var (level, all) in TickBoxes.Levels(list))
+            {
+                var boxes = all.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b))).ToList();
+                if (boxes.Count == 0)
+                    continue;
+                var label = Ink(Words(level, Caption, semibold: true, top: 8), PanelTokens.TextMuted);
+                label.Tag = LevelTag;
+                inside.Children.Add(label);
+                var chips = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+                foreach (var b in boxes)
+                    chips.Children.Add(Box(list, b));
+                inside.Children.Add(chips);
+            }
+        inside.SizeChanged += (_, _) =>
+        {
+            foreach (var g in Grids(inside))
+                g.Columns = inside.ActualWidth >= 560 ? 2 : 1;
+        };
+        if (list.Boxes.Count > 0)
+            inside.Children.Add(ChipLegend(list));            // one key for every page's chips
+        // the amber line: what a chip not answered leaves (its count is the head's, said once)
+        if (list.NotAnswered > 0)
+        {
+            var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 8, 0, 0), Tag = NotAnsweredTag };
+            amber.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+            amber.Child = Ink(Words(ListPages.ChipsWhy, Caption, wrap: true), PanelTokens.StatusReview);
+            W.Automation.AutomationProperties.SetName(amber, ListPages.ChipsWhy);
+            inside.Children.Add(amber);
+        }
+        var buttons = _foot;                                   // the page's foot (Foot: one primary, the rest text)
+        // the page's one Accept (Ben, 2026-12-19: no second Accept): Gordium's picks on the rows showing them (as a pick:
+        // the one Yes, the others No; an exit door row its Yes alone) and its suggestions on the chips marked
+        // "suggested", written now as one undo step; never a row or chip the model or the architect answered
+        if (list.Openings && line is not null)
+        {
+            var (take, n, others, words) = ListPages.PageAccept(line, list, _draft);
+            if (take.Count > 0)
+            {
+                var picks = n == 0 ? "" : OnePicks.YesOnly(line)
+                    ? $"Writes Gordium's {(n == 1 ? "pick" : "picks")} above as Yes (the unit's other doors stay as they are). "
+                    : $"Writes Gordium's {(n == 1 ? "pick" : "picks")} above as Yes, and its suggested No on the others in the same room where it has one. ";
+                var chips = others.Count == 0 ? "" : "And its suggestions on the chips marked “suggested”: " +
+                    string.Join("; ", others.Take(4).Select(x => $"{x.Label}: {x.Words}")) + (others.Count > 4 ? $"; {others.Count - 4} more" : "") + ". ";
+                var all = Button(OnePicks.AcceptWords(n, others.Count), primary: true, picks + chips + "Anything else you haven't answered stays as it is. One undo step.");
+                all.Tag = AcceptAllTag;
+                // written whole, back to step 3 saying so (a write refused keeps the page, saying why)
+                all.Click += (_, _) => _do.AcceptList(list.Key, take, ListPages.AcceptSaid(_screen, _draft, list.Key, take, n, SetupWrites.Accept(others).Count, RoomsMarks.PlainName(line)));
+                buttons.Children.Add(all);
+            }
+        }
+        var covers = TickBoxes.Covers(list, _open);
+        if (covers.Count > 0)
+        {
+            var no = Button(TickBoxes.AllNo, primary: false, TickBoxes.AllNoTip(covers.Count, 0, list.Openings));
+            no.Tag = AllNoTag;
+            var ids = covers.Select(b => b.Id).ToList();       // exactly the boxes this draw shows not answered
+            no.Click += (_, _) => _do.StateNo(list.Key, ids);
+            buttons.Children.Add(no);
+        }
+        if (Stated(list, line))
+        {
+            var back = Button(TickBoxes.TakeBack, primary: false, $"Every {(list.Openings ? "window or door" : "room")} “The unticked ones are No” marked goes back to not answered");
+            back.Tag = TakeBackTag;
+            back.Click += (_, _) => _do.TakeBackNo(list.Key);
+            buttons.Children.Add(back);
+        }
+        var select = needs ? line?.Unset ?? [] : line?.SavedIds ?? [];
+        if (select.Count > 0)
+            buttons.Children.Add(ShowButton(select, inside,
+                n => needs && line is not null ? RoomsMarks.SelectedLine(line, n) : line is not null ? RoomsMarks.SelectedSavedLine(line, n) : RoomsMarks.NoneFound,
+                needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
+        if (list.Key == RoomsMarks.SleepingKey && SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)
+            inside.Children.Add(Muted(leftOut, top: 4));        // the rooms the button leaves out, named (their names say sleeping)
         return inside;
     }
 
-    /// <summary>One room, 28 px: tick, name, area, its chip; a click on the name selects it in Revit; why it is ticked
-    /// or not on hover (never a silent guess).</summary>
-    private W.UIElement Room(SleepingRoomRow r)
+    /// <summary>The button selecting a line's elements in Revit.</summary>
+    internal const string ShowInModel = "Show in model";
+
+    internal const string WhyPicksTag = "setup.picks_why";
+    internal const string AcceptMoreTag = "setup.accept_more";
+    internal const string OthersTag = "setup.page_others";
+    internal const string UnsetNameTag = "setup.page_unset_name";
+    internal const string YesTag = "setup.chip_yes";
+    internal const string OnePickTag = "setup.one_pick";
+    internal const string PickStateTag = "setup.pick_state";
+    internal const string PickReasonTag = "setup.pick_reason";
+    internal const string ChipLegendTag = "setup.chip_legend";
+
+    /// <summary>A bedroom's (or dwelling unit's) row: its name (a click selects its windows or doors in Revit), its menu
+    /// (each window that opens, with its frame and the largest said, a window the model marks Yes that the menu wouldn't
+    /// offer, then None of these; "+1" on the shown one where the model marks two Yes), its tag, and under it, when it
+    /// needs the architect, why. A pick is the draft's, written on Save (the one Yes, the others No; an exit door row its Yes alone, OnePicks.YesOnly); choosing what the
+    /// model holds takes it back.</summary>
+    private W.UIElement OnePickRow(ChecklistLine line, PickRowView r)
     {
-        var row = new C.DockPanel { Height = RowHeight, LastChildFill = true, Tag = RoomTag, ToolTip = Tip(r.Why) };
-        W.Automation.AutomationProperties.SetName(row, r.Name);
-        W.Automation.AutomationProperties.SetHelpText(row, r.Why);
-        var tick = new C.CheckBox { IsChecked = r.Ticked, VerticalAlignment = W.VerticalAlignment.Center, Margin = new W.Thickness(0, 0, 8, 0) };
-        W.Automation.AutomationProperties.SetName(tick, $"{r.Name}: sleeping room");
-        tick.Click += (_, _) => _do.TickRoom(r.Id, tick.IsChecked == true);
-        C.DockPanel.SetDock(tick, C.Dock.Left);
-        row.Children.Add(tick);
-        if (RoomsMarks.Chip(r) is { } chip)
-        {
-            var c = SetupFrame.Chip(chip);         // the frame's one chip style (GOD-21)
-            c.Tag = ChipTag;                        // a room's chip, found apart from the facts' sources
-            C.DockPanel.SetDock(c, C.Dock.Right);
-            row.Children.Add(c);
-        }
-        if (RoomsMarks.AreaWords(r) is { } area)
-        {
-            var a = Muted(area, wrap: false);
-            a.VerticalAlignment = W.VerticalAlignment.Center;
-            a.Margin = new W.Thickness(6, 0, 0, 0);
-            C.DockPanel.SetDock(a, C.Dock.Right);
-            row.Children.Add(a);
-        }
-        var name = Words(r.Name, Body, semibold: r.Ticked);
-        name.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        var g = r.Row;
+        var panel = new C.StackPanel { Tag = OnePickTag };
+        var name = Words(OnePicks.NormalCase(g.Name), Body, wrap: true);
         name.VerticalAlignment = W.VerticalAlignment.Center;
+        name.Margin = new W.Thickness(6, 0, 8, 0);
         name.Cursor = System.Windows.Input.Cursors.Hand;
-        name.MouseLeftButtonUp += (_, _) => _do.Select([r.Id]);        // the room selected in Revit
+        name.ToolTip = Tip($"Selects {g.Name}'s {(line.Key == TickBoxes.ExitDoorKey ? "doors out" : "windows and doors")} in Revit and zooms to them");
+        Clickable(name, () => _do.Zoom(g.Members));
+        var menu = new C.ComboBox { VerticalAlignment = W.VerticalAlignment.Center, IsEditable = false };
+        var names = line.YesNo.ToDictionary(e => e.Id, e => e, StringComparer.Ordinal);
+        C.ComboBoxItem Item(string label, string? value) => new() { Content = label, Tag = value };
+        if (r.Shown is null || r.State == PickState.YourPick)
+            menu.Items.Add(Item(OnePicks.Choose, null));     // your pick: Choose… takes it back (review round 4)
+        foreach (var o in g.Options)
+            menu.Items.Add(Item(OnePicks.Label(o, o.Id == r.Shown ? r.More : 0), o.Id));
+        if (r.Shown is { } held && held != OnePicks.None && g.Options.All(o => o.Id != held))
+            menu.Items.Add(Item(OnePicks.Label(new PickOption(held, names.TryGetValue(held, out var e) ? TickBoxes.ChipName(e.Name) : held, null, false), r.More), held));
+        if (!OnePicks.YesOnly(line) || r.Shown == OnePicks.None)
+            menu.Items.Add(Item(OnePicks.None, OnePicks.None));   // an exit door's None would write nothing (round 8)
+        menu.SelectedItem = menu.Items.Cast<C.ComboBoxItem>().First(i => (string?)i.Tag == r.Shown);
+        W.Automation.AutomationProperties.SetName(menu, $"{g.Name}: {TickBoxes.Short(line.Mark)}");
+        W.Automation.AutomationProperties.SetItemStatus(menu, OnePicks.Tag(r.State));
+        menu.SelectionChanged += (_, _) =>
+        {
+            if (menu.SelectedItem is not C.ComboBoxItem { Tag: var v } || (string?)v == r.Shown)
+                return;
+            var value = (string?)v;
+            // Choose…, or back to what the model already holds whole (that one Yes, every other No; an exit door row the Yes it shows by itself): the pick taken back,
+            // nothing written; any other choice a pick (review round 3)
+            var back = value is null || OnePicks.Complete(line, g, value);
+            ListPages.Touch(_open, g.Key);
+            _do.Pick(line.Mark, g.Key, g.Name, back ? null : value);
+        };
+        var tag = PickTagChip(r.State, r.Shown == OnePicks.None);
+        var row = Line(name, (menu, 230), (tag, 120));
+        var hover = new C.Border { CornerRadius = new W.CornerRadius(5), Padding = new W.Thickness(0, 2, 0, 2), Child = row, Background = M.Brushes.Transparent };
+        hover.MouseEnter += (_, _) => hover.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        hover.MouseLeave += (_, _) => hover.Background = M.Brushes.Transparent;
+        panel.Children.Add(hover);
+        if (r.Reason is { } why)
+        {
+            var said = Muted(why, top: 0, wrap: true);
+            said.Margin = new W.Thickness(6, 0, 0, 4);
+            said.Tag = PickReasonTag;
+            panel.Children.Add(said);
+        }
+        return panel;
+    }
+
+    /// <summary>A row's tag: Gordium's pick (light accent), In model (grey, no ✓: green and ✓ are a measured pass's alone), needs you (amber), your pick.</summary>
+    private static C.Border PickTagChip(PickState state, bool none)
+    {
+        var words = Words(OnePicks.Tag(state, none), Caption);
+        if (none && state == PickState.InModel)
+            state = PickState.NeedsYou;                      // none marked: amber, never a green tick
+        var chip = new C.Border
+        {
+            CornerRadius = new W.CornerRadius(10), Padding = new W.Thickness(8, 1, 8, 1), Margin = new W.Thickness(8, 0, 0, 0),
+            HorizontalAlignment = W.HorizontalAlignment.Left, VerticalAlignment = W.VerticalAlignment.Center, Child = words, Tag = PickStateTag,
+        };
+        switch (state)
+        {
+            case PickState.GordiumsPick:
+                chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+                Ink(words, PanelTokens.Accent);
+                break;
+            case PickState.InModel:                          // the neutral source chip: an outline, grey words
+                chip.BorderThickness = new W.Thickness(1);
+                chip.Padding = new W.Thickness(7, 0, 7, 0);  // the outline inside the same size as the other chips
+                chip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+                Ink(words, ListPages.DoneInk);
+                break;
+            case PickState.NeedsYou:
+                chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+                Ink(words, PanelTokens.StatusReview);
+                break;
+            default:
+                chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+                break;
+        }
+        return chip;
+    }
+
+    /// <summary>The chips' key, the same on every page: a small swatch of each look beside its word, never a pill that
+    /// reads as a button (Ben, 2026-12-19: "why is it Yes and No buttons still?"), then that a tap switches a chip.</summary>
+    private W.UIElement ChipLegend(TickList list)
+    {
+        var key = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = ChipLegendTag };
+        void Add(TickAnswer a, bool gordiums, string words)
+        {
+            var swatch = Pill(a, gordiums, new C.TextBlock());
+            swatch.Width = 14;
+            swatch.Height = 10;
+            swatch.Padding = new W.Thickness(0);
+            swatch.CornerRadius = new W.CornerRadius(5);
+            swatch.VerticalAlignment = W.VerticalAlignment.Center;
+            var item = new C.StackPanel { Orientation = C.Orientation.Horizontal, Margin = new W.Thickness(0, 0, 16, 4) };
+            item.Children.Add(swatch);
+            var w = Muted(words, top: 0, wrap: false);
+            w.Margin = new W.Thickness(4, 0, 0, 0);
+            w.VerticalAlignment = W.VerticalAlignment.Center;
+            item.Children.Add(w);
+            key.Children.Add(item);
+        }
+        Add(TickAnswer.Yes, false, "Yes");
+        Add(TickAnswer.Yes, true, list.Key == RoomsMarks.SleepingKey ? TickBoxes.PreTickedLegend : "Gordium's pick");
+        Add(TickAnswer.No, false, "No");
+        Add(TickAnswer.Blank, false, "? not answered");
+        var tap = Muted(list.Openings ? ListPages.TapOpenings : TickBoxes.TapWords, top: 0, wrap: true);
+        tap.Margin = new W.Thickness(0, 0, 0, 4);
+        key.Children.Add(tap);
+        return key;
+    }
+
+    /// <summary>A chip's pill, inking its <paramref name="words"/>: dark accent for Yes, light for Gordium's own (not
+    /// saved by you), white with a line round it for No or not answered.</summary>
+    private static C.Border Pill(TickAnswer a, bool gordiums, C.TextBlock words)
+    {
+        var pill = new C.Border { CornerRadius = new W.CornerRadius(12), BorderThickness = new W.Thickness(1), Padding = new W.Thickness(10, 3, 10, 3) };
+        var (fill, line, ink) = a == TickAnswer.Yes && !gordiums ? (PanelTokens.Accent, PanelTokens.Accent, PanelTokens.AccentInk)
+                              : a == TickAnswer.Yes ? (PanelTokens.BgSelected, PanelTokens.Accent, PanelTokens.Accent)
+                              : (PanelTokens.BgSurface, PanelTokens.Line, PanelTokens.Text);
+        pill.SetResourceReference(C.Border.BackgroundProperty, fill);
+        pill.SetResourceReference(C.Border.BorderBrushProperty, line);
+        Ink(words, ink);
+        return pill;
+    }
+
+    internal const string TwoColumnsTag = "setup.ticks_two_columns";
+    internal const string FourColumnsTag = "setup.ticks_four_columns";
+    internal const string OpeningsRowTag = "setup.ticks_openings_row";
+
+    /// <summary>One room's row in a window or door line: the room on the left (whole, wrapping), its openings as tick chips
+    /// on the right (wrapping), and under them, for a sleeping room none of whose windows is marked Yes, that it needs
+    /// review until one is (a suggestion not accepted is no answer: the model still holds a blank, review round 1).</summary>
+    private W.UIElement? OpeningsRow(TickList list, string room, IReadOnlyList<TickBox> boxes)
+    {
+        // a sleeping room none of whose windows is marked Yes needs review, decided on all of its boxes (never on those the
+        // filter shows); the filter hides a room only when nothing in it needs the architect
+        var noneMarked = list.Key == "escape_opening" && boxes.Any(b => b.SleepingRoom) && !boxes.Any(b => b.Answer == TickAnswer.Yes && !b.Pending);
+        var shown = boxes.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b))).ToList();
+        if (shown.Count == 0 && !noneMarked)
+            return null;
+        var row = new C.Grid { Margin = new W.Thickness(0, 4, 12, 4), Tag = OpeningsRowTag };
+        row.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(2, W.GridUnitType.Star) });
+        row.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(3, W.GridUnitType.Star) });
+        var name = Words(OnePicks.NormalCase(room), Body, wrap: true);
+        name.Margin = new W.Thickness(0, 4, 8, 0);
         row.Children.Add(name);
+        var right = new C.StackPanel();
+        C.Grid.SetColumn(right, 1);
+        var chips = new C.WrapPanel();
+        foreach (var b in shown)
+            chips.Children.Add(Box(list, b));
+        right.Children.Add(chips);
+        if (noneMarked)
+        {
+            var none = Ink(Words(TickBoxes.NoneMarked(list.Key), Caption, wrap: true, top: 0), PanelTokens.StatusReview);
+            none.Tag = NoneMarkedTag;
+            right.Children.Add(none);
+        }
+        row.Children.Add(right);
         return row;
     }
 
-    /// <summary>The architect's own statement that the rooms not ticked are not sleeping rooms: only with it is an
-    /// unticked room written No (SleepingRooms.Uncovered); without it, an unticked room stays blank and egress waits on
-    /// it. Ticked, it covers exactly the rooms unticked when the architect ticks it.</summary>
-    private List<W.UIElement> Others()
+    internal const string PicksTag = "setup.picks";
+    internal const string PickTag = "setup.pick";
+
+    /// <summary>A line answered with a word per element (How windows open, Room use, Exits, Room function) laid out as
+    /// the tick lists (Ben, 2026-12-19): what each asks; a drop-down holding the elements by level (or Windows / Doors),
+    /// each with a small menu in place of the tick; the amber line while any is not answered; Accept all, Select in
+    /// model. A menu shows the architect's pick, else what the mark holds, else Gordium's suggestion ("suggested", written
+    /// only by Accept); "Not set" is never written.</summary>
+    private W.UIElement Picks(ChecklistLine line, bool needs)
     {
-        var add = new List<W.UIElement>();
-        var uncovered = SleepingRooms.Uncovered(_screen.Rooms, _draft).Count;
-        var covered = SleepingRooms.Covered(_screen.Rooms, _draft).Count;
-        if (uncovered > 0 || covered > 0)
+        var list = PickLists.Of(line, _draft);
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = PicksTag };
+        inside.Children.Add(Muted(PickLists.Ask(line.Key), top: 0, wrap: true));
+        var drop = new C.StackPanel { Margin = new W.Thickness(0, 2, 0, 0) };
+        foreach (var (group, all) in PickLists.Groups(list))
         {
-            var n = covered > 0 ? covered : uncovered;
-            var state = new C.CheckBox
-            {
-                IsChecked = covered > 0, Margin = new W.Thickness(0, 12, 0, 0), Tag = OthersTag,
-                Content = Words(SleepingRooms.OthersWords(n), Body, wrap: true),
-            };
-            W.Automation.AutomationProperties.SetName(state, SleepingRooms.OthersWords(n));
-            // the statement writes No for every room it covers: drawn only with every room listed above it, no level
-            // folded (review round 1 of GOD-21 PR 2: a "Den" used for sleeping, folded away, would skip its egress)
-            state.Click += (_, _) => _do.OthersNotSleeping(state.IsChecked == true);
-            add.Add(state);
-            if (SleepingRooms.LeftOutWords(_screen.Rooms, _draft) is { } leftOut)     // the rooms its count leaves out, named
-                add.Add(Muted(leftOut, top: 2));
-            if (covered > 0 && uncovered > 0)
-                add.Add(Muted($"Not covered (drawn, renamed or changed since): {PaneWords.And(SleepingRooms.Uncovered(_screen.Rooms, _draft).Select(r => r.Name).ToList())}. Untick and tick again to cover them too.", top: 2));
+            // the ones not answered first; "Hide answered" hides the rest
+            var boxes = all.Where(b => ListPages.Shown(_seen, b.Id, ListPages.Needs(b, list.NoneWord))).OrderBy(b => ListPages.Needs(b, list.NoneWord) ? 0 : 1).ToList();
+            if (boxes.Count == 0)
+                continue;
+            var label = Muted(group, top: 8, wrap: true);         // a plain label, as the tick lists' (no capitals)
+            label.Tag = LevelTag;
+            drop.Children.Add(label);
+            var grid = new C.StackPanel();                    // one column: the name whole, its menu wide enough to read
+            foreach (var b in boxes)
+                grid.Children.Add(PickRow(list, b));
+            drop.Children.Add(grid);
         }
-        if (SleepingRooms.LeftBlank(_screen.Rooms, _draft) is { Count: > 0 } blank)
-            add.Add(Ink(Words($"Left blank after Save: {PaneWords.And(blank.Select(r => r.Name).ToList())}. Egress waits on them. To mark one not a sleeping room, tick it and untick it.", Caption, wrap: true, top: 4),
-                             PanelTokens.StatusReview));
-        return add;
+        // what the suggestions rest on, each reason once with how many it covers, said before any Accept (a caveat such
+        // as the room function's shared lounge included: review of 05f)
+        var reasons = line.Suggestions.GroupBy(x => x.Basis, StringComparer.Ordinal).ToList();
+        foreach (var r in reasons.Take(6))
+            drop.Children.Add(Muted($"{(r.Count() == 1 ? r.First().Label + ": " + r.First().Words : $"{r.Count()} suggested {r.First().Words}")} · based on {r.Key}", top: 3, wrap: true));
+        if (reasons.Count > 6)
+            drop.Children.Add(Muted($"{reasons.Count - 6} more reasons: on each one's hover", top: 3, wrap: true));
+        // the suggestions on rows the architect hasn't picked: a picked row is saved as picked, counted once (review
+        // round 2 of the walkthrough fixes)
+        var taken = ListPages.NotAnswered(_screen, _draft, line.Key, line.Suggestions);
+        if (taken.Count > 0)
+        {
+            var all = Button(RoomsMarks.AcceptAll(taken.Count), primary: true,
+                             (SetupSteps.SuggestsLine(line) is { } what ? what + " " : "") + "Writes every suggestion listed here as one undo step.");
+            all.Tag = AcceptAllTag;
+            all.Click += (_, _) => _do.AcceptList(line.Key, taken, ListPages.AcceptSaid(_screen, _draft, line.Key, taken, SetupWrites.Accept(taken).Count, 0, RoomsMarks.PlainName(line)));
+            _foot.Children.Add(all);
+        }
+        var select = needs ? line.Unset : line.SavedIds;
+        if (select.Count > 0)
+            _foot.Children.Add(ShowButton(select, drop, n => needs ? RoomsMarks.SelectedLine(line, n) : RoomsMarks.SelectedSavedLine(line, n),
+                needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
+        foreach (var n in line.Notes)
+            drop.Children.Add(Muted(n, top: 3, wrap: true));
+        inside.Children.Add(drop);                            // on its page, no drop-down (Ben, 2026-12-19)
+        if (list.NotAnswered > 0)
+        {
+            var amber = new C.Border { CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 10, 0, 0), Tag = NotAnsweredTag };
+            amber.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+            amber.Child = Ink(Words(ListPages.PicksWhy, Caption, wrap: true), PanelTokens.StatusReview);
+            W.Automation.AutomationProperties.SetName(amber, ListPages.PicksWhy);
+            inside.Children.Add(amber);
+        }
+        return inside;
+    }
+
+    /// <summary>One element's row: its name (a click selects it in Revit), "suggested" beside a suggestion not taken, and
+    /// its menu ("Not set" first). A pick is the draft's, written on Save; "Not set" or the word the mark holds takes the
+    /// pick back (never a blank written, but "Not an exit").</summary>
+    private W.UIElement PickRow(PickList list, PickBox b)
+    {
+        var row = new C.DockPanel { MinHeight = RowHeight + 2, LastChildFill = true, Tag = PickTag, ToolTip = Tip(b.Why), Margin = new W.Thickness(0, 0, 0, 2) };
+        W.Automation.AutomationProperties.SetName(row, b.Name);
+        var menu = new C.ComboBox { VerticalAlignment = W.VerticalAlignment.Center, IsEditable = false };
+        menu.Items.Add(PickLists.NotSet);
+        foreach (var w in b.Words)
+            menu.Items.Add(w);
+        menu.SelectedItem = b.Shown ?? PickLists.NotSet;
+        W.Automation.AutomationProperties.SetName(menu, $"{b.Name}: {TickBoxes.Short(list.Mark)}");
+        W.Automation.AutomationProperties.SetItemStatus(menu, b.Pending ? "suggested, not accepted" : b.Shown is null ? "not set" : b.Mine ? "chosen, not saved" : "saved");
+        menu.SelectionChanged += (_, _) =>
+        {
+            var word = menu.SelectedItem as string;
+            if (word is null || word == (b.Shown ?? PickLists.NotSet))
+                return;
+            // Not set, or back to what the mark holds: the pick taken back (a blank is never written)
+            ListPages.Touch(_open, b.Id);
+            _do.Pick(list.Mark, b.Id, b.Name, word == PickLists.NotSet || word == b.Held ? null : word);
+        };
+        // "suggested" after the menu, as a one-pick row's tag (one place for a row's state on every page)
+        var tag = Muted(b.Pending ? TickBoxes.SuggestedWord : "", wrap: false);
+        tag.Tag = b.Pending ? SuggestedTag : null;
+        tag.FontSize = 11;
+        tag.VerticalAlignment = W.VerticalAlignment.Center;
+        tag.Margin = new W.Thickness(8, 0, 0, 0);
+        var name = Words(OnePicks.NormalCase(b.Name), Body, wrap: true);   // whole, wrapping, in normal case
+        name.VerticalAlignment = W.VerticalAlignment.Center;
+        name.Margin = new W.Thickness(0, 0, 8, 0);
+        name.ToolTip = Tip($"Selects {b.Name} in Revit and zooms to it");
+        Clickable(name, () => _do.Zoom([b.Id]));
+        row.Children.Add(Line(name, (menu, 230), (tag, 80)));
+        return row;
+    }
+
+
+    /// <summary>A row's name and its parts (its menu, its tag) on one line where the page is wide enough, each part in a
+    /// column of its own width so the menus line up; on a narrow page the name whole on its own line and the parts under
+    /// it, the first stretching (never a name broken letter by letter beside a fixed menu: the docked pane's 05f render).</summary>
+    private static C.Grid Line(W.FrameworkElement name, params (W.FrameworkElement Part, double Width)[] parts)
+    {
+        var grid = new C.Grid { MinHeight = RowHeight + 4 };
+        grid.RowDefinitions.Add(new C.RowDefinition { Height = W.GridLength.Auto });
+        grid.RowDefinitions.Add(new C.RowDefinition { Height = W.GridLength.Auto });
+        grid.ColumnDefinitions.Add(new C.ColumnDefinition { Width = new W.GridLength(1, W.GridUnitType.Star) });
+        foreach (var _ in parts)
+            grid.ColumnDefinitions.Add(new C.ColumnDefinition());
+        grid.Children.Add(name);
+        foreach (var (part, _) in parts)
+            grid.Children.Add(part);
+        var least = parts.Sum(p => p.Width) + 140;              // the name's least room before it would break a word
+        void Lay(bool narrow)
+        {
+            C.Grid.SetColumnSpan(name, narrow ? parts.Length + 1 : 1);
+            for (var i = 0; i < parts.Length; i++)
+            {
+                var (part, width) = parts[i];
+                C.Grid.SetRow(part, narrow ? 1 : 0);
+                C.Grid.SetColumn(part, narrow && i == 0 ? 0 : i + 1);
+                grid.ColumnDefinitions[i + 1].Width = narrow ? W.GridLength.Auto : new W.GridLength(width);
+            }
+            if (parts.Length > 0)
+                parts[0].Part.Margin = new W.Thickness(narrow ? 6 : 0, narrow ? 4 : 0, 0, narrow ? 4 : 0);
+        }
+        Lay(false);
+        grid.SizeChanged += (_, e) =>
+        {
+            if (e.WidthChanged)
+                Lay(e.NewSize.Width < least);
+        };
+        return grid;
+    }
+
+    /// <summary>A row's name made a link: the hand, underlined on hover, <paramref name="click"/> on a click.</summary>
+    private static void Clickable(C.TextBlock name, Action click)
+    {
+        name.Cursor = System.Windows.Input.Cursors.Hand;
+        name.MouseEnter += (_, _) => name.TextDecorations = W.TextDecorations.Underline;
+        name.MouseLeave += (_, _) => name.TextDecorations = null;
+        name.MouseLeftButtonUp += (_, _) => click();
+    }
+
+    /// <summary>The grids that change their columns with the page's width.</summary>
+    private static IEnumerable<ColumnsPanel> Grids(W.DependencyObject root)
+    {
+        for (var i = 0; i < M.VisualTreeHelper.GetChildrenCount(root); i++)
+        {
+            var c = M.VisualTreeHelper.GetChild(root, i);
+            if (c is ColumnsPanel { Tag: TwoColumnsTag or FourColumnsTag } g)
+                yield return g;
+            foreach (var d in Grids(c))
+                yield return d;
+        }
+    }
+
+    /// <summary>Whether the list's "The unticked ones are No" covers any box now (Take back then shows).</summary>
+    private bool Stated(TickList list, ChecklistLine? line) =>
+        list.Key == RoomsMarks.SleepingKey ? SleepingRooms.Covered(_screen.Rooms, _draft).Count > 0
+        : line is not null && line.YesNo.Any(e => e.Value is null && _draft.MarkTick(line.Mark, e.Id, e.Name) is null && _draft.StatedMarkNo(line.Mark, e.Id, e.Name));
+
+    /// <summary>One room's (or window's) chip: a tick box drawn as a pill (Ben, 2026-12-19), a tap switching it: dark
+    /// for Yes, light for Gordium's own tick, white for No ("No" beside the name) or not answered ("?"). Why it says so on
+    /// hover. A tap on a blank one ticks it Yes; it never becomes No but by a tap on a Yes, or the statement.</summary>
+    private W.UIElement Box(TickList list, TickBox b)
+    {
+        var name = Words(list.Openings ? TickBoxes.ChipName(b.Name) : OnePicks.NormalCase(b.Name), Body, semibold: b.Answer == TickAnswer.Yes && !b.Suggested, wrap: true);
+        name.MaxWidth = list.Openings ? 150 : 190;
+        // every chip says its value in words (walkthrough test16): "WN03 · Yes", "WN03 · No (suggested)", "WN03 · ?"
+        var mark = TickBoxes.ChipWord(b, list.Key == RoomsMarks.SleepingKey);
+        var content = new C.StackPanel { Orientation = C.Orientation.Horizontal };
+        content.Children.Add(name);
+        var pill = Pill(b.Answer, b.Suggested, name);
+        {
+            var dot = Words("·", Caption);
+            dot.FontSize = 11;
+            dot.VerticalAlignment = W.VerticalAlignment.Center;
+            dot.Margin = new W.Thickness(4, 0, 0, 0);
+            Ink(dot, b.Answer == TickAnswer.Yes && !b.Suggested ? PanelTokens.AccentInk : PanelTokens.TextMuted);
+            content.Children.Add(dot);
+            var tag = Words(mark, Caption);
+            tag.Tag = b.Answer == TickAnswer.Blank ? BlankTag : b.Suggested || b.Pending ? SuggestedTag : b.Answer == TickAnswer.No ? NoTag : YesTag;
+            tag.FontSize = 11;
+            tag.VerticalAlignment = W.VerticalAlignment.Center;
+            tag.Margin = new W.Thickness(4, 0, 0, 0);
+            Ink(tag, b.Answer == TickAnswer.Yes ? (b.Suggested ? PanelTokens.Accent : PanelTokens.AccentInk)
+                     : b.Answer == TickAnswer.Blank ? PanelTokens.StatusReview : PanelTokens.TextMuted);
+            content.Children.Add(tag);
+        }
+        pill.Child = content;
+        var tick = new C.CheckBox
+        {
+            IsChecked = b.Answer == TickAnswer.Yes, Content = pill, Template = Plain(), Cursor = System.Windows.Input.Cursors.Hand,
+            MinHeight = RowHeight - 4, Margin = new W.Thickness(0, 0, 6, 6), Tag = RoomTag, VerticalAlignment = W.VerticalAlignment.Center,
+            ToolTip = Tip(b.Detail is { } size ? $"{b.Name} · {size}{Environment.NewLine}{b.Why}" : b.Why),
+        };
+        W.Automation.AutomationProperties.SetName(tick, TickBoxes.BoxName(list, b));
+        W.Automation.AutomationProperties.SetItemStatus(tick, TickBoxes.BoxStatus(b));
+        W.Automation.AutomationProperties.SetHelpText(tick, b.Why);
+        // its hover: the pill's line in the accent (a Yes's already is: its fill lightens instead)
+        var line = b.Answer == TickAnswer.Yes ? PanelTokens.Accent : PanelTokens.Line;
+        tick.MouseEnter += (_, _) =>
+        {
+            pill.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Accent);
+            pill.Opacity = b.Answer == TickAnswer.Yes ? 0.85 : 1;
+        };
+        tick.MouseLeave += (_, _) =>
+        {
+            pill.SetResourceReference(C.Border.BorderBrushProperty, line);
+            pill.Opacity = 1;
+        };
+        tick.Click += (_, _) =>
+        {
+            ListPages.Touch(_open, b.Id);                     // kept in view under Hide answered until the page is left
+            if (list.Key == RoomsMarks.SleepingKey)
+                _do.TickRoom(b.Id, tick.IsChecked == true);
+            else
+                _do.TickMark(list.Mark, b.Id, b.Name, tick.IsChecked == true);
+        };
+        return tick;
+    }
+
+    /// <summary>A tick box's plain template: its content alone (the pill), WPF's own dashes showing the keyboard's focus.</summary>
+    private static C.ControlTemplate Plain()
+    {
+        var face = new W.FrameworkElementFactory(typeof(C.Border));
+        face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
+        face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+        return new C.ControlTemplate(typeof(C.CheckBox)) { VisualTree = face };
+    }
+
+    /// <summary>A button's bare template: its content alone, WPF's own dashes showing the keyboard's focus.</summary>
+    private static C.ControlTemplate Bare()
+    {
+        var face = new W.FrameworkElementFactory(typeof(C.Border));
+        face.SetValue(C.Border.BackgroundProperty, M.Brushes.Transparent);
+        face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));
+        return new C.ControlTemplate(typeof(C.Button)) { VisualTree = face };
+    }
+}
+
+/// <summary>Rows of <see cref="Columns"/> cells, each row as tall as its own tallest cell (a UniformGrid made every row
+/// the tallest's height: 85 px gaps under one-chip rooms, Revit walkthrough test16).</summary>
+internal sealed class ColumnsPanel : C.Panel
+{
+    private int _columns = 1;
+
+    public int Columns
+    {
+        get => _columns;
+        set
+        {
+            if (_columns == value)
+                return;
+            _columns = value;
+            InvalidateMeasure();
+        }
+    }
+
+    protected override W.Size MeasureOverride(W.Size available)
+    {
+        var n = Math.Max(1, Columns);
+        var cell = double.IsInfinity(available.Width) ? double.PositiveInfinity : available.Width / n;
+        double height = 0, row = 0, widest = 0;
+        for (var i = 0; i < InternalChildren.Count; i++)
+        {
+            var c = InternalChildren[i];
+            c.Measure(new W.Size(cell, double.PositiveInfinity));
+            row = Math.Max(row, c.DesiredSize.Height);
+            widest = Math.Max(widest, c.DesiredSize.Width);
+            if (i % n == n - 1 || i == InternalChildren.Count - 1)
+            {
+                height += row;
+                row = 0;
+            }
+        }
+        return new W.Size(double.IsInfinity(cell) ? widest * n : available.Width, height);
+    }
+
+    protected override W.Size ArrangeOverride(W.Size final)
+    {
+        var n = Math.Max(1, Columns);
+        var cell = final.Width / n;
+        double y = 0;
+        for (var start = 0; start < InternalChildren.Count; start += n)
+        {
+            var row = 0.0;
+            for (var i = start; i < Math.Min(start + n, InternalChildren.Count); i++)
+                row = Math.Max(row, InternalChildren[i].DesiredSize.Height);
+            for (var i = start; i < Math.Min(start + n, InternalChildren.Count); i++)
+                InternalChildren[i].Arrange(new W.Rect((i - start) * cell, y, cell, row));
+            y += row;
+        }
+        return final;
     }
 }

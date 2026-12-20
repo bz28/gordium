@@ -158,8 +158,8 @@ public sealed class CodeBookTicksTests
         // ticks not saved stop Check project with the form off screen too: its gate asks with them, the check reads the
         // books saved (review of #457: zoning unticked, the form reopened asking for a district it hid)
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("if (!ResultsPane.ShowsSetup())\n            return CodeBookTicks.Changed(Screen(), Draft) ? PaneWords.CheckUnsaved : null;",
-                        flow.Replace("\r\n", "\n"), StringComparison.Ordinal);
+        Assert.Contains("return SetupGate.Unsaved(Screen(), Draft) ? PaneWords.CheckUnsaved : null;", flow, StringComparison.Ordinal);   // every unsaved fact (GOD-21 review round 2)
+        Assert.Contains("|| CodeBookTicks.Changed(screen, draft)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "Setup.cs")), StringComparison.Ordinal);
         // one book alone at a place can't be unticked (nothing else could be ticked): the code books screen (GOD-21)
         // leaves the last book that applies ticked
         var alone = new SetupScreen("house", [], [], [], []) { Codes = [Book("2025 Building Code of New York State (BCNYS)", BC)], Place = NewYorkState };
