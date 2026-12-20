@@ -15,14 +15,14 @@ each room is, what is asked, and what passes. A click asks it what to write; the
 
 | Path | Contents |
 |---|---|
-| `documentation_steps/rules/uses.yaml` | The 76 room uses the architect picks from, each with its decision table and Table 1004.5 row |
+| `documentation_steps/rules/uses.yaml` | The room uses the architect picks from, each with its decision table and Table 1004.5 row |
 | `documentation_steps/rules/decisions.yaml` | How a use gets its group: rows with the section and the code's own words |
-| `documentation_steps/rules/facts.yaml` | The 33 questions a group can turn on, each with its section |
+| `documentation_steps/rules/facts.yaml` | The questions a group can turn on, each with its section |
 | `documentation_steps/rules/groups.yaml`, `steps.yaml` | Groups and their colours, the steps. Table 1004.5's factors are read from the Building Code rulebook (`regulations/.../records/occupant_load_factors.yaml`) |
 | `documentation_steps/stage1.py` | Steps 01 and 02 |
 | `documentation_steps/room_use.py`, `group.py` | The suggested use from a room's name; the group from a use and its facts |
 | `documentation_steps/actions.py` | What a click writes |
-| `tests/` | 278 tests; `test_quotes.py` checks every quote letter for letter against the code's text, kept outside the repo (skipped without it: `$GORDIUM_DOCS_CODE_BOOK`) |
+| `tests/` | The tests; `test_quotes.py` checks every quote letter for letter against the code's text, kept outside the repo (skipped without it: `$GORDIUM_DOCS_CODE_BOOK`) |
 
 ## Tests
 
