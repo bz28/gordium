@@ -224,6 +224,13 @@ public sealed class OnePicksTests
         Assert.True(OnePicks.IsLevel("B1", "Basement 1"));
         Assert.False(OnePicks.IsLevel("A1", "Level 1"));                 // a letter no word of the level begins: a unit's
         Assert.False(OnePicks.IsLevel("12", "Level 1"));
+        // the level's own number only, its letter its own or the word's before it (review round 6)
+        Assert.False(OnePicks.IsLevel("A1", "Building A - Level 1"));    // a building's unit A1
+        Assert.False(OnePicks.IsLevel("10", "Level 2 (10'-0\")"));        // an elevation's number
+        Assert.True(OnePicks.IsLevel("L1", "Building A - Level 1"));
+        Assert.True(OnePicks.IsLevel("02", "02 - Second Floor"));
+        Assert.False(OnePicks.IsLevel("02", "Tower 2 Level 3"));          // the tower's number, not the level's
+        Assert.True(OnePicks.IsLevel("03", "Tower 2 Level 3"));
         var model = new RevitModel
         {
             Document = "corridor", ProjectMarks = new Dictionary<Guid, MarkValue>(),
@@ -232,6 +239,20 @@ public sealed class OnePicksTests
         };
         var pass = SetupChecklist.Build(model, [], "building", routes: true).Single(l => l.Key == "pass_through");
         Assert.Contains(pass.YesNo, e => e.Id == "c1");                     // its No is read: shown so it can be undone
+    }
+
+    [Fact]
+    public void A_building_s_unit_on_a_level_named_for_the_building_is_still_an_apartment()
+    {
+        var on = "Building A - Level 1";
+        var model = new RevitModel
+        {
+            Document = "building a", ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("a1b", "Bedroom", "A1-1", true) with { LevelName = on }, Room("a1l", "Living", "A1-2", false) with { LevelName = on },
+                      Window("wa1", 3, 5, "Casement") with { LevelName = on }],
+        };
+        var escape = SetupChecklist.Build(model, [new("wa1", "a1b", null, "l1", on, 0)], "building", routes: true).Single(l => l.Key == "escape_opening");
+        Assert.Equal(["Apartment A1"], escape.OnePick.Select(g => g.Group));
     }
 
     [Fact]
