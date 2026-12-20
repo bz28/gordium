@@ -419,7 +419,7 @@ internal sealed class RoomsStep : ISetupStep
         }
         var buttons = new C.WrapPanel { Margin = new W.Thickness(0, 10, 0, 2) };
         // Accept N picks: Gordium's picks on the rows showing them, N the card's count (as a pick: the one Yes, the
-        // others No). Its suggestions on the other chips their own button (the folded Nos theirs). Written now, one
+        // others No; an exit door row its Yes alone). Its suggestions on the other chips their own button (the folded Nos theirs). Written now, one
         // undo step; never a row the model or the architect answered.
         if (list.Openings && line is not null)
         {
@@ -501,7 +501,7 @@ internal sealed class RoomsStep : ISetupStep
     /// <summary>A bedroom's (or dwelling unit's) row: its name (a click selects its windows or doors in Revit), its menu
     /// (each window that opens, with its frame and the largest said, a window the model marks Yes that the menu wouldn't
     /// offer, then None of these; "+1" on the shown one where the model marks two Yes), its tag, and under it, when it
-    /// needs the architect, why. A pick is the draft's, written on Save (the one Yes, the others No); choosing what the
+    /// needs the architect, why. A pick is the draft's, written on Save (the one Yes, the others No; an exit door row its Yes alone, OnePicks.YesOnly); choosing what the
     /// model holds takes it back.</summary>
     private W.UIElement OnePickRow(ChecklistLine line, PickRowView r)
     {
@@ -538,7 +538,7 @@ internal sealed class RoomsStep : ISetupStep
             if (menu.SelectedItem is not C.ComboBoxItem { Tag: var v } || (string?)v == r.Shown)
                 return;
             var value = (string?)v;
-            // Choose…, or back to what the model already holds whole (that one Yes, every other No): the pick taken back,
+            // Choose…, or back to what the model already holds whole (that one Yes, every other No; an exit door row the Yes it shows by itself): the pick taken back,
             // nothing written; any other choice a pick (review round 3)
             var back = value is null || OnePicks.Complete(line, g, value);
             _do.Pick(line.Mark, g.Key, g.Name, back ? null : value);

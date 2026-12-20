@@ -309,6 +309,15 @@ public sealed class OnePicksTests
         var held = exit with { YesNo = [.. exit.YesNo.Select(e => e.Id == "d104a" ? e with { Value = true } : e)] };
         Assert.Equal(PickState.InModel, OnePicks.Rows(held, new SetupDraft()).Single(r => r.Row.Key == row.Key).State);
         Assert.True(OnePicks.Complete(held, row, "d104a"));
+        // both marked Yes: choosing the other is a pick (it writes nothing), so the shown one turns a tick box the architect
+        // can untick (review round 9: it stayed hidden and Yes)
+        var both = exit with { YesNo = [.. exit.YesNo.Select(e => e.Id is "d104a" or "d104b" ? e with { Value = true } : e)] };
+        Assert.True(OnePicks.Complete(both, row, "d104a"));
+        Assert.False(OnePicks.Complete(both, row, "d104b"));
+        var other = new SetupDraft();
+        other.Pick(Marks.ExitDoor, row.Key, row.Name, "d104b");
+        Assert.Contains(TickBoxes.Of(both, other).Boxes, b => b.Id == "d104a");
+        Assert.Empty(OnePicks.Writes(both, other));
     }
 
     [Fact]

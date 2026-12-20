@@ -12,7 +12,7 @@ public sealed record PickOption(string Id, string Name, string? Size, bool Large
 /// <param name="Key">The room's or unit's key (the draft's pick is kept under it).</param>
 /// <param name="Name">The room or unit in the architect's words.</param>
 /// <param name="Group">Its heading: its unit ("Unit 101") or its level.</param>
-/// <param name="Members">Every window or door the pick decides: the one picked Yes, every other No.</param>
+/// <param name="Members">Every window or door the row holds: a bedroom's pick writes the one Yes and every other No; an exit door row's its Yes alone (<see cref="OnePicks.YesOnly"/>).</param>
 /// <param name="Options">The ones the menu offers (a fixed window never: it doesn't open).</param>
 public sealed record PickGroup(string Key, string Name, string Group, IReadOnlyList<string> Members, IReadOnlyList<PickOption> Options);
 
@@ -70,7 +70,7 @@ public static class OnePicks
         })];
     }
 
-    /// <summary>Whether the model already holds what the row shows: its one Yes and every other No (None of these: all
+    /// <summary>Whether the model already holds what the row shows (an exit door row: the Yes it shows by itself, <see cref="YesOnly"/>): its one Yes and every other No (None of these: all
     /// No). Choosing that again takes a pick back; any other choice is a pick (review round 3: "+1" and a blank other
     /// could never be finished).</summary>
     public static bool Complete(ChecklistLine line, PickGroup g, string? shown)
@@ -78,8 +78,10 @@ public static class OnePicks
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(g);
         var value = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
-        if (YesOnly(line))                                   // an exit door row writes its Yes alone (review round 8)
-            return shown is not null && shown != None && value.GetValueOrDefault(shown) == true;
+        // an exit door row writes its Yes alone (review round 8): only the door it shows by itself is taken back; another
+        // marked Yes is a pick, so the shown one turns a tick box that can be unticked (review round 9)
+        if (YesOnly(line))
+            return shown is not null && shown != None && value.GetValueOrDefault(shown) == true && shown == Held(line, g);
         return shown is not null && g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == (m == shown));
     }
 
@@ -121,7 +123,7 @@ public static class OnePicks
     public static string SortKey(string text) =>
         System.Text.RegularExpressions.Regex.Replace(text ?? "", @"\d+", m => m.Value.PadLeft(8, '0'));
 
-    /// <summary>The writes Save makes for the rows the architect picked: the one picked Yes, every other member No
+    /// <summary>The writes Save makes for the rows the architect picked (an exit door row: its Yes alone, <see cref="YesOnly"/>): the one picked Yes, every other member No
     /// (None of these: all No), each only where the model holds something else. Never a row not picked: a suggestion is
     /// written by Accept, a blank never.</summary>
     public static IReadOnlyList<MarkWrite> Writes(ChecklistLine line, SetupDraft? draft)
