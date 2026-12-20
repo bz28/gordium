@@ -251,14 +251,14 @@ public sealed class AddressLookupTests
         var doubted = ResultRows.Stale(new ResultModel(Verdict.Complies, "Complies", "c", [], [], ""), at, ScreenOne.DoubtedSince(at), StaleReason.ZoneDoubted);
         Assert.Equal(StaleReason.ZoneDoubted, doubted.StaleKind);
         Assert.StartsWith("Gordium isn't sure of the district since this check (14:32)", doubted.Stale, StringComparison.Ordinal);
-        Assert.Equal("District in doubt after 14:32", PaneWords.StaleStrip(StaleReason.ZoneDoubted, at));
+        Assert.Equal("District in doubt after 14:32: these results may not hold", PaneWords.StaleStrip(StaleReason.ZoneDoubted, at));
         foreach (var words in new[]
                  {
                      PaneWords.StaleSub(StaleReason.ZoneDoubted, at), PaneWords.StaleDetail(at, StaleReason.ZoneDoubted),
                      PaneWords.StaleStep(StaleReason.ZoneDoubted), PaneWords.StaleBadgeTip(StaleReason.ZoneDoubted, "14:32"),
                      PaneWords.StaleSelection("2 results mentioned it", "14:32", StaleReason.ZoneDoubted),
                      PaneWords.StaleSummaryRefusal("14:32", StaleReason.ZoneDoubted), PaneWords.StaleTitle(StaleReason.ZoneDoubted, at),
-                     PaneWords.StaleWords(StaleReason.ZoneDoubted, at), CheckWords.UpdateName(StaleReason.ZoneDoubted, at),
+                     PaneWords.StaleWords(StaleReason.ZoneDoubted, at), CheckWords.StaleName(StaleReason.ZoneDoubted, at),
                  })
         {
             Assert.DoesNotContain("model changed", words, StringComparison.OrdinalIgnoreCase);

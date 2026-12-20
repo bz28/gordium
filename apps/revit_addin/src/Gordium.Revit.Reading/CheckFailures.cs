@@ -39,8 +39,10 @@ public enum FailureKind
 /// <summary>The card's main button.</summary>
 public enum FailureAction { TryAgain, TryAgainWithMoreTime, None }
 
-/// <summary>One failure as the pane shows it: a title, what happened and what is safe, what to do, its button, and
-/// the technical details (only on the clipboard through "Copy details for support", never on screen).</summary>
+/// <summary>One failure as the pane shows it: a title, the safety line first (<see cref="Safety"/>: nothing was checked,
+/// so nothing passes or fails; the model unchanged only when nothing was written), then the cause in plain words
+/// (<paramref name="Words"/>), what to do, its one button, and the technical details (only on the clipboard through
+/// "Copy details for support", never on screen). The redesign's "Errors and empty states" (Ben approved 2026-12-19).</summary>
 public sealed record CheckFailure(FailureKind Kind, string Title, string Words, string? Next, FailureAction Action, string Details)
 {
     /// <summary>The button's words.</summary>
@@ -54,6 +56,14 @@ public sealed record CheckFailure(FailureKind Kind, string Title, string Words, 
     /// <summary>What Gordium had already written to the project before it failed (the makers' clear openings filled as
     /// drafts, or why they couldn't be: ClearPrefills.Head), shown on screen under the words, or null.</summary>
     public string? Done { get; init; }
+
+    /// <summary>Whether the card may say the model wasn't changed: only for a failure before anything could be written,
+    /// and never once the check wrote marks, drafts or a street edge (<see cref="CheckFailures.After"/>).</summary>
+    public bool ModelUnchanged { get; init; }
+
+    /// <summary>The safety line, said first on the card, in bold: <see cref="CheckFailures.Safe"/>, or
+    /// <see cref="CheckFailures.NothingChecked"/> where the model may have been written to.</summary>
+    public string Safety => ModelUnchanged ? CheckFailures.Safe : CheckFailures.NothingChecked;
 }
 
 public static class CheckFailures
@@ -67,13 +77,15 @@ public static class CheckFailures
     public static CheckFailure After(this CheckFailure failure, string? done, bool wrote)
     {
         ArgumentNullException.ThrowIfNull(failure);
-        var words = wrote ? failure.Words.Replace(Safe, NothingChecked, StringComparison.Ordinal)
-                                         .Replace(" Your model wasn't changed.", "", StringComparison.Ordinal) : failure.Words;
-        return failure with { Words = words, Done = string.IsNullOrWhiteSpace(done) ? null : ClearPrefills.OnScreen(done.Trim()) };
+        return failure with
+        {
+            ModelUnchanged = failure.ModelUnchanged && !wrote,
+            Done = string.IsNullOrWhiteSpace(done) ? null : ClearPrefills.OnScreen(done.Trim()),
+        };
     }
 
-    /// <summary><see cref="Safe"/> without its claim about the model, for a check that wrote to it before failing.</summary>
-    public const string NothingChecked = "Nothing was checked.";
+    /// <summary><see cref="Safe"/> without its claim about the model, for a check that may have written to it.</summary>
+    public const string NothingChecked = "Nothing was checked, so nothing here passes or fails.";
 
     public const string TryAgain = "Try again";
 
@@ -81,8 +93,8 @@ public static class CheckFailures
 
     public const string CopyDetails = "Copy details for support";
 
-    /// <summary>What every failure of the checker says is safe.</summary>
-    public const string Safe = "Nothing was checked, and your model wasn't changed.";
+    /// <summary>What every failure says first when nothing was written to the model.</summary>
+    public const string Safe = "Nothing was checked, so nothing here passes or fails. Your model wasn't changed.";
 
     /// <summary>The checker's failure, from the exception the wait ended with; <paramref name="details"/> is what Copy
     /// details puts on the clipboard (the exception and the log's path).</summary>
@@ -94,37 +106,37 @@ public static class CheckFailures
         {
             // the worker couldn't be started at all (no Gordium folder, Python missing, Revit closing)
             WorkerUnavailableException => new(FailureKind.CheckerStopped, "Gordium's checker didn't start",
-                $"It couldn't be started. {Safe}", "Restart Revit and try again; if it happens again, send the details to support.",
-                FailureAction.TryAgain, details),
+                "Gordium's checker couldn't be started.", "Restart Revit and try again; if it happens again, send the details to support.",
+                FailureAction.TryAgain, details) { ModelUnchanged = true },
             // the checker didn't start (its hello timed out): more time for the check wouldn't help (review round 4)
             WorkerTimeoutException { Command: "hello" } => new(FailureKind.CheckerStopped, "Gordium's checker didn't start",
-                $"It didn't start in time. {Safe}", "Try again; if it happens again, restart Revit, then send the details to support.",
-                FailureAction.TryAgain, details),
+                "Gordium's checker didn't start in time.", "Try again; if it happens again, restart Revit, then send the details to support.",
+                FailureAction.TryAgain, details) { ModelUnchanged = true },
             // any other request than the check itself (the read's question about what is left out): it stopped
             // answering; more time for the check wouldn't help either (review round 5)
             WorkerTimeoutException { Command: not "check_site" } => new(FailureKind.CheckerStopped, "Gordium's checker stopped answering",
-                $"It stopped answering before the check began. {Safe}", "Try again; if it happens again, send the details to support.",
-                FailureAction.TryAgain, details),
+                "Gordium's checker stopped answering before the check began.", "Try again; if it happens again, send the details to support.",
+                FailureAction.TryAgain, details) { ModelUnchanged = true },
             WorkerTimeoutException t => new(FailureKind.TookTooLong, "The check took too long",
-                $"Gordium stopped waiting after {Seconds(t.Limit)}{(t.Silent ? " without a word from the checker" : "")}. {Safe}",
-                "Large models can take longer. Try again with more time; if it keeps stopping, send the details to support.",
-                FailureAction.TryAgainWithMoreTime, details),
+                $"Gordium stopped waiting after {Seconds(t.Limit)}{(t.Silent ? " without a word from the checker" : "")}. Large models can need longer.",
+                "Try again with more time; if it keeps stopping, send the details to support.",
+                FailureAction.TryAgainWithMoreTime, details) { ModelUnchanged = true },
             WorkerExitedException or WorkerStoppedException => new(FailureKind.CheckerStopped, "Gordium's checker stopped",
-                $"It closed before answering. {Safe}", "Try again; if it happens again, send the details to support.",
-                FailureAction.TryAgain, details),
+                "Gordium's checker closed before answering.", "Try again; if it happens again, send the details to support.",
+                FailureAction.TryAgain, details) { ModelUnchanged = true },
             WorkerProtocolException => new(FailureKind.Unreadable, "Gordium couldn't read the checker's answer",
-                "Nothing from this check is shown, so nothing passes or fails. This is a Gordium bug: send the details to support.",
+                "Its answer couldn't be trusted, so none of it is shown. This is a Gordium bug: send the details to support.",
                 null, FailureAction.TryAgain, details),
             // the checker crashed on the request (it sent its traceback): a bug, never the architect's input
             WorkerRefusedException { Trace: not null } => new(FailureKind.CheckerStopped, "Gordium's checker hit an error",
-                $"It failed on this check before answering. {Safe}", "This is a Gordium bug: send the details to support.",
-                FailureAction.TryAgain, details),
+                "Gordium's checker failed on this check before answering.", "This is a Gordium bug: send the details to support.",
+                FailureAction.TryAgain, details) { ModelUnchanged = true },
             // the checker's refusals are written for the architect ("Gordium doesn't have rules for district B-1a yet…",
             // "lot facts: no zone given"): its first line, plain, with what to do
             WorkerRefusedException r => new(FailureKind.Refused, "The checker couldn't use what was sent",
-                $"{Plain(r.Error)} Nothing was checked.", $"Fix what it says, then {CheckWords.RunAgain}{CheckWords.AtTop}.", FailureAction.TryAgain, details),
+                Plain(r.Error), $"Fix what it says, then {CheckWords.RunAgain}{CheckWords.AtTop}.", FailureAction.TryAgain, details),
             _ => new(FailureKind.Other, "Gordium couldn't finish this check",
-                "Nothing was checked, so nothing here passes or fails. Your model wasn't changed.", null, FailureAction.TryAgain, details),
+                "Something went wrong before the check could finish.", null, FailureAction.TryAgain, details) { ModelUnchanged = true },
         };
     }
 
@@ -152,21 +164,21 @@ public static class CheckFailures
 
     /// <summary>Reading the model in Revit failed (change 16: in the pane, never a dialog): nothing was sent.</summary>
     public static CheckFailure ReadFailed(string details) => new(FailureKind.ReadFailed, "Gordium couldn't read the model",
-        "Revit stopped the read, so nothing was sent and nothing was checked. Your model wasn't changed.",
-        "Try again; if it happens again, send the details to support.", FailureAction.TryAgain, details);
+        "Revit stopped the read, so nothing was sent to the checker.",
+        "Try again; if it happens again, send the details to support.", FailureAction.TryAgain, details) { ModelUnchanged = true };
 
     /// <summary>The project the pane shows was closed: during a check, or with only the form open and nothing checked yet
     /// (the ribbon's Project details, the first-time screen), so "run a check", never "again".</summary>
     public static CheckFailure Closed(string details = "") => new(FailureKind.ProjectClosed, "The project was closed",
-        $"Nothing was checked. Open it and {CheckWords.RunFirst}.", null, FailureAction.None, details);
+        $"The project was closed before the check finished. Open it and {CheckWords.RunFirst}.", null, FailureAction.None, details);
 
     /// <summary>Revit didn't take the check's next step (its ExternalEvent was refused).</summary>
     public static CheckFailure NotStarted(string details, bool afterRead = false) => afterRead
         // the read had run (and may have written marks and drafts): Revit didn't take the step that shows the answer
         ? new(FailureKind.NotStarted, "Revit was busy and didn't show the check's answer",
-              "Nothing from this check is shown, so nothing here passes or fails. Click Try again.", null, FailureAction.TryAgain, details)
+              "Revit was busy, so the check's answer wasn't shown.", null, FailureAction.TryAgain, details)
         : new(FailureKind.NotStarted, "Revit was busy and didn't start the check",
-              "Nothing was checked. Click Try again.", null, FailureAction.TryAgain, details);
+              "Revit was busy, so the check didn't start.", null, FailureAction.TryAgain, details);
 
     /// <summary>"60 seconds", "2 minutes".</summary>
     private static string Seconds(TimeSpan? limit)
@@ -232,6 +244,18 @@ public static class CheckSteps
             CheckStage.Reading => [new(Read, StepState.Running, null), new(Check, StepState.Waiting, null), new(Show, StepState.Waiting, null)],
             _ => [new(Read, StepState.Done, read is { } r ? S(r) : null), new(Check, StepState.Running, S(checking)), new(Show, StepState.Waiting, null)],
         };
+    }
+
+    /// <summary>How full the progress bar is, 0 to 1, by step (the redesign's "Check running": a bar that fills by step,
+    /// never a guess at time left): each step done counts whole, the one running half, so it moves only when a step
+    /// begins or ends and never reaches full while a step is still to come (reading 1/6, checking 1/2).</summary>
+    public static double Filled(IReadOnlyList<CheckStep> steps)
+    {
+        ArgumentNullException.ThrowIfNull(steps);
+        if (steps.Count == 0)
+            return 0;
+        var done = steps.Count(s => s.State == StepState.Done) + 0.5 * steps.Count(s => s.State == StepState.Running);
+        return Math.Min(1, done / steps.Count);
     }
 
     /// <summary>The note under the steps.</summary>
