@@ -136,37 +136,84 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>Export to Excel, as the ribbon's (ExportExcelCommand.Run).</summary>
     internal Action ExportExcel { get; init; } = () => { };
 
-    /// <summary>The foot drawn for the results shown: what each file says of them (PaneWords.ExportWords, and the Summary's
-    /// tooltip PaneWords.SummaryTip), Summary and Export to Excel; stale, they refuse when clicked (saying why), as the
-    /// ribbon's do.</summary>
+    /// <summary>The foot drawn for the results shown (the pane redesign, 2026-12-20: one primary button a screen, Check
+    /// again in the header): the hint "Fixed something? Check again." and one secondary "Export ▾" menu, Summary and the
+    /// Excel workbook, which says the check it exports (its time and verdict: PaneWords.ExportFrom) and what each file
+    /// says of it (PaneWords.ExportWords on hover). Stale, the menu's two files refuse when clicked, saying why, as the
+    /// ribbon's do; while a check runs the menu is disabled (greyed, never clickable: <see cref="ExportEnabled"/>).</summary>
     private void ExportFoot()
     {
         _exportFoot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
         _exportFoot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         var line = new C.DockPanel();
-        var excel = new C.Button { Content = "Export to Excel", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
-                                   ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result" };
-        excel.Click += (_, _) => ExportExcel();
-        var summary = new C.Button { Content = "Summary", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
-                                     ToolTip = PaneWords.SummaryTip(_content?.Model?.Views?.Sets) };
+        var sets = _content?.Model?.Views?.Sets;
+        var menu = new C.ContextMenu();
+        var summary = new C.MenuItem { Header = PaneWords.SummaryItem, ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
         summary.Click += (_, _) => SaveSummary();
-        C.DockPanel.SetDock(excel, C.Dock.Right);
-        C.DockPanel.SetDock(summary, C.Dock.Right);
-        line.Children.Add(excel);
-        line.Children.Add(summary);
-        // one line beside the buttons (review round 4: the whole sentence wrapped to four lines under the list at the
-        // pane's width): a short label, the sentence on hover and to a screen reader
-        var words = PaneWords.ExportWords(_content?.Model?.Views?.Sets, Stale);
-        var said = Small(PaneWords.ExportLabel(_content?.Model?.Views?.Sets, Stale));
+        var excel = new C.MenuItem { Header = PaneWords.ExcelItem, ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result",
+                                     Tag = ExportExcelTag };
+        excel.Click += (_, _) => ExportExcel();
+        menu.Items.Add(summary);
+        menu.Items.Add(excel);
+        if (_content is { Model: { } m } c)
+        {
+            menu.Items.Add(new C.Separator());
+            menu.Items.Add(new C.MenuItem
+            {
+                Header = PaneWords.ExportFrom(c.When, CalmPane.Verdict(m, c.When, c.Ticks).Title, Stale, m.StaleKind ?? StaleReason.ModelChanged),
+                IsEnabled = false, Tag = ExportFromTag,
+            });
+        }
+        _exportButton.ContextMenu = menu;
+        menu.PlacementTarget = _exportButton;
+        menu.Placement = C.Primitives.PlacementMode.Top;
+        _exportButton.ToolTip = PaneWords.ExportWords(sets, Stale);
+        W.Automation.AutomationProperties.SetName(_exportButton, "Export: " + PaneWords.ExportWords(sets, Stale));
+        _exportButton.IsEnabled = ExportEnabled;
+        C.DockPanel.SetDock(_exportButton, C.Dock.Right);
+        if (_exportButton.Parent is C.Panel old)
+            old.Children.Remove(_exportButton);
+        line.Children.Add(_exportButton);
+        // the hint where a second button was (one primary a screen: Check again, in the header); a partial or stale
+        // check says so first, one line, its sentence on hover
+        var label = PaneWords.ExportLabel(sets, Stale);
+        var said = Small(label.Length > 0 ? label : PaneWords.FootHint);
         said.TextWrapping = W.TextWrapping.NoWrap;
         said.TextTrimming = W.TextTrimming.CharacterEllipsis;
-        said.ToolTip = words;
-        W.Automation.AutomationProperties.SetName(said, words);
+        said.Tag = FootHintTag;
+        said.ToolTip = label.Length > 0 ? PaneWords.ExportWords(sets, Stale) : PaneWords.FootHint;
+        W.Automation.AutomationProperties.SetName(said, said.ToolTip as string ?? said.Text);
         said.VerticalAlignment = W.VerticalAlignment.Center;
         line.Children.Add(said);
         _exportFoot.Child = line;
         _exportFoot.Visibility = _content?.Model is null ? W.Visibility.Collapsed : W.Visibility.Visible;
     }
+
+    /// <summary>The foot's one secondary button, "Export ▾": opens its menu (Summary, Excel workbook).</summary>
+    private readonly C.Button _exportButton = NewExportButton();
+
+    private static C.Button NewExportButton()
+    {
+        var b = new C.Button { Content = PaneWords.ExportButton, Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0), Tag = ExportButtonTag };
+        C.ToolTipService.SetShowOnDisabled(b, true);
+        b.Click += (_, _) =>
+        {
+            if (b.ContextMenu is { } m)
+                m.IsOpen = true;
+        };
+        return b;
+    }
+
+    /// <summary>Whether Export can be used: not while a check runs or waits to run (nothing half-finished is exported).</summary>
+    private bool ExportEnabled => !_checkAgainState.Busy;
+
+    /// <summary>The tags of the foot's Export button, its menu's items and its hint (the renders find them by them).</summary>
+    internal const string ExportButtonTag = "pane.export_button";
+    internal const string ExportSummaryTag = "pane.export_summary";
+    internal const string ExportExcelTag = "pane.export_excel";
+    internal const string ExportFromTag = "pane.export_from";
+    internal const string FootHintTag = "pane.foot_hint";
+
     private Func<W.UIElement>? _summary;                     // the state and the counts: the list's first entry
     private readonly C.WrapPanel _chips = new() { Margin = new W.Thickness(0, 4, 0, 0) };
     private readonly C.TextBox _search = new() { MinWidth = 120, Margin = new W.Thickness(0, 6, 0, 0) };
@@ -822,6 +869,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         UpdateTabs();
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;             // a check still waiting keeps it greyed
+        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
         _everShown |= content.Model is not null;
         if (!_checkAgainState.IsRunning)                        // a check running keeps Cancel; a click waiting, "Checking…"
             HeaderButton();                                     // out of date: "Update" (GOD-12 item 5)
@@ -1178,31 +1226,34 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
         var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
-        var box = new C.StackPanel { Tag = VerdictTag };
-        box.Children.Add(WithGlyph(verdict.Status, Ink(Typed(new C.TextBlock { Text = verdict.Title, TextWrapping = W.TextWrapping.Wrap },
-                                                              stale ? "type.title" : "type.verdict"), StatusLook.Colour(verdict.Status)), size: stale ? 16 : 18));
-        if (verdict.Line.Length > 0)
-        {
-            var line = Typed(new C.TextBlock { Text = verdict.Line, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 2, 0, 2) }, Body);
-            line.ToolTip = PaneWords.CountsMean;
-            box.Children.Add(line);
-        }
-        // a zoning-only check: what the list shows, under the count line, which stays as it is (counted over every rule)
+        // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 fail · 227 to do · 8 not checked", always visible; a
+        // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
+        // Details (DetailsTop)
         var showing = CalmPane.Showing(model, verdict);
-        if (showing is not null)
-            box.Children.Add(Ink(Typed(new C.TextBlock { Text = showing, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = ShowingTag },
-                                       Caption), PanelTokens.TextMuted));
-        // which codes were checked, and which in force weren't (GOD-21: moved here from the code books screen)
-        if (_content?.Coverage is { } coverage)
-            box.Children.Add(Ink(Typed(new C.TextBlock { Text = coverage, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = CoverageTag },
-                                       Caption), PanelTokens.TextMuted));
-        W.Automation.AutomationProperties.SetName(box, $"{verdict.Title}. {verdict.Line}{(showing is null ? "" : ". " + showing)}{(_content?.Coverage is { } c ? ". " + c : "")}");
+        var said = CalmPane.OneLine(verdict, showing);
+        var box = new C.StackPanel { Tag = VerdictTag };
+        var words = Ink(Typed(new C.TextBlock { TextWrapping = W.TextWrapping.Wrap, Tag = VerdictLineTag }, stale ? "type.title" : "type.verdict"),
+                        StatusLook.Colour(verdict.Status));
+        words.Inlines.Add(new W.Documents.Run(verdict.Title));
+        if (said.Length > verdict.Title.Length)
+        {
+            // the counts in the title size, plain: the verdict word leads, the counts read as its line
+            var rest = new W.Documents.Run(said[verdict.Title.Length..]) { FontWeight = W.FontWeights.Normal, FontSize = PanelTokens.TypeOf("type.title").Size };
+            rest.SetResourceReference(W.Documents.TextElement.ForegroundProperty, PanelTokens.Text);
+            words.Inlines.Add(rest);
+        }
+        words.ToolTip = PaneWords.CountsMean;
+        box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
+        W.Automation.AutomationProperties.SetName(box, said);
         summary.Children.Add(box);
         return summary;
     }
 
     /// <summary>The verdict's tag (the renders find it by it).</summary>
     internal const string VerdictTag = "pane.verdict";
+
+    /// <summary>The tag of the verdict's one line of words (its title, then its counts).</summary>
+    internal const string VerdictLineTag = "pane.verdict_line";
 
     /// <summary>The tag of the line saying which codes were checked and which weren't.</summary>
     internal const string CoverageTag = "pane.coverage";
@@ -1238,6 +1289,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             top.Children.Add(ChangeLine(change, stale));
         if (model.Code is { Decided: true } code)
             top.Children.Add(CodeLine(code, stale));
+        // which codes were checked, and which in force weren't (GOD-21): under Details since the verdict is one line
+        // (Ben, 2026-12-20); its "N not checked" stays in the verdict
+        if (_content.Coverage is { } coverage)
+        {
+            var covered = Small(coverage, top: 2, bottom: 2);
+            covered.Tag = CoverageTag;
+            top.Children.Add(covered);
+        }
         if (!stale)
         {
             _headline = Typed(new C.TextBlock { Text = HeadlineWords(model), TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2) }, Body);
@@ -1659,6 +1718,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say(Checking);
         HeaderButton();                                         // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
         _again.IsEnabled = _checkAgainState.Enabled;
+        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
     }
 
     /// <summary>A check at <paramref name="stage"/> (CheckFlow), begun at <paramref name="since"/>: its progress line
@@ -1691,6 +1751,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
+        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
         // (with the welcome under it on a first run), or in the Setup form's foot; over results, the line as before
         if (_content is null)
@@ -1761,6 +1822,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
+        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
         Say("");                                            // the card says the progress: not the line under the header too
     }
 
@@ -1774,6 +1836,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
         HeaderButton();                                         // "Check" until a check's results were shown; "Update" once out of date
         _again.IsEnabled = _checkAgainState.Enabled;
+        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
         _progressCard = null;
         _stage = CheckStage.Idle;
         if (!cancelled)
@@ -1942,6 +2005,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _summary = null;
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
         _again.IsEnabled = _checkAgainState.Enabled;
+        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
         _title.Text = PaneWords.HeaderTitle(project);
         _sub.Text = _everShown ? SetupPages.Title : PaneWords.NotCheckedYet;
         _checkingProject = project;
@@ -2575,6 +2639,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case DetailsTopEntry:
                     items.Add(new DetailsTopItem(this, DetailsTop));
                     break;
+                // the fails' letter and a filter's grey lines (the pane redesign, 2026-12-20)
+                case FailItemEntry fi:
+                    items.Add(new FailItemItem(this, fi));
+                    break;
+                case FailHeadEntry fh:
+                    items.Add(new FailHeadItem(this, fh));
+                    break;
+                case NoFailsEntry nf:
+                    items.Add(new NoFailsItem(this, nf));
+                    break;
+                case OverlineEntry ol:
+                    items.Add(new OverlineItem(this, ol));
+                    break;
+                case HiddenBookEntry hb:
+                    items.Add(new HiddenBookItem(this, hb));
+                    break;
                 case ListRowEntry r:
                     var row = new RowItem(this, r.Row, r.Mark);
                     if (r.Row.Row.Id == _selectedId)
@@ -2925,6 +3005,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         }
         _zoom(group.Rows[0] with { Name = $"{group.CountWords} · {group.RuleName}", Elements = group.Elements });
+    }
+
+    /// <summary>A numbered fail's Show (or Space on it): every element its failing results name, selected together in
+    /// Revit and zoomed to, as an issue group's Select all does.</summary>
+    public void ShowFail(FailItem fail)
+    {
+        ArgumentNullException.ThrowIfNull(fail);
+        if (fail.Elements.Count == 0)
+        {
+            Say($"{fail.Name} names no element in the model to show.");
+            return;
+        }
+        _zoom(fail.Rows[0] with { Name = fail.Rows.Count > 1 ? $"{fail.Place} · {fail.Name}" : fail.Rows[0].Name, Elements = fail.Elements });
     }
 
     /// <summary>Show (or Space): the row selected and its elements zoomed to.</summary>

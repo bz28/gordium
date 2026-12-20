@@ -96,6 +96,40 @@ def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(
     assert common["status"] == present.COMPLIES and common["how_far"].endswith(" ft to spare")
 
 
+@pytest.mark.parametrize("values,limits,op,unit,want", [
+    ([33.5], [32.0], ast.GtE, "in", "33.5 in measured · ≥ 32 in needed"),
+    ([7.0], [7.75], ast.LtE, "in", "7 in measured · ≤ 7.75 in allowed"),
+    ([33.509], [32.0], ast.GtE, "in", "33.5 in measured · ≥ 32 in needed"),          # a least: measured rounds down
+    ([7.741], [7.75], ast.LtE, "in", "7.75 in measured · ≤ 7.75 in allowed"),        # a most: measured rounds up
+    ([40.0], [43.141], ast.GtE, "ft", "40 ft measured · ≥ 43.15 ft needed"),         # a worked-out least rounds up
+    ([36.0, 33.5, 35.0], [32.0] * 3, ast.GtE, "in", "worst 33.5 in measured · ≥ 32 in needed"),
+    ([6.0, 7.5], [7.75, 7.75], ast.LtE, "in", "worst 7.5 in measured · ≤ 7.75 in allowed"),
+    ([120.0], [70.0], ast.GtE, "sf", "120 sq ft measured · ≥ 70 sq ft needed"),
+])
+def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, limits, op, unit, want):
+    """A pass card says what was measured (the pane redesign, 2026-12-20): the same numbers the comparison used, the
+    worst reading of several, rounded the stricter way, never a status word."""
+    got = panel_data.figure(values, limits, op, unit)
+    assert got["words"] == want
+    assert not re.search(r"compl|pass|fail", got["words"], re.I)
+    worst = min(range(len(values)), key=lambda k: panel_data._margin(values[k], op, limits[k]))
+    assert got["measured"] == values[worst] and got["limit"] == limits[worst] and got["readings"] == len(values)
+
+
+def test_a_door_that_complies_carries_its_measured_figure(maine):
+    """day_care(branch=26): its common path complies with room; its item carries the figure measured against the
+    limit, the numbers its how-far was worked from (the margin is limit minus measured, the room its how-far says)."""
+    items = _items(maine, day_care(branch=26))
+    common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
+    f = common["figure"]
+    assert common["status"] == present.COMPLIES and f["sign"] == "≤" and f["unit"] == "ft"
+    assert f["words"].endswith(" ft allowed") and " ft measured · ≤ " in f["words"]
+    room = float(common["how_far"].split(" ft to spare")[0])
+    assert room <= f["limit"] - f["measured"] + 1e-9
+    dead, = _of(items, "general.nfpa_16_2_5_2_dead_end")
+    assert dead["status"] == present.FAILS and dead["figure"]["measured"] > dead["figure"]["limit"]
+
+
 def test_the_remoteness_limit_is_said_as_a_length(maine):
     """IBC 1015.2.1: exits at least 1/2 the diagonal apart (unsprinklered). day_care(branch=26) measures the exits 72
     ft apart (nearest edges) against an 86.29 ft diagonal (its outline holds the corridor's branch, 2026-11-28): the

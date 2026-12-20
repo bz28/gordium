@@ -1,0 +1,245 @@
+using System.Globalization;
+using Gordium.Worker;
+
+namespace Gordium.Revit.Reading;
+
+// The Results tab's fails as a plan reviewer's comment letter (the pane redesign, design doc sections 8 and 9; Ben,
+// 2026-12-20: "Fails form a numbered list like a plan reviewer's comment letter"): one numbered item per failing rule,
+// in the code books' order and each book's section order, each saying what was measured, what the rule allows and how
+// far off it is (in the rule's own unit, the checker's words), its section and its place, with Show. Book headings, and
+// a book letter on each number ("Z1", "B2"), only when two or more books have fails. Revit-free and tested
+// (FailLetterTests); the pane only draws these entries. Its safety rules:
+//   1. every failing rule is an item (the letter's count is the verdict's "N fail", RuleWork.Fails), each once;
+//   2. words only from the checker's own figures (its figure, its proposed and required, its how far): never a number
+//      read out of a sentence, never a status word but the row's own;
+//   3. a filter never hides a book silently: under a filter, each book it shows nothing of has a grey line saying so
+//      and how many of its rules are under other filters (HiddenBookEntry).
+
+/// <summary>A figure as a card says it: "worst " (several places), the measured value (drawn bold), the rest ("measured ·
+/// ≥ 32 in needed") and how far off or the room to spare (drawn bold on a fail), each from the checker's own words.</summary>
+public sealed record FigureSaid(string Lead, string Measured, string Rest, string? HowFar)
+{
+    /// <summary>The whole line: "29.5 in measured · ≥ 32 in needed · 2.5 in short".</summary>
+    public string Words => Lead + Measured + Rest + (HowFar is { } h ? " · " + h : "");
+}
+
+/// <summary>One numbered fail: its number ("1", or "B2" when two books fail), its book, the rule's name, its figure
+/// (or null: then <see cref="Figures"/> says what the checker said of it), its section, its place ("Level 3 › Door
+/// D47", or "2 stair runs"), and every failing result of the rule (what Show selects).</summary>
+public sealed record FailItem(string Number, string Book, string Name, FigureSaid? Figure, string? Figures, string? Section,
+                              string? Place, IReadOnlyList<ResultRow> Rows)
+{
+    /// <summary>Every element its results name, each once (Show selects them all).</summary>
+    public IReadOnlyList<string> Elements => [.. Rows.SelectMany(r => r.Elements).Distinct(StringComparer.Ordinal)];
+
+    /// <summary>Show's words: "Show", or "Show 2" for a rule failing in several places.</summary>
+    public string ShowWords => Rows.Count > 1 ? $"Show {Rows.Count.ToString(CultureInfo.InvariantCulture)}" : "Show";
+
+    /// <summary>The line under the figure: "BCNYS 1010.1.1 · Level 3 › Door D47".</summary>
+    public string Where => string.Join(" · ", new[] { Section, Place }.Where(w => !string.IsNullOrWhiteSpace(w)));
+}
+
+/// <summary>A book's heading over its fails ("City of Ithaca Zoning · 1 fail"), drawn only when two books fail.</summary>
+public sealed record FailHeadEntry(string Book, int Count, bool Stale) : ListEntry
+{
+    public string Words => $"{Book} · {(Count == 1 ? "1 fail" : $"{Count.ToString(CultureInfo.InvariantCulture)} fail")}";
+}
+
+/// <summary>One numbered fail of the letter (<see cref="FailItem"/>).</summary>
+public sealed record FailItemEntry(FailItem Fail, bool Stale) : ListEntry;
+
+/// <summary>"No rules fail.": the Fail filter's one line where nothing fails.</summary>
+public sealed record NoFailsEntry : ListEntry
+{
+    public const string Words = "No rules fail.";
+}
+
+/// <summary>The overline over the letter ("Fails, in section order") or over the tree ("By code book · counts are
+/// rules": the tree counts rules, the filters tasks; Ben, 2026-12-20: each count labelled).</summary>
+public sealed record OverlineEntry(string Words) : ListEntry
+{
+    public const string FailsWords = "Fails, in section order";
+    public const string TreeWords = "By code book · counts are rules";
+}
+
+/// <summary>A book a filter shows nothing of, said in one grey line ("City of Ithaca Zoning: no fails · 14 rules under
+/// other filters"), so a filter never hides a book silently (Ben, 2026-12-20).</summary>
+public sealed record HiddenBookEntry(string Book, string Words, bool Stale) : ListEntry;
+
+public static class FailLetter
+{
+    /// <summary>The letter each kind of code book's numbers carry when two books fail: the first of these words in a
+    /// book's title, by its first letter ("Zoning" Z, "Building" B). The kinds of code book Gordium reads (the code books
+    /// screen's, codes_in_force.py); a book of none of them is lettered by its place in the list (A, B, C…).</summary>
+    public static IReadOnlyList<string> KindWords { get; } =
+        ["Zoning", "Building", "Residential", "Existing", "Fire", "Energy", "Plumbing", "Mechanical", "Property"];
+
+    /// <summary>A book's name as the letter and the flat headings say it: its own short letters in brackets ("BCNYS"),
+    /// else its title up to a bracket ("City of Ithaca Code, Chapter 325 Zoning").</summary>
+    public static string BookName(string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        var open = title.LastIndexOf('(');
+        if (open > 0 && title.EndsWith(')'))
+        {
+            var inside = title[(open + 1)..^1];
+            if (inside.Length >= 2 && inside.All(c => char.IsUpper(c) || char.IsDigit(c)))
+                return inside;
+        }
+        return CountBar.Short(title) ?? title;
+    }
+
+    /// <summary>The fails of <paramref name="model"/>, numbered: one item per failing rule, each book's in its section
+    /// order (the code books' tree's order), the books in their order.</summary>
+    public static IReadOnlyList<FailItem> Of(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var books = new List<(string Title, List<List<ResultRow>> Rules)>();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        void Walk(CodeNode n, List<List<ResultRow>> into, Dictionary<string, List<ResultRow>> byRule)
+        {
+            foreach (var r in n.Rows.Where(r => r.Verdict == Verdict.DoesNotComply))
+            {
+                if (!seen.Add(r.Id))
+                    continue;
+                if (!byRule.TryGetValue(r.RuleKey, out var mine))
+                {
+                    byRule[r.RuleKey] = mine = [];
+                    into.Add(mine);
+                }
+                mine.Add(r);
+            }
+            foreach (var c in n.Children)
+                Walk(c, into, byRule);
+        }
+        foreach (var book in model.Code)
+        {
+            var rules = new List<List<ResultRow>>();
+            Walk(book, rules, new Dictionary<string, List<ResultRow>>(StringComparer.Ordinal));
+            if (rules.Count > 0)
+                books.Add((book.Title, rules));
+        }
+        var letters = Letters(books.Select(b => b.Title).ToList());
+        var items = new List<FailItem>();
+        var n = 0;
+        foreach (var (title, rules) in books)
+            foreach (var rows in rules)
+            {
+                n++;
+                var number = (letters is null ? "" : letters[title]) + n.ToString(CultureInfo.InvariantCulture);
+                items.Add(Item(number, BookName(title), rows));
+            }
+        return items;
+    }
+
+    /// <summary>Whether the letter has book headings: two or more books fail.</summary>
+    public static bool Headed(IReadOnlyList<FailItem> items) =>
+        (items ?? throw new ArgumentNullException(nameof(items))).Select(i => i.Book).Distinct(StringComparer.Ordinal).Count() > 1;
+
+    /// <summary>Each failing book's letter, or null for one book (its numbers carry none).</summary>
+    private static Dictionary<string, string>? Letters(IReadOnlyList<string> titles)
+    {
+        if (titles.Count < 2)
+            return null;
+        var by = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var t in titles)
+        {
+            var words = t.Split([' ', ',', '(', ')'], StringSplitOptions.RemoveEmptyEntries);
+            var kind = words.Select(w => KindWords.FirstOrDefault(k => string.Equals(k, w, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(k => k is not null);
+            by[t] = kind is null ? "" : kind[..1];
+        }
+        // a book of no kind, or two books of one letter: every book lettered by its place instead (never two books one letter)
+        if (by.Values.Any(l => l.Length == 0) || by.Values.Distinct(StringComparer.Ordinal).Count() < by.Count)
+            for (var i = 0; i < titles.Count; i++)
+                by[titles[i]] = ((char)('A' + Math.Min(i, 25))).ToString();
+        return by;
+    }
+
+    private static FailItem Item(string number, string book, List<ResultRow> rows)
+    {
+        var name = rows.Count == 1 ? RuleName(rows[0]) : ResultViewList.RuleLineName(rows);
+        var place = rows.Count == 1 ? PlaceOf(rows[0]) : IssueGroups.Count(rows.Count, rows[0].Part);
+        var section = rows.Select(r => r.Section).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+        FigureSaid? figure;
+        if (rows.Count == 1)
+            figure = Figure(rows[0]);
+        else if (rows.All(r => r.Figure is not null))
+        {
+            // the worst place: the least room (the checker's own numbers), said "worst"
+            var worst = rows.OrderBy(r => r.Figure!.Margin).First();
+            figure = Figure(worst) is { } f ? f with { Lead = f.Lead.Length > 0 ? f.Lead : "worst " } : null;
+        }
+        else
+        {
+            // no numbers to pick the worst by: the figure said once where every place says the same, else none (the
+            // places' own figures are under Show and on their rows), never one place's said as the rule's
+            var said = rows.Select(r => Figure(r)?.Words).Distinct(StringComparer.Ordinal).ToList();
+            figure = said is [{ } one] ? Figure(rows[0]) : null;
+        }
+        var figures = figure is null ? rows.Select(r => r.Figures).FirstOrDefault(f => f is not null) : null;
+        return new FailItem(number, book, name, figure, figures, section, place, rows);
+    }
+
+    /// <summary>A result's rule as its name says it after its place ("Door clear width at least 32 in…" of "Level 3 ›
+    /// Door D47 · Door clear width at least 32 in…"); a name with no place is the rule's.</summary>
+    public static string RuleName(ResultRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var at = row.Name.IndexOf(" · ", StringComparison.Ordinal);
+        return at > 0 ? row.Name[(at + 3)..] : row.Name;
+    }
+
+    /// <summary>A result's place, its name before the rule ("Level 3 › Door D47"), or null for a rule of the whole lot.</summary>
+    public static string? PlaceOf(ResultRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var at = row.Name.IndexOf(" · ", StringComparison.Ordinal);
+        return at > 0 ? row.Name[..at] : null;
+    }
+
+    /// <summary>A result's figure in a card's words, from the checker's own: its <c>figure</c> ("33.5 in measured · ≥ 32
+    /// in needed"), else its proposed and required ("28.3% measured · ≤ 25% allowed"), else the figure its reason states
+    /// ("29.5 in measured · ≥ 32 in needed"); with its how far ("2.5 in short", "1.5 in to spare"). Null where none of
+    /// those is sent (a yes/no rule, "permitted"): never a figure made up.</summary>
+    public static FigureSaid? Figure(ResultRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var far = string.IsNullOrWhiteSpace(row.HowFar) ? null : row.HowFar;
+        if (row.Figure is { } f)
+        {
+            var at = f.Words.IndexOf(" measured", StringComparison.Ordinal);
+            if (at > 0)
+            {
+                var head = f.Words[..at];
+                var lead = head.StartsWith("worst ", StringComparison.Ordinal) ? "worst " : "";
+                return new FigureSaid(lead, head[lead.Length..], f.Words[at..], far);
+            }
+        }
+        if (row.FigureLines is [{ Measured: { Length: > 0 } got, Limit: var limit, How: var how }] && Signed(limit) is { } need)
+            return new FigureSaid("", got, $" {how} · {limit} {need}", far);
+        return null;
+    }
+
+    /// <summary>"needed" for a least (≥, &gt;), "allowed" for a most (≤, &lt;), or null for a limit with no sign ("permitted").</summary>
+    private static string? Signed(string limit) =>
+        limit.StartsWith('≥') || limit.StartsWith('>') ? "needed" : limit.StartsWith('≤') || limit.StartsWith('<') ? "allowed" : null;
+
+    // ---- the grey lines of a filter ------------------------------------------------------------------------------
+
+    /// <summary>"no fails", "nothing needs input", "nothing for architect review", "no passes": what a filter shows of a
+    /// book it hides.</summary>
+    public static string NoneWords(PaneFilter filter) => filter switch
+    {
+        PaneFilter.Fail => "no fails",
+        PaneFilter.NeedsInput => "nothing needs input",
+        PaneFilter.Review => "nothing for architect review",
+        PaneFilter.Pass => "no passes",
+        _ => "nothing here",
+    };
+
+    /// <summary>"City of Ithaca Zoning: no fails · 14 rules under other filters": a hidden book's grey line, its count the
+    /// book's rules the filters count (the tree's, by rule), or "nothing checked here" where it has none.</summary>
+    public static string HiddenWords(string book, PaneFilter filter, int rules) =>
+        $"{book}: {NoneWords(filter)} · " + (rules == 0 ? "no rules checked here"
+            : $"{RuleCounts.RulesWords(rules)} under other filters");
+}

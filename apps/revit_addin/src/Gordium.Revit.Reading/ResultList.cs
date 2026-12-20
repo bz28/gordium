@@ -394,7 +394,10 @@ public static class ResultList
                                              // results, fails included, are under it, so the keyboard must reach and open it)
                                              or IssueGroupEntry
                                              // and a blocker at the tree's top (GOD-18): Enter opens the filter that lists it
-                                             or BlockerEntry;
+                                             or BlockerEntry
+                                             // and the fails' letter and a filter's grey lines (the pane redesign,
+                                             // 2026-12-20): each fail reached and shown by the keyboard, each hidden book heard
+                                             or FailItemEntry or NoFailsEntry or HiddenBookEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's
@@ -427,7 +430,11 @@ public static class ResultList
         var said = new List<string>();
         if (row.VerdictWords is not ("DOES NOT COMPLY" or "needs review" or "complies"))
             said.Add(row.VerdictWords);
-        if (row.Figures is not null)
+        // the figure measured against its limit, in the cards' words ("33.5 in measured · ≥ 32 in needed · 1.5 in to
+        // spare": the pane redesign, 2026-12-20), on a pass as on a fail, where the checker sends one
+        if (FailLetter.Figure(row) is { } figure)
+            said.Add(figure.Words);
+        else if (row.Figures is not null)
             said.Add(row.Figures + (row.HowFar is null ? "" : " · " + row.HowFar));
         else if (row.HowFar is not null)
             said.Add(row.HowFar);

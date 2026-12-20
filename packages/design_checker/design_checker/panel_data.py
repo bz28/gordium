@@ -27,6 +27,9 @@ New fields on an item (each optional; a host that doesn't know them ignores them
               what is true whichever is right ("at least …", "up to …").
   (The rebuilt pane reads each row's `asks` instead: one per clause, each with its kind and a headline, the
   causes' words as its why; ui_data.py, docs/revit/checker_ui_data.md. These fields stay as they are.)
+  figure      a part's row's measured figure against its limit, in a length or area: {measured, limit, unit, sign,
+              readings, words: "33.5 in measured · ≥ 32 in needed"} (panel_data.figure), on a pass as on a fail, so
+              a pass card says what was measured (the pane redesign, 2026-12-20).
   limit_length  the measured figure against its limit, for the panel's bar: for a rule whose limit is a ratio of
               two lengths (IBC 1015.2.1's 1/3 of the diagonal), the two lengths and the limit as a length,
               {measure, measured, limit, of, ratio, unit: "ft", words}; for a story's area under Equation 5-1 (Table
@@ -335,7 +338,7 @@ def _margin(value: float, op, limit: float) -> float:
 
 def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: dict,
             more: dict | None) -> dict:
-    """{how_far?, limit_length?} for a part's row: from its own measured values (each reading's, where the measure
+    """{how_far?, figure?, limit_length?} for a part's row: from its own measured values (each reading's, where the measure
     is given as readings), never from a value it doesn't have."""
     if row.get("outcome") not in ("pass", "fail", "needs_review") or not isinstance(rule.get("check"), str):
         return {}
@@ -369,6 +372,8 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
         out["limit_length"] = {k: v for k, v in lengths.items() if not k.startswith("_")}
     elif unit in UNIT_WORDS or (unit == "count" and not name.endswith("_ratio")):
         margins = [_margin(v, op, g[2]) for v, g in zip(values, got)]
+        if unit in UNIT_WORDS:
+            out["figure"] = figure(values, [g[2] for g in got], op, unit)
         unit = "" if unit == "count" else unit
     else:                                            # a ratio with no lengths beside it, yes/no, text: no how-far
         return out
@@ -376,6 +381,28 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
     if words:
         out["how_far"] = words
     return out
+
+
+SIGNS = {ast.GtE: "≥", ast.Gt: ">", ast.LtE: "≤", ast.Lt: "<"}
+
+
+def figure(values: list, limits: list, op, unit: str) -> dict:
+    """{measured, limit, unit, sign, readings, words} of a part's row: the figure measured set against the rule's
+    limit, the same numbers its comparison used ("33.5 in measured · ≥ 32 in needed"), so a pass card can say what
+    was measured and not only that it complies (the pane redesign, 2026-12-20). Over several readings, the worst one
+    (the least room), said "worst". Rounded so it is never kinder than the figures: a measured value under a least (≥)
+    rounds down and under a most (≤) up; a limit worked out to more than two places rounds the stricter way. Words
+    only: never a status (the row's verdict is the checker's)."""
+    maximum = op in (ast.LtE, ast.Lt)
+    worst = min(range(len(values)), key=lambda k: _margin(values[k], op, limits[k]))
+    got, limit = float(values[worst]), float(limits[worst])
+    shown = _ceil(got) if maximum else _floor(got)
+    need = _floor(limit) if maximum else _ceil(limit)
+    sign = SIGNS[op]
+    words = (("worst " if len(values) > 1 else "") + _amount(shown, unit) + " measured · " + sign + " "
+             + _amount(need, unit) + (" allowed" if maximum else " needed"))
+    return {"measured": got, "limit": limit, "unit": UNIT_WORDS[unit], "sign": sign, "readings": len(values),
+            "words": words}
 
 
 def _ratio_lengths(name: str, values: list, limits: list, more) -> dict | None:

@@ -245,12 +245,11 @@ public static class PaneJobs
         _ => $"{n} for architect review",
     };
 
-    /// <summary>The pane's line under the verdict, in jobs (plan A4): "2 fail · 100 to do · 36 sections to check by hand ·
-    /// 8 not checked yet" (the passes are the ✓ button's, beside it). The two job buttons' counts added (Needs input and
-    /// Architect review, GOD-20) are said as "N to do" and, the law sections of rules to check by hand among them, "M
-    /// sections to check by hand" (<see cref="JobCounts.Sections"/>), so nothing is counted twice or left out. Zero
-    /// counts are left out. The Summary, Excel and the ribbon's badge
-    /// keep the rule counts (a permit's record counts rules); the verdict above is the same everywhere.</summary>
+    /// <summary>The pane's counts after the verdict, in jobs (plan A4): "2 fail · 227 to do · 8 not checked" (the passes
+    /// are the ✓ button's, beside it). "N to do" is exactly the two job buttons' counts added (Needs input and Architect
+    /// review, GOD-20; Ben, 2026-12-20: the counts add up on screen), so nothing is counted twice or left out. Zero counts
+    /// are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts rules); the
+    /// verdict is the same everywhere.</summary>
     /// <remarks><paramref name="reviewDone"/>: the rules the architect ticked done, which leave Architect review's count
     /// but are still open: said ("2 rules checked by you"), never left out of the line (A4's review round 2).</remarks>
     public static string Line(RuleWork work, JobCounts jobs, int reviewDone = 0)
@@ -264,12 +263,7 @@ public static class PaneJobs
         if (!work.Told && work.FromYou.Count > 0)
             parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
         else if (jobs.ToDo > 0)
-        {
-            if (jobs.Items > 0)
-                parts.Add($"{jobs.Items} to do");
-            if (jobs.Sections > 0)
-                parts.Add(SectionsWords(jobs.Sections));
-        }
+            parts.Add($"{jobs.ToDo} to do");
         else if (work.FromYou.Count > 0)
             // a safety net: since GOD-20 every result waiting on the architect has a job, so this shouldn't be reached;
             // were one ever left without, its rules are said, never hidden
@@ -278,7 +272,7 @@ public static class PaneJobs
             parts.Add($"{RuleCounts.RulesWords(reviewDone)} checked by you");
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
         if (notCheckedRules > 0)
-            parts.Add($"{notCheckedRules} not checked yet");
+            parts.Add($"{notCheckedRules} not checked");
         parts.AddRange(work.NotCheckedBooks);
         if (work.LawsDown.Count > 0)
             parts.Add(work.LawsDown.Count == 1 ? "1 law didn't run" : $"{work.LawsDown.Count} laws didn't run");
