@@ -788,15 +788,27 @@ internal static class Program
                                 var c = FlatTicks.Confirm(escapeLine, flatDraft, FlatTicks.Seen(FlatTicks.Rows(escapeLine, flatDraft)));
                                 var text = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ConfirmTextTag));
                                 var nos = c.Writes.Where(w => w.Value.Integer == 0).Select(w => FlatTicks.NoName(escapeLine.YesNo.Single(e => e.Id == w.Element))).ToList();
-                                Check(text is not null && TextOf(text) == c.Text && c.Without.All(g => c.Text.Contains(g.Name, StringComparison.Ordinal))
-                                      && nos.All(n => c.Text.Contains(n, StringComparison.Ordinal))
-                                      && c.No > 0 && c.Text.Contains($"{c.No} ", StringComparison.Ordinal),
-                                      $"05n: the confirmation names every No and every bedroom with none ({(text is null ? "none" : TextOf(text))})");
+                                // live check of build 19: what fails first; more Nos than 3 counted, each named in the
+                                // list folded under the words; the room said one way ("Apt")
+                                var noList = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, RoomsStep.NoListTag));
+                                var listed = noList?.Content is StackPanel sp ? sp.Children.OfType<TextBlock>().Select(TextOf).ToList() : [];
+                                Check(text is not null && TextOf(text) == c.Text && c.Without.Count > 0
+                                      && c.Text.StartsWith(c.Without.Count == 1 ? "1 bedroom has no escape window ticked (" : $"{c.Without.Count} bedrooms", StringComparison.Ordinal)
+                                      && c.Without.All(g => c.Text.Contains(g.Name, StringComparison.Ordinal))
+                                      && c.Folded && noList is { IsExpanded: false } && listed.SequenceEqual(nos)
+                                      && c.No > 3 && c.Text.Contains($"{c.No} ", StringComparison.Ordinal) && !c.Text.Contains("Apartment", StringComparison.Ordinal),
+                                      $"05n: what fails first, every bedroom with none named, every No in the folded list ({(text is null ? "none" : TextOf(text))})");
                                 var amber = ((SolidColorBrush)p.View.FindResource(PanelTokens.StatusReview)).Color;
                                 Check(c.Without.Count == 0 || text!.Foreground is SolidColorBrush b && b.Color == amber, "05n: amber when a bedroom is left with none");
                                 Check(FindAll<Button>(p.View).Count(x => x.IsVisible && (Equals(x.Tag, RoomsStep.ConfirmSaveTag) || Equals(x.Tag, RoomsStep.GoBackTag))) == 2
                                       && !FindAll<Button>(p.View).Any(x => x.IsVisible && Equals(x.Tag, RoomsStep.PageSaveTag)),
                                       "05n: Save and Go back, the page's Save gone");
+                                // something fails: Go back the primary and first, Save plain (live check of build 19)
+                                var footButtons = FindAll<Button>(p.View).Where(x => x.IsVisible && (Equals(x.Tag, RoomsStep.ConfirmSaveTag) || Equals(x.Tag, RoomsStep.GoBackTag))).ToList();
+                                var primaryStyle = (Style)p.View.FindResource("button.primary");
+                                Check(footButtons.Count == 2 && Equals(footButtons[0].Tag, RoomsStep.GoBackTag)
+                                      && footButtons[0].Style == primaryStyle && footButtons[1].Style != primaryStyle,
+                                      "05n: Go back first and the primary (accent), Save plain, when a bedroom is left with none");
                                 Check(TickBoxes.AllWrites(flatScreen, flatDraft).Count == 0, "05n: nothing written until its Save");
                             }, width: 680);
                             var exitLine = flatScreen.Lines.Single(l => l.Key == "exit_door");
@@ -806,7 +818,7 @@ internal static class Program
                                 Settle(p.View);
                                 FlatPage(p, "05k", flatScreen, flatDraft, exitLine);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(exitLine.NeedsOne.Select(g => g.Name).SequenceEqual(["Apartment 101", "Apartment 104"])
+                                Check(exitLine.NeedsOne.Select(g => g.Name).SequenceEqual(["Apt 101", "Apt 104"])
                                       && said.Contains(FlatTicks.Header(exitLine, flatDraft)!),
                                       $"05k: the units needing an exit door counted in the head ({FlatTicks.Header(exitLine, flatDraft)})");
                             }, width: 680);
@@ -841,6 +853,16 @@ internal static class Program
                                 Check(save is not null && foot is not null && FindAll<Button>(foot).Contains(save)
                                       && !FindAll<SetupView>(p.View).Single().IsAncestorOf(foot),
                                       "05m: the page's Save pinned in the foot, outside the scrolling page");
+                                // live check of build 19: the release of the card's click lands on the row drawn under the
+                                // cursor; a release with no press on the row shows nothing, a press and release on it zooms
+                                var rowFace = FindAll<Border>(p.View).First(x => x.IsVisible && Equals(x.Tag, RoomsStep.FlatRowTag));
+                                void Mouse(RoutedEvent ev) => rowFace.RaiseEvent(new MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = ev });
+                                var zoomed = p.Zooms;
+                                Mouse(UIElement.MouseLeftButtonUpEvent);
+                                Check(p.Zooms == zoomed, "05m: a release with no press on the row (the card's click) shows nothing in the model");
+                                Mouse(UIElement.MouseLeftButtonDownEvent);
+                                Mouse(UIElement.MouseLeftButtonUpEvent);
+                                Check(p.Zooms == zoomed + 1, "05m: a click on the row shows it in the model");
                                 var progress = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ProgressTag));
                                 Check(progress is not null && TextOf(progress) == FlatTicks.Header(navEscape, navDraft),
                                       $"05m: the header counts the bedrooms with one ticked ({(progress is null ? "none" : TextOf(progress))})");

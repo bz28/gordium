@@ -47,8 +47,13 @@ public sealed record SeenRow(string Id, string Name, bool Ticked, bool PreTicked
 /// <param name="No">How many it writes No.</param>
 /// <param name="PreTicks">How many of the Yes are Gordium's pre-ticks the architect never touched.</param>
 /// <param name="Without">Every bedroom (or unit) left with no Yes once saved: none can pass.</param>
-/// <param name="Text">The confirmation's words.</param>
-public sealed record SaveConfirmation(IReadOnlyList<MarkWrite> Writes, int Yes, int No, int PreTicks, IReadOnlyList<NeedsOne> Without, string Text);
+/// <param name="Text">The confirmation's words: what would fail first, then the Nos (each named, or counted with the list
+/// folded under it), the Yes, and the question.</param>
+/// <param name="NoNames">Every No, named ("WN33 in Bedroom 2, Apt 304"), in the model's order.</param>
+/// <param name="Folded">Whether the Nos are counted in <paramref name="Text"/> and named in a list folded under it
+/// (more than <see cref="FlatTicks.NamedInline"/>), else named in it.</param>
+public sealed record SaveConfirmation(IReadOnlyList<MarkWrite> Writes, int Yes, int No, int PreTicks, IReadOnlyList<NeedsOne> Without, string Text,
+                                      IReadOnlyList<string> NoNames, bool Folded);
 
 public static class FlatTicks
 {
@@ -225,11 +230,12 @@ public static class FlatTicks
         return [.. Bedrooms(line, draft).Where(g => !g.Members.Any(m => then.GetValueOrDefault(m) == true))];
     }
 
-    /// <summary>What Save will do, in words, before it does it (Ben, 2026-12-20): "2 windows will be saved as No: WN33 in
-    /// Bedroom 2, Apt 304; WN40 in Living, Apt 304. 3 will be saved as Yes; 2 of those ticks are Gordium's and weren't
-    /// changed. 2 bedrooms have no escape window ticked (Bedroom 2, Apartment 304; Bedroom 1, Apartment 201): they can't
-    /// pass, and fail wherever the code requires one once every room's sleeping room answer is saved. Save anyway?"
-    /// Every No and every bedroom (or unit) left without one is named, none cut short.</summary>
+    /// <summary>What Save will do, in words, before it does it (Ben, 2026-12-20), what would fail first: "2 bedrooms have
+    /// no escape window ticked (Bedroom 2, Apt 304; Bedroom 1, Apt 201): they can't pass, and fail wherever the code
+    /// requires one once every room's sleeping room answer is saved. 2 windows will be saved as No: WN33 in Bedroom 2,
+    /// Apt 304; WN40 in Living, Apt 304. 3 will be saved as Yes; 2 of those ticks are Gordium's and weren't changed. Save
+    /// anyway?" Every No and every bedroom (or unit) left without one is named, none cut short: more than
+    /// <see cref="NamedInline"/> Nos are counted here and each named in the list under it.</summary>
     public static SaveConfirmation Confirm(ChecklistLine line, SetupDraft? draft, IReadOnlyList<SeenRow> seen)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -243,23 +249,30 @@ public static class FlatTicks
         var preTicks = writes.Count(w => w.Value.Integer == 1 && pre.Contains(w.Element));
         var without = Without(line, draft, writes);
         var said = new List<string>();
+        // what would fail first (live Revit check of build 19, 2026-12-20: after 16 Nos named in 11 lines, the bedroom
+        // left without one came last, unread); a bedroom with none can never pass, and it fails where the code requires
+        // one once the checker reads the sleeping rooms, which it does only when every room's Sleeping room mark is set
+        // (model_measurement interior _given: one blank and every sleeping-room rule needs review; review rounds 1 and 2)
+        if (without.Count > 0)
+            said.Add(WithoutWords(line, without));
+        var noNames = nos.Select(w => byId.TryGetValue(w.Element, out var e) ? NoName(e) : w.Label).ToList();
+        var folded = noNames.Count > NamedInline;
         if (nos.Count > 0)
-            said.Add($"{Openings(nos.Count, nos.Count(w => door.Contains(w.Element)))} will be saved as No: " +
-                     $"{string.Join("; ", nos.Select(w => byId.TryGetValue(w.Element, out var e) ? NoName(e) : w.Label))}.");
+            said.Add($"{Openings(nos.Count, nos.Count(w => door.Contains(w.Element)))} will be saved as No" +
+                     (folded ? ", each listed below." : $": {string.Join("; ", noNames)}."));
         if (yes > 0)
             said.Add($"{(nos.Count > 0 ? yes.ToString(System.Globalization.CultureInfo.InvariantCulture) : Openings(yes, writes.Count(w => door.Contains(w.Element))))} will be saved as Yes" + (preTicks == 0 ? "." : preTicks == yes
                 ? yes == 1 ? "; that tick is Gordium's and wasn't changed." : $"; all {yes} ticks are Gordium's and weren't changed."
                 : $"; {preTicks} of those ticks {(preTicks == 1 ? "is Gordium's and wasn't" : "are Gordium's and weren't")} changed."));
-        // a bedroom with none can never pass; it fails where the code requires one once the checker reads the sleeping
-        // rooms, which it does only when every room's Sleeping room mark is set (model_measurement interior _given: one
-        // blank and every sleeping-room rule needs review; review rounds 1 and 2 of #546), so said as that
-        if (without.Count > 0)
-            said.Add(WithoutWords(line, without));
         if (writes.Count == 0)
             said.Add("Nothing changes in the model.");
         said.Add(without.Count > 0 ? "Save anyway?" : "Save?");
-        return new(writes, yes, nos.Count, preTicks, without, string.Join(" ", said));
+        return new(writes, yes, nos.Count, preTicks, without, string.Join(" ", said), noNames, folded);
     }
+
+    /// <summary>How many Nos the confirmation names in its words; more are counted there and each listed under it, folded
+    /// (live Revit check of build 19: 16 named made 11 lines at the pane's width, its point lost).</summary>
+    public const int NamedInline = 3;
 
     /// <summary>The bedrooms (or units) left with none, named: "2 bedrooms have no escape window ticked (…): they can't
     /// pass, and fail wherever the code requires one once every room's sleeping room answer is saved."</summary>
@@ -297,8 +310,8 @@ public static class FlatTicks
             if (without.Count == 0)
                 continue;
             var byId = line.YesNo.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
-            said.Add($"{RoomsMarks.PlainName(line)}: saved as No, {string.Join("; ", nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id))}.");
-            said.Add(WithoutWords(line, without));
+            said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without)}");
+            said.Add($"Saved as No: {string.Join("; ", nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id))}.");
         }
         if (said.Count == 0)
             return null;

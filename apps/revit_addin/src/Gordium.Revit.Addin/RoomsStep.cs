@@ -683,6 +683,7 @@ internal sealed class RoomsStep : ISetupStep
     internal const string ConfirmTextTag = "setup.flat_confirm_text";
     internal const string ConfirmSaveTag = "setup.flat_confirm_save";
     internal const string GoBackTag = "setup.flat_go_back";
+    internal const string NoListTag = "setup.flat_no_list";
     internal const string PageSaveTag = ListPages.PageSaveTag;
 
     /// <summary>How long a row is hovered before its window or door is highlighted in Revit (a pass of the mouse over
@@ -717,6 +718,9 @@ internal sealed class RoomsStep : ISetupStep
     /// room, and "not answered" in amber while the model holds a blank and nothing ticks it. A pre-tick looks like any
     /// tick (Ben, 2026-12-20; the line at the top says Gordium made them). Hovering the row highlights it in Revit; a
     /// click anywhere else on the row (or Enter on its box) selects and zooms to it.</summary>
+    /// <summary>How far (device-independent pixels) the mouse moves over a flat row before its hover selects it in Revit.</summary>
+    internal const double HoverMoved = 2;
+
     private W.UIElement FlatRowView(ChecklistLine l, FlatRow r)
     {
         var row = new C.DockPanel { LastChildFill = true, MinHeight = RowHeight };
@@ -769,10 +773,22 @@ internal sealed class RoomsStep : ISetupStep
             hover.Stop();
             _do.Highlight([r.E.Id]);
         };
-        face.MouseEnter += (_, _) =>
+        // the hover selects in Revit only once the mouse moves over the row: a row drawn under a still cursor (the page
+        // just opened, or redrawn by a tick) selects nothing, never moving the architect's selection unasked (live check
+        // of build 19: a tick, or the click that opened the page, selected the row under it)
+        W.Point? entered = null;
+        face.MouseEnter += (_, e) =>
         {
             face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-            hover.Start();
+            entered = e.GetPosition(face);
+        };
+        face.MouseMove += (_, e) =>
+        {
+            if (entered is { } at && (e.GetPosition(face) - at).Length >= HoverMoved && !hover.IsEnabled)
+            {
+                entered = null;                               // once per stay on the row
+                hover.Start();
+            }
         };
         face.MouseLeave += (_, _) =>
         {
@@ -780,10 +796,17 @@ internal sealed class RoomsStep : ISetupStep
             hover.Stop();
         };
         face.Unloaded += (_, _) => hover.Stop();
-        // the box handles its own click (a tick only); anywhere else on the row shows it in the model
+        // the box handles its own click (a tick only); anywhere else on the row shows it in the model, for a press that
+        // began on this row: the release of the click that opened the page (on step 3's card) lands on whichever row
+        // the page draws under the cursor, and must do nothing there (live check of build 19)
+        var pressed = false;
+        face.MouseLeftButtonDown += (_, _) => pressed = true;
+        face.MouseLeave += (_, _) => pressed = false;
         face.MouseLeftButtonUp += (_, e) =>
         {
-            if (e.Handled)
+            var mine = pressed;
+            pressed = false;
+            if (e.Handled || !mine)
                 return;
             hover.Stop();
             _do.Zoom([r.E.Id]);
@@ -815,7 +838,22 @@ internal sealed class RoomsStep : ISetupStep
             }
             W.Automation.AutomationProperties.SetLiveSetting(said, W.Automation.AutomationLiveSetting.Assertive);
             panel.Children.Add(said);
-            var save = Button(FlatTicks.ConfirmSave, primary: true, "Writes exactly what is said above to the model now, as one undo step");
+            // more Nos than its words name: each one in a list folded under them (live check of build 19)
+            if (confirm.Folded)
+            {
+                var names = new C.StackPanel();
+                foreach (var n in confirm.NoNames)
+                    names.Children.Add(Words(n, Caption, wrap: true));
+                panel.Children.Add(new C.Expander
+                {
+                    Header = Words($"The {confirm.No} saved as No", Body), Content = names, Tag = NoListTag,
+                    Margin = new W.Thickness(0, 0, 0, 8),
+                });
+            }
+            // something would fail: Go back is the primary and first, Save plain (live check of build 19), as Save and
+            // check's own confirmation; nothing would: Save is
+            var warns = confirm.Without.Count > 0;
+            var save = Button(FlatTicks.ConfirmSave, primary: !warns, "Writes exactly what is said above to the model now, as one undo step");
             save.Tag = ConfirmSaveTag;
             save.Padding = new W.Thickness(10, 0, 10, 1);
             save.Margin = new W.Thickness(0, 0, 8, 0);
@@ -824,17 +862,29 @@ internal sealed class RoomsStep : ISetupStep
                 _open.Remove(key);
                 _do.SavePage(i.Key, i.Name, seen);             // exactly the rows this confirmation showed
             };
-            var back = Ghost(Button(FlatTicks.GoBack, primary: false, "Back to the list: nothing is saved"));
+            var back = Button(FlatTicks.GoBack, primary: warns, "Back to the list: nothing is saved");
+            if (!warns)
+                back = Ghost(back);
+            else
+                back.Margin = new W.Thickness(0, 0, 8, 0);
             back.Tag = GoBackTag;
             back.Click += (_, _) =>
             {
                 _open.Remove(key);
                 _do.Redraw();
             };
-            line.Children.Add(save);
-            line.Children.Add(back);
+            if (warns)
+            {
+                line.Children.Add(back);
+                line.Children.Add(save);
+            }
+            else
+            {
+                line.Children.Add(save);
+                line.Children.Add(back);
+            }
             // the keyboard on Go back when something would fail: Enter never saves a fail unread
-            Focus(confirm.Without.Count > 0 ? back : save, true);
+            Focus(warns ? back : save, true);
             panel.Children.Add(line);
             content = panel;
         }

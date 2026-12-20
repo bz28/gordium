@@ -1950,10 +1950,10 @@ public static class SetupChecklist
         foreach (var room in bedrooms.OrderBy(r => RoomNames.SortKey(GroupOf(r)), StringComparer.OrdinalIgnoreCase)
                                      .ThenBy(r => RoomNames.SortKey(RowName(r)), StringComparer.OrdinalIgnoreCase))
         {
-            // named as the confirmation says it: "Bedroom 2, Apartment 304" under an apartment, else its name and number, in
-            // normal case as its rows say it (review round 1 of #546: "BEDROOM 2, Apartment 304")
+            // named as its rows say it: "Bedroom 2, Apt 304" in an apartment, else its name and number, in normal case
+            // (review round 1 of #546: "BEDROOM 2, Apartment 304"; live check of build 19: one form in one message)
             var said = RoomNames.NormalCase(RowName(room));
-            escapeRows.Add(new(room.UniqueId, unitOf.ContainsKey(room.UniqueId) ? $"{said}, {GroupOf(room)}" : said,
+            escapeRows.Add(new(room.UniqueId, unitOf.TryGetValue(room.UniqueId, out var unit) ? $"{said}, Apt {unit}" : said,
                                GroupOf(room), [.. served[room.UniqueId].Select(o => o.UniqueId)])
             { Taken = SleepingRoom(room.UniqueId) });
         }
@@ -1973,7 +1973,7 @@ public static class SetupChecklist
                     continue;                                // a door into another room: the unit's way out isn't asked here
                 var outOf = touching.Where(askedDoors.Contains).ToList();
                 if (outOf.Count > 0)
-                    exitRows.Add(new($"unit:{u}", $"Apartment {u}", TickBoxes.LevelOf(rooms.First(r => In(r.UniqueId)).LevelName),
+                    exitRows.Add(new($"unit:{u}", $"Apt {u}", TickBoxes.LevelOf(rooms.First(r => In(r.UniqueId)).LevelName),
                                      [.. outOf.Select(d => d.UniqueId)]));
             }
         // a house of one dwelling unit only (review round 8): a two-family or attached house, or one with an accessory

@@ -34,6 +34,9 @@ internal sealed class Pane
     /// <summary>How many times Save and check went ahead, in a live form (the flow's save and check, here only counted).</summary>
     public int SaveAndChecks { get; private set; }
 
+    /// <summary>How many times the live form asked Revit to show (zoom to) elements.</summary>
+    public int Zooms { get; private set; }
+
     public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
         Setup(title, screen, draft, open, key, live: false);
 
@@ -49,6 +52,7 @@ internal sealed class Pane
                                      () => _view.RedrawSetup(screen, draft, drawn!, null, open))
             {
                 ZoningOnly = () => SaveAndChecks++,
+                Zoom = ids => Zooms++,
                 AcceptList = (list, _, words) =>
                 {
                     ListPages.Forget(screen, draft, list);          // as the flow does once written (its own answers with it)

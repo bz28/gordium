@@ -183,8 +183,10 @@ public sealed class FlatTicksTests
         Assert.Equal((1, 5, 1), (c.Yes, c.No, c.PreTicks));
         Assert.Empty(c.Without);                                         // both bedrooms keep a Yes
         // every No named, by its mark and room (Ben, 2026-12-20: the confirmation names the Nos)
-        Assert.Equal("5 windows and doors will be saved as No: WN02 in Bedroom, Apt 101; D101 in Living, Apt 101; D104A in Living, Apt 104; "
-                     + "D104B in Living, Apt 104; D101C. 1 will be saved as Yes; that tick is Gordium's and wasn't changed. Save?", c.Text);
+        // more than 3: counted in the words, each named in the list folded under them (live check of build 19)
+        Assert.Equal("5 windows and doors will be saved as No, each listed below. 1 will be saved as Yes; that tick is Gordium's and wasn't changed. Save?", c.Text);
+        Assert.True(c.Folded);
+        Assert.Equal(["WN02 in Bedroom, Apt 101", "D101 in Living, Apt 101", "D104A in Living, Apt 104", "D104B in Living, Apt 104", "D101C"], c.NoNames);
         Assert.Equal(c.Writes, FlatTicks.SaveWrites(escape, draft, Seen(escape, draft)));   // says exactly what it writes
     }
 
@@ -197,7 +199,10 @@ public sealed class FlatTicksTests
         var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
         Assert.Equal(["101-1"], c.Without.Select(g => g.Key));
         Assert.Equal(0, c.PreTicks);
-        Assert.Contains("1 bedroom has no escape window ticked (Bedroom, Apartment 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. Save anyway?", c.Text, StringComparison.Ordinal);
+        // what would fail first, the bedroom named as its rows say it (live check of build 19: it came last, as "Apartment")
+        Assert.StartsWith("1 bedroom has no escape window ticked (Bedroom, Apt 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. ", c.Text, StringComparison.Ordinal);
+        Assert.EndsWith(" Save anyway?", c.Text, StringComparison.Ordinal);
+        Assert.DoesNotContain("Apartment", c.Text, StringComparison.Ordinal);
         // many bedrooms: every one named, none cut short
         var many = escape with
         {
@@ -206,7 +211,8 @@ public sealed class FlatTicksTests
         var all = FlatTicks.Confirm(many, draft, Seen(many, draft));
         Assert.Equal(12, all.Without.Count);
         Assert.All(all.Writes.Where(w => w.Value.Integer == 0),
-                   w => Assert.Contains(FlatTicks.NoName(many.YesNo.Single(e => e.Id == w.Element)), all.Text, StringComparison.Ordinal));
+                   w => Assert.Contains(FlatTicks.NoName(many.YesNo.Single(e => e.Id == w.Element)), all.NoNames));
+        Assert.Equal(all.No, all.NoNames.Count);
         Assert.All(Enumerable.Range(1, 12), n => Assert.Contains($"Bedroom {n}, Apartment {n}", all.Text, StringComparison.Ordinal));
         Assert.Contains("12 bedrooms have no escape window ticked", all.Text, StringComparison.Ordinal);
     }
@@ -229,8 +235,8 @@ public sealed class FlatTicksTests
         foreach (var id in new[] { "d104a", "d104b" })
             draft.TickMark(Marks.ExitDoor, id, exit.YesNo.Single(e => e.Id == id).Name, false);
         var c = FlatTicks.Confirm(exit, draft, Seen(exit, draft));
-        Assert.Equal(["Apartment 104"], c.Without.Select(g => g.Name));
-        Assert.Contains("1 unit has no exit door ticked (Apartment 104): its exit door rule won't pass. Save anyway?", c.Text, StringComparison.Ordinal);
+        Assert.Equal(["Apt 104"], c.Without.Select(g => g.Name));
+        Assert.StartsWith("1 unit has no exit door ticked (Apt 104): its exit door rule won't pass. ", c.Text, StringComparison.Ordinal);
         Assert.Equal("1 of 2 units have an exit door ticked", FlatTicks.Header(exit, draft));
     }
 
@@ -266,10 +272,10 @@ public sealed class FlatTicksTests
         var (_, escape, exit) = Build();
         var bedrooms = FlatTicks.Bedrooms(escape, null);
         Assert.Equal(["101-1", "104-1"], bedrooms.Select(g => g.Key));
-        Assert.Equal(["Bedroom, Apartment 101", "Bedroom, Apartment 104"], bedrooms.Select(g => g.Name));
+        Assert.Equal(["Bedroom, Apt 101", "Bedroom, Apt 104"], bedrooms.Select(g => g.Name));
         Assert.Equal(["wn01", "wn02"], bedrooms[0].Members);
         Assert.Contains(escape.NeedsOne, g => g.Key == "101-2" && !g.Taken);      // every room asked of, a bedroom or not
-        Assert.Equal(["Apartment 101", "Apartment 104"], exit.NeedsOne.Select(g => g.Name));
+        Assert.Equal(["Apt 101", "Apt 104"], exit.NeedsOne.Select(g => g.Name));
         Assert.Equal(["d104a", "d104b"], exit.NeedsOne[1].Members);
         Assert.True(FlatTicks.Applies(escape) && FlatTicks.Applies(exit));
     }
@@ -285,7 +291,7 @@ public sealed class FlatTicksTests
         Assert.Equal(["101-1", "101-2", "104-1"], FlatTicks.Bedrooms(escape, draft).Select(g => g.Key));
         var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
         Assert.Equal(["101-2"], c.Without.Select(g => g.Key));
-        Assert.Contains("1 bedroom has no escape window ticked (Living, Apartment 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. Save anyway?", c.Text, StringComparison.Ordinal);
+        Assert.StartsWith("1 bedroom has no escape window ticked (Living, Apt 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. ", c.Text, StringComparison.Ordinal);
         Assert.Equal("2 of 3 bedrooms have an escape window ticked", FlatTicks.Header(escape, draft));
         // a bedroom unticked there is no bedroom here: never named, never counted
         var off = new SetupDraft();
@@ -312,7 +318,7 @@ public sealed class FlatTicksTests
         draft.TickMark(Marks.EscapeOpening, "w1", escape.YesNo.Single(e => e.Id == "w1").Name, false);
         var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
         // named in normal case, as its row says it (review round 1 of #546: "BEDROOM 2, Apartment 201")
-        Assert.Contains("(Bedroom 2, Apartment 201): it can't pass", c.Text, StringComparison.Ordinal);
+        Assert.Contains("(Bedroom 2, Apt 201): it can't pass", c.Text, StringComparison.Ordinal);
         Assert.Contains("W1 in Bedroom 2, Apt 201", c.Text, StringComparison.Ordinal);
     }
 
@@ -347,9 +353,9 @@ public sealed class FlatTicksTests
         // wn02 still blank: never written by Save and check, so the bedroom isn't left all No: nothing to say
         Assert.Null(FlatTicks.SaveAndCheckWarning(screen, draft));
         draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, false);
-        Assert.Equal($"{RoomsMarks.PlainName(escape)}: saved as No, WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101. "
-                     + "1 bedroom has no escape window ticked (Bedroom, Apartment 101): it can't pass, and fails wherever the code requires one "
-                     + "once every room's sleeping room answer is saved. Save anyway and check?", FlatTicks.SaveAndCheckWarning(screen, draft));
+        Assert.Equal($"{RoomsMarks.PlainName(escape)}: 1 bedroom has no escape window ticked (Bedroom, Apt 101): it can't pass, and fails wherever "
+                     + "the code requires one once every room's sleeping room answer is saved. Saved as No: WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101. "
+                     + "Save anyway and check?", FlatTicks.SaveAndCheckWarning(screen, draft));
         // one ticked again: a Yes left, nothing to say
         draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, true);
         Assert.Null(FlatTicks.SaveAndCheckWarning(screen, draft));
@@ -437,7 +443,7 @@ public sealed class FlatTicksTests
     public void An_apartment_with_a_door_into_a_corridor_needs_none_here_its_way_out_not_asked()
     {
         var (_, _, exit) = Build(new OpeningSides("d101c", "101-2", "c1", "l1", "Level 1", 0));
-        Assert.Equal(["Apartment 104"], exit.NeedsOne.Select(g => g.Name));
+        Assert.Equal(["Apt 104"], exit.NeedsOne.Select(g => g.Name));
     }
 
     [Fact]
