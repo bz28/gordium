@@ -1891,7 +1891,11 @@ public static class SetupChecklist
                     exitRows.Add(new($"unit:{u}", $"Apartment {u}", TickBoxes.LevelOf(rooms.First(r => In(r.UniqueId)).LevelName),
                                      [.. outOf.Select(d => d.UniqueId)], [.. outOf.Select(d => Option(d, 0))]));
             }
-        else if (noun == "house")
+        // a house of one dwelling unit only (review round 8): a two-family or attached house, or one with an accessory
+        // dwelling unit, has an exit door per unit (R318.2), so one pick would write No on another unit's own; its doors
+        // stay tick boxes
+        else if (noun == "house" && projectUse is { } one && one.StartsWith("one_family_detached", StringComparison.Ordinal)
+                 && Marks.YesNo(SetupFacts.Get(model, Marks.AccessoryDwellingUnit)) != true)
         {
             var out1 = outside.Where(askedDoors.Contains).ToList();   // doors to the outside (one side no Room)
             if (out1.Count > 0)

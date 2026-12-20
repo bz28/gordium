@@ -231,6 +231,11 @@ public sealed class OnePicksTests
         // never a floor read as one apartment whose one exit pick writes No on the others (review round 7)
         Assert.True(OnePicks.IsLevel("A1", "Building A - Level 1"));
         Assert.True(OnePicks.IsLevel("10", "Level 2 (10'-0\")"));
+        // a ground floor numbered 0 (review round 8: "0" trimmed to nothing never matched)
+        Assert.True(OnePicks.IsLevel("00", "L0"));
+        Assert.True(OnePicks.IsLevel("L0", "Level 0"));
+        Assert.True(OnePicks.IsLevel("L0", "Level 0 - Ground"));
+        Assert.False(OnePicks.IsLevel("10", "Level 0"));
         var model = new RevitModel
         {
             Document = "corridor", ProjectMarks = new Dictionary<Guid, MarkValue>(),
@@ -253,6 +258,31 @@ public sealed class OnePicksTests
         };
         var escape = SetupChecklist.Build(model, [new("wa1", "a1b", null, "l1", on, 0)], "building", routes: true).Single(l => l.Key == "escape_opening");
         Assert.Equal([TickBoxes.LevelOf(on)], escape.OnePick.Select(g => g.Group));   // the safe side (review round 7)
+    }
+
+    // a house's doors to the outside: the front door (fd) and a second unit's door (sd)
+    private static ChecklistLine HouseExit(string use, bool adu = false)
+    {
+        var model = new RevitModel
+        {
+            Document = "house",
+            ProjectMarks = adu ? M((Marks.AccessoryDwellingUnit, new MarkValue(true, 1))) : new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("lv1", "Living", "101", false), Room("lv2", "Living", "201", false), Door("fd"), Door("sd")],
+        };
+        return SetupChecklist.Build(model, [new("fd", "lv1", null, "l1", "Level 1", 0), new("sd", "lv2", null, "l1", "Level 1", 0)],
+                                    "house", routes: false, projectUse: use).Single(l => l.Key == "exit_door");
+    }
+
+    [Fact]
+    public void Only_a_house_of_one_unit_picks_one_door_out()
+    {
+        Assert.Equal(["The house"], HouseExit("one_family_detached").OnePick.Select(g => g.Name));
+        // each unit has its own exit door (R318.2): one pick would write No on the other unit's (review round 8)
+        Assert.Empty(HouseExit("two_family").OnePick);
+        Assert.Empty(HouseExit("one_family_semi_detached").OnePick);
+        Assert.Empty(HouseExit("one_family_attached").OnePick);
+        Assert.Empty(HouseExit("one_family_detached", adu: true).OnePick);
+        Assert.Contains(TickBoxes.Of(HouseExit("two_family"), new SetupDraft()).Boxes, b => b.Id == "sd");   // a tick box
     }
 
     [Fact]

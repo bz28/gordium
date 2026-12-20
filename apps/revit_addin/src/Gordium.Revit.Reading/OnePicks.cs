@@ -93,11 +93,15 @@ public static class OnePicks
             return false;
         var p = prefix.Trim();
         if (level.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries)
-                 .Any(w => string.Equals(w.TrimStart('0'), p.TrimStart('0'), StringComparison.OrdinalIgnoreCase)))
+                 .Any(w => string.Equals(Number(w), Number(p), StringComparison.OrdinalIgnoreCase)))
             return true;
-        var m = System.Text.RegularExpressions.Regex.Match(p, @"^[A-Za-z]?0*(\d+)$");
-        return m.Success && System.Text.RegularExpressions.Regex.Matches(level, @"\d+").Any(d => d.Value.TrimStart('0') == m.Groups[1].Value);
+        var m = System.Text.RegularExpressions.Regex.Match(p, @"^[A-Za-z]?(\d+)$");
+        return m.Success && System.Text.RegularExpressions.Regex.Matches(level, @"\d+").Any(d => Number(d.Value) == Number(m.Groups[1].Value));
     }
+
+    /// <summary>A number's digits without its leading zeros, zero itself kept ("00" and "0" are "0": review round 8, a
+    /// ground floor numbered 0).</summary>
+    private static string Number(string s) => s.TrimStart('0') is { Length: 0 } && s.Length > 0 ? "0" : s.TrimStart('0');
 
     /// <summary>A heading's or name's sort key: its numbers padded, so "Apartment 2" comes before "Apartment 10".</summary>
     public static string SortKey(string text) =>
