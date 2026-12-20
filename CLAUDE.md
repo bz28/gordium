@@ -102,10 +102,10 @@ For batches of work (several PRs at once), one main session orchestrates and age
   - the speed and test rules above;
   - the review loop;
   - where the job ends (ready for Ben to merge).
-- **Revit testing doesn't wait for CI.** As soon as branches are pushed, the orchestrator merges every open branch into one test clone, builds and installs it, opens a fresh copy of the test model, and checks it live with screenshots. Fixes go back to the PR's agent. Take `revit.lock` first, and ask Ben before restarting Revit unless he has handed over for autonomous work.
+- **Revit testing doesn't wait for CI.** As soon as branches are pushed, the orchestrator merges every open branch into one test clone, builds and installs it, opens a fresh copy of the test model, and checks it live with screenshots. Fixes go back to the PR's agent. Take `revit.lock` first (one lock file, at the path the Revit lock note gives; never a path worked out afresh), and ask Ben before restarting Revit unless he has handed over for autonomous work. Afterwards close Revit, reinstall main's signed build from the main clone, then delete the lock, so Ben's own Revit never runs the combined, unreviewed build.
 - **Health and cleanup:** every 30 minutes the orchestrator:
   - checks every open PR (last push, CI state) and every agent;
   - restarts a stalled agent;
   - after a merge, removes that PR's worktree and local branch and deletes its `pr-shots/<N>` branch.
 
-  The helper scripts sit in `gordium_handoff_tools/` beside `pr_shots.py` and `merge_when_green.py`: `stack_revit.ps1` (the combined Revit build) and `health.py` (the status check).
+  The helper scripts sit in `gordium_handoff_tools/` beside `pr_shots.py`: `stack_revit.ps1` (the combined Revit build) and `health.py` (the status check).
