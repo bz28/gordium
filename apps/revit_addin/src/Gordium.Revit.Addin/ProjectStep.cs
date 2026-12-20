@@ -144,7 +144,8 @@ internal sealed class ProjectStep : ISetupStep
         };
         var hint = Muted("Address of the lot");
         hint.IsHitTestVisible = false;
-        hint.Margin = new W.Thickness(6, 4, 0, 0);
+        hint.Margin = new W.Thickness(6, 0, 0, 0);           // on the box's text line, centred whatever the box's height
+        hint.VerticalAlignment = W.VerticalAlignment.Center;
         hint.Visibility = (shown ?? "").Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
         box.TextChanged += (_, _) => hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
         hint.TextWrapping = W.TextWrapping.NoWrap;         // never broken letter by letter: cut with "…" if it must be

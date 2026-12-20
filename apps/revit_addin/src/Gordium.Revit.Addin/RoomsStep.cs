@@ -121,7 +121,7 @@ internal sealed class RoomsStep : ISetupStep
         }
         if (done.Count > 0)
         {
-            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.TreePassInk));
+            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.TextMuted));
             var showAll = done.Count <= 3 || _open.Contains(MoreSetKey);
             foreach (var i in showAll ? done : done.Take(2))
                 SetLine(i);
@@ -289,7 +289,7 @@ internal sealed class RoomsStep : ISetupStep
         chevron.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(chevron, C.Dock.Right);
         row.Children.Add(chevron);
-        var tick = Ink(Words("✓", Body, semibold: true), PanelTokens.TreePassInk);
+        var tick = Ink(Words("●", Body, semibold: true), PanelTokens.TextMuted);   // never ✓ or green: a measured pass's alone
         tick.Width = 18;
         tick.VerticalAlignment = W.VerticalAlignment.Top;
         C.DockPanel.SetDock(tick, C.Dock.Left);
