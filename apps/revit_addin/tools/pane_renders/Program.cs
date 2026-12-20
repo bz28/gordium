@@ -1936,6 +1936,27 @@ internal static class Program
                         Settle(p.View);
                         Check(!Detail(), "22d: another project checked: its list, never the same rule's detail opened");
                     });
+                    // review round 4 of PR 3: landing back keeps the architect's filter; a row it hides lands on the filtered
+                    // list with no fold opened for it (never the filter reset to All to show it, as the selection strip does)
+                    Step(make(theme, []), "22e_detail_hidden_by_filter_keeps_it_apartment", 740, dark, p =>
+                    {
+                        bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
+                        var all = rows.Groups.SelectMany(g => g.AllRows).ToList();
+                        Check(all.Any(r => r.Verdict == Verdict.DoesNotComply), "22e: the apartment has a fail (the Fail filter stays after a check only then)");
+                        var passing = all.First(r => r.Verdict == Verdict.Complies);
+                        p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                        p.OpenResult(passing.Id);
+                        Settle(p.View);
+                        Check(Detail(), "22e: a passing result's detail open");
+                        p.Toggle(PaneTree.FilterKey(PaneFilter.Fail));
+                        Settle(p.View);
+                        p.Click();
+                        p.Progress(CheckStage.Reading, DateTime.Now, "apt");
+                        p.Show(title, when.AddMinutes(1), rows, Labels(apartment), questions, key: "apt");
+                        Settle(p.View);
+                        Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)), "22e: the Fail filter kept after the check");
+                        Check(!Detail(), "22e: the passing result the Fail filter hides: the filtered list, never the filter reset to show it");
+                    });
                     var failures = new (string Name, CheckFailure Failure)[]
                     {
                         ("23_error_timeout", CheckFailures.Of(new WorkerTimeoutException("t") { Limit = TimeSpan.FromSeconds(60), Silent = true, Command = "check_site" },

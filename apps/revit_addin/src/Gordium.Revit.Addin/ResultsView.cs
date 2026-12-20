@@ -3680,14 +3680,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The selection strip's place, under the header (UI change 14: PaneExtras fills it).</summary>
     internal C.Border SelectionSlot { get; } = new();
 
-    /// <summary>A result opened from the selection strip (UI change 14): its detail, after clearing a filter, a search
-    /// or the fold that hides it in the list.</summary>
     /// <summary>The folds over a result opened (its code book's way, its issue group, its "Checked by you"), keeping the
-    /// filter, search and view: a check begun from its detail lands back on it (review rounds 1 and 3 of PR 3).</summary>
+    /// filter, search and view: a check begun from its detail lands back on it (review rounds 1 and 3 of PR 3). A row the
+    /// filter or search still hides opens nothing: the folds are put back as the new check opened them (round 4).</summary>
     private void OpenFoldsTo(string id)
     {
         if (_content?.Model?.Views is not { } views)
             return;
+        var before = new HashSet<string>(_openView, StringComparer.Ordinal);
         var keys = Calm ? CalmPane.PathTo(views, id, _content?.Questions, _answers)
             : ResultViewList.WayTo(views, _view, id, _content?.Questions, _answers) is var (to, way) && to == _view ? way : null;
         if (keys is { Count: > 0 })
@@ -3698,8 +3698,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _openView.Add(held);
             Relayout();
         }
+        if (Details.Among(_entries, id).Item2 < 0)
+        {
+            _openView.Clear();
+            _openView.UnionWith(before);
+            Relayout();
+        }
     }
 
+    /// <summary>A result opened from the selection strip (UI change 14): its detail, after clearing a filter, a search
+    /// or the fold that hides it in the list.</summary>
     internal void OpenResult(string id)
     {
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
