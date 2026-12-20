@@ -96,7 +96,7 @@ public static class TickBoxes
                             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var folded = new List<Suggestion>();
         var boxes = new List<TickBox>();
-        var picked = OnePicks.Members(line);                     // decided by a row's one pick (OnePicks), never a box
+        var picked = OnePicks.Members(line, draft);                     // decided by a row's one pick (OnePicks), never a box
         foreach (var e in openings ? line.YesNo.OrderBy(e => e.SleepingRoom ? 0 : string.IsNullOrEmpty(e.Room) ? 2 : 1).ToList() : line.YesNo)
         {
             if (picked.Contains(e.Id))
@@ -159,7 +159,7 @@ public static class TickBoxes
         if (draft is null)
             return [];
         var writes = new List<MarkWrite>();
-        var picked = OnePicks.Members(line);
+        var picked = OnePicks.Members(line, draft);
         foreach (var e in line.YesNo.Where(e => !picked.Contains(e.Id)))   // a row's members: its one pick's (below)
         {
             var yes = draft.MarkTick(line.Mark, e.Id, e.Name)

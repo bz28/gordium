@@ -1847,7 +1847,8 @@ public static class SetupChecklist
         var unitOf = rooms.Where(r => OnePicks.UnitOf(r.Number) is not null).ToDictionary(r => r.UniqueId, r => OnePicks.UnitOf(r.Number)!, StringComparer.Ordinal);
         foreach (var lone in unitOf.GroupBy(kv => kv.Value).Where(g => g.Count() < 2).SelectMany(g => g).ToList())
             unitOf.Remove(lone.Key);                         // one room alone is no apartment (review round 3: "BR-1")
-        // a prefix that is its level's own name ("10-01" on Level 10, "B1-05" on B1) numbers the level, not a unit (round 4)
+        // a prefix that may be its level's own number ("10-01" on Level 10, "L1-01" on Level 1) numbers the level, not a
+        // unit (rounds 4 to 8: OnePicks.IsLevel)
         foreach (var level in rooms.Where(r => unitOf.TryGetValue(r.UniqueId, out var u) && OnePicks.IsLevel(u, r.LevelName)).Select(r => unitOf[r.UniqueId]).Distinct().ToList())
             foreach (var id in unitOf.Where(kv => kv.Value == level).Select(kv => kv.Key).ToList())
                 unitOf.Remove(id);
@@ -1892,7 +1893,7 @@ public static class SetupChecklist
                                      [.. outOf.Select(d => d.UniqueId)], [.. outOf.Select(d => Option(d, 0))]));
             }
         // a house of one dwelling unit only (review round 8): a two-family or attached house, or one with an accessory
-        // dwelling unit, has an exit door per unit (R318.2), so one pick would write No on another unit's own; its doors
+        // dwelling unit, has an exit door per unit (R318.2), so one pick for "the house" would misstate it; its doors
         // stay tick boxes
         else if (noun == "house" && projectUse is { } one && one.StartsWith("one_family_detached", StringComparison.Ordinal)
                  && Marks.YesNo(SetupFacts.Get(model, Marks.AccessoryDwellingUnit)) != true)

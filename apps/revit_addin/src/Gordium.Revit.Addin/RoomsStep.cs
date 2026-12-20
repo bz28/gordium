@@ -428,7 +428,9 @@ internal sealed class RoomsStep : ISetupStep
             {
                 var take = OnePicks.Accepts(line, _draft);
                 var all = Button(OnePicks.AcceptWords(n), primary: true,
-                                 $"Writes Gordium's {(n == 1 ? "pick" : "picks")} shown above as Yes, and its suggested No on the others in the same {(list.Key == TickBoxes.ExitDoorKey ? "apartment" : "room")} where it has one; any other stays blank until you pick. One undo step.");
+                                 OnePicks.YesOnly(line)
+                                     ? $"Writes Gordium's {(n == 1 ? "pick" : "picks")} shown above as Yes, nothing else: the other doors stay as they are, below. One undo step."
+                                     : $"Writes Gordium's {(n == 1 ? "pick" : "picks")} shown above as Yes, and its suggested No on the others in the same room where it has one; any other stays blank until you pick. One undo step.");
                 all.Tag = AcceptAllTag;
                 all.Margin = new W.Thickness(0, 0, 8, 0);
                 all.Click += (_, _) => _do.Accept(take);
@@ -526,7 +528,8 @@ internal sealed class RoomsStep : ISetupStep
             menu.Items.Add(Item(OnePicks.Label(o, o.Id == r.Shown ? r.More : 0), o.Id));
         if (r.Shown is { } held && held != OnePicks.None && g.Options.All(o => o.Id != held))
             menu.Items.Add(Item(OnePicks.Label(new PickOption(held, names.TryGetValue(held, out var e) ? TickBoxes.ChipName(e.Name) : held, null, false), r.More), held));
-        menu.Items.Add(Item(OnePicks.None, OnePicks.None));
+        if (!OnePicks.YesOnly(line) || r.Shown == OnePicks.None)
+            menu.Items.Add(Item(OnePicks.None, OnePicks.None));   // an exit door's None would write nothing (round 8)
         menu.SelectedItem = menu.Items.Cast<C.ComboBoxItem>().First(i => (string?)i.Tag == r.Shown);
         W.Automation.AutomationProperties.SetName(menu, $"{g.Name}: {TickBoxes.Short(line.Mark)}");
         W.Automation.AutomationProperties.SetItemStatus(menu, OnePicks.Tag(r.State));

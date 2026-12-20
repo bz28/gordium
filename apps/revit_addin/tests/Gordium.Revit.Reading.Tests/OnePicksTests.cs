@@ -286,6 +286,32 @@ public sealed class OnePicksTests
     }
 
     [Fact]
+    public void A_unit_s_exit_door_pick_writes_its_yes_alone_and_its_other_doors_stay_tick_boxes()
+    {
+        // the apartments are guessed from the rooms' numbers, so a pick never writes No on the row's others (review round 8)
+        var (_, _, exit) = Build();
+        var row = exit.OnePick.Single(g => g.Name == "Apartment 104");
+        var draft = new SetupDraft();
+        draft.Pick(Marks.ExitDoor, row.Key, row.Name, "d104b");
+        Assert.Equal([("d104b", 1)], OnePicks.Writes(exit, draft).Select(w => (w.Element, w.Value.Integer)));
+        Assert.Contains(TickBoxes.Of(exit, draft).Boxes, b => b.Id == "d104a");            // answered one by one
+        Assert.DoesNotContain(TickBoxes.Of(exit, draft).Boxes, b => b.Id == "d104b");
+        // None of these writes nothing, and is never its pick
+        var none = new SetupDraft();
+        none.Pick(Marks.ExitDoor, row.Key, row.Name, OnePicks.None);
+        Assert.Empty(OnePicks.Writes(exit, none));
+        Assert.NotEqual(PickState.YourPick, OnePicks.Rows(exit, none).Single(r => r.Row.Key == row.Key).State);
+        // Accept writes Gordium's Yes alone, never a suggested No on the row's others
+        var suggested = exit with { Suggestions = [new("d104b", false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", "d104b", "to the outside"),
+                                                   new("d104a", false, Marks.ExitDoor, new MarkValue(true, 0), "No", "d104a", "a balcony")] };
+        Assert.Equal([("d104b", 1)], OnePicks.Accepts(suggested, new SetupDraft()).Select(x => (x.Element, x.Value.Integer)));
+        // a Yes the model holds is shown whatever its other doors hold (they are tick boxes)
+        var held = exit with { YesNo = [.. exit.YesNo.Select(e => e.Id == "d104a" ? e with { Value = true } : e)] };
+        Assert.Equal(PickState.InModel, OnePicks.Rows(held, new SetupDraft()).Single(r => r.Row.Key == row.Key).State);
+        Assert.True(OnePicks.Complete(held, row, "d104a"));
+    }
+
+    [Fact]
     public void Your_pick_can_be_taken_back_with_choose()
     {
         var env = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "RoomsStep.cs"));

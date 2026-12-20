@@ -32,8 +32,10 @@ public static class OnePicks
     public const string Choose = "Choose…";
 
     /// <summary>Each row as drawn. The architect's pick first (one still the row's); else what the model marks (the first
-    /// Yes, "+N" for more; every one No: None of these), needing the architect while another is blank; else Gordium's
-    /// suggested Yes (the largest window's where two are suggested); else needs you, with why.</summary>
+    /// Yes, "+N" for more; every one No: None of these), a bedroom needing the architect while another of its windows is
+    /// blank; else Gordium's suggested Yes (the largest window's where two are suggested); else needs you, with why.
+    /// <para>A dwelling unit's exit door row (<see cref="YesOnly"/>) decides its one door alone: its other doors are tick
+    /// boxes, so a Yes it holds is shown whatever the others hold, and None of these is never its pick.</para></summary>
     public static IReadOnlyList<PickRowView> Rows(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -43,18 +45,18 @@ public static class OnePicks
         var exit = line.Key == TickBoxes.ExitDoorKey;
         return [.. line.OnePick.Select(g =>
         {
-            if (draft?.Picked(line.Mark, g.Key, g.Name) is { } mine && (mine == None || g.Members.Contains(mine, StringComparer.Ordinal)))
+            if (draft?.Picked(line.Mark, g.Key, g.Name) is { } mine && (mine == None && !exit || g.Members.Contains(mine, StringComparer.Ordinal)))
                 return new PickRowView(g, mine, 0, PickState.YourPick, null);
             var held = g.Members.Where(m => value.GetValueOrDefault(m) == true).ToList();
             var blank = g.Members.Where(m => value.GetValueOrDefault(m) is null).ToList();
             if (held.Count > 0)
-                return blank.Count == 0 || held.Count > 1
+                return blank.Count == 0 || held.Count > 1 || exit
                     ? new PickRowView(g, held[0], held.Count - 1, PickState.InModel, null)
                     // the others still blank: not answered, so the row's rules need review (review round 3). "Choose…"
                     // shown, so choosing the one marked Yes is a pick (it marks the others No)
                     : new PickRowView(g, null, 0, PickState.NeedsYou,
                         $"{TickBoxes.ChipName(name[held[0]])} is marked Yes; {string.Join(", ", blank.Select(m => TickBoxes.ChipName(name[m])))} not answered. " +
-                        $"Pick the {(exit ? "exit door" : "escape window")} to mark the others No.");
+                        "Pick the escape window to mark the others No.");
             if (g.Members.Count > 0 && blank.Count == 0)
                 return new PickRowView(g, None, 0, PickState.InModel, exit ? "No door is marked its exit, so its exit rule fails." : "No window is marked its escape opening, so its escape rule fails.");
             var suggested = g.Options.Where(o => yes.Contains(o.Id)).OrderByDescending(o => o.Largest).Select(o => o.Id).FirstOrDefault()
@@ -76,17 +78,29 @@ public static class OnePicks
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(g);
         var value = line.YesNo.ToDictionary(e => e.Id, e => e.Value, StringComparer.Ordinal);
+        if (YesOnly(line))                                   // an exit door row writes its Yes alone (review round 8)
+            return shown is not null && shown != None && value.GetValueOrDefault(shown) == true;
         return shown is not null && g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == (m == shown));
+    }
+
+    /// <summary>Whether a line's pick writes its Yes alone: a dwelling unit's exit door (review round 8). Its rows are
+    /// guessed from the rooms' numbers (an apartment, a level read as one, a house), so a pick never writes No on the
+    /// row's other doors: they stay tick boxes, answered one by one, and a wrong grouping costs only a heading. A
+    /// bedroom's rows are its own windows (from the model), so its pick writes the others No.</summary>
+    public static bool YesOnly(ChecklistLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        return line.Key == TickBoxes.ExitDoorKey;
     }
 
     /// <summary>Whether a room number's prefix may be its level's own number, so the number counts rooms on the level,
     /// not in a unit: a word of the level's ("10" of "Level 10", "B1" of "B1 - Basement"), or its number, with at most one
     /// letter before it, equal to any number in the level's name ("L1" or "01" of "Level 1", "01" of "L1", "1st Floor"
     /// or "Level 1 - EL 412.50"). A letter after the number is a unit's ("2B" of "Level 2").
-    /// <para>Read broadly on purpose (review rounds 4 to 7 swung between too narrow and too wide): a level read as one
-    /// apartment would give the floor one exit door pick, writing No on every other door out of it (real apartments'
-    /// exits); an apartment read as a level only loses its heading and its row, its doors staying tick boxes. So a unit
-    /// whose number may be its level's ("A1" of "Building A - Level 1", "10" of "Level 2 (10'-0\")") is grouped by level.</para></summary>
+    /// <para>Read broadly (review rounds 4 to 8 swung between too narrow and too wide), and a guess either way writes
+    /// nothing wrong: an exit door row's pick writes its Yes alone (<see cref="YesOnly"/>), so a level read as one
+    /// apartment, or an apartment read as a level ("A1" of "Building A - Level 1"), costs only a heading. A level spelled
+    /// in words ("First Floor") is not read, so its rooms "01-01"... are headed "Apartment 01" (a to-do).</para></summary>
     public static bool IsLevel(string prefix, string? level)
     {
         if (string.IsNullOrWhiteSpace(level) || string.IsNullOrWhiteSpace(prefix))
@@ -121,6 +135,13 @@ public static class OnePicks
         {
             if (draft.Picked(line.Mark, g.Key, g.Name) is not { } mine || (mine != None && !g.Members.Contains(mine, StringComparer.Ordinal)))
                 continue;                                    // no pick, or a window no longer in the room: nothing
+            if (YesOnly(line))
+            {
+                // the picked door's Yes alone, never a No on the row's others; None of these writes nothing (round 8)
+                if (mine != None && element.TryGetValue(mine, out var picked) && picked.Value != true)
+                    writes.Add(new MarkWrite(mine, false, line.Mark, new MarkValue(true, 1), picked.Name));
+                continue;
+            }
             foreach (var m in g.Members)
                 if (element.TryGetValue(m, out var e) && e.Value != (m == mine))
                     writes.Add(new MarkWrite(m, false, line.Mark, new MarkValue(true, m == mine ? 1 : 0), e.Name));
@@ -140,7 +161,8 @@ public static class OnePicks
     }
 
     /// <summary>What "Accept N picks" writes: on each row showing Gordium's pick (and only those: review round 4) its
-    /// suggested Yes, and Gordium's suggested No on the room's other blank ones. Never a No Gordium doesn't suggest (a
+    /// suggested Yes, and (a bedroom's: never an exit door row's, <see cref="YesOnly"/>) Gordium's suggested No on the
+    /// room's other blank ones. Never a No Gordium doesn't suggest (a
     /// window noted EGRESS or "Egress?" stays blank: review round 3); never a row the model or the architect
     /// answered.</summary>
     public static IReadOnlyList<Suggestion> Accepts(ChecklistLine line, SetupDraft? draft)
@@ -152,6 +174,8 @@ public static class OnePicks
         foreach (var r in AcceptRows(line, draft))
         {
             take.Add(suggested[r.Shown!]);
+            if (YesOnly(line))
+                continue;                                    // an exit door's Yes alone (review round 8)
             take.AddRange(r.Row.Members.Where(m => m != r.Shown && blank.Contains(m) && suggested.TryGetValue(m, out var s) && s.Value.Integer == 0)
                                        .Select(m => suggested[m]));
         }
@@ -165,11 +189,15 @@ public static class OnePicks
         return [.. Rows(line, draft).Where(r => r.State == PickState.GordiumsPick)];
     }
 
-    /// <summary>The ids the rows decide (never drawn again as a tick box).</summary>
-    public static HashSet<string> Members(ChecklistLine line)
+    /// <summary>The ids the rows decide (never drawn again as a tick box): a bedroom's every window and door; an exit
+    /// door row's shown door alone (<see cref="YesOnly"/>: its others stay tick boxes, answered one by one).</summary>
+    public static HashSet<string> Members(ChecklistLine line, SetupDraft? draft = null)
     {
         ArgumentNullException.ThrowIfNull(line);
-        return line.OnePick.SelectMany(g => g.Members).ToHashSet(StringComparer.Ordinal);
+        if (!YesOnly(line))
+            return line.OnePick.SelectMany(g => g.Members).ToHashSet(StringComparer.Ordinal);
+        return Rows(line, draft).Where(r => r.Shown is { } id && r.Row.Members.Contains(id, StringComparer.Ordinal))
+                                .Select(r => r.Shown!).ToHashSet(StringComparer.Ordinal);
     }
 
     /// <summary>The card's line, counts that add up to the rows: "21 bedrooms · 15 picked by Gordium, 6 already in your
