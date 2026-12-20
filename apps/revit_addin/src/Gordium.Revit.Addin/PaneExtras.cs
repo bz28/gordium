@@ -111,6 +111,14 @@ internal static class PaneExtras
             Draw();                                       // the same selection, from this answer (stale: the clocks)
     }
 
+    /// <summary>A Look up doubts the district the followed check of the project keyed <paramref name="key"/> rests on:
+    /// the badge, the selection strip, Summary and Excel take it as stale (their refusals say the district is in doubt).</summary>
+    internal static void ZoneDoubted(string key)
+    {
+        if (Followed.Changed(key, StaleReason.ZoneDoubted))
+            Follow();
+    }
+
     /// <summary>Revit's DocumentChanged: a change that changes the check (ResultRows.ChangesTheCheck) to the project
     /// whose check is followed makes it stale, whichever project the pane shows. Never throws out of Revit's event.</summary>
     private static void OnDocumentChanged(object? sender, Autodesk.Revit.DB.Events.DocumentChangedEventArgs e)

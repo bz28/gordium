@@ -152,7 +152,7 @@ public sealed class KeptCheckTests
     {
         string Read(string file) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file));
         var project = Read("CheckProject.cs");
-        Assert.Contains("fresh: !stale && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0", project, StringComparison.Ordinal);
+        Assert.Contains("fresh: !stale && !doubted && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0", project, StringComparison.Ordinal);
         Assert.Contains("again ? null : ResultsPane.Holds()", project, StringComparison.Ordinal);
         Assert.Contains("ResultsPane.Reveal(ui);", project[project.IndexOf("private static void ShowKeptIfStands(", StringComparison.Ordinal)..], StringComparison.Ordinal);
         // skeptic round 1: never kept for a workshared project or one with links (reloaded with no change event); the

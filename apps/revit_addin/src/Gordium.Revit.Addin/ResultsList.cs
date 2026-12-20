@@ -32,6 +32,9 @@ internal interface IListHost
     /// <summary>Save and check again.</summary>
     void SaveAnswers(IReadOnlyList<ProjectQuestion> questions);
 
+    /// <summary>Whether a check waits or runs: Save and check again is greyed then (GOD-21 walkthrough, 53_recheck_64s).</summary>
+    bool CheckRuns { get; }
+
     /// <summary>Open Project Information (Revit's own dialog).</summary>
     void OpenProjectInformation();
 
@@ -1079,6 +1082,9 @@ public sealed class EntryView : C.Border
         return t;
     }
 
+    /// <summary>What Save and check again does, on its hover.</summary>
+    internal const string SaveTip = "Writes your answers to Project Information as one step (Ctrl+Z undoes it), then checks the project again";
+
     /// <summary>The scope note (change 24), what Save does, Save and check again, Open Project Information.</summary>
     private static W.UIElement AnswerFootView(AnswerFootItem item)
     {
@@ -1102,10 +1108,11 @@ public sealed class EntryView : C.Border
         var n = ProjectQuestions.Unsaved(e.Saving(item.Host.Answers), item.Host.Answers);
         var save = new C.Button
         {
-            Content = ProjectQuestions.SaveWords(n), IsEnabled = n > 0, Tag = item, Padding = new W.Thickness(12, 3, 12, 3),
-            Margin = new W.Thickness(0, 6, 0, 0), HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = "Writes your answers to Project Information as one step (Ctrl+Z undoes it), then checks the project again",
+            Content = ProjectQuestions.SaveWords(n), IsEnabled = n > 0 && PaneWords.ActionsOpen(item.Host.CheckRuns), Tag = item,
+            Padding = new W.Thickness(12, 3, 12, 3), Margin = new W.Thickness(0, 6, 0, 0), HorizontalAlignment = W.HorizontalAlignment.Left,
+            ToolTip = item.Host.CheckRuns ? PaneWords.CheckingFoot : SaveTip,
         };
+        C.ToolTipService.SetShowOnDisabled(save, true);                     // why it is greyed, while a check runs
         save.SetResourceReference(StyleProperty, "button.primary");
         save.Click += (_, a) =>
         {
@@ -1628,7 +1635,7 @@ public sealed class EntryView : C.Border
 
         // line 2: what the heading doesn't say, then the figures in full (never cut: the limit and how far off are a
         // failure's most important words), wrapped; a cause alone at most two lines (the whole in its detail)
-        var words = ResultList.SecondLine(r);
+        var words = ResultList.SecondLine(r, mark?.Ask);           // a Question says its answer comes first (GOD-21 walkthrough)
         if (words.Length > 0)
         {
             var figures = r.Figures is not null || r.HowFar is not null;

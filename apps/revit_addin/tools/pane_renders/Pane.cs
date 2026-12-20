@@ -148,6 +148,9 @@ internal sealed class Pane
 
     public void Stale() => _view.MarkStale();
 
+    /// <summary>A Look up doubts the district the held results were checked on (ResultsPane.ZoneDoubted).</summary>
+    public void ZoneDoubted() => _view.MarkStale(StaleReason.ZoneDoubted);
+
     /// <summary>A tab clicked (GOD-21 idea 3).</summary>
     public void ClickTab(PaneTab tab) => _view.ClickTab(tab);
 

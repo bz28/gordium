@@ -329,9 +329,11 @@ public static class CheckWords
     public static string StaleName(StaleReason reason, DateTime checkedAt)
     {
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        return reason == StaleReason.Cancelled
-            ? $"Check again: these are from the {at} check, {PaneWords.StaleBefore(reason)}"
-            : $"Check again: the model changed after the {at} check";
+        return reason switch
+        {
+            StaleReason.Cancelled or StaleReason.ZoneDoubted => $"Check again: these are from the {at} check, {PaneWords.StaleBefore(reason)}",
+            _ => $"Check again: the model changed after the {at} check",
+        };
     }
 
     /// <summary>The line under the header once a check's results are shown, until the next action (GOD-12 item 1:
