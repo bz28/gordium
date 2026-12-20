@@ -827,6 +827,7 @@ internal sealed class RoomsStep : ISetupStep
                 break;
             case PickState.InModel:                          // the neutral source chip: an outline, grey words
                 chip.BorderThickness = new W.Thickness(1);
+                chip.Padding = new W.Thickness(7, 0, 7, 0);  // the outline inside the same size as the other chips
                 chip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
                 Ink(words, ListPages.DoneInk);
                 break;

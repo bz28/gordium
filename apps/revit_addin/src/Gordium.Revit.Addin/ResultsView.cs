@@ -406,7 +406,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             var words = Typed(new C.TextBlock { Text = PaneTabs.Words(tab) }, Body);
             var line = new C.Border { BorderThickness = new W.Thickness(0, 0, 0, 2), Padding = new W.Thickness(10, 6, 10, 5), Child = words };
             line.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Accent);
-            // a bare template: the words and their underline only, the button's keyboard focus shown by WPF's own dashes
+            // a bare template: the words and their underline only, the button's keyboard focus the pane's 2 px focus ring (PanelStyles' Button style)
             var face = new W.FrameworkElementFactory(typeof(C.Border));
             face.SetValue(C.Border.BackgroundProperty, new M.SolidColorBrush());   // see-through (no colour): the whole tab takes the click
             face.AppendChild(new W.FrameworkElementFactory(typeof(C.ContentPresenter)));

@@ -816,6 +816,10 @@ internal static class Program
                                       "05j: Accept 2 picks, writing exactly Gordium's two Yes");
                                 Check(TickBoxes.AllWrites(flatScreen, flatDraft).Count == 0 && FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox),
                                       "05j: nothing shown is written by Save; no drop-down");
+                                // In model's outlined chip the same size as the others (review: its 1 px outline inside the padding)
+                                var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.PickStateTag)).ToList();
+                                Check(chips.Count == 6 && chips.Select(b => Math.Round(b.ActualHeight, 1)).Distinct().Count() == 1,
+                                      $"05j: every pick chip one height ({string.Join(", ", chips.Select(b => Math.Round(b.ActualHeight, 1)))})");
                             }, width: 680);
                             var exitLine = flatScreen.Lines.Single(l => l.Key == "exit_door");
                             Step(make(theme, []), "05k_setup_unit_doors_one_pick_flats", 900, dark, p =>
