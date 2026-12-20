@@ -248,6 +248,10 @@ public sealed class FailLetterTests
         foreach (var (name, m) in Real())
         {
             var tally = PaneTree.Count(m.Views!);
+            // the books' not checked are the verdict's, each once (review round 5: rules that don't apply were counted)
+            IEnumerable<ResultRow> RowsOf(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsOf));
+            var inTree = m.Views!.Code.SelectMany(RowsOf).Select(r => r.RuleKey).Where(m.Views.Work.NotChecked.Contains).Distinct().Count();
+            Assert.Equal(inTree, m.Views.Code.Sum(b => tally.NotChecked[b]));
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false) is not { } laid)
@@ -261,6 +265,7 @@ public sealed class FailLetterTests
                 }
         }
         Output($"{said} hidden books' lines say their rules not checked");
+        Assert.True(said > 0, "no hidden book with rules not checked on the real answers: the test checked nothing");
         Assert.Equal("BCNYS", FailLetter.BookName("2025 Building Code of New York State (BCNYS)"));
         Assert.Equal("City of Ithaca Code, Chapter 325 Zoning", FailLetter.BookName("City of Ithaca Code, Chapter 325 Zoning"));
     }

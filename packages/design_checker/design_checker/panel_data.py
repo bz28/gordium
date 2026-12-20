@@ -400,10 +400,9 @@ def figure(values: list, limits: list, op, unit: str) -> dict:
     need = _floor(limit) if maximum else _ceil(limit)
     said_got, said_need = _amount(shown, unit), _amount(need, unit)
     # rounding the stricter way can make a figure that meets its limit read as missing it ("32 in measured · ≥ 32.01
-    # in needed" of 32.006 against 32.005; "4 in measured · < 4 in allowed" of 3.99996 under a strict limit), and the
-    # rounding helpers' nudge (_floor, _ceil) one a hair past its limit read as meeting it ("32 in measured · ≥ 32 in
-    # needed" of 32 - 1e-12: review round 4 of GOD-28): either way both are said as measured, to the fewest places
-    # that still tell them apart the way the comparison did
+    # in needed" of 32.006 against 32.005; "4 in measured · < 4 in allowed" of 3.99996 under a strict limit); either
+    # way round (review round 4 of GOD-28), the said figures disagreeing with the checker's own comparison are said as
+    # measured, to the fewest places that tell them apart the way it did
     if _meets(op, got, limit) != _meets(op, shown, need):
         said_got, said_need = _apart(got, limit, op, unit)
     sign = SIGNS[op]
@@ -414,7 +413,10 @@ def figure(values: list, limits: list, op, unit: str) -> dict:
 
 
 def _meets(op, value: float, limit: float) -> bool:
-    return {ast.GtE: value >= limit, ast.Gt: value > limit, ast.LtE: value <= limit, ast.Lt: value < limit}[op]
+    """Whether value meets limit as the checker's own comparison says (rule_format.formula: two numbers within
+    AT_LIMIT count as equal, so 32 - 1e-12 meets ≥ 32 and 3.9999999 misses < 4; review round 5 of GOD-28: an exact
+    comparison said a checker's pass to every digit as missing its limit)."""
+    return bool(formula._ORDERING[op](value, limit))
 
 
 def _amount_to(x: float, unit: str, places: int) -> str:
