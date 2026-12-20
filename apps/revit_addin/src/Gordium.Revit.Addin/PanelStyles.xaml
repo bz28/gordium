@@ -5,21 +5,48 @@
      DynamicResource naming a token of the theme's dictionary (PanelLook, from Gordium.Revit.Reading's PanelTokens),
      so swapping that dictionary when Revit's theme changes recolours them all; every font is a type token's family
      and size (PanelLook.Shared: "type.body.family", "type.body.size"). No colour or font is written here
-     (PanelThemeTests). Loaded with XamlReader (PanelLook): no
-     x:Class, no pack URI. -->
+     (PanelThemeTests). Every control the keyboard can reach shows the 2 px focus ring (focus.ring, in the focus token)
+     when the keyboard is on it, never none, and is the only focus mark on it (no border recoloured on focus too); every padding and margin is on the 4 px scale (PanelTokens.SpaceStep).
+     Plain buttons are the brand's sand (bg.button: Decision 7 of the pane redesign). Loaded with XamlReader
+     (PanelLook): no x:Class, no pack URI. -->
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+  <!-- the focus ring (Shared rules: "a 2 px focus ring on every control"): drawn by WPF round the control the keyboard
+       is on (only after a key moves focus, never on a click: WPF's own rule), 2 px outside its edge, in the focus token -->
+  <Style x:Key="focus.ring">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Rectangle Margin="-4" StrokeThickness="2" Stroke="{DynamicResource focus}" RadiusX="6" RadiusY="6"
+                     SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <!-- the same ring drawn just inside the edge, for what fills its row or the pane (a list, a list's row), whose
+       neighbours or scroll viewer would clip a ring outside it -->
+  <Style x:Key="focus.ring.inside">
+    <Setter Property="Control.Template">
+      <Setter.Value>
+        <ControlTemplate>
+          <Rectangle Margin="0" StrokeThickness="2" Stroke="{DynamicResource focus}" RadiusX="4" RadiusY="4"
+                     SnapsToDevicePixels="True" />
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+
   <Style TargetType="Button">
     <Setter Property="Foreground" Value="{DynamicResource text}" />
-    <Setter Property="Background" Value="{DynamicResource bg.surface}" />
+    <Setter Property="Background" Value="{DynamicResource bg.button}" />
     <Setter Property="BorderBrush" Value="{DynamicResource line}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="Padding" Value="12,4" />
     <Setter Property="FontFamily" Value="{DynamicResource type.body.family}" />
     <Setter Property="FontSize" Value="{DynamicResource type.body.size}" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Button">
@@ -29,13 +56,10 @@
           </Border>
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.hover}" />
+              <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.button.hover}" />
             </Trigger>
             <Trigger Property="IsPressed" Value="True">
               <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.selected}" />
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
               <Setter Property="Foreground" Value="{DynamicResource text.muted}" />
@@ -63,9 +87,6 @@
             <Trigger Property="IsMouseOver" Value="True">
               <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource text}" />
             </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource text}" />
-            </Trigger>
             <!-- pressed (GOD-12 item 1: a click showed nothing): the accent gives way to the selected fill, its words in
                  the text ink, ringed in the accent, until the button is let go -->
             <Trigger Property="IsPressed" Value="True">
@@ -89,11 +110,11 @@
     <Setter Property="Background" Value="{DynamicResource bg.surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource line}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="10,3" />
+    <Setter Property="Padding" Value="12,4" />
     <Setter Property="FontFamily" Value="{DynamicResource type.body.family}" />
     <Setter Property="FontSize" Value="{DynamicResource type.body.size}" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
@@ -107,9 +128,6 @@
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Frame" Property="Background" Value="{DynamicResource bg.selected}" />
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
             </Trigger>
             <Trigger Property="IsEnabled" Value="False">
@@ -128,7 +146,7 @@
     <Setter Property="FontFamily" Value="{DynamicResource type.caption.family}" />
     <Setter Property="FontSize" Value="{DynamicResource type.caption.size}" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring}" />
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <Setter.Value>
@@ -139,7 +157,7 @@
               <Path x:Name="Tick" Data="M 2.5,7 L 5.5,10 L 11,3.5" StrokeThickness="2" Stroke="{DynamicResource marked}"
                     StrokeStartLineCap="Round" StrokeEndLineCap="Round" Visibility="Collapsed" />
             </Border>
-            <ContentPresenter Margin="5,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
+            <ContentPresenter Margin="4,0,0,0" VerticalAlignment="Center" RecognizesAccessKey="True" />
           </StackPanel>
           <ControlTemplate.Triggers>
             <Trigger Property="IsChecked" Value="True">
@@ -148,9 +166,6 @@
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource marked}" />
             </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
-            <Trigger Property="IsKeyboardFocused" Value="True">
               <Setter TargetName="Box" Property="BorderBrush" Value="{DynamicResource accent}" />
             </Trigger>
           </ControlTemplate.Triggers>
@@ -162,14 +177,14 @@
   <!-- an Expander's header: a chevron (right when folded, down when open) and the header, no button chrome -->
   <Style x:Key="expander.header" TargetType="ToggleButton">
     <Setter Property="Foreground" Value="{DynamicResource text}" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring.inside}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ToggleButton">
-          <Border x:Name="Frame" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="2,2,2,2">
+          <Border x:Name="Frame" Background="Transparent" BorderBrush="Transparent" BorderThickness="1" CornerRadius="4" Padding="4,4,4,4">
             <DockPanel>
-              <Path x:Name="Chevron" DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,6,0" VerticalAlignment="Center"
+              <Path x:Name="Chevron" DockPanel.Dock="Left" Width="10" Height="10" Margin="0,0,8,0" VerticalAlignment="Center"
                     Data="M 2,3.5 L 5,6.5 L 8,3.5" Stroke="{DynamicResource text.muted}" StrokeThickness="1.5"
                     StrokeStartLineCap="Round" StrokeEndLineCap="Round" StrokeLineJoin="Round" RenderTransformOrigin="0.5,0.5">
                 <Path.RenderTransform>
@@ -221,18 +236,18 @@
     </Setter>
   </Style>
 
-  <!-- the scroll bar: a thin thumb on the pane, no arrows -->
+  <!-- the scroll bar: a thin thumb (4 px, inset 4 px in a 12 px bar) on the pane, no arrows -->
   <Style x:Key="scroll.thumb" TargetType="Thumb">
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="Thumb">
-          <Border x:Name="Grip" Background="{DynamicResource line}" CornerRadius="3" Margin="2" />
+          <Border x:Name="Grip" Background="{DynamicResource text.muted}" CornerRadius="2" Margin="4" />
           <ControlTemplate.Triggers>
             <Trigger Property="IsMouseOver" Value="True">
-              <Setter TargetName="Grip" Property="Background" Value="{DynamicResource text.muted}" />
+              <Setter TargetName="Grip" Property="Background" Value="{DynamicResource text}" />
             </Trigger>
             <Trigger Property="IsDragging" Value="True">
-              <Setter TargetName="Grip" Property="Background" Value="{DynamicResource text.muted}" />
+              <Setter TargetName="Grip" Property="Background" Value="{DynamicResource text}" />
             </Trigger>
           </ControlTemplate.Triggers>
         </ControlTemplate>
@@ -254,8 +269,8 @@
 
   <Style TargetType="ScrollBar">
     <Setter Property="Background" Value="{DynamicResource bg.pane}" />
-    <Setter Property="Width" Value="10" />
-    <Setter Property="MinWidth" Value="10" />
+    <Setter Property="Width" Value="12" />
+    <Setter Property="MinWidth" Value="12" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ScrollBar">
@@ -279,8 +294,8 @@
       <Trigger Property="Orientation" Value="Horizontal">
         <Setter Property="Width" Value="Auto" />
         <Setter Property="MinWidth" Value="0" />
-        <Setter Property="Height" Value="10" />
-        <Setter Property="MinHeight" Value="10" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="MinHeight" Value="12" />
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="ScrollBar">
@@ -311,7 +326,7 @@
     <Setter Property="Foreground" Value="{DynamicResource text}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring.inside}" />
     <Setter Property="SelectionMode" Value="Single" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
     <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
@@ -343,7 +358,7 @@
     <Setter Property="Background" Value="{DynamicResource bg.surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource line}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring.inside}" />
     <Setter Property="Margin" Value="0,0,0,4" />
     <Setter Property="Template">
       <Setter.Value>
@@ -375,7 +390,7 @@
   <Style x:Key="list.opener" TargetType="ListBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource text}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring.inside}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ListBoxItem">
@@ -409,7 +424,7 @@
     </Setter>
   </Style>
 
-  <!-- the search box: the surface, a line, the accent when focused -->
+  <!-- the search box: the surface, a line; the keyboard shown by the shared 2 px ring -->
   <Style TargetType="TextBox">
     <Setter Property="Foreground" Value="{DynamicResource text}" />
     <Setter Property="Background" Value="{DynamicResource bg.surface}" />
@@ -417,10 +432,10 @@
     <Setter Property="CaretBrush" Value="{DynamicResource text}" />
     <Setter Property="SelectionBrush" Value="{DynamicResource accent}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="4,2" />
+    <Setter Property="Padding" Value="4,4" />
     <Setter Property="FontFamily" Value="{DynamicResource type.body.family}" />
     <Setter Property="FontSize" Value="{DynamicResource type.body.size}" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="TextBox">
@@ -429,11 +444,6 @@
             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
                           HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
           </Border>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocused" Value="True">
-              <Setter TargetName="Frame" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
-          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -462,10 +472,10 @@
     <Setter Property="Background" Value="{DynamicResource bg.surface}" />
     <Setter Property="BorderBrush" Value="{DynamicResource line}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="Padding" Value="6,3" />
+    <Setter Property="Padding" Value="8,4" />
     <Setter Property="FontFamily" Value="{DynamicResource type.body.family}" />
     <Setter Property="FontSize" Value="{DynamicResource type.body.size}" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring}" />
     <Setter Property="SnapsToDevicePixels" Value="True" />
     <Setter Property="Template">
       <Setter.Value>
@@ -505,11 +515,6 @@
               </Border>
             </Popup>
           </Grid>
-          <ControlTemplate.Triggers>
-            <Trigger Property="IsKeyboardFocusWithin" Value="True">
-              <Setter TargetName="Toggle" Property="BorderBrush" Value="{DynamicResource accent}" />
-            </Trigger>
-          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -518,7 +523,7 @@
   <Style TargetType="ComboBoxItem">
     <Setter Property="Foreground" Value="{DynamicResource text}" />
     <Setter Property="Padding" Value="8,4" />
-    <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+    <Setter Property="FocusVisualStyle" Value="{StaticResource focus.ring.inside}" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ComboBoxItem">

@@ -17,10 +17,16 @@ internal static class YesNoSwitch
 {
     /// <summary>The switch's frame's tag, and each side's (the renders find them).</summary>
     internal const string Tag = "setup.yes_no";
+
+    /// <summary>A side's FocusVisualStyle: none drawn by WPF, because the side draws its own 2 px ring
+    /// (<see cref="FocusRing"/>, shown while the keyboard is on it); two rings would stack. The one control that does
+    /// (PanelThemeTests).</summary>
+    internal static readonly W.Style? OwnRing = null;
     internal const string SideTag = "setup.yes_no.side";
 
-    /// <summary>A side's look: the panel's ToggleButton (PanelStyles.xaml) but for keyboard focus, a dashed ring in the
-    /// muted ink inside the side, never the accent outline the selected side wears. A side just clicked to take its
+    /// <summary>A side's look: the panel's ToggleButton (PanelStyles.xaml) but for keyboard focus, a 2 px dashed ring in
+    /// the muted ink inside the side (its own, in place of the shared focus.ring: <see cref="OwnRing"/>), never the accent
+    /// outline the selected side wears. A side just clicked to take its
     /// answer back keeps the keyboard, and in the accent it would look half selected on a switch left unanswered.</summary>
     internal static readonly Lazy<C.ControlTemplate> SideTemplate = new(() =>
     {
@@ -40,7 +46,7 @@ internal static class YesNoSwitch
         focus.SetValue(W.FrameworkElement.MarginProperty, new W.Thickness(3));
         focus.SetValue(System.Windows.Shapes.Rectangle.RadiusXProperty, 3.0);
         focus.SetValue(System.Windows.Shapes.Rectangle.RadiusYProperty, 3.0);
-        focus.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, 1.0);
+        focus.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, PanelTokens.FocusRing);   // the 2 px ring (Shared rules)
         focus.SetValue(System.Windows.Shapes.Shape.StrokeDashArrayProperty, new M.DoubleCollection([2.0, 2.0]));
         focus.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
         focus.SetValue(W.UIElement.IsHitTestVisibleProperty, false);
@@ -115,6 +121,7 @@ internal static class YesNoSwitch
                 Content = c.Label, IsChecked = selected == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(12, 3, 12, 3),
                 Margin = new W.Thickness(2), BorderThickness = new W.Thickness(1), BorderBrush = M.Brushes.Transparent,
                 Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = words, Template = SideTemplate.Value,
+                FocusVisualStyle = OwnRing,
             };
             W.Automation.AutomationProperties.SetName(side, $"{name}: {c.Label}");
             W.Automation.AutomationProperties.SetHelpText(side, words);

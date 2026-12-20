@@ -259,7 +259,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         titleLine.Children.Add(_again);
         // the project's name (UI polish change 47: the dock tab already says Gordium), "Gordium" until one is known
         _title = Typed(new C.TextBlock { Text = PaneWords.HeaderTitle(null), VerticalAlignment = W.VerticalAlignment.Center,
-                                         TextTrimming = W.TextTrimming.CharacterEllipsis }, "type.state");
+                                         TextTrimming = W.TextTrimming.CharacterEllipsis }, "type.title");
         titleLine.Children.Add(_title);
         head.Children.Add(titleLine);
         head.Children.Add(_sub);
@@ -353,8 +353,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         PreviewKeyDown += PanelKeys;
 
         var all = new C.DockPanel();
-        C.DockPanel.SetDock(head, C.Dock.Top);
-        all.Children.Add(head);
+        var band = new C.Border { Child = head, Tag = HeaderBandTag };       // the header band: the brand's sand (Decision 7)
+        band.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHeader);
+        C.DockPanel.SetDock(band, C.Dock.Top);
+        all.Children.Add(band);
         C.DockPanel.SetDock(SelectionSlot, C.Dock.Top);         // the selection strip's slot (UI change 14: PaneExtras)
         all.Children.Add(SelectionSlot);
         all.Children.Add(_bodyHost);
@@ -463,8 +465,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The welcome card's tag (the tests find it by it).</summary>
     internal const string WelcomeTag = "pane.welcome";
 
+    /// <summary>The header band's tag (the renders find it by it): the brand's sand behind the title, its line and the
+    /// out-of-date strip (Decision 7).</summary>
+    internal const string HeaderBandTag = "pane.header";
+
     /// <summary>The check's progress as one card (UI polish change 12): "Checking {project}", three steps (Read the
-    /// model ✓ 2 s · Checking zoning and egress rules 34 s · Showing results), the checker's own stage under the one
+    /// model ● 2 s · Checking zoning and egress rules ◐ 34 s · ○ Showing results), the checker's own stage under the one
     /// running, and one line on what is safe (keep working while it reads, an edit starting the read again; free while
     /// it checks; after 40 s, that large models take a minute or two). Redrawn each second while the checker works.</summary>
     private C.Border Progressing()
@@ -497,8 +503,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
             var mark = step.State switch
             {
-                StepState.Done => Ink(Typed(new C.TextBlock { Text = "✓", Width = 18 }, Body), PanelTokens.Marked),
-                StepState.Running => Ink(Typed(new C.TextBlock { Text = "●", Width = 18 }, Body), PanelTokens.Accent),
+                StepState.Done => Ink(Typed(new C.TextBlock { Text = "●", Width = 18 }, Body), PanelTokens.TextMuted),   // never ✓: that is a measured pass's alone
+                StepState.Running => Ink(Typed(new C.TextBlock { Text = "◐", Width = 18 }, Body), PanelTokens.Accent),
                 _ => Ink(Typed(new C.TextBlock { Text = "○", Width = 18 }, Body), PanelTokens.TextMuted),
             };
             C.DockPanel.SetDock(mark, C.Dock.Left);
@@ -906,7 +912,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     // the state, then where to start (the intuitive pane, change 7): what fails, then fix 1
                     var fails = PaneWords.FilterCount(_placed, ListFilter.Fails);
                     var st = StatusLook.Of(model.StateTone, stale);
-                    summary.Children.Add(WithGlyph(st, Ink(Typed(new C.TextBlock { Text = ResultText.StateWords(model.State), TextWrapping = W.TextWrapping.Wrap }, "type.state"), StatusLook.Colour(st)), size: 18));
+                    summary.Children.Add(WithGlyph(st, Ink(Typed(new C.TextBlock { Text = ResultText.StateWords(model.State), TextWrapping = W.TextWrapping.Wrap }, "type.verdict"), StatusLook.Colour(st)), size: 18));
                     // the headline as the questions card stands (said again when an answer chosen there changes it)
                     _headline = Typed(new C.TextBlock
                     {
@@ -930,7 +936,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                         Text = model.Stale is null ? ResultText.StateWords(model.State)
                             : PaneWords.StaleState(ResultText.StateWords(model.State), _content?.When ?? DateTime.Now),
                         TextWrapping = W.TextWrapping.Wrap,
-                    }, stale ? "type.title" : "type.state"), StatusLook.Colour(state)), size: stale ? 16 : 18));   // stale: smaller, its "(at 14:32)" on one line
+                    }, stale ? "type.title" : "type.verdict"), StatusLook.Colour(state)), size: stale ? 16 : 18));   // stale: smaller, its "(at 14:32)" on one line
                     // the counts in the past tense (change 39): what the check said then, never what holds now
                     if (stale && model.Views is not null)
                         summary.Children.Add(Small(ResultViews.SummaryPast(model.Groups.SelectMany(g => g.AllRows)), top: 2, bottom: 2));
@@ -977,7 +983,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
         var box = new C.StackPanel { Tag = VerdictTag };
         box.Children.Add(WithGlyph(verdict.Status, Ink(Typed(new C.TextBlock { Text = verdict.Title, TextWrapping = W.TextWrapping.Wrap },
-                                                              stale ? "type.title" : "type.state"), StatusLook.Colour(verdict.Status)), size: stale ? 16 : 18));
+                                                              stale ? "type.title" : "type.verdict"), StatusLook.Colour(verdict.Status)), size: stale ? 16 : 18));
         if (verdict.Line.Length > 0)
         {
             var line = Typed(new C.TextBlock { Text = verdict.Line, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 2, 0, 2) }, Body);
