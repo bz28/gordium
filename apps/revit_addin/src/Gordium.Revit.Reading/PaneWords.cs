@@ -359,15 +359,28 @@ public static class PaneWords
     /// each as it prints it: the Summary stamps "Partial check" with topics off; the Excel workbook is the checker's own,
     /// every result whatever the topics (review round 1: the foot said Excel was stamped partial too). Stale: they refuse until the next check (ComplianceSummary.Refusal, ExcelExport.Refusal),
     /// said here before the click.</summary>
-    public static string ExportWords(CheckSetsShown? sets, bool stale) =>
-        stale ? "Summary and Excel wait for a fresh check: these results are stale."
+    public static string ExportWords(CheckSetsShown? sets, bool stale, bool checking = false) =>
+        checking ? CheckingFoot
+        : stale ? "Summary and Excel wait for a fresh check: these results are stale."
         : sets is { IsAll: false } ? "The Summary says \u201CPartial check\u201D: some topics are off. Excel lists every result."
         : "Summary and Excel list every topic.";
 
     /// <summary>The foot's own short label beside its buttons, one line at any pane width (review round 4 of PR 7): what
-    /// <see cref="ExportWords"/> says in full on hover. Blank when every topic is on and the check is fresh.</summary>
-    public static string ExportLabel(CheckSetsShown? sets, bool stale) =>
-        stale ? StaleTopic : sets is { IsAll: false } ? "Partial check" : "";   // the topics' own stale words
+    /// <see cref="ExportWords"/> says in full on hover. Blank when every topic is on and the check is fresh.
+    /// <paramref name="checking"/>: a check runs (GOD-21 walkthrough, 53_recheck_64s: the foot still said "Stale: run the
+    /// check again" 64 s into the check it asked for): it says the check runs, never to run one.</summary>
+    public static string ExportLabel(CheckSetsShown? sets, bool stale, bool checking = false) =>
+        checking ? CheckWords.Waiting : stale ? StaleTopic : sets is { IsAll: false } ? "Partial check" : "";   // the topics' own stale words
+
+    /// <summary>The foot's words on hover while a check runs: Summary, Excel and Save wait for it.</summary>
+    public const string CheckingFoot = "A check is running: Summary, Excel and saving answers wait for its results.";
+
+    /// <summary>Said when an answer is saved (Enter on the card's foot) while a check runs: nothing is written.</summary>
+    public const string SaveWhileChecking = "A check is running: save your answers once it ends. Nothing was written.";
+
+    /// <summary>Whether the foot's Summary and Excel, and a questions card's Save, can be clicked: never while a check runs
+    /// (they would act on results the check is about to replace, or start a second check).</summary>
+    public static bool ActionsOpen(bool checking) => !checking;
 
     /// <summary>The foot's Summary button's tooltip, as the summary prints it (review round 2: it promised every result with
     /// topics off, where the summary lists the topics on and every fail, stamped "Partial check").</summary>
@@ -645,6 +658,7 @@ public static class PaneWords
     public static string StaleBefore(StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => "before the check you cancelled",
+        StaleReason.ZoneDoubted => "before Gordium doubted the zoning district",
         _ => "before the model changed",
     };
 
@@ -663,6 +677,7 @@ public static class PaneWords
     public static string StaleSub(StaleReason reason, DateTime checkedAt) => reason switch
     {
         StaleReason.Cancelled => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · a later check was cancelled",
+        StaleReason.ZoneDoubted => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · district in doubt since",
         _ => $"Checked {checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} · model changed since",
     };
 
@@ -672,7 +687,12 @@ public static class PaneWords
     public static string StaleStrip(StaleReason reason, DateTime checkedAt)
     {
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
-        return reason == StaleReason.Cancelled ? $"Results from {at}, {StaleBefore(reason)}" : $"Model changed after {at}";
+        return reason switch
+        {
+            StaleReason.Cancelled => $"Results from {at}, {StaleBefore(reason)}",
+            StaleReason.ZoneDoubted => $"District in doubt after {at}",
+            _ => $"Model changed after {at}",
+        };
     }
 
     /// <summary>A copied row once stale: "... (checked 14:32, before the check you cancelled)".</summary>
@@ -684,12 +704,14 @@ public static class PaneWords
     public static string StaleDetail(DateTime checkedAt, StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"These results are from {checkedAt:HH:mm}, {StaleBefore(reason)}: this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district since this check ({checkedAt:HH:mm}): this verdict may not hold. Confirm or change the district in Project details, then {CheckWords.RunAgain}.",
         _ => $"The model changed after this check ({checkedAt:HH:mm}): this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
     };
 
     public static string StaleStep(StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"{CheckWords.RunAgainStart}: these results are from {StaleBefore(reason)}.",
+        StaleReason.ZoneDoubted => $"Confirm or change the district in Project details, then {CheckWords.RunAgain}.",
         _ => $"{CheckWords.RunAgainStart}: the model changed after this check.",
     };
 
@@ -704,6 +726,7 @@ public static class PaneWords
     public static string StaleBadgeTip(StaleReason reason, string at) => reason switch
     {
         StaleReason.Cancelled => $"These results are from the {at} check, {StaleBefore(reason)}. Click to check again.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district the {at} check used. Confirm it in Project details, then {CheckWords.RunAgain}.",
         _ => $"The model changed after the {at} check. Click to check again.",
     };
 
@@ -712,6 +735,7 @@ public static class PaneWords
     public static string StaleSelection(string mentioned, string at, StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"{mentioned} at the check at {at}, {StaleBefore(reason)}, so {CheckWords.RunAgain}.",
+        StaleReason.ZoneDoubted => $"{mentioned} at {at}. Gordium isn't sure of the district since.",
         _ => $"{mentioned} at {at}. The model changed since.",
     };
 
@@ -719,6 +743,7 @@ public static class PaneWords
     public static string StaleSummaryRefusal(string at, StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"These results are from the check at {at}, {StaleBefore(reason)}, so they may not hold: {CheckWords.RunAgain}, then save the summary.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district the check at {at} used: confirm or change it in Project details and {CheckWords.RunAgain}, then save the summary.",
         _ => $"The model changed after the check at {at}, so its results may not hold: {CheckWords.RunAgain}, then save the summary.",
     };
 
@@ -727,6 +752,7 @@ public static class PaneWords
     public static string StaleTitle(StaleReason reason, DateTime when) => reason switch
     {
         StaleReason.Cancelled => "Check cancelled",
+        StaleReason.ZoneDoubted => "The zoning district is in doubt",
         _ => "The model changed after this check",
     };
 
@@ -734,6 +760,7 @@ public static class PaneWords
     public static string StaleWords(StaleReason reason, DateTime when) => reason switch
     {
         StaleReason.Cancelled => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}, before the check you cancelled, and may be out of date. They stay marked out of date until you {CheckWords.RunAgain}.",
+        StaleReason.ZoneDoubted => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)}, {StaleBefore(reason)}. They stay marked out of date until you confirm or change it and {CheckWords.RunAgain}.",
         _ => $"These results are from {when.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture)} and may be out of date. They stay marked out of date until you {CheckWords.RunAgain}.",
     };
 

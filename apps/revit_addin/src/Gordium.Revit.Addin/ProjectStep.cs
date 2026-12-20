@@ -197,7 +197,8 @@ internal sealed class ProjectStep : ISetupStep
             foreach (var line in found.Lines)
                 lines.Children.Add(Ink(Words(line.Words, Caption, wrap: true), PanelTokens.StatusReview));
         }
-        var check = ScreenOne.ToCheck(found);
+        // the district's doubt is said on its field (ZoneDoubtRow), never only in this fold
+        var check = ScreenOne.ToCheck(found, ScreenOne.Doubt(_screen, _draft));
         if (check.Count > 0)
         {
             var inside = new C.StackPanel { Margin = new W.Thickness(12, 2, 0, 0) };
@@ -312,7 +313,8 @@ internal sealed class ProjectStep : ISetupStep
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
         if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
         {
-            var chip = SetupFrame.Chip(_draft.SourceOf(sourced.Mark)!);
+            var source = _draft.SourceOf(sourced.Mark)!;
+            var chip = SetupFrame.Chip(sourced.Mark == Marks.Zone ? ScreenOne.ChipWords(source, ScreenOne.Doubt(_screen, _draft)) : source);
             C.DockPanel.SetDock(chip, C.Dock.Right);
             chip.Margin = new W.Thickness(6, 0, 6, 0);
             title.Children.Add(chip);
@@ -322,6 +324,10 @@ internal sealed class ProjectStep : ISetupStep
         body.Children.Add(title);
         if (step.Field is { } f)
             _c.FieldBody(body, f);
+        // a district the lookup isn't sure of: said on the field itself, with Confirm beside the picker above (GOD-21
+        // walkthrough, 2026-12-19: it sat in a closed fold while the field showed it "used live")
+        if (step.Field?.Mark == Marks.Zone && ScreenOne.Doubt(_screen, _draft) is { } doubt)
+            body.Children.Add(ZoneDoubtRow(doubt));
         if (step.Second is { } second)
         {
             var label = Words(SetupSteps.ProjectWorkLabel, Body, semibold: true, top: 8);
@@ -395,6 +401,28 @@ internal sealed class ProjectStep : ISetupStep
         return body;
     }
 
+    /// <summary>The district field's doubt: "Gordium isn't sure of the district: confirm or change." in the review colour,
+    /// and Confirm (the district the map shows: chosen if not shown, and confirmed); the lookup's reason on hover. Change
+    /// is the picker right above it.</summary>
+    internal const string ZoneDoubtTag = "setup.zone_doubt";
+
+    private W.UIElement ZoneDoubtRow(ZoneDoubt doubt)
+    {
+        var row = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0), Tag = ZoneDoubtTag };
+        var said = Ink(Words(doubt.Words, Caption, wrap: true, semibold: true), PanelTokens.StatusReview);
+        said.VerticalAlignment = W.VerticalAlignment.Center;
+        said.Margin = new W.Thickness(0, 0, 8, 0);
+        if (doubt.Why is { } why)
+            said.ToolTip = Tip(why);
+        row.Children.Add(said);
+        var confirm = Button(doubt.Shown ? "Confirm" : $"Confirm {doubt.Zone}", primary: false,
+                             $"Confirms {doubt.Zone} as the lot's district; it is written only when you click Save. To change it, choose another district above");
+        confirm.Click += (_, _) => _do.ConfirmZone(doubt.Zone);
+        row.Children.Add(confirm);
+        W.Automation.AutomationProperties.SetName(row, doubt.Words);
+        return row;
+    }
+
     /// <summary>"Map shows CBD-60, not sure. Accept?" [Accept] [Change]: Accept chooses it with its source; Change leaves the
     /// district to choose in its dropdown (never filled in by itself).</summary>
     private W.UIElement Ask(string value, string words, string source)
@@ -406,7 +434,13 @@ internal sealed class ProjectStep : ISetupStep
         row.Children.Add(said);
         var accept = Button("Accept", primary: false, $"Chooses {value} here ({source}); it is written only when you click Save");
         accept.Margin = new W.Thickness(0, 0, 6, 0);
-        accept.Click += (_, _) => _do.ChooseAll([(Marks.Zone, value)]);
+        accept.Click += (_, _) =>
+        {
+            _do.ChooseAll([(Marks.Zone, value)]);
+            // accepted over the lookup's own doubt ("not sure"): the architect's confirmation, never asked twice
+            if (_screen.Lookup?.Finding is { } found && !found.Sure("zone"))
+                _do.ConfirmZone(value);
+        };
         row.Children.Add(accept);
         var change = Button("Change", primary: false, "Choose the district yourself in the box above");
         change.Click += (_, _) =>
