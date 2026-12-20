@@ -1079,6 +1079,7 @@ public static class ResultViewList
         FilterBarEntry f => (f.Stale ? "Last check: " : "") + "Show: " + string.Join(", ", PaneTree.Filters.Select(x => PaneTree.ChipWords(x, f.Counts, f.Jobs) + (x == f.Filter ? " (chosen)" : ""))),
         DetailsEntry d => DetailsEntry.Words + (d.Open ? ", open" : ", folded"),
         CheckedByYouEntry y => CheckedByYou.Spoken(y),
+        ReviewIntroEntry => ReviewIntroEntry.Words,
         HandSectionTickEntry h => HandSections.Spoken(h),
         IssueGroupEntry g => IssueGroups.Spoken(g),
         BlockerEntry b => Blockers.Spoken(b),

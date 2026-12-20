@@ -314,10 +314,11 @@ public sealed class PaneJobsTests
     }
 
     /// <summary>Review round 1 of A4, kept by GOD-20: a rule is counted once under Architect review, however many places
-    /// and asks; once every place of it is ticked done it leaves the count, yet its results stay under the filter (in their
-    /// section's "Checked by you"), and the line says it ("N rules reviewed by you"), never left out of it.</summary>
+    /// and asks; ticked Reviewed at every place it stays in the count (GOD-30, the pane design pass: a Reviewed tick never
+    /// changes a count), its results stay under the filter (in their section's "Reviewed by you"), and the line says it
+    /// ("N rules reviewed by you"), never left out of it.</summary>
     [Fact]
-    public void A_rule_ticked_done_leaves_the_count_and_stays_listed_and_said()
+    public void A_rule_ticked_reviewed_stays_in_the_count_and_stays_listed_and_said()
     {
         foreach (var (name, m) in Real())
         {
@@ -330,17 +331,9 @@ public sealed class PaneJobsTests
             var after = PaneJobs.Of(v, checks);
             var done = HandChecks.DoneRules(v.Work, checks);
             Assert.True(done.SetEquals(v.Work.ByHand), name);
-            // the rules done leave the count (GOD-20: a call rule one by one, and each law section of rules to check by hand
-            // once all of its rules are done): what is left is exactly the rules under review that aren't to check by hand;
-            // nothing else moves, and every result keeps its jobs
-            var rows = v.Code.SelectMany(RowsUnder).Concat((v.WholeFix ?? v.Fix).SelectMany(g => g.Cards).SelectMany(c => c.Rows))
-                        .DistinctBy(r => r.Id).ToDictionary(r => r.Id, r => r.RuleKey);
-            var reviewRules = before.RowJobs.Where(kv => kv.Value.Contains(Job.Review)).Select(kv => rows[kv.Key]).ToHashSet(StringComparer.Ordinal);
+            // every rule reviewed: no count moves (GOD-30), and every result keeps its jobs
             Assert.True(before.Counts.Sections > 0, name);
-            Assert.Equal(0, after.Counts.Sections);
-            Assert.Equal(reviewRules.Count(r => !v.Work.ByHand.Contains(r)), after.Counts.Review);
-            Assert.True(after.Counts.Review < before.Counts.Review, name);
-            Assert.Equal(before.Counts with { Review = after.Counts.Review, Sections = 0 }, after.Counts);
+            Assert.Equal(before.Counts, after.Counts);
             Assert.Equal(before.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))),
                          after.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))));
             var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);

@@ -180,13 +180,13 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
             Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);
             Assert.Equal(CalmPane.Verdict(m, At).Status, pane.Status);
-            Assert.Contains($"{v.Work.ByHand.Count} to check by hand", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);   // the Summary's, as before
+            Assert.Contains($"{v.Work.ByHand.Count} to review", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);   // the Summary's, as before
             output.WriteLine($"{name}: {pane.Line}");
         }
     }
 
     /// <summary>A rule to check by hand whose every place is ticked done stays under Architect review (in its section's
-    /// "Checked by you"), leaves its count, and never passes: the verdict and the Pass count never move.</summary>
+    /// "Reviewed by you"), stays in its count (GOD-30), and never passes: the verdict and the Pass count never move.</summary>
     [Fact]
     public void A_ticked_rule_stays_under_Architect_review_and_never_passes()
     {
@@ -200,10 +200,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Contains(rule, HandChecks.DoneRules(v.Work, checks));
             var listed = Opened(m, PaneFilter.Review, checks).OfType<ListRowEntry>().ToList();
             Assert.All(v.Work.ByHandPlaces[rule], p => Assert.Contains(listed, e => e.Row.Row.Id == p.Id && e.Mark!.Done == true));
-            // its section leaves the count only once every rule of it is done (a section is counted once)
-            var alone = HandSections.Of(v).ByRule[rule].Rules.Count == 1 ? 1 : 0;
-            Assert.Equal(PaneJobs.Of(v).Counts.Review - alone, PaneJobs.Of(v, checks).Counts.Review);
-            Assert.Equal(PaneJobs.Of(v).Counts.Sections - alone, PaneJobs.Of(v, checks).Counts.Sections);
+            // GOD-30 (the pane design pass): a Reviewed tick never changes a count; the rule stays to review
+            Assert.Equal(PaneJobs.Of(v).Counts, PaneJobs.Of(v, checks).Counts);
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
@@ -250,7 +248,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
     }
 
     /// <summary>A section's tick marks exactly the rules of that section done, and nothing else: every open place of its
-    /// rules ticked, no other result's; its count leaves Architect review once; each result's status, the Pass count and
+    /// rules ticked, no other result's; no count moves (GOD-30); each result's status, the Pass count and
     /// the verdict never move; and unticked, everything is as before.</summary>
     [Fact]
     public void A_section_tick_marks_exactly_its_rules_and_nothing_else()
@@ -265,9 +263,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(section.Rules.Order(StringComparer.Ordinal), HandChecks.DoneRules(v.Work, checks).Order(StringComparer.Ordinal));
             var mine = section.Places.Select(p => p.Id).ToHashSet();
             Assert.All(v.Code.SelectMany(RowsUnder), r => Assert.Equal(mine.Contains(r.Id), checks.Has(r)));
-            Assert.Equal(PaneJobs.Of(v).Counts.Sections - 1, PaneJobs.Of(v, checks).Counts.Sections);
-            Assert.Equal(PaneJobs.Of(v).Counts.Review - 1, PaneJobs.Of(v, checks).Counts.Review);
-            Assert.Equal(PaneJobs.Of(v).Counts.NeedsInput, PaneJobs.Of(v, checks).Counts.NeedsInput);
+            // GOD-30: the section's tick never changes a count (its rules stay to review, said reviewed by you)
+            Assert.Equal(PaneJobs.Of(v).Counts, PaneJobs.Of(v, checks).Counts);
             var before = PaneTree.Count(v);
             var after = PaneTree.Count(v, checks);
             Assert.All(after.Marks, kv => Assert.Equal(before.Marks[kv.Key].Status, kv.Value.Status));
@@ -342,7 +339,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         Assert.Equal(new[] { "P", "Q" }, section.Rules.Order(StringComparer.Ordinal));
         var checks = HandChecks.None.WithAll(section.Places, true);
         Assert.Equal(new[] { "P", "Q" }, HandChecks.DoneRules(first.Views!.Work, checks).Order(StringComparer.Ordinal));
-        Assert.Equal(0, PaneJobs.Of(first.Views!, checks).Counts.Review);
+        Assert.Equal(1, PaneJobs.Of(first.Views!, checks).Counts.Review);     // reviewed, still counted (GOD-30)
 
         var again = Run(call: true);
         var v = again.Views!;
@@ -354,10 +351,10 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         // the rule with the new call is not done; the one beside it is
         Assert.Equal(new[] { "Q" }, HandChecks.DoneRules(v.Work, checks));
         Assert.False(checks.Has(p));
-        // its call counted under Architect review, one item
+        // its call counted under Architect review, one item, beside Q's section (reviewed, still counted: GOD-30)
         var jobs = PaneJobs.Of(v, checks);
-        Assert.Equal(1, jobs.Counts.Review);
-        Assert.Equal(0, jobs.Counts.Sections);
+        Assert.Equal(2, jobs.Counts.Review);
+        Assert.Equal(1, jobs.Counts.Sections);
         Assert.True(jobs.Asks(p.Id, Job.Review));
         // its line listed under Architect review, not ticked and not folded into "Checked by you"
         var opened = Opened(again, PaneFilter.Review, checks);
@@ -441,8 +438,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         StillCounted(sections, "every section ticked");
         Assert.Equal(new[] { "W" }, HandChecks.DoneRules(work, sections));
         var jobsTicked = PaneJobs.Of(v, sections);
-        Assert.Equal(plain.Counts.Review - 1, jobsTicked.Counts.Review);         // only W's section left the count
-        Assert.Equal(plain.Counts.Sections - 1, jobsTicked.Counts.Sections);
+        Assert.Equal(plain.Counts, jobsTicked.Counts);                           // GOD-30: no tick changes a count
         Assert.True(jobsTicked.Counts.Review >= 2);                               // Y's call and X's question at least
         // every result offered a tick ticked too: X and Z still never done (Y, ticked place by place, may be: its call
         // is a place of its own, ticked on its own)
@@ -458,13 +454,13 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
     {
         var four = new HandSection("hand:0/0", "1010 Doors, Gates and Turnstiles", ["A", "B", "C", "D"], []);
         var one = four with { Rules = ["A"] };
-        Assert.Equal("I checked the 4 by-hand rules here", HandSections.Words(four));
-        Assert.Equal("I checked the 1 by-hand rule here", HandSections.Words(one));
-        Assert.Equal("Ticks only the 4 rules here that you check against the code's words. Calls and open questions in this "
-                     + "section stay open. Kept in this Revit project; a tick never makes a rule pass.", HandSections.Tip(four));
+        Assert.Equal("I reviewed the 4 rules here", HandSections.Words(four));
+        Assert.Equal("I reviewed the 1 rule here", HandSections.Words(one));
+        Assert.Equal("Ticks only the 4 rules here that you review against the code's words. Calls and open questions in this "
+                     + "section stay open. Kept in this Revit project; Reviewed never makes a rule pass.", HandSections.Tip(four));
         Assert.StartsWith("Ticks only the 1 rule here", HandSections.Tip(one), StringComparison.Ordinal);
-        Assert.Equal("I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles", HandSections.Name(four));
-        Assert.Equal("I checked the 4 by-hand rules in 1010 Doors, Gates and Turnstiles, done: you checked them",
+        Assert.Equal("I reviewed the 4 rules in 1010 Doors, Gates and Turnstiles", HandSections.Name(four));
+        Assert.Equal("I reviewed the 4 rules in 1010 Doors, Gates and Turnstiles, reviewed by you, still open",
                      HandSections.Spoken(new HandSectionTickEntry("k", four, 2, true, false)));
         Assert.Equal(HandSections.Name(one), HandSections.Spoken(new HandSectionTickEntry("k", one, 2, false, false)));
         foreach (var said in new[] { HandSections.Words(four), HandSections.Tip(four), HandSections.Name(four), HandSections.TickWords })
@@ -473,5 +469,29 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("AutomationProperties.SetName(tick, HandSections.Name(e.Section))", list, StringComparison.Ordinal);
         Assert.Contains("HandChecks.TickStaleTip : HandSections.Tip(e.Section)", list, StringComparison.Ordinal);
+    }
+
+    /// <summary>GOD-30 review round 1: Architect review opens on one sentence saying a Reviewed tick never makes a rule
+    /// pass, right under the filter bar, under that filter alone; a keyboard and a screen reader reach it (a stop, an
+    /// opener the list takes keys on, kept as the selection), its words what it says.</summary>
+    [Fact]
+    public void The_explainer_opens_Architect_review_alone_and_a_keyboard_reaches_it()
+    {
+        foreach (var (name, m) in Buildings().Take(1))
+        {
+            var review = Opened(m, PaneFilter.Review);
+            var at = review.ToList().FindIndex(e => e is ReviewIntroEntry);
+            Assert.True(at > 0 && review[at - 1] is FilterBarEntry, name);
+            Assert.True(ResultList.Stops(review[at]));
+            Assert.Equal(ReviewIntroEntry.Words, ResultViewList.Spoken(review[at]));
+            Assert.Contains("Reviewed never makes a rule pass", ReviewIntroEntry.Words, StringComparison.Ordinal);
+            foreach (var other in new[] { PaneFilter.All, PaneFilter.Fail, PaneFilter.NeedsInput, PaneFilter.Pass })
+                Assert.DoesNotContain(Opened(m, other), e => e is ReviewIntroEntry);
+        }
+        var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("ReviewIntroItem => \"list.opener\"", list, StringComparison.Ordinal);
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("or HandSectionTickItem or ReviewIntroItem,", view, StringComparison.Ordinal);
+        Assert.Contains("is not (HandSectionTickItem or ReviewIntroItem)", view, StringComparison.Ordinal);
     }
 }

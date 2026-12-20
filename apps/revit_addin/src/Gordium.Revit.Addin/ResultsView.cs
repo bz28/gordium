@@ -1380,8 +1380,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 said.Tag = EntryView.CoverageTag;
                 top.Children.Add(said);
             }
+        // the rules are drafts (decision 3 of the pane design pass, GOD-30): said under Details, as in About and the Summary
+        var draft = Small(RulesDraft.Line, top: 4);
+        draft.Tag = RulesDraftTag;
+        top.Children.Add(draft);
         return top;
     }
+
+    /// <summary>The tag of Details' line saying the rules are drafts (RulesDraft; the renders find it by it).</summary>
+    internal const string RulesDraftTag = "pane.rules_draft";
 
     /// <summary>The full sentence of the topics shown: under Details in the calm pane (its words: CalmPane.DetailsSentence),
     /// as the pane's top said it before elsewhere; said again as the questions card's answers change it.</summary>
@@ -2412,7 +2419,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 {
                     ListFilter.All => "Every result",
                     ListFilter.Fails => "Only what does not comply",
-                    ListFilter.Review => "What needs review, is to check by hand, or isn't checked",
+                    ListFilter.Review => "What needs review, is for architect review, or isn't checked",
                     _ => "Only what complies or doesn't apply",
                 },
             };
@@ -2770,6 +2777,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 case HandSectionTickEntry he:
                     items.Add(new HandSectionTickItem(this, he));
                     break;
+                case ReviewIntroEntry ri:
+                    items.Add(new ReviewIntroItem(this, ri));
+                    break;
                 case IssueGroupEntry ge:
                     items.Add(new IssueGroupItem(this, ge));
                     break;
@@ -2840,7 +2850,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 && _list.SelectedItem is not (CheckSetsItem or SetToggleItem or OffFailsItem)
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
                 && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
-                && _list.SelectedItem is not HandSectionTickItem                                    // a section's tick (GOD-20)
+                && _list.SelectedItem is not (HandSectionTickItem or ReviewIntroItem)              // a section's tick (GOD-20), the explainer (GOD-30)
                 && _list.SelectedItem is not (FailItemItem or NoFailsItem or HiddenBookItem)        // the fails' letter, a filter's grey lines
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem))
 
@@ -2927,7 +2937,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
                                             or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem
-                                            or HandSectionTickItem    // a section's "I checked the by-hand rules here": Enter or Space ticks it (GOD-20)
+                                            or HandSectionTickItem or ReviewIntroItem   // the explainer's words reached (GOD-30); a section's "I reviewed the rules here": Enter or Space ticks it (GOD-20)
                                             or FailItemItem or NoFailsItem or HiddenBookItem,   // the fails' letter: Space or Enter shows a fail
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;

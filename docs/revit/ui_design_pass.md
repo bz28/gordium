@@ -172,7 +172,8 @@ Gordium tab
   5. the pane closed with its X: reopened first, then 1 to 4.
 - A fact missing after the read (the district, an edition not checked, a value Gordium can't read) shows Project
   details, as before.
-- **Results** holds one **Export** pull-down: the summary (named "Summary (print or save as PDF)" until a real PDF
+- **Export**, after Check on the same **Gordium** panel (GOD-30: one panel in work order, Project details → Check →
+  Export; the Results panel that held it alone is gone), is one pull-down: the summary (named "Summary (print or save as PDF)" until a real PDF
   exists, so nothing over-promises; it still saves the printable web page) and the Excel workbook.
 - **Help**: About, small. No Settings button: there is nothing to set yet.
 - 32 px and 16 px icons, light and dark (swapped on Revit's ThemeChanged), drawn on one grid; the Export pull-down's is

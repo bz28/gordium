@@ -347,9 +347,8 @@ public sealed class ResultListTests
                         "                                            or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem\n" +
                         "                                            or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem\n" +
                         "                                            or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem\n" +
-                        "                                            or HandSectionTickItem    // a section's \"I checked the by-hand rules here\": Enter or Space ticks it (GOD-20)\n" +
+                        "                                            or HandSectionTickItem or ReviewIntroItem   // the explainer's words reached (GOD-30); a section's \"I reviewed the rules here\": Enter or Space ticks it (GOD-20)\n" +
                         "                                            or FailItemItem or NoFailsItem or HiddenBookItem,   // the fails' letter: Space or Enter shows a fail\n" +
-
                         "                                     onList: ReferenceEquals(e.OriginalSource, _list)))\n            return;", keys, StringComparison.Ordinal);
         Assert.DoesNotContain("FoldItem", keys[..keys.IndexOf("return;", StringComparison.Ordinal)], StringComparison.Ordinal);
         // the add-in half of the keyboard fix (review round 2): an opener is focusable and drawn where the keyboard is,

@@ -945,7 +945,8 @@ it on in any build. Revit names an add-in button's Quick Access Toolbar copy and
 button renamed or moved loses an existing copy or shortcut once (the UI polish renamed Mark facts to Set up and Panel to
 Results, and moved the four trial tools into the Help panel's Trial pull-down; the GOD-21 ribbon moved Check and Project
 details to the Gordium panel, took Results (the pane's toggle) off the ribbon, since both buttons open the pane, and
-moved Summary and Export to Excel into the Export pull-down): add them again. About, small and alone, is drawn small
+moved Summary and Export to Excel into the Export pull-down; GOD-30 moved that pull-down from the Results panel to the
+Gordium panel, after Check, so the work reads left to right: Project details, Check, Export): add them again. About, small and alone, is drawn small
 through the ribbon's own controls (AdWindows: Revit's API makes a lone button large), and stays large, logged, if that
 fails. The request files the trial runs by (read in `App`'s Idling handler) never use a button, so they work in both.
 How we know: `RibbonTests.cs` (which buttons exist with the switch off and on, which are large, small or in a pull-down, the tooltips' length, every icon a

@@ -2277,10 +2277,10 @@ def book_line(items: list[dict], book: dict | None) -> str:
 
 
 def calmed(words: str, may_comply: bool) -> str:
-    """Words said as the calm pane says them (CalmPane.Calmed): "to check by hand" for "for you to confirm against the
-    code"; unless the design may be said to comply, no pass word ("complies" said as "meets the code", "13 comply" as
+    """Words said as the calm pane says them (CalmPane.Calmed): "for architect review" for "for you to confirm against
+    the code" (the pane says "review", never "check by hand": GOD-30); unless the design may be said to comply, no pass word ("complies" said as "meets the code", "13 comply" as
     "13 meet the code", never "does not comply")."""
-    s = words.replace("for you to confirm against the code", "to check by hand")
+    s = words.replace("for you to confirm against the code", "for architect review")
     if may_comply:
         return s
     s = (s.replace("Nothing fails yet. ", "").replace("Nothing fails and nothing needs review", "Nothing needs review")
@@ -2394,7 +2394,7 @@ def settled_line(c: dict) -> str:
 
 
 def verdict_line(c: dict) -> str:
-    """"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet · Local zoning: not checked · 1 law
+    """"1 fail · 166 rules wait on you · 244 to review · 8 not checked yet · Local zoning: not checked · 1 law
     didn't run" (CalmPane.CountLine): zero counts left out, the first count after the fails naming rules, a whole code
     book not checked here named by its line, never counted as a rule."""
     parts = []
@@ -2412,7 +2412,7 @@ def verdict_line(c: dict) -> str:
         parts.append(f"{rules(n)} {'waits' if n == 1 else 'wait'} on you" if c["told"]
                      else f"{rules(n)} {'needs' if n == 1 else 'need'} review")
     if c["by_hand"]:
-        parts.append(f"{rules(c['by_hand'])} to check by hand")
+        parts.append(f"{rules(c['by_hand'])} to review")
     # the rules not checked yet counted; a whole code book not checked here named by its own line (CalmPane.CountLine)
     books = c.get("not_checked_books") or []
     if c["not_checked"] - len(books):
@@ -2455,7 +2455,7 @@ NOT_WHOLE = "Gordium can't say this design meets the code yet: see Details."
 
 def workbook_title(view: dict) -> str:
     """The Check tab's title (A1): the pane's verdict and its one count line, as the pane, its badge and its Summary say
-    them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to check by hand")."""
+    them ("GORDIUM | Does not comply: 1 fail · 166 rules wait on you · 244 to review")."""
     return "GORDIUM | " + export_line(view)
 
 

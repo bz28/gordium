@@ -19,26 +19,23 @@ public sealed class RibbonTests
     public void Trial_off_shows_exactly_the_architect_s_buttons()
     {
         var panels = RibbonPlan.Panels(trial: false);
-        Assert.Equal(["Gordium", "Results", "Help"], panels.Select(p => p.Name));
+        Assert.Equal(["Gordium", "Help"], panels.Select(p => p.Name));
         Assert.Equal(Architect, RibbonPlan.Buttons(trial: false).Select(b => b.Name));
-        // Gordium: Project details and Check, two large buttons in work order; no Show pane (both open the pane)
+        // Gordium (GOD-30: one panel in work order): Project details and Check, two large buttons; no Show pane (both
+        // open the pane); then one Export pull-down (the summary named for what it is until a real PDF exists)
         Assert.Equal(["Project details", "Check"], panels[0].Buttons.Select(b => b.Name));
         Assert.Empty(panels[0].Small);
         Assert.DoesNotContain(RibbonPlan.Buttons(true), b => b.Id == RibbonPlan.Panel);
-        Assert.Null(panels[0].Pulldown);
-        // Results: one Export pull-down, nothing else (the summary named for what it is until a real PDF exists)
-        Assert.Empty(panels[1].Buttons);
-        Assert.Empty(panels[1].Small);
-        Assert.Equal("Export", panels[1].Pulldown!.Text);
-        Assert.Equal(RibbonPlan.ExportMenu, panels[1].Pulldown!.Id);
-        Assert.Equal([RibbonPlan.Summary, RibbonPlan.ExportExcel], panels[1].Pulldown!.Buttons.Select(b => b.Id));
-        Assert.Equal(["Summary (print or save as PDF)", "Excel workbook"], panels[1].Pulldown!.Buttons.Select(b => b.Name));
-        Assert.Equal(RibbonIcons.Export, panels[1].Pulldown!.Icon);
+        Assert.Equal("Export", panels[0].Pulldown!.Text);
+        Assert.Equal(RibbonPlan.ExportMenu, panels[0].Pulldown!.Id);
+        Assert.Equal([RibbonPlan.Summary, RibbonPlan.ExportExcel], panels[0].Pulldown!.Buttons.Select(b => b.Id));
+        Assert.Equal(["Summary (print or save as PDF)", "Excel workbook"], panels[0].Pulldown!.Buttons.Select(b => b.Name));
+        Assert.Equal(RibbonIcons.Export, panels[0].Pulldown!.Icon);
         Assert.Contains(RibbonIcons.Export, RibbonIcons.Shapes.Keys);
         // Help: About small, alone
-        Assert.Empty(panels[2].Buttons);
-        Assert.Equal(["About"], panels[2].Small.Select(b => b.Name));
-        Assert.Null(panels[2].Pulldown);
+        Assert.Empty(panels[1].Buttons);
+        Assert.Equal(["About"], panels[1].Small.Select(b => b.Name));
+        Assert.Null(panels[1].Pulldown);
         Assert.DoesNotContain(RibbonPlan.Buttons(false), b => TestTools.Contains(b.Name) || b.ToolTip.StartsWith("Trial", StringComparison.Ordinal));
     }
 
@@ -48,13 +45,12 @@ public sealed class RibbonTests
     public void Trial_on_adds_the_test_tools_in_one_trial_pull_down()
     {
         var panels = RibbonPlan.Panels(trial: true);
-        Assert.Equal(["Gordium", "Results", "Help"], panels.Select(p => p.Name));
-        Assert.Equal(["About"], panels[2].Small.Select(b => b.Name));
-        Assert.Equal("Trial", panels[2].Pulldown!.Text);
-        Assert.Equal(RibbonPlan.TrialMenu, panels[2].Pulldown!.Id);
-        Assert.Equal(TestTools, panels[2].Pulldown!.Buttons.Select(b => b.Name));
-        Assert.Null(panels[0].Pulldown);
-        Assert.Equal(RibbonPlan.ExportMenu, panels[1].Pulldown!.Id);
+        Assert.Equal(["Gordium", "Help"], panels.Select(p => p.Name));
+        Assert.Equal(["About"], panels[1].Small.Select(b => b.Name));
+        Assert.Equal("Trial", panels[1].Pulldown!.Text);
+        Assert.Equal(RibbonPlan.TrialMenu, panels[1].Pulldown!.Id);
+        Assert.Equal(TestTools, panels[1].Pulldown!.Buttons.Select(b => b.Name));
+        Assert.Equal(RibbonPlan.ExportMenu, panels[0].Pulldown!.Id);
         Assert.Equal([.. Architect, .. TestTools], RibbonPlan.Buttons(true).Select(b => b.Name));
         // the ids stay stable (Revit names a Quick Access Toolbar copy or shortcut by tab, panel and name, so a button
         // that moves panel loses those once: The_panel_of_every_button_is_pinned)
@@ -153,12 +149,13 @@ public sealed class RibbonTests
         // the UI polish (change 48) moved the four trial tools into the Help panel's Trial pull-down (trial builds only);
         // the GOD-21 ribbon (Ben 2026-12-19) moved Check and Project details to the Gordium panel (Results left the
         // ribbon: both open the pane), and Summary
-        // and the workbook into the Results panel's Export pull-down
+        // and the workbook into the Results panel's Export pull-down; GOD-30 moved that pull-down to the Gordium panel,
+        // after Check (one panel in work order)
         var panelOf = RibbonPlan.Panels(trial: true).SelectMany(p => p.All.Select(b => (b.Id, p.Name))).ToDictionary(x => x.Id, x => x.Name);
         Assert.Equal(new Dictionary<string, string>
         {
             ["gordium_check_project"] = "Gordium", ["gordium_mark_for_egress"] = "Gordium",
-            ["gordium_summary"] = "Results", ["gordium_export_excel"] = "Results",
+            ["gordium_summary"] = "Gordium", ["gordium_export_excel"] = "Gordium",
             ["gordium_about"] = "Help", ["gordium_check_box_house"] = "Help", ["gordium_record_scenes"] = "Help",
             ["gordium_read_interior"] = "Help", ["gordium_record_houses"] = "Help",
         }, panelOf);

@@ -128,7 +128,7 @@ public sealed class CalmPaneTests
             Assert.Equal(CalmPane.DoesNotComply, v.Title);
             Assert.Equal(PanelStatus.Fails, v.Status);
             // over every rule, whatever the ticks: 1 fail, 1 waits on you, 40 to check by hand (20 of them in zoning)
-            Assert.Equal("1 fail · 1 rule waits on you · 40 to check by hand", v.Line);
+            Assert.Equal("1 fail · 1 rule waits on you · 40 to review", v.Line);
             var entries = Layout(m);
             // the first entry is the filter buttons, counting what the verdict line counts; the fail's book opens down
             // to it at first, and every filter shows it
@@ -161,7 +161,7 @@ public sealed class CalmPaneTests
             In("escape_windows", UxAnswers.Item("h3", "needs_review"), "confirm", rule: "H"),
             In("escape_windows", UxAnswers.Item("n1", "not_checked")));
         var m = Model(r, DesignDevelopment);
-        Assert.Equal("1 fail · 1 rule waits on you · 1 to check by hand · 1 not checked yet", CalmPane.Verdict(m, At).Line);
+        Assert.Equal("1 fail · 1 rule waits on you · 1 to review · 1 not checked yet", CalmPane.Verdict(m, At).Line);
         Assert.Equal(2, m.Views!.Work.FailPlaces);
         // the failing rule's two places, each its row, never folded; the rule counted once on the Fail button
         Assert.Equal(["f1", "f2"], Shown(Layout(m), RowStatus.Fail).Order(StringComparer.Ordinal));
@@ -216,7 +216,7 @@ public sealed class CalmPaneTests
             var m = Model(r, choice);
             var v = CalmPane.Verdict(m, At);
             Assert.Equal(CalmPane.NeedsReview, v.Title);
-            Assert.Equal("2 rules to check by hand", v.Line);
+            Assert.Equal("2 rules to review", v.Line);
             Assert.Empty(Shown(Layout(m), RowStatus.Fail));
             NoPassWordAnywhere(m);
         }
@@ -244,7 +244,7 @@ public sealed class CalmPaneTests
         var only = Model(whole, CheckSetChoice.All.Only(FiveFacts.ZoningSet, all.Views!.Sets!.Catalog));
         var (vAll, vOnly) = (CalmPane.Verdict(all, At), CalmPane.Verdict(only, At));
         Assert.Equal(vAll.Line, vOnly.Line);
-        Assert.Equal("2 rules to check by hand", vOnly.Line);
+        Assert.Equal("2 rules to review", vOnly.Line);
         Assert.Null(CalmPane.Showing(all, vAll));
         Assert.Equal(CalmPane.ShowingZoningOnly, CalmPane.Showing(only, vOnly));
         // nothing open: the verdict's own line already says how to finish, never said twice
@@ -287,6 +287,16 @@ public sealed class CalmPaneTests
         // review round 2 (safety rule 4): the badge says what the verdict says, never Complies with a topic off
         Assert.Equal(BadgeKind.Complies, RibbonBadge.Of(Model(whole, CheckSetChoice.All), At).Kind);
         Assert.Equal(BadgeKind.Unclear, RibbonBadge.Of(Model(whole, DesignDevelopment), At).Kind);
+        // GOD-30 review round 2: part of the code checked and the checker's "does not comply" with no failing row the
+        // add-in shows: the tooltip says the pane's own word, never "needs review"
+        var dncPart = Answer("does_not_comply",
+            In("zoning", UxAnswers.Item("c1", "complies")),
+            In("stairs_ramps_and_doors", UxAnswers.Item("c2", "complies")));
+        Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(Model(dncPart, DesignDevelopment), At).Title);
+        var dncTip = RibbonBadge.Of(Model(dncPart, DesignDevelopment), At).ToolTip;
+        Assert.Contains(": does not comply. ", dncTip, StringComparison.Ordinal);
+        // the part-of-the-code branch itself (its own words), never the last branch alone (review round 3)
+        Assert.Contains(CalmPane.PartWords(Model(dncPart, DesignDevelopment).Views!.Sets!).TrimEnd('.'), dncTip, StringComparison.Ordinal);
         // the checker not saying the design complies
         var checker = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")));
         Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(Model(checker, CheckSetChoice.All), At).Title);
@@ -327,7 +337,7 @@ public sealed class CalmPaneTests
         var failing = ResultRows.Stale(Model(Mixed(), DesignDevelopment), At);
         var fv = CalmPane.Verdict(failing, At);
         Assert.StartsWith(CalmPane.DoesNotComply, fv.Title, StringComparison.Ordinal);
-        Assert.Contains("40 to check by hand", fv.Line, StringComparison.Ordinal);
+        Assert.Contains("40 to review", fv.Line, StringComparison.Ordinal);
         // the last check's counts, said so (review round 1: never read as current under the stamped title)
         Assert.StartsWith("Before the model changed: 1 fail", fv.Line, StringComparison.Ordinal);
         var entries = Layout(failing);
@@ -617,7 +627,7 @@ public sealed class CalmPaneTests
         Assert.Equal(1, m.Views!.Work.Review);
         var badge = RibbonBadge.Of(m, At);
         Assert.Equal((0, 1), (badge.Fails, badge.Review));
-        Assert.Equal("1 rule to check by hand", CalmPane.Verdict(m, At).Line);
+        Assert.Equal("1 rule to review", CalmPane.Verdict(m, At).Line);
     }
 
     /// <summary>The client-model eval of 2026-12-07: with Zoning off, zoning's own "not checked yet" lines stood under a
@@ -781,7 +791,7 @@ public sealed class CalmPaneTests
             var v = CalmPane.Verdict(m, At);
             Assert.Equal(fails > 0 ? CalmPane.DoesNotComply : CalmPane.NeedsReview, v.Title);
             if (work.ByHand.Count > 0)
-                Assert.Contains($"{work.ByHand.Count} to check by hand", v.Line, StringComparison.Ordinal);
+                Assert.Contains($"{work.ByHand.Count} to review", v.Line, StringComparison.Ordinal);
             NoPassWordAnywhere(m);
         }
         // the badge counts the same without the views' choice (the ribbon's model)

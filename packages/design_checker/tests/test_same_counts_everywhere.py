@@ -66,7 +66,7 @@ def test_codes_summary_counts_each_books_rules_every_one_once_as_the_pane(view):
         assert "(" not in line.split(" · ")[0], line          # rules, as the pane says them: no places in brackets
         assert "parts not read yet" not in line, line           # nothing counted twice beside the rules
     # the books' rules in review add up to the headline's: every rule of every book waits on you or is to check by hand
-    numbers = [int(n) for n in re.findall(r"(\d+) (?:rules )?(?:wait on you|to check by hand)", present.export_line(view))]
+    numbers = [int(n) for n in re.findall(r"(\d+) (?:rules )?(?:wait on you|to review)", present.export_line(view))]
     books = sum(sum(1 for w in _worst_by_rule([i for i in view["items"] if i.get("law_key") == law]).values()
                     if w == "needs_review") for law in (RC, BC, EB))
     assert sum(numbers) == books

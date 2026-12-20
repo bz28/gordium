@@ -206,7 +206,7 @@ public static class ResultList
     {
         ListSection.Fails => "Does not comply",
         ListSection.Review => "Needs review",
-        ListSection.ByHand => "Check by hand or not checked yet",
+        ListSection.ByHand => "Architect review or not checked yet",
         ListSection.Complies => SettledTitle(rows.Select(r => r.Row.Verdict)),
         _ => throw new ArgumentOutOfRangeException(nameof(section)),
     };
@@ -397,7 +397,10 @@ public static class ResultList
                                              or BlockerEntry
                                              // and the fails' letter and a filter's grey lines (the pane redesign,
                                              // 2026-12-20): each fail reached and shown by the keyboard, each hidden book heard
-                                             or FailItemEntry or NoFailsEntry or HiddenBookEntry;
+                                             or FailItemEntry or NoFailsEntry or HiddenBookEntry
+                                             // and Architect review's explainer (GOD-30 review round 1: its "Reviewed never
+                                             // makes a rule pass" must reach a keyboard and a screen reader)
+                                             or ReviewIntroEntry;
 
     /// <summary>The section a row's foot shows, or null where its name already says it ("… (BCNYS 1031.2)" over
     /// "1031.2": the UX audit of 2026-12-06 found each row naming its section twice). The section stays in the row's
