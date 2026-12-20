@@ -325,9 +325,40 @@ public sealed class FlatTicksTests
         var row = FlatTicks.Rows(escape, new SetupDraft()).Single(r => r.E.Id == "wn01");
         Assert.DoesNotContain("pick it", row.Why, StringComparison.OrdinalIgnoreCase);
         Assert.Contains("tick it and untick this one", row.Why, StringComparison.Ordinal);
-        // the doors' line says the noted doors too (review round 1 of #546)
+        // Ben's words where every pre-tick is Gordium's own reading (review round 1 of #546)
+        Assert.Equal("Gordium pre-ticked the largest window in each bedroom. Check them, then Save.", FlatTicks.PreTickLine(escape, new SetupDraft()));
         var (_, _, exit) = Build();
-        Assert.Contains("noted as egress", FlatTicks.PreTickLine(exit, new SetupDraft()), StringComparison.Ordinal);
+        Assert.Equal("Gordium pre-ticked each door to the outside on the entry level. Check them, then Save.", FlatTicks.PreTickLine(exit, new SetupDraft()));
+    }
+
+    [Fact]
+    public void A_pre_tick_from_the_architect_s_egress_note_is_said_in_the_top_line()
+    {
+        var (_, escape, exit) = Build();
+        ChecklistLine Noted(ChecklistLine l, string id) => l with { Suggestions = [.. l.Suggestions.Select(x => x.Element == id ? x with { Noted = true } : x)] };
+        Assert.Equal("Gordium pre-ticked the largest window in each bedroom (or the one noted EGRESS). Check them, then Save.",
+                     FlatTicks.PreTickLine(Noted(escape, "wn01"), new SetupDraft()));
+        Assert.Equal("Gordium pre-ticked each door to the outside on the entry level (and each door noted EGRESS). Check them, then Save.",
+                     FlatTicks.PreTickLine(Noted(exit, "d104a"), new SetupDraft()));
+        // a noted one the architect unticked is no pre-tick shown: the plain words
+        var draft = new SetupDraft();
+        draft.TickMark(Marks.EscapeOpening, "wn01", escape.YesNo.Single(e => e.Id == "wn01").Name, false);
+        Assert.Null(FlatTicks.PreTickLine(Noted(escape, "wn01"), draft));
+    }
+
+    [Fact]
+    public void A_window_noted_egress_is_a_noted_suggestion()
+    {
+        var model = new RevitModel
+        {
+            Document = "flat", ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("301-1", "Bedroom", "301-1", true), Room("301-2", "Living", "301-2", false),
+                      Window("big", 4, 6, "Casement"), Window("eg", 2, 4, "Casement") with { Comments = "EGRESS" }],
+        };
+        var escape = SetupChecklist.Build(model, [new("big", "301-1", null, "l1", "Level 1", 0), new("eg", "301-1", null, "l1", "Level 1", 0)],
+                                          "building", routes: true).Single(l => l.Key == "escape_opening");
+        Assert.True(escape.Suggestions.Single(x => x.Element == "eg") is { Noted: true, Value.Integer: 1 });
+        Assert.Contains("(or the one noted EGRESS)", FlatTicks.PreTickLine(escape, new SetupDraft()), StringComparison.Ordinal);
     }
 
     [Fact]

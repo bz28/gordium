@@ -114,6 +114,9 @@ public sealed record Suggestion(string Element, bool OnType, MarkDefinition Mark
 {
     /// <summary>The write accepting it makes.</summary>
     public MarkWrite Write => new(Element, OnType, Mark, Value, Label);
+
+    /// <summary>Taken from the architect's own note on it ("EGRESS": RevitNotes), not Gordium's reading of the model.</summary>
+    public bool Noted { get; init; }
 }
 
 /// <summary>One fact inside the building, as one line of the checklist: how many of its elements (or types) are set,
@@ -1800,7 +1803,7 @@ public static class SetupChecklist
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
                         $"{Noted(w)!.Basis}, in {RoomName(room)}, a sleeping room: your note, taken as its escape " +
                         $"opening{(OperationOf(w) is null ? " (its operation not set)" : "")}; the law measures its clear opening, " +
-                        $"which the check reads once set{only}"));
+                        $"which the check reads once set{only}") { Noted = true });
                 else if (ReferenceEquals(w, chosen))
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(w),
                         $"the largest operable window of {RoomName(room)}, a sleeping room, by its frame ({Feet(w.TypeWidth)} x " +
@@ -1834,7 +1837,7 @@ public static class SetupChecklist
         foreach (var o in unsetOpenings.Where(o => escapeSuggestions.All(x => x.Element != o.UniqueId)))
             if (Noted(o) is { } note)
                 escapeSuggestions.Add(new(o.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 1), "Yes", OpeningName(o),
-                    $"{note.Basis}: your note"));
+                    $"{note.Basis}: your note") { Noted = true });
         escapeSuggestions.RemoveAll(x => escapeMoot.Contains(x.Element));
 
         // ---- exit doors: a door to the outside on the entry level (the lowest level with one)
@@ -1848,7 +1851,7 @@ public static class SetupChecklist
             if (RevitNotes.ExitDoor(d) is { } note)               // the architect's own "EGRESS" on the door
             {
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
-                    $"{note.Basis}: your note. Each dwelling unit needs one exit door (R318.2)"));
+                    $"{note.Basis}: your note. Each dwelling unit needs one exit door (R318.2)") { Noted = true });
                 continue;
             }
             if (!side.TryGetValue(d.UniqueId, out var s))

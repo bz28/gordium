@@ -156,15 +156,18 @@ public static class FlatTicks
     }
 
     /// <summary>The one line at the top saying what Gordium pre-ticked (Ben, 2026-12-20: no word on each row), while any
-    /// row still shows one; else null.</summary>
+    /// row still shows one; else null. Ben's words, "the largest window in each bedroom", and "(or the one noted EGRESS)"
+    /// added only where a pre-tick shown came from the architect's own note (review round 1 of #546).</summary>
     public static string? PreTickLine(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
-        if (!Rows(line, draft).Any(r => r.Source == FlatSource.PreTicked))
+        var shown = Rows(line, draft).Where(r => r.Source == FlatSource.PreTicked).Select(r => r.E.Id).ToHashSet(StringComparer.Ordinal);
+        if (shown.Count == 0)
             return null;
+        var noted = line.Suggestions.Any(x => !x.OnType && x.Noted && x.Value.Integer == 1 && shown.Contains(x.Element));
         return line.Key == TickBoxes.ExitDoorKey
-            ? "Gordium pre-ticked each door to the outside on the entry level, and each door you noted as egress. Check them, then Save."
-            : "Gordium pre-ticked the largest window in each bedroom. Check them, then Save.";
+            ? $"Gordium pre-ticked each door to the outside on the entry level{(noted ? " (and each door noted EGRESS)" : "")}. Check them, then Save."
+            : $"Gordium pre-ticked the largest window in each bedroom{(noted ? " (or the one noted EGRESS)" : "")}. Check them, then Save.";
     }
 
     /// <summary>The line under the list: what Save does with an unticked box, and what a blank leaves until then.</summary>
