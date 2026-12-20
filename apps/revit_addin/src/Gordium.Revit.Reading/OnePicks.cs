@@ -79,11 +79,25 @@ public static class OnePicks
         return shown is not null && g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == (m == shown));
     }
 
-    /// <summary>Whether a room number's prefix is its level's own name: a word of the level's ("10" of "Level 10", "B1"
-    /// of "B1"), so the number counts rooms on the level, not in a unit.</summary>
-    public static bool IsLevel(string prefix, string? level) =>
-        !string.IsNullOrWhiteSpace(level) && level.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries)
-                                                  .Any(w => string.Equals(w.TrimStart('0'), prefix.TrimStart('0'), StringComparison.OrdinalIgnoreCase));
+    /// <summary>Whether a room number's prefix is its level's own name, so the number counts rooms on the level, not in a
+    /// unit: a word of the level's ("10" of "Level 10", "B1" of "B1"), or the level's number with at most one letter
+    /// before it that begins a word of the level's ("L1" or "01" of "Level 1", "01" of "L1" or "1st Floor", "B1" of
+    /// "Basement 1"; review round 5). A letter after the number is a unit's ("2B" of "Level 2"), and so is one no word of
+    /// the level begins ("A1" of "Level 1").</summary>
+    public static bool IsLevel(string prefix, string? level)
+    {
+        if (string.IsNullOrWhiteSpace(level) || string.IsNullOrWhiteSpace(prefix))
+            return false;
+        var words = level.Split([' ', '-', '_', '.'], StringSplitOptions.RemoveEmptyEntries);
+        if (words.Any(w => string.Equals(w.TrimStart('0'), prefix.Trim().TrimStart('0'), StringComparison.OrdinalIgnoreCase)))
+            return true;
+        var m = System.Text.RegularExpressions.Regex.Match(prefix.Trim(), @"^([A-Za-z]?)0*(\d+)$");
+        if (!m.Success)
+            return false;
+        var letter = m.Groups[1].Value;
+        return System.Text.RegularExpressions.Regex.Matches(level, @"\d+").Any(d => d.Value.TrimStart('0') == m.Groups[2].Value)
+               && (letter.Length == 0 || words.Any(w => w.StartsWith(letter, StringComparison.OrdinalIgnoreCase)));
+    }
 
     /// <summary>A heading's or name's sort key: its numbers padded, so "Apartment 2" comes before "Apartment 10".</summary>
     public static string SortKey(string text) =>
@@ -121,10 +135,10 @@ public static class OnePicks
                ?? (g.Members.Count > 0 && g.Members.All(m => value.GetValueOrDefault(m) == false) ? None : null);
     }
 
-    /// <summary>What "Accept N picks" writes: on each row showing Gordium's pick its suggested Yes, and on each row
-    /// showing Gordium's pick or a Yes the model holds, Gordium's suggested No on the room's other blank ones. Never a No
-    /// Gordium doesn't suggest (a window noted EGRESS or "Egress?" stays blank: review round 3); never a row the
-    /// architect answered.</summary>
+    /// <summary>What "Accept N picks" writes: on each row showing Gordium's pick (and only those: review round 4) its
+    /// suggested Yes, and Gordium's suggested No on the room's other blank ones. Never a No Gordium doesn't suggest (a
+    /// window noted EGRESS or "Egress?" stays blank: review round 3); never a row the model or the architect
+    /// answered.</summary>
     public static IReadOnlyList<Suggestion> Accepts(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
@@ -133,22 +147,18 @@ public static class OnePicks
         var take = new List<Suggestion>();
         foreach (var r in AcceptRows(line, draft))
         {
-            if (r.State == PickState.GordiumsPick)
-                take.Add(suggested[r.Shown!]);
+            take.Add(suggested[r.Shown!]);
             take.AddRange(r.Row.Members.Where(m => m != r.Shown && blank.Contains(m) && suggested.TryGetValue(m, out var s) && s.Value.Integer == 0)
                                        .Select(m => suggested[m]));
         }
         return take;
     }
 
-    /// <summary>The rows Accept N picks answers (N): Gordium's picks, and a Yes the model holds whose others Gordium
-    /// suggests No.</summary>
+    /// <summary>The rows Accept N picks answers (N): Gordium's picks alone (review round 4).</summary>
     public static IReadOnlyList<PickRowView> AcceptRows(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
-        var blank = line.YesNo.Where(e => e.Value is null).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
-        return [.. Rows(line, draft).Where(r => r.State == PickState.GordiumsPick
-                                             )];
+        return [.. Rows(line, draft).Where(r => r.State == PickState.GordiumsPick)];
     }
 
     /// <summary>The ids the rows decide (never drawn again as a tick box).</summary>

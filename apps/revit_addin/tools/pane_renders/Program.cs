@@ -752,7 +752,7 @@ internal static class Program
                                 }, width: 680);
                         }
                         // the step 3 redesign (Ben, 2026-12-19): escape windows one pick per bedroom, under its apartment, each
-                        // tagged; unit entry doors one per apartment; Pass through never asked of a corridor
+                        // tagged; unit entry doors one per apartment; Pass through asked of the corridor too
                         {
                             var (flats, flatSides) = God6Data.FlatsModel();
                             var flatDraft = new SetupDraft();
@@ -808,8 +808,8 @@ internal static class Program
                                       "05k: the question, and the corridor's door as a chip under Other doors");
                             }, width: 680);
                             var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");
-                            Check(passLine.YesNo.All(e => e.Id != "c1") && passLine.NotAsked == 1,
-                                  "05l: Pass through never asked of the corridor (its answer changes nothing: IBC 1014.2, decision 1a)");
+                            Check(passLine.YesNo.Any(e => e.Id == "c1") && passLine.NotAsked == 0,
+                                  "05l: Pass through asked of the corridor too (left blank, a route never crosses it: decision 1a; review round 5)");
                         }
                         var ticked = new SetupDraft();
                         ticked.SeeRooms(SleepingRooms.Rows(rooms, ticked));

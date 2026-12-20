@@ -1967,18 +1967,13 @@ public static class SetupChecklist
                           NotGiven(Marks.CanBeLocked, rooms, YesNoSet), false, false,
                           "Whether a room can be locked against those passing through is hardware and operation, not drawn in Revit.", route, [], [])
                       { YesNo = Each(Marks.CanBeLocked) });
-            // never asked of a room whose use is held as Corridor: a route may cross a corridor whatever Pass through says
-            // (IBC 1014.2, decision 1a: docs/decisions/2026-11-20_route_measurement.md; routes/intervening.py), so its
-            // answer changes nothing (Ben, 2026-12-19). A blank use leaves it asked.
-            // a corridor holding No is still asked: the checker reads that No (routes/discharge_level.py: not used only
-            // for egress), so the architect can see and undo it (review round 4)
-            var crossing = rooms.Where(r => RoomUses.Table.Of(Marks.Text(MarkReading.Value(r, Marks.Use))) != "corridor"
-                                            || Marks.YesNo(MarkReading.Value(r, Marks.PassThrough)) == false).ToList();
-            lines.Add(new ChecklistLine("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, crossing, YesNoSet), crossing.Count,
-                          NotGiven(Marks.PassThrough, crossing, YesNoSet), false, false,
-                          "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent." +
-                          (crossing.Count < rooms.Count ? " Not asked of a room used as a corridor: a route may cross it anyway." : ""), route, [], [])
-                      { YesNo = [.. Each(Marks.PassThrough).Where(e => crossing.Any(r => r.UniqueId == e.Id))], NotAsked = rooms.Count - crossing.Count });
+            // asked of every room, a corridor too: the checker reads each answer of a corridor's (blank: it is never crossed,
+            // routes/floor.py _room and decision 1a's "No lockable or pass_through: not crossable"; Yes: occupant_load.py;
+            // No: discharge_level.py), so none is "changes nothing" (review round 5)
+            lines.Add(new ChecklistLine("pass_through", Marks.PassThrough, "Pass through", "rooms", Given(Marks.PassThrough, rooms, YesNoSet), rooms.Count,
+                          NotGiven(Marks.PassThrough, rooms, YesNoSet), false, false,
+                          "Whether a room is accessory to those it serves, with a discernible path (IBC 1014.2 item 1), is the design's intent.", route, [], [])
+                      { YesNo = Each(Marks.PassThrough) });
             // only the exits are marked: every other door stays blank (not an exit), so the line counts the exits
             var exits = Given(Marks.Exit, doors, ExitSet);
             lines.Add(new("exit", Marks.Exit, "Exits", "doors", exits, doors.Count,

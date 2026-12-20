@@ -5,7 +5,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// <summary>The step 3 redesign (Ben, 2026-12-19): each bedroom picks one escape window, each apartment one exit door.
 /// A pick writes that one Yes and the room's others No; None of these writes all No; a bedroom whose model marks two
 /// Yes shows the first, "+1", and nothing is rewritten unless the architect picks. A blank is never written; a
-/// suggestion only by Accept. Pass through is never asked of a corridor.</summary>
+/// suggestion only by Accept. Pass through is asked of every room, a corridor too (review round 5).</summary>
 public sealed class OnePicksTests
 {
     private static Dictionary<Guid, MarkValue> M(params (MarkDefinition Mark, MarkValue Value)[] marks) => marks.ToDictionary(m => m.Mark.Guid, m => m.Value);
@@ -136,15 +136,27 @@ public sealed class OnePicksTests
     }
 
     [Fact]
-    public void Each_apartment_picks_one_door_out_and_the_corridor_is_never_asked_pass_through()
+    public void Each_apartment_picks_one_door_out_and_the_corridor_is_asked_pass_through()
     {
         var (lines, _, exit) = Build();
         Assert.Equal(["Apartment 101", "Apartment 104"], exit.OnePick.Select(g => g.Name));
         Assert.Equal(["d104a", "d104b"], exit.OnePick[1].Members);
+        // a corridor left blank is never crossed by a route (routes/floor.py _room, decision 1a), so it is asked, counted
+        // and listed blank like any room (review round 5: it was hidden, the line reading done)
         var pass = lines.Single(l => l.Key == "pass_through");
-        Assert.DoesNotContain(pass.YesNo, e => e.Id == "c1");
-        Assert.Equal(1, pass.NotAsked);
-        Assert.Equal(4, pass.Total);
+        Assert.Contains(pass.YesNo, e => e.Id == "c1" && e.Value is null);
+        Assert.Contains("c1", pass.Unset);
+        Assert.Equal(0, pass.NotAsked);
+        Assert.Equal(5, pass.Total);
+        Assert.DoesNotContain("Not asked of a room used as a corridor", pass.WhyAsked, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_corridor_s_blank_pass_through_is_said_to_the_checker()
+    {
+        var notes = new List<InteriorNote>();
+        RouteReader.RoomMarks(new RoomMarks("c1", "Corridor", false, Use: "corridor", Lockable: false), new System.Text.Json.Nodes.JsonObject(), notes);
+        Assert.Contains(notes, n => n.Part == "c1" && n.Field == "pass_through");
     }
 
     [Fact]
@@ -205,6 +217,13 @@ public sealed class OnePicksTests
         Assert.True(OnePicks.IsLevel("B1", "B1 - Basement"));
         Assert.False(OnePicks.IsLevel("101", "Level 1"));
         Assert.False(OnePicks.IsLevel("2B", "Level 2"));
+        // the level's number with a level letter before it, or inside a word of the level's (review round 5)
+        Assert.True(OnePicks.IsLevel("L1", "Level 1"));
+        Assert.True(OnePicks.IsLevel("01", "L1"));
+        Assert.True(OnePicks.IsLevel("01", "1st Floor"));
+        Assert.True(OnePicks.IsLevel("B1", "Basement 1"));
+        Assert.False(OnePicks.IsLevel("A1", "Level 1"));                 // a letter no word of the level begins: a unit's
+        Assert.False(OnePicks.IsLevel("12", "Level 1"));
         var model = new RevitModel
         {
             Document = "corridor", ProjectMarks = new Dictionary<Guid, MarkValue>(),
