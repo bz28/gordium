@@ -97,11 +97,12 @@ internal static class PanelLook
     }
 
     /// <summary>A status's glyph, <paramref name="size"/> pixels square: its outline in the status colour (filled
-    /// when it has a fill), its mark inside; its word as its tooltip and the name a screen reader says.</summary>
+    /// when it has a fill: a round icon's disc), its mark inside (on a disc in status.on); its word as its tooltip and
+    /// the name a screen reader says.</summary>
     internal static W.FrameworkElement Glyph(PanelStatus s, double size = 16)
     {
         var look = StatusLook.GlyphOf(s);
-        var colour = StatusLook.Ink(s);                          // the glyph's own ink (the Gordium ochre, sage, slate)
+        var colour = StatusLook.Ink(s);                          // the status's hue (the one palette)
         var outline = new S.Path { StrokeThickness = 1.4, StrokeLineJoin = M.PenLineJoin.Round };
         outline.SetResourceReference(S.Path.DataProperty, GlyphKey(s, outline: true));
         outline.SetResourceReference(S.Shape.StrokeProperty, colour);
@@ -113,7 +114,7 @@ internal static class PanelLook
             StrokeLineJoin = M.PenLineJoin.Round,
         };
         mark.SetResourceReference(S.Path.DataProperty, GlyphKey(s, outline: false));
-        mark.SetResourceReference(S.Shape.StrokeProperty, colour);
+        mark.SetResourceReference(S.Shape.StrokeProperty, look.MarkInk ?? colour);   // a round icon's glyph on its disc
         var canvas = new C.Canvas { Width = 16, Height = 16 };
         canvas.Children.Add(outline);
         canvas.Children.Add(mark);

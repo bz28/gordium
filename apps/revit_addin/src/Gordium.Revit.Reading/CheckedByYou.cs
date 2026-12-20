@@ -30,8 +30,8 @@ public static class CheckedByYou
     /// <summary>Its words: "Checked by you (3)".</summary>
     public static string Words(CheckedByYouEntry e) => $"Checked by you ({(e ?? throw new ArgumentNullException(nameof(e))).Lines})";
 
-    /// <summary>Its tick mark (in the by-hand blue: never the pass's green).</summary>
-    public const string Mark = "✓";
+    /// <summary>Its mark: the architect review ✎, in the by-hand blue (never the pass's ✓ or green).</summary>
+    public const string Mark = "✎";
 
     /// <summary>Its hover.</summary>
     public const string Tip = "Your own checks, gathered at the end of this section. Each is still to check by hand: a tick never makes a rule pass.";

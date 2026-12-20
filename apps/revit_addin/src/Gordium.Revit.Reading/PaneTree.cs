@@ -172,9 +172,10 @@ public static class PaneTree
         return f == PaneFilter.Review ? jobs.Review : f == PaneFilter.NeedsInput ? jobs.NeedsInput : 0;
     }
 
-    /// <summary>The colour a filter's button is drawn in: its status's, a job's the Needs you amber (each is the
-    /// architect's to do); null for All.</summary>
-    public static RowStatus? ColourOf(PaneFilter f) => StatusOf(f) ?? (JobsOf(f) is not null ? RowStatus.NeedsYou : null);
+    /// <summary>The colour a filter's button is drawn in: its status's; Needs input the Needs you amber, Architect review
+    /// the by-hand blue its rows wear (the redesign's one palette: a filter and its rows share one colour); null for All.</summary>
+    public static RowStatus? ColourOf(PaneFilter f) => StatusOf(f)
+        ?? (f == PaneFilter.Review ? RowStatus.ByHand : JobsOf(f) is not null ? RowStatus.NeedsYou : null);
 
     // ---- words, icons, colours ------------------------------------------------------------------------------------
 

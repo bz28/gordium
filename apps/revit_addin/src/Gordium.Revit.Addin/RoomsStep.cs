@@ -121,7 +121,7 @@ internal sealed class RoomsStep : ISetupStep
         }
         if (done.Count > 0)
         {
-            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.TreePassInk));
+            Children.Add(Ink(Overline(RoomsMarks.SetHeading, top: 16), PanelTokens.TextMuted));
             var showAll = done.Count <= 3 || _open.Contains(MoreSetKey);
             foreach (var i in showAll ? done : done.Take(2))
                 SetLine(i);
@@ -281,7 +281,7 @@ internal sealed class RoomsStep : ISetupStep
     }
 
     /// <summary>One row of SET FROM THE MODEL, on the cards' grid (Ben's walkthrough, 2026-12-19: the rows sat centred
-    /// and indented apart): ✓ at the left edge, the name over its count, › at the right edge; the whole row a button.</summary>
+    /// and indented apart): a muted ● at the left edge, the name over its count, › at the right edge; the whole row a button.</summary>
     private static C.Button SetRow(string name, string count, bool open, Action click)
     {
         var row = new C.DockPanel { LastChildFill = true };
@@ -289,7 +289,7 @@ internal sealed class RoomsStep : ISetupStep
         chevron.VerticalAlignment = W.VerticalAlignment.Center;
         C.DockPanel.SetDock(chevron, C.Dock.Right);
         row.Children.Add(chevron);
-        var tick = Ink(Words("✓", Body, semibold: true), PanelTokens.TreePassInk);
+        var tick = Ink(Words("●", Body, semibold: true), PanelTokens.TextMuted);   // never ✓ or green: a measured pass's alone
         tick.Width = 18;
         tick.VerticalAlignment = W.VerticalAlignment.Top;
         C.DockPanel.SetDock(tick, C.Dock.Left);

@@ -1173,8 +1173,8 @@ public sealed class EntryView : C.Border
             if (fill is not null)
             {
                 face.SetResourceReference(BackgroundProperty, fill);
-                // its keyboard-focus ring, in the words' own ink (the chosen style's ring is covered by the fill: the
-                // colour review's to-do)
+                // the keyboard's ring is the shared 2 px focus ring outside the button (PanelStyles.xaml focus.ring),
+                // never covered by the fill: no second ring of its own
                 face.BorderThickness = new W.Thickness(2);
                 face.Padding = new W.Thickness(6, 0, 6, 0);
                 face.SetResourceReference(C.Border.BorderBrushProperty, fill);      // the fill to its edge, unfocused
@@ -1191,9 +1191,6 @@ public sealed class EntryView : C.Border
             // filled: the face is the whole button, never inside the chosen style's slate frame (colour review)
             if (fill is not null)
             {
-                // focused: a ring in the text colour, which stands out from the pane and the fill alike
-                chip.IsKeyboardFocusWithinChanged += (_, _) =>
-                    face.SetResourceReference(C.Border.BorderBrushProperty, chip.IsKeyboardFocusWithin ? PanelTokens.Text : fill);
                 chip.Padding = new W.Thickness(0);
                 chip.BorderThickness = new W.Thickness(0);
             }
@@ -1342,7 +1339,7 @@ public sealed class EntryView : C.Border
     {
         var e = item.Entry;
         var line = Opener(item.Host, e.Key, canOpen: true, e.Open, PanelStatus.NotApplicable, 12, new W.Thickness(8 + 14 * e.Depth, 6, 8, 6));
-        line.Children[1].Visibility = W.Visibility.Collapsed;              // its own tick mark below, in the by-hand blue
+        line.Children[1].Visibility = W.Visibility.Collapsed;              // its own ✎ mark below, in the by-hand blue
         line.Tag = CheckedByYouTag;
         line.ToolTip = CheckedByYou.Tip;
         var ink = e.Stale ? PanelTokens.TextMuted : PanelTokens.TreeByHandInk;

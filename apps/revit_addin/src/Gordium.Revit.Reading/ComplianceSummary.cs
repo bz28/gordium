@@ -369,9 +369,10 @@ public static class ComplianceSummary
         var light = PanelTokens.Colours(PanelTheme.Light);
         var ink = light[StatusLook.Colour(s)].ToString();
         var fill = look.Fill is { } f ? light[f].ToString() : "none";
+        var mark = look.MarkInk is { } m ? light[m].ToString() : ink;
         return $"<svg viewBox=\"0 0 16 16\" role=\"img\" aria-label=\"{E(StatusLook.Word(s))}\">" +
                $"<path d=\"{look.Outline}\" fill=\"{fill}\" stroke=\"{ink}\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/>" +
-               $"<path d=\"{look.Mark}\" fill=\"none\" stroke=\"{ink}\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
+               $"<path d=\"{look.Mark}\" fill=\"none\" stroke=\"{mark}\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>";
     }
 
     private static string E(string s) => WebUtility.HtmlEncode(s);

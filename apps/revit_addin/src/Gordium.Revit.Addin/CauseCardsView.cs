@@ -87,7 +87,7 @@ internal static class CauseCardsView
         var badge = new C.Border { Width = 18, Height = 18, CornerRadius = new W.CornerRadius(9), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };
         badge.SetResourceReference(C.Border.BackgroundProperty, StatusLook.Colour(status));
         var num = new C.TextBlock { Text = number.ToString(), FontSize = 11, FontWeight = W.FontWeights.SemiBold, HorizontalAlignment = W.HorizontalAlignment.Center, VerticalAlignment = W.VerticalAlignment.Center };
-        num.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.BgSurface);
+        num.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.StatusOn);   // a round icon's glyph on its disc
         badge.Child = num;
         C.DockPanel.SetDock(badge, C.Dock.Left);
         first.Children.Add(badge);
