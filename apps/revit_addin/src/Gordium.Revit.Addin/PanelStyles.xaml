@@ -424,7 +424,7 @@
     </Setter>
   </Style>
 
-  <!-- the search box: the surface, a line, the accent when focused -->
+  <!-- the search box: the surface, a line; the keyboard shown by the shared 2 px ring -->
   <Style TargetType="TextBox">
     <Setter Property="Foreground" Value="{DynamicResource text}" />
     <Setter Property="Background" Value="{DynamicResource bg.surface}" />
@@ -444,8 +444,6 @@
             <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" Focusable="False"
                           HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden" />
           </Border>
-          <ControlTemplate.Triggers>
-          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>
@@ -517,8 +515,6 @@
               </Border>
             </Popup>
           </Grid>
-          <ControlTemplate.Triggers>
-          </ControlTemplate.Triggers>
         </ControlTemplate>
       </Setter.Value>
     </Setter>

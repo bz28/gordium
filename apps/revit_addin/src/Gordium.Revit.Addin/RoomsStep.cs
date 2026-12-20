@@ -281,7 +281,7 @@ internal sealed class RoomsStep : ISetupStep
     }
 
     /// <summary>One row of SET FROM THE MODEL, on the cards' grid (Ben's walkthrough, 2026-12-19: the rows sat centred
-    /// and indented apart): ✓ at the left edge, the name over its count, › at the right edge; the whole row a button.</summary>
+    /// and indented apart): a muted ● at the left edge, the name over its count, › at the right edge; the whole row a button.</summary>
     private static C.Button SetRow(string name, string count, bool open, Action click)
     {
         var row = new C.DockPanel { LastChildFill = true };
