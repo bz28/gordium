@@ -1,0 +1,29 @@
+# documentation_steps
+
+The checker behind Revit Documentation (`apps/revit_documentation`): steps 01 (confirm room uses) and 02 (classify
+occupancies) of Phase II, under the 2025 Building Code of New York State. Plain Python, no AI: the same model and the
+same rules give the same answer (principle 3); anything not known is asked or left for review, never a pass
+(principle 4); every finding cites its section and quotes the code (principle 5).
+
+The add-in reads the model and sends it as one JSON line (`documentation_steps/read_format.md`); this answers with what
+each room is, what is asked, and what passes. A click asks it what to write; the add-in only writes it.
+
+    python -m documentation_steps serve          one JSON question a line in, one answer a line out
+    python -m documentation_steps check <read>   prints the answer for a saved read
+
+## Files
+
+| Path | Contents |
+|---|---|
+| `documentation_steps/rules/uses.yaml` | The 76 room uses the architect picks from, each with its decision table and Table 1004.5 row |
+| `documentation_steps/rules/decisions.yaml` | How a use gets its group: rows with the section and the code's own words |
+| `documentation_steps/rules/facts.yaml` | The 33 questions a group can turn on, each with its section |
+| `documentation_steps/rules/groups.yaml`, `steps.yaml` | Groups and their colours, the steps. Table 1004.5's factors are read from the Building Code rulebook (`regulations/.../records/occupant_load_factors.yaml`) |
+| `documentation_steps/stage1.py` | Steps 01 and 02 |
+| `documentation_steps/room_use.py`, `group.py` | The suggested use from a room's name; the group from a use and its facts |
+| `documentation_steps/actions.py` | What a click writes |
+| `tests/` | 278 tests; `test_quotes.py` checks every quote letter for letter against the code's text, kept outside the repo (skipped without it: `$GORDIUM_DOCS_CODE_BOOK`) |
+
+## Tests
+
+    python -m pytest packages/documentation_steps
