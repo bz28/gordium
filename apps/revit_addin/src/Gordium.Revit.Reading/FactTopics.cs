@@ -96,12 +96,16 @@ public static class FactTopics
     public static string CountWords(int answered, int facts) =>
         answered > 0 ? $"{answered} answered" : facts.ToString(System.Globalization.CultureInfo.InvariantCulture);
 
-    /// <summary>Whether a field holds an answer, chosen here or saved (a blank is not answered).</summary>
+    /// <summary>Whether a field holds an answer, chosen here or saved (a blank is not answered). A field with choices
+    /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its toggle or menu shows: review round
+    /// 1, words Revit holds that match no choice counted as answered beside a toggle saying "Not answered"); a typed
+    /// field (a number, a length, words) holds what it says.</summary>
     public static bool Answered(SetupField field, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(field);
         ArgumentNullException.ThrowIfNull(draft);
-        return (draft.Chosen(field.Mark) ?? field.CurrentChoice?.Value ?? field.Current) is { Length: > 0 };
+        var held = field.Choices.Count > 0 ? ChooseMenu.Held(field) : field.Current;
+        return (draft.Chosen(field.Mark) ?? held) is { Length: > 0 };
     }
 
     /// <summary>The search box's hint.</summary>

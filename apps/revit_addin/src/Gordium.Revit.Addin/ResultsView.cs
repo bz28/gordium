@@ -143,6 +143,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         _exportFoot.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
         _exportFoot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        _saveBar.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        _saveBar.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        _saveBar.Visibility = W.Visibility.Collapsed;
         var line = new C.DockPanel();
         var excel = new C.Button { Content = "Export to Excel", Padding = new W.Thickness(10, 1, 10, 1), Margin = new W.Thickness(6, 0, 0, 0),
                                    ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result" };
@@ -177,7 +180,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         undo.Margin = new W.Thickness(8, 0, 0, 0);
         saveLine.Children.Add(undo);
         _saveFoot = (saveLine, save);
-        foot.Children.Add(saveLine);
+        _saveBar.Child = saveLine;
         foot.Children.Add(line);
         _exportFoot.Child = foot;
         SaveFootNow();
@@ -189,8 +192,20 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     private (C.DockPanel Line, C.Button Button)? _saveFoot;
 
-    /// <summary>How many answers chosen in place a Save would write: every question field the draft changes.</summary>
-    internal int PendingAnswers => _content?.Questions is { } fields ? ProjectQuestions.PendingCount(fields, _answers) : 0;
+    /// <summary>The foot's Save, under the body so it shows below a result's page as below the list (an answer given on
+    /// the page is saved from there: render 18).</summary>
+    private readonly C.Border _saveBar = new() { BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 6, 12, 0) };
+
+    /// <summary>Whether the body shown is the results list or a result's page (the foot's Save shows only there).</summary>
+    private bool ShowsAnswers => _bodyHost.Child is { } b && (ReferenceEquals(b, _results) || ReferenceEquals(b, _detail));
+
+    /// <summary>The fields the foot's Save counts and writes: those of the questions the results ask now (a follow-up
+    /// hidden by its parent's answer is not one: review round 1), or none before results.</summary>
+    private IReadOnlyList<SetupField> AskedFields() =>
+        _content is { Questions: { } fields, Model.Views: { } views } ? ResultViews.AskedFields(views, fields, _answers) : [];
+
+    /// <summary>How many answers chosen in place a Save would write: every asked question's field the draft changes.</summary>
+    internal int PendingAnswers => ProjectQuestions.PendingCount(AskedFields(), _answers);
 
     /// <summary>The foot's Save as the draft stands: "Save N answers and check", shown only while an answer is pending,
     /// greyed while a check runs (no second check starts).</summary>
@@ -200,23 +215,19 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             return;
         var n = PendingAnswers;
         f.Line.Visibility = n > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        _saveBar.Visibility = n > 0 && ShowsAnswers ? W.Visibility.Visible : W.Visibility.Collapsed;
         f.Button.Content = ProjectQuestions.SaveWords(n);
         W.Automation.AutomationProperties.SetName(f.Button, ProjectQuestions.SaveWords(n));
-        f.Button.IsEnabled = n > 0 && !_checkAgainState.IsRunning;
+        f.Button.IsEnabled = n > 0 && !_checkAgainState.Busy;
     }
 
     /// <summary>The foot's Save: every answer chosen in place, written as one undo, then the check.</summary>
     private void SaveAll()
     {
-        // never a second check while one runs (the button is greyed then; Enter on a card's foot comes here too)
-        if (_checkAgainState.IsRunning)
+        // never a write while a check runs or waits to start (the button is greyed then; Enter on a card's foot comes here too)
+        if (_checkAgainState.Busy)
             return;
-        if (_content?.Questions is not { } fields)
-        {
-            Say("Nothing to save yet: choose an answer first.");
-            return;
-        }
-        SaveFields(fields);
+        SaveFields(AskedFields());
     }
     private Func<W.UIElement>? _summary;                     // the state and the counts: the list's first entry
     private readonly C.WrapPanel _chips = new() { Margin = new W.Thickness(0, 4, 0, 0) };
@@ -412,6 +423,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         all.Children.Add(band);
         C.DockPanel.SetDock(SelectionSlot, C.Dock.Top);         // the selection strip's slot (UI change 14: PaneExtras)
         all.Children.Add(SelectionSlot);
+        C.DockPanel.SetDock(_saveBar, C.Dock.Bottom);           // the one Save, under the list and under a result's page
+        all.Children.Add(_saveBar);
         all.Children.Add(_bodyHost);
         Content = all;
         ShowBody(_missingScroll);
@@ -503,6 +516,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     {
         _bodyHost.Child = body;
         UpdateTabs();
+        SaveFootNow();
     }
 
     /// <summary>Which tab is selected now (the renders read it).</summary>

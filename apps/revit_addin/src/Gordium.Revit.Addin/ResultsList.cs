@@ -752,7 +752,7 @@ public sealed class EntryView : C.Border
                 {
                     var target = control as C.Button ?? (control as C.Panel)?.Children.OfType<C.Button>().FirstOrDefault();
                     target?.Focus();
-                }, W.Threading.DispatcherPriority.Input);
+                }, W.Threading.DispatcherPriority.Loaded);      // as the pane's steps (ResultsPane.StepPriority): never Input
         }
         Draw(false);
         box.Tag = new LiveAnswerBox(f.Mark, () => Draw(false));

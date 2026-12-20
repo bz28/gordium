@@ -13,7 +13,7 @@ namespace Gordium.Revit.Addin;
 /// for a question with other answers, a "Choose… ▾" menu with "Clear answer" (<see cref="Menu"/>). Both choose into a
 /// draft only: nothing is written until Save. What each click does is <see cref="YesNoToggle"/>'s and
 /// <see cref="ChooseMenu"/>'s (Gordium.Revit.Reading, tested); this only draws it and passes the click on. A saved answer
-/// is drawn in the marked colour, never the pass green, and never with a ✓.
+/// is drawn in the marked colour, never the pass green, and never with a pass tick.
 /// </summary>
 internal static class AnswerSwitch
 {
@@ -112,14 +112,13 @@ internal static class AnswerSwitch
         }
         // a mouse click answers by the half clicked when blank (a key's click, Space or Enter, has no half: it answers
         // nothing on a blank toggle, never a side the architect didn't pick)
-        bool? half = null;
-        button.PreviewMouseLeftButtonDown += (_, e) => half = e.GetPosition(button).X >= button.ActualWidth / 2;
-        button.Click += (_, _) =>
-        {
-            var rightHalf = half;
-            half = null;
-            Apply(YesNoToggle.Click(choices, chosen, held, rightHalf));
-        };
+        // the half comes only from the left button released on this toggle while pressed (ToggleRelease), for the click
+        // that release makes (WPF's Button clicks in its own mouse-up handling, before the handler that clears it); a
+        // click with none (a key, a screen reader's or voice control's invoke) has no half
+        var release = new ToggleRelease();
+        button.PreviewMouseLeftButtonUp += (_, e) => release.Released(e.GetPosition(button).X, button.ActualWidth, button.IsPressed);
+        button.AddHandler(W.UIElement.MouseLeftButtonUpEvent, new I.MouseButtonEventHandler((_, _) => release.Clear()), handledEventsToo: true);
+        button.Click += (_, _) => Apply(YesNoToggle.Click(choices, chosen, held, release.Take()));
         button.PreviewKeyDown += (_, e) =>
         {
             bool? yes = e.Key switch

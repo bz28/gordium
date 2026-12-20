@@ -121,6 +121,30 @@ public static class YesNoToggle
 /// <summary>The "Choose… ▾" menu's rules: a single question with more than two answers (or answers other than Yes and
 /// No). Blank says "Choose…"; every choice is listed, then "Clear answer", which takes the architect's unsaved answer
 /// back (one saved in Project Information stays: Revit can't empty it from here). No "Not sure".</summary>
+/// <summary>The half of a toggle a mouse click answers (review round 1 of GOD-29): taken only from a left button
+/// released on the toggle while it is pressed (the release that makes WPF's click), and used by that one click. A click
+/// with no such release (Space, Enter, a screen reader's or voice control's invoke) has no half, so on a blank toggle
+/// it answers nothing, never a side read from wherever the pointer last was.</summary>
+public sealed class ToggleRelease
+{
+    private bool? _right;
+
+    /// <summary>A left button released over the toggle at <paramref name="x"/> of its <paramref name="width"/>; only a
+    /// release while the toggle is pressed (the press began on it) gives a half.</summary>
+    public void Released(double x, double width, bool pressed) => _right = pressed && width > 0 ? x >= width / 2 : null;
+
+    /// <summary>The half the release gave, for the click it makes; any later click has none.</summary>
+    public bool? Take()
+    {
+        var right = _right;
+        _right = null;
+        return right;
+    }
+
+    /// <summary>The release handled (its click made, or none): a half not taken is dropped.</summary>
+    public void Clear() => _right = null;
+}
+
 public static class ChooseMenu
 {
     /// <summary>The menu's words while nothing is chosen or held.</summary>
