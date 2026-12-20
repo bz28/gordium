@@ -261,6 +261,11 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// is for (SetupFacts.PlaceChanged).</summary>
     public string? AddressSaved { get; init; }
 
+    /// <summary>The district the project holds (the "Gordium: Zoning district" mark's text), or null: what a check was
+    /// sent with, read from the saved model alone, never through the form's field list (which leaves the district out
+    /// when the draft unticks Zoning, so an unsaved untick hid a doubt: review round 5 of #542).</summary>
+    public string? ZoneHeld { get; init; }
+
     /// <summary>The rooms of the Sleeping rooms tab, each with its tick and why (<see cref="SleepingRooms.Rows"/>).</summary>
     public IReadOnlyList<SleepingRoomRow> Rooms { get; init; } = [];
 
@@ -413,6 +418,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
             AddressSaved = ProjectFacts.Address(model),
+            ZoneHeld = Marks.Text(SetupFacts.Get(model, Marks.Zone)),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         // a district the lookup isn't sure of, shown and not confirmed: the form waits for it, and no check is sent on it,

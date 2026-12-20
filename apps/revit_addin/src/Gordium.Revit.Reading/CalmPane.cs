@@ -112,7 +112,7 @@ public static class CalmPane
             return new PaneVerdict(Stamp(NeedsReview), model.StaleKind switch
             {
                 StaleReason.Cancelled => $"A later check was cancelled ({at}): {CheckWords.RunAgain}.",
-                StaleReason.ZoneDoubted => $"Gordium isn't sure of the district since this check ({at}): confirm or change it, then check again.",
+                StaleReason.ZoneDoubted => $"Gordium isn't sure of the district since this check ({at}): confirm or change it, then {CheckWords.RunAgain}.",
                 _ => $"The model changed since this check ({at}): {CheckWords.RunAgain}.",
             }, status);
 

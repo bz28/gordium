@@ -1584,7 +1584,12 @@ internal static class Program
                     {
                         p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
                         Settle(p.View);
-                        Button? Save() => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && b.Tag is AnswerFootItem);
+                        // the list draws only what is on screen: the card's foot (Save) is below the fold, scrolled to first
+                        Button? Save()
+                        {
+                            ToAnswerFoot(p.View);
+                            return FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && b.Tag is AnswerFootItem);
+                        }
                         foreach (var f in questions.Where(f => f.Choices.Count > 0 && f.Current is null))
                         {
                             p.Answer(f.Mark, f.Choices[0].Value);

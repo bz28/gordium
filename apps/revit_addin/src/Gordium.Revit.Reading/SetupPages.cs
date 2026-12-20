@@ -525,11 +525,12 @@ public static class ScreenOne
     {
         ArgumentNullException.ThrowIfNull(screen);
         draft ??= new SetupDraft();
-        // the saved address and district (what a check is sent with), never the form's unsaved edits (review round 3);
+        // the saved address and district (what a check is sent with), never the form's unsaved edits (review round 3),
+        // the district read from the saved model, never the field list a draft's unsaved Zoning untick empties (round 5);
         // zoning left out or not is not asked: greying results with no zoning in them is only ever safe
         return screen.Lookup is { Finding: { Found: true, Zone: { } zone } found } lookup && !found.Sure("zone")
                && SetupFacts.LookupFor(lookup, AddressNow(screen, new SetupDraft()))
-               && screen.Fields.FirstOrDefault(f => f.Mark == Marks.Zone) is { Current: { } held } && held == zone
+               && screen.ZoneHeld == zone
                && !draft.ZoneConfirmed(zone);
     }
 
@@ -554,7 +555,7 @@ public static class ScreenOne
     /// <summary>The words over results checked before a Look up that doubts the district they were checked on (merge of
     /// #541: its Results tab shows the kept results again; never as current while the district they rest on is in doubt).</summary>
     public static string DoubtedSince(DateTime checkedAt) =>
-        $"Gordium isn't sure of the district since this check ({checkedAt:HH:mm}): confirm or change it in Project details, then check again.";
+        $"Gordium isn't sure of the district since this check ({checkedAt:HH:mm}): confirm or change it in Project details, then {CheckWords.RunAgain}.";
 
     /// <summary>The district's source chip while its doubt is said on the field: the map named, never "used live" beside
     /// "Gordium isn't sure of the district" (GOD-21 walkthrough, 05_step1_review: the chip read as the district in use).

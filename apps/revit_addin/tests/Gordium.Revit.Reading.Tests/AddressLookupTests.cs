@@ -275,6 +275,12 @@ public sealed class AddressLookupTests
         var draft = new SetupDraft();
         SetupScreen Screen() => SetupScreen.Build(held, [], options, draft, lookup: lookup);
         Assert.True(ScreenOne.HeldDoubted(Screen(), draft));
+        Assert.Equal("R-1b", Screen().ZoneHeld);
+        // the form's district row gone (an unsaved Zoning untick drops it from the field list) changes nothing: the
+        // check was sent with the saved books and the saved, doubted district (review round 5 of #542)
+        var noRow = Screen() with { Fields = Screen().Fields.Where(x => x.Mark != Marks.Zone).ToList() };
+        Assert.DoesNotContain(noRow.Fields, x => x.Mark == Marks.Zone);
+        Assert.True(ScreenOne.HeldDoubted(noRow, draft));
         // another address typed (not saved) changes nothing: the check was sent with the saved one (review round 3)
         var typed = new SetupDraft();
         typed.Choose(Marks.Address, "953 Danby Rd");

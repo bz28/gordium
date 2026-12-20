@@ -704,14 +704,14 @@ public static class PaneWords
     public static string StaleDetail(DateTime checkedAt, StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"These results are from {checkedAt:HH:mm}, {StaleBefore(reason)}: this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
-        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district since this check ({checkedAt:HH:mm}): this verdict may not hold. Confirm or change the district in Project details, then check again.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district since this check ({checkedAt:HH:mm}): this verdict may not hold. Confirm or change the district in Project details, then {CheckWords.RunAgain}.",
         _ => $"The model changed after this check ({checkedAt:HH:mm}): this verdict may no longer hold. {CheckWords.RunAgainStart} before acting on it.",
     };
 
     public static string StaleStep(StaleReason reason) => reason switch
     {
         StaleReason.Cancelled => $"{CheckWords.RunAgainStart}: these results are from {StaleBefore(reason)}.",
-        StaleReason.ZoneDoubted => "Confirm or change the district in Project details, then check again.",
+        StaleReason.ZoneDoubted => $"Confirm or change the district in Project details, then {CheckWords.RunAgain}.",
         _ => $"{CheckWords.RunAgainStart}: the model changed after this check.",
     };
 
@@ -726,7 +726,7 @@ public static class PaneWords
     public static string StaleBadgeTip(StaleReason reason, string at) => reason switch
     {
         StaleReason.Cancelled => $"These results are from the {at} check, {StaleBefore(reason)}. Click to check again.",
-        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district the {at} check used. Confirm it in Project details, then check again.",
+        StaleReason.ZoneDoubted => $"Gordium isn't sure of the district the {at} check used. Confirm it in Project details, then {CheckWords.RunAgain}.",
         _ => $"The model changed after the {at} check. Click to check again.",
     };
 
