@@ -164,8 +164,56 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         W.Automation.AutomationProperties.SetName(said, words);
         said.VerticalAlignment = W.VerticalAlignment.Center;
         line.Children.Add(said);
-        _exportFoot.Child = line;
+        // the one Save for every answer chosen in place (Decision 6, Ben 2026-12-20): shown only while one is pending
+        var foot = new C.StackPanel();
+        var saveLine = new C.DockPanel { Margin = new W.Thickness(0, 0, 0, 6), Tag = SaveFootTag };
+        var save = new C.Button { Padding = new W.Thickness(12, 2, 12, 2), Tag = SaveFootTag, ToolTip = ProjectQuestions.SaveTip };
+        save.SetResourceReference(StyleProperty, "button.primary");
+        save.Click += (_, _) => SaveAll();
+        C.DockPanel.SetDock(save, C.Dock.Left);
+        saveLine.Children.Add(save);
+        var undo = Small(ProjectQuestions.OneUndo);
+        undo.VerticalAlignment = W.VerticalAlignment.Center;
+        undo.Margin = new W.Thickness(8, 0, 0, 0);
+        saveLine.Children.Add(undo);
+        _saveFoot = (saveLine, save);
+        foot.Children.Add(saveLine);
+        foot.Children.Add(line);
+        _exportFoot.Child = foot;
+        SaveFootNow();
         _exportFoot.Visibility = _content?.Model is null ? W.Visibility.Collapsed : W.Visibility.Visible;
+    }
+
+    /// <summary>The foot's Save line's tag (the renders find it by it).</summary>
+    internal const string SaveFootTag = "pane.save_answers";
+
+    private (C.DockPanel Line, C.Button Button)? _saveFoot;
+
+    /// <summary>How many answers chosen in place a Save would write: every question field the draft changes.</summary>
+    internal int PendingAnswers => _content?.Questions is { } fields ? ProjectQuestions.PendingCount(fields, _answers) : 0;
+
+    /// <summary>The foot's Save as the draft stands: "Save N answers and check", shown only while an answer is pending,
+    /// greyed while a check runs (no second check starts).</summary>
+    private void SaveFootNow()
+    {
+        if (_saveFoot is not { } f)
+            return;
+        var n = PendingAnswers;
+        f.Line.Visibility = n > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        f.Button.Content = ProjectQuestions.SaveWords(n);
+        W.Automation.AutomationProperties.SetName(f.Button, ProjectQuestions.SaveWords(n));
+        f.Button.IsEnabled = n > 0 && !_checkAgainState.IsRunning;
+    }
+
+    /// <summary>The foot's Save: every answer chosen in place, written as one undo, then the check.</summary>
+    private void SaveAll()
+    {
+        if (_content?.Questions is not { } fields)
+        {
+            Say("Nothing to save yet: choose an answer first.");
+            return;
+        }
+        SaveFields(fields);
     }
     private Func<W.UIElement>? _summary;                     // the state and the counts: the list's first entry
     private readonly C.WrapPanel _chips = new() { Margin = new W.Thickness(0, 4, 0, 0) };
@@ -1560,7 +1608,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _summary = null;
         _title.Text = PaneWords.HeaderTitle(project);
         _checkingProject = project;
-        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        // Project details: the form's foot holds the one check button; a check running keeps Cancel in the header
+        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) || _checkAgainState.IsRunning ? W.Visibility.Visible : W.Visibility.Collapsed;
         // the last project's line ("Check done", "Check cancelled") never left under this one (review round 3)
         Say(_checkAgainState.Status(""), announce: true, ifChanged: true);
         _missing.Children.Clear();
@@ -1593,6 +1642,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             W.Automation.AutomationProperties.SetName(_again, CheckWords.UpdateName(m.StaleKind ?? StaleReason.ModelChanged, c.When));
         else
             _again.ClearValue(W.Automation.AutomationProperties.NameProperty);
+        SaveFootNow();                                          // the foot's Save greyed while a check runs
     }
 
     /// <summary>The strip pinned under the header (GOD-12 item 5): shown exactly while the results shown are out of date,
@@ -1691,6 +1741,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
+        SaveFootNow();                                          // no second check from the foot's Save while one runs
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
         // (with the welcome under it on a first run), or in the Setup form's foot; over results, the line as before
         if (_content is null)
@@ -1940,7 +1991,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _detailId = null;
         _placed = [];
         _summary = null;
-        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
+        // Project details: the form's foot holds the one check button; a check running keeps Cancel in the header
+        _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown) || _checkAgainState.IsRunning ? W.Visibility.Visible : W.Visibility.Collapsed;
         _again.IsEnabled = _checkAgainState.Enabled;
         _title.Text = PaneWords.HeaderTitle(project);
         _sub.Text = _everShown ? SetupPages.Title : PaneWords.NotCheckedYet;
@@ -2006,7 +2058,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
         var list = _setup?.ListKey;
-        _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning };
+        _setup = new SetupView(screen, draft, handlers, notice, open) { ReadOnly = _checkAgainState.IsRunning, CheckedBefore = _everShown };
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
         // a list's page opened or closed on step 3 is another screen too: at its top (GOD-21's list pages)
         var otherPage = tab is { } was && (was != _setup.Page || list != _setup.ListKey);
@@ -3085,6 +3137,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public void CheckAgain() => _checkAgain();
 
+    /// <summary>The questions the open result asks, answered on its page (design pass section 12).</summary>
+    public IReadOnlyList<ProjectQuestion> QuestionsOf(string resultId) =>
+        _content?.Model?.Views is { } views ? ResultViews.QuestionsOf(views, resultId, _content.Questions, _answers) : [];
+
     /// <summary>The detail's "Answer N questions" (change 28): to the result's questions where they are asked
     /// (<see cref="ResultViewList.AnswerWay"/>): with check sets, inside its topic in Topics (review round 1 of PR 5:
     /// never the retired What to fix, no view's button pressed); without, What to fix's questions card; the keyboard on
@@ -3168,16 +3224,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                     FocusEntry(at);
             }
         }
+        SaveFootNow();
         foreach (var e in Descendants(_list).ToList())
-            if (e is C.Button { Tag: AnswerFootItem foot } save)
-            {
-                var n = ProjectQuestions.Unsaved(foot.Entry.Saving(_answers), _answers);
-                save.Content = ProjectQuestions.SaveWords(n);
-                save.IsEnabled = n > 0;
-            }
             // the same typed question shown elsewhere (two open topics: review round 1) says what was typed, the box
             // being typed in left alone; set as the pane's, never as a choice of its own
-            else if (e is C.TextBox { Tag: TypedAnswer typed } box && !box.IsKeyboardFocusWithin
+            if (e is C.TextBox { Tag: TypedAnswer typed } box && !box.IsKeyboardFocusWithin
                      && (_answers.Chosen(typed.Field.Mark) ?? typed.Field.CurrentChoice?.Value ?? typed.Field.Current ?? "") is var said
                      && box.Text != said)
             {
@@ -3189,9 +3240,12 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>"Save and check again": the answers chosen written as one undo (on Revit's thread), then the check;
     /// an answer that isn't one of its field's values is said and nothing is written.</summary>
-    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)
+    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions) => SaveFields(ProjectQuestions.Fields(questions));
+
+    /// <summary>The answers chosen for <paramref name="fields"/> written as one undo, then the check.</summary>
+    private void SaveFields(IReadOnlyList<SetupField> fields)
     {
-        var (writes, problems) = ProjectQuestions.Writes(questions, _answers);
+        var (writes, problems) = _answers.Writes(fields);
         if (problems.Count > 0)
         {
             Say(string.Join(" ", problems));

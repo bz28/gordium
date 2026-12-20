@@ -240,10 +240,11 @@ public static class PaneWords
         shows == PaneShows.Welcome && !everShownResults;
 
     /// <summary>Whether the header shows Check again: once a check's results were shown here (before that, the welcome's
-    /// Check project and the Setup form's Save are the one action), and never while the Setup form is shown before the
-    /// first check.</summary>
+    /// Check project and the Setup form's Save are the one action), and never while Project details are shown: there the
+    /// form's foot holds the one check button, "Check again" or "Save and check" (design pass section 6, Ben 2026-12-20:
+    /// the Summary had two). A check running keeps its Cancel in the header (the view's own rule).</summary>
     public static bool HeaderCheckAgain(PaneShows shows, bool everShownResults) =>
-        everShownResults && shows != PaneShows.Welcome;
+        everShownResults && shows is not (PaneShows.Welcome or PaneShows.Setup);
 
     /// <summary>The header's line under the title when nothing is checked yet.</summary>
     public const string NotCheckedYet = "Not checked yet";
@@ -301,6 +302,15 @@ public static class PaneWords
     /// in one step), so "Save 6 and check" stood under "5 facts decide which laws apply"; what it writes is said on its
     /// hover ("Saves 6 facts to Project Information").</summary>
     public static string SaveAndCheck(int _) => "Save and check";
+
+    /// <summary>Project details' one check button (design pass section 6): "Save and check" while anything chosen is not
+    /// saved, else the header's own name for checking, "Check" before any check's results were shown here and "Check
+    /// again" after (CheckWords.Idle): never "Start check".</summary>
+    public static string SetupCheck(int changes, bool everShownResults) =>
+        changes > 0 ? SaveAndCheck(changes) : CheckWords.Idle(everShownResults);
+
+    /// <summary>The rules-are-drafts line (Decision 3, Ben 2026-12-20): under Details, in About and on the Summary.</summary>
+    public const string RulesAreDrafts = "Rules drafted from the code's text and verified by code; not yet reviewed by an architect.";
 
     /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
     /// refused): what the architect still sets, "3 steps left to set" or "1 step left to set" (the numbered steps, as the

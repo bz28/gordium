@@ -61,7 +61,7 @@ internal sealed class ProjectStep : ISetupStep
             if (live.FirstOrDefault(s => s.Key == part.Key) is not { } now || now.Done == part.Done)
                 continue;
             part.Done = now.Done;
-            part.Set.Visibility = now.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
+            NeededLook((C.TextBlock)part.Set, now.Done);
             W.Automation.AutomationProperties.SetName(part.Row, $"{part.Title}{(now.Done ? ", set" : "")}");
         }
         // the address's "needed" line goes once one is typed (review of screen 1: it stayed under a typed address)
@@ -286,9 +286,10 @@ internal sealed class ProjectStep : ISetupStep
     {
         var body = new C.StackPanel();
         var title = new C.DockPanel();
-        // "Set" follows what is typed (SaveWords): made always, shown as the step stands
-        var set = Muted("Set");
-        set.Visibility = step.Done ? W.Visibility.Visible : W.Visibility.Collapsed;
+        // "Set" follows what is typed (SaveWords): made always, shown as the step stands; not set yet, "Needed" in the
+        // amber of what waits on the architect (Decision 4, Ben 2026-12-20: amber for needed facts in setup)
+        var set = Muted("");
+        NeededLook(set, step.Done);
         C.DockPanel.SetDock(set, C.Dock.Right);
         title.Children.Add(set);
         // each fact's help sentence and the law's words on its title's hover, and said to a screen reader with its step
@@ -341,6 +342,19 @@ internal sealed class ProjectStep : ISetupStep
     }
 
     private readonly List<StepParts> _stepParts = [];
+
+    /// <summary>The tag of a needed fact's "Needed" (the renders find it by it).</summary>
+    internal const string NeededTag = "setup.needed";
+
+    /// <summary>A step's mark beside its title: "Set" muted once answered, else "Needed" in the needs-input amber (never a
+    /// status's pass green: a fact set is no result).</summary>
+    private static void NeededLook(C.TextBlock mark, bool done)
+    {
+        mark.Text = done ? "Set" : SetupSteps.NeededWord;
+        mark.Tag = done ? null : NeededTag;
+        mark.FontWeight = done ? W.FontWeights.Normal : W.FontWeights.SemiBold;
+        mark.SetResourceReference(C.TextBlock.ForegroundProperty, done ? PanelTokens.TextMuted : PanelTokens.StatusReview);
+    }
 
     /// <summary>The fold of the lines a lookup leaves to review, and its open key.</summary>
     internal const string ToCheckTag = "setup.tocheck", ToCheckKey = "setup.tocheck";

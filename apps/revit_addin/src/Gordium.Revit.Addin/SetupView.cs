@@ -125,6 +125,10 @@ internal sealed class SetupView : C.StackPanel
     private readonly SetupHandlers _do;
     private readonly HashSet<string> _open;
 
+    /// <summary>Whether a check's results were shown in this pane before: the foot's button then says "Check again"
+    /// (PaneWords.SetupCheck), else "Check".</summary>
+    internal bool CheckedBefore { get; init; }
+
     /// <param name="screen">What to show.</param>
     /// <param name="draft">The architect's choices not saved yet.</param>
     /// <param name="handlers">The actions.</param>
@@ -490,7 +494,7 @@ internal sealed class SetupView : C.StackPanel
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
         _save.Content = !SetupSteps.CanStart(_screen, _draft) ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
             : confirm ? PaneWords.ConfirmBooksFirst
-            : changes > 0 ? PaneWords.SaveAndCheck(changes) : "Start check";
+            : PaneWords.SetupCheck(changes, CheckedBefore);
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
         // the zoning-only link as Start: gone once the last fact is typed, back if one is emptied (review rounds 1 and 2

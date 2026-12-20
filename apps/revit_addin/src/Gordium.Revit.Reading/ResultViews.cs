@@ -1030,6 +1030,17 @@ public static class ResultViews
                             .Where(c => c.Rows.Any(r => r.Id == rowId))];
     }
 
+    /// <summary>The questions a result asks, each with its field, in the questions card's order (follow-ups held back or
+    /// hidden as the card holds them: <see cref="ProjectQuestions.Of"/>), each once: what its detail page answers in
+    /// place (design pass section 12).</summary>
+    public static IReadOnlyList<ProjectQuestion> QuestionsOf(ResultViewsModel model, string rowId, IReadOnlyList<SetupField>? fields = null,
+                                                             SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return [.. (model.WholeFix ?? model.Fix).Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, fields, draft))
+                    .Where(q => q.Card.Rows.Any(r => r.Id == rowId)).DistinctBy(q => q.Card.Key)];
+    }
+
     /// <summary>One ask as the checker sent it (<c>asks[]</c>): its kind, key, headline, why, field and elements, and
     /// on a follow-up question the question it hangs on (<c>depends_on</c>), else null.</summary>
     public sealed record Ask(string Kind, string Key, string Headline, string? Why, string? Field, IReadOnlyList<string> Elements,

@@ -341,6 +341,18 @@ internal sealed class SetupControls
         YesNoSwitch.Make(name ?? SetupSteps.Title(f.Mark, f.Label), choices, _draft.Chosen(f.Mark), f.CurrentChoice?.Value ?? f.Current,
                          (control, value) => ChooseFrom(control, f.Mark, value), control => ForgetFrom(control, f.Mark), stretch);
 
+    /// <summary>An optional fact's answer control (Decision 5, Ben 2026-12-20): the Yes / No toggle that starts blank
+    /// (<see cref="AnswerSwitch.Toggle"/>), else the "Choose… ▾" menu with "Clear answer"; no "Not sure". Its choice goes
+    /// to the draft through the form, which draws it again with the control kept where it was (<see cref="Used"/>).</summary>
+    internal W.UIElement Answer(SetupField f, IReadOnlyList<FieldChoice> choices, string name)
+    {
+        var chosen = _draft.Chosen(f.Mark);
+        var held = f.CurrentChoice?.Value ?? f.Current;
+        return YesNoToggle.Fits(choices)
+            ? AnswerSwitch.Toggle(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark))
+            : AnswerSwitch.Menu(name, choices, chosen, held, (c, v) => ChooseFrom(c, f.Mark, v), c => ForgetFrom(c, f.Mark));
+    }
+
     /// <summary>The architect's unsaved choice taken back, with the control it came from kept first (<see cref="Used"/>).</summary>
     internal void ForgetFrom(W.FrameworkElement control, MarkDefinition mark)
     {
@@ -454,7 +466,7 @@ internal sealed class SetupControls
         if (f.Kind is FieldKind.YesNo or FieldKind.Number or FieldKind.Feet)
         {
             var row = new C.DockPanel();
-            var control = f.Kind == FieldKind.YesNo ? Segmented(f, f.Choices, stretch: false) : Control(f, shown, chosen);
+            var control = f.Kind == FieldKind.YesNo ? Answer(f, f.Choices, label) : Control(f, shown, chosen);
             if (control is C.TextBox box1)
             {
                 box1.Width = 70;

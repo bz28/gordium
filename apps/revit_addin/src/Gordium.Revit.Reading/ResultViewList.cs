@@ -1037,7 +1037,7 @@ public static class ResultViewList
 
     /// <summary>The questions card's foot, for a screen reader (review round 2: its scope note said first, and nothing
     /// promised that isn't chosen).</summary>
-    public const string FootWords = "Save and check again: Enter saves what you chose in this card, once you have chosen. " + ProjectQuestions.NothingSaved;
+    public const string FootWords = "Enter saves what you chose, once you have chosen. " + ProjectQuestions.NothingSaved;
 
     /// <summary>What a screen reader says for an opener (review round 5: on the list item the keyboard is on, not
     /// inside it): its title, which code governs (a book's note), its status, and its counts; null for other entries.</summary>

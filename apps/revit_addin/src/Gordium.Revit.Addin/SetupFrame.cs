@@ -8,7 +8,7 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// The frame every Setup screen shares (Linear GOD-21, Ben approved 2026-12-19; docs/decisions/2026-12-19_setup_flow.md):
-/// a four-part progress bar, "Step N of 4 · Name", the screen's one question in large type; and the summary screen a
+/// a four-part progress bar and "Step N of 4 · Name" (no question heading: Ben, 2026-12-20); and the summary screen a
 /// project already set up opens on, one row per screen with its answers and an Edit link, the code books' row
 /// highlighted while they must be confirmed again. Back / Continue are in the form's footer (SetupView.MakeFooter).
 /// What each says comes from <see cref="SetupPages"/> and <see cref="SetupSummary"/>; plain WPF in the panel's tokens.
@@ -24,13 +24,13 @@ internal static class SetupFrame
     /// <summary>"Project details · Step 1 of 4".</summary>
     internal const string StepTag = "setup.frame.step";
 
-    /// <summary>The screen's question, in large type.</summary>
-    internal const string QuestionTag = "setup.frame.question";
-
     /// <summary>A summary row, its Edit link, and the code books row while it must be confirmed again.</summary>
     internal const string SummaryRowTag = "setup.summary.row";
     internal const string EditTag = "setup.summary.edit";
     internal const string ConfirmRowTag = "setup.summary.confirm";
+
+    /// <summary>The Summary's rules-are-drafts line.</summary>
+    internal const string DraftsTag = "setup.summary.drafts";
 
     /// <summary>The summary's line under its title.</summary>
     internal static readonly string SummaryLead = $"Your answers. Edit any one, then {CheckWords.RunAgain}.";
@@ -43,13 +43,12 @@ internal static class SetupFrame
         ArgumentNullException.ThrowIfNull(go);
         var head = new C.StackPanel { Tag = HeadTag, Margin = new W.Thickness(0, 4, 0, 0) };
         head.Children.Add(Bar(page, go));
-        var words = Muted(SetupPages.StepWords(page), top: 8);
+        // "Step 1 of 4 · The project", and no question heading under it (Ben, 2026-12-20: all four setup question
+        // headings removed; the step label says what the screen is)
+        var words = Muted(SetupPages.StepName(page), top: 8);
         words.Tag = StepTag;
+        W.Automation.AutomationProperties.SetHeadingLevel(words, W.Automation.AutomationHeadingLevel.Level2);
         head.Children.Add(words);
-        var question = Words(step.Question, "type.question", semibold: true, wrap: true, top: 2);
-        question.Tag = QuestionTag;
-        W.Automation.AutomationProperties.SetHeadingLevel(question, W.Automation.AutomationHeadingLevel.Level2);
-        head.Children.Add(question);
         return head;
     }
 
@@ -111,6 +110,10 @@ internal static class SetupFrame
         box.Children.Add(Muted(SummaryLead, top: 2));
         foreach (var (page, step) in steps)
             box.Children.Add(Row(page, step, edit));
+        // the rules are drafts, said where the architect starts a check (Decision 3, Ben 2026-12-20)
+        var drafts = Muted(PaneWords.RulesAreDrafts, top: 12, wrap: true);
+        drafts.Tag = DraftsTag;
+        box.Children.Add(drafts);
         return box;
     }
 
