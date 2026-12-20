@@ -252,13 +252,16 @@ internal static class SetupRun
 
     /// <summary>The form's screen for <paramref name="doc"/> when the district it holds is one this session's address
     /// lookup isn't sure of and the architect hasn't confirmed or changed (ScreenOne.Doubt): no check is sent then, anyway
-    /// or not; null otherwise (no lookup of this project with a doubted district: nothing read).</summary>
+    /// or not, nor while the saved district is the doubted one (ScreenOne.HeldDoubted); null otherwise (no lookup of this
+    /// project with a doubted district: nothing read).</summary>
     internal static SetupScreen? ZoneDoubted(Document doc)
     {
         if (_doc is null || !_doc.Equals(doc) || _lookup is not { Finding: { Found: true, Zone: not null } found } || found.Sure("zone"))
             return null;
         var screen = Read(doc);
-        return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) ? screen : null;
+        // the form showing the doubted district, or the saved one (what the check is sent with) doubted while another is
+        // picked, not saved (review round 4 of the #541 merge: a check restarted from the Results tab went out on it)
+        return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) || ScreenOne.HeldDoubted(screen, Draft) ? screen : null;
     }
 
     /// <summary>Shows the form (Revit's thread): the screen given (Check project's) or read now (Mark facts, the

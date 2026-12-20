@@ -318,6 +318,9 @@ public sealed class AddressLookupTests
         Assert.Contains("var doubted = model is { Stale: null } && SetupRun.ResultsDoubted(doc);", checkSrc, StringComparison.Ordinal);
         Assert.Contains("fresh: !stale && !doubted &&", checkSrc, StringComparison.Ordinal);
         Assert.Contains("!again && !SetupRun.ResultsDoubted(doc)", checkSrc, StringComparison.Ordinal);
+        // the send gate blocks on the saved district too, not only on what the form shows (review round 4)
+        Assert.Contains("return screen.Needed.Contains(SetupScreen.ZoneDoubtKey) || ScreenOne.HeldDoubted(screen, Draft) ? screen : null;",
+                        File.ReadAllText(Path.Combine(src, "SetupFlow.cs")), StringComparison.Ordinal);
         var pane = File.ReadAllText(Path.Combine(src, "ResultsPane.cs"));
         Assert.Contains("CheckProjectCommand.Kept.Changed(DocKeys.Of(doc));", pane, StringComparison.Ordinal);
         Assert.Contains("_view.MarkStale(StaleReason.ZoneDoubted);", pane, StringComparison.Ordinal);
@@ -405,7 +408,7 @@ public sealed class AddressLookupTests
         var check = Addin("CheckProject.cs");
         Assert.Contains("if (step != SetupStep.Show && SetupRun.ZoneDoubted(doc) is { } doubted)", check, StringComparison.Ordinal);
         var flow = Addin("SetupFlow.cs");
-        Assert.Contains("screen.Needed.Contains(SetupScreen.ZoneDoubtKey) ? screen : null", flow, StringComparison.Ordinal);
+        Assert.Contains("screen.Needed.Contains(SetupScreen.ZoneDoubtKey) || ScreenOne.HeldDoubted(screen, Draft) ? screen : null", flow, StringComparison.Ordinal);
         Assert.Contains("Draft.ForgetZoneConfirmed();", flow, StringComparison.Ordinal);
         Assert.Contains("ScreenOne.Confirm(Screen(), Draft, zone)", flow, StringComparison.Ordinal);
         var step = Addin("ProjectStep.cs");
