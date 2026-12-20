@@ -28,15 +28,15 @@ public enum SetupPage
 /// one key at most).</summary>
 public static class SetupPages
 {
-    /// <summary>Whether a step's foot says, under its button, what the check waits for: only where that is on the step
-    /// itself (design audit, 2026-12-19: step 3's foot said step 1's "Choose the zoning district"). Step 1 names its
-    /// own missing answers (ScreenOne.ContinueWaits); the code books, their confirming; any other step says nothing,
-    /// its Start button naming what it waits for.</summary>
     /// <summary>Whether a press on a step's Back or Continue is the second of a double click (the mouse's click count,
     /// which counts by time and place, not by button): it lands on the next step's button drawn in the same place, and
     /// is never taken (Revit walkthrough test16: Back from step 4 went to step 2).</summary>
     public static bool SecondClick(int clickCount) => clickCount > 1;
 
+    /// <summary>Whether a step's foot says, under its button, what the check waits for: only where that is on the step
+    /// itself (design audit, 2026-12-19: step 3's foot said step 1's "Choose the zoning district"). Step 1 names its
+    /// own missing answers (ScreenOne.ContinueWaits); the code books, their confirming; any other step says nothing,
+    /// its Start button naming what it waits for.</summary>
     public static bool FootSays(SetupPage page, bool booksToConfirm) =>
         page == SetupPage.Project || page == SetupPage.CodeBooks && booksToConfirm;
 

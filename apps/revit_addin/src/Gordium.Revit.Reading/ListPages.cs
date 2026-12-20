@@ -58,8 +58,6 @@ public static class ListPages
         open.Add(FocusTitleKey);
     }
 
-    /// <summary>The page closed (‹ Back, Esc, the form's Back): step 3's cards again, the keyboard on the card it came
-    /// from. Nothing written, nothing forgotten: the picks stay in the draft.</summary>
     /// <summary>The keys of the rows and chips the architect changed on the page open now.</summary>
     public const string TouchedPrefix = "rooms.touched:";
 
@@ -78,6 +76,8 @@ public static class ListPages
         return !open.Contains(NeedsOnlyKey) || needs || open.Contains(TouchedPrefix + id);
     }
 
+    /// <summary>The page closed (‹ Back, Esc, the form's Back): step 3's cards again, the keyboard on the card it came
+    /// from. Nothing written, nothing forgotten: the picks stay in the draft.</summary>
     public static void Close(ISet<string> open)
     {
         ArgumentNullException.ThrowIfNull(open);
@@ -318,9 +318,29 @@ public static class ListPages
         return SavedWords(Math.Max(0, picks - (replaced - fromAnswers)) + p, answers - fromAnswers + a, name);
     }
 
+    /// <summary>A needs-you card's line for a chip or menu list: "All answered" only where the page answers every one
+    /// and some are not saved yet (walkthrough test16: "1 suggested" over "All answered"); a line the page can't
+    /// count whole (the exits: none marked needs one, though no door is blank; a room to clear) its own words, as does
+    /// one the page says nothing is left on (review of the walkthrough fixes); else the page's count.</summary>
+    public static string CardLine(SetupScreen screen, SetupDraft? draft, ChecklistLine line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        var (need, total) = Counts(screen, draft, line.Key);
+        if (need <= 0 && Unsaved(screen, draft, line.Key) > 0)
+            return RoomsMarks.NeedsLine(line, 0, total);
+        return line.CountWords is not null || need <= 0 ? RoomsMarks.NeedsLine(line) : RoomsMarks.NeedsLine(line, need, total);
+    }
+
     /// <summary>A page's Accept with its own answers not saved: "Accept 14 and save 1 pick" (it writes both).</summary>
     public static string AcceptLabel(string accept, SetupScreen screen, SetupDraft? draft, string list) =>
         UnsavedParts(screen, draft, list) is var (p, a) && p + a > 0 ? $"{accept} and save {PartsWords(p, a)}" : accept;
+
+    /// <summary>The Accept's tooltip with its own answers not saved: it says it writes them too (where one answers what a
+    /// suggestion would, the answer is written).</summary>
+    public static string AcceptTip(string tip, SetupScreen screen, SetupDraft? draft, string list) =>
+        UnsavedParts(screen, draft, list) is var (p, a) && p + a > 0
+            ? $"{tip} It also saves your {PartsWords(p, a)} on this page, in the same undo step; where yours answers what a suggestion would, yours is written."
+            : tip;
 
     /// <summary>The tag of the foot's primary among its buttons' tags, or null: then "Done" is.</summary>
     public static string? Primary(IReadOnlyList<string?> tags) => Answering.FirstOrDefault(tags.Contains);

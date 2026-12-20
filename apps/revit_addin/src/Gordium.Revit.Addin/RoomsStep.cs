@@ -149,8 +149,7 @@ internal sealed class RoomsStep : ISetupStep
         items.AddRange(RoomsMarks.Marks(_screen).Select(l => new Item(l.Key, RoomsMarks.PlainName(l), RoomsMarks.MarkTip(l),
                                                                       l.Done, l.OnePick.Count > 0 ? OnePicks.CardLine(l, _draft)
                                                                               : l.Done ? RoomsMarks.DoneLine(l)
-                                                                              : l.YesNo.Count > 0 || l.Picks.Count > 0
-                                                                                  ? ListPages.Counts(_screen, _draft, l.Key) is var (need, total) ? RoomsMarks.NeedsLine(l, need, total) : ""
+                                                                              : l.YesNo.Count > 0 || l.Picks.Count > 0 ? ListPages.CardLine(_screen, _draft, l)
                                                                                   : RoomsMarks.NeedsLine(l), l)));
         return items;
     }
@@ -355,7 +354,13 @@ internal sealed class RoomsStep : ISetupStep
         // the page's Accept writes its own answers too (walkthrough test16): said on it, no Save beside it
         var accepting = _foot.Children.OfType<C.Button>().FirstOrDefault(x => Equals(x.Tag, AcceptAllTag));
         if (unsaved > 0 && accepting is { Content: string acceptWords })
+        {
             accepting.Content = ListPages.AcceptLabel(acceptWords, _screen, _draft, i.Key);
+            if (accepting.ToolTip is C.ToolTip { Content: C.TextBlock { Text: var said } } t)
+                t.Content = new C.TextBlock { Text = ListPages.AcceptTip(said, _screen, _draft, i.Key), TextWrapping = W.TextWrapping.Wrap, MaxWidth = 360 };
+            else if (accepting.ToolTip is string plain)
+                accepting.ToolTip = ListPages.AcceptTip(plain, _screen, _draft, i.Key);
+        }
         else if (unsaved > 0)
         {
             var (picks, answers) = ListPages.UnsavedParts(_screen, _draft, i.Key);
@@ -698,7 +703,7 @@ internal sealed class RoomsStep : ISetupStep
                     : $"Writes Gordium's {(n == 1 ? "pick" : "picks")} above as Yes, and its suggested No on the others in the same room where it has one. ";
                 var chips = others.Count == 0 ? "" : "And its suggestions on the chips marked “suggested”: " +
                     string.Join("; ", others.Take(4).Select(x => $"{x.Label}: {x.Words}")) + (others.Count > 4 ? $"; {others.Count - 4} more" : "") + ". ";
-                var all = Button(OnePicks.AcceptWords(n, others.Count), primary: true, picks + chips + "Anything else stays as it is. One undo step.");
+                var all = Button(OnePicks.AcceptWords(n, others.Count), primary: true, picks + chips + "Anything else you haven't answered stays as it is. One undo step.");
                 all.Tag = AcceptAllTag;
                 // written whole, back to step 3 saying so (a write refused keeps the page, saying why)
                 all.Click += (_, _) => _do.AcceptList(list.Key, take, ListPages.AcceptSaid(_screen, _draft, list.Key, take, n, SetupWrites.Accept(others).Count, RoomsMarks.PlainName(line)));

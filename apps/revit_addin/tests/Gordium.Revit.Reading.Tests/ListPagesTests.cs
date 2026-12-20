@@ -438,7 +438,7 @@ public sealed class ListPagesTests
         var (need, total) = ListPages.Counts(screen, draft, "escape_opening");
         Assert.Equal(0, need);
         Assert.StartsWith("All answered", RoomsMarks.NeedsLine(line, need, total), StringComparison.Ordinal);   // never "4 suggested"
-        Assert.Contains("RoomsMarks.NeedsLine(l, need, total)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.StartsWith("All answered", ListPages.CardLine(screen, draft, line), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -483,5 +483,41 @@ public sealed class ListPagesTests
         var line = EscapeWithOthers();
         var screen = new SetupScreen("building", [], [line], [], []);
         Assert.Contains("Needs you: Escape windows", SetupSummary.RoomsLine(screen), StringComparison.Ordinal);
+    }
+
+    // review of the walkthrough fixes
+    [Fact]
+    public void A_card_says_all_answered_only_when_its_page_answers_every_one_and_some_are_unsaved()
+    {
+        // the exits: no door blank (a blank door is "not an exit"), none marked, so the line isn't done: its own words
+        var exits = new ChecklistLine("exits", Marks.ExitDoor, "Exits", "doors", 0, 2, ["d1", "d2"], false, false, "", "", [], [])
+        {
+            Picks = [new PickElement("d1", "D1", "Doors", null, [PickLists.NotAnExit, "Exit"]), new PickElement("d2", "D2", "Doors", null, [PickLists.NotAnExit, "Exit"])],
+            NoneWord = PickLists.NotAnExit, DoneWhen = false, CountWords = "Exits: 0 doors marked as exits",
+        };
+        var screen = new SetupScreen("building", [], [exits], [], []);
+        Assert.Equal(0, ListPages.Counts(screen, null, "exits").Need);
+        Assert.DoesNotContain("All answered", ListPages.CardLine(screen, null, exits), StringComparison.Ordinal);
+        Assert.Contains("RoomsMarks.NeedsLine(line)", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading", "ListPages.cs")), StringComparison.Ordinal);
+        // the page answering every one, some not saved: "All answered"
+        var line = EscapeWithOthers() with { OnePick = [] };
+        var screen2 = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        foreach (var id in new[] { "W1", "W2", "W3", "D1" })
+            draft.TickMark(Marks.EscapeOpening, id, id, false);
+        Assert.StartsWith("All answered", ListPages.CardLine(screen2, draft, line), StringComparison.Ordinal);
+        Assert.Contains("ListPages.CardLine(_screen, _draft, l)", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_accept_s_tooltip_says_it_saves_the_page_s_own_answers_too()
+    {
+        var line = EscapeWithOthers();
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        Assert.Equal("Writes.", ListPages.AcceptTip("Writes.", screen, draft, "escape_opening"));
+        draft.TickMark(Marks.EscapeOpening, "D1", "D1", true);
+        Assert.Contains("It also saves your 1 answer on this page", ListPages.AcceptTip("Writes.", screen, draft, "escape_opening"), StringComparison.Ordinal);
+        Assert.Contains("accepting.ToolTip = ListPages.AcceptTip(plain, _screen, _draft, i.Key);", Env.SetupUi, StringComparison.Ordinal);
     }
 }

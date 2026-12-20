@@ -3099,7 +3099,8 @@ internal static class Program
         p.Setup(title, screen, new SetupDraft(), [SetupPages.RoomsKey]);
         Settle(p.View);
         var form = FindAll<SetupView>(p.View).Single();
-        var status = line.OnePick.Count > 0 ? OnePicks.CardLine(line, null) : RoomsMarks.NeedsLine(line);
+        var status = line.OnePick.Count > 0 ? OnePicks.CardLine(line, null)
+            : line.YesNo.Count > 0 || line.Picks.Count > 0 ? ListPages.CardLine(screen, null, line) : RoomsMarks.NeedsLine(line);
         var said = SetupSteps.SuggestsLine(line)!;
         var card = FindAll<DockPanel>(form).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag)
             && FindAll<TextBlock>(d).Any(t => TextOf(t) == RoomsMarks.PlainName(line)));
@@ -3123,10 +3124,12 @@ internal static class Program
                   $"{what}: the other windows and doors a section of their own, saying why ({others})");
             return;
         }
+        // a chip page's one Accept counts its chips' suggestions ("Accept 72"); a review or menu page's, "Accept all N"
+        var acceptSays = line.YesNo.Count > 0 ? OnePicks.AcceptWords(0, PendingOthers(line)) : RoomsMarks.AcceptAll(line.Suggestions.Count);
         var all = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)
-            && b.Content is string c && c == RoomsMarks.AcceptAll(line.Suggestions.Count));
-        Check(all?.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal),
-              $"{what}: on the “{RoomsMarks.PlainName(line)}” page, its “{RoomsMarks.AcceptAll(line.Suggestions.Count)}” says “{said}”" + (all is null ? " (no Accept all)" : ""));
+            && b.Content is string c && c == acceptSays);
+        Check(all is not null && (line.YesNo.Count > 0 || all.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal)),
+              $"{what}: on the “{RoomsMarks.PlainName(line)}” page, its “{acceptSays}”" + (line.YesNo.Count > 0 ? "" : $" says “{said}”") + (all is null ? " (no Accept)" : ""));
     }
 
     /// <summary>Gordium's suggestions on a pick page's other chips, which its one Accept takes with the picks.</summary>
