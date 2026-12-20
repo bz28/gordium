@@ -1,0 +1,240 @@
+"""tests/affected.py: which Linux jobs a CI run needs (ci.yml's `scope` job). The full suite unless a pull request push
+changes only the Revit add-in's own C# files; never a skip from a doubt."""
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+import yaml
+
+import affected
+
+REPO = Path(__file__).resolve().parents[1]
+CI = REPO / ".github/workflows/ci.yml"
+
+
+def test_the_safe_files_are_exactly_the_add_ins_csharp():
+    # widening this list skips Python tests for more changes: it needs the reasons ci.yml's comment gives
+    assert affected.ADDIN == "apps/revit_addin/"
+    assert affected.ADDIN_SUFFIXES == (".cs", ".xaml", ".csproj", ".props", ".slnx")
+
+
+@pytest.mark.parametrize("path", [
+    "apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs",
+    "apps/revit_addin/src/Gordium.Revit.Addin/Views/ResultsView.xaml",
+    "apps/revit_addin/tools/pane_renders/Gordium.Revit.PaneRenders.csproj",
+    "apps/revit_addin/Directory.Build.props",
+    "apps/revit_addin/Gordium.Worker.slnx",
+    "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/MarksTests.cs",
+])
+def test_an_add_in_file(path):
+    assert affected.is_addin(path)
+
+
+@pytest.mark.parametrize("path", [
+    "apps/revit_addin/tools/evals/make_apartment_answer.py",       # Python the tests run
+    "apps/revit_addin/tools/tests/test_apartment_eval.py",           # a pytest test
+    "apps/revit_addin/README.md",                                     # the docs tests read every .md
+    "apps/revit_addin/global.json",                                   # picks the SDK; a .json name rule_format sees
+    "apps/revit_addin/src/Gordium.Revit.Reading/packages.lock.json",
+    "apps/revit_addin/data/maker_clear_openings.json",
+    "apps/revit_addin/install_trial_addin.ps1",
+    "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers/children_odyssey_check_answer.json",
+    "apps/revit_addin/src/X.CS",                                      # not the add-in's own spelling
+    "apps/revit_addin/../../packages/design_checker/x.cs",            # leaves the add-in's folder
+    "apps/rhino_plugin/gordium_check.py",
+    "apps/revit_addin",
+    "packages/design_checker/design_checker/present.py",
+    "docs/revit/pane.md",
+    ".github/workflows/ci.yml",
+    "Marks.cs",
+    "",
+])
+def test_not_an_add_in_file(path):
+    assert not affected.is_addin(path)
+
+
+def test_add_in_only_needs_every_file_and_at_least_one():
+    cs = "apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs"
+    assert affected.addin_only([cs])
+    assert affected.addin_only([cs, "apps/revit_addin/src/Gordium.Revit.Addin/Pane.xaml"])
+    assert not affected.addin_only([cs, "packages/design_checker/design_checker/present.py"])
+    assert not affected.addin_only([])               # nothing changed (or nothing read): everything
+    assert not affected.addin_only([""])
+
+
+ADDIN_CHANGE = lambda: ["apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs"]
+PY_CHANGE = lambda: ["apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs", "packages/design_checker/design_checker/a.py"]
+
+
+def boom():
+    raise RuntimeError("must not be asked")
+
+
+@pytest.mark.parametrize("event", ["push", "schedule", "workflow_dispatch"])
+def test_main_nightly_and_by_hand_are_full(event):
+    assert affected.decide(event, "", "", [], ADDIN_CHANGE, boom) == "full"
+
+
+@pytest.mark.parametrize("action", ["opened", "synchronize", "reopened"])
+def test_a_push_of_add_in_files_alone_skips_python(action):
+    assert affected.decide("pull_request", action, "", [], ADDIN_CHANGE, boom) == "addin"
+    assert affected.decide("pull_request", action, "", [], PY_CHANGE, boom) == "full"
+
+
+def test_a_push_once_merge_ready_is_on_is_full():
+    assert affected.decide("pull_request", "synchronize", "", ["review", "merge-ready"], ADDIN_CHANGE, boom) == "full"
+
+
+def test_the_merge_ready_label_runs_everything_once_per_head():
+    assert affected.decide("pull_request", "labeled", "merge-ready", ["merge-ready"], boom, lambda: False) == "full"
+    # its push run was full, or an earlier merge-ready run is going or passed: the label put on again runs nothing
+    assert affected.decide("pull_request", "labeled", "merge-ready", ["merge-ready"], boom, lambda: True) == "none"
+
+
+def test_another_label_runs_nothing():
+    assert affected.decide("pull_request", "labeled", "wip", ["wip", "merge-ready"], boom, boom) == "none"
+
+
+def test_a_full_run_counts_while_queued_running_or_passed_only():
+    part = affected.FULL_PART
+    read = lambda runs: (lambda sha: runs)
+    assert affected.full_run_on("s", read([{"name": part, "status": "queued"}]))
+    assert affected.full_run_on("s", read([{"name": part, "status": "in_progress"}]))
+    assert affected.full_run_on("s", read([{"name": part, "status": "completed", "conclusion": "success"}]))
+    for c in ("failure", "cancelled", "skipped", "timed_out"):
+        assert not affected.full_run_on("s", read([{"name": part, "status": "completed", "conclusion": c}]))
+    assert not affected.full_run_on("s", read([{"name": "check", "status": "in_progress"}]))
+    assert not affected.full_run_on("s", read([]))
+
+
+def run_main(capsys, *args):
+    affected.main(list(args))
+    return capsys.readouterr().out.strip()
+
+
+def test_any_failure_deciding_is_full(capsys, monkeypatch):
+    def git_fails(base, head, cwd=None):
+        raise subprocess.CalledProcessError(128, "git")
+    monkeypatch.setattr(affected, "changed_files", git_fails)
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "HEAD^1", "HEAD", "abc") == "full"
+
+    def api_fails(sha, read=None):
+        raise OSError("no network")
+    monkeypatch.setattr(affected, "full_run_on", api_fails)
+    assert run_main(capsys, "pull_request", "labeled", "merge-ready", '["merge-ready"]', "a", "b", "abc") == "full"
+    assert run_main(capsys, "pull_request", "synchronize", "", "not json", "a", "b", "abc") == "full"
+
+
+def git(cwd, *args):
+    return subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", *args],
+                          cwd=cwd, capture_output=True, text=True, check=True).stdout.strip()
+
+
+def write(root, rel, text):
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text, encoding="utf-8")
+
+
+def test_a_merge_of_main_into_the_pr_is_not_its_change(tmp_path):
+    """The diff is GitHub's test merge against its first parent (the base's head), as ci.yml checks it out: a PR of C#
+    alone that merged main in (main having moved Python) is still add-in only; its own Python change is not."""
+    git(tmp_path, "init", "-q", "-b", "main")
+    write(tmp_path, "packages/p/a.py", "a = 1\n")
+    write(tmp_path, "apps/revit_addin/src/Pane.cs", "class Pane {}\n")
+    git(tmp_path, "add", "-A"); git(tmp_path, "commit", "-qm", "start")
+    git(tmp_path, "checkout", "-qb", "pr")
+    write(tmp_path, "apps/revit_addin/src/Pane.cs", "class Pane { int x; }\n")
+    git(tmp_path, "commit", "-qam", "pane")
+    git(tmp_path, "checkout", "-q", "main")
+    write(tmp_path, "packages/p/a.py", "a = 2\n")
+    git(tmp_path, "commit", "-qam", "python on main")
+    git(tmp_path, "checkout", "-q", "pr")
+    git(tmp_path, "merge", "-q", "--no-edit", "main")                       # the PR merges main in: a new head
+    # GitHub's test merge of the PR's head into the base's head (refs/pull/N/merge): first parent the base
+    git(tmp_path, "checkout", "-q", "--detach", "main")
+    git(tmp_path, "merge", "-q", "--no-ff", "--no-edit", "pr")
+    changed = affected.changed_files("HEAD^1", "HEAD", cwd=tmp_path)
+    assert changed == ["apps/revit_addin/src/Pane.cs"]
+    assert affected.decide("pull_request", "synchronize", "", [], lambda: changed) == "addin"
+    # against the PR's previous push instead, main's Python would be in it: that is not the diff ci.yml takes
+    assert "packages/p/a.py" in affected.changed_files("pr^1", "pr", cwd=tmp_path)
+    # the PR's own Python change: full
+    git(tmp_path, "checkout", "-q", "pr")
+    write(tmp_path, "packages/p/b.py", "b = 1\n")
+    git(tmp_path, "add", "-A"); git(tmp_path, "commit", "-qm", "python in the pr")
+    git(tmp_path, "checkout", "-q", "--detach", "main")
+    git(tmp_path, "merge", "-q", "--no-ff", "--no-edit", "pr")
+    changed = affected.changed_files("HEAD^1", "HEAD", cwd=tmp_path)
+    assert affected.decide("pull_request", "synchronize", "", [], lambda: changed) == "full"
+
+
+def test_a_rename_counts_both_paths(tmp_path):
+    git(tmp_path, "init", "-q", "-b", "main")
+    write(tmp_path, "packages/p/Pane.cs", "class Pane { int a; int b; int c; }\n")
+    git(tmp_path, "add", "-A"); git(tmp_path, "commit", "-qm", "start")
+    (tmp_path / "apps/revit_addin/src").mkdir(parents=True)
+    git(tmp_path, "mv", "packages/p/Pane.cs", "apps/revit_addin/src/Pane.cs")
+    git(tmp_path, "commit", "-qm", "move")
+    changed = affected.changed_files("HEAD^1", "HEAD", cwd=tmp_path)
+    assert sorted(changed) == ["apps/revit_addin/src/Pane.cs", "packages/p/Pane.cs"]
+    assert not affected.addin_only(changed)
+
+
+# ---- ci.yml uses the decision as tests/affected.py means it ------------------------------------------------------
+
+@pytest.fixture(scope="module")
+def ci():
+    return yaml.safe_load(CI.read_text(encoding="utf-8"))
+
+
+def test_the_label_starts_ci_and_never_cancels_a_run(ci):
+    on = ci[True]                       # YAML reads `on:` as true
+    assert on["pull_request"]["types"] == ["opened", "synchronize", "reopened", "labeled"]
+    assert "schedule" in on and "workflow_dispatch" in on and on["push"]["branches"] == ["main"]
+    cancel = ci["concurrency"]["cancel-in-progress"]
+    assert "github.event.action != 'labeled'" in cancel
+    assert "format('-label-{0}', github.event.label.name)" in ci["concurrency"]["group"]
+
+
+SKIPPED_ON_ADDIN = "!cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none'"
+
+
+def test_only_the_python_jobs_skip_on_an_add_in_push(ci):
+    jobs = ci["jobs"]
+    for name in ("linux_tests", "linux_checks", "linux_full_suite"):
+        assert SKIPPED_ON_ADDIN in jobs[name]["if"], name          # a failed decision (no mode) runs them
+    assert "addin" not in jobs["revit_worker_client"]["if"]
+    assert jobs["revit_worker_client"]["needs"] == "scope"
+
+
+def test_the_full_suite_check_needs_a_full_run_that_passed(ci):
+    job = ci["jobs"]["linux_full_suite"]
+    assert job["name"] == "linux full suite"
+    assert set(job["needs"]) == {"scope", "check"}
+    run = job["steps"][0]["run"]
+    assert 'test "${{ needs.scope.outputs.mode }}" = full' in run and 'test "${{ needs.check.result }}" = success' in run
+
+
+def test_check_passes_on_an_add_in_push_only_when_the_parts_were_skipped_for_it(ci):
+    job = ci["jobs"]["check"]
+    assert set(job["needs"]) == {"scope", "linux_tests", "linux_checks"}
+    run = job["steps"][0]["run"]
+    assert 'test "${{ needs.scope.result }}" = success' in run
+    assert 'test "${{ needs.linux_tests.result }}" = skipped && test "${{ needs.linux_checks.result }}" = skipped' in run
+    assert 'test "${{ needs.linux_tests.result }}" = success && test "${{ needs.linux_checks.result }}" = success' in run
+
+
+def test_scope_answers_full_unless_told_otherwise(ci):
+    run = ci["jobs"]["scope"]["steps"][-1]["run"]
+    assert run.startswith("mode=full\n")
+    assert "|| mode=full" in run and "*) mode=full ;;" in run
+    assert "HEAD^1 HEAD" in run                                   # the test merge against the base's head
+    assert ci["jobs"]["scope"]["steps"][0]["with"]["fetch-depth"] == 2
+
+
+def test_the_full_part_name_is_ci_s(ci):
+    name = ci["jobs"]["linux_tests"]["name"]
+    parts = ci["jobs"]["linux_tests"]["strategy"]["matrix"]["part"]
+    assert affected.FULL_PART == name.replace("${{ matrix.part }}", str(parts[0]))

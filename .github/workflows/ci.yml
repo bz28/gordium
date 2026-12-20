@@ -3,17 +3,23 @@ name: CI
 on:
   push:
     branches: [main]
-  pull_request:   # every PR, including PRs stacked on other PRs
+  pull_request:   # every PR, including PRs stacked on other PRs; `labeled`: the merge-ready label starts the full run
+    types: [opened, synchronize, reopened, labeled]
+  schedule:
+    - cron: "0 5 * * *"     # nightly on main, everything (05:00 UTC, two hours before windows.yml's nightly run)
+  workflow_dispatch:
 
 # The Windows jobs are in windows.yml (Ben, 2026-11-26): GitHub runs about one CI run at a time and Windows is half
 # of the jobs, so a push to a PR runs this file (Linux, and the Revit client on Ubuntu), and Windows runs once the
 # merge script labels the PR merge-ready, and every night on main. Two files, so the two never share a check name.
 
-# A newer push to the same PR replaces the older run, so the queue only holds
-# each branch's latest commit. Pushes to main are never cancelled.
+# A newer push to the same PR replaces the older run, so the queue only holds each branch's latest commit. Pushes to
+# main are never cancelled. The merge-ready label's run never cancels: it waits behind the head's push run, then runs
+# the full suite only if that run didn't (`scope` below), so it never stops a full run halfway to start another. Any
+# other label gets a group of its own and runs nothing.
 concurrency:
-  group: ci-${{ github.event.pull_request.number || github.sha }}
-  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+  group: ci-${{ github.event.pull_request.number || github.sha }}${{ (github.event.action == 'labeled' && github.event.label.name != 'merge-ready') && format('-label-{0}', github.event.label.name) || '' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
 
 # How the tests are split, so they run side by side (they used to take an hour in one job):
 # - each OS runs the whole suite as 8 parts in 8 jobs at once (`pytest --shard K/8`, conftest.py parts_of: the
@@ -32,9 +38,66 @@ concurrency:
 env:
   SHARDS: 8
 
+# Add-in-only pushes (Ben's CI speed plan step 4, 2026-12-18; GOD-24): a push to a PR whose every changed file is one
+# of the Revit add-in's own C# files skips the 8 Linux test parts and the Linux checks; the C# tests below and the pane
+# renders (pane_renders.yml) still run. The safe files, and only these (tests/affected.py ADDIN_SUFFIXES, pinned by
+# tests/test_affected.py): under apps/revit_addin/, ending .cs, .xaml, .csproj, .props or .slnx. Why these: Python
+# never runs them, and no generated-file check reads them. Why not more: apps/revit_addin/tools holds pytest tests and
+# the Python they run; the docs tests read every .md (an add-in README too); rule_format's name check looks for
+# .py/.yaml/.md/.json/.jsonl names across apps/; global.json and the lock files pick what the C# builds with. Any
+# other file, a change list git can't give, or anything unexpected runs everything.
+# A skip is never what merges: Python tests do read some C# (Marks.cs's marks, every field the add-in names), so the
+# merge-ready label (put on by the merge script) runs the full suite on the same head, and `linux full suite` passes
+# only on a full run; the merge scripts require it (gordium_handoff_tools/full_suite.py). Pushes to main, the nightly
+# run and runs by hand are always full; so is every push to a PR once merge-ready is on.
 jobs:
+  scope:
+    name: test scope
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      checks: read                 # whether a full run on the head is already going or passed (a label put on again)
+    outputs:
+      mode: ${{ steps.decide.outputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2           # a PR's test merge and its first parent, the base branch's head
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      # full | addin | none (tests/affected.py). The PR's own changes: its test merge against the base's head, so a
+      # merge of main into the PR adds nothing. Anything but a clean answer is `full`.
+      - name: Decide which Linux jobs run (full; addin, a C#-only push; none, a label that needs no run)
+        id: decide
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          LABEL: ${{ github.event.label.name }}
+          LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          mode=full
+          # a PR's checkout is its test merge (two parents); without one, everything
+          if [ "$EVENT" != pull_request ] || git rev-parse -q --verify HEAD^2 >/dev/null; then
+            mode=$(python tests/affected.py "$EVENT" "$ACTION" "$LABEL" "$LABELS" HEAD^1 HEAD "$HEAD_SHA") || mode=full
+          fi
+          case "$mode" in full|addin|none) ;; *) mode=full ;; esac
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          case "$mode" in
+            full)  say="the full suite runs" ;;
+            addin) say="only the add-in's C# files changed: the Python test parts and checks are skipped; the full suite runs once the PR is labelled merge-ready, before any merge" ;;
+            none)  say="nothing to run: a label that starts no run, or the full suite already ran or is running on this commit" ;;
+          esac
+          echo "$mode: $say"
+          echo "**Test scope: $mode**: $say" >> "$GITHUB_STEP_SUMMARY"
+
   linux_tests:
     name: linux tests (part ${{ matrix.part }} of 8)
+    needs: scope
+    # every mode but addin and none runs (a failed decision too): when in doubt, everything
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none' }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -57,6 +120,8 @@ jobs:
         run: pytest -n auto --dist worksteal --shard ${{ matrix.part }}/${{ env.SHARDS }} --durations=0 --durations-min=1.0
 
   linux_checks:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -100,20 +165,42 @@ jobs:
           if-no-files-found: error
 
   # The old single Linux job's name: passes only when every Linux test part and the Linux checks passed (a
-  # skipped or cancelled part fails it too)
+  # skipped or cancelled part fails it too), or, on an add-in-only push, when the scope was decided and the parts
+  # were skipped for it. Not run for a label that needs no run (the head's earlier verdict stands).
   check:
-    if: always()
-    needs: [linux_tests, linux_checks]
+    if: ${{ always() && needs.scope.outputs.mode != 'none' }}
+    needs: [scope, linux_tests, linux_checks]
     runs-on: ubuntu-latest
     steps:
-      - name: Every Linux test part and check passed
+      - name: Every Linux test part and check passed (or, on an add-in-only push, were skipped for it)
         run: |
-          echo "tests: ${{ needs.linux_tests.result }}, checks: ${{ needs.linux_checks.result }}"
-          test "${{ needs.linux_tests.result }}" = success && test "${{ needs.linux_checks.result }}" = success
+          echo "scope: ${{ needs.scope.result }} (${{ needs.scope.outputs.mode }}), tests: ${{ needs.linux_tests.result }}, checks: ${{ needs.linux_checks.result }}"
+          test "${{ needs.scope.result }}" = success
+          if [ "${{ needs.scope.outputs.mode }}" = addin ]; then
+            echo "add-in-only push: the Python test parts and checks were skipped; the full suite runs once the PR is labelled merge-ready"
+            test "${{ needs.linux_tests.result }}" = skipped && test "${{ needs.linux_checks.result }}" = skipped
+          else
+            test "${{ needs.linux_tests.result }}" = success && test "${{ needs.linux_checks.result }}" = success
+          fi
+
+  # Passes only on a full run whose every Linux part and check passed; skipped on an add-in-only push. The merge
+  # scripts require it on the head they merge (gordium_handoff_tools/full_suite.py), so a skip is never what merges.
+  linux_full_suite:
+    name: linux full suite
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'addin' && needs.scope.outputs.mode != 'none' }}
+    needs: [scope, check]
+    runs-on: ubuntu-latest
+    steps:
+      - name: The full suite ran and passed
+        run: |
+          echo "scope: ${{ needs.scope.result }} (${{ needs.scope.outputs.mode }}), check: ${{ needs.check.result }}"
+          test "${{ needs.scope.outputs.mode }}" = full && test "${{ needs.check.result }}" = success
 
   # The Revit add-in's worker client (apps/revit_addin: C#, no Revit needed) against the real Python worker,
   # installed the way the trial installs it (Python 3.12). Here on Ubuntu on every push; the Windows leg, where the add-in runs, is in windows.yml.
   revit_worker_client:
+    needs: scope
+    if: ${{ !cancelled() && needs.scope.outputs.mode != 'none' }}
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
