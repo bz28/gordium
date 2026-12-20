@@ -265,16 +265,25 @@ public static class SetupSummary
     }
 
     /// <summary>Step 4's line: how many of the facts it shows are answered ("3 of 17 answered"); the facts that decide the
-    /// code are asked under the code books (MoreFactsStep leaves them out of its fold), so not counted here.</summary>
+    /// code are asked under the code books (MoreFactsStep leaves them out of its fold), so not counted here.
+    /// No number while the worker's list of code books isn't known yet (no list and no problem said): which facts the
+    /// code books ask, and so leave out of this count, waits for it, and a count made before it ("1 of 94") changed by
+    /// itself once it came ("1 of 86"): never a number that changes with no action of the architect's. A list the worker
+    /// couldn't make (its problem said) is final: every fact is counted, as step 4 shows them all.</summary>
     public static string MoreLine(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
+        if (screen.Codes is null && screen.CodesProblem is null)
+            return MoreWaits;
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
         var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
         return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered";
     }
+
+    /// <summary>Step 4's summary line until the list of code books is known (<see cref="MoreLine"/>).</summary>
+    public const string MoreWaits = "Counted once the code books are listed";
 
     /// <summary>What the code books rest on, as the form holds it now: every fact the code choice reads
     /// (<see cref="GoverningCode.StaleFacts"/>) and the books ticked. Confirmed under this, a change to any of them asks
