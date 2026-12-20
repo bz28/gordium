@@ -901,7 +901,7 @@ internal static class Program
                                 Settle(p.View);
                                 var savedLine = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.SavedLineTag));
                                 Check(ListPages.Open(open) is null && Cards().Count > 0 && savedLine is not null
-                                      && TextOf(savedLine) == "✓ " + ListPages.SavedWords(n + ownPicks, more + ownAnswers, "Escape windows")
+                                      && TextOf(savedLine) == ListPages.SavedWords(n + ownPicks, more + ownAnswers, "Escape windows")
                                       && ListPages.Unsaved(navScreen, navDraft, "escape_opening") == 0,
                                       $"05m: Accept returns to step 3, saying {(savedLine is null ? "nothing" : TextOf(savedLine))}");
                             }, width: 680);

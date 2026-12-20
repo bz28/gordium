@@ -12,7 +12,7 @@ namespace Gordium.Revit.Addin;
 /// <summary>
 /// Step 3, Rooms &amp; openings, "Check what Gordium read from the model" (Linear GOD-21; Ben's redesign of 2026-12-19).
 /// Step 3 is a short list of cards, one per list: NEEDS YOU first (amber dot, plain name, one line of counts, "Review ›"),
-/// then ALL SET (✓, "Show ›"). A card opens its list's own page in place of the cards (ListPages, Ben 2026-12-19): "‹ Back"
+/// then ALL SET (a muted ●, "Show ›"). A card opens its list's own page in place of the cards (ListPages, Ben 2026-12-19): "‹ Back"
 /// and its name on top, how many are not answered yet, the one question, the list itself (a bedroom's or unit's one pick, a
 /// room's tick chip, an element's menu, a line's suggestions), and its actions pinned at the pane's foot (Accept N picks,
 /// Save, Show in model). Back, Esc and the foot's Back close it, every pick kept in the draft; the card then says how many
@@ -166,7 +166,7 @@ internal sealed class RoomsStep : ISetupStep
         if (ListPages.SavedLine(_open) is { } saved)
         {
             // what the page's Accept or Save wrote, once written whole (never an Undo here: Ctrl+Z, or Undo changes)
-            var line = Ink(Words("✓ " + saved, Caption, wrap: true, top: 8), ListPages.DoneInk);
+            var line = Ink(Words(saved, Caption, wrap: true, top: 8), ListPages.DoneInk);
             line.Tag = SavedLineTag;
             Children.Add(line);
         }
@@ -247,7 +247,7 @@ internal sealed class RoomsStep : ISetupStep
         return button;
     }
 
-    /// <summary>A done item's row: ✓, the plain name over its count (any answers not saved under it), "Show ›" to its page.</summary>
+    /// <summary>A done item's row: a muted ●, the plain name over its count (any answers not saved under it), "Show ›" to its page.</summary>
     private C.Button SetLine(Item i)
     {
         var unsaved = Unsaved(i);
@@ -611,7 +611,7 @@ internal sealed class RoomsStep : ISetupStep
 
     /// <summary>A per-room Yes / No line, on its page (Ben, 2026-12-19: no drop-down). A window or door line asks
     /// one question, then a row per bedroom (or dwelling unit) with one pick from its own windows (or doors) and a tag
-    /// (Gordium's pick, ✓ in model, needs you: OnePicks), under its apartment, then one line saying why Gordium picked
+    /// (Gordium's pick, In model, needs you: OnePicks), under its apartment, then one line saying why Gordium picked
     /// what it did; any other window or door as a tick chip. A room line: its rooms as chips under level labels, a tap
     /// switching Yes and No (dark Yes, light Gordium's tick, white No or not answered, "No" or "?" saying which). An
     /// unanswered one is never written, never read as No. Accept N picks, the statement and Show in model in the foot.
@@ -808,7 +808,7 @@ internal sealed class RoomsStep : ISetupStep
         return panel;
     }
 
-    /// <summary>A row's tag: Gordium's pick (light accent), ✓ in model (grey: green is a measured pass's alone), needs you (amber), your pick.</summary>
+    /// <summary>A row's tag: Gordium's pick (light accent), In model (grey, no ✓: green and ✓ are a measured pass's alone), needs you (amber), your pick.</summary>
     private static C.Border PickTagChip(PickState state, bool none)
     {
         var words = Words(OnePicks.Tag(state, none), Caption);
@@ -825,7 +825,9 @@ internal sealed class RoomsStep : ISetupStep
                 chip.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
                 Ink(words, PanelTokens.Accent);
                 break;
-            case PickState.InModel:
+            case PickState.InModel:                          // the neutral source chip: an outline, grey words
+                chip.BorderThickness = new W.Thickness(1);
+                chip.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
                 Ink(words, ListPages.DoneInk);
                 break;
             case PickState.NeedsYou:

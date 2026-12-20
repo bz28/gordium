@@ -261,7 +261,7 @@ public static class ListPages
     /// not answered yet", or "All answered". Never "needs you", which step 3's card says only of a row Gordium can't pick.</summary>
     public static string Progress(int need, int total) => need <= 0 ? "All answered" : $"{need} of {total} not answered yet";
 
-    /// <summary>The ink of step 3's done marks ("✓ in model", "✓ Saved 15 picks", ALL SET and its ✓): grey, never the
+    /// <summary>The ink of step 3's done marks ("In model", "Saved 15 picks", ALL SET and its ●): grey and never ✓, never the
     /// pass green, which means a rule measured and passed (design audit, 2026-12-19); amber stays for needs you.</summary>
     public const string DoneInk = PanelTokens.TextMuted;
 

@@ -282,7 +282,7 @@ public static class OnePicks
     {
         PickState.InModel when none => "none marked",
         PickState.YourPick => "your pick",
-        PickState.InModel => "✓ in model",
+        PickState.InModel => "In model",   // never ✓: a measured pass's alone
         PickState.GordiumsPick => "Gordium's pick",
         _ => "needs you",
     };
