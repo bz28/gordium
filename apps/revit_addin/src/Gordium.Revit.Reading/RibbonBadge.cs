@@ -8,8 +8,9 @@ public enum BadgeKind
     /// <summary>Nothing checked yet, a check that didn't finish, or one that sent nothing (a fact to set first): the
     /// plain icon, no badge.</summary>
     NotChecked,
-    /// <summary>Results that still stand for the model: a red count for what does not comply, an amber count for
-    /// what needs review (by hand or not checked included).</summary>
+    /// <summary>Results that still stand for the model, something failing or open: the badge leads with the fails (GOD-30,
+    /// the pane design pass), a red "✕ 2", or with none failing an amber "?"; how many need review is the tooltip's to say,
+    /// in words (a bare "99+" read like unread mail).</summary>
     Counts,
     /// <summary>Every result complies or doesn't apply, the checker's overall state is "complies", and at least one
     /// result complies: the plain icon (never green: UI polish change 42), the tooltip saying the counts.</summary>
@@ -25,16 +26,18 @@ public enum BadgeKind
 /// worst place (Ben's decision 5 of 2026-12-06), never a figure of the add-in's (the UI design pass, change 13).</summary>
 /// <param name="Kind">What is drawn.</param>
 /// <param name="Fails">Rules that do not comply in some place (0 unless <see cref="BadgeKind.Counts"/>).</param>
-/// <param name="Review">Rules whose worst place needs review, those to check by hand or not checked included (0 unless
-/// <see cref="BadgeKind.Counts"/>).</param>
+/// <param name="Review">Rules whose worst place needs review, those for architect review or not checked included (0
+/// unless <see cref="BadgeKind.Counts"/>): said in the tooltip, never drawn as a number.</param>
 /// <param name="ToolTip">The tooltip: the counts in words (the failing places in brackets), or why there are none.</param>
 public sealed record BadgeState(BadgeKind Kind, int Fails, int Review, string ToolTip);
 
 /// <summary>
 /// The ribbon's status badge (docs/revit/ui_design_pass.md, changes 13 to 15), Revit-free so it is tested: from what
-/// the Gordium pane shows, what Check project's 32 px icon carries (a red count of what fails and an amber count of
-/// what needs review, a clock once the model changed, the plain icon (never green) when nothing fails or needs review and the
-/// checker says the project complies) and the tooltip saying it in words. The add-in swaps the button's LargeImage
+/// the Gordium pane shows, what Check project's 32 px icon carries (a red "✕ N" of the rules that fail, or with none
+/// failing an amber "?" while anything needs review (GOD-30: the badge leads with fails; the waiting count is the
+/// tooltip's, in words), a clock once the model changed, the plain icon (never green) when nothing fails or needs review
+/// and the checker says the project complies) and the tooltip saying it in words ("Last check 21:24: does not comply. 2
+/// rules fail; 416 need review."). The add-in swaps the button's LargeImage
 /// and ToolTip at runtime (BadgeButton). Every count is of the checker's rows as the pane places them
 /// (<see cref="ResultList.Place"/>), said by rule, each rule at its worst place; a stale answer shows only the clock, never its counts as current.
 /// </summary>
@@ -95,22 +98,31 @@ public static class RibbonBadge
             said.Add($"{First(met)} met (as you stated)");
         if (aside > 0)
             said.Add($"{First(aside)} not applicable");
-        var words = said.Count == 0 ? "no results" : string.Join(", ", said);
+        var words = said.Count == 0 ? "no results" : string.Join("; ", said);
+        // the verdict first, as the pane's verdict line says it (GOD-30: "Last check 21:24: does not comply. 2 rules fail;
+        // 416 need review."), the counts in rules (decision 1 of the design pass: the badge, Summary and Excel count rules)
         if (fails > 0 || review > 0)
             return new(BadgeKind.Counts, fails, review,
-                       $"Checked {at}: {words}. Click to check again.");
+                       $"{LastCheck(at)}: {(fails > 0 || model.State == Gordium.Worker.Verdict.DoesNotComply ? CalmPane.DoesNotComply : CalmPane.NeedsReview).ToLowerInvariant()}. {Sentence(words)}. {Again}");
         // part of the code checked (zoning only): the pane says Needs review with how to finish (CalmPane.PartWords), so
         // the badge never says Complies (review round 2 of the calm pane)
         if (model.Views?.Sets is { IsAll: false } sets)
         {
             return new(BadgeKind.Unclear, 0, 0,
-                       $"Checked {at}: {words}; {CalmPane.PartWords(sets).TrimEnd('.')}{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. Click to check again.");
+                       $"{LastCheck(at)}: {CalmPane.NeedsReview.ToLowerInvariant()}. {Sentence(words)}; {CalmPane.PartWords(sets).TrimEnd('.')}{(model.State == Gordium.Worker.Verdict.Complies ? "" : "; the checker says " + ResultText.StateWords(model.State).ToLowerInvariant())}. {Again}");
         }
         if (model.State == Gordium.Worker.Verdict.Complies && complies > 0)
-            return new(BadgeKind.Complies, 0, 0, $"Checked {at}: {words}. Click to check again.");
+            return new(BadgeKind.Complies, 0, 0, $"{LastCheck(at)}: {CalmPane.ComplyTitle.ToLowerInvariant()}. {Sentence(words)}. {Again}");
         return new(BadgeKind.Unclear, 0, 0,
-                   $"Checked {at}: {words}; the checker says {ResultText.StateWords(model.State).ToLowerInvariant()}. Click to check again.");
+                   $"{LastCheck(at)}: {CalmPane.NeedsReview.ToLowerInvariant()}. {Sentence(words)}; the checker says {ResultText.StateWords(model.State).ToLowerInvariant()}. {Again}");
     }
+
+    private static string LastCheck(string at) => $"Last check {at}";
+
+    private const string Again = "Click to check again.";
+
+    /// <summary>The counts as a sentence: its first letter capital ("2 rules fail …", "No results").</summary>
+    private static string Sentence(string words) => words.Length == 0 ? words : char.ToUpperInvariant(words[0]) + words[1..];
 
     /// <summary>Check project's own tooltip, before any check (RibbonPlan's).</summary>
     public static string NotCheckedTip => RibbonPlan.Buttons(false).First(b => b.Id == RibbonPlan.CheckProject).ToolTip;
@@ -119,6 +131,9 @@ public static class RibbonBadge
 
     /// <summary>A count as its pill says it: up to 99, then "99+" (the tooltip says the exact count).</summary>
     public static string Pill(int n) => n > 99 ? "99+" : n.ToString(CultureInfo.InvariantCulture);
+
+    /// <summary>The fails' pill: "✕2", "✕99+" (the cross a glyph of the pill's own font, a pixel apart from the count).</summary>
+    public static string FailPill(int fails) => "✕" + Pill(fails);
 
     /// <summary>The status a badge is drawn in at 16 px (one dot: the worst there is), or null for none.</summary>
     public static PanelStatus? Dot(BadgeState badge)
@@ -153,15 +168,15 @@ public static class RibbonBadge
         ['9'] = [".###.", "#...#", "#...#", ".####", "....#", "...#.", ".##.."],
         ['+'] = [".....", "..#..", "..#..", "#####", "..#..", "..#..", "....."],
         ['?'] = [".###.", "#...#", "....#", "...#.", "..#..", ".....", "..#.."],
+        ['✕'] = [".....", "#...#", ".#.#.", "..#..", ".#.#.", "#...#", "....."],
     };
 
     private const int PillHeight = 11;
 
     /// <summary>Check project's icon with its badge, at <paramref name="size"/> px (16 or 32) in a theme: straight
-    /// RGBA, row by row, top first (as <see cref="RibbonIcons.Pixels"/>). At 32 px: the counts as pills at the top
-    /// right (red for what fails, amber for what needs review, side by side, or when both don't fit the red at the
-    /// top right and the amber at the bottom right, in the plan outline's notch), an amber "?" or a
-    /// clock; at 16 px one dot of the worst. No badge: the plain icon.</summary>
+    /// RGBA, row by row, top first (as <see cref="RibbonIcons.Pixels"/>). At 32 px: one pill at the top right, a red
+    /// "✕ N" of the rules that fail, else an amber "?" (something needs review, nothing fails: GOD-30, the count is the
+    /// tooltip's), or a clock; at 16 px one dot of the worst. No badge: the plain icon.</summary>
     public static byte[] Pixels(BadgeState badge, int size, PanelTheme theme)
     {
         ArgumentNullException.ThrowIfNull(badge);
@@ -180,23 +195,12 @@ public static class RibbonBadge
             throw new ArgumentOutOfRangeException(nameof(size), size, "Revit's ribbon icons are 16 or 32 px");
         switch (badge.Kind)
         {
-            case BadgeKind.Counts:
-                var pills = new List<(string Text, Rgb Ink)>();
-                if (badge.Fails > 0)
-                    pills.Add((Pill(badge.Fails), colours[PanelTokens.StatusFail]));
-                if (badge.Review > 0)
-                    pills.Add((Pill(badge.Review), colours[PanelTokens.StatusReview]));
-                var widths = pills.Select(p => PillWidth(p.Text)).ToList();
-                var sideBySide = widths.Sum() + widths.Count - 1 <= size;
-                var right = size;
-                for (var i = pills.Count - 1; i >= 0; i--)
-                {
-                    var left = sideBySide ? right - widths[i] : size - widths[i];
-                    var y = sideBySide || i == 0 ? 0 : size - PillHeight;      // stacked: the second in the plan's notch, bottom right
-                    DrawPill(px, size, left, y, pills[i].Text, pills[i].Ink, ring);
-                    right = left - 1;
-                }
+            case BadgeKind.Counts when badge.Fails > 0:
+                // the fails lead, in words a glance reads: "✕ 2" in the fail red (GOD-30; never the review count beside it)
+                var fail = FailPill(badge.Fails);
+                DrawPill(px, size, size - PillWidth(fail), 0, fail, colours[PanelTokens.StatusFail], ring);
                 break;
+            case BadgeKind.Counts:
             case BadgeKind.Unclear:
                 DrawPill(px, size, size - PillWidth("?"), 0, "?", colours[PanelTokens.StatusReview], ring);
                 break;
