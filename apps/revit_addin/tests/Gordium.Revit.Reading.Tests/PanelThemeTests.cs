@@ -473,6 +473,9 @@ public sealed class PanelThemeTests(ITestOutputHelper output)
         Assert.Contains("FocusVisualStyle = OwnRing,", yesNo, StringComparison.Ordinal);
         Assert.Contains("focus.SetValue(System.Windows.Shapes.Shape.StrokeThicknessProperty, PanelTokens.FocusRing);", yesNo, StringComparison.Ordinal);
         Assert.Single(Directory.GetFiles(AddinDir(), "*.cs"), f => File.ReadAllText(f).Contains("FocusVisualStyle =", StringComparison.Ordinal));
+        // nor draws a second ring of its own beside the shared one (review round 1: the chosen filter button's)
+        foreach (var file in Directory.GetFiles(AddinDir(), "*.cs"))
+            Assert.DoesNotContain("IsKeyboardFocusWithinChanged", File.ReadAllText(file), StringComparison.Ordinal);
     }
 
     /// <summary>The 4 px spacing scale (Shared rules): every padding and margin the shared control styles write is a
