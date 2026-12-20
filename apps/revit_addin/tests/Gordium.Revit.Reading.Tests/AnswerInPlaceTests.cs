@@ -84,6 +84,15 @@ public sealed class AnswerInPlaceTests
         Assert.Contains("release.Clear()), handledEventsToo: true);", addin, StringComparison.Ordinal);
         Assert.DoesNotContain("Mouse.GetPosition", addin, StringComparison.Ordinal);
         Assert.DoesNotContain("MostRecentInputDevice", addin, StringComparison.Ordinal);
+        // without a mouse (the keyboard, a screen reader on the keyboard) each side is one exact key: Y or Right is Yes,
+        // N or Left is No, never a guess; and the toggle's help says so (coordinator, round 2)
+        Assert.Contains("I.Key.Y or I.Key.Right => true,", addin, StringComparison.Ordinal);
+        Assert.Contains("I.Key.N or I.Key.Left => false,", addin, StringComparison.Ordinal);
+        Assert.Contains("Apply(YesNoToggle.Set(choices, chosen, held, y));", addin, StringComparison.Ordinal);
+        var corner = Field(Model(), Marks.CornerLot);
+        Assert.Contains("press Y or N", YesNoToggle.Help(corner.Choices, null, null), StringComparison.Ordinal);
+        Assert.Equal(new ToggleTap(YesNoTap.Choose, "Yes"), YesNoToggle.Set(corner.Choices, null, null, yes: true));
+        Assert.Equal(new ToggleTap(YesNoTap.Choose, "No"), YesNoToggle.Set(corner.Choices, null, null, yes: false));
     }
 
     /// <summary>Review round 1 of GOD-29 (a false pass's way in): the toggle read the pointer's position whenever the

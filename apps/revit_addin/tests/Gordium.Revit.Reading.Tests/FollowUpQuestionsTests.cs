@@ -224,6 +224,12 @@ public sealed class FollowUpQuestionsTests
         Assert.Contains("internal int PendingAnswers => ProjectQuestions.PendingCount(AskedFields(), _answers);", view, StringComparison.Ordinal);
         Assert.Contains("SaveFields(AskedFields());", view, StringComparison.Ordinal);
         Assert.Contains("ResultViews.AskedFields(views, fields, _answers)", view, StringComparison.Ordinal);
+        // review round 2: the Save bar is hidden until an answer is pending (never an empty band under Setup or the
+        // welcome), and sits after the body in the tree, so Tab reaches the results before Save
+        Assert.Contains("Visibility = W.Visibility.Collapsed };   // none before results (review round 2)", view, StringComparison.Ordinal);
+        var body = view.IndexOf("bodyAndSave.Children.Add(_bodyHost);", StringComparison.Ordinal);
+        Assert.True(body >= 0 && body < view.IndexOf("bodyAndSave.Children.Add(_saveBar);", StringComparison.Ordinal));
+        Assert.DoesNotContain("C.DockPanel.SetDock(_saveBar", view, StringComparison.Ordinal);
     }
 
     [Fact]

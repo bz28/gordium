@@ -194,7 +194,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     /// <summary>The foot's Save, under the body so it shows below a result's page as below the list (an answer given on
     /// the page is saved from there: render 18).</summary>
-    private readonly C.Border _saveBar = new() { BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 6, 12, 0) };
+    private readonly C.Border _saveBar = new() { BorderThickness = new W.Thickness(0, 1, 0, 0), Padding = new W.Thickness(12, 6, 12, 0),
+                                                Visibility = W.Visibility.Collapsed };   // none before results (review round 2)
 
     /// <summary>Whether the body shown is the results list or a result's page (the foot's Save shows only there).</summary>
     private bool ShowsAnswers => _bodyHost.Child is { } b && (ReferenceEquals(b, _results) || ReferenceEquals(b, _detail));
@@ -423,9 +424,15 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         all.Children.Add(band);
         C.DockPanel.SetDock(SelectionSlot, C.Dock.Top);         // the selection strip's slot (UI change 14: PaneExtras)
         all.Children.Add(SelectionSlot);
-        C.DockPanel.SetDock(_saveBar, C.Dock.Bottom);           // the one Save, under the list and under a result's page
-        all.Children.Add(_saveBar);
-        all.Children.Add(_bodyHost);
+        // the body, then the one Save under it (under the list and under a result's page): after the body in the tree, so
+        // Tab reaches the results before Save (review round 2: docked first, Tab went to Save before the list)
+        var bodyAndSave = new C.Grid();
+        bodyAndSave.RowDefinitions.Add(new C.RowDefinition { Height = new W.GridLength(1, W.GridUnitType.Star) });
+        bodyAndSave.RowDefinitions.Add(new C.RowDefinition { Height = W.GridLength.Auto });
+        bodyAndSave.Children.Add(_bodyHost);
+        C.Grid.SetRow(_saveBar, 1);
+        bodyAndSave.Children.Add(_saveBar);
+        all.Children.Add(bodyAndSave);
         Content = all;
         ShowBody(_missingScroll);
         _sub.Text = PaneWords.NotCheckedYet;
