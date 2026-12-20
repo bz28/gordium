@@ -27,12 +27,12 @@ public sealed class ExportFootTests
         Assert.Contains("stale ? StaleTopic :", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Reading/PaneWords.cs")), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
         Assert.Contains("said.TextWrapping = W.TextWrapping.NoWrap;", view, StringComparison.Ordinal);
-        Assert.Contains("said.ToolTip = words;", view, StringComparison.Ordinal);
+        Assert.Contains("said.ToolTip = label.Length > 0 ? PaneWords.ExportWords(sets, Stale) : PaneWords.FootHint;", view, StringComparison.Ordinal);
         // the Summary button's tooltip says what it prints (review round 2): never "every result" with topics off
         Assert.DoesNotContain("every result", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.StartsWith("A printable summary stamped “Partial check”", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.Equal("A printable summary of every result, with the law's words", PaneWords.SummaryTip(Shown(CheckSetChoice.All)));
-        Assert.Contains("ToolTip = PaneWords.SummaryTip(_content?.Model?.Views?.Sets)",
+        Assert.Contains("Header = PaneWords.SummaryItem, ToolTip = PaneWords.SummaryTip(sets)",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(null, stale: false));
         Assert.Equal("Summary and Excel wait for a fresh check: these results are stale.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: true));

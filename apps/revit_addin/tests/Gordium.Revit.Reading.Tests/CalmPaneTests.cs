@@ -250,10 +250,13 @@ public sealed class CalmPaneTests
         var vDone = CalmPane.Verdict(doneOnly, At);
         Assert.Equal(CalmPane.ZoningOnlyWords, vDone.Line);
         Assert.Null(CalmPane.Showing(doneOnly, vDone));
-        // drawn under the count line in the pane's top, and said to a screen reader with it
+        // said on the verdict's one line (Ben, 2026-12-20), after its counts, which stay as they are, and to a screen
+        // reader with it
+        Assert.Equal($"{vOnly.Title} · {vOnly.Line} · {CalmPane.ShowingZoningOnly}", CalmPane.OneLine(vOnly, CalmPane.Showing(only, vOnly)));
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("var showing = CalmPane.Showing(model, verdict);", view, StringComparison.Ordinal);
-        Assert.Contains("{verdict.Line}{(showing is null ? \"\" : \". \" + showing)}", view, StringComparison.Ordinal);
+        Assert.Contains("var said = CalmPane.OneLine(verdict, showing);", view, StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetName(box, said);", view, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -214,11 +214,11 @@ public sealed class CalmSetupTests
         Assert.Contains("internal bool ShowsRooms { get; }", setup, StringComparison.Ordinal);
         Assert.Contains("internal bool ShowsCodes { get; }", setup, StringComparison.Ordinal);
         // C: GOD-21's redesign (Ben, 2026-12-19): the screen lists only the books that apply, the rest under "+ Add another
-        // code"; the books in force Gordium doesn't check are said under the results' verdict (CodeBookRows.CoverageLine),
-        // never on the screen
+        // code"; the books in force Gordium doesn't check are said with the results (CodeBookRows.CoverageLine: under
+        // Details since the verdict is one line, Ben 2026-12-20), never on the screen
         Assert.DoesNotContain("NotYet", setup, StringComparison.Ordinal);
         Assert.Contains("Coverage = CodeBookRows.CoverageLine(", Source("CheckProject.cs"), StringComparison.Ordinal);
-        Assert.Contains("_content?.Coverage is { } coverage", view, StringComparison.Ordinal);
+        Assert.Contains("_content.Coverage is { } coverage", view, StringComparison.Ordinal);
         // round 3: none checked is said, never a heading over nothing
         Assert.Contains("else\n            Children.Add(Muted(NoneChecked, top: 6));", setup, StringComparison.Ordinal);
     }
