@@ -2336,7 +2336,7 @@ internal static class Program
                             });
                         // GOD-20 (Gordium's default, 2026-12-19): under Architect review each law section's rules to
                         // check by hand have one "I checked the by-hand rules here"; clicked, every open place of exactly its rules
-                        // is ticked (each row still Check by hand, never a pass), the section leaves the line's count once
+                        // is ticked (each row still Architect review, never a pass), and no count moves (GOD-30)
                         if (views.Work.Told && HandSections.Of(views).ByNode.Values.Any(x => x.Places.Count > 0))
                             Step(make(theme, []), $"40m_section_tick_{tag}", 900, dark, p =>
                             {
@@ -2383,12 +2383,14 @@ internal static class Program
                                 var ticks = HandChecks.None.WithAll(section.Places, true);
                                 Check(HandChecks.DoneRules(views.Work, ticks).SetEquals(section.Rules), $"40m {tag}: exactly its {section.Rules.Count} rules done");
                                 var after = PaneJobs.Of(views, ticks).Counts;
-                                Check(after.Sections == before.Sections - 1, $"40m {tag}: the section leaves the count once ({before.Sections} -> {after.Sections})");
+                                // GOD-30 (the pane design pass): a Reviewed tick never changes a count, a section's included
+                                Check(after == before, $"40m {tag}: no count moves ({before} -> {after})");
                                 // the pane's own line after the click says it (never only the model recounted)
-                                Check(after.Sections == 0
-                                          ? !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("sections to review", StringComparison.Ordinal))
-                                          : FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(PaneJobs.SectionsWords(after.Sections), StringComparison.Ordinal)),
-                                      $"40m {tag}: the line says {PaneJobs.SectionsWords(after.Sections)}");
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(PaneJobs.SectionsWords(before.Sections), StringComparison.Ordinal)),
+                                      $"40m {tag}: the line still says {PaneJobs.SectionsWords(before.Sections)}");
+                                // its rows still listed, each "Reviewed by you · still open"
+                                Check(Results(list).Where(r => section.Places.Any(x => x.Id == r.Id)).All(r => r.Status == RowStatus.ByHand),
+                                      $"40m {tag}: its places stay Architect review");
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", StringComparison.Ordinal)),
                                       $"40m {tag}: the line says its rules checked by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
@@ -2498,9 +2500,9 @@ internal static class Program
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("left · ", StringComparison.Ordinal) && TextOf(t).Contains(" reviewed", StringComparison.Ordinal)
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(" reviewed", StringComparison.Ordinal) && !TextOf(t).Contains("left", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
-                                      $"40g {tag}: a section's counts say the rules left and reviewed");
+                                      $"40g {tag}: a section's counts say its rules, those reviewed beside them (GOD-30: never \"left\")");
                                 // the compact lines with the done counts in them: each tree line still one line, its counts too
                                 var (doneLines, doneTall) = NotOneLine(p);
                                 Check(doneLines > 0 && doneTall.Count == 0,
@@ -3708,7 +3710,7 @@ internal static class Program
     }
 
     /// <summary>The tree's lines drawn (book, chapter, section) and those not one line: a name taller than a line, anything
-    /// under the name, or counts (done counts included: "✎ 82 left · 6 done") taller than a line.</summary>
+    /// under the name, or counts (reviewed counts included: "✎ 88 · 6 reviewed") taller than a line.</summary>
     internal static (int Lines, List<string> NotOne) NotOneLine(Pane p)
     {
         Settle(p.View);

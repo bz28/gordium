@@ -199,13 +199,9 @@ public static class CalmPane
         if (work.FromYou.Count > 0)
             parts.Add(work.Told ? $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you"
                                 : $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
-        var left = work.ByHand.Count - done;
-        if (done > 0 && left > 0)
-            parts.Add($"{Rules(left)} left to review ({done} reviewed)");
-        else if (done > 0)
-            parts.Add($"{Rules(done)} to review · {(done == 1 ? "reviewed" : $"all {done} reviewed")} by you");
-        else if (work.ByHand.Count > 0)
-            parts.Add($"{Rules(work.ByHand.Count)} to review");
+        // a rule reviewed stays counted (GOD-30: a Reviewed tick never changes a count), the ticks said beside it
+        if (work.ByHand.Count > 0)
+            parts.Add($"{Rules(work.ByHand.Count)} to review" + (done > 0 ? $" ({done} reviewed by you)" : ""));
         // the rules Gordium doesn't check yet counted; a whole code book it doesn't check here named by its own line
         // ("Local zoning: not checked": client-model eval of 2026-12-08, the line said "1 not checked yet" and never what)
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;

@@ -184,7 +184,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
     }
 
     /// <summary>A rule to check by hand whose every place is ticked done stays under Architect review (in its section's
-    /// "Checked by you"), leaves its count, and never passes: the verdict and the Pass count never move.</summary>
+    /// "Reviewed by you"), stays in its count (GOD-30), and never passes: the verdict and the Pass count never move.</summary>
     [Fact]
     public void A_ticked_rule_stays_under_Architect_review_and_never_passes()
     {
@@ -198,10 +198,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Contains(rule, HandChecks.DoneRules(v.Work, checks));
             var listed = Opened(m, PaneFilter.Review, checks).OfType<ListRowEntry>().ToList();
             Assert.All(v.Work.ByHandPlaces[rule], p => Assert.Contains(listed, e => e.Row.Row.Id == p.Id && e.Mark!.Done == true));
-            // its section leaves the count only once every rule of it is done (a section is counted once)
-            var alone = HandSections.Of(v).ByRule[rule].Rules.Count == 1 ? 1 : 0;
-            Assert.Equal(PaneJobs.Of(v).Counts.Review - alone, PaneJobs.Of(v, checks).Counts.Review);
-            Assert.Equal(PaneJobs.Of(v).Counts.Sections - alone, PaneJobs.Of(v, checks).Counts.Sections);
+            // GOD-30 (the pane design pass): a Reviewed tick never changes a count; the rule stays to review
+            Assert.Equal(PaneJobs.Of(v).Counts, PaneJobs.Of(v, checks).Counts);
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
@@ -248,7 +246,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
     }
 
     /// <summary>A section's tick marks exactly the rules of that section done, and nothing else: every open place of its
-    /// rules ticked, no other result's; its count leaves Architect review once; each result's status, the Pass count and
+    /// rules ticked, no other result's; no count moves (GOD-30); each result's status, the Pass count and
     /// the verdict never move; and unticked, everything is as before.</summary>
     [Fact]
     public void A_section_tick_marks_exactly_its_rules_and_nothing_else()
@@ -263,9 +261,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(section.Rules.Order(StringComparer.Ordinal), HandChecks.DoneRules(v.Work, checks).Order(StringComparer.Ordinal));
             var mine = section.Places.Select(p => p.Id).ToHashSet();
             Assert.All(v.Code.SelectMany(RowsUnder), r => Assert.Equal(mine.Contains(r.Id), checks.Has(r)));
-            Assert.Equal(PaneJobs.Of(v).Counts.Sections - 1, PaneJobs.Of(v, checks).Counts.Sections);
-            Assert.Equal(PaneJobs.Of(v).Counts.Review - 1, PaneJobs.Of(v, checks).Counts.Review);
-            Assert.Equal(PaneJobs.Of(v).Counts.NeedsInput, PaneJobs.Of(v, checks).Counts.NeedsInput);
+            // GOD-30: the section's tick never changes a count (its rules stay to review, said reviewed by you)
+            Assert.Equal(PaneJobs.Of(v).Counts, PaneJobs.Of(v, checks).Counts);
             var before = PaneTree.Count(v);
             var after = PaneTree.Count(v, checks);
             Assert.All(after.Marks, kv => Assert.Equal(before.Marks[kv.Key].Status, kv.Value.Status));
@@ -340,7 +337,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         Assert.Equal(new[] { "P", "Q" }, section.Rules.Order(StringComparer.Ordinal));
         var checks = HandChecks.None.WithAll(section.Places, true);
         Assert.Equal(new[] { "P", "Q" }, HandChecks.DoneRules(first.Views!.Work, checks).Order(StringComparer.Ordinal));
-        Assert.Equal(0, PaneJobs.Of(first.Views!, checks).Counts.Review);
+        Assert.Equal(1, PaneJobs.Of(first.Views!, checks).Counts.Review);     // reviewed, still counted (GOD-30)
 
         var again = Run(call: true);
         var v = again.Views!;
@@ -352,10 +349,10 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         // the rule with the new call is not done; the one beside it is
         Assert.Equal(new[] { "Q" }, HandChecks.DoneRules(v.Work, checks));
         Assert.False(checks.Has(p));
-        // its call counted under Architect review, one item
+        // its call counted under Architect review, one item, beside Q's section (reviewed, still counted: GOD-30)
         var jobs = PaneJobs.Of(v, checks);
-        Assert.Equal(1, jobs.Counts.Review);
-        Assert.Equal(0, jobs.Counts.Sections);
+        Assert.Equal(2, jobs.Counts.Review);
+        Assert.Equal(1, jobs.Counts.Sections);
         Assert.True(jobs.Asks(p.Id, Job.Review));
         // its line listed under Architect review, not ticked and not folded into "Checked by you"
         var opened = Opened(again, PaneFilter.Review, checks);
@@ -439,8 +436,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         StillCounted(sections, "every section ticked");
         Assert.Equal(new[] { "W" }, HandChecks.DoneRules(work, sections));
         var jobsTicked = PaneJobs.Of(v, sections);
-        Assert.Equal(plain.Counts.Review - 1, jobsTicked.Counts.Review);         // only W's section left the count
-        Assert.Equal(plain.Counts.Sections - 1, jobsTicked.Counts.Sections);
+        Assert.Equal(plain.Counts, jobsTicked.Counts);                           // GOD-30: no tick changes a count
         Assert.True(jobsTicked.Counts.Review >= 2);                               // Y's call and X's question at least
         // every result offered a tick ticked too: X and Z still never done (Y, ticked place by place, may be: its call
         // is a place of its own, ticked on its own)

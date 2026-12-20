@@ -1242,7 +1242,7 @@ public sealed class EntryView : C.Border
                                       VerticalAlignment = W.VerticalAlignment.Top };
         foreach (var st in PaneTree.Counted.Where(st => counts.Of(st) > 0))
         {
-            // Check by hand with some ticked done: "✎ 82 left · 6 done" (HandChecks)
+            // Architect review with some ticked Reviewed: "✎ 88 · 6 reviewed" (HandChecks; GOD-30: the count stays whole)
             var t = Typed(new C.TextBlock { Text = $"{PaneTree.Icon(st)} {PaneTree.CountShort(st, counts)}", Margin = new W.Thickness(line.Children.Count == 0 ? 0 : 8, 0, 0, 0) }, Caption);
             Ink(t, stale ? PanelTokens.TextMuted : PaneTree.Ink(st));
             line.Children.Add(t);
