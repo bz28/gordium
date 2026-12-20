@@ -469,6 +469,11 @@ public sealed class ResultListTests
         // "Select all N in model" (GOD-17: its elements together), each an explicit press
         // (and a numbered fail's Show, GOD-28: every element of its failing results together)
         Assert.Equal(4, System.Text.RegularExpressions.Regex.Matches(view, @"_zoom\(").Count);
+        // a numbered fail opens its result by Enter and double-click, under any filter (review round 3: under Fail the
+        // letter is the whole list); Space stays its Show
+        Assert.Contains("case I.Key.Enter when !ctrl && _list.SelectedItem is FailItemItem opened:\n                OpenResult(opened.Entry.Fail.Rows[0].Id);", view, StringComparison.Ordinal);
+        Assert.Contains("DataContext is FailItemItem fail)\n            {\n                e.Handled = true;\n                OpenResult(fail.Entry.Fail.Rows[0].Id);", view, StringComparison.Ordinal);
+        Assert.Contains("case I.Key.Space when !ctrl && _list.SelectedItem is FailItemItem fail:", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(fail.Rows[0] with { Name = fail.Rows.Count > 1 ? $\"{fail.Place} · {fail.Name}\" : fail.Rows[0].Name, Elements = fail.Elements });", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(group.Rows[0] with { Name = $\"{group.CountWords} · {group.RuleName}\", Elements = group.Elements });", view, StringComparison.Ordinal);
         Assert.Contains("        _zoom(uid is null ? row.Row : row.Row with { Elements = [uid] });", view, StringComparison.Ordinal);

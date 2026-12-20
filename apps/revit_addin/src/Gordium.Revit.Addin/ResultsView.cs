@@ -397,7 +397,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         {
             // any button in a row (a "Done, I checked it" box too: review round 1, a double-click on it opened the row and
             // ticked it twice) keeps its own clicks
-            if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null || Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
+            if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null)
+                return;
+            // a numbered fail opens its result too (review round 3), under any filter
+            if (Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is FailItemItem fail)
+            {
+                e.Handled = true;
+                OpenResult(fail.Entry.Fail.Rows[0].Id);
+                return;
+            }
+            if (Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)
                 return;
             e.Handled = true;
             OpenDetail(row.Row.Row.Id);
@@ -1255,7 +1264,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         words.ToolTip = PaneWords.CountsMean;
         box.Children.Add(WithGlyph(verdict.Status, words, size: stale ? 16 : 18));
-        W.Automation.AutomationProperties.SetName(box, said);
+        // which codes were checked, and which in force Gordium doesn't check, under the line, always shown (review round 3:
+        // folded under Details, a Complies named none of the codes in force it never checked, which the line's "N not
+        // checked" doesn't count: they have no results)
+        if (_content?.Coverage is { } coverage)
+            box.Children.Add(Ink(Typed(new C.TextBlock { Text = coverage, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(24, 0, 0, 2), Tag = CoverageTag },
+                                       Caption), PanelTokens.TextMuted));
+        W.Automation.AutomationProperties.SetName(box, _content?.Coverage is { } c ? $"{said}. {c}" : said);
         summary.Children.Add(box);
         return summary;
     }
@@ -1300,14 +1315,6 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             top.Children.Add(ChangeLine(change, stale));
         if (model.Code is { Decided: true } code)
             top.Children.Add(CodeLine(code, stale));
-        // which codes were checked, and which in force weren't (GOD-21): under Details since the verdict is one line
-        // (Ben, 2026-12-20); its "N not checked" stays in the verdict
-        if (_content.Coverage is { } coverage)
-        {
-            var covered = Small(coverage, top: 2, bottom: 2);
-            covered.Tag = CoverageTag;
-            top.Children.Add(covered);
-        }
         if (!stale)
         {
             _headline = Typed(new C.TextBlock { Text = HeadlineWords(model), TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2) }, Body);
@@ -2892,8 +2899,14 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 ShowRow(row);
                 e.Handled = true;
                 break;
-            case I.Key.Space or I.Key.Enter when !ctrl && _list.SelectedItem is FailItemItem fail:   // a numbered fail's Show
+            case I.Key.Space when !ctrl && _list.SelectedItem is FailItemItem fail:   // a numbered fail's Show
                 ShowFail(fail.Entry.Fail);
+                e.Handled = true;
+                break;
+            // Enter opens its result, as a row's (review round 3: under Fail the letter is the whole list, so it was the
+            // only way to the reason, the law's words and the fix); OpenResult reaches it under any filter
+            case I.Key.Enter when !ctrl && _list.SelectedItem is FailItemItem opened:
+                OpenResult(opened.Entry.Fail.Rows[0].Id);
                 e.Handled = true;
                 break;
             case I.Key.Space when !ctrl && _list.SelectedItem is IssueGroupItem group:   // Select all N in model (GOD-17)
