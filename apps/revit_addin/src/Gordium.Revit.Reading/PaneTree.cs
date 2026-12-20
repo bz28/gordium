@@ -323,20 +323,6 @@ public static class PaneTree
         return StatusOf(f) is { } s ? $"{Icon(s)} {Word(s)} {CountShort(s, counts)}" : "All";
     }
 
-    /// <summary>A filter button's count line, icon first, in the one filter row (the pane redesign, 2026-12-20: each
-    /// filter its colour, icon and word): "✕ 2", "? 140", "✎ 87", "✓ 5"; "" for All. A job's filter counts jobs, a
-    /// status's rules (<see cref="ChipWords"/>, the same numbers).</summary>
-    public static string ChipCount(PaneFilter f, StatusCounts counts, JobCounts? jobs = null)
-    {
-        ArgumentNullException.ThrowIfNull(counts);
-        if (FilterWord(f) is not null)
-            return $"{Icon(ColourOf(f)!.Value)} {JobCount(f, jobs ?? JobCounts.Zero).ToString(System.Globalization.CultureInfo.InvariantCulture)}";
-        return StatusOf(f) is { } s ? $"{Icon(s)} {CountShort(s, counts)}" : "";
-    }
-
-    /// <summary>A filter button's word under its count: "Fail", "Needs input", "Architect review", "Pass", "All".</summary>
-    public static string ChipLabel(PaneFilter f) => FilterWord(f) ?? (StatusOf(f) is { } s ? Word(s) : "All");
-
     /// <summary>Said under a "Not checked" row the checker answered with "met as you stated".</summary>
     public const string MetAsStatedWhy = "Met as you stated: Gordium didn't measure it";
 
@@ -772,7 +758,6 @@ public static class PaneTree
         bool NodeShows(CodeNode n) => job is not null ? HasJob(n) || tally.Holds(n, RowStatus.Fail)
                                       : want is null || tally.Holds(n, want.Value) || tally.Holds(n, RowStatus.Fail);
         var filtered = want is not null || job is not null;
-        var bookName = "";                                 // the book being walked (the flat headings name it)
         // a result asking a fix said a limit of Gordium's own where every fix it asks is one (GOD-18)
         bool LimitOf(string id) => AskOf(jobs, id) == Job.Fix && tallied.GordiumFix.Contains(id);
         HashSet<string>? asked = null;                     // the questions asked in the section being drawn
@@ -899,31 +884,15 @@ public static class PaneTree
             var isOpen = canOpen && open.Contains(key);
             var counts = tally.Counts.TryGetValue(n, out var c) ? c : StatusCounts.Zero;
             var edge = tally.Edges.TryGetValue(n, out var e) ? e : RowStatus.NotChecked;
-            var section = n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule);    // a section (or a book of rules)
-            if (filtered)
-            {
-                // under a filter, flat headings (the pane redesign, 2026-12-20): one "Book · section" line over each
-                // section's results, never three levels of indent; a book or chapter has no line of its own, and every
-                // heading is open (the filter is the list of what to do). The full tree stays under All.
-                if (section)
-                {
-                    var heading = n.Level == CodeLevel.Document ? bookName : $"{bookName} · {ResultViewList.Title(n)}";
-                    entries.Add(new CodeNodeEntry(n with { Title = heading, Number = null }, key, 0, true, false, ResultViewList.StatusOf(n.State, stale))
-                    { Counts = counts, Edge = edge });
-                }
-                depth = section ? 0 : -1;                    // a section's results under its heading; anything else adds no depth
-            }
-            else
-            {
-                entries.Add(new CodeNodeEntry(n, key, depth, isOpen, canOpen, ResultViewList.StatusOf(n.State, stale)) { Counts = counts, Edge = edge });
-                if (!isOpen)
-                    return;
-            }
+            entries.Add(new CodeNodeEntry(n, key, depth, isOpen, canOpen, ResultViewList.StatusOf(n.State, stale)) { Counts = counts, Edge = edge });
+            if (!isOpen)
+                return;
             // the section's one tick for its rules to check by hand, at its head: ticks every open place of exactly them
             if (hand is not null && hand.ByNode.TryGetValue(n, out var handSection) && handSection.Places.Count > 0)
                 entries.Add(new HandSectionTickEntry(key + HandSections.Suffix, handSection, depth + 1, HandSections.Done(handSection, checks), stale));
             var outer = asked;
             var (outerYou, outerHolds) = (byYou, byYouHolds);
+            var section = n.Rows.Count > 0 || n.Children.Any(ch => ch.Level == CodeLevel.Rule);    // a section (or a book of rules)
             if (section)
             {
                 asked = new HashSet<string>(StringComparer.Ordinal);
@@ -948,10 +917,7 @@ public static class PaneTree
         }
 
         for (var i = 0; i < model.Code.Count; i++)
-        {
-            bookName = FailLetter.BookName(model.Code[i].Title);
             Node(model.Code[i], NodeKey("", i), 0);
-        }
         // a filter never hides a book silently (Ben, 2026-12-20): each book it shows nothing of, one grey line
         if (filtered)
             foreach (var book in model.Code)

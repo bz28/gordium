@@ -160,6 +160,9 @@ public static class FailLetter
         var name = rows.Count == 1 ? RuleName(rows[0]) : ResultViewList.RuleLineName(rows);
         var place = rows.Count == 1 ? PlaceOf(rows[0]) : IssueGroups.Count(rows.Count, rows[0].Part);
         var section = rows.Select(r => r.Section).FirstOrDefault(s => !string.IsNullOrWhiteSpace(s));
+        // said once: left off the line under the figure where the rule's name already says it ("… (BCNYS 1010.1.1)")
+        if (section is not null && ResultList.SectionShown(rows[0] with { Name = name, Section = section }) is null)
+            section = null;
         FigureSaid? figure;
         if (rows.Count == 1)
             figure = Figure(rows[0]);

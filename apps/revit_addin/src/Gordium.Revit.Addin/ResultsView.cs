@@ -2698,6 +2698,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 && _list.SelectedItem is not (ChapterItem or ClauseItem or ClauseMoreItem or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem)
                 && _list.SelectedItem is not (FilterBarItem or DetailsItem or DetailsTopItem)      // the calm pane's: the filter buttons and Details
                 && _list.SelectedItem is not HandSectionTickItem                                    // a section's tick (GOD-20)
+                && _list.SelectedItem is not (FailItemItem or NoFailsItem or HiddenBookItem)        // the fails' letter, a filter's grey lines
                 && _list.SelectedItem is not (TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem))
 
                 _list.SelectedItem = null;
@@ -2783,7 +2784,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                                             or ClauseDetailItem or ChapterEndItem or NotCheckedItem or CodeBookItem
                                             or TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem
                                             or OffTopicsItem or RuleLineItem or IssueGroupItem or BlockerItem or FilterBarItem or DetailsItem or DetailsTopItem
-                                            or HandSectionTickItem,   // a section's "I checked the by-hand rules here": Enter or Space ticks it (GOD-20)
+                                            or HandSectionTickItem    // a section's "I checked the by-hand rules here": Enter or Space ticks it (GOD-20)
+                                            or FailItemItem or NoFailsItem or HiddenBookItem,   // the fails' letter: Space or Enter shows a fail
                                      onList: ReferenceEquals(e.OriginalSource, _list)))
             return;
         // a key in a question's own control (its dropdown, its box, its Yes / No) is the control's: never the list's
@@ -2860,6 +2862,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                 break;
             case I.Key.Space when SelectedRow is { } row:
                 ShowRow(row);
+                e.Handled = true;
+                break;
+            case I.Key.Space or I.Key.Enter when !ctrl && _list.SelectedItem is FailItemItem fail:   // a numbered fail's Show
+                ShowFail(fail.Entry.Fail);
                 e.Handled = true;
                 break;
             case I.Key.Space when !ctrl && _list.SelectedItem is IssueGroupItem group:   // Select all N in model (GOD-17)
