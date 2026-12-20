@@ -39,7 +39,7 @@ public sealed class MetAsStatedTests
         var status = StatusLook.Of(tone, stale: false);
         Assert.Equal(PanelStatus.MetAsStated, status);
         Assert.Equal("Met (as you stated)", StatusLook.Word(status));
-        Assert.Equal(PanelTokens.Marked, StatusLook.Colour(status));
+        Assert.Equal(PanelTokens.StatusByHand, StatusLook.Colour(status));       // the architect's own call: blue, never green
         Assert.NotEqual(StatusLook.GlyphOf(PanelStatus.Complies).Outline, StatusLook.GlyphOf(status).Outline);
         Assert.Equal(PanelStatus.Stale, StatusLook.Of(tone, stale: true));
         Assert.Equal(PanelStatus.MetAsStated, PaneWords.ChangeStatus(new RowChange("a", "a", Verdict.NeedsReview, Verdict.MetAsStated, "a"), false));
