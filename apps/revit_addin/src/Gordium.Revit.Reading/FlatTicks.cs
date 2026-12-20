@@ -82,34 +82,40 @@ public static class FlatTicks
     private static bool? Mine(ChecklistLine line, SetupDraft? draft, YesNoElement e) =>
         draft?.MarkTick(line.Mark, e.Id, e.Name) ?? (e.Value is null && draft?.StatedMarkNo(line.Mark, e.Id, e.Name) == true ? false : null);
 
-    /// <summary>The rows under their headings (apartment or level), in order; those serving no room last, under
-    /// <see cref="NoRoomHeading"/>.</summary>
-    public static IReadOnlyList<(string Group, IReadOnlyList<FlatRow> Rows)> Groups(IReadOnlyList<FlatRow> rows)
-    {
-        ArgumentNullException.ThrowIfNull(rows);
-        return [.. rows.GroupBy(r => string.IsNullOrEmpty(r.E.Group) ? NoRoomHeading : r.E.Group!, StringComparer.Ordinal)
-                       .Select(g => (g.Key, (IReadOnlyList<FlatRow>)g.ToList()))];
-    }
-
-    /// <summary>The heading of the windows and doors that serve no room.</summary>
-    public const string NoRoomHeading = "Not in a room";
-
-    /// <summary>A row's words: its mark, its size and its room ("WN32 · 3'-0\" × 5'-0\" · Bedroom 2").</summary>
+    /// <summary>A row's words: its mark, its size and its room, with its apartment ("WN32 · 3'-0\" × 5'-0\" · Bedroom 2,
+    /// Apt 304": Ben, 2026-12-20). The list is flat, no headings: the row says where it is.</summary>
     public static string Label(FlatRow r)
     {
         ArgumentNullException.ThrowIfNull(r);
-        var mark = r.E.Tag is { Length: > 0 } t ? t : TickBoxes.ChipName(r.E.Name);
-        return string.Join(" · ", new[] { mark, r.E.Size, RoomNames.NormalCase(r.E.Place ?? "") }.Where(x => !string.IsNullOrWhiteSpace(x)));
+        return string.Join(" · ", new[] { Mark(r.E), r.E.Size, Where(r.E) }.Where(x => !string.IsNullOrWhiteSpace(x)));
     }
 
-    /// <summary>A row's name to a screen reader: its words, its heading and the question ("WN32 · 3'-0\" × 5'-0\" ·
-    /// Bedroom 2, Apartment 304: escape opening"), the same however it is ticked.</summary>
+    /// <summary>A window's or door's mark as the plans tag it ("WN32"), else a short name from its family.</summary>
+    private static string Mark(YesNoElement e) => e.Tag is { Length: > 0 } t ? t : TickBoxes.ChipName(e.Name);
+
+    /// <summary>Its room as a row says it: "Bedroom 2, Apt 304" in an apartment, else the room's name and number; "" for
+    /// one that serves no room.</summary>
+    private static string Where(YesNoElement e)
+    {
+        var room = RoomNames.NormalCase(e.Place ?? "");
+        return string.IsNullOrWhiteSpace(room) ? "" : e.Unit is { Length: > 0 } u ? $"{room}, Apt {u}" : room;
+    }
+
+    /// <summary>A row's name to a screen reader: its words, its level where no apartment says where it is, and the
+    /// question ("WN32 · 3'-0\" × 5'-0\" · Bedroom 2, Apt 304: escape opening"), the same however it is ticked.</summary>
     public static string AccessibleName(ChecklistLine line, FlatRow r)
     {
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(r);
-        var group = string.IsNullOrEmpty(r.E.Group) ? "" : $", {r.E.Group}";
-        return $"{Label(r)}{group}: {TickBoxes.Short(line.Mark).ToLowerInvariant()}";
+        var level = r.E.Unit is null && !string.IsNullOrEmpty(r.E.Group) ? $", {r.E.Group}" : "";
+        return $"{Label(r)}{level}: {TickBoxes.Short(line.Mark).ToLowerInvariant()}";
+    }
+
+    /// <summary>A window or door saved as No, as the confirmation names it: "WN33 in Bedroom 2, Apt 304", "D05".</summary>
+    public static string NoName(YesNoElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        return Where(e) is { Length: > 0 } w ? $"{Mark(e)} in {w}" : Mark(e);
     }
 
     /// <summary>A row's state to a screen reader.</summary>
@@ -206,16 +212,17 @@ public static class FlatTicks
         return [.. line.NeedsOne.Where(g => !g.Members.Any(m => then.GetValueOrDefault(m) == true))];
     }
 
-    /// <summary>What Save will do, in words, before it does it (Ben, 2026-12-20): "12 windows will be saved as No. 3
-    /// will be saved as Yes; 2 of those ticks are Gordium's and weren't changed. 2 bedrooms have no escape window ticked
-    /// (Bedroom 2, Apartment 304; Bedroom 1, Apartment 201): they will fail wherever the code requires one. Save
-    /// anyway?" Every bedroom (or unit) left without one is named, none cut short.</summary>
+    /// <summary>What Save will do, in words, before it does it (Ben, 2026-12-20): "2 windows will be saved as No: WN33 in
+    /// Bedroom 2, Apt 304; WN40 in Living, Apt 304. 3 will be saved as Yes; 2 of those ticks are Gordium's and weren't
+    /// changed. 2 bedrooms have no escape window ticked (Bedroom 2, Apartment 304; Bedroom 1, Apartment 201): they will
+    /// fail wherever the code requires one. Save anyway?" Every No and every bedroom (or unit) left without one is named, none cut short.</summary>
     public static SaveConfirmation Confirm(ChecklistLine line, SetupDraft? draft, IReadOnlyList<SeenRow> seen)
     {
         ArgumentNullException.ThrowIfNull(line);
         ArgumentNullException.ThrowIfNull(seen);
         var writes = SaveWrites(line, draft, seen);
         var door = line.YesNo.Where(e => e.Door).Select(e => e.Id).ToHashSet(StringComparer.Ordinal);
+        var byId = line.YesNo.GroupBy(e => e.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var nos = writes.Where(w => w.Value.Integer == 0).ToList();
         var yes = writes.Count - nos.Count;
         var pre = seen.Where(s => s.PreTicked).Select(s => s.Id).ToHashSet(StringComparer.Ordinal);
@@ -223,7 +230,8 @@ public static class FlatTicks
         var without = Without(line, writes);
         var said = new List<string>();
         if (nos.Count > 0)
-            said.Add($"{Openings(nos.Count, nos.Count(w => door.Contains(w.Element)))} will be saved as No.");
+            said.Add($"{Openings(nos.Count, nos.Count(w => door.Contains(w.Element)))} will be saved as No: " +
+                     $"{string.Join("; ", nos.Select(w => byId.TryGetValue(w.Element, out var e) ? NoName(e) : w.Label))}.");
         if (yes > 0)
             said.Add($"{yes} will be saved as Yes" + (preTicks == 0 ? "." : preTicks == yes
                 ? yes == 1 ? "; that tick is Gordium's and wasn't changed." : $"; all {yes} ticks are Gordium's and weren't changed."

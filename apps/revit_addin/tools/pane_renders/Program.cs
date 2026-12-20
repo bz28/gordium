@@ -730,8 +730,8 @@ internal static class Program
                                       $"05f: Accept all in each page's foot ({accepts})");
                                 Check(notes == reviews.Count, "05f: each Review says one with no suggestion stays needs review");
                             });
-                            // the escape windows as one flat tick list (Ben, 2026-12-20): every window asked one tick box under
-                            // its apartment, Gordium's pre-ticks looking like ticks, nothing written before the page's Save
+                            // the escape windows as one flat tick list (Ben, 2026-12-20): every window asked one tick box saying
+                            // its room and apartment, Gordium's pre-ticks looking like ticks, nothing written before the page's Save
                             if (whyScreen.Lines.FirstOrDefault(l => l.Key == "escape_opening") is { YesNo.Count: > 0 } escape)
                                 Step(make(theme, []), "05h_setup_escape_windows_ticks_apartment", 900, dark, p =>
                                 {
@@ -773,8 +773,10 @@ internal static class Program
                                 Settle(p.View);
                                 FlatPage(p, "05j", flatScreen, flatDraft, escapeLine);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                Check(new[] { "Apartment 101", "Apartment 102", "Apartment 103", "Apartment 104" }.All(said.Contains),
-                                      "05j: the windows under their apartments, in normal case");
+                                var labels = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, RoomsStep.FlatLabelTag)).Select(TextOf).ToList();
+                                Check(new[] { "101", "102", "103", "104" }.All(u => labels.Any(t => t.Contains($", Apt {u}", StringComparison.Ordinal)))
+                                      && !said.Any(t => t.StartsWith("Apartment ", StringComparison.Ordinal)),
+                                      "05j: one flat list, no headings: each row says its room and apartment (\"Bedroom 2, Apt 304\")");
                                 Check(escapeLine.NeedsOne.Count == 6 && said.Contains(FlatTicks.Header(escapeLine, flatDraft)!),
                                       $"05j: the head counts the bedrooms with one ticked ({FlatTicks.Header(escapeLine, flatDraft)})");
                             }, width: 680);
@@ -785,9 +787,11 @@ internal static class Program
                                 Settle(p.View);
                                 var c = FlatTicks.Confirm(escapeLine, flatDraft, FlatTicks.Seen(FlatTicks.Rows(escapeLine, flatDraft)));
                                 var text = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ConfirmTextTag));
+                                var nos = c.Writes.Where(w => w.Value.Integer == 0).Select(w => FlatTicks.NoName(escapeLine.YesNo.Single(e => e.Id == w.Element))).ToList();
                                 Check(text is not null && TextOf(text) == c.Text && c.Without.All(g => c.Text.Contains(g.Name, StringComparison.Ordinal))
+                                      && nos.All(n => c.Text.Contains(n, StringComparison.Ordinal))
                                       && c.No > 0 && c.Text.Contains($"{c.No} ", StringComparison.Ordinal),
-                                      $"05n: the confirmation says the Nos and names every bedroom with none ({(text is null ? "none" : TextOf(text))})");
+                                      $"05n: the confirmation names every No and every bedroom with none ({(text is null ? "none" : TextOf(text))})");
                                 var amber = ((SolidColorBrush)p.View.FindResource(PanelTokens.StatusReview)).Color;
                                 Check(c.Without.Count == 0 || text!.Foreground is SolidColorBrush b && b.Color == amber, "05n: amber when a bedroom is left with none");
                                 Check(FindAll<Button>(p.View).Count(x => x.IsVisible && (Equals(x.Tag, RoomsStep.ConfirmSaveTag) || Equals(x.Tag, RoomsStep.GoBackTag))) == 2

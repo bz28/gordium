@@ -690,8 +690,8 @@ internal sealed class RoomsStep : ISetupStep
     internal static readonly TimeSpan HoverDelay = TimeSpan.FromMilliseconds(350);
 
     /// <summary>The Escape windows or Unit entry doors page as one flat tick list (Ben, 2026-12-20): one line saying what
-    /// Gordium pre-ticked, then every window (or door) asked under its apartment (or level), a bedroom's together, each a
-    /// tick box with its mark, size and room; then what Save does with an unticked one. Nothing is written here: a tick is
+    /// Gordium pre-ticked, then every window (or door) asked in one flat list in apartment order, a bedroom's together, each
+    /// a tick box with its mark, size, room and apartment; then what Save does with an unticked one. Nothing is written here: a tick is
     /// the draft's until the page's Save, which says first what it will save (<see cref="FlatFoot"/>).</summary>
     private W.UIElement Flat(ChecklistLine l)
     {
@@ -702,17 +702,11 @@ internal sealed class RoomsStep : ISetupStep
             said.Tag = PreTickTag;
             inside.Children.Add(said);
         }
-        foreach (var (group, rows) in FlatTicks.Groups(FlatTicks.Rows(l, _draft)))
-        {
-            var shown = rows.Where(r => ListPages.Shown(_seen, r.E.Id, r.Needs)).ToList();
-            if (shown.Count == 0)
-                continue;
-            var label = Ink(Words(RoomNames.NormalCase(group), Caption, semibold: true, top: 12), PanelTokens.TextMuted);
-            label.Tag = LevelTag;
-            inside.Children.Add(label);
-            foreach (var r in shown)
-                inside.Children.Add(FlatRowView(l, r));
-        }
+        // one flat list, no headings (Ben, 2026-12-20): each row says its room and apartment, in apartment order
+        var list = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0) };
+        foreach (var r in FlatTicks.Rows(l, _draft).Where(r => ListPages.Shown(_seen, r.E.Id, r.Needs)))
+            list.Children.Add(FlatRowView(l, r));
+        inside.Children.Add(list);
         var rule = Muted(FlatTicks.SaveRule(l.Key), top: 12, wrap: true);
         rule.Tag = SaveRuleTag;
         inside.Children.Add(rule);

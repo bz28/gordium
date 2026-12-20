@@ -70,12 +70,28 @@ public sealed class FlatTicksTests
     {
         var (_, escape, _) = Build();
         Assert.Equal(["wn01", "wn02", "d101", "wn07", "wn08", "d104a", "d104b", "d101c"], escape.YesNo.Select(e => e.Id));
-        var groups = FlatTicks.Groups(FlatTicks.Rows(escape, new SetupDraft()));
-        Assert.Equal(["Apartment 101", "Apartment 104", FlatTicks.NoRoomHeading], groups.Select(g => g.Group));
-        // its mark, size and room (Ben's "WN32 · 3'-0" × 5'-0" · Bedroom 2, Apt 304": the apartment is the heading)
-        Assert.Equal("WN01 · 3'-0\" × 5'-0\" · Bedroom", FlatTicks.Label(groups[0].Rows[0]));
-        Assert.Equal("D101C · 3'-0\" × 7'-0\"", FlatTicks.Label(groups[2].Rows[0]));
-        Assert.Equal("WN01 · 3'-0\" × 5'-0\" · Bedroom, Apartment 101: escape opening", FlatTicks.AccessibleName(escape, groups[0].Rows[0]));
+        var rows = FlatTicks.Rows(escape, new SetupDraft()).ToDictionary(r => r.E.Id);
+        // one flat list, no headings: its mark, size, room and apartment (Ben's "WN32 · 3'-0" × 5'-0" · Bedroom 2, Apt 304")
+        Assert.Equal("WN01 · 3'-0\" × 5'-0\" · Bedroom, Apt 101", FlatTicks.Label(rows["wn01"]));
+        Assert.Equal("D104A · 3'-0\" × 7'-0\" · Living, Apt 104", FlatTicks.Label(rows["d104a"]));
+        Assert.Equal("D101C · 3'-0\" × 7'-0\"", FlatTicks.Label(rows["d101c"]));         // serves no room
+        Assert.Equal("WN01 · 3'-0\" × 5'-0\" · Bedroom, Apt 101: escape opening", FlatTicks.AccessibleName(escape, rows["wn01"]));
+    }
+
+    [Fact]
+    public void A_room_in_no_apartment_is_said_by_its_name_and_number_and_its_level_to_a_screen_reader()
+    {
+        var model = new RevitModel
+        {
+            Document = "house", ProjectMarks = new Dictionary<Guid, MarkValue>(),
+            Marked = [Room("b1", "BEDROOM", "201", true), Window("w1", 3, 5, "Casement")],
+        };
+        var escape = SetupChecklist.Build(model, [new("w1", "b1", null, "l1", "Level 1", 0)], "house", routes: false).Single(l => l.Key == "escape_opening");
+        var row = FlatTicks.Rows(escape, new SetupDraft()).Single();
+        Assert.Null(row.E.Unit);
+        Assert.DoesNotContain("Apt", FlatTicks.Label(row), StringComparison.Ordinal);
+        Assert.Contains("201", FlatTicks.Label(row), StringComparison.Ordinal);
+        Assert.EndsWith($", {TickBoxes.LevelOf("Level 1")}: escape opening", FlatTicks.AccessibleName(escape, row), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -166,7 +182,9 @@ public sealed class FlatTicksTests
         var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
         Assert.Equal((1, 5, 1), (c.Yes, c.No, c.PreTicks));
         Assert.Empty(c.Without);                                         // both bedrooms keep a Yes
-        Assert.Equal("5 windows and doors will be saved as No. 1 will be saved as Yes; that tick is Gordium's and wasn't changed. Save?", c.Text);
+        // every No named, by its mark and room (Ben, 2026-12-20: the confirmation names the Nos)
+        Assert.Equal("5 windows and doors will be saved as No: WN02 in Bedroom, Apt 101; D101 in Living, Apt 101; D104A in Living, Apt 104; "
+                     + "D104B in Living, Apt 104; D101C. 1 will be saved as Yes; that tick is Gordium's and wasn't changed. Save?", c.Text);
         Assert.Equal(c.Writes, FlatTicks.SaveWrites(escape, draft, Seen(escape, draft)));   // says exactly what it writes
     }
 
@@ -187,6 +205,8 @@ public sealed class FlatTicksTests
         };
         var all = FlatTicks.Confirm(many, draft, Seen(many, draft));
         Assert.Equal(12, all.Without.Count);
+        Assert.All(all.Writes.Where(w => w.Value.Integer == 0),
+                   w => Assert.Contains(FlatTicks.NoName(many.YesNo.Single(e => e.Id == w.Element)), all.Text, StringComparison.Ordinal));
         Assert.All(Enumerable.Range(1, 12), n => Assert.Contains($"Bedroom {n}, Apartment {n}", all.Text, StringComparison.Ordinal));
         Assert.Contains("12 bedrooms have no escape window ticked", all.Text, StringComparison.Ordinal);
     }

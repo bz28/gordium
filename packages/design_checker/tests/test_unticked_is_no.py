@@ -106,3 +106,14 @@ def test_under_the_building_code_a_bedroom_with_every_opening_no_counts_none_and
     given = {"occupancy_group": "R-3", **{f"sprinklered_903_3_1_{n}": False for n in (1, 2, 3)}}
     rows = part_rules.rows(rules[WHERE_REQUIRED], parts, given, Context.for_jurisdiction(ny).allowed())
     assert [r["outcome"] for r in rows] == ["fail"]
+
+
+def test_a_bedroom_with_no_window_or_door_drawn_fails_r319_1():
+    """The confirmation names a bedroom with nothing drawn to tick (FlatTicks.Without) as one that fails: the checker
+    agrees, it fails R319.1 (never a pass, never only needs review) while the other bedroom's escape window stands."""
+    house = t.ranch()
+    house["openings"] = [o for o in house["openings"] if o["room"] != "bed2"]
+    got = _check(house)
+    assert got["egress"]["results"][EVERY_BEDROOM] == "fail"
+    assert _bedroom_rows(got)["bed2"] == present.FAILS
+    assert _bedroom_rows(got)["bed1"] != present.FAILS

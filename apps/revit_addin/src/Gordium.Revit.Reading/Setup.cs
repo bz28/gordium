@@ -220,9 +220,13 @@ public sealed record YesNoElement(string Id, string Name, string? Level, bool? V
     /// room's level; "" for one that serves no room. Grouping only.</summary>
     public string? Group { get; init; }
 
-    /// <summary>A window's or door's room as its row says it: under an apartment its own name ("Bedroom 2"), else its
+    /// <summary>A window's or door's room as its row says it: in an apartment its own name ("Bedroom 2"), else its
     /// name and number; "" for none.</summary>
     public string? Place { get; init; }
+
+    /// <summary>The dwelling unit its room is in, from the rooms' numbers ("304"), or null: its row says "Bedroom 2,
+    /// Apt 304" (Ben, 2026-12-20).</summary>
+    public string? Unit { get; init; }
 }
 
 /// <summary>One room or dwelling unit that needs one Yes among its windows or doors: a bedroom its escape window
@@ -1899,6 +1903,7 @@ public static class SetupChecklist
                 Size = x.o.TypeWidth is not null || x.o.TypeHeight is not null ? $"{Feet(x.o.TypeWidth)} × {Feet(x.o.TypeHeight)}" : null,
                 Door = MarkReading.KindOf(x.o) == MarkedKind.Door, Tag = Tag(x.o),
                 Group = x.room is { } g ? GroupOf(g) : "", Place = x.room is { } p ? RowName(p) : "",
+                Unit = x.room is { } u ? UnitKey(u) : null,
             })];
         // each bedroom and dwelling unit that needs one Yes (the flat tick lists, Ben 2026-12-20): a bedroom's own windows
         // and doors, under its apartment (from the rooms' numbers: a unit two or more rooms share, RoomNames.UnitOf) or
@@ -1912,6 +1917,7 @@ public static class SetupChecklist
             foreach (var id in unitOf.Where(kv => kv.Value == level).Select(kv => kv.Key).ToList())
                 unitOf.Remove(id);
         string GroupOf(MarkedElement r) => unitOf.TryGetValue(r.UniqueId, out var u) ? $"Apartment {u}" : TickBoxes.LevelOf(r.LevelName);
+        string? UnitKey(MarkedElement r) => unitOf.TryGetValue(r.UniqueId, out var u) ? u : null;
         var escapeRows = new List<NeedsOne>();
         var served = openings.Where(o => !escapeMoot.Contains(o.UniqueId)).ToLookup(Served);
         // every sleeping room a row, one with no opening drawn too (it needs the architect: review round 3)
