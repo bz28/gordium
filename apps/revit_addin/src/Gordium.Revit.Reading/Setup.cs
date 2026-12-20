@@ -242,14 +242,10 @@ public sealed record YesNoElement(string Id, string Name, string? Level, bool? V
 /// <param name="Members">The UniqueIds of the windows and doors asked of it (never one not asked: MootMarks).</param>
 public sealed record NeedsOne(string Key, string Name, string Group, IReadOnlyList<string> Members)
 {
-    /// <summary>It needs one as the model alone shows it: a dwelling unit always; a room, where the Sleeping rooms page
-    /// ticks it with no tick of the architect's (marked Yes, or blank and ticked by its name, a bed or a note). The
+    /// <summary>It needs one as the model alone shows it: a dwelling unit always; a room the Sleeping rooms page ticks
+    /// with no tick of the architect's (marked Yes, or blank and ticked by its name, a bed or a note). The
     /// architect's own tick there, saved or not, decides over it (<see cref="FlatTicks.Bedrooms"/>).</summary>
     public bool Taken { get; init; } = true;
-
-    /// <summary>The model holds it as needing one: a dwelling unit always; a room marked a sleeping room. Else (a room
-    /// only ticked, its mark blank or No) its rules need review, never fail, until its tick is saved.</summary>
-    public bool Saved { get; init; } = true;
 }
 
 /// <summary>Everything the Setup form shows, made from the model's marks alone.</summary>
@@ -1749,8 +1745,14 @@ public static class SetupChecklist
                 sleepingSuggested.Add(r.UniqueId);
                 sleepSuggestions.Add(new(r.UniqueId, false, Marks.SleepingRoom, new MarkValue(true, 1), "Yes", RoomName(r), said.Basis));
             }
+        // how the Sleeping rooms page ticks each room from the model alone (marked, or ticked by its name, a bed drawn in it
+        // or a note): a room it ticks is a bedroom here too, so its windows are pre-ticked like any bedroom's and the
+        // escape page counts the same bedrooms it does (review round 2 of #546: a den with a bed was counted, never
+        // pre-ticked)
+        var pageTicks = SleepingRooms.Rows(model, null).ToDictionary(r => r.Id, r => r.Ticked, StringComparer.Ordinal);
         bool SleepingRoom(string? id) => id is not null && roomById.TryGetValue(id, out var r)
-                                         && (Yes(r, Marks.SleepingRoom) == true || sleepingSuggested.Contains(r.UniqueId));
+                                         && (Yes(r, Marks.SleepingRoom) == true || sleepingSuggested.Contains(r.UniqueId)
+                                             || pageTicks.GetValueOrDefault(r.UniqueId));
         bool NotSleeping(string? id) => id is not null && roomById.TryGetValue(id, out var r) && Yes(r, Marks.SleepingRoom) == false;
 
         // ---- each window's operation, set or as its name says (for "operable")
@@ -1940,7 +1942,6 @@ public static class SetupChecklist
         // ticked there but not saved was never warned of), so each says how that page shows it from the model alone
         // (marked, or ticked by its name, a bed or a note) and whether the model holds it Yes
         var bedrooms = rooms;
-        var pageTicks = SleepingRooms.Rows(model, null).ToDictionary(r => r.Id, r => r.Ticked, StringComparer.Ordinal);
         string RowName(MarkedElement r) => unitOf.ContainsKey(r.UniqueId) && !string.IsNullOrWhiteSpace(r.Name)
             // under its apartment the room's own name ("Bedroom 1"), its number added where two share a name
             ? rooms.Count(b => GroupOf(b) == GroupOf(r) && string.Equals(b.Name?.Trim(), r.Name.Trim(), StringComparison.OrdinalIgnoreCase)) > 1
@@ -1954,7 +1955,7 @@ public static class SetupChecklist
             var said = RoomNames.NormalCase(RowName(room));
             escapeRows.Add(new(room.UniqueId, unitOf.ContainsKey(room.UniqueId) ? $"{said}, {GroupOf(room)}" : said,
                                GroupOf(room), [.. served[room.UniqueId].Select(o => o.UniqueId)])
-            { Taken = pageTicks.GetValueOrDefault(room.UniqueId), Saved = Yes(room, Marks.SleepingRoom) == true });
+            { Taken = SleepingRoom(room.UniqueId) });
         }
         // a unit's doors to the outside, where the rooms' numbers name the units; a house (one unit) its doors to the
         // outside. A unit with a door to a room of no unit (a corridor, a shared hall: its real way out, between two
