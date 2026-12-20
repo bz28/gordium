@@ -131,6 +131,27 @@ public sealed class HandChecksTests
         Assert.Equal("907faa1bbb8a71c5", HandChecks.KeyOf(notChecked));
     }
 
+    /// <summary>GOD-34: the checker's words changed from "check ... by hand" to "review". A tick a project kept on a row
+    /// in the old words doesn't carry over to the same row in the new words: the row shows unticked once, to review
+    /// again, and stays what it was (needs review, never a pass). The tick on the old words still matches the old row,
+    /// so it is the words alone that drop it.</summary>
+    [Fact]
+    public void A_tick_kept_on_the_old_check_by_hand_words_does_not_carry_over_to_the_review_words()
+    {
+        static ResultRow Line(string tail) =>
+            new("egress.not_checked_yet", $"Not checked yet by Gordium: hallway width (R318.6) and 107 more: {tail}",
+                Verdict.NeedsReview, "Needs review", Tone.Review, null, null,
+                $"Gordium doesn't check these sections of the Residential Code yet. {(tail == "review these" ? "Review each" : "Check each by hand")}: R318.6.",
+                null, [], []);
+        var before = Line("check these by hand");
+        var after = Line("review these");
+        var kept = HandChecks.Read(HandChecks.None.With(before, true).Words());   // as Project Information keeps it
+        Assert.True(kept.Has(before));
+        Assert.False(kept.Has(after));
+        Assert.NotEqual(HandChecks.KeyOf(before), HandChecks.KeyOf(after));
+        Assert.Equal(Verdict.NeedsReview, after.Verdict);                          // unticked is still never a pass
+    }
+
     // ---- rule 1: a tick never makes a row pass -------------------------------------------------------------------
 
     [Fact]
