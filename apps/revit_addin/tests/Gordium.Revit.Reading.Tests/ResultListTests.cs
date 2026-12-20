@@ -410,6 +410,31 @@ public sealed class ResultListTests
         Assert.Equal("needs review (the checker said \"maybe\")", ResultList.SecondLine(Row("d", Verdict.NeedsReview, words: "needs review (the checker said \"maybe\")")));
     }
 
+    /// <summary>GOD-21 walkthrough (2026-12-19, 44_question): BCNYS 1004.7's card said "? Question" over "A person checks
+    /// this (Gordium doesn't decide it): Yards, patios…". The rule is a flag that applies only where the occupants use
+    /// outdoor areas (its applies_when reads the fact asked): the answer comes first (No sets it aside), and only if it
+    /// still applies is it a person's check. A Question row says that order; any other row keeps the checker's words.</summary>
+    [Fact]
+    public void A_question_rows_line_says_the_answer_comes_before_a_persons_check()
+    {
+        var flag = new ResultRow("1004.7", "Egress · Outdoor areas: means of egress and occupant load (BCNYS 1004.7)", Verdict.NeedsReview,
+                                 "needs review", Tone.Review, null, null,
+                                 ResultList.PersonChecks + "Yards, patios, occupiable roofs or courts the occupants use", "1004.7", [], []);
+        Assert.Equal("Your answer comes first and may settle this. If it still applies, a person checks it (Gordium doesn't decide it): "
+                     + "Yards, patios, occupiable roofs or courts the occupants use", ResultList.SecondLine(flag, Job.Question));
+        // never "A person checks this" under the Question label
+        Assert.DoesNotContain("A person checks this", ResultList.SecondLine(flag, Job.Question), StringComparison.Ordinal);
+        // a person's check labelled so, and any other question's reason, are unchanged
+        Assert.Equal(flag.Reason, ResultList.SecondLine(flag, Job.Review));
+        Assert.Equal(flag.Reason, ResultList.SecondLine(flag));
+        Assert.Equal("stories not stated", ResultList.SecondLine(flag with { Reason = "stories not stated" }, Job.Question));
+        // the checker's own start of a person's check, never a copy drifting from it
+        Assert.Contains("PERSON_CHECKS = \"" + ResultList.PersonChecks + "\"",
+                        File.ReadAllText(Path.Combine(Env.Repo, "packages", "design_checker", "design_checker", "ui_data.py")), StringComparison.Ordinal);
+        Assert.Contains("ResultList.SecondLine(r, mark?.Ask)",
+                        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs")), StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Copy_is_the_row_as_the_text_file_writes_it()
     {

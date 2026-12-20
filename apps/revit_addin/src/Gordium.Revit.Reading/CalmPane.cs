@@ -109,8 +109,12 @@ public static class CalmPane
         // nothing open: still never "Complies" while the model changed, a topic is off, the checker doesn't say the
         // design complies, or no rule complies (what doesn't apply or is met as you stated alone is no pass)
         if (stale)
-            return new PaneVerdict(Stamp(NeedsReview), model.StaleKind == StaleReason.Cancelled
-                ? $"A later check was cancelled ({at}): {CheckWords.RunAgain}." : $"The model changed since this check ({at}): {CheckWords.RunAgain}.", status);
+            return new PaneVerdict(Stamp(NeedsReview), model.StaleKind switch
+            {
+                StaleReason.Cancelled => $"A later check was cancelled ({at}): {CheckWords.RunAgain}.",
+                StaleReason.ZoneDoubted => $"Gordium isn't sure of the district since this check ({at}): confirm or change it, then {CheckWords.RunAgain}.",
+                _ => $"The model changed since this check ({at}): {CheckWords.RunAgain}.",
+            }, status);
 
         if (model.Views?.Sets is { IsAll: false } sets)
             return new PaneVerdict(NeedsReview, PartWords(sets), status);

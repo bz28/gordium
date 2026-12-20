@@ -424,7 +424,7 @@ public static class ResultList
     /// place's heading doesn't already say them ("not checked", "not applicable", a word the add-in doesn't know: "needs
     /// review (the checker said ...)"), then its figures and how far off in the worker's words, else how far off,
     /// else the worker's reason (the short cause). "" when the row has none of these.</summary>
-    public static string SecondLine(ResultRow row)
+    public static string SecondLine(ResultRow row, Job? job = null)
     {
         ArgumentNullException.ThrowIfNull(row);
         var said = new List<string>();
@@ -439,9 +439,23 @@ public static class ResultList
         else if (row.HowFar is not null)
             said.Add(row.HowFar);
         else if (row.Reason is not null)
-            said.Add(row.Reason);
+            said.Add(job == Job.Question ? AsQuestion(row.Reason) : row.Reason);
         return string.Join(" · ", said);
     }
+
+    /// <summary>The checker's start of a person's check (design_checker egress.FLAG_WHY, ui_data.PERSON_CHECKS).</summary>
+    public const string PersonChecks = "A person checks this (Gordium doesn't decide it): ";
+
+    /// <summary>What a row labelled "Question" says first when the checker's reason is a person's check (GOD-21
+    /// walkthrough, 44_question: "? Question" over "A person checks this (Gordium doesn't decide it): Yards, patios…" on
+    /// BCNYS 1004.7). Both are true in turn: the rule is a flag that applies only where the question's answer says so
+    /// (its applies_when reads the fact asked), so the answer comes first and may settle it (No: not applicable; a fact
+    /// met as stated); only if it still applies is it a person's check. The row asks only a fact some answer to which
+    /// can change it (panel_data.worked_out), so the label stays "Question" and the line says the order.</summary>
+    public const string QuestionFirst = "Your answer comes first and may settle this. If it still applies, a person checks it (Gordium doesn't decide it): ";
+
+    private static string AsQuestion(string reason) =>
+        reason.StartsWith(PersonChecks, StringComparison.Ordinal) ? QuestionFirst + reason[PersonChecks.Length..] : reason;
 
     /// <summary>Whether the list's keys (Up, Down, Enter, Space, Ctrl+C) act on a key press: only one on a row
     /// (<paramref name="onRow"/>: its source is inside a row's container) or on the list itself (<paramref name="onList"/>:

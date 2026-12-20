@@ -494,13 +494,34 @@ internal static class Program
                             Settle(p.View);
                             Check(none.All(f => f.Mark != Marks.Zone) && !askScreen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done,
                                   "02d2: an unsure district is never filled in");
-                            var ask = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.AskTag));
-                            Check(ask is not null && FindAll<TextBlock>(ask).Any(t => TextOf(t) == "Map shows R-1b, not sure. Accept?")
-                                  && FindAll<Button>(ask).Select(b => b.Content as string).SequenceEqual(["Accept", "Change"]),
-                                  "02d2: asked on its own row: Map shows R-1b, not sure. Accept? [Accept] [Change]");
-                            var fold = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, ProjectStep.ToCheckTag));
-                            Check(fold is { Header: TextBlock h } && TextOf(h).EndsWith(" to review", StringComparison.Ordinal),
-                                  "02d2: what to review folded under one line (\"N things to review\")");
+                            // said on the district's own field, with Confirm beside the picker (GOD-21 walkthrough, 05_step1_review)
+                            var doubt = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.ZoneDoubtTag));
+                            Check(doubt is not null && FindAll<TextBlock>(doubt).Any(t => TextOf(t) == "Gordium isn't sure of the district (the map shows R-1b): confirm or change.")
+                                  && FindAll<Button>(doubt).Select(b => b.Content as string).SequenceEqual(["Confirm R-1b"]),
+                                  "02d2: said on the district's field: Gordium isn't sure of the district (the map shows R-1b) [Confirm R-1b]");
+                            Check(!FindAll<WrapPanel>(p.View).Any(w => w.IsVisible && Equals(w.Tag, ProjectStep.AskTag)), "02d2: said once, on the field");
+                        });
+                        // the walkthrough's case: the doubted district already on the field (held in Project Information, or
+                        // Accepted): still said there, the step not done and no check run on it until Confirm or a change
+                        var held = new SetupDraft();
+                        held.Choose(Marks.Address, "106 Ithaca Rd");
+                        held.Choose(Marks.Zone, "R-1b", SetupSources.Found(doubted, Marks.Zone));   // as Accept fills it
+                        var heldScreen = SetupScreen.Build(hm, hs, real, held, lookup: askLookup);
+                        Step(make(theme, []), "02d3_setup_address_unsure_held_house", 740, dark, p =>
+                        {
+                            p.Setup(title, heldScreen, held);
+                            Settle(p.View);
+                            Check(!heldScreen.Steps.Single(st => st.Field?.Mark == Marks.Zone).Done && SetupGate.NeverSent(heldScreen.Needed),
+                                  "02d3: a doubted district on the field is not done, and no check runs on it");
+                            var doubt = FindAll<WrapPanel>(p.View).FirstOrDefault(w => w.IsVisible && Equals(w.Tag, ProjectStep.ZoneDoubtTag));
+                            Check(doubt is not null && FindAll<TextBlock>(doubt).Any(t => TextOf(t) == ScreenOne.DoubtWords)
+                                  && FindAll<Button>(doubt).Select(b => b.Content as string).SequenceEqual(["Confirm"]),
+                                  "02d3: Gordium isn't sure of the district: confirm or change. [Confirm], on the field");
+                            var chips = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            Check(!chips.Any(t => t.Contains("used live", StringComparison.Ordinal)) && chips.Any(t => t.EndsWith(", not sure", StringComparison.Ordinal)),
+                                  "02d3: the district's chip says the map is not sure, never \"used live\"");
+                            Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).StartsWith("Confirm or change the zoning district", StringComparison.Ordinal)),
+                                  "02d3: the footer says Continue waits for the district's confirmation");
                         });
                     }
                     // the address changed after the lookup: what was found is said as another address's, nothing offered
@@ -1557,6 +1578,38 @@ internal static class Program
                         var cardScoped = answerGroup.Rows.Any(r => views.Scoped.Contains(r.Id));
                         Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, EntryView.ScopeTag)) == cardScoped, $"16 questions: the scope note is in the card only when its own results say it ({cardScoped})");
                     });
+                    // GOD-21 walkthrough (53_recheck_64s): an answer chosen, then a check begun: Save, Summary and Excel greyed
+                    // while it runs, the foot saying "Checking…", never "Stale: run the check again" over the check it asked for
+                    Step(make(theme, []), "16w_questions_while_checking_apartment", 1100, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
+                        Settle(p.View);
+                        // the list draws only what is on screen: the card's foot (Save) is below the fold, scrolled to first
+                        Button? Save()
+                        {
+                            ToAnswerFoot(p.View);
+                            return FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && b.Tag is AnswerFootItem);
+                        }
+                        foreach (var f in questions.Where(f => f.Choices.Count > 0 && f.Current is null))
+                        {
+                            p.Answer(f.Mark, f.Choices[0].Value);
+                            Settle(p.View);
+                            if (Save() is { IsEnabled: true })
+                                break;
+                        }
+                        Check(Save() is { IsEnabled: true }, "16w: an answer chosen, Save is on before the check");
+                        p.Click();
+                        p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-20));
+                        Settle(p.View);
+                        Check(Save() is { IsEnabled: false }, "16w: Save is greyed while the check runs");
+                        // Summary and Excel are in the one Export ▾ menu (GOD-28): its button greyed, and there to be found
+                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content as string == PaneWords.ExportButton).ToList() is [_, ..] exports
+                              && exports.All(b => !b.IsEnabled),
+                              "16w: Summary and Excel greyed while the check runs");
+                        Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckWords.Waiting)
+                              && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.StaleTopic),
+                              "16w: the foot says Checking…, never Stale: run the check again");
+                    });
                     var exits = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal) && r.Name.Contains("APARTMENT SOUTH L1", StringComparison.Ordinal));
                     foreach (var why in new[] { false, true })
                         Step(make(theme, []), why ? "17b_detail_why_open_apartment" : "17_detail_apartment", 900, dark, p =>
@@ -1937,6 +1990,24 @@ internal static class Program
                             Check(asked.Contains("details tab"), "27c: Project details asks for the form where it was left");
                             Check(!asked.Contains("check again") && !asked.Contains("results tab none"),
                                   $"27c: switching tabs never starts a check ({string.Join(", ", asked)})");
+                        }, width: 680);
+                        // a Look up on Project details doubts the district the results were checked on: the Results tab
+                        // shows them greyed, saying why, never as current (merge of #541 into the GOD-21 walkthrough fixes)
+                        Step(make(theme, []), "27c2_tabs_results_zone_doubted_apartment", 740, dark, p =>
+                        {
+                            p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
+                            p.Setup(title, tabScreen, tabDraft, [], "apt");
+                            p.ZoneDoubted();
+                            p.ClickTab(PaneTab.Results);
+                            Settle(p.View);
+                            Check(p.Tab == PaneTab.Results, "27c2: the Results tab shows the last results again");
+                            var update = FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content is string w && w == CheckWords.Update).ToList();
+                            Check(update.Count == 1, $"27c2: greyed, the header button says Update ({update.Count})");
+                            var strip = FindAll<Border>(p.View).SingleOrDefault(b => Equals(b.Tag, ResultsView.StaleStripTag));
+                            Check(strip is { IsVisible: true } && FindAll<TextBlock>(strip).Any(t => TextOf(t).StartsWith("District in doubt after ", StringComparison.Ordinal)),
+                                  "27c2: the strip says the district is in doubt, never that the model changed");
+                            Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("odel changed", StringComparison.Ordinal)),
+                                  "27c2: nothing says the model changed");
                         }, width: 680);
                         var asked2 = new List<string>();
                         Step(make(theme, asked2), "27d_tabs_not_checked_house", 430, dark, p =>

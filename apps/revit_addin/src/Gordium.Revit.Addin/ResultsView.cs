@@ -147,6 +147,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _exportFoot.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         var line = new C.DockPanel();
         var sets = _content?.Model?.Views?.Sets;
+        // while a check runs it waits for its results (GOD-21 walkthrough, 53_recheck_64s), saying why on hover
+        var open = PaneWords.ActionsOpen(CheckRuns);
         var menu = new C.ContextMenu();
         var summary = new C.MenuItem { Header = PaneWords.SummaryItem, ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
         summary.Click += (_, _) => SaveSummary();
@@ -174,22 +176,23 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         menu.Placement = C.Primitives.PlacementMode.Top;
         // which check it exports said on the button too, on hover and to a screen reader (review round 1: only in the
         // menu's greyed line, which the keyboard can't reach)
-        var words = from is null ? PaneWords.ExportWords(sets, Stale) : $"{from}. {PaneWords.ExportWords(sets, Stale)}";
-        _exportButton.ToolTip = words;
+        var words = from is null ? PaneWords.ExportWords(sets, Stale, CheckRuns) : $"{from}. {PaneWords.ExportWords(sets, Stale, CheckRuns)}";
+        _exportButton.ToolTip = open ? words : PaneWords.CheckingFoot;
+        C.ToolTipService.SetShowOnDisabled(_exportButton, true);
         W.Automation.AutomationProperties.SetName(_exportButton, "Export: " + words);
-        _exportButton.IsEnabled = ExportEnabled;
+        _exportButton.IsEnabled = open;
         C.DockPanel.SetDock(_exportButton, C.Dock.Right);
         if (_exportButton.Parent is C.Panel old)
             old.Children.Remove(_exportButton);
         line.Children.Add(_exportButton);
         // the hint where a second button was (one primary a screen: Check again, in the header); a partial or stale
         // check says so first, one line, its sentence on hover
-        var label = PaneWords.ExportLabel(sets, Stale);
+        var label = PaneWords.ExportLabel(sets, Stale, CheckRuns);
         var said = Small(label.Length > 0 ? label : PaneWords.FootHint);
         said.TextWrapping = W.TextWrapping.NoWrap;
         said.TextTrimming = W.TextTrimming.CharacterEllipsis;
         said.Tag = FootHintTag;
-        said.ToolTip = label.Length > 0 ? PaneWords.ExportWords(sets, Stale) : PaneWords.FootHint;
+        said.ToolTip = label.Length > 0 ? PaneWords.ExportWords(sets, Stale, CheckRuns) : PaneWords.FootHint;
         W.Automation.AutomationProperties.SetName(said, said.ToolTip as string ?? said.Text);
         said.VerticalAlignment = W.VerticalAlignment.Center;
         line.Children.Add(said);
@@ -213,7 +216,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     }
 
     /// <summary>Whether Export can be used: not while a check runs or waits to run (nothing half-finished is exported).</summary>
-    private bool ExportEnabled => !_checkAgainState.Busy;
+    private bool ExportEnabled => PaneWords.ActionsOpen(CheckRuns);
 
     /// <summary>The tags of the foot's Export button, its menu's items and its hint (the renders find them by them).</summary>
     internal const string ExportButtonTag = "pane.export_button";
@@ -1505,15 +1508,27 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     private List<FoldItem> _folds = [];
 
     /// <summary>The model changed since the check: everything shown greyed (ResultRows.Stale), with why, once.</summary>
-    internal void MarkStale()
+    internal void MarkStale(StaleReason reason = StaleReason.ModelChanged)
     {
         // the results kept behind the setup flow greyed too: the Results tab never shows them as current (GOD-21 idea 3)
         if (_last is { Model: { Stale: null } kept } last && !ReferenceEquals(last, _content))
-            _last = last with { Model = ResultRows.Stale(kept, last.When), MarksAdded = 0, ClearWords = "" };
+            _last = last with { Model = ResultRows.Stale(kept, last.When, Why(reason, last.When), reason), MarksAdded = 0, ClearWords = "" };
         if (_content is not { Model: { Stale: null } model } content)
             return;
-        Show(content with { Model = ResultRows.Stale(model, content.When), MarksAdded = 0, ClearWords = "" });
+        if (ShowsSetup)
+        {
+            // the form shown over them: greyed as they are kept, drawn greyed when shown again, never drawn over the form
+            var greyed = content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" };
+            if (ReferenceEquals(_last, content))
+                _last = greyed;                                 // the Results tab's copy greyed with it
+            _content = greyed;
+            return;
+        }
+        Show(content with { Model = ResultRows.Stale(model, content.When, Why(reason, content.When), reason), MarksAdded = 0, ClearWords = "" });
     }
+
+    private static string? Why(StaleReason reason, DateTime when) =>
+        reason == StaleReason.ZoneDoubted ? ScreenOne.DoubtedSince(when) : null;
 
     /// <summary>A check that failed: every row of the last check taken down, and why (held while a check runs: its
     /// progress line stays).</summary>
@@ -1726,7 +1741,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         Say(Checking);
         HeaderButton();                                         // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
         _again.IsEnabled = _checkAgainState.Enabled;
-        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
+        ActionsFollowCheck();
     }
 
     /// <summary>A check at <paramref name="stage"/> (CheckFlow), begun at <paramref name="since"/>: its progress line
@@ -1751,6 +1766,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (stage == CheckStage.Checking)
             _checkSince = since;
         _stage = stage;
+        var began = !_checkAgainState.Busy;
         if (!_checkAgainState.IsRunning)
             _preview.Began(checking);                           // the document checked, never the form on screen (review round 3)
         _checkAgainState.Running(CheckWords.Progress(stage, DateTime.Now - since) ?? Checking);
@@ -1759,7 +1775,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.ClearValue(W.Automation.AutomationProperties.NameProperty);   // Cancel: its words are its name, never "Update results…"
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
-        _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs
+        if (began)
+            ActionsFollowCheck();                               // a check begun without a click (Save's own): greyed too
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
         // (with the welcome under it on a first run), or in the Setup form's foot; over results, the line as before
         if (_content is null)
@@ -1850,6 +1867,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (!cancelled)
             _formBehind = null;                                 // the check over (a cancel's Restore, next, uses it and lets go)
         _preview.Ended();                                       // no check runs: no form shows the topics card
+        ActionsFollowCheck();                                   // Save, Summary and Excel back as the results stand
         C.DockPanel.SetDock(_setupFoot, C.Dock.Bottom);
         FillSetupScroll();                                      // the form back as it was (no check runs)
         if (_setup is not null)
@@ -1900,7 +1918,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         switch (restored)
         {
             case PanelHad.Results when _content is { Model: { } model } content:
-                Show(content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
+                // greyed already for a doubted district: its words kept (it, not the cancel, is what to act on)
+                Show(model.StaleKind == StaleReason.ZoneDoubted ? content
+                     : content with { Model = ResultRows.Stale(model, content.When, CheckWords.CancelledStale(content.When), StaleReason.Cancelled), MarksAdded = 0, ClearWords = "" });
                 break;
             case PanelHad.Missing:
                 // the results kept behind the form read as the cancelled check's earlier ones, never as current
@@ -3277,11 +3297,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         }
         foreach (var e in Descendants(_list).ToList())
             if (e is C.Button { Tag: AnswerFootItem foot } save)
-            {
-                var n = ProjectQuestions.Unsaved(foot.Entry.Saving(_answers), _answers);
-                save.Content = ProjectQuestions.SaveWords(n);
-                save.IsEnabled = n > 0;
-            }
+                SaveButton(save, foot);
             // the same typed question shown elsewhere (two open topics: review round 1) says what was typed, the box
             // being typed in left alone; set as the pane's, never as a choice of its own
             else if (e is C.TextBox { Tag: TypedAnswer typed } box && !box.IsKeyboardFocusWithin
@@ -3294,10 +3310,38 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             }
     }
 
+    /// <summary>A questions card's Save as the answers and the check stand now: its words, and greyed with nothing to save
+    /// or while a check waits or runs (GOD-21 walkthrough, 53_recheck_64s: it stayed clickable 64 s into a check).</summary>
+    private void SaveButton(C.Button save, AnswerFootItem foot)
+    {
+        var n = ProjectQuestions.Unsaved(foot.Entry.Saving(_answers), _answers);
+        save.Content = ProjectQuestions.SaveWords(n);
+        save.IsEnabled = n > 0 && PaneWords.ActionsOpen(CheckRuns);
+        save.ToolTip = CheckRuns ? PaneWords.CheckingFoot : EntryView.SaveTip;
+    }
+
+    /// <summary>Whether a check waits or runs (the questions cards' Save and the foot's actions greyed then).</summary>
+    public bool CheckRuns => _checkAgainState.Busy;
+
+    /// <summary>A check began or ended: the foot and every questions card's Save follow (greyed while it runs, the foot
+    /// saying it runs, never "Stale: run the check again" over the check it asked for).</summary>
+    private void ActionsFollowCheck()
+    {
+        ExportFoot();
+        foreach (var e in Descendants(_list).ToList())
+            if (e is C.Button { Tag: AnswerFootItem foot } save)
+                SaveButton(save, foot);
+    }
+
     /// <summary>"Save and check again": the answers chosen written as one undo (on Revit's thread), then the check;
-    /// an answer that isn't one of its field's values is said and nothing is written.</summary>
+    /// an answer that isn't one of its field's values is said and nothing is written, nor while a check runs.</summary>
     public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)
     {
+        if (CheckRuns)
+        {
+            Say(PaneWords.SaveWhileChecking);
+            return;
+        }
         var (writes, problems) = ProjectQuestions.Writes(questions, _answers);
         if (problems.Count > 0)
         {

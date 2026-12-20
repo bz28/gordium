@@ -256,6 +256,9 @@ public enum StaleReason
     ModelChanged,
     /// <summary>A check was cancelled: these are the earlier results, and the model may have changed since.</summary>
     Cancelled,
+    /// <summary>A Look up since doubts the zoning district these results were checked on (GOD-21 walkthrough): they wait
+    /// for it to be confirmed or changed, and a new check.</summary>
+    ZoneDoubted,
 }
 
 /// <summary>The parts of the results panel, top to bottom (<see cref="ResultRows.Layout"/>).</summary>

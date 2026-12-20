@@ -74,7 +74,8 @@ public sealed class CheckProjectCommand : IExternalCommand
             ResultsPane.FirstTime(ui, doc);
             return (Result.Succeeded, null);
         }
-        if (start == CheckStart.ShowKept && !again && Kept.MayStand(key, KeptContext(doc), ResultsPane.Holds()) is { } seen && App.Worker is { IsStopped: false } worker)
+        if (start == CheckStart.ShowKept && !again && !SetupRun.ResultsDoubted(doc)
+            && Kept.MayStand(key, KeptContext(doc), ResultsPane.Holds()) is { } seen && App.Worker is { IsStopped: false } worker)
         {
             ShowKeptIfStands(ui, doc, key, seen, worker);
             return (Result.Succeeded, null);
@@ -272,6 +273,10 @@ public sealed class CheckProjectCommand : IExternalCommand
             // round 1 of the five facts)
             if (step != SetupStep.Show && CodeEditionMark.Read(doc).Blocked)
                 (setup, step) = (SetupRun.Needs(doc).Screen, SetupStep.Show);
+            // nor on a district the address lookup isn't sure of and the architect hasn't confirmed, anyway too (the GOD-21
+            // walkthrough: never a pass resting on it; SetupGate.NeverSent)
+            if (step != SetupStep.Show && SetupRun.ZoneDoubted(doc) is { } doubted)
+                (setup, step) = (doubted, SetupStep.Show);
             // always sent with what is stated (Ben's decision 1 of 2026-12-06): the five facts are the form's gate, and every
             // other fact left blank (the property line's source, the street edge) makes the rules it decides need review,
             // never a pass; it is asked in the topic that uses it, never before the check
@@ -394,6 +399,20 @@ public sealed class CheckProjectCommand : IExternalCommand
                 }
                 Blocked();
                 check.End(shown ? "nothing_sent" : "cancelled");
+                return;
+            }
+            // the district this request sends, if this session's lookup doubts it and the architect hasn't confirmed it:
+            // nothing sent, the form asks (judged on the request itself: review rounds 5 to 9 of #542)
+            if (SetupRun.Doubts(doc, request))
+            {
+                Blocked();
+                var asked = CheckRun.Flow.NothingSent(check.Ticket);
+                if (asked)
+                {
+                    ResultsPane.NothingSent();
+                    SetupRun.Show(ui, doc, notice: clear + ScreenOne.DoubtWords);
+                }
+                check.End(asked ? "setup" : "cancelled");
                 return;
             }
             Blocked();
@@ -675,6 +694,14 @@ public sealed class CheckProjectCommand : IExternalCommand
         }
         else
             files = $"Logged to {Trial.LogPath()}";
+        // a Look up that ended while the checker worked doubts the district it was sent with: shown greyed, never kept
+        // (merge of #541's review: the doubt was asked only as a check began)
+        var doubted = model is { Stale: null } && SetupRun.Doubts(doc, run.Prepared.Request);
+        if (doubted)
+            model = ResultRows.Stale(model!, when, ScreenOne.DoubtedSince(when), StaleReason.ZoneDoubted);
+        // what these results were checked with, recorded: a later Look up's doubt is judged against it (SetupRun.Sent)
+        if (model is not null && run.Prepared.Request is { } checkedWith)
+            SetupRun.Sent(doc, checkedWith);
         // the project's marks read once for everything below (a full read of its rooms, doors, windows and levels with
         // their marks, and the phase checked): read once each by the four of them, it was 3.1 s of Europa's 4.4 s show on
         // Revit's thread (live, 2026-12-14; one read 0.9 s). Nothing below writes to the model, so one read is what
@@ -708,7 +735,7 @@ public sealed class CheckProjectCommand : IExternalCommand
         // worked raises no change: the answer kept under the new one would be the old one's)
         Kept.Answered(run.Result is { } answered && model is not null && KeptContext(doc) is { } context && context == readContext
                           ? new KeptAnswer(DocKeys.Of(doc), when, Checker(answered.About), context) : null,
-                      fresh: !stale && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0);
+                      fresh: !stale && !doubted && model?.Stale is null && run.Prepared.Missing.Count == 0 && run.Prepared.NotStated.Count == 0);
         ResultsPane.Show(ui, doc, new PanelContent(doc.Title, when, model,
                                                    StreetEdges.MissingAsShown(run.Prepared.Missing, ask), marksAdded, labels, files,
                                                    ClearWords: clear, Ids: ids, Key: DocKeys.Of(doc), Questions: questions,

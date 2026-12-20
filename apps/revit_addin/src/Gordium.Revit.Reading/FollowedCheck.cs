@@ -46,11 +46,12 @@ public sealed class FollowedState
     /// <summary>A change to the document keyed <paramref name="key"/> that changes the check (ResultRows.ChangesTheCheck):
     /// the check followed, if it is of that document (or of one not known), goes stale (its words kept, every colour the
     /// clock). Gives whether it did.</summary>
-    public bool Changed(string key)
+    public bool Changed(string key, StaleReason reason = StaleReason.ModelChanged)
     {
         if (Check is not { Model: { Stale: null } model } check || !Mine(check, key))
             return false;
-        Check = check with { Model = ResultRows.Stale(model, check.When) };
+        // a district the lookup doubts since (ScreenOne.DoubtedSince) is said as such, never "the model changed"
+        Check = check with { Model = ResultRows.Stale(model, check.When, reason == StaleReason.ZoneDoubted ? ScreenOne.DoubtedSince(check.When) : null, reason) };
         return true;
     }
 
