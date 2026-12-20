@@ -291,10 +291,22 @@ public sealed class AddressLookupTests
         var savedOut = held with { ProjectMarks = new Dictionary<Guid, MarkValue>(held.ProjectMarks)
         {
             [Marks.CodeBooks.Guid] = new(true, Text: SavedBooks.Write(ProjectFacts.Jurisdiction, ["new_york/new_york_state_residential"])),
+            [Marks.Place.Guid] = new(true, Text: SavedPlace.Write(ProjectFacts.Jurisdiction, "106 Ithaca Rd")),
         } };
+        Assert.Null(ProjectFacts.Read(savedOut, ithaca.Place).Facts["zone"]);    // the check itself sends no district
         var outScreen = SetupScreen.Build(savedOut, [], ithaca, new SetupDraft(), lookup: lookup);
         Assert.Null(outScreen.ZoneHeld);
         Assert.False(ScreenOne.HeldDoubted(outScreen, null));
+        // another address typed (not saved), its options the state-wide place with no zoning: the check in flight was
+        // sent with the saved address and R-1b, so its results stay in doubt (review round 7 of #542)
+        var typedB = new SetupDraft();
+        typedB.Choose(Marks.Address, "953 Danby Rd");
+        var stateWide = options with { Place = new PlaceInfo("regulations/jurisdictions/new_york/new_york_statewide", "New York State", false, null, "Local zoning is not checked", null) };
+        var typedScreen = SetupScreen.Build(held, [], stateWide, typedB, lookup: lookup);
+        Assert.Equal("R-1b", typedScreen.ZoneHeld);
+        Assert.True(ScreenOne.HeldDoubted(typedScreen, typedB));
+        // and the zone sent is exactly the check's own (one rule, never two copies)
+        Assert.Equal((string?)ProjectFacts.Read(savedOut, ithaca.Place).Facts["zone"], outScreen.ZoneHeld);
         // another address typed (not saved) changes nothing: the check was sent with the saved one (review round 3)
         var typed = new SetupDraft();
         typed.Choose(Marks.Address, "953 Danby Rd");

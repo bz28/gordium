@@ -418,10 +418,11 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             ZoningLeftOut = CodeBookTicks.ZoningLeftOut(model, options, draft),
             PlaceHeld = Marks.Text(SetupFacts.Get(model, Marks.Place)) ?? "",
             AddressSaved = ProjectFacts.Address(model),
-            // a district the check sets aside (the saved books leave zoning out, or the place has none) is held by no
-            // check: never doubted, never blocking one (review round 6 of #542); the draft's unsaved ticks never count
-            ZoneHeld = options?.Place is { Zoning: false } || CodeBookTicks.ZoningLeftOut(model, options, null)
-                ? null : Marks.Text(SetupFacts.Get(model, Marks.Zone)),
+            // exactly the district the check sends (ProjectFacts.Read, the one rule): one it sets aside (the saved books
+            // leave zoning out, or the saved place has none) is held by no check, never doubted, never blocking one
+            // (review round 6 of #542); the form's unsaved edits never count, the options for a typed address included,
+            // as Read takes a place only for the saved address (round 7)
+            ZoneHeld = ProjectFacts.Read(model, options?.Place).Facts["zone"]?.GetValue<string>(),
         };
         var stories = model.StoryLevels is { } levels ? StoryCount.Of(levels, model.GradePlane) : null;
         // a district the lookup isn't sure of, shown and not confirmed: the form waits for it, and no check is sent on it,
