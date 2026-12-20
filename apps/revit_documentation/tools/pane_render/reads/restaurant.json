@@ -1,0 +1,304 @@
+{
+ "format": "gordium_docs_read/1",
+ "project": "Restaurant (sample)",
+ "phase": "New Construction",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "Level 1",
+   "elevation_ft": 0
+  },
+  {
+   "id": "L2",
+   "name": "Level 2",
+   "elevation_ft": 10
+  }
+ ],
+ "rooms": [
+  {
+   "id": "r1",
+   "name": "Bar",
+   "number": "101",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 1129,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r2",
+   "name": "Dining",
+   "number": "102",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 1240.3,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r3",
+   "name": "New Dining",
+   "number": "103",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 749.6,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r4",
+   "name": "Kitchen",
+   "number": "104",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 1800,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r5",
+   "name": "Kitchen / Dining",
+   "number": "105",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 420,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r6",
+   "name": "Employee",
+   "number": "106",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 210,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r7",
+   "name": "Men",
+   "number": "107",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 120,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r8",
+   "name": "Women",
+   "number": "108",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 130,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r9",
+   "name": "Office",
+   "number": "109",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 180,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r10",
+   "name": "Hall",
+   "number": "105",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 300,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": []
+  },
+  {
+   "id": "r11",
+   "name": "future banquet",
+   "number": "111",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 2300,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r12",
+   "name": "Mercantile Showroom",
+   "number": "112",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 1500,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r13",
+   "name": "Mercantile Storage",
+   "number": "113",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 600,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r14",
+   "name": "Mechanical",
+   "number": "114",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 200,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r15",
+   "name": "Room",
+   "number": "115",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 90,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r16",
+   "name": "Stair 1",
+   "number": "116",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 160,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r17",
+   "name": "Storage",
+   "number": "117",
+   "level": "L1",
+   "state": "not_placed",
+   "area_sf": null,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  },
+  {
+   "id": "r18",
+   "name": "Unexcavated",
+   "number": "118",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 800,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "schedules": [
+    "Room Schedule"
+   ]
+  }
+ ],
+ "empty_areas": [
+  {
+   "id": "area:L1:3",
+   "level": "L1",
+   "area_sf": 84.0,
+   "at": [
+    3,
+    4
+   ]
+  },
+  {
+   "id": "area:L1:5",
+   "level": "L1",
+   "area_sf": 4.0,
+   "at": [
+    3,
+    9
+   ]
+  },
+  {
+   "id": "area:L1:6",
+   "level": "L1",
+   "area_sf": 2.0,
+   "at": [
+    3,
+    19
+   ]
+  }
+ ],
+ "building": {
+  "groups": null,
+  "facts": null,
+  "dwelling_units": null,
+  "not_rooms": null
+ }
+}
