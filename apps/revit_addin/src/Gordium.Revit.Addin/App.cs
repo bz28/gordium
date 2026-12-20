@@ -1,3 +1,4 @@
+// demo only (PR #552 evidence): an add-in-only push; never merged
 using System.IO;
 using Autodesk.Revit.UI;
 using Gordium.Worker;
