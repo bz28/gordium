@@ -122,7 +122,7 @@ public static class PanelTokens
     public const string StatusFailGlyph = "status.fail.glyph";
     public const string StatusReviewGlyph = "status.review.glyph";
     public const string StatusPassGlyph = "status.pass.glyph";
-    /// <summary>The one tree's status colours (Ben's design of 2026-12-14): Fail, Needs you, Check by hand, Pass, each a
+    /// <summary>The one tree's status colours (Ben's design of 2026-12-14): Fail, Needs you, Architect review, Pass, each a
     /// mark (an edge, a filled button: <c>tree.*</c>) and its words' ink (<c>tree.*.ink</c>), a filled button's words
     /// <see cref="TreeOn"/>. Since the one palette each is its hue's ink (<see cref="Palette"/>): older names, kept for
     /// their call sites.</summary>
@@ -135,7 +135,7 @@ public static class PanelTokens
     public const string TreePass = "tree.pass";
     public const string TreePassInk = "tree.pass.ink";
     public const string TreeOn = "tree.on";
-    /// <summary>The Fail, Needs you and Check by hand edges once the results are out of date (GOD-12 item 5): each
+    /// <summary>The Fail, Needs you and Architect review edges once the results are out of date (GOD-12 item 5): each
     /// hue mixed a quarter of the way to the pane (<see cref="StaleMix"/>), so the edge reads as "as it was". Held to
     /// <see cref="StaleMarkContrast"/> on the pane and a card, not 3:1: the row's "◷ … last check:" words carry the
     /// meaning (an out-of-date edge is never the only signal). No pass edge is dimmed: a stale pass is the stale grey.</summary>

@@ -1642,7 +1642,7 @@ public sealed class EntryView : C.Border
         if (mark is not null)
             text.Children.Add(StatusWords(mark, stale));
         // "Reviewed" on an Architect review row (HandChecks): the architect's own check, kept in the project; the
-        // row stays "Check by hand" (never a pass); while stale it can't change (the result may not hold now)
+        // row stays under "Architect review" (never a pass); while stale it can't change (the result may not hold now)
         if (mark?.Done is { } done)
             text.Children.Add(DoneTick(item, r, done, stale));
 

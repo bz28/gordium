@@ -23,7 +23,7 @@ public enum RowStatus { Fail, NeedsYou, ByHand, Pass, NotChecked }
 
 /// <summary>What the filter buttons show: everything, one status, or one kind of job (GOD-20, Ben approved 2026-12-18:
 /// Needs input, something to add, mark or measure in the model; Architect review, where the code leaves the decision to
-/// the architect; fails always kept: safety rule 2). Needs you and Check by hand are no filters (statuses the rows and
+/// the architect; fails always kept: safety rule 2). Needs you and Architect review are no filters (statuses the rows and
 /// counts keep; GOD-12 item 7 retired Needs you's view, which no control opened): a result's "Answer N questions" opens
 /// the Needs input filter's tree at the result (<see cref="CalmPane.AnswerWay"/>).</summary>
 public enum PaneFilter { All, Fail, NeedsYou, ByHand, Pass, NeedsInput, Review }
@@ -85,7 +85,7 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
 public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string? Why = null)
 {
     /// <summary>An Architect review row's tick (<see cref="HandChecks"/>): true ticked, false not; null where the row offers
-    /// none. Never changes <see cref="Status"/>: a ticked row is still "Check by hand", never a pass.</summary>
+    /// none. Never changes <see cref="Status"/>: a ticked row is still under "Architect review", never a pass.</summary>
     public bool? Done { get; init; }
 
     /// <summary>The job the row asks (plan A4: <see cref="PaneJobs"/>), said as its word in place of the status's, so a row
@@ -248,7 +248,7 @@ public static class PaneTree
         _ => "–",                       // –
     };
 
-    /// <summary>A status's colour as a mark (an edge, a filled button): Fail red, Needs you amber, Check by hand blue,
+    /// <summary>A status's colour as a mark (an edge, a filled button): Fail red, Needs you amber, Architect review blue,
     /// Pass green, Not checked grey (the design of 2026-12-14).</summary>
     public static string Colour(RowStatus s) => s switch
     {
