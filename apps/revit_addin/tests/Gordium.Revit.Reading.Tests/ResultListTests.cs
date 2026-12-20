@@ -483,7 +483,7 @@ public sealed class ResultListTests
         // the two results views' entries are ResultViewList's (UI polish PR 3, tested in ResultViewListTests); the plain
         // list (an answer without them) is ResultList's
         // (the calm pane's in the topics view: CalmPane, tested in CalmPaneTests)
-        // (the layout made again only to open the "Checked by you" holding the open result: GOD-12 PR 6, review round 1)
+        // (the layout made again only to open the "Reviewed by you" holding the open result: GOD-12 PR 6, review round 1)
         Assert.Contains("        var layout = LayoutNow();\n", view, StringComparison.Ordinal);
         Assert.Contains("            layout = LayoutNow();\n        }\n        _entries = _summary is null ? layout : ResultList.WithSummary(layout);", view, StringComparison.Ordinal);
         Assert.Contains("            return ResultList.WithCauses(ResultList.Layout(_placed, _filter, _search.Text, labels, stale, _opened),\n" +

@@ -748,7 +748,7 @@ public sealed class CheckProjectCommand : IExternalCommand
                                                        AreaUnits.Of(doc.GetUnits().GetFormatOptions(SpecTypeId.Area).GetUnitTypeId().TypeId).Symbol)).ToList())
         {
             Facts = facts,
-            // the "Done, I checked it" ticks the project keeps (HandChecks): each matches only its own result, unchanged
+            // the "Reviewed" ticks the project keeps (HandChecks): each matches only its own result, unchanged
             Ticks = HandChecksMark.Read(doc),
             // a "has none" tick stated Yes but not used (not sent, or refused by the checker), with why (U2); and an
             // Elevators or Shafts No the model's drawing overrules (features_drawn sent)

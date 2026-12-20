@@ -388,7 +388,7 @@ public static class ResultList
                                              or FilterBarEntry or DetailsEntry or DetailsTopEntry
                                              // and a section's "I checked the by-hand rules here" under Architect review (GOD-20)
                                              or HandSectionTickEntry
-                                             // and a section's "Checked by you (N)" (GOD-12 item 2b): opened by the keyboard
+                                             // and a section's "Reviewed by you (N)" (GOD-12 item 2b): opened by the keyboard
                                              or CheckedByYouEntry
                                              // and a rule's repeated results as one line (GOD-17 review round 1: its
                                              // results, fails included, are under it, so the keyboard must reach and open it)

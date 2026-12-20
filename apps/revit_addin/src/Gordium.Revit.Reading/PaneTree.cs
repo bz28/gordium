@@ -46,7 +46,7 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
         _ => 0,
     };
 
-    /// <summary>How many of the <see cref="ByHand"/> rules are done: every place of each ticked "Done, I checked it"
+    /// <summary>How many of the <see cref="ByHand"/> rules are done: every place of each ticked "Reviewed"
     /// (<see cref="HandChecks"/>). Still counted in <see cref="ByHand"/> (as the badge, the Summary and Excel count them):
     /// <see cref="ByHandLeft"/> is the rest, never shown as a count (GOD-30). Never a pass.</summary>
     public int Done { get; init; }
@@ -84,7 +84,7 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
 /// isn't checked (a "Not checked" row the row's own words don't explain).</summary>
 public sealed record TreeMark(RowStatus Status, NeedsTag? Tag, int Depth, string? Why = null)
 {
-    /// <summary>A Check-by-hand row's tick (<see cref="HandChecks"/>): true ticked, false not; null where the row offers
+    /// <summary>A Architect review row's tick (<see cref="HandChecks"/>): true ticked, false not; null where the row offers
     /// none. Never changes <see cref="Status"/>: a ticked row is still "Check by hand", never a pass.</summary>
     public bool? Done { get; init; }
 
@@ -770,13 +770,13 @@ public static class PaneTree
         // a result asking a fix said a limit of Gordium's own where every fix it asks is one (GOD-18)
         bool LimitOf(string id) => AskOf(jobs, id) == Job.Fix && tallied.GordiumFix.Contains(id);
         HashSet<string>? asked = null;                     // the questions asked in the section being drawn
-        // the section's lines ticked "Done, I checked it", gathered for its "Checked by you (N)" at its end (GOD-12 item
+        // the section's lines ticked "Reviewed", gathered for its "Reviewed by you (N)" at its end (GOD-12 item
         // 2b): where they are listed alone, never their status, counts or filter
         List<ListEntry>? byYou = null;
-        HashSet<string>? byYouHolds = null;               // its results: what "Checked by you (N)" counts (review round 2:
+        HashSet<string>? byYouHolds = null;               // its results: what "Reviewed by you (N)" counts (review round 2:
                                                            // it counted rule lines, a line of 3 places as 1, and called them results)
 
-        // a row's line, into the section's "Checked by you" when ticked done (a place under a rule's line stays under it)
+        // a row's line, into the section's "Reviewed by you" when ticked done (a place under a rule's line stays under it)
         void Row(ResultRow r, int depth, List<ListEntry>? into = null, bool inGroup = false)
         {
             if (!byId.TryGetValue(r.Id, out var p) || !tally.Marks.TryGetValue(r.Id, out var mark))
@@ -869,7 +869,7 @@ public static class PaneTree
                 var lineOpen = open.Contains(key);
                 var placed = rows.Where(r => r.Verdict == worst).Select(r => byId.TryGetValue(r.Id, out var pp) ? pp.Status : (PanelStatus?)null)
                                  .OfType<PanelStatus>().DefaultIfEmpty(stale ? PanelStatus.Stale : PanelStatus.Review).First();
-                // a rule whose every place is ticked done: its line (and its places) in "Checked by you"
+                // a rule whose every place is ticked done: its line (and its places) in "Reviewed by you"
                 var lineTo = byYou is not null && rows.All(r => tally.Marks[r.Id].Done == true) ? byYou : entries;
                 if (ReferenceEquals(lineTo, byYou))
                     byYouHolds!.UnionWith(rows.Select(r => r.Id));
@@ -879,7 +879,7 @@ public static class PaneTree
                 // opened: its places, grouped where they have more than one cause (one cause: the line is that group)
                 if (lineOpen)
                 {
-                    // (its places ticked done leave for "Checked by you": the rest one group is still the line's own: review round 1)
+                    // (its places ticked done leave for "Reviewed by you": the rest one group is still the line's own: review round 1)
                     var items = IssueGroups.Of(rows, r => tally.Marks[r.Id] with { Ask = AskOf(jobs, r.Id), Limit = LimitOf(r.Id) }, key, facts);
                     if (items.Count(i => i.Group is not null) == 1 && items.All(i => i.Group is not null || tally.Marks[i.Row!.Id].Done == true))
                         foreach (var r in rows)

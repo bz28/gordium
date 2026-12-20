@@ -320,7 +320,7 @@ public static class IssueGroups
     /// group (at its first result's place), split by type or level where its rule is fixed on one (<see cref="SplitOf"/>,
     /// from <paramref name="facts"/>), every other result its own row. <paramref name="mark"/> gives each result's mark
     /// (its status, job, and whether it is ticked done: a ticked result is never grouped, it goes to its section's
-    /// "Checked by you"). Every result is in exactly one item.
+    /// "Reviewed by you"). Every result is in exactly one item.
     /// </summary>
     public static IReadOnlyList<(ResultRow? Row, IssueGroup? Group)> Of(IReadOnlyList<ResultRow> rows, Func<ResultRow, TreeMark> mark, string scope,
                                                                        IReadOnlyDictionary<string, ElementFacts>? facts = null)

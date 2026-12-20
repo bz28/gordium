@@ -339,7 +339,7 @@ public sealed class PaneJobsTests
             var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);
             Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, ticked.Title);
             Assert.Contains($"{RuleCounts.RulesWords(done.Count)} checked by you", ticked.Line, StringComparison.Ordinal);
-            // under Architect review, opened, every place ticked is still listed (in "Checked by you")
+            // under Architect review, opened, every place ticked is still listed (in "Reviewed by you")
             var open = AllOpen(m, PaneFilter.Review);
             var lay = CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
             foreach (var y in lay.OfType<CheckedByYouEntry>())

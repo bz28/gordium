@@ -3,11 +3,11 @@ using System.Text;
 
 namespace Gordium.Revit.Reading;
 
-// "Done, I checked it" on the Check-by-hand rows (Ben, 2026-12-14: PR 2 of "Gordium results pane: one tree by code book").
+// "Reviewed" on the Architect review rows (Ben, 2026-12-14: PR 2 of "Gordium results pane: one tree by code book").
 // The architect ticks a result they checked by hand; the tick is kept on Project Information (Marks.HandChecks), so it
 // survives closing the file and travels with it. It keeps no name and no time: only a fingerprint of the result ticked.
 // Its safety rules, each pinned by a test (HandChecksTests):
-//   1. a tick never makes a result pass: the row stays "Check by hand", the Pass count never moves;
+//   1. a tick never makes a result pass: the row stays under Architect review, the Pass count never moves;
 //   2. a tick never changes the verdict: its word and status are the ones the badge, the Summary and Excel say (Ben,
 //      2026-12-14: never Complies while anything is open; one verdict everywhere); the line under it says how many are
 //      done (CalmPane.Verdict, CountLine);
@@ -18,7 +18,7 @@ namespace Gordium.Revit.Reading;
 //      rule, the part it sits in and the part), its words and, where it asks more than a confirm, its asks; when any of
 //      them changes the tick drops, never carried over.
 
-/// <summary>The results ticked "Done, I checked it", by fingerprint (<see cref="KeyOf"/>).</summary>
+/// <summary>The results ticked "Reviewed", by fingerprint (<see cref="KeyOf"/>).</summary>
 public sealed class HandChecks
 {
     private readonly HashSet<string> _keys;
@@ -49,7 +49,8 @@ public sealed class HandChecks
     /// row's id has no part, so an element added to it, a porch, with its words the same, kept a tick never given to it),
     /// and, where it asks more than a plain confirm, its asks by kind and key (review round 5 of GOD-20: a call that comes
     /// up since, its words the same, kept a tick that hid it). Any of them changed, it is another fingerprint: the tick
-    /// drops.</summary>
+    /// drops. So a change to the checker's own words (GOD-34: "check by hand" said as "review") drops the ticks on the
+    /// rows it rewords once, at the upgrade: they show open again, to tick again (the safe side, never a pass).</summary>
     public static string KeyOf(ResultRow row)
     {
         ArgumentNullException.ThrowIfNull(row);

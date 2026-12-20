@@ -140,11 +140,11 @@ public static class PaneJobs
     /// hand (<see cref="RuleWork.ByHandPlaces"/>, a place not checked yet too), is architect review (GOD-20: where "For you
     /// to check against the code's words" listed them, so none is reachable under All alone). Architect review counts a
     /// call or an open question one per rule, and the rules to check against the code's words one per law section
-    /// (<see cref="HandSections"/>, <see cref="JobCounts.Sections"/>): a rule whose every place is ticked "Done, I checked
-    /// it" (<paramref name="checks"/>:
+    /// (<see cref="HandSections"/>, <see cref="JobCounts.Sections"/>): a rule whose every place is ticked "Reviewed"
+    /// (<paramref name="checks"/>:
     /// <see cref="HandChecks.DoneRules"/>) stays counted (GOD-30, the pane design pass: a Reviewed tick never changes a count; it
     /// was taken off the count since review round 1 of A4), and its results stay
-    /// under the filter (in their section's "Checked by you"). An answer that tells nothing apart (an older checker:
+    /// under the filter (in their section's "Reviewed by you"). An answer that tells nothing apart (an older checker:
     /// <see cref="RuleWork.Told"/> false, every row a card of its own, none to check by hand) asks nothing the pane can
     /// tell apart: each of its results in review is architect review (review round 1 of GOD-20: they were reachable
     /// under All alone), its line still saying its rules in review (<see cref="Line"/>).</summary>
