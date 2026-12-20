@@ -359,15 +359,28 @@ public static class PaneWords
     /// each as it prints it: the Summary stamps "Partial check" with topics off; the Excel workbook is the checker's own,
     /// every result whatever the topics (review round 1: the foot said Excel was stamped partial too). Stale: they refuse until the next check (ComplianceSummary.Refusal, ExcelExport.Refusal),
     /// said here before the click.</summary>
-    public static string ExportWords(CheckSetsShown? sets, bool stale) =>
-        stale ? "Summary and Excel wait for a fresh check: these results are stale."
+    public static string ExportWords(CheckSetsShown? sets, bool stale, bool checking = false) =>
+        checking ? CheckingFoot
+        : stale ? "Summary and Excel wait for a fresh check: these results are stale."
         : sets is { IsAll: false } ? "The Summary says \u201CPartial check\u201D: some topics are off. Excel lists every result."
         : "Summary and Excel list every topic.";
 
     /// <summary>The foot's own short label beside its buttons, one line at any pane width (review round 4 of PR 7): what
-    /// <see cref="ExportWords"/> says in full on hover. Blank when every topic is on and the check is fresh.</summary>
-    public static string ExportLabel(CheckSetsShown? sets, bool stale) =>
-        stale ? StaleTopic : sets is { IsAll: false } ? "Partial check" : "";   // the topics' own stale words
+    /// <see cref="ExportWords"/> says in full on hover. Blank when every topic is on and the check is fresh.
+    /// <paramref name="checking"/>: a check runs (GOD-21 walkthrough, 53_recheck_64s: the foot still said "Stale: run the
+    /// check again" 64 s into the check it asked for): it says the check runs, never to run one.</summary>
+    public static string ExportLabel(CheckSetsShown? sets, bool stale, bool checking = false) =>
+        checking ? CheckWords.Waiting : stale ? StaleTopic : sets is { IsAll: false } ? "Partial check" : "";   // the topics' own stale words
+
+    /// <summary>The foot's words on hover while a check runs: Summary, Excel and Save wait for it.</summary>
+    public const string CheckingFoot = "A check is running: Summary, Excel and saving answers wait for its results.";
+
+    /// <summary>Said when an answer is saved (Enter on the card's foot) while a check runs: nothing is written.</summary>
+    public const string SaveWhileChecking = "A check is running: save your answers once it ends. Nothing was written.";
+
+    /// <summary>Whether the foot's Summary and Excel, and a questions card's Save, can be clicked: never while a check runs
+    /// (they would act on results the check is about to replace, or start a second check).</summary>
+    public static bool ActionsOpen(bool checking) => !checking;
 
     /// <summary>The foot's Summary button's tooltip, as the summary prints it (review round 2: it promised every result with
     /// topics off, where the summary lists the topics on and every fail, stamped "Partial check").</summary>

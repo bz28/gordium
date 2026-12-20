@@ -32,7 +32,7 @@ public sealed class ExportFootTests
         Assert.DoesNotContain("every result", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.StartsWith("A printable summary stamped “Partial check”", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.Equal("A printable summary of every result, with the law's words", PaneWords.SummaryTip(Shown(CheckSetChoice.All)));
-        Assert.Contains("ToolTip = PaneWords.SummaryTip(_content?.Model?.Views?.Sets)",
+        Assert.Contains("ToolTip = open ? PaneWords.SummaryTip(_content?.Model?.Views?.Sets) : PaneWords.CheckingFoot",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(null, stale: false));
         Assert.Equal("Summary and Excel wait for a fresh check: these results are stale.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: true));
@@ -43,5 +43,41 @@ public sealed class ExportFootTests
         Assert.Contains("ExportExcel = () => Post(\"Export to Excel\", _ => ExportExcelCommand.Run())", pane, StringComparison.Ordinal);
         var extras = File.ReadAllText(Path.Combine(src, "PaneExtras.cs"));
         Assert.Contains("public Result Execute(ExternalCommandData commandData, ref string message, ElementSet elements) => Run(ref message);", extras, StringComparison.Ordinal);
+    }
+    /// <summary>GOD-21 walkthrough (2026-12-19, 53_recheck_64s): 64 s into a re-check, "Save 1 answer and check again" was
+    /// still clickable and the foot still said "Stale: run the check again". While a check waits or runs, the foot says
+    /// it runs, and Save, Summary and Excel are greyed (an Enter on the card's foot refused too); back when it ends.</summary>
+    [Fact]
+    public void While_a_check_runs_the_actions_wait_and_the_foot_says_so()
+    {
+        Assert.Equal(CheckWords.Waiting, PaneWords.ExportLabel(null, stale: true, checking: true));    // never "Stale: run…"
+        Assert.Equal(CheckWords.Waiting, PaneWords.ExportLabel(null, stale: false, checking: true));
+        Assert.Equal(PaneWords.StaleTopic, PaneWords.ExportLabel(null, stale: true, checking: false));
+        Assert.Equal(PaneWords.CheckingFoot, PaneWords.ExportWords(null, stale: true, checking: true));
+        Assert.False(PaneWords.ActionsOpen(checking: true));
+        Assert.True(PaneWords.ActionsOpen(checking: false));
+        var src = Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin");
+        var view = File.ReadAllText(Path.Combine(src, "ResultsView.cs"));
+        var list = File.ReadAllText(Path.Combine(src, "ResultsList.cs"));
+        // the card's Save greyed as drawn and as the check begins or ends, the foot's buttons too
+        Assert.Contains("IsEnabled = n > 0 && PaneWords.ActionsOpen(item.Host.CheckRuns)", list, StringComparison.Ordinal);
+        Assert.Contains("save.IsEnabled = n > 0 && PaneWords.ActionsOpen(CheckRuns);", view, StringComparison.Ordinal);
+        Assert.Contains("public bool CheckRuns => _checkAgainState.Busy;", view, StringComparison.Ordinal);
+        Assert.Contains("PaneWords.ExportLabel(_content?.Model?.Views?.Sets, Stale, CheckRuns)", view, StringComparison.Ordinal);
+        Assert.Contains("IsEnabled = open };", view, StringComparison.Ordinal);
+        // Busy(true), the first Progress of a check begun without a click, and EndProgress each redraw them
+        Assert.True(Count(view, "ActionsFollowCheck();") >= 3);
+        var flat = view.Replace("\r\n", "\n", StringComparison.Ordinal);
+        Assert.Contains("if (began)\n            ActionsFollowCheck();", flat, StringComparison.Ordinal);
+        // Enter on the card's foot goes through SaveAnswers, which refuses while a check runs
+        Assert.Contains("if (CheckRuns)\n        {\n            Say(PaneWords.SaveWhileChecking);", flat, StringComparison.Ordinal);
+    }
+
+    private static int Count(string text, string what)
+    {
+        var n = 0;
+        for (var at = text.IndexOf(what, StringComparison.Ordinal); at >= 0; at = text.IndexOf(what, at + what.Length, StringComparison.Ordinal))
+            n++;
+        return n;
     }
 }
