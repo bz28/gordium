@@ -495,6 +495,10 @@ public sealed class HandChecksTests
         // the box from its row; a save Revit didn't take puts the tick back, so "click again" ticks it again
         Assert.Contains("if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null)\n                return;", view, StringComparison.Ordinal);
         Assert.Contains("if (Within<C.ListBoxItem>(e.OriginalSource)?.DataContext is not RowItem row)\n                return;", view, StringComparison.Ordinal);
+        // the button guard comes first, before a numbered fail or a row is opened (review round 15)
+        var guard = view.IndexOf("if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null)\n                return;", StringComparison.Ordinal);
+        Assert.True(guard < view.IndexOf("?.DataContext is FailItemItem fail)", guard, StringComparison.Ordinal)
+                    && guard < view.IndexOf("?.DataContext is not RowItem row)\n                return;", guard, StringComparison.Ordinal));
         Assert.Contains("if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab", view, StringComparison.Ordinal);
         Assert.Contains("var back = now.Ticks.Refused(row, done, kept);", view, StringComparison.Ordinal);
         Assert.Contains("if (_tickClicks.GetValueOrDefault(key) != click)", view, StringComparison.Ordinal);

@@ -246,7 +246,7 @@ public sealed class PaneTreeTests
             Assert.All(rows, e => Assert.True(e.Mark!.Status == PaneTree.StatusOf(f) || e.Mark.Status == RowStatus.Fail, $"{f}: {e.Row.Row.Id}"));
             // the Fail filter's whole list is the numbered letter (GOD-28): its fails are its items, never tree rows
             if (f is PaneFilter.Fail)
-                Assert.Contains(laid, e => e is FailItemEntry);
+                Assert.True(laid.Any(e => e is FailItemEntry) && rows.Count == 0, $"{f}: {rows.Count} tree rows beside the letter");
             else
                 Assert.Contains(rows, e => e.Mark!.Status == PaneTree.StatusOf(f));
         }
