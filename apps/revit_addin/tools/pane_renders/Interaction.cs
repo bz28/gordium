@@ -104,7 +104,8 @@ internal static class Interaction
     {
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         var window = Host(view, 740);
-        var open = new HashSet<string> { SetupView.MoreKey, SetupPages.MoreFactsKey };   // step 4, its "N more facts" open (GOD-21)
+        // step 4 (GOD-21), every topic open (GOD-29: the facts by topic), so the form is long enough to scroll
+        var open = new HashSet<string>([SetupView.MoreKey, SetupPages.MoreFactsKey, .. FactTopics.Order.Select(MoreFactsStep.TopicKey)]);
         SetupHandlers? h = null;
         // as SetupFlow does it: the choice in the draft, the form made again; the banner of a check refused goes (here
         // always, to move everything above the More facts)
@@ -168,7 +169,7 @@ internal static class Interaction
         // a box with the keyboard, its cursor at the end: Enter draws the form again; the box keeps the keyboard and its
         // cursor stays at the end, so the next key typed goes after the value (review round 1: it went to the start)
         // (a fact's box: the address box's Enter looks the address up, drawing nothing until the lookup answers)
-        if (Program.FindAll<TextBox>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible && !Equals(t.Tag, SetupView.AddressTag)) is { } box)
+        if (Program.FindAll<TextBox>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible && !Equals(t.Tag, SetupView.AddressTag) && !Equals(t.Tag, MoreFactsStep.SearchTag)) is { } box)
         {
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + box.TranslatePoint(new Point(0, 0), scroll).Y - 120);
             Program.Settle(view);

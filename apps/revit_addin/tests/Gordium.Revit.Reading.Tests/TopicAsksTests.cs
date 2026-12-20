@@ -224,7 +224,7 @@ public sealed class TopicAsksTests
         var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
         Assert.DoesNotContain("SaveAnswers(", list, StringComparison.Ordinal);       // no Save of a card's own
         var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"));
-        Assert.Contains("ProjectQuestions.PendingCount(fields, _answers)", view, StringComparison.Ordinal);
+        Assert.Contains("ProjectQuestions.PendingCount(AskedFields(), _answers)", view, StringComparison.Ordinal);
         Assert.Contains("var (writes, problems) = _answers.Writes(fields);", view, StringComparison.Ordinal);
         Assert.Matches(@"is AnswerFootEntry\)\s*\{\s*SaveAll\(\);", view);
     }

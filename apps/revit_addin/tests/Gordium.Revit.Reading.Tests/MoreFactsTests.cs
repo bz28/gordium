@@ -137,10 +137,10 @@ public sealed class MoreFactsTests
     public void Nothing_to_ask_draws_no_card()
     {
         var ui = Env.SetupUi;
-        var more = ui.IndexOf("    private void More()", StringComparison.Ordinal);
+        var more = ui.IndexOf("    private void Topics()", StringComparison.Ordinal);
         Assert.True(more >= 0);
         var body = ui[more..ui.IndexOf("    private W.UIElement FactRow(", more, StringComparison.Ordinal)];
-        var early = body.IndexOf("if (items.Count == 0)\n            return;", StringComparison.Ordinal);
+        var early = body.IndexOf("if (items.Count == 0 && checklist.Count == 0)\n            return;", StringComparison.Ordinal);
         Assert.True(early >= 0 && early < body.IndexOf("MoreFacts.Note", StringComparison.Ordinal), "returns before the note is drawn");
     }
 

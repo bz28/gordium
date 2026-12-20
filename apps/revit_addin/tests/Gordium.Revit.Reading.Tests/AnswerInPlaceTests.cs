@@ -78,6 +78,42 @@ public sealed class AnswerInPlaceTests
         var addin = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "AnswerSwitch.cs"));
         Assert.DoesNotContain("StatusPass", addin, StringComparison.Ordinal);
         Assert.DoesNotContain("✓", addin, StringComparison.Ordinal);
+        // the half comes only from the release that makes the click (ToggleRelease), never the pointer read at the click
+        Assert.Contains("button.Click += (_, _) => Apply(YesNoToggle.Click(choices, chosen, held, release.Take()));", addin, StringComparison.Ordinal);
+        Assert.Contains("button.PreviewMouseLeftButtonUp += (_, e) => release.Released(e.GetPosition(button).X, button.ActualWidth, button.IsPressed);", addin, StringComparison.Ordinal);
+        Assert.Contains("release.Clear()), handledEventsToo: true);", addin, StringComparison.Ordinal);
+        Assert.DoesNotContain("Mouse.GetPosition", addin, StringComparison.Ordinal);
+        Assert.DoesNotContain("MostRecentInputDevice", addin, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 1 of GOD-29 (a false pass's way in): the toggle read the pointer's position whenever the
+    /// mouse was the last device, so a screen reader's or voice control's invoke of a blank toggle, after a click
+    /// elsewhere, answered Yes or No by wherever the pointer was. A half now comes only from a left button released on
+    /// the toggle while pressed, for that one click.</summary>
+    [Fact]
+    public void Only_a_mouse_release_on_the_toggle_gives_its_click_a_half()
+    {
+        var blank = Field(Model(), Marks.CornerLot).Choices;
+        var r = new ToggleRelease();
+        // an invoke (or Space, Enter) with no release: no half, so a blank toggle answers nothing
+        Assert.Null(r.Take());
+        Assert.Equal(YesNoTap.Keep, YesNoToggle.Click(blank, null, null, r.Take()).Tap);
+        // a release on the right half while pressed: Yes, for that click only
+        r.Released(30, 40, pressed: true);
+        Assert.Equal("Yes", YesNoToggle.Click(blank, null, null, r.Take()).Value);
+        Assert.Null(r.Take());                                         // a later invoke has none
+        r.Released(5, 40, pressed: true);
+        Assert.Equal("No", YesNoToggle.Click(blank, null, null, r.Take()).Value);
+        // a release not ending a press on the toggle (pressed elsewhere, dragged over): no half
+        r.Released(30, 40, pressed: false);
+        Assert.Null(r.Take());
+        // a release whose click didn't come (Clear, after the mouse-up): dropped, never used by a later invoke
+        r.Released(30, 40, pressed: true);
+        r.Clear();
+        Assert.Null(r.Take());
+        // a toggle not laid out: no half
+        r.Released(0, 0, pressed: true);
+        Assert.Null(r.Take());
     }
 
     [Fact]
@@ -172,6 +208,13 @@ public sealed class AnswerInPlaceTests
         Assert.False(FactTopics.Answered(corner, draft));
         draft.Choose(corner.Mark, "No");
         Assert.True(FactTopics.Answered(corner, draft));
+        // review round 1: words Revit holds that match no choice are not an answer, as the menu beside them says
+        // ("Choose…"); a choice it holds, in any capitalisation, is
+        var odd = Field(Model(new() { [Marks.ConstructionType.Guid] = new(true, Text: "(leave blank)") }), Marks.ConstructionType);
+        Assert.Null(ChooseMenu.Held(odd));
+        Assert.False(FactTopics.Answered(odd, new SetupDraft()));
+        var vb = Field(Model(new() { [Marks.ConstructionType.Guid] = new(true, Text: "vb") }), Marks.ConstructionType);
+        Assert.True(FactTopics.Answered(vb, new SetupDraft()));
     }
 
     [Fact]

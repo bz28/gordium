@@ -309,7 +309,7 @@ internal static class Program
                                   $"03m: the open topic's facts in order, each saying what it settles ({string.Join(" | ", said)})");
                             // each blank yes/no fact a toggle that starts blank ("Not answered"), never a side selected
                             var blankToggles = rows.Select((r, k) => (r, f: first!.Facts[k].Field))
-                                .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null)
+                                .Where(x => x.f.Kind == FieldKind.YesNo && x.f.Current is null && moreDraft.Chosen(x.f.Mark) is null)
                                 .Select(x => FindAll<Button>(x.r).SingleOrDefault(b => Equals(b.Tag, AnswerSwitch.ToggleTag))).ToList();
                             Check(blankToggles.Count > 0 && blankToggles.All(b => b is not null && System.Windows.Automation.AutomationProperties.GetItemStatus(b) == YesNoToggle.NotAnswered),
                                   $"03m: every blank fact's toggle starts blank ({blankToggles.Count} toggles)");
