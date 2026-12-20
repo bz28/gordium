@@ -1943,7 +1943,10 @@ internal static class Program
                         bool Detail() => FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == "WHAT THE CODE SAYS");
                         var all = rows.Groups.SelectMany(g => g.AllRows).ToList();
                         Check(all.Any(r => r.Verdict == Verdict.DoesNotComply), "22e: the apartment has a fail (the Fail filter stays after a check only then)");
-                        var passing = all.First(r => r.Verdict == Verdict.Complies);
+                        // a passing row with a fold a fresh check leaves closed: opened for it and left open, they'd leak
+                        var first = ResultViewList.OpenAtFirst(rows.Views!).ToHashSet(StringComparer.Ordinal);
+                        IEnumerable<string> Closed(string id) => CalmPane.PathTo(rows.Views!, id, questions).Where(k => !first.Contains(k));
+                        var passing = all.First(r => r.Verdict == Verdict.Complies && Closed(r.Id).Any());
                         p.Show(title, when, rows, Labels(apartment), questions, key: "apt");
                         p.OpenResult(passing.Id);
                         Settle(p.View);
@@ -1956,6 +1959,7 @@ internal static class Program
                         Settle(p.View);
                         Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.Fail)), "22e: the Fail filter kept after the check");
                         Check(!Detail(), "22e: the passing result the Fail filter hides: the filtered list, never the filter reset to show it");
+                        Check(!Closed(passing.Id).Any(p.IsOpen), "22e: no fold opened for the hidden row is left open (round 4: they leaked)");
                     });
                     var failures = new (string Name, CheckFailure Failure)[]
                     {
