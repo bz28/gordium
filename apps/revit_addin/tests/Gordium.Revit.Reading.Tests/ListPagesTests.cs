@@ -213,6 +213,12 @@ public sealed class ListPagesTests
         Assert.Equal("Bedroom 1", OnePicks.NormalCase("BEDROOM 1"));
         Assert.Equal("Primary bedroom (204)", OnePicks.NormalCase("PRIMARY BEDROOM (204)"));
         Assert.Equal("MBR 2", OnePicks.NormalCase("MBR 2"));
+        // review round 2: a short word with a vowel is a word, never kept in capitals
+        Assert.Equal("Bedroom off the hall", OnePicks.NormalCase("BEDROOM OFF THE HALL"));
+        Assert.Equal("Den", OnePicks.NormalCase("DEN"));
+        Assert.Equal("Bed 2", OnePicks.NormalCase("BED 2"));
+        Assert.Equal("Living RM", OnePicks.NormalCase("LIVING RM"));
+        Assert.Equal("WIC", OnePicks.NormalCase("WIC"));
         Assert.Equal("Bedroom 1", OnePicks.NormalCase("Bedroom 1"));
         Assert.Equal("Den of McAllister", OnePicks.NormalCase("Den of McAllister"));
         Assert.Equal("204", OnePicks.NormalCase("204"));
@@ -228,7 +234,6 @@ public sealed class ListPagesTests
         Assert.Equal("Saved 1 pick and 6 answers in Escape windows", ListPages.SavedWords(1, 6, "Escape windows"));
         Assert.Equal("Saved 2 picks in Escape windows", ListPages.SavedWords(2, 0, "Escape windows"));
         // the page builds one Accept: the chips' suggestions go in the same write, never a button of their own
-        Assert.Contains("OnePicks.Accepts(line, _draft).Concat(others)", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("_do.Accept(others)", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("_do.Accept(list.FoldedNos)", Env.SetupUi, StringComparison.Ordinal);
         Assert.DoesNotContain("_c.SuggestionRow(", Env.SetupUi, StringComparison.Ordinal);
@@ -250,6 +255,8 @@ public sealed class ListPagesTests
         Assert.Equal("Other windows and doors (15) · not in a bedroom", ListPages.OthersHeading("escape_opening", 15));
         Assert.Contains("basement", ListPages.OthersWhy("escape_opening"), StringComparison.Ordinal);
         Assert.Contains("exit door", ListPages.OthersWhy(TickBoxes.ExitDoorKey), StringComparison.Ordinal);
+        // a unit's second door to the outside is one of the exit page's others: never said "not a way out" (round 2)
+        Assert.Equal("Other doors (2)", ListPages.OthersHeading(TickBoxes.ExitDoorKey, 2));
         Assert.DoesNotContain("FoldedNos", Env.SetupUi, StringComparison.Ordinal);
         // a not-bedroom window's suggested No is a box, counted in the page's head like any
         var line = new ChecklistLine("escape_opening", Marks.EscapeOpening, "Escape windows", "window", 0, 1, ["W1"], false, false, "", "",
@@ -279,5 +286,80 @@ public sealed class ListPagesTests
         Assert.False(SetupPages.FootSays(SetupPage.Rooms, true));
         Assert.False(SetupPages.FootSays(SetupPage.MoreFacts, false));
         Assert.Contains("!SetupPages.FootSays(Page,", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    // review round 2 of the list pages
+    // a bedroom whose two windows open (Gordium picks one), a living room's window and a door out, each a chip with
+    // Gordium's suggested No
+    private static ChecklistLine EscapeWithOthers()
+    {
+        static Suggestion S(string id, bool yes) =>
+            new(id, false, Marks.EscapeOpening, new MarkValue(true, yes ? 1 : 0), yes ? "Yes" : "No", id, yes ? "the largest operable" : "not in a bedroom");
+        return new ChecklistLine("escape_opening", Marks.EscapeOpening, "Escape windows", "window", 0, 4, ["W1", "W2", "W3", "D1"], false, false, "", "",
+                                 [S("W1", true), S("W2", false), S("W3", false), S("D1", false)], [])
+        {
+            YesNo =
+            [
+                new("W1", "W1", null, null) { Room = "Bedroom", SleepingRoom = true },
+                new("W2", "W2", null, null) { Room = "Bedroom", SleepingRoom = true },
+                new("W3", "W3", null, null) { Room = "Living" },
+                new("D1", "D1", null, null) { Room = "Living" },
+            ],
+            OnePick = [new PickGroup("bed", "Bedroom", "Apartment 1", ["W1", "W2"], [new("W1", "W1", null, true), new("W2", "W2", null, false)])],
+        };
+    }
+
+    [Fact]
+    public void The_page_s_one_accept_takes_gordium_s_pick_and_the_chips_still_suggested_never_an_answered_one()
+    {
+        var line = EscapeWithOthers();
+        var draft = new SetupDraft();
+        var (take, picks, others, words) = ListPages.PageAccept(line, TickBoxes.Of(line, draft), draft);
+        Assert.Equal(1, picks);
+        Assert.Equal(["D1", "W3"], others.Select(x => x.Element).Order());
+        // the row's pick (W1 Yes, W2 No) and both chips' Nos, written as one
+        Assert.Equal(["D1:0", "W1:1", "W2:0", "W3:0"], SetupWrites.Accept(take).Select(w => $"{w.Element}:{w.Value.Integer}").Order());
+        Assert.Equal("Saved 1 pick and 2 answers in Escape windows", words);
+        // the architect answers W3 themselves: never taken, never counted
+        draft.TickMark(Marks.EscapeOpening, "W3", "W3", true);
+        (take, picks, others, words) = ListPages.PageAccept(line, TickBoxes.Of(line, draft), draft);
+        Assert.Equal(["D1"], others.Select(x => x.Element));
+        Assert.DoesNotContain(take, x => x.Element == "W3");
+        Assert.Equal("Saved 1 pick and 1 answer in Escape windows", words);
+        // and the page's button sends exactly this take
+        Assert.Contains("var (take, n, others, words) = ListPages.PageAccept(line, list, _draft);", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("_do.AcceptList(list.Key, take, words)", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Done_is_the_primary_only_with_nothing_left_not_answered()
+    {
+        Assert.True(ListPages.BackIsDone(noAnswering: true, need: 0));
+        Assert.False(ListPages.BackIsDone(noAnswering: true, need: 3));     // "3 of 5 not answered yet": a plain Back
+        Assert.False(ListPages.BackIsDone(noAnswering: false, need: 0));
+    }
+
+    [Fact]
+    public void A_page_s_save_counts_picks_and_answers_apart()
+    {
+        var line = EscapeWithOthers();
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        draft.TickMark(Marks.EscapeOpening, "W3", "W3", false);
+        draft.TickMark(Marks.EscapeOpening, "D1", "D1", false);
+        Assert.Equal((0, 2), ListPages.UnsavedParts(screen, draft, "escape_opening"));
+        Assert.Equal("2 unsaved answers", ListPages.UnsavedWords(screen, draft, "escape_opening"));    // never "2 picks"
+        draft.Pick(Marks.EscapeOpening, "bed", "Bedroom", "W2");
+        Assert.Equal((1, 2), ListPages.UnsavedParts(screen, draft, "escape_opening"));
+        Assert.Equal("1 pick and 2 answers", ListPages.PartsWords(1, 2));
+        Assert.Equal("Saved 1 pick and 2 answers in Escape windows", ListPages.SavedNow(screen, draft, "escape_opening", "Escape windows"));
+        // the words counted from what is written when Save runs (after the model is read again), never at the click
+        Assert.Contains("words = ListPages.SavedNow(Screen(), Draft, list, name);", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs")), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_page_whose_list_is_gone_is_forgotten_never_reopened_unasked()
+    {
+        Assert.Contains("ListPages.Clear(_open);                           // its list gone", Env.SetupUi, StringComparison.Ordinal);
     }
 }

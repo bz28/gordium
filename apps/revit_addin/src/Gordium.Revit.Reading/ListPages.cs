@@ -127,19 +127,49 @@ public static class ListPages
     /// <summary>How many of a list's answers are not saved, as step 3's card and the page's Save say: a bedroom's or
     /// unit's pick one answer however many windows or doors it writes (its Yes and the room's others No; "1 picked by you"
     /// on the card is "1 unsaved pick", never 2), any other element one each. 0 exactly when its Save writes nothing.</summary>
-    public static int Unsaved(SetupScreen screen, SetupDraft? draft, string list)
+    public static int Unsaved(SetupScreen screen, SetupDraft? draft, string list) => UnsavedParts(screen, draft, list) is var (p, a) ? p + a : 0;
+
+    /// <summary><see cref="Unsaved"/> split: a row's or a menu's pick, and any other answer (a chip ticked, a room), so a
+    /// page with both says "1 pick and 3 answers", never "4 picks" (review round 2: three chips read "Save 3 picks").</summary>
+    public static (int Picks, int Answers) UnsavedParts(SetupScreen screen, SetupDraft? draft, string list)
     {
+        ArgumentNullException.ThrowIfNull(screen);
         // the rooms: the architect's own ticks and statement alone, never Gordium's pre-ticks (written by Save too, but
         // no answer of theirs: the card never says "4 unsaved answers" on a first visit; review round 1)
         if (list == RoomsMarks.SleepingKey)
-            return SleepingRooms.Writes(screen.Rooms, draft).Count(w => screen.Rooms.FirstOrDefault(r => r.Id == w.Element) is { } r
-                                                                     && (r.ByYou || draft?.StatedNot(r.Id, r.Name) == true && !r.Ticked));
+            return (0, SleepingRooms.Writes(screen.Rooms, draft).Count(w => screen.Rooms.FirstOrDefault(r => r.Id == w.Element) is { } r
+                                                                     && (r.ByYou || draft?.StatedNot(r.Id, r.Name) == true && !r.Ticked)));
         var writes = Writes(screen, draft, list);
-        if (writes.Count == 0 || screen.Lines.FirstOrDefault(l => l.Key == list) is not { OnePick.Count: > 0 } line)
-            return writes.Count;
+        var line = screen.Lines.FirstOrDefault(l => l.Key == list);
+        if (writes.Count == 0 || line is null)
+            return (0, 0);
+        if (line.Picks.Count > 0 && line.YesNo.Count == 0)
+            return (writes.Count, 0);                            // a menu line: each a pick
+        if (line.OnePick.Count == 0)
+            return (0, writes.Count);
         var picked = OnePicks.Writes(line, draft).Select(w => w.Element).ToHashSet(StringComparer.Ordinal);
-        return writes.Count - picked.Count + line.OnePick.Count(g => g.Members.Any(picked.Contains));
+        return (line.OnePick.Count(g => g.Members.Any(picked.Contains)), writes.Count - picked.Count);
     }
+
+    /// <summary>"1 pick and 3 answers", "2 picks", "3 answers" (with <paramref name="unsaved"/>, "1 unsaved pick and 3
+    /// unsaved answers").</summary>
+    public static string PartsWords(int picks, int answers, bool unsaved = false)
+    {
+        var u = unsaved ? "unsaved " : "";
+        string C(int n, string noun) => n == 1 ? $"1 {u}{noun}" : $"{n} {u}{noun}s";
+        return picks > 0 && answers > 0 ? $"{C(picks, "pick")} and {C(answers, "answer")}" : picks > 0 ? C(picks, "pick") : C(answers, "answer");
+    }
+
+    /// <summary>The card's line for a list's answers not saved ("1 unsaved pick and 3 unsaved answers"), or null.</summary>
+    public static string? UnsavedWords(SetupScreen screen, SetupDraft? draft, string list) =>
+        UnsavedParts(screen, draft, list) is var (p, a) && p + a > 0 ? PartsWords(p, a, unsaved: true) : null;
+
+    /// <summary>What a list's Save says it saved, counted from the model as written then (SetupFlow.SaveList re-reads it
+    /// first: a change made in Properties since the page was drawn is never counted; review round 2): the rooms by the
+    /// rooms marked, any other list by its picks and answers.</summary>
+    public static string SavedNow(SetupScreen screen, SetupDraft? draft, string list, string name) =>
+        list == RoomsMarks.SleepingKey ? SavedWords(Writes(screen, draft, list).Count, "room", name)
+            : UnsavedParts(screen, draft, list) is var (p, a) ? SavedWords(p, a, name) : "";
 
     /// <summary>The card's line for answers not saved: "3 unsaved picks", or null.</summary>
     public static string? UnsavedWords(int n, string noun) => n <= 0 ? null : $"{Count(n, noun).Replace(" ", " unsaved ", StringComparison.Ordinal)}";
@@ -211,13 +241,34 @@ public static class ListPages
     /// <summary>The foot's buttons' tags.</summary>
     public const string AcceptTag = "setup.rooms_accept_all", SaveTag = "setup.page_save", AllNoTag = "setup.ticks_all_no";
 
+    /// <summary>Whether the foot's Back is the primary "Done": nothing on the page answers (no Accept, Save, statement)
+    /// and nothing is left not answered. A page still counting "3 of 5 not answered yet" keeps a plain Back (review
+    /// round 2: a primary Done there read as finished).</summary>
+    public static bool BackIsDone(bool noAnswering, int need) => noAnswering && need <= 0;
+
+    /// <summary>A pick page's one Accept (Ben, 2026-12-19): Gordium's picks on the rows still showing them (OnePicks.Accepts:
+    /// the one Yes, the room's others No) and its suggestions on the chips still showing one (never a chip the model or the
+    /// architect answered), the rows' count, the chips', and what step 3 says once written.</summary>
+    public static (IReadOnlyList<Suggestion> Take, int Picks, IReadOnlyList<Suggestion> Others, string Words) PageAccept(
+        ChecklistLine line, TickList list, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        ArgumentNullException.ThrowIfNull(list);
+        var n = OnePicks.AcceptRows(line, draft).Count;
+        var shown = list.Boxes.Where(b => b.Pending).Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
+        var others = line.Suggestions.Where(x => !x.OnType && shown.Contains(x.Element)).ToList();
+        var take = OnePicks.Accepts(line, draft).Concat(others).ToList();
+        return (take, n, others, SavedWords(n, SetupWrites.Accept(others).Count, RoomsMarks.PlainName(line)));
+    }
+
     /// <summary>The tag of the foot's primary among its buttons' tags, or null: then "Done" is.</summary>
     public static string? Primary(IReadOnlyList<string?> tags) => Answering.FirstOrDefault(tags.Contains);
 
-    /// <summary>The heading of a window or door line's section for the openings serving no bedroom (Ben, 2026-12-19: a
-    /// section in the list's flow, never folded): "Other windows and doors (15) · not in a bedroom".</summary>
+    /// <summary>The heading of a window or door line's section for the openings no row decides (Ben, 2026-12-19: a
+    /// section in the list's flow, never folded): "Other windows and doors (15) · not in a bedroom"; the exit doors'
+    /// "Other doors (3)" alone, never "not a way out": a unit's second door to the outside is one of them (review round 2).</summary>
     public static string OthersHeading(string key, int n) =>
-        $"{TickBoxes.OtherOpenings(key)} ({n}) · {(key == TickBoxes.ExitDoorKey ? "not a unit's way out" : "not in a bedroom")}";
+        key == TickBoxes.ExitDoorKey ? $"{TickBoxes.OtherOpenings(key)} ({n})" : $"{TickBoxes.OtherOpenings(key)} ({n}) · not in a bedroom";
 
     /// <summary>Why Gordium asks of each: one left blank leaves every one of its kind unread, so every rule on them
     /// needs review (model_measurement interior: a blank Yes / No not set aside by moot.py stops the list); a basement's

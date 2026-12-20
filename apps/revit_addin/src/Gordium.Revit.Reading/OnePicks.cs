@@ -247,8 +247,12 @@ public static class OnePicks
 
     /// <summary>A room's name as a row shows it, in normal case (Ben, 2026-12-19: "BEDROOM 1" is "Bedroom 1", as the
     /// mockup): only a name written all in capitals changes, its first word capitalised and the rest lower case, a word
-    /// of three letters or fewer kept (an abbreviation: "BR 2", "MBR", "WIC"). Shown only: what is written and the draft's
+    /// with no vowel kept (an abbreviation: "BR 2", "MBR", "WIC", "LIVING RM"); "DEN", "BED 2", "OFF THE HALL" read as
+    /// words (review round 2: every word of three letters was kept, "Bedroom OFF THE hall"). Shown only: what is written and the draft's
     /// names are the model's own.</summary>
+    /// <summary>Room-tag abbreviations with a vowel, kept in capitals: a walk-in closet, an accessory dwelling unit.</summary>
+    public static readonly IReadOnlySet<string> KeptAbbreviations = new HashSet<string>(["WIC", "ADU"], StringComparer.Ordinal);
+
     public static string NormalCase(string name)
     {
         if (string.IsNullOrEmpty(name) || !name.Any(char.IsLetter) || name.Any(char.IsLower))
@@ -257,7 +261,8 @@ public static class OnePicks
         return System.Text.RegularExpressions.Regex.Replace(name, @"\p{L}+", m =>
         {
             var w = m.Value;
-            var keep = w.Length <= 3;
+            var keep = w.Length > 1 && !w.Any(c => "AEIOUY".Contains(char.ToUpperInvariant(c)))
+                       || KeptAbbreviations.Contains(w);
             var said = keep ? w : first ? w[0] + w[1..].ToLowerInvariant() : w.ToLowerInvariant();
             first = false;
             return said;

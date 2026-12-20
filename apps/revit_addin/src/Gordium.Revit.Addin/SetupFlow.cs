@@ -453,16 +453,21 @@ internal static class SetupRun
                                                       () => (SetupWrites.Accept(accepted), []), committed: () => ListPages.Saved(Open, list, words)),
         // a list page's Save: its share of Save and check's writes, made again from the model read now (a room renamed or
         // drawn since the page was drawn is never written under what it showed), in its own undo step
-        SaveList = (list, words) => Write("Save the list", SetupWrites.ListTransaction, () =>
+        SaveList = (list, name) =>
         {
-            if (_doc is { IsValidObject: true } now)
-                _model = RevitMarks.Model(now);
-            return (ListPages.Writes(Screen(), Draft, list), []);
-        }, committed: () =>
-        {
-            ListPages.Forget(Screen(), Draft, list);         // written: the model holds them now (never kept over a Ctrl+Z)
-            ListPages.Saved(Open, list, words);
-        }),
+            var words = "";
+            Write("Save the list", SetupWrites.ListTransaction, () =>
+            {
+                if (_doc is { IsValidObject: true } now)
+                    _model = RevitMarks.Model(now);
+                words = ListPages.SavedNow(Screen(), Draft, list, name);     // counted from the writes made now
+                return (ListPages.Writes(Screen(), Draft, list), []);
+            }, committed: () =>
+            {
+                ListPages.Forget(Screen(), Draft, list);     // written: the model holds them now (never kept over a Ctrl+Z)
+                ListPages.Saved(Open, list, words);
+            });
+        },
         Zoom = Zoom,
         Tab = tab =>
         {

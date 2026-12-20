@@ -47,6 +47,8 @@ internal sealed class RoomsStep : ISetupStep
         // the page open, while its list is still on the screen (a line gone from the model: step 3's cards)
         if (ListPages.Open(_open) is { } key && (key == RoomsMarks.SleepingKey || RoomsMarks.Marks(_screen).Any(l => l.Key == key)))
             List = key;
+        else if (ListPages.Open(_open) is not null)
+            ListPages.Clear(_open);                           // its list gone: never reopened unasked if it comes back (round 2)
         if (SetupPages.Of(_open) == SetupPage.Rooms)
         {
             _focusTitle = List is not null && _open.Remove(ListPages.FocusTitleKey);
@@ -207,7 +209,7 @@ internal sealed class RoomsStep : ISetupStep
     }
 
     /// <summary>A card's "N unsaved picks" line, or null.</summary>
-    private string? Unsaved(Item i) => ListPages.UnsavedWords(ListPages.Unsaved(_screen, _draft, i.Key), ListPages.Noun(i.Line));
+    private string? Unsaved(Item i) => ListPages.UnsavedWords(_screen, _draft, i.Key);
 
     /// <summary>A needs-you card, the whole card one button to its page: amber dot, plain name (the mark's own on hover),
     /// one line of counts, any answers not saved, "Review ›".</summary>
@@ -349,14 +351,15 @@ internal sealed class RoomsStep : ISetupStep
         var unsaved = sleeping ? ListPages.Writes(_screen, _draft, i.Key).Count : ListPages.Unsaved(_screen, _draft, i.Key);
         if (unsaved > 0)
         {
-            var noun = sleeping ? "room" : ListPages.Noun(i.Line);
+            var (picks, answers) = ListPages.UnsavedParts(_screen, _draft, i.Key);
+            var said = sleeping ? ListPages.Count(unsaved, "room") : ListPages.PartsWords(picks, answers);
             // the rooms' Save said as the form's foot says it ("Marks 4 rooms as sleeping rooms."): a pre-tick is written Yes
-            var save = Button($"Save {ListPages.Count(unsaved, noun)}", primary: false,
+            var save = Button($"Save {said}", primary: false,
                               i.Key == RoomsMarks.SleepingKey && SleepingRooms.SaveWords(_screen.Rooms, _draft) is { } marks
                                   ? marks + " Written to the model now, as one undo step."
-                                  : $"Writes your {ListPages.Count(unsaved, noun)} on this page to the model now, as one undo step");
+                                  : $"Writes your {said} on this page to the model now, as one undo step");
             save.Tag = SaveListTag;
-            save.Click += (_, _) => _do.SaveList(i.Key, ListPages.SavedWords(unsaved, noun, i.Name));
+            save.Click += (_, _) => _do.SaveList(i.Key, i.Name);   // the words counted from what is written (SavedNow)
             _foot.Children.Insert(0, save);
         }
         var actions = _foot.Children.OfType<C.Button>().ToList();
@@ -364,7 +367,7 @@ internal sealed class RoomsStep : ISetupStep
         // one primary, an answer's (Accept, Save, the unticked ones are No); none left to answer, "Done" (going back) is,
         // never "Show in model" (Ben, 2026-12-19)
         var primary = ListPages.Primary(actions.Select(b => b.Tag as string).ToList()) is { } tag ? actions.First(b => Equals(b.Tag, tag)) : null;
-        if (primary is null)
+        if (ListPages.BackIsDone(primary is null, ListPages.Counts(_screen, _draft, i.Key).Need))
         {
             back.Content = ListPages.Done;
             back.ToolTip = $"Back to {SetupPages.Name(SetupPage.Rooms)}: nothing on this page is left to accept";
@@ -671,12 +674,9 @@ internal sealed class RoomsStep : ISetupStep
         // "suggested", written now as one undo step; never a row or chip the model or the architect answered
         if (list.Openings && line is not null)
         {
-            var n = OnePicks.AcceptRows(line, _draft).Count;
-            var shown = list.Boxes.Where(b => b.Pending).Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
-            var others = line.Suggestions.Where(x => !x.OnType && shown.Contains(x.Element)).ToList();
-            if (n + others.Count > 0)
+            var (take, n, others, words) = ListPages.PageAccept(line, list, _draft);
+            if (take.Count > 0)
             {
-                var take = OnePicks.Accepts(line, _draft).Concat(others).ToList();
                 var picks = n == 0 ? "" : OnePicks.YesOnly(line)
                     ? $"Writes Gordium's {(n == 1 ? "pick" : "picks")} above as Yes (the unit's other doors stay as they are). "
                     : $"Writes Gordium's {(n == 1 ? "pick" : "picks")} above as Yes, and its suggested No on the others in the same room where it has one. ";
@@ -685,7 +685,6 @@ internal sealed class RoomsStep : ISetupStep
                 var all = Button(OnePicks.AcceptWords(n, others.Count), primary: true, picks + chips + "Anything else stays as it is. One undo step.");
                 all.Tag = AcceptAllTag;
                 // written whole, back to step 3 saying so (a write refused keeps the page, saying why)
-                var words = ListPages.SavedWords(n, SetupWrites.Accept(others).Count, RoomsMarks.PlainName(line));
                 all.Click += (_, _) => _do.AcceptList(list.Key, take, words);
                 buttons.Children.Add(all);
             }
