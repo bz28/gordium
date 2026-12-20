@@ -388,6 +388,8 @@ public sealed class FlatTicksTests
         Assert.Contains("(e.GetPosition(null) - at).Length >= HoverMoved", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("IsExpanded = _open.Contains(listKey),", Env.SetupUi, StringComparison.Ordinal);
         Assert.True(SetupPages.SecondClick(2));
+        // the words of both confirmations scroll within a capped height: Go back and Save stay in view (review round 8)
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Count(Env.SetupUi, @"new C\.ScrollViewer \{ Content = text, MaxHeight = FlatTicks\.WordsMaxHeight"));
     }
 
     [Fact]
@@ -400,7 +402,7 @@ public sealed class FlatTicksTests
         foreach (var id in new[] { "wn01", "wn02", "d101", "d104a", "d104b" })
             draft.TickMark(Marks.EscapeOpening, id, escape.YesNo.Single(e => e.Id == id).Name, false);
         var said = FlatTicks.SaveAndCheckWarning(screen, draft)!;
-        Assert.Contains($"{RoomsMarks.PlainName(escape)} saved as No: WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101; D101 in Living, Apt 101, and 2 more (each unticked on its page). Save anyway and check?", said, StringComparison.Ordinal);
+        Assert.Contains($"{RoomsMarks.PlainName(escape)} saved as No: WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101; D101 in Living, Apt 101; and 2 more (each unticked on its page). Save anyway and check?", said, StringComparison.Ordinal);
     }
 
     [Fact]

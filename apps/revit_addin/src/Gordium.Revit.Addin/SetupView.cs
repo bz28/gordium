@@ -519,7 +519,7 @@ internal sealed class SetupView : C.StackPanel
         var panel = new C.StackPanel { Tag = SaveCheckConfirmTag, Margin = new W.Thickness(0, 0, 0, 8) };
         var text = Ink(Words(words, Body, wrap: true), PanelTokens.StatusReview);
         text.Tag = SaveCheckConfirmTextTag;
-        var said = new C.Border { Child = text, CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 0, 0, 8) };
+        var said = new C.Border { Child = new C.ScrollViewer { Content = text, MaxHeight = FlatTicks.WordsMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto }, CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 0, 0, 8) };
         said.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
         W.Automation.AutomationProperties.SetLiveSetting(said, W.Automation.AutomationLiveSetting.Assertive);
         panel.Children.Add(said);

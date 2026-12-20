@@ -839,7 +839,7 @@ internal sealed class RoomsStep : ISetupStep
             var panel = new C.StackPanel { Tag = ConfirmTag };
             var text = Words(confirm.Text, Body, wrap: true);
             text.Tag = ConfirmTextTag;
-            var said = new C.Border { Child = text, CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 0, 0, 8) };
+            var said = new C.Border { Child = new C.ScrollViewer { Content = text, MaxHeight = FlatTicks.WordsMaxHeight, VerticalScrollBarVisibility = C.ScrollBarVisibility.Auto }, CornerRadius = new W.CornerRadius(4), Padding = new W.Thickness(10, 6, 10, 6), Margin = new W.Thickness(0, 0, 0, 8) };
             if (confirm.Without.Count > 0)
             {
                 said.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);

@@ -274,6 +274,10 @@ public static class FlatTicks
     /// (live Revit check of build 19: 16 named made 11 lines at the pane's width, its point lost).</summary>
     public const int NamedInline = 3;
 
+    /// <summary>A confirmation's words' greatest height in the pinned foot, scrolling past it, so its buttons stay in view
+    /// however many bedrooms it names (review round 8 of #546).</summary>
+    public const double WordsMaxHeight = 200;
+
     /// <summary>The bedrooms (or units) left with none, named: "2 bedrooms have no escape window ticked (…): they can't
     /// pass, and fail wherever the code requires one once every room's sleeping room answer is saved."</summary>
     private static string WithoutWords(ChecklistLine line, IReadOnlyList<NeedsOne> without) =>
@@ -314,9 +318,10 @@ public static class FlatTicks
             said.Add($"{RoomsMarks.PlainName(line)}: {WithoutWords(line, without)}");
             // past NamedInline, the first named and the rest counted: the question never buried (review round 7); the page
             // itself lists each, ticked or not
-            var named = nos.Select(id => byId.TryGetValue(id, out var e) ? NoName(e) : id).ToList();
+            var named = writes.Where(w => w.Value.Integer == 0)              // in the page's order: the first rows (round 8)
+                              .Select(w => byId.TryGetValue(w.Element, out var e) ? NoName(e) : w.Label).ToList();
             nosSaid.Add($"{RoomsMarks.PlainName(line)} saved as No: {string.Join("; ", named.Take(NamedInline))}" +
-                        (named.Count > NamedInline ? $", and {named.Count - NamedInline} more (each unticked on its page)." : "."));
+                        (named.Count > NamedInline ? $"; and {named.Count - NamedInline} more (each unticked on its page)." : "."));
         }
         if (said.Count == 0)
             return null;
