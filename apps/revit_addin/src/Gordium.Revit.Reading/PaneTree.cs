@@ -48,7 +48,7 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
 
     /// <summary>How many of the <see cref="ByHand"/> rules are done: every place of each ticked "Done, I checked it"
     /// (<see cref="HandChecks"/>). Still counted in <see cref="ByHand"/> (as the badge, the Summary and Excel count them):
-    /// what is left is <see cref="ByHandLeft"/>. Never a pass.</summary>
+    /// <see cref="ByHandLeft"/> is the rest, never shown as a count (GOD-30). Never a pass.</summary>
     public int Done { get; init; }
 
     /// <summary>The rules still to check by hand: <see cref="ByHand"/> less those done.</summary>
@@ -56,8 +56,9 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
 
     public StatusCounts Plus(StatusCounts o) => new(Fail + o.Fail, NeedsYou + o.NeedsYou, ByHand + o.ByHand, Pass + o.Pass) { Done = Done + o.Done };
 
-    /// <summary>The count said for a status: the rules left for Check by hand, else its own count.</summary>
-    public int Shown(RowStatus s) => s == RowStatus.ByHand ? ByHandLeft : Of(s);
+    /// <summary>The count said for a status: its own count, those reviewed included (GOD-30: a Reviewed tick never
+    /// changes a count; the rule stays open).</summary>
+    public int Shown(RowStatus s) => Of(s);
 
     /// <summary>This count with one more rule of <paramref name="s"/> (none for not checked).</summary>
     public StatusCounts With(RowStatus s) => s switch
@@ -76,7 +77,7 @@ public sealed record StatusCounts(int Fail, int NeedsYou, int ByHand, int Pass)
 
     /// <summary>"1 fail, 12 need you, 88 to check by hand, 140 pass": as a screen reader says them.</summary>
     public string Spoken => string.Join(", ", PaneTree.Counted.Where(s => Of(s) > 0).Select(s => s == RowStatus.ByHand && Done > 0
-        ? PaneTree.ByHandWords(ByHandLeft, Done) : PaneTree.CountWords(s, Of(s))));
+        ? PaneTree.ByHandWords(ByHand, Done) : PaneTree.CountWords(s, Of(s))));
 }
 
 /// <summary>How a row is shown in the tree: its status, what it needs (a "Needs you" row), how deep it sits, and why it
@@ -194,6 +195,12 @@ public static class PaneTree
         _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : Word(mark.Status),
     };
 
+    /// <summary>Whether a row's card quotes the code's own words: a fail's (what the code requires), and a row for
+    /// architect review's (GOD-30: the architect decides it by reading them).</summary>
+    public static bool QuotesTheCode(TreeMark mark) =>
+        (mark ?? throw new ArgumentNullException(nameof(mark))).Status is RowStatus.Fail or RowStatus.ByHand
+        || RowWord(mark) == ReviewWord;
+
     /// <summary>The word of a row waiting on the architect that asks no counted job.</summary>
     public const string ToDoWord = "To do";
 
@@ -227,7 +234,7 @@ public static class PaneTree
     {
         RowStatus.Fail => "Fail",
         RowStatus.NeedsYou => "Needs you",
-        RowStatus.ByHand => "Check by hand",
+        RowStatus.ByHand => ReviewWord,                // GOD-30: one name, "Architect review", never "Check by hand"
         RowStatus.Pass => "Pass",
         _ => "Not checked",
     };
@@ -281,22 +288,23 @@ public static class PaneTree
     {
         RowStatus.Fail => n == 1 ? "1 fail" : $"{n} fail",
         RowStatus.NeedsYou => n == 1 ? "1 needs you" : $"{n} need you",
-        RowStatus.ByHand => $"{n} to check by hand",
+        RowStatus.ByHand => $"{n} to review",
         RowStatus.Pass => n == 1 ? "1 passes" : $"{n} pass",
         _ => $"{n} not checked",
     };
 
-    /// <summary>A count beside its icon: "88", or for Check by hand with some done, "82 left · 6 done".</summary>
+    /// <summary>A count beside its icon: "88", or for Architect review with some reviewed, "88 · 6 reviewed".</summary>
     public static string CountShort(RowStatus s, StatusCounts counts)
     {
         ArgumentNullException.ThrowIfNull(counts);
         return s == RowStatus.ByHand && counts.Done > 0
-            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{counts.ByHandLeft} left · {counts.Done} done")
+            ? string.Create(System.Globalization.CultureInfo.InvariantCulture, $"{counts.ByHand} · {counts.Done} reviewed")
             : counts.Of(s).ToString(System.Globalization.CultureInfo.InvariantCulture);
     }
 
-    /// <summary>"82 left to check by hand, 6 done": as a screen reader says the by-hand count with some done.</summary>
-    public static string ByHandWords(int left, int done) => $"{left} left to check by hand, {done} done";
+    /// <summary>"88 to review, 6 reviewed by you": as a screen reader says the review count with some reviewed (GOD-30:
+    /// the count stays whole; a Reviewed tick never changes a count).</summary>
+    public static string ByHandWords(int all, int done) => $"{all} to review, {done} reviewed by you";
 
     /// <summary>The status a filter shows (null for All).</summary>
     public static RowStatus? StatusOf(PaneFilter f) => f switch
@@ -650,11 +658,17 @@ public static class PaneTree
     public static string StatusText(TreeMark mark, bool stale)
     {
         ArgumentNullException.ThrowIfNull(mark);
-        return stale ? $"{StaleIcon} Stale · last check: {RowWord(mark)}" : $"{Icon(mark.Status)} {RowWord(mark)}";
+        return stale ? $"{StaleIcon} Stale · last check: {RowWord(mark)}"
+            : mark.Done == true ? ReviewedText
+            : $"{Icon(mark.Status)} {RowWord(mark)}";
     }
 
-    /// <summary>Said of a ticked row to a screen reader, after its status (still "Check by hand").</summary>
-    public const string DoneSpoken = "done: you checked it";
+    /// <summary>A ticked row's status words (GOD-30): "✎ Reviewed by you · still open", drawn grey, never a ✓ and never
+    /// green: Reviewed is the architect's own note, and the rule stays open and counted.</summary>
+    public static readonly string ReviewedText = $"{Icon(RowStatus.ByHand)} Reviewed by you · still open";
+
+    /// <summary>Said of a ticked row to a screen reader, after its status (still "Architect review").</summary>
+    public const string DoneSpoken = "reviewed by you, still open";
 
     /// <summary>The clock said before a stale row's last status.</summary>
     public const string StaleIcon = "◷";

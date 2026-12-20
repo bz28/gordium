@@ -125,17 +125,17 @@ public sealed class DetailPageTests
         var cards = ResultViews.CardsOf(m.Views!, one.Row.Row.Id);
         var unticked = DetailPages.Of(one.Detail, one.Row, cards, done: false);
         Assert.False(unticked.Done);
-        Assert.Contains("[ ] Done, I checked it", unticked.BoxLines());
+        Assert.Contains("[ ] Reviewed", unticked.BoxLines());
         // ticked in the project: the page says so; the verdict and the page's headline as they were (never a pass)
         var ticks = HandChecks.None.With(one.Row.Row, true);
         Assert.True(HandChecks.DoneOf(one.Row.Row.Id, m.Views!, ticks));
         var ticked = DetailPages.Of(one.Detail, one.Row, cards, done: true);
-        Assert.Contains("[x] Done, I checked it", ticked.BoxLines());
+        Assert.Contains("[x] Reviewed", ticked.BoxLines());
         Assert.Equal(unticked.Headline, ticked.Headline);
         Assert.Equal(unticked.Asks, ticked.Asks);
         Assert.DoesNotMatch(Passes, ticked.Text());
-        Assert.Contains("[x] Done, I checked it", (one.Detail with { Page = ticked }).Text(), StringComparison.Ordinal);
-        Assert.Contains("It never makes the rule pass", HandChecks.TickTip, StringComparison.Ordinal);
+        Assert.Contains("[x] Reviewed", (one.Detail with { Page = ticked }).Text(), StringComparison.Ordinal);
+        Assert.Contains("Reviewed never makes a rule pass", HandChecks.TickTip, StringComparison.Ordinal);
         // a settled result offers nothing, even if asked to
         var complies = pages.First(p => p.Row.Section == ListSection.Complies);
         Assert.Null(DetailPages.Of(complies.Detail, complies.Row, [], done: false).Done);

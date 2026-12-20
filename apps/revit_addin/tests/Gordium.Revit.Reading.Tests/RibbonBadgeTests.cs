@@ -94,7 +94,7 @@ public sealed class RibbonBadgeTests
         // everywhere (counted by hand from the answer: each item's rule, or its id, at its worst status)
         Assert.Equal(60, badge.Review);
         // one sentence (UI polish change 42): by hand and not checked yet are the pane's to say, not the tooltip's
-        Assert.Equal("Checked 14:32: 60 rules need review, 1 complies. Click to check again.", badge.ToolTip);
+        Assert.Equal("Last check 14:32: needs review. 60 rules need review; 1 complies. Click to check again.", badge.ToolTip);
     }
 
     /// <summary>Review round 9 of PR 1: the ribbon counts rules as the pane beside it does, never "3 fails" over one rule
@@ -111,7 +111,7 @@ public sealed class RibbonBadgeTests
                                          Of("door", UxAnswers.Item("d3", "does_not_comply")), Of("stair", UxAnswers.Item("s1", "needs_review")),
                                          Of("stair", UxAnswers.Item("s2", "needs_review"))), At);
         Assert.Equal((BadgeKind.Counts, 1, 1), (badge.Kind, badge.Fails, badge.Review));
-        Assert.Equal("Checked 14:32: 1 rule fails (3 places), 1 needs review. Click to check again.", badge.ToolTip);
+        Assert.Equal("Last check 14:32: does not comply. 1 rule fails (3 places); 1 needs review. Click to check again.", badge.ToolTip);
     }
 
     /// <summary>Review round 10 of PR 1: a rule complying in one place and met as stated in another is met as stated on
@@ -125,24 +125,47 @@ public sealed class RibbonBadgeTests
         var met = UxAnswers.Item("b", "met_as_stated");
         met["rule"] = "r";
         var badge = RibbonBadge.Of(Model("complies", item, met), At);
-        Assert.StartsWith("Checked 14:32: 1 rule met (as you stated);", badge.ToolTip, StringComparison.Ordinal);
+        Assert.StartsWith("Last check 14:32: needs review. 1 rule met (as you stated); the checker says", badge.ToolTip, StringComparison.Ordinal);
         Assert.Equal(BadgeKind.Unclear, badge.Kind);
     }
 
+    /// <summary>GOD-30 (the pane design pass, ribbon): the badge leads with the fails, a red "✕ 1", and the count waiting
+    /// on the architect is the tooltip's, in words (a bare "99+" read like unread mail): no amber pill beside the red.</summary>
     [Fact]
-    public void A_failure_and_reviews_are_a_red_and_an_amber_count_said_in_words()
+    public void A_failure_is_a_red_cross_count_and_the_reviews_are_said_in_words()
     {
         var badge = RibbonBadge.Of(Model("does_not_comply", UxAnswers.Item("a", "does_not_comply"), UxAnswers.Item("b", "needs_review"),
                                          UxAnswers.Item("c", "needs_review"), UxAnswers.Item("d", "complies")), At);
         Assert.Equal((BadgeKind.Counts, 1, 2), (badge.Kind, badge.Fails, badge.Review));
-        Assert.Equal("Checked 14:32: 1 rule fails, 2 need review, 1 complies. Click to check again.", badge.ToolTip);
+        Assert.Equal("Last check 14:32: does not comply. 1 rule fails; 2 need review; 1 complies. Click to check again.", badge.ToolTip);
+        Assert.Equal("✕1", RibbonBadge.FailPill(badge.Fails));
         foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
         {
             var px = RibbonBadge.Pixels(badge, 32, theme);
             Assert.True(Has(px, Token(PanelTokens.StatusFail, theme)));
-            Assert.True(Has(px, Token(PanelTokens.StatusReview, theme)));
+            Assert.False(Has(px, Token(PanelTokens.StatusReview, theme)));         // the waiting count only in the tooltip
             Assert.False(Has(px, Token(PanelTokens.StatusPass, theme)));
             Assert.True(Has(RibbonBadge.Pixels(badge, 16, theme), Token(PanelTokens.StatusFail, theme)));
+            // the same pixels whatever the review count: no number of it is drawn
+            Assert.Equal(px, RibbonBadge.Pixels(badge with { Review = 300 }, 32, theme));
+        }
+    }
+
+    /// <summary>Nothing fails but rules wait on the architect: an amber "?" (never a count, never the pass colour), the
+    /// count said in the tooltip.</summary>
+    [Fact]
+    public void Reviews_alone_are_an_amber_question_mark_never_a_number()
+    {
+        var badge = RibbonBadge.Of(Model("needs_review", UxAnswers.Item("b", "needs_review"), UxAnswers.Item("c", "needs_review")), At);
+        Assert.Equal((BadgeKind.Counts, 0, 2), (badge.Kind, badge.Fails, badge.Review));
+        Assert.Equal("Last check 14:32: needs review. 2 rules need review. Click to check again.", badge.ToolTip);
+        foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
+        {
+            var px = RibbonBadge.Pixels(badge, 32, theme);
+            Assert.Equal(RibbonBadge.Pixels(new BadgeState(BadgeKind.Unclear, 0, 0, ""), 32, theme), px);
+            Assert.True(Has(px, Token(PanelTokens.StatusReview, theme)));
+            Assert.False(Has(px, Token(PanelTokens.StatusFail, theme)));
+            Assert.False(Has(px, Token(PanelTokens.StatusPass, theme)));
         }
     }
 
@@ -166,6 +189,24 @@ public sealed class RibbonBadgeTests
                 Assert.False(Has(RibbonBadge.Pixels(badge, size, theme), Token(PanelTokens.StatusPass, theme)));
     }
 
+    /// <summary>GOD-30 review round 1: the tooltip's verdict word is the pane's own. The checker's "does not comply"
+    /// with no failing row the add-in can show says "does not comply", as the pane does, never "needs review"; and an
+    /// answer the pane won't call complying (no views) is never the plain Complies icon.</summary>
+    [Fact]
+    public void The_tooltip_says_the_panes_verdict_word()
+    {
+        var dnc = Model("does_not_comply", UxAnswers.Item("a", "complies"));
+        var badge = RibbonBadge.Of(dnc, At);
+        Assert.Equal(CalmPane.DoesNotComply, CalmPane.Verdict(dnc, At).Title);
+        Assert.StartsWith("Last check 14:32: does not comply. ", badge.ToolTip, StringComparison.Ordinal);
+        var pass = Model("complies", UxAnswers.Item("a", "complies"));
+        var old = pass with { Views = null };
+        Assert.Equal(CalmPane.NeedsReview, CalmPane.Verdict(old, At).Title);
+        Assert.NotEqual(BadgeKind.Complies, RibbonBadge.Of(old, At).Kind);
+        Assert.StartsWith("Last check 14:32: needs review. ", RibbonBadge.Of(old, At).ToolTip, StringComparison.Ordinal);
+        Assert.Equal(BadgeKind.Complies, RibbonBadge.Of(pass, At).Kind);
+    }
+
     /// <summary>Never a green badge (UI polish change 42): a check the checker says complies, with nothing to review,
     /// is the plain icon at both sizes and in both themes (a glance can't say what Gordium didn't check: "all comply"
     /// is the pane's to say, beside it), its tooltip saying the counts.</summary>
@@ -174,7 +215,7 @@ public sealed class RibbonBadgeTests
     {
         var pass = RibbonBadge.Of(Model("complies", UxAnswers.Item("a", "complies"), UxAnswers.Item("b", "not_applicable")), At);
         Assert.Equal(BadgeKind.Complies, pass.Kind);
-        Assert.Equal("Checked 14:32: 1 rule complies, 1 not applicable. Click to check again.", pass.ToolTip);
+        Assert.Equal("Last check 14:32: complies. 1 rule complies; 1 not applicable. Click to check again.", pass.ToolTip);
         Assert.Null(RibbonBadge.Dot(pass));
         foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
             foreach (var size in new[] { 16, 32 })
@@ -235,23 +276,23 @@ public sealed class RibbonBadgeTests
     }
 
     [Fact]
-    public void Counts_over_99_say_99_plus_and_pills_that_do_not_fit_side_by_side_go_top_and_bottom()
+    public void Fails_over_99_say_99_plus_in_one_pill_at_the_top_that_fits_the_icon()
     {
         Assert.Equal("7", RibbonBadge.Pill(7));
         Assert.Equal("99", RibbonBadge.Pill(99));
         Assert.Equal("99+", RibbonBadge.Pill(100));
-        // two short pills side by side in the top row; two long ones, one under the other
-        var near = RibbonBadge.Pixels(new BadgeState(BadgeKind.Counts, 1, 77, ""), 32, PanelTheme.Light);
-        var far = RibbonBadge.Pixels(new BadgeState(BadgeKind.Counts, 120, 300, ""), 32, PanelTheme.Light);
+        Assert.Equal("✕99+", RibbonBadge.FailPill(120));
         static bool RowHas(byte[] px, int y, Rgb c) => Enumerable.Range(0, 32).Any(x =>
             px[(y * 32 + x) * 4] == c.R && px[(y * 32 + x) * 4 + 1] == c.G && px[(y * 32 + x) * 4 + 2] == c.B);
         var fail = Token(PanelTokens.StatusFail);
-        var review = Token(PanelTokens.StatusReview);
-        Assert.True(RowHas(near, 5, fail) && RowHas(near, 5, review));
-        Assert.False(RowHas(near, 26, review));
-        Assert.True(RowHas(far, 5, fail) && !RowHas(far, 5, review));
-        Assert.True(RowHas(far, 26, review));
-        Assert.False(RowHas(far, 15, review) || RowHas(far, 15, fail));          // the icon's middle left clear
+        foreach (var n in new[] { 1, 12, 120 })
+        {
+            // the widest pill ("✕99+") fits the 32 px icon, drawn in the top rows, the icon's lower part left clear
+            Assert.True(RibbonBadge.PillWidth(RibbonBadge.FailPill(n)) <= 32, $"{n}");
+            var px = RibbonBadge.Pixels(new BadgeState(BadgeKind.Counts, n, 300, ""), 32, PanelTheme.Light);
+            Assert.True(RowHas(px, 5, fail), $"{n}");
+            Assert.False(RowHas(px, 15, fail) || RowHas(px, 26, fail), $"{n}");
+        }
     }
 
     [Fact]

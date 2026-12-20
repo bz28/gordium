@@ -92,7 +92,8 @@ in PowerShell, then start Revit from that window). The request files (`run_reque
 `check_project_request.json` and the others, read while Revit is idle) need no button: they work in either build.
 Project details (was Set up, Mark facts, and before that Mark for egress), Check (was Check project), Summary and
 Excel workbook (now in the Export pull-down), About and the four trial tools (now in the Trial pull-down) were renamed
-or moved, and Results (was Panel) left the ribbon (Project details and Check open the pane), so a Quick Access Toolbar copy or keyboard shortcut made for them before is
+or moved, Results (was Panel) left the ribbon (Project details and Check open the pane), and the Export pull-down moved from
+the Results panel to the Gordium panel, after Check (GOD-30), so a Quick Access Toolbar copy or keyboard shortcut made for them before is
 lost once: add it again.
 
 | Day | Do | Done when |

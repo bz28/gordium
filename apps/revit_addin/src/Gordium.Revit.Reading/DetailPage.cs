@@ -159,9 +159,9 @@ public static class DetailPages
                 else
                 {
                     var notChecked = r.Verdict == Verdict.NotChecked;
-                    headline = notChecked ? "Not checked by Gordium yet. Check it by hand against the code's words below."
-                        : row.Section == ListSection.ByHand ? "Check it by hand against the code's words below: Gordium doesn't decide this one yet."
-                        : "Decide it by hand against the code's words below.";
+                    headline = notChecked ? "Not checked by Gordium yet. Review it against the code's words below."
+                        : row.Section == ListSection.ByHand ? "Review it against the code's words below: Gordium doesn't decide this one yet."
+                        : "Decide it against the code's words below.";
                 }
                 break;
         }
