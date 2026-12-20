@@ -311,7 +311,7 @@ internal static class SetupRun
         _notice = SetupNotice.Keep(_notice, _noticeFor, _shown);   // only while the facts it names are still needed
         // results checked on a district the field shows in doubt (the lookup ending, or the field changed back to the one
         // it doubts) are kept no longer, nor shown as current anywhere (merge of #541: the Results tab shows them again)
-        if (_shown.ZoneDoubt is { Shown: true } || ScreenOne.HeldDoubted(_shown, Draft))
+        if (ScreenOne.HeldDoubted(_shown, Draft))
             ResultsPane.ZoneDoubted(_doc);
         ResultsPane.RedrawSetup(_shown, Draft, Handlers, _notice, Open);
         AskOptions();                                        // an address changed since: its place's options asked for

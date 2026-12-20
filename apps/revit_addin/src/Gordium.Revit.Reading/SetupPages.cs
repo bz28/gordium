@@ -525,9 +525,10 @@ public static class ScreenOne
     {
         ArgumentNullException.ThrowIfNull(screen);
         draft ??= new SetupDraft();
-        return !screen.ZoningLeftOut
-               && screen.Lookup is { Finding: { Found: true, Zone: { } zone } found } lookup && !found.Sure("zone")
-               && SetupFacts.LookupFor(lookup, AddressNow(screen, draft))
+        // the saved address and district (what a check is sent with), never the form's unsaved edits (review round 3);
+        // zoning left out or not is not asked: greying results with no zoning in them is only ever safe
+        return screen.Lookup is { Finding: { Found: true, Zone: { } zone } found } lookup && !found.Sure("zone")
+               && SetupFacts.LookupFor(lookup, AddressNow(screen, new SetupDraft()))
                && screen.Fields.FirstOrDefault(f => f.Mark == Marks.Zone) is { Current: { } held } && held == zone
                && !draft.ZoneConfirmed(zone);
     }

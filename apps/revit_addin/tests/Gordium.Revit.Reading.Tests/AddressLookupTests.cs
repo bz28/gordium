@@ -270,17 +270,29 @@ public sealed class AddressLookupTests
         var unsure = f with { Statuses = new Dictionary<string, string>(f.Statuses) { ["zone"] = "needs_review" } };
         var lookup = new AddressLookupState("106 Ithaca Rd", null, unsure);
         var (house, options) = House();
-        var held = house with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-1b") } };
+        // the saved address and district: what a check is sent with
+        var held = house with { ProjectAddress = "106 Ithaca Rd", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-1b") } };
         var draft = new SetupDraft();
-        draft.Choose(Marks.Address, "106 Ithaca Rd");
         SetupScreen Screen() => SetupScreen.Build(held, [], options, draft, lookup: lookup);
         Assert.True(ScreenOne.HeldDoubted(Screen(), draft));
+        // another address typed (not saved) changes nothing: the check was sent with the saved one (review round 3)
+        var typed = new SetupDraft();
+        typed.Choose(Marks.Address, "953 Danby Rd");
+        Assert.True(ScreenOne.HeldDoubted(SetupScreen.Build(held, [], options, typed, lookup: lookup), typed));
+        // a lookup of another address than the saved one says nothing of the saved district
+        Assert.False(ScreenOne.HeldDoubted(SetupScreen.Build(held with { ProjectAddress = "953 Danby Rd" }, [], options, new SetupDraft(), lookup: lookup), null));
+        // the doubted district only chosen in the form (another saved): no results rest on it, nothing greyed
+        var chip = new SetupDraft();
+        chip.Choose(Marks.Address, "106 Ithaca Rd");
+        chip.Choose(Marks.Zone, "R-1b", "From the map");
+        var savedOther = house with { ProjectAddress = "106 Ithaca Rd", ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-2a") } };
+        Assert.False(ScreenOne.HeldDoubted(SetupScreen.Build(savedOther, [], options, chip, lookup: lookup), chip));
         draft.Choose(Marks.Zone, "R-2a");                                   // picked, not saved: confirms R-2a only
         Assert.Null(ScreenOne.Doubt(Screen(), draft));                      // the form shows no doubt
         Assert.True(ScreenOne.HeldDoubted(Screen(), draft));                // the saved R-1b's results still in doubt
         draft.Choose(Marks.Zone, "R-1b");                                   // R-1b picked by hand: confirmed
         Assert.False(ScreenOne.HeldDoubted(Screen(), draft));
-        var saved = house with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-2a") } };
+        var saved = held with { ProjectMarks = new Dictionary<Guid, MarkValue> { [Marks.Zone.Guid] = new(true, Text: "R-2a") } };
         Assert.False(ScreenOne.HeldDoubted(SetupScreen.Build(saved, [], options, new SetupDraft(), lookup: lookup), null));   // another saved
         // the kept answer forgotten: Check runs, never shows the old passes as standing
         var kept = new KeptCheck();
@@ -292,7 +304,7 @@ public sealed class AddressLookupTests
         var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var flow = File.ReadAllText(Path.Combine(src, "SetupFlow.cs")).Replace("\r\n", "\n", StringComparison.Ordinal);
         // on every redraw of the form (the lookup ending, or the field changed back to the doubted district)
-        Assert.Contains("if (_shown.ZoneDoubt is { Shown: true } || ScreenOne.HeldDoubted(_shown, Draft))\n            ResultsPane.ZoneDoubted(_doc);", flow, StringComparison.Ordinal);
+        Assert.Contains("if (ScreenOne.HeldDoubted(_shown, Draft))\n            ResultsPane.ZoneDoubted(_doc);", flow, StringComparison.Ordinal);
         // the ribbon's followed check greyed too (badge, Summary, Excel), saying the district is in doubt
         var followed = new FollowedState();
         var shownModel = new ResultModel(Verdict.Complies, "Complies", "c", [], [], "");
