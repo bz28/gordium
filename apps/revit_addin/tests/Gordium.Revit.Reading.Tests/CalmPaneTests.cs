@@ -718,6 +718,33 @@ public sealed class CalmPaneTests
         Assert.Equal("1 law didn't run", CalmPane.Verdict(m, At).Line);
     }
 
+    /// <summary>Review rounds 6 and 7 of GOD-28: a law that didn't run, in a book a filter hides, is said on its grey
+    /// line as the verdict says it, never left out (no filter shows it).</summary>
+    [Fact]
+    public void A_law_that_didnt_run_is_said_on_its_hidden_books_grey_line()
+    {
+        const string Bc = "2025 Building Code of New York State (BCNYS)";
+        JsonObject Law(JsonObject item, bool placed)
+        {
+            item["law_key"] = "new_york/new_york_state_building";
+            if (placed)
+                item["in_code"] = new JsonObject { ["document"] = Bc, ["chapter"] = "10", ["chapter_title"] = "Means of Egress", ["section"] = "1006" };
+            return item;
+        }
+        var waiting = Law(UxAnswers.Item("egress.waiting", "not_checked"), false);
+        waiting["rule"] = "—";
+        var zoned = UxAnswers.Item("z1", "does_not_comply");
+        zoned["in_code"] = new JsonObject { ["document"] = "City of Ithaca Zoning Ordinance", ["chapter"] = "325", ["chapter_title"] = "Zoning", ["section"] = "325-8" };
+        var r = Answer("does_not_comply", In(null, waiting), In(null, Law(UxAnswers.Item("e2", "complies"), true)), In("zoning", zoned));
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Single(m.Views!.Work.LawsDown);
+        Assert.Contains("1 law didn't run", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);
+        var fail = new HashSet<string>();
+        PaneTree.Choose(fail, PaneFilter.Fail);
+        var line = Assert.Single(CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false)!.OfType<HiddenBookEntry>());
+        Assert.Equal("BCNYS: no fails · 1 rule under other filters · 1 law didn't run", line.Words);
+    }
+
     [Fact]
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
     {

@@ -254,10 +254,11 @@ public static class FailLetter
 
     /// <summary>"City of Ithaca Zoning: no fails · 14 rules under other filters": a hidden book's grey line, its count the
     /// book's rules the filters count (the tree's, by rule), or "nothing checked here" where it has none.</summary>
-    public static string HiddenWords(string book, PaneFilter filter, int rules, int notChecked = 0) =>
+    public static string HiddenWords(string book, PaneFilter filter, int rules, int notChecked = 0, int lawsDown = 0) =>
         // a book with no rule checked says only that (review round 2: "no fails" over a book never checked reassured);
         // its rules not checked said too, no filter showing them (review round 4: "3 rules under other filters" over a
         // book of 40 rules not checked read as clean)
         rules == 0 ? $"{book}: not checked"
-            : $"{book}: {NoneWords(filter)} · {RuleCounts.RulesWords(rules)} under other filters" + (notChecked > 0 ? $" · {notChecked} not checked" : "");
+            : $"{book}: {NoneWords(filter)} · {RuleCounts.RulesWords(rules)} under other filters" + (notChecked > 0 ? $" · {notChecked} not checked" : "")
+              + (lawsDown > 0 ? $" · {(lawsDown == 1 ? "1 law" : $"{lawsDown} laws")} didn't run" : "");
 }

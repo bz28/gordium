@@ -243,6 +243,7 @@ public sealed class FailLetterTests
         Assert.Equal("BCNYS: not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 0));
         // a book partly checked says its rules not checked too: no filter shows them (review round 4)
         Assert.Equal("BCNYS: no fails · 3 rules under other filters · 40 not checked", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 40));
+        Assert.Equal("BCNYS: no fails · 3 rules under other filters · 1 law didn't run", FailLetter.HiddenWords("BCNYS", PaneFilter.Fail, 3, 0, 1));
         // and the tree passes them in: on the real answers, each hidden book's line says its rules not checked
         var said = 0;
         foreach (var (name, m) in Real())
@@ -250,9 +251,7 @@ public sealed class FailLetterTests
             var tally = PaneTree.Count(m.Views!);
             // the books' not checked are the verdict's, each once (review round 5: rules that don't apply were counted)
             IEnumerable<ResultRow> RowsOf(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsOf));
-            // (and the laws that didn't run: review round 6, no filter shows them either)
-            var inTree = m.Views!.Code.SelectMany(RowsOf).Select(r => r.RuleKey)
-                          .Where(k => m.Views.Work.NotChecked.Contains(k) || m.Views.Work.LawsDown.Contains(k)).Distinct().Count();
+            var inTree = m.Views!.Code.SelectMany(RowsOf).Select(r => r.RuleKey).Where(m.Views.Work.NotChecked.Contains).Distinct().Count();
             Assert.Equal(inTree, m.Views.Code.Sum(b => tally.NotChecked[b]));
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);

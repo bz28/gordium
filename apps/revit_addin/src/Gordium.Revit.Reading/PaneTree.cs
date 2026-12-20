@@ -516,10 +516,11 @@ public static class PaneTree
     {
         internal Tally(Dictionary<CodeNode, StatusCounts> counts, Dictionary<CodeNode, RowStatus> edges,
                        Dictionary<string, TreeMark> marks, StatusCounts total, Dictionary<CodeNode, HashSet<RowStatus>> inside,
-                       Dictionary<CodeNode, int>? notChecked = null)
+                       Dictionary<CodeNode, int>? notChecked = null, Dictionary<CodeNode, int>? lawsDown = null)
         {
             Counts = counts;
             NotChecked = notChecked ?? new Dictionary<CodeNode, int>(ReferenceEqualityComparer.Instance);
+            LawsDown = lawsDown ?? new Dictionary<CodeNode, int>(ReferenceEqualityComparer.Instance);
             Edges = edges;
             Marks = marks;
             Total = total;
@@ -531,11 +532,14 @@ public static class PaneTree
         /// <summary>Each node's counts (by reference: two nodes alike are two nodes).</summary>
         public IReadOnlyDictionary<CodeNode, StatusCounts> Counts { get; }
 
-        /// <summary>Each node's rules not checked, those of the verdict's "N not checked" and "N laws didn't run"
-        /// (<see cref="RuleWork.NotChecked"/>, <see cref="RuleWork.LawsDown"/>:
+        /// <summary>Each node's rules not checked, those of the verdict's "N not checked" (<see cref="RuleWork.NotChecked"/>:
         /// no filter button counts them; a filter's grey line says them: review round 4 of GOD-28), each rule once, where
         /// <see cref="Counts"/> counts it.</summary>
         public IReadOnlyDictionary<CodeNode, int> NotChecked { get; }
+
+        /// <summary>Each node's laws that didn't run, the verdict's "N laws didn't run" (<see cref="RuleWork.LawsDown"/>),
+        /// said apart on a filter's grey line as the verdict says them (review rounds 6 and 7 of GOD-28).</summary>
+        public IReadOnlyDictionary<CodeNode, int> LawsDown { get; }
 
         /// <summary>Each node's edge: the status of its worst row (not checked where it holds none, or isn't all checked).</summary>
         public IReadOnlyDictionary<CodeNode, RowStatus> Edges { get; }
@@ -584,10 +588,12 @@ public static class PaneTree
         var inside = new Dictionary<CodeNode, HashSet<RowStatus>>(ReferenceEqualityComparer.Instance);
         var counted = new HashSet<string>(StringComparer.Ordinal);
         var notChecked = new Dictionary<CodeNode, int>(ReferenceEqualityComparer.Instance);
+        var lawsDown = new Dictionary<CodeNode, int>(ReferenceEqualityComparer.Instance);
         (StatusCounts, RowStatus?) Walk(CodeNode n)
         {
             var c = StatusCounts.Zero;
             var nc = 0;
+            var ld = 0;
             RowStatus? edge = null;
             var holds = new HashSet<RowStatus>();
             foreach (var child in n.Children)
@@ -595,6 +601,7 @@ public static class PaneTree
                 var (cc, ce) = Walk(child);
                 c = c.Plus(cc);
                 nc += notChecked[child];
+                ld += lawsDown[child];
                 if (ce is { } e)
                     edge = edge is { } had ? Worse(had, e) : e;
                 holds.UnionWith(inside[child]);
@@ -614,11 +621,13 @@ public static class PaneTree
                 {
                     var st = RuleStatus(work, r.RuleKey, worst[r.RuleKey]);
                     c = c.With(st);
-                    // the rules the verdict's "N not checked" counts and the laws that didn't run (its "N laws didn't
-                    // run"), no other (review round 5: a rule that doesn't apply, or met as stated, was checked; round 6:
-                    // a law that didn't run was counted nowhere, no filter showing it)
-                    if (work.NotChecked.Contains(r.RuleKey) || work.LawsDown.Contains(r.RuleKey))
+                    // the rules the verdict's "N not checked" counts, no other (review round 5: a rule that doesn't
+                    // apply, or met as stated, was checked), and the laws that didn't run apart, as it says them (round
+                    // 6: they were counted nowhere, no filter showing them; round 7: said as the verdict says them)
+                    if (work.NotChecked.Contains(r.RuleKey))
                         nc++;
+                    else if (work.LawsDown.Contains(r.RuleKey))
+                        ld++;
                     if (st == RowStatus.ByHand && done.Contains(r.RuleKey))
                         c = c with { Done = c.Done + 1 };
                 }
@@ -630,6 +639,7 @@ public static class PaneTree
                 : edge == RowStatus.Pass && n.State != CodeState.Complies ? RowStatus.NotChecked : edge.Value;
             counts[n] = c;
             notChecked[n] = nc;
+            lawsDown[n] = ld;
             edges[n] = shown;
             inside[n] = holds;
             return (c, edge is null ? null : shown);
@@ -637,7 +647,7 @@ public static class PaneTree
         var total = StatusCounts.Zero;
         foreach (var b in model.Code)
             total = total.Plus(Walk(b).Item1);
-        return new Tally(counts, edges, marks, total, inside, notChecked);
+        return new Tally(counts, edges, marks, total, inside, notChecked, lawsDown);
     }
 
     /// <summary>The buttons' counts: the verdict line's (<see cref="RuleWork"/>): fails, rules waiting on you, to check by
@@ -941,7 +951,7 @@ public static class PaneTree
                 if (!NodeShows(book) || book.Greyed)
                     entries.Add(new HiddenBookEntry(FailLetter.BookName(book.Title), FailLetter.HiddenWords(FailLetter.BookName(book.Title), filter,
                         tally.Counts.TryGetValue(book, out var bc) ? bc.Fail + bc.NeedsYou + bc.ByHand + bc.Pass : 0,
-                        tally.NotChecked.TryGetValue(book, out var bn) ? bn : 0), stale));
+                        tally.NotChecked.TryGetValue(book, out var bn) ? bn : 0, tally.LawsDown.TryGetValue(book, out var bl) ? bl : 0), stale));
     }
 
     /// <summary>The keys that open the tree down to every failing result: its book, chapter, section (and rule): a book
