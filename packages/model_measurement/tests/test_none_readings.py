@@ -163,8 +163,10 @@ def building(**more):
     for r in d["rooms"]:
         r.setdefault("floor", FLOOR)
         r.setdefault("function", "residential")
-    d.setdefault("fire_ratings", {"walls": [{"id": "w1", "fire_rating": "1 hr"}, {"id": "w2", "fire_rating": None}],
-                                  "floors": []})
+        r.setdefault("ceilings", [[[-1, -1, r["floor_elevation"] + 9], [20, -1, r["floor_elevation"] + 9],
+                                   [20, 10, r["floor_elevation"] + 9]]])
+    d.setdefault("fire_ratings", {"walls": [{"id": "w1", "fire_rating": "1 hr"}, {"id": "w2", "fire_rating": "45 min"},
+                                            {"id": "w3", "fire_rating": None, "curtain": True}], "floors": []})
     d.setdefault("has_none", [{"kind": "ramp", "source": "ticked by the architect"}])
     d.setdefault("building", {"occupancy_groups": ["R-2"]})
     return d
@@ -174,7 +176,7 @@ def test_the_building_facts_are_offered_as_no_and_never_claimed():
     d = building()
     got = readings(d)
     assert {"horizontal_exits", "exterior_exit_stairways", "accessory_occupancies", "special_fire_protectives"} <= set(got)
-    assert got["horizontal_exits"].startswith("none of the 2 walls' types gives a Fire Rating of 2 hours or more (1 gives no")
+    assert got["horizontal_exits"].startswith("each of the 3 walls' types gives a Fire Rating under 2 hours")
     assert "1026.2" in got["horizontal_exits"]
     assert "each of the 1 flight drawn" in got["exterior_exit_stairways"] and "1027.3" in got["exterior_exit_stairways"]
     assert "R-2 alone" in got["accessory_occupancies"] and "508.2" in got["accessory_occupancies"]
@@ -197,7 +199,10 @@ def test_a_building_fact_stated_is_never_read():
 
 def test_horizontal_exits_need_every_wall_rated_under_2_hours_and_no_door_marked_one():
     assert "horizontal_exits" in readings(building())
-    for walls in ([{"id": "a", "fire_rating": "2 hr"}], [{"id": "a", "fire_rating": "3 hours"}],
+    # review round 1: a blank is never a No (no Fire Rating typed); a curtain wall is never a fire barrier
+    for walls in ([{"id": "a", "fire_rating": None}], [{"id": "a", "fire_rating": " "}], [{"id": "a"}],
+                  [{"id": "a", "fire_rating": None, "curtain": False}],
+                  [{"id": "a", "fire_rating": "2 hr"}], [{"id": "a", "fire_rating": "3 hours"}],
                   [{"id": "a", "fire_rating": "two hours"}], [{"id": "a", "fire_rating": 120}], [], "walls", ["a"]):
         assert "horizontal_exits" not in readings(building(fire_ratings={"walls": walls, "floors": []})), walls
     assert "horizontal_exits" not in readings({**building(), "fire_ratings": None})
@@ -206,6 +211,9 @@ def test_horizontal_exits_need_every_wall_rated_under_2_hours_and_no_door_marked
         d = building()
         d["doors"][0]["exit_kind"] = kind
         assert "horizontal_exits" not in readings(d), kind
+    named = building()                                  # an exit named with no kind: a mark that can't be read
+    named["doors"][0]["exit_id"] = "E1"
+    assert "horizontal_exits" not in readings(named) and "exterior_exit_stairways" not in readings(named)
     d = building()
     d["doors"][0]["exit_kind"] = "exit_enclosure"                 # another exit: not one
     assert "horizontal_exits" in readings(d)
@@ -224,6 +232,21 @@ def test_exterior_exit_stairways_need_every_stair_in_a_room_and_no_ramps_stated(
     porch = building()
     porch["rooms"][0]["function"] = "porch"
     assert "exterior_exit_stairways" not in readings(porch)
+    # review round 1: a porch known by its name, or by a function word that can't be told, isn't indoors
+    named = building()
+    named["rooms"][0].update({"function": None, "name": "Porch"})
+    assert "exterior_exit_stairways" not in readings(named)
+    unclear = building()
+    unclear["rooms"][0]["function"] = "covered porch"
+    assert "exterior_exit_stairways" not in readings(unclear)
+    # covered in plan is not indoors: a flight above its room's ceiling (a stoop over a room below), or a room with no
+    # ceiling read
+    low = building()
+    low["rooms"][0]["ceilings"] = [[[-1, -1, 2], [20, -1, 2], [20, 10, 2]]]
+    assert "exterior_exit_stairways" not in readings(low)
+    bare = building()
+    bare["rooms"][0]["ceilings"] = []
+    assert "exterior_exit_stairways" not in readings(bare)
     marked = building()
     marked["doors"][0]["exit_kind"] = "exterior_stair_or_ramp"
     assert "exterior_exit_stairways" not in readings(marked)
@@ -236,17 +259,27 @@ def test_accessory_occupancies_need_one_group_and_every_room_of_it_or_serving_it
     assert "accessory_occupancies" not in readings(building(building={"occupancy_groups": ["B"]}))   # residential rooms
     for change in ({"function": "business"}, {"function": "mercantile"}, {"function": None, "use": "other"},
                    {"function": None, "use": "accessory_storage"}, {"function": None, "use": "workroom"},
-                   {"function": None, "use": "day_care"}, {"function": 7}):
+                   {"function": None, "use": "day_care"}, {"function": 7}, {"function": None, "use": "kitchen"},
+                   # review round 1: a use beside a residential function that may be its own occupancy
+                   {"use": "day_care"}, {"use": "workroom"}, {"use": "accessory_storage"}, {"use": "kitchen"}):
         d = building()
         d["rooms"][1].update(change)
         assert "accessory_occupancies" not in readings(d), change
     served = building()
     served["rooms"][1].update({"function": None, "use": "toilet"})
     assert "accessory_occupancies" in readings(served)
+    # review round 1: a room only holding a stair may be a basement or garage; an exit stair enclosure is none
     stair_room = building()
     stair_room["rooms"][0].update({"function": None, "use": "other"})        # the room the flight stands in
+    assert "accessory_occupancies" not in readings(stair_room)
+    stair_room["doors"][0]["exit_kind"] = "exit_enclosure"                   # its door marked an exit enclosure's
     assert "accessory_occupancies" in readings(stair_room)
-    assert "accessory_occupancies" not in readings(building(unknown_spaces=[{"id": "x"}]))
+    beside = copy.deepcopy(stair_room)                                       # the marked door's other side
+    beside["rooms"][1].update({"function": None, "use": "other"})
+    beside["doors"][0]["sides"] = ["r1", "r2"]
+    assert "accessory_occupancies" not in readings(beside)
+    for kind in ("unknown_spaces", "rooms_not_read"):
+        assert "accessory_occupancies" not in readings(building(**{kind: [{"id": "x"}]})), kind
 
 
 def test_special_fire_protectives_need_every_door_side_hinged():

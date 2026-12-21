@@ -33,9 +33,10 @@ agrees, so the offer is worth a click:
   reading only where that read is sure and finds none), and the click confirms the rest.
 
 The building checklist's facts (GOD-96), read "No" the same way, only where `building.<fact>` states nothing and no
-door's exit mark shows or may show one: horizontal exits (every wall's rating given, none 2 hours or more, BCNYS
-1026.2), exterior exit stairways (every stair stated, every flight in a room, none outdoors, the "no ramps" tick taken,
-1027.3), accessory occupancies (one group stated, every room of it by its function or serving it, 508.2) and special
+door's exit mark shows or may show one: horizontal exits (every wall's rating typed and under 2 hours, BCNYS
+1026.2), exterior exit stairways (every stair stated, every nosing in a room read indoors and under its ceiling, the
+"no ramps" tick taken, 1027.3), accessory occupancies (one group stated, every room of it by its function, serving
+it, or an exit stair enclosure, 508.2) and special
 fire protectives (every door side-hinged; shutters, curtains and oversized doors are the click's, 716). The decision
 note says what each needs and why.
 """
@@ -179,10 +180,14 @@ HORIZONTAL_EXIT_LEAST_MINUTES = 120
 # what each door exit mark shows of these facts (rooms' doors: doors[].exit_kind, the format's words; routes/floor.py)
 EXIT_KIND_FACT = {"horizontal_exit": "horizontal_exits", "exterior_stair_or_ramp": "exterior_exit_stairways"}
 # the rooms that are part of the occupancy they serve, whatever its group, by their Gordium: Use (with no function of
-# their own): a corridor, lobby, toilet, closet or kitchen (BCNYS 508.2: an accessory occupancy is ancillary to the
+# their own): a corridor, lobby, toilet or closet (BCNYS 508.2: an accessory occupancy is ancillary to the
 # main occupancy, classified on its own, 508.2.1; these are no occupancy of their own). A storeroom or workroom
 # (accessory_storage, workroom: a storage or mechanical occupancy may be its own) or a day care isn't among them
-PART_OF_ANY = ("corridor", "lobby", "toilet", "closet", "kitchen")
+PART_OF_ANY = ("corridor", "lobby", "toilet", "closet")
+# a room of a group by its function may carry no Gordium: Use, or Other (the plain occupied room); any other use (a
+# kitchen, which marks a commercial kitchen: room_use.READ_AS; a storeroom, workroom or day care) may be its own
+# occupancy beside the function's (review round 1)
+WITH_FUNCTION = (None, "other")
 # the Table 1004.5 functions whose occupancy group a reading can name (BCNYS 310: Group R is residential): only these
 # settle a room's group here; any other function may be an occupancy of its own, so no reading is offered
 FUNCTION_GROUP = {"residential": "R", "dormitory": "R"}
@@ -207,11 +212,14 @@ def _doors(description: dict):
 
 
 def _exit_marks_clear(doors: list, fact: str) -> bool:
-    """No door marked one of `fact`, and no exit mark that can't be read (it may be one)."""
+    """No door marked one of `fact`, and no exit mark that can't be read (it may be one): a kind outside the format's,
+    or an exit named (`exit_id`) with no kind (routes/floor.py refuses it, review round 1)."""
     from model_measurement.routes.floor import EXIT_KINDS
     for d in doors:
         kind = d.get("exit_kind")
         if kind is None:
+            if d.get("exit_id") is not None:
+                return False
             continue
         if not isinstance(kind, str) or kind not in EXIT_KINDS or EXIT_KIND_FACT.get(kind) == fact:
             return False
@@ -227,24 +235,20 @@ def _horizontal_exits(description: dict) -> str | None:
     walls = ratings.get("walls") if isinstance(ratings, dict) else None
     if not isinstance(walls, list) or not walls or not all(isinstance(w, dict) for w in walls):
         return None                                    # every wall's rating not given (the host sends it whole or not)
-    blank = 0
     for w in walls:
-        text = w.get("fire_rating")
-        if text is None or (isinstance(text, str) and not text.strip()):
-            blank += 1
-            continue
-        got = minutes(text)
+        if w.get("curtain") is True:
+            continue                                   # a curtain wall is never a fire wall or fire barrier
+        got = minutes(w.get("fire_rating"))
         if got is None or got >= HORIZONTAL_EXIT_LEAST_MINUTES:
-            return None                                # a rating that can't be read, or a 2-hour wall: may be one
+            # a blank (no Fire Rating typed: a blank is never a No, review round 1), a rating that can't be read, or a
+            # 2-hour wall: may be one
+            return None
     n = len(walls)
-    typed = "" if not blank else f" ({blank} give{'s' if blank == 1 else ''} no Fire Rating)"
-    return (f"none of the {n} {'wall' if n == 1 else 'walls'}' types gives a Fire Rating of 2 hours or more{typed}, and "
-            "no door is marked a horizontal exit (BCNYS 1026.2: a horizontal exit's separation is rated 2 hours)")
+    return (f"each of the {n} {'wall' if n == 1 else 'walls'}' types gives a Fire Rating under 2 hours, and no door is "
+            "marked a horizontal exit (BCNYS 1026.2: a horizontal exit's separation is rated 2 hours)")
 
 
 def _exterior_exit_stairways(description: dict) -> str | None:
-    from model_measurement.routes.outdoor import OUTDOOR
-    from model_measurement.routes.stair_rooms import rooms_holding_stairs
     doors = _doors(description)
     if doors is None or not _exit_marks_clear(doors, "exterior_exit_stairways"):
         return None
@@ -254,22 +258,54 @@ def _exterior_exit_stairways(description: dict) -> str | None:
     claims, _ = has_none.read(description)
     if "ramp" not in claims:
         return None                                    # a ramp outside isn't a room: only the architect's tick says none
-    held = rooms_holding_stairs(description)
-    if not held:
-        return None                                    # a flight over no room: it may stand outside
-    rooms = {r.get("id"): r for r in has_none._rooms(description)}
-    from model_measurement.routes.room_use import function_of
-    if any(function_of(rooms.get(i)) in OUTDOOR for i in held):
-        return None                                    # a stair on a porch, deck, balcony or terrace
+    if not _flights_under_ceilings(description, stairs):
+        return None
     n = len(stairs)
-    return (f"each of the {n} {'flight' if n == 1 else 'flights'} drawn (every stair, as stated) stands in a room, none "
-            "a porch, deck, balcony or terrace, and you stated no ramps (BCNYS 1027.3: an exterior exit stairway or ramp "
-            "is open on at least one side)")
+    return (f"each of the {n} {'flight' if n == 1 else 'flights'} drawn (every stair, as stated) stands in a room read "
+            "indoors, under its ceiling, and you stated no ramps (BCNYS 1027.3: an exterior exit stairway or ramp is "
+            "open on at least one side)")
+
+
+def _flights_under_ceilings(description: dict, stairs: list) -> bool:
+    """Every nosing end of every flight stands in a room read indoors (routes/outdoor.outdoors: False, never one it
+    can't tell, nor a porch by its name) and under that room's highest ceiling: the room whose floor is the highest at
+    or below the nosing and whose outline covers it, as stair_rooms places a flight. A nosing over no room, a room with
+    no ceiling read, or one the nosing stands above (a stoop over a basement room, a roof-deck stair over a room
+    below) leaves it unsure (review round 1: covered in plan is not indoors)."""
+    from shapely.geometry import Point
+    from model_measurement.interior.read import Reader
+    from model_measurement.interior.rooms import floor_elevation
+    from model_measurement.interior.stops import Stop as Unread
+    from model_measurement.routes.outdoor import outdoors
+    from model_measurement.routes.stair_rooms import TOUCH
+    try:
+        reader = Reader(description["units"])
+        rooms = []
+        for r in has_none._rooms(description):
+            ceilings = r.get("ceilings")
+            tops = [reader.points(c, 3, "a ceiling", 3) for c in ceilings] if isinstance(ceilings, list) and ceilings else []
+            top = max((z for c in tops for _, _, z in c), default=None)
+            rooms.append((r, reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH), floor_elevation(r, reader), top))
+        for st in stairs:
+            given = st.get("nosings") if isinstance(st, dict) else None
+            if not isinstance(given, list) or not given:
+                return False
+            for n, nosing in enumerate(given, 1):
+                for x, y, z in reader.points(nosing, 3, f"nosing {n}", 2):
+                    under = [(r, lv, top) for r, floor, lv, top in rooms if lv <= z + TOUCH and floor.covers(Point(x, y))]
+                    if not under:
+                        return False
+                    high = max(lv for _, lv, _ in under)
+                    for r, lv, top in under:
+                        if lv >= high and (outdoors(r) is not False or top is None or z > top + TOUCH):
+                            return False
+        return True
+    except (Unread, KeyError, TypeError, ValueError):
+        return False
 
 
 def _accessory_occupancies(description: dict) -> str | None:
     from model_measurement.routes.room_use import function_of
-    from model_measurement.routes.stair_rooms import rooms_holding_stairs
     block = description.get("building")
     groups = block.get("occupancy_groups") if isinstance(block, dict) else None
     if not isinstance(groups, list) or len(groups) != 1 or not isinstance(groups[0], str) or not groups[0].strip():
@@ -278,24 +314,38 @@ def _accessory_occupancies(description: dict) -> str | None:
     rooms = has_none._rooms(description)
     if not rooms or description.get("unknown_spaces") or description.get("rooms_not_read"):
         return None
-    stairs = rooms_holding_stairs(description) or set()
+    enclosures = _exit_enclosures(description)
     for r in rooms:
         fn = function_of(r)
         if fn is not None:
-            if r.get("function") is not None and fn not in FUNCTION_GROUP:
-                return None                            # a function whose group isn't named here: may be its own
-            if fn is not None and not main.startswith(FUNCTION_GROUP[fn]):
-                return None                            # a room of another group than the building's
+            if fn not in FUNCTION_GROUP or not main.startswith(FUNCTION_GROUP[fn]):
+                return None                            # a function whose group isn't named here, or another group
+            if r.get("use") not in WITH_FUNCTION:
+                return None                            # a use beside it that may be its own occupancy (a day care)
             continue
         if r.get("function") is not None:
             return None                                # a function that can't be read
-        if r.get("use") in PART_OF_ANY or r.get("id") in stairs:
+        if r.get("use") in PART_OF_ANY or r.get("use") in WITH_FUNCTION and r.get("id") in enclosures:
             continue
         return None                                    # a room with no function, of no use that is part of any
     n = len(rooms)
     return (f"each of the {n} {'room' if n == 1 else 'rooms'} is a {main} room by its Function, or a corridor, lobby, "
-            f"toilet, closet, kitchen or stair room serving it, and the building's stated occupancy is {main} alone "
+            f"toilet or closet serving it, or an exit stair enclosure, and the building's stated occupancy is {main} alone "
             "(BCNYS 508.2: an accessory occupancy is ancillary to the main occupancy, classified on its own)")
+
+
+def _exit_enclosures(description: dict) -> set:
+    """The ids of the exit stair enclosures: rooms a flight stands in (stair_rooms.rooms_holding_stairs) that a door
+    marked an exit enclosure's (doors[].exit_kind exit_enclosure) opens onto. An interior exit stairway's enclosure is
+    no occupancy of its own; a room only holding a stair (a basement or garage may) isn't one, nor the room on the
+    marked door's other side."""
+    from model_measurement.routes.stair_rooms import rooms_holding_stairs
+    held = rooms_holding_stairs(description) or set()
+    out = set()
+    for d in _doors(description) or []:
+        if d.get("exit_kind") == "exit_enclosure" and isinstance(d.get("sides"), list):
+            out |= {s for s in d["sides"] if isinstance(s, str) and s in held}
+    return out
 
 
 def _special_fire_protectives(description: dict) -> str | None:
