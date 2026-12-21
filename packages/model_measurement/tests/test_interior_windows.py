@@ -309,3 +309,23 @@ def test_1015_8_doesnt_apply_on_a_low_floor_and_still_asks_an_upper_one():
     d = _low()
     d["rooms"][0]["floor_elevation"] = 240                           # an upper floor: 132 in above the ground
     assert _rule_rows(d) == ["needs_review"]
+
+
+def test_r321_2_1_doesnt_apply_on_a_floor_48_in_or_less_above_the_ground():
+    """The house law's R321.2.1 (sill under 24 in above the floor and over 72 in above the ground) reads the same bound:
+    a floor at most 48 in up settles it for any window of the room; one higher still needs its sill."""
+    from pathlib import Path
+
+    from rule_format.parts import rows
+    from rule_format.rulebook import load
+    root = Path(__file__).resolve().parents[3]
+    rule = next(r for r in load(root / "regulations/jurisdictions/new_york/new_york_state/5_building_code_rules/"
+                                       "drafted/general.yaml")["rules"] if r["id"] == "general.r321_2_1_window_fall_protection")
+
+    def outcome(d):
+        return [r["outcome"] for r in rows(rule, {"window": measure_windows(d)["parts"]}, {}, {})]
+    d = _low()
+    d["openings"][0]["ground_outside"] = 120 - 42                    # 42 + 6 = 48: never both
+    assert outcome(d) == ["not_applicable"]
+    d["openings"][0]["ground_outside"] = 120 - 43                    # 49: the sill could be 23 in up and 72 in over
+    assert outcome(d) == ["needs_review"]
