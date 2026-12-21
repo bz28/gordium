@@ -24731,10 +24731,12 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '1014.2':
-    label: flag
+    label: rule
     topic: means_of_egress
     reason: 'Handrail height 34 to 38 inches, uniform (30 to 34 at alternating tread devices and ship''s ladders), fittings
-      and bendings excepted: the Building Code check measures no handrail''s height yet, so a person''s check (general.bc_1014_2_handrail_height).'
+      and bendings excepted: each flight''s handrails are measured from their drawn tops over the line connecting the nosings
+      (general.bc_1014_2_stair_handrail_height, GOD-101); a ramp''s, an alternating tread device''s or ship''s ladder''s, and
+      a handrail over a landing stay a person''s check (general.bc_1014_2_handrail_height).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 337

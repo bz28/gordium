@@ -3884,7 +3884,7 @@ pieces:
     rules:
     - general.bc_1014_1_handrails_strength
   '1014.2':
-    label: flag
+    label: rule
     heading: Handrails › Height
     rules:
     - general.bc_1014_2_handrail_height
