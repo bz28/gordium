@@ -372,3 +372,18 @@ def test_a_floor_partly_unconfirmed_or_any_high_top_given_gives_no_bound():
     d = _low()
     d["rooms"][0]["high_top_reading"] = ""
     assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+
+
+def test_a_room_with_no_floor_read_or_a_space_with_no_room_gives_no_bound():
+    """Review round 3 of GOD-99: a loft drawn as a room whose floor wasn't read (Revit sends no floor then), an
+    enclosed space with no room drawn, or a room not on the plan: any may be a floor within the window's room."""
+    from model_measurement.interior.windows import LOFT_MAY_STAND, LOW_FLOOR
+    for change in (lambda d: d["rooms"].append({"id": "loft", "name": "Loft", "sleeping": False}),
+                   lambda d: d["rooms"].append(dict(d["rooms"][0], id="x", name="X", floor_not_read="a link over it")),
+                   lambda d: d.update(unknown_spaces=[{"id": "u", "outline": [[0, 0], [5, 0], [5, 5]]}]),
+                   lambda d: d["rooms"].append(dict(d["rooms"][0], id="y", name="Y", on_plan=False))):
+        d = _low()
+        change(d)
+        p = one(d)
+        assert p["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+        assert p["measures"]["window_floor_proved_within_36"] is False

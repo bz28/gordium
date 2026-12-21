@@ -81,8 +81,8 @@ FLOOR_SLOPES = "the window's room has a sloping floor, so how high its floor sta
 LOFT_MAY_STAND = ("a floor may stand within the window's room above its floor (the description doesn't say there are no "
                   "sleeping lofts, a room is drawn within another's height, or a thing with a flat top over 4 ft "
                   "stands in the room), so the walking surface below the window may be higher than the room's floor")
-WELL_STATED = ("the window's marks state an area well (or one is given without its floor), whose floor may be lower than "
-               "the ground read outside, so how high the floor stands above the surface below the window isn't known")
+WELL_STATED = ("the window's area well marks are set (or a well is given without its floor), and a well's floor may be "
+               "lower than the ground read outside, so how high the floor stands above the surface below the window isn't known")
 LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
               "below it would make it less, and the model doesn't say nothing stands between")
 SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
@@ -295,9 +295,19 @@ def _floor_above_grade_most(o, rooms, reader, stairs, lofts) -> float:
 def lofts_may_stand(description) -> str | None:
     """Why a floor may stand within a room above its floor, for the window bound (None: none may): the description
     doesn't list its sleeping lofts as none (`sleeping_lofts: []`, which a house's trusted "no sleeping lofts" claim
-    stands for), or a room is drawn within another room's height or can't be read to tell (has_none.room_within)."""
+    stands for), a room is drawn within another room's height or can't be read to tell (has_none.room_within), a room
+    is drawn with no floor read (room_within leaves those out: a loft drawn as a room whose floor wasn't read; review
+    round 3), or an enclosed space has no room drawn in it or a room isn't on the plan (as has_none.read refuses the
+    house's claim beside them)."""
     if description.get("sleeping_lofts") != []:
         return "sleeping lofts not said to be none"
+    if description.get("unknown_spaces"):
+        return "an enclosed space has no room drawn in it"
+    for r in description.get("rooms") or []:
+        if not isinstance(r, dict) or r.get("on_plan") is False:
+            return "a room isn't on the plan"
+        if r.get("floor") is None or r.get("floor_elevation") is None or r.get("floor_not_read") is not None:
+            return f"room {name_of(r)}'s floor isn't read, to tell whether it stands within another room"
     from model_measurement.interior.has_none import room_within
     return room_within(description)
 

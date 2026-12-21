@@ -670,8 +670,9 @@ def _house_windows(interior, stated_stories=None) -> dict:
     R321.2.1's fall protection: every window of the description's openings, each part named WINDOW_AS from its
     opening's id (a part id is one part across every kind, and the opening's id is its escape opening's too), its
     description id kept in `more`. A house's trusted `has_none` claims of no ramps, alternating tread devices or ship's
-    ladders (not a reading to confirm) stand for those lists, empty, as the windows' stair reading needs them, never
-    over a list the description gives."""
+    ladders (not a reading to confirm) stand for those lists, empty, as the windows' stair reading needs them, and its
+    claim of no sleeping lofts for `sleeping_lofts: []`, as the windows' floor bound needs it (GOD-99), never over a list
+    the description gives."""
     whole = interior
     if isinstance(interior, dict):
         claims, _ = has_none.read(interior)
