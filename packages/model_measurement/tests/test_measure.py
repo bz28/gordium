@@ -3,6 +3,7 @@
 import json
 import math
 from pathlib import Path
+from typing import NamedTuple
 
 import pytest
 from shapely.geometry import LineString, MultiLineString, Polygon
@@ -649,6 +650,15 @@ def _meshed_house(n):
     return site(RECT, {"id": "house", "faces": faces, "problems": []})
 
 
+class Timing(NamedTuple):
+    """A timing test that compares a small and a big run of the same work (GOD-40, GOD-42): the two sizes passed to
+    its clock, how many times as long the big one may take at best, and the cap on its yardstick (see NEIGHBOUR_CAP)."""
+    small: int
+    big: int
+    limit: float
+    cap: float
+
+
 # The meshed-house timing test (GOD-40). The big mesh is 3 times as fine each way: 9 times the faces.
 SMALL_MESH, BIG_MESH = 8, 24
 # In step with the faces the big house takes about 9 times as long (measured 9.0 to 10.2 on a Windows laptop). Every
@@ -676,29 +686,36 @@ HANG_CEILING_S = 60         # no more retries past this: a hang, or something fa
 NEIGHBOUR_CAP = 1.5
 # The measured edges the constants above sit between (GOD-40, Windows laptop), checked by the pin test below.
 IN_STEP_HIGHEST, QUADRATIC_LOWEST, ORIGINAL_FLAKE_DISTORTION = 10.2, 28.4, 2.25
+HOUSE_TIMING = Timing(SMALL_MESH, BIG_MESH, TIMES_AS_LONG_LIMIT, NEIGHBOUR_CAP)
 
 
-def _best_ratio(small, big):
-    """How many times as long the big house took at best: each big run against the faster of the small runs on
-    either side of it, that yardstick never above NEIGHBOUR_CAP times the fastest small run."""
+def _best_ratio(small, big, cap):
+    """How many times as long the big run took at best: each big run against the faster of the small runs on
+    either side of it, that yardstick never above `cap` times the fastest small run."""
     floor = min(small)
-    return min(b / min(small[SMALL_RUNS_FIRST - 1 + i], small[SMALL_RUNS_FIRST + i], NEIGHBOUR_CAP * floor)
+    return min(b / min(small[SMALL_RUNS_FIRST - 1 + i], small[SMALL_RUNS_FIRST + i], cap * floor)
                for i, b in enumerate(big))
 
 
-def _best_runs(clock):
-    """Times the small and the big house, interleaved, as the meshed-house test does; returns how many times as
-    long the big one took at best, and every run (seconds). `clock(n)` measures the house with an n x n mesh."""
-    clock(SMALL_MESH)                                       # warm up (imports, first-call caches)
-    clock(BIG_MESH)                                         # the first big run alone is slower (about 13x, not 9x)
-    small = [clock(SMALL_MESH) for _ in range(SMALL_RUNS_FIRST)]
+def _best_runs(clock, timing):
+    """Times the small and the big run, interleaved, as the timing tests do; returns how many times as long the big
+    one took at best, and every run (seconds). `clock(n)` times the work at size n (timing.small or timing.big)."""
+    clock(timing.small)                                     # warm up (imports, first-call caches)
+    clock(timing.big)                                       # the first big run alone can be slower (house: 13x, not 9x)
+    small = [clock(timing.small) for _ in range(SMALL_RUNS_FIRST)]
     big = []
     for _ in range(BIG_RUNS):
-        big.append(clock(BIG_MESH))
-        small.append(clock(SMALL_MESH))                     # around each big one: the same machine load
-        if _best_ratio(small, big) < TIMES_AS_LONG_LIMIT or big[-1] > HANG_CEILING_S:
+        big.append(clock(timing.big))
+        small.append(clock(timing.small))                   # around each big one: the same machine load
+        if _best_ratio(small, big, timing.cap) < timing.limit or big[-1] > HANG_CEILING_S:
             break
-    return _best_ratio(small, big), small, big
+    return _best_ratio(small, big, timing.cap), small, big
+
+
+def _runs_said(small, big):
+    """Every run's time, for a timing test's failure message."""
+    return (f"small runs {', '.join(f'{t:.2f}' for t in small)} s; "
+            f"big runs {', '.join(f'{t:.2f}' for t in big)} s")
 
 
 def test_a_meshed_building_is_measured_quickly():
@@ -721,18 +738,17 @@ def test_a_meshed_building_is_measured_quickly():
         assert m["building_height"]["value"] == 30.0
         return took
 
-    ratio, small, big = _best_runs(clock)
+    ratio, small, big = _best_runs(clock, HOUSE_TIMING)
     assert ratio < TIMES_AS_LONG_LIMIT, (
-        f"9x the faces took {ratio:.1f}x as long at best (limit {TIMES_AS_LONG_LIMIT}x): small runs "
-        f"{', '.join(f'{t:.2f}' for t in small)} s; big runs {', '.join(f'{t:.2f}' for t in big)} s")
+        f"9x the faces took {ratio:.1f}x as long at best (limit {TIMES_AS_LONG_LIMIT}x): {_runs_said(small, big)}")
     assert min(big) < HANG_CEILING_S
 
 
-def _scripted_clock(small_runs, big_runs):
-    """A clock that answers with set times (the small warm-up run first, then the small runs; the big warm-up run
-    repeats the first big time), so the meshed-house test's decision is checked without timing anything."""
-    times = {SMALL_MESH: iter(small_runs), BIG_MESH: iter([big_runs[0], *big_runs])}
-    return lambda n: next(times[n])
+def _scripted_runs(small_runs, big_runs, timing):
+    """_best_runs on a clock that answers with set times (the small warm-up run first, then the small runs; the big
+    warm-up run repeats the first big time), so a timing test's decision is checked without timing anything."""
+    times = {timing.small: iter(small_runs), timing.big: iter([big_runs[0], *big_runs])}
+    return _best_runs(lambda n: next(times[n]), timing)
 
 
 def test_the_meshed_house_timing_rides_out_a_busy_runner_but_still_catches_a_quadratic():
@@ -747,25 +763,25 @@ def test_the_meshed_house_timing_rides_out_a_busy_runner_but_still_catches_a_qua
     assert IN_STEP_HIGHEST * ORIGINAL_FLAKE_DISTORTION / NEIGHBOUR_CAP < TIMES_AS_LONG_LIMIT
     assert QUADRATIC_LOWEST / NEIGHBOUR_CAP >= TIMES_AS_LONG_LIMIT
     # a quiet runner: one big run is enough
-    ratio, _, big = _best_runs(_scripted_clock([s] * 5, [in_step]))
+    ratio, _, big = _scripted_runs([s] * 5, [in_step], HOUSE_TIMING)
     assert ratio < TIMES_AS_LONG_LIMIT and len(big) == 1
     # a busy runner: the first two big runs were slowed; the third reads "in step"
-    ratio, _, big = _best_runs(_scripted_clock([s] * 9, [3 * in_step, 2.5 * in_step, in_step]))
+    ratio, _, big = _scripted_runs([s] * 9, [3 * in_step, 2.5 * in_step, in_step], HOUSE_TIMING)
     assert ratio < TIMES_AS_LONG_LIMIT and len(big) == 3
     # a runner that gets 2.5 times busier after the first small runs and stays so: the neighbours carry the load
-    ratio, _, big = _best_runs(_scripted_clock([s] * 4 + [2.5 * s] * 5, [2.5 * in_step] * BIG_RUNS))
+    ratio, _, big = _scripted_runs([s] * 4 + [2.5 * s] * 5, [2.5 * in_step] * BIG_RUNS, HOUSE_TIMING)
     assert ratio < TIMES_AS_LONG_LIMIT and len(big) == 2
     # quadratic: every retry is taken and it still fails, even with every run at its fastest
-    ratio, _, big = _best_runs(_scripted_clock([q] * 9, [quadratic] * BIG_RUNS))
+    ratio, _, big = _scripted_runs([q] * 9, [quadratic] * BIG_RUNS, HOUSE_TIMING)
     assert ratio >= TIMES_AS_LONG_LIMIT and len(big) == BIG_RUNS
     # quadratic with both neighbours of one quiet big run slowed 3 times: the cap keeps it failing
-    ratio, _, _ = _best_runs(_scripted_clock([q] * 4 + [3 * q, 3 * q] + [q] * 3, [quadratic] * BIG_RUNS))
+    ratio, _, _ = _scripted_runs([q] * 4 + [3 * q, 3 * q] + [q] * 3, [quadratic] * BIG_RUNS, HOUSE_TIMING)
     assert ratio >= TIMES_AS_LONG_LIMIT
     # quadratic with most small runs slowed (noise on the yardstick): the fastest small one still shows it
-    ratio, _, _ = _best_runs(_scripted_clock([q, 2 * q, q, 3 * q] + [2 * q] * 5, [quadratic] * BIG_RUNS))
+    ratio, _, _ = _scripted_runs([q, 2 * q, q, 3 * q] + [2 * q] * 5, [quadratic] * BIG_RUNS, HOUSE_TIMING)
     assert ratio >= TIMES_AS_LONG_LIMIT
     # far past the hang ceiling: no more retries
-    ratio, _, big = _best_runs(_scripted_clock([s] * 9, [HANG_CEILING_S + 1] * BIG_RUNS))
+    ratio, _, big = _scripted_runs([s] * 9, [HANG_CEILING_S + 1] * BIG_RUNS, HOUSE_TIMING)
     assert ratio >= TIMES_AS_LONG_LIMIT and len(big) == 1
 
 
@@ -1098,31 +1114,78 @@ def _planar_roof(n):
     return faces
 
 
+# The plane-grouping timing test (GOD-42): a 40 x 40 and a 160 x 160 planar roof, 3,200 and 51,200 triangles (16 times
+# the faces). Measured on a Windows laptop (2026-12-20, best of each run's 5 big runs, as _best_runs reads them):
+# grouping in place took 15.4 to 17.0 times as long (small roof 0.30 to 0.47 s, big 5.0 to 9.6 s). With the
+# group's list of corner blocks copied at every join (`chunks[big] = chunks[big] + chunks.pop(small)` in place of
+# `extend`, the n^2.3 regression of the mesh fix's review round 4) every big run took 31.7 to 38.5 times the fastest
+# small run (big 10.9 to 13.5 s), and 28.9 to 32.6 at best against its neighbours. The two sit only about twice apart
+# (the copy grows the more the bigger the roof; bigger roofs would make every run slower), so the margins are narrower
+# than the meshed house's. The limit, 24, is 1.4 times the highest in-place reading. The cap must stay under 31.7 / 24
+# = 1.32 (the lowest copying reading against the fastest small run, against the limit): 1.25 keeps 5% margin there.
+# The other side: a runner that gets steadily busier after the first small runs fails in-place grouping only once the
+# load reaches 24 x 1.25 / 17.0 = 1.76 times. Refitting every corner at every join (the quadratic of review round 3)
+# fails the counted-work check above the clock first; with that check off, the clock read 255 times (big roof 156 s).
+PLANES_TIMING = Timing(small=40, big=160, limit=24, cap=1.25)
+PLANES_IN_STEP_HIGHEST, PLANES_COPYING_LOWEST, PLANES_LOAD_RIDDEN_OUT = 17.0, 31.7, 1.75
+
+
 def test_plane_grouping_grows_about_in_step_with_the_faces():
     """Review rounds 3 and 4 of the mesh fix: refitting every corner at every join made grouping quadratic (55 s
     for 28,800 triangles), then copying the group's corner list at every join kept it near n^2.3 (115,200 faces:
     54 s). Deterministic: the corner blocks moved and corners gathered stay under 20 per face at 12,800 faces
-    (about n log n). And by the clock, in the same run: 16 times the faces take under 25 times as long (in place:
-    about 17; copying the list: about 31)."""
+    (about n log n). And by the clock, the same way as the meshed house (_best_runs, GOD-42): 16 times the faces
+    must take under PLANES_TIMING.limit times as long at best."""
+    import gc
     import time
-    from model_measurement.places.ithaca_city.measure import _planes
+    from model_measurement.places.ithaca_city.measure import _planes, _planes_now
     work = {}
     faces = _planar_roof(80)
     assert len(_planes(faces, work)) == 1
     assert work["blocks_moved"] + work["corners_gathered"] <= 20 * len(faces), work
 
     def clock(n):
-        f = _planar_roof(n)
+        roof = _planar_roof(n)
+        gc.collect()                                        # no garbage left over from the last run is timed
         start = time.perf_counter()
-        assert len(_planes(f)) == 1
-        return time.perf_counter() - start
+        planes = _planes_now(roof)                          # the grouping itself, not _planes's per-call cache
+        took = time.perf_counter() - start
+        assert len(planes) == 1
+        return took
 
-    clock(20)
-    small = clock(40)
-    big = clock(160)
-    small = (small + clock(40)) / 2
-    assert big < 25 * small, f"16x the faces took {big / small:.1f}x as long"
-    assert big < 120
+    ratio, small, big = _best_runs(clock, PLANES_TIMING)
+    assert ratio < PLANES_TIMING.limit, (
+        f"16x the faces took {ratio:.1f}x as long at best (limit {PLANES_TIMING.limit}x): {_runs_said(small, big)}")
+    assert min(big) < HANG_CEILING_S
+
+
+def test_the_plane_grouping_timing_rides_out_a_busy_runner_but_still_catches_the_copying():
+    """GOD-42: the decision the plane-grouping test takes on its runs, at the unfavourable ends of what was measured
+    on a Windows laptop (see PLANES_TIMING): in place, small roof 0.30 s and big 17.0 times that; copying the corner
+    list at every join, small 0.35 s and big 31.7 times that."""
+    t = PLANES_TIMING
+    s, in_place = 0.30, PLANES_IN_STEP_HIGHEST * 0.30
+    c, copying = 0.35, PLANES_COPYING_LOWEST * 0.35
+    # the measured edges: in place passes under the load ridden out, even at the cap; the lowest copying reading
+    # fails even when a big run's neighbours stand in at the cap
+    assert PLANES_IN_STEP_HIGHEST * PLANES_LOAD_RIDDEN_OUT / t.cap < t.limit
+    assert PLANES_COPYING_LOWEST / t.cap >= t.limit
+    # a quiet runner: one big run is enough
+    ratio, _, big = _scripted_runs([s] * 5, [in_place], t)
+    assert ratio < t.limit and len(big) == 1
+    # a busy runner: the first two big runs were slowed; the third reads "in place"
+    ratio, _, big = _scripted_runs([s] * 9, [2 * in_place, 1.6 * in_place, in_place], t)
+    assert ratio < t.limit and len(big) == 3
+    # a runner that gets 1.75 times busier after the first small runs and stays so: the neighbours carry the load
+    load = PLANES_LOAD_RIDDEN_OUT
+    ratio, _, big = _scripted_runs([s] * 4 + [load * s] * 5, [load * in_place] * BIG_RUNS, t)
+    assert ratio < t.limit and len(big) == 2
+    # copying: every retry is taken and it still fails, even with every run at its fastest
+    ratio, _, big = _scripted_runs([c] * 9, [copying] * BIG_RUNS, t)
+    assert ratio >= t.limit and len(big) == BIG_RUNS
+    # copying with both neighbours of one quiet big run slowed 3 times: the cap keeps it failing
+    ratio, _, _ = _scripted_runs([c] * 4 + [3 * c, 3 * c] + [c] * 3, [copying] * BIG_RUNS, t)
+    assert ratio >= t.limit
 
 
 @pytest.mark.parametrize("blocks", [
