@@ -68,7 +68,7 @@ element a new id):
 
 198 results went from "needs review" to "doesn't apply", each resting on a checklist answer or a "none" tick stated in
 the marks (never a pass). 110 went from "needs review" to "complies": the swing of 57 doors, Level 1's spaces' exit
-remoteness (36: its 18 spaces under 1007.1.1 and 1007.1.2), 7 bedrooms' escape openings (1031.2), Tables 504.4 and 506.2 (6, from the construction type), Level
+remoteness (36: 18 of its spaces newly comply under each of 1007.1.1 and 1007.1.2), 7 bedrooms' escape openings (1031.2), Tables 504.4 and 506.2 (6, from the construction type), Level
 1's exit count and exit separation (Table 1006.3.4(1), 1007.1.1: 2), and Level 1's corridor dead ends (1020.5) and its
 spaces through intervening spaces (1016.2), one each. None moved away from a pass, and none of the hand-worked rules
 reads kinder than its truth (`test_twelve_unit_eval.py`).
