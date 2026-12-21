@@ -1561,8 +1561,11 @@ internal static class Program
                                 Settle(p.View);
                                 // its page open, its how-far words on it (every result's page says them; a pass has no callout)
                                 var howFar = item.Raw.GetProperty("how_far").GetString()!;
-                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(howFar, StringComparison.Ordinal)),
-                                      $"47 {item.Id}: its page says its how-far words ({howFar})");
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                // its own page (its id line, "near.… · section", shown only on a result's page), its words on it
+                                Check(said.Any(t => t.StartsWith(item.Id + " · ", StringComparison.Ordinal))
+                                      && said.Any(t => t.Contains(howFar, StringComparison.Ordinal)),
+                                      $"47 {item.Id}: its own page is open and says its how-far words ({howFar})");
                             });
                     }
                     else if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
