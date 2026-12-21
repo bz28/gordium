@@ -287,6 +287,7 @@ def test_no_where_provided_feature_helps_a_pass(book):
 @pytest.mark.parametrize("shows, interior", [
     ({"horizontal_exits": True}, None),                                    # the architect's own answer
     ({"building_has_atrium": True}, None),
+    ({"discharge_vestibule_fire_partition": True}, None),                  # review round 4
     ({}, {"doors": [{"id": "h", "name": "h", "exit_kind": "horizontal_exit", "exit_id": "x"}]}),   # the model's door
 ])
 def test_a_stated_no_other_separation_beside_a_horizontal_exit_or_an_atrium_is_not_read(book, ctx, shows, interior):
