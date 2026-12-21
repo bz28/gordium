@@ -716,59 +716,70 @@ def test_a_corridor_asks_the_rooms_functions_only_where_they_alone_wait():
     assert "corridor_occupant_load" not in c["more"]
 
 
-def _corridor_story(placed=("s",), unplaced=(), own_door_out=False, stair_is_exit=True):
-    """One story: a room A (690 sf, business), an exit stair S other stories come down (`placed`: the routes'
-    arrivals) with a door into the corridor C, and C's door outside, which the routes say other stories' occupants
-    pass (or only by a way that may stand anywhere, `unplaced`); S with a door of its own outside or none."""
-    door = lambda i, sides, other=None: {"id": i, "name": i, "within": "L1", "measures": {}, "not_measured": {},
-                                         "more": {"sides": list(sides), "egress_through": {
-                                             "may": [], "must": [], "outside": [],
-                                             **({"other_levels": other} if other else {})}}}
-    other = {"rooms": list(placed) + ["c"], "placed": list(placed), "above": [["L2"]], "below": [],
-             "unplaced": list(unplaced), "one_way": True, "beside": []}
-    doors = [door("d1", ("a", "c")), door("d2", ("c", "outside"), other), door("d3", ("s", "c"), other)]
+def _corridor_story(holds="s", stair_is_exit=False, own_door_out=False, lobby=False, passage=False,
+                    discharge=True):
+    """One story: a room A (690 sf, business), a stair room S (holding a stair, or not measured: `holds` None), a
+    corridor C with A's door and C's door out (an exterior exit door at discharge where `discharge`, else a balcony's
+    unmarked), S joined to C by a door (or a room separation line, `passage`), or through a lobby L with no door out
+    (`lobby`); S with an exterior exit door of its own (`own_door_out`) or none."""
+    def door(i, sides, kind=None):
+        return {"id": i, "name": i, "within": "L1", "measures": {}, "not_measured": {},
+                "more": {"sides": list(sides), "exit_kind": kind, "egress_through": {"may": [], "must": [], "outside": []}}}
+    doors = [door("d1", ("a", "c")), door("d2", ("c", "outside"), "exterior_at_discharge" if discharge else None)]
+    passages = []
+    if lobby:
+        doors += [door("d3", ("s", "l")), door("d5", ("l", "c"))]
+    elif passage:
+        passages.append({"rooms": ["s", "c"], "line": []})
+    else:
+        doors.append(door("d3", ("s", "c")))
     if own_door_out:
-        doors.append(door("d4", ("s", "outside"), other))
+        doors.append(door("d4", ("s", "outside"), "exterior_at_discharge"))
+    stair = {"id": "s", "name": "STAIR (S-1)", "within": "L1", "not_measured": {},
+             "measures": {"space_is_exit": stair_is_exit, **({} if holds is None else {"space_holds_stairs": True})}}
+    spaces = [{"id": "a", "name": "A", "within": "L1", "not_measured": {},
+               "measures": {"space_floor_area": 690.0, "space_is_exit": False, "space_holds_stairs": False}}, stair]
+    if lobby:
+        spaces.append({"id": "l", "name": "L", "within": "L1", "not_measured": {}, "measures": {
+            "space_is_exit": False, "space_holds_stairs": False, "space_floor_area": 0.0}})
     parts = {"story": [{"id": "L1", "measures": {"story_gross_floor_area": 1800.0}, "not_measured": {}}],
-             "space": [{"id": "a", "name": "A", "within": "L1", "measures": {"space_floor_area": 690.0,
-                                                                            "space_is_exit": False}, "not_measured": {}},
-                       {"id": "s", "name": "STAIR (S-1)", "within": "L1", "measures": {"space_is_exit": stair_is_exit},
-                        "not_measured": {}}],
+             "space": spaces,
              "corridor": [{"id": "c", "name": "C", "within": "L1", "measures": {}, "not_measured": {}, "more": {}}],
              "means_of_egress_door": doors}
-    desc = {"rooms": [{"id": "a", "function": "business"}, {"id": "s"}, {"id": "c", "use": "corridor"}]}
+    desc = {"rooms": [{"id": "a", "function": "business"}, {"id": "s"}, {"id": "c", "use": "corridor"}]
+            + ([{"id": "l"}] if lobby else []), "passages": passages}
     return parts, desc
+
+
+def _corridor_reason(**kwargs):
+    parts, desc = _corridor_story(**kwargs)
+    occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
+    return parts["corridor"][0]["not_measured"].get("corridor_occupant_load")
 
 
 def test_a_stated_no_the_model_contradicts_isnt_taken_for_that_corridor():
     """The 2026-12-21 correctness audit: the twelve-unit apartment states no other level's occupants reach its
-    corridors, while Stair 2, with no door of its own outside, discharges into the first floor's corridor C-1; the
-    corridor's load was still bounded by its own story's (0 to 21), so Table 1020.3 said "36 in needed" where 44 may
-    apply. Where the model shows an exit other stories come down discharging into a corridor (its only way on), the
-    statement isn't taken there: the load isn't worked out, saying why (its rows need review, never a pass on the
-    story's bound). An exit with a door of its own outside, an arrival by a way that may stand anywhere (a ramp not
-    drawn, the statement's to rule out), or a room that isn't an exit leaves the bound as it was."""
-    parts, desc = _corridor_story()
-    occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
-    c = parts["corridor"][0]
-    assert "corridor_occupant_load" not in c["measures"] and "corridor_occupant_load" not in c.get("readings", {})
-    assert c["not_measured"]["corridor_occupant_load"] == occupant_load.CORRIDOR_STATED_CONTRADICTED.format(
-        rooms="STAIR (S-1)")
-    parts, desc = _corridor_story(stair_is_exit=False)         # a stair room the routes don't read as an exit: the same
-    occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
-    assert "corridor_occupant_load" in parts["corridor"][0]["not_measured"]
-    assert "STAIR (S-1)" in parts["corridor"][0]["not_measured"]["corridor_occupant_load"]
-    parts, desc = _corridor_story(placed=("c",))                 # a stair landing in the corridor itself
-    occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
-    assert parts["corridor"][0]["not_measured"]["corridor_occupant_load"] ==         occupant_load.CORRIDOR_STATED_CONTRADICTED.format(rooms="C")
-    for kwargs in ({"own_door_out": True}, {"placed": (), "unplaced": ("a ramp",)},
-                   {"placed": ("a", "c")}):                      # no stair placed: they may arrive anywhere
+    corridors, while Stair 2 (a room holding the stair, no door of its own outside) opens into the first floor's
+    corridor C-1; the corridor's load was still bounded by its own story's (0 to 21), so Table 1020.3 said "36 in
+    needed" where 44 may apply. Where the model settles it (a room holding a stair, or an exit stair on a story whose
+    discharge is marked, with no exterior exit door of its own, reaching the corridor by doors or passages across rooms
+    with none either), the statement isn't taken there: the load isn't worked out, saying why (its rows need review,
+    never a pass on the story's bound). Review round 1: a passage and a lobby between count; a "may" never does."""
+    want = occupant_load.CORRIDOR_STATED_CONTRADICTED.format(rooms="STAIR (S-1)")
+    for kwargs in ({}, {"passage": True}, {"lobby": True}, {"stair_is_exit": True}):
+        assert _corridor_reason(**kwargs) == want, kwargs
+    # nothing settled: the statement stands (the story's bound, as before)
+    for kwargs in ({"own_door_out": True}, {"holds": None},                     # its own door out; stairs not placed
+                   {"stair_is_exit": True, "discharge": False}):              # an exit where discharge isn't marked
         parts, desc = _corridor_story(**kwargs)
         occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
         c = parts["corridor"][0]
-        assert "model shows" not in str(c["not_measured"].get("corridor_occupant_load")), kwargs
-        assert [r["value"] for r in c["readings"]["corridor_occupant_load"]][0] == 0, kwargs   # bounded as before
-    parts, desc = _corridor_story()                               # not stated: asked, as before
+        assert "routes bring them" not in str(c["not_measured"].get("corridor_occupant_load")), kwargs
+    parts, desc = _corridor_story(stair_is_exit=True)                # bounded where nothing contradicts: none, the story
+    parts["space"][1]["measures"]["space_holds_stairs"] = False
+    occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
+    assert [r["value"] for r in parts["corridor"][0]["readings"]["corridor_occupant_load"]][0] == 0
+    parts, desc = _corridor_story()                                  # not stated: asked, as before
     occupant_load.apply(parts, desc, FACTORS, {})
     assert parts["corridor"][0]["not_measured"]["corridor_occupant_load"] == occupant_load.CORRIDOR_NOT_RULED_OUT
 
