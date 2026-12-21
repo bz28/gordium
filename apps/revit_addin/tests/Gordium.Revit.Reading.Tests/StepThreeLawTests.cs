@@ -150,17 +150,49 @@ public sealed class StepThreeLawTests
                  ("multiple_family", "Apartments")], new Dictionary<string, IReadOnlyList<UseChoice>>())
         { Place = PlaceInfo.Ithaca, BuildingCodeUses = ["multiple_family"] };
 
-    private static RevitModel Model(string use) => new()
+    private static RevitModel Model(string use, params (MarkDefinition Mark, MarkValue Value)[] facts)
     {
-        Document = "b.rvt", Marked = Marked,
-        ProjectMarks = new Dictionary<Guid, MarkValue>
+        var marks = new Dictionary<Guid, MarkValue>
         {
             [Marks.Address.Guid] = new(true, Text: "408 Franklin St, Ithaca, NY 14850"), [Marks.Use.Guid] = new(true, Text: use),
-        },
-    };
+        };
+        foreach (var (m, v) in facts)
+            marks[m.Guid] = v;
+        return new RevitModel { Document = "b.rvt", Marked = Marked, ProjectMarks = marks };
+    }
 
     private static IReadOnlyList<ChecklistLine> FormLines(string use, WhichCode? checkedUnder = null, bool changedSince = false) =>
         SetupScreen.Build(Model(use), Sides, Options(), checkedUnder: checkedUnder, decidingChangedSince: changedSince).Lines;
+
+    private static void NotKnownWords(IReadOnlyList<ChecklistLine> lines)
+    {
+        var exit = Suggested(lines, "exit_door");
+        Assert.Contains(StepThreeLaw.Unsettled, exit["d20"].Basis, StringComparison.Ordinal);
+        Assert.DoesNotContain("main one", exit["d20"].Basis, StringComparison.Ordinal);
+        Assert.EndsWith(StepThreeLaw.KeepEvery, exit["d20"].Basis, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 1: a house whose own stated facts R101.2 keeps from the Residential Code (more than three
+    /// stories above grade plane, no separate means of egress, a group other than R-3), saved or chosen on the form and
+    /// not checked since, is never told the Residential Code's "keep Yes on its main one": both codes are cited. Three
+    /// stories, or the facts left blank, keep the house's words.</summary>
+    [Fact]
+    public void A_house_whose_stated_facts_rule_out_the_Residential_Code_cites_both()
+    {
+        Lines(SetupScreen.Build(Model("one_family_detached", (Marks.StoriesAboveGradePlane, new MarkValue(true, 4))), Sides, Options()).Lines);
+        Lines(SetupScreen.Build(Model("two_family", (Marks.SeparateMeansOfEgress, new MarkValue(true, 0))), Sides, Options()).Lines);
+        Lines(SetupScreen.Build(Model("one_family_detached", (Marks.OccupancyGroups, new MarkValue(true, Text: "R-3, B"))), Sides, Options()).Lines);
+        var draft = new SetupDraft();
+        draft.Choose(Marks.StoriesAboveGradePlane, "4");
+        Lines(SetupScreen.Build(Model("one_family_detached"), Sides, Options(), draft).Lines);
+        ResidentialCodeWords(SetupScreen.Build(Model("one_family_detached", (Marks.StoriesAboveGradePlane, new MarkValue(true, 3)),
+                                                     (Marks.SeparateMeansOfEgress, new MarkValue(true, 1)),
+                                                     (Marks.OccupancyGroups, new MarkValue(true, Text: "R-3"))), Sides, Options()).Lines);
+        Assert.True(StepThreeLaw.ResidentialRuledOut(int.MaxValue, null, null));   // a count typed that can't be read
+        Assert.False(StepThreeLaw.ResidentialRuledOut(null, null, " "));
+
+        static void Lines(IReadOnlyList<ChecklistLine> lines) => NotKnownWords(lines);
+    }
 
     /// <summary>The form passes the code on: Apartments (a use the Building Code covers) cite the Building Code, a
     /// one-family house the Residential Code; a last check's decision counts only while the facts behind it are unchanged.</summary>

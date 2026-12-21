@@ -33,12 +33,12 @@
      and never a No (a suggested No could hide a bedroom).
    - *Escape opening*: in each sleeping room (marked, or only suggested: the basis says so), the largest operable
      window by its frame as Yes ("the law measures its clear opening, which the check reads once set"; "if another
-     window is the intended one, pick it instead"), its other windows No (one per sleeping room is what R310.1 asks),
+     window is the intended one, pick it instead"), its other windows No (one per sleeping room is what R310.1 asks (RCNYS 2025: R319.1)),
      a fixed window No; a window or door opening only to rooms marked not sleeping No. Nothing for a window in a room
      not marked either way, or a door to a sleeping room.
    - *Exit door*: a door with a Room on one side only, on the entry level (taken as the lowest level with a door to
      the outside; the basis says so, and that a garage with no Room looks like outside), Yes; a door between two rooms
-     No. Each dwelling unit needs one (R311.1): the basis says to keep Yes on its main one. **Amended 2026-12-20**
+     No. Each dwelling unit needs one (R311.1; RCNYS 2025: R318.2): the basis says to keep Yes on its main one. **Amended 2026-12-20**
      (live Revit check: an R-2 apartment building was told "R318.2 ... keep Yes on its main one"): the basis cites the
      governing code's own section (`StepThreeLaw`): the Residential Code's R318.2 for a house, keeping Yes on its main
      one; under the Building Code, 1006.3.3 (each story's exits), and never advice to untick a door that may be an exit;

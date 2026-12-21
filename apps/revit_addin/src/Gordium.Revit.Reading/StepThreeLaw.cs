@@ -24,8 +24,10 @@ namespace Gordium.Revit.Reading;
 /// </list>
 /// <para>Which code: the Building Code where the form's own facts put the building under it (its use, or R101.2's
 /// exception taken: never a weaker code than the facts require); else the code the last check decided, while none of the
-/// facts that decide it has changed since; else the Residential Code for a one- or two-family dwelling (R101.2 items 1 and
-/// 2, the check deciding it again from the stories and the rest); else not known, and the words say both codes.</para>
+/// facts that decide it has changed since; else the Residential Code for a one- or two-family dwelling or a townhouse unit
+/// (R101.2 items 1 to 3: the uses the form calls a house) whose stated facts don't keep it from the Residential Code
+/// (<see cref="ResidentialRuledOut"/>; the check decides it again from the stories and the rest, a fact left blank being
+/// its ordinary case); else not known, and the words say both codes.</para>
 /// </summary>
 public static class StepThreeLaw
 {
@@ -33,12 +35,26 @@ public static class StepThreeLaw
     /// <see cref="CodeBookRows.Residential"/>, or null (not known yet).</summary>
     /// <param name="buildingCode">The form's facts put the building under the Building Code (SetupSteps.BuildingCodeGoverns).</param>
     /// <param name="checkedCode">The code the last check decided, while the facts that decide it are unchanged since; else null.</param>
-    /// <param name="noun">"house" for a one- or two-family dwelling (SetupWords.Noun).</param>
-    public static string? Code(bool buildingCode, string? checkedCode, string noun) =>
+    /// <param name="noun">"house" for a one- or two-family dwelling or a townhouse unit (SetupWords.Noun).</param>
+    /// <param name="residentialRuledOut">The form's stated facts keep the house from the Residential Code
+    /// (<see cref="ResidentialRuledOut"/>): not known then, never the Residential Code.</param>
+    public static string? Code(bool buildingCode, string? checkedCode, string noun, bool residentialRuledOut = false) =>
         buildingCode ? CodeBookRows.Building
         : checkedCode is CodeBookRows.Residential or CodeBookRows.Building ? checkedCode
-        : noun == "house" ? CodeBookRows.Residential
+        : noun == "house" && !residentialRuledOut ? CodeBookRows.Residential
         : null;
+
+    /// <summary>Whether a house's stated facts keep it from the Residential Code, by RCNYS R101.2 (p.24: "provided that such
+    /// building or structure is not more than three stories above grade plane in height with a separate means of egress")
+    /// and an occupancy group other than R-3 (the Building Code's groups: docs/decisions/2026-11-22_which_ny_code.md).
+    /// A fact left blank never rules it out (the check reads the stories from the drawing); a count typed that can't be
+    /// read is passed as <see cref="int.MaxValue"/> by the form and rules it out (not known, never the house's words).</summary>
+    /// <param name="stories">Gordium: Stories above grade plane, as the form holds it, or null when blank.</param>
+    /// <param name="separateMeansOfEgress">Gordium: Separate means of egress, or null when blank.</param>
+    /// <param name="occupancyGroups">Gordium: Occupancy groups, comma separated, or null when blank.</param>
+    public static bool ResidentialRuledOut(int? stories, bool? separateMeansOfEgress, string? occupancyGroups) =>
+        stories > 3 || separateMeansOfEgress == false
+        || (occupancyGroups ?? "").Split(',').Select(g => g.Trim()).Any(g => g.Length > 0 && !string.Equals(g, "R-3", StringComparison.OrdinalIgnoreCase));
 
     /// <summary>Why a door to the outside is pre-ticked as an exit door, after where it is: the governing code's own
     /// section, and never advice to untick a door that may be a required exit (only the Residential Code, which asks

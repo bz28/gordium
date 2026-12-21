@@ -234,7 +234,7 @@ public sealed record YesNoElement(string Id, string Name, string? Level, bool? V
 }
 
 /// <summary>One room or dwelling unit that may need one Yes among its windows or doors: a bedroom its escape window
-/// (RCNYS R310.1 / R319.1, BCNYS 1031.2), a dwelling unit its exit door (RCNYS R318.2: <see cref="StepThreeLaw"/>). Every room is one, since the
+/// (RCNYS R319.1, BCNYS 1031.2), a dwelling unit its exit door (RCNYS R318.2: <see cref="StepThreeLaw"/>). Every room is one, since the
 /// architect may tick any as a sleeping room: <see cref="FlatTicks.Bedrooms"/> says which are bedrooms now.</summary>
 /// <param name="Key">The room's UniqueId, or "unit:" and the unit's number.</param>
 /// <param name="Name">The room or unit as the confirmation names it ("Bedroom 2", "Apartment 304").</param>
@@ -425,7 +425,17 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // the code the last check decided, while nothing that decides it has changed since: the step 3 suggestions cite its
         // sections where the form's own facts don't already say the Building Code (StepThreeLaw.Code)
         var checkedCode = checkedUnder is { Decided: true } && !decidingChangedSince ? checkedUnder.Code : null;
-        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use, checkedCode);
+        // a house whose own stated facts R101.2 keeps from the Residential Code (more than three stories above grade plane,
+        // no separate means of egress, an occupancy group other than R-3): never "keep Yes on its main one" (review round 1)
+        var storiesWords = draft?.Chosen(Marks.StoriesAboveGradePlane);
+        var ruledOut = StepThreeLaw.ResidentialRuledOut(
+            storiesWords is null ? Marks.Count(SetupFacts.Get(model, Marks.StoriesAboveGradePlane))
+                : string.IsNullOrWhiteSpace(storiesWords) ? null     // cleared on the form: not stated
+                : int.TryParse(storiesWords, NumberStyles.Integer, CultureInfo.InvariantCulture, out var typed) ? typed : int.MaxValue,
+            draft?.Chosen(Marks.SeparateMeansOfEgress) is { } sep ? sep == "Yes" : Marks.YesNo(SetupFacts.Get(model, Marks.SeparateMeansOfEgress)),
+            draft?.Chosen(Marks.OccupancyGroups) ?? Marks.Text(SetupFacts.Get(model, Marks.OccupancyGroups)));
+        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use, checkedCode,
+                                         ruledOut);
         var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
@@ -1764,9 +1774,11 @@ public static class SetupChecklist
     /// <param name="checkedCode">The code the last check decided ("residential_code", "building_code"), while none of the
     /// facts that decide it has changed since; else null. With <paramref name="buildingCode"/> and <paramref name="noun"/>,
     /// it says which code's sections the suggestions cite (<see cref="StepThreeLaw.Code"/>).</param>
+    /// <param name="residentialRuledOut">The form's stated facts keep a house from the Residential Code (R101.2:
+    /// <see cref="StepThreeLaw.ResidentialRuledOut"/>).</param>
     public static IReadOnlyList<ChecklistLine> Build(RevitModel model, IReadOnlyList<OpeningSides> sides, string noun, bool routes,
                                                      bool buildingCode = false, string? groupsTyped = null, string? projectUse = null,
-                                                     string? checkedCode = null)
+                                                     string? checkedCode = null, bool residentialRuledOut = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(sides);
@@ -1781,7 +1793,7 @@ public static class SetupChecklist
         // the code whose sections the suggestions cite: never the Residential Code's R318.2 on a building the Building Code
         // governs (live Revit check, 2026-12-20: an R-2 apartment building's doors to the outside were pre-ticked "Each
         // dwelling unit needs one exit door (R318.2): keep Yes on its main one")
-        var code = StepThreeLaw.Code(buildingCode, checkedCode, noun);
+        var code = StepThreeLaw.Code(buildingCode, checkedCode, noun, residentialRuledOut);
 
         // ---- sleeping rooms: suggested Yes from the name only; never a suggested No (it could hide a bedroom)
         var sleepingSuggested = new HashSet<string>(StringComparer.Ordinal);
