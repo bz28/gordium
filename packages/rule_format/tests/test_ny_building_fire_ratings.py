@@ -319,3 +319,6 @@ def test_the_other_separations_question_covers_exit_passageways():
     from design_checker import ui_data
     asked = ui_data.FIELD_HEADLINES["building.other_fire_separations"]
     assert "an exit passageway (1024)" in asked and "shafts and exit passageways" not in asked
+    from design_checker import each_part                               # review round 7: its plain name too
+    named = each_part.MEASURE_NAMES["other_fire_separations"]
+    assert "exit passageway" in named and "exit enclosures" not in named
