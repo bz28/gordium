@@ -1,0 +1,190 @@
+using System.Text.Json.Nodes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Architecture;
+
+namespace GordiumDocs;
+
+/// <summary>Step 04's part of the read (documentation_steps/read_format.md, `fire`): which rooms stand side by side and
+/// what is between them (walls, room separation lines), which stand one above the other and the floors between, the doors
+/// in those walls, and the model's wall and door types with the Fire Rating typed on each. Plain facts: nothing is decided
+/// here, and a rating is passed on exactly as typed. What couldn't be read is said in `problems`, so nothing passes on it.</summary>
+internal static class FireRead
+{
+    private const double Beyond = 0.5;          // ft past a wall's far face, to stand in the room on its other side
+    private const double Up = 1.0;              // ft above a level, to stand in its rooms
+
+    internal static JsonObject Read(Document doc, List<Room> rooms, Phase? phase)
+    {
+        var problems = new JsonArray();
+        var (walls, floors) = (new Dictionary<string, JsonObject>(), new Dictionary<string, JsonObject>());
+        var (pairs, stacks, doors) = (new JsonArray(), new JsonArray(), new JsonArray());
+        var placed = rooms.Where(r => r.Location is LocationPoint && r.Area > 0 && r.Level is not null).ToList();
+        void Try(string what, Action read)
+        {
+            try { read(); }
+            catch (Exception x) when (x is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException or NullReferenceException)
+            {
+                Settings.Log(x.ToString());
+                problems.Add($"{what} couldn't be read ({x.Message}): check again");
+            }
+        }
+        Try("The walls between rooms", () => Sides(doc, placed, phase, walls, pairs));
+        Try("The floors between rooms", () => Stacks(doc, placed, phase, floors, stacks));
+        Try("The doors", () => Doors(doc, phase, walls, doors));
+        var (wallTypes, doorTypes) = (new JsonArray(), new JsonArray());
+        Try("The wall and door types", () =>
+        {
+            var used = new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>().Where(w => Standing(w, phase)).CountBy(w => w.GetTypeId()).ToDictionary();
+            foreach (var t in new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>().OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
+                wallTypes.Add(new JsonObject { ["id"] = t.UniqueId, ["name"] = t.Name, ["rating"] = Typed(t.get_Parameter(BuiltInParameter.FIRE_RATING)), ["used"] = used.GetValueOrDefault(t.Id) });
+            var hung = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>()
+                .Where(d => Standing(d, phase)).CountBy(d => d.GetTypeId()).ToDictionary();
+            foreach (var s in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilySymbol)).Cast<FamilySymbol>()
+                         .OrderBy(DoorName, StringComparer.CurrentCultureIgnoreCase))
+                doorTypes.Add(new JsonObject { ["id"] = s.UniqueId, ["name"] = DoorName(s), ["rating"] = Typed(s.get_Parameter(BuiltInParameter.DOOR_FIRE_RATING)), ["used"] = hung.GetValueOrDefault(s.Id) });
+        });
+        return new JsonObject
+        {
+            ["walls"] = new JsonArray([.. walls.Values]), ["floors"] = new JsonArray([.. floors.Values]), ["doors"] = doors,
+            ["pairs"] = pairs, ["stacks"] = stacks, ["wall_types"] = wallTypes, ["door_types"] = doorTypes, ["problems"] = problems,
+        };
+    }
+
+    /// <summary>A text parameter exactly as typed; blank or not there: null.</summary>
+    private static string? Typed(Parameter? p) => p is { StorageType: StorageType.String } && p.AsString() is { } s && s.Trim().Length > 0 ? s.Trim() : null;
+
+    private static string DoorName(FamilySymbol s) => $"{s.FamilyName}: {s.Name}";
+
+    /// <summary>In the main model (or its primary option), and standing in the phase read.</summary>
+    private static bool Standing(Element e, Phase? phase) => (e.DesignOption is null || e.DesignOption.IsPrimary)
+        && (phase is null ? e.DemolishedPhaseId == ElementId.InvalidElementId : e.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New);
+
+    private static Room? At(Document doc, XYZ p, Phase? phase) => phase is null ? doc.GetRoomAtPoint(p) : doc.GetRoomAtPoint(p, phase);
+
+    /// <summary>Every two rooms with a wall or a room separation line between them: along each stretch of each room's
+    /// boundary, the room standing just past the far side of what bounds it.</summary>
+    private static void Sides(Document doc, List<Room> rooms, Phase? phase, Dictionary<string, JsonObject> walls, JsonArray pairs)
+    {
+        var between = new Dictionary<(string, string), HashSet<string>>();
+        var options = new SpatialElementBoundaryOptions();
+        foreach (var r in rooms)
+        {
+            var z = ((LocationPoint)r.Location).Point.Z + Up;
+            foreach (var s in (r.GetBoundarySegments(options) ?? []).SelectMany(loop => loop))
+            {
+                var e = doc.GetElement(s.ElementId);
+                var curve = s.GetCurve();
+                if (e is null || curve is null || curve.Length < 0.05)
+                    continue;                                   // another model's wall, or nothing: no room of this model stands past it by this stretch
+                var width = e is Wall wall ? wall.Width : 0;
+                foreach (var t in curve.Length > 3 ? new[] { 0.15, 0.5, 0.85 } : [0.5])
+                {
+                    var at = curve.ComputeDerivatives(t, true);
+                    var along = new XYZ(at.BasisX.X, at.BasisX.Y, 0);
+                    if (along.GetLength() < 1e-9)
+                        continue;
+                    var across = new XYZ(-along.Y, along.X, 0).Normalize();
+                    var here = new XYZ(at.Origin.X, at.Origin.Y, z);
+                    foreach (var side in new[] { 1.0, -1.0 })
+                    {
+                        // the boundary runs along the wall's near face, or down its middle: one wall's width and a little more is past it either way
+                        var other = At(doc, here + across * side * (width + Beyond), phase);
+                        if (other is null || other.Id == r.Id)
+                            continue;
+                        var key = string.CompareOrdinal(r.UniqueId, other.UniqueId) < 0 ? (r.UniqueId, other.UniqueId) : (other.UniqueId, r.UniqueId);
+                        (between.TryGetValue(key, out var set) ? set : between[key] = []).Add(e.UniqueId);
+                        if (!walls.ContainsKey(e.UniqueId))
+                            walls[e.UniqueId] = Between(doc, e);
+                    }
+                }
+            }
+        }
+        foreach (var ((a, b), set) in between.OrderBy(p => p.Key))
+            pairs.Add(new JsonObject { ["a"] = a, ["b"] = b, ["between"] = new JsonArray([.. set.Order().Select(id => (JsonNode)id)]) });
+    }
+
+    /// <summary>What stands between two rooms: a wall with its type and the Fire Rating typed on the type; a room
+    /// separation line ("line": no wall); anything else that bounds a room ("other": its rating isn't read).</summary>
+    private static JsonObject Between(Document doc, Element e)
+    {
+        if (e is Wall w && doc.GetElement(w.GetTypeId()) is WallType type)
+            return new JsonObject { ["id"] = w.UniqueId, ["kind"] = "wall", ["type"] = type.Name, ["type_id"] = type.UniqueId, ["rating"] = Typed(type.get_Parameter(BuiltInParameter.FIRE_RATING)) };
+        var line = e is ModelCurve && e.Category?.BuiltInCategory == BuiltInCategory.OST_RoomSeparationLines;
+        return new JsonObject { ["id"] = e.UniqueId, ["kind"] = line ? "line" : "other", ["type"] = line ? null : e.Category?.Name };
+    }
+
+    /// <summary>Every two rooms one above the other, and the floors between them: from points spread over each room, the
+    /// room standing at the same place on the next level up and the next level down that has rooms.</summary>
+    private static void Stacks(Document doc, List<Room> rooms, Phase? phase, Dictionary<string, JsonObject> floors, JsonArray stacks)
+    {
+        // every level with a room in the phase read, ticked or not: a room above on a floor not ticked is still above
+        var all = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>()
+            .Where(r => r.Location is LocationPoint && r.Area > 0 && r.Level is not null).ToList();
+        var levels = all.Select(r => r.Level).GroupBy(l => l.Id).Select(g => g.First()).OrderBy(l => l.ProjectElevation).ToList();
+        if (levels.Count < 2)
+            return;
+        var slabs = new FilteredElementCollector(doc).OfClass(typeof(Floor)).Cast<Floor>().Where(f => Standing(f, phase))
+            .Select(f => (Floor: f, Box: f.get_BoundingBox(null))).Where(f => f.Box is not null).ToList();
+        var tops = new Dictionary<ElementId, List<Face>>();
+        var between = new Dictionary<(string Below, string Above), HashSet<string>>();
+        foreach (var r in rooms)
+        {
+            var mine = levels.FindIndex(l => l.Id == r.LevelId);
+            if (mine < 0 || r.get_BoundingBox(null) is not { } box)
+                continue;
+            var step = Math.Max(3, Math.Sqrt((box.Max.X - box.Min.X) * (box.Max.Y - box.Min.Y) / 64));
+            var z = levels[mine].ProjectElevation + Up;
+            var points = new List<XYZ> { ((LocationPoint)r.Location).Point };
+            for (var x = box.Min.X + step / 2; x < box.Max.X; x += step)
+                for (var y = box.Min.Y + step / 2; y < box.Max.Y; y += step)
+                    if (new XYZ(x, y, z) is var p && r.IsPointInRoom(p))
+                        points.Add(p);
+            foreach (var other in new[] { mine - 1, mine + 1 }.Where(n => n >= 0 && n < levels.Count))
+            {
+                var (low, high) = other > mine ? (levels[mine], levels[other]) : (levels[other], levels[mine]);
+                foreach (var p in points)
+                {
+                    if (At(doc, new XYZ(p.X, p.Y, levels[other].ProjectElevation + Up), phase) is not { } there || there.Id == r.Id)
+                        continue;
+                    var key = other > mine ? (r.UniqueId, there.UniqueId) : (there.UniqueId, r.UniqueId);
+                    var set = between.TryGetValue(key, out var had) ? had : between[key] = [];
+                    // the floors whose top is at this place, between a little above the lower level and a little above the upper one
+                    foreach (var (slab, b) in slabs)
+                    {
+                        if (p.X < b.Min.X || p.X > b.Max.X || p.Y < b.Min.Y || p.Y > b.Max.Y || b.Max.Z < low.ProjectElevation + Up || b.Max.Z > high.ProjectElevation + Up)
+                            continue;
+                        if (!tops.TryGetValue(slab.Id, out var faces))
+                            tops[slab.Id] = faces = [.. HostObjectUtils.GetTopFaces(slab).Select(f => slab.GetGeometryObjectFromReference(f)).OfType<Face>()];
+                        if (!faces.Any(f => f.Project(new XYZ(p.X, p.Y, b.Max.Z)) is { } hit && Math.Abs(hit.XYZPoint.X - p.X) < 0.01 && Math.Abs(hit.XYZPoint.Y - p.Y) < 0.01))
+                            continue;
+                        set.Add(slab.UniqueId);
+                        if (!floors.ContainsKey(slab.UniqueId) && doc.GetElement(slab.GetTypeId()) is FloorType type)
+                            floors[slab.UniqueId] = new JsonObject { ["id"] = slab.UniqueId, ["kind"] = "floor", ["type"] = type.Name, ["type_id"] = type.UniqueId,
+                                                                    ["rating"] = Typed(type.get_Parameter(BuiltInParameter.FIRE_RATING)) };
+                    }
+                }
+            }
+        }
+        foreach (var ((below, above), set) in between.OrderBy(p => p.Key))
+            stacks.Add(new JsonObject { ["below"] = below, ["above"] = above, ["floors"] = new JsonArray([.. set.Order().Select(id => (JsonNode)id)]) });
+    }
+
+    /// <summary>The doors in the walls between rooms: the wall each is in, its type, the Fire Rating typed on the type, and
+    /// the rooms it opens from and to as Revit gives them (either may be missing).</summary>
+    private static void Doors(Document doc, Phase? phase, Dictionary<string, JsonObject> walls, JsonArray doors)
+    {
+        foreach (var d in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>()
+                     .Where(d => Standing(d, phase)).OrderBy(d => d.Id.Value))
+        {
+            if (d.Host is not Wall host || !walls.ContainsKey(host.UniqueId))
+                continue;
+            var (from, to) = phase is null ? (d.FromRoom, d.ToRoom) : (d.get_FromRoom(phase), d.get_ToRoom(phase));
+            doors.Add(new JsonObject
+            {
+                ["id"] = d.UniqueId, ["wall"] = host.UniqueId, ["type"] = DoorName(d.Symbol), ["type_id"] = d.Symbol.UniqueId,
+                ["rating"] = Typed(d.Symbol.get_Parameter(BuiltInParameter.DOOR_FIRE_RATING)),
+                ["rooms"] = new JsonArray(from?.UniqueId, to?.UniqueId),
+            });
+        }
+    }
+}

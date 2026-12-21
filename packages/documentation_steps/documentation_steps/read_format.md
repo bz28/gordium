@@ -155,3 +155,42 @@ A space matches an entry when all of these hold:
 - The area is within 5 percent of the saved area (or 0.05 sq ft, if the saved area is under 1).
 
 Otherwise the space is asked about again, so renaming a level brings its spaces back. Ticking "Not a room" only adds entries. To remove one, undo the click or edit the parameter in Revit.
+
+## Step 04: `fire`, and the `Gordium: Fire protection` mark
+
+`fire` (FireRead.cs) is what stands between rooms, as plain facts. A rating is passed on exactly as typed in the
+type's **Fire Rating** parameter; the checker reads it (`fire_protection.rating_minutes`). With no `fire` at all the
+page says to check again and nothing passes.
+
+```
+"fire": {
+  "walls":  [{"id", "kind": "wall" | "line" | "other", "type", "type_id", "rating"}],
+  "floors": [{"id", "kind": "floor", "type", "type_id", "rating"}],
+  "doors":  [{"id", "wall", "type", "type_id", "rating", "rooms": [from, to]}],
+  "pairs":  [{"a", "b", "between": [wall ids]}],
+  "stacks": [{"below", "above", "floors": [floor ids]}],
+  "wall_types": [{"id", "name", "rating", "used"}], "door_types": [the same],
+  "problems": ["what couldn't be read"]
+}
+```
+
+- `pairs`: two rooms with a wall or a room separation line between them (`line`: no wall; `other`: something that
+  bounds a room and isn't a wall, its rating not read). Found along each room's boundary: the room standing just past
+  the far side of what bounds it. A wall with no room past it is in no pair.
+- `stacks`: two rooms one above the other, on the next level up or down that has rooms, and the floors whose top lies
+  between them at that place. A room on a level not ticked is named by its id all the same: the page then asks for its
+  floor plan.
+- `doors`: only doors in the walls of `pairs`; `rooms` are the rooms Revit says it opens from and to (either may be null).
+- `problems`: anything here stops the page from being done.
+
+The mark, on Project Information, holds what the architect answered in step 04, as `kind:key=value` separated by
+semicolons:
+
+```
+incidental:<room id>=boiler; sprinklers:<room id>=Yes; unit:<room id>+<room id>=No; garage:<room id>+<room id>=No
+```
+
+`incidental`: the room's row of Table 509.1 (a row id of `rules/separations.yaml`). `sprinklers`: whether that room has
+sprinklers. `unit`: whether the wall or floor between two rooms is the edge of a dwelling or sleeping unit. `garage`:
+whether the parking or utility room beside a home is a private or mechanical-access garage (Table 508.4 note c). A part
+that isn't one of these, or a key answered two ways, is ignored and asked again.

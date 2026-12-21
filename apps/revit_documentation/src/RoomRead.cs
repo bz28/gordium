@@ -74,10 +74,12 @@ internal static class RoomRead
             ["unread_levels"] = new JsonArray(unread),
             ["groups_elsewhere"] = elsewhere,
             ["empty_areas"] = EmptyAreas(doc, phase, levels),
+            ["fire"] = FireRead.Read(doc, rooms, phase),                // step 04: the walls, floors and doors between rooms
             ["building"] = doc.ProjectInformation is { } p ? new JsonObject
             {
                 ["groups"] = DocMarks.Text(p, DocMarks.BuildingGroups), ["facts"] = DocMarks.Text(p, DocMarks.Answers.Guid),
                 ["not_rooms"] = DocMarks.Text(p, DocMarks.NotRooms.Guid), ["mixed_use"] = DocMarks.Text(p, DocMarks.MixedUse.Guid),
+                ["fire_protection"] = DocMarks.Text(p, DocMarks.FireProtection.Guid),
                 ["setup"] = Setup(p),
                 ["dwelling_units"] = p.get_Parameter(DocMarks.DwellingUnits) is { StorageType: StorageType.Integer, HasValue: true } units ? units.AsInteger() : null,
             } : new JsonObject(),

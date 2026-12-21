@@ -25,6 +25,9 @@ internal interface IDocActions
     void Preview(IReadOnlyList<Shade> shades, bool outlines = false);
     /// <summary>The level's plan brought to the front; `any`: only when none of the plans looked at is there already.</summary>
     void Plan(string level, bool any);
+    /// <summary>Step 04: one wall's or door's type changed in the model, or a wall of the type placed along a room
+    /// separation line; one undo (FirePage, DocJob.Retype).</summary>
+    void Retype(string element, string type);
 }
 
 /// <summary>A room's shade on the plan: its group's colour, lighter while it is only suggested.</summary>
@@ -33,9 +36,10 @@ internal sealed record Shade(string Room, string Level, string Colour, bool Appr
 /// <summary>A floor plan the architect can have looked at: its level, and how many rooms that level has.</summary>
 internal sealed record FloorPlan(string Id, string Name, string Level, string LevelName, int Rooms);
 
-/// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group) and step 03 (mixed uses). It shows the
+/// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group), step 03 (mixed uses) and step 04
+/// (fire protection, in FirePage.cs). It shows the
 /// checker's answer and decides nothing: every word of a result, count and group is the answer's.</summary>
-internal sealed class DocPane : UserControl
+internal sealed partial class DocPane : UserControl
 {
     private readonly IDocActions _do;
     private readonly StackPanel _band = new() { Margin = new Thickness(12, 8, 12, 8) };      // the header: the project, and when
@@ -409,7 +413,9 @@ internal sealed class DocPane : UserControl
         }
         var code = _answer!["code"] is not null;
         line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(Step - 1); }));
-        if (code || Step == 3)
+        if (!code && Step == 3)
+            Right(Look.Button("Next", _answer!["steps"]?["3"]?["done"]?.GetValue<bool>() == true, () => GoTo(4)));      // step 04: FirePage.cs
+        if (code || Step >= 3)
             return;
         if (Shown().Count(Left) is > 0 and var left)
         {
@@ -468,7 +474,9 @@ internal sealed class DocPane : UserControl
                     rows.Add(Building);
                 rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
             }
-            foreach (var i in Step == 3 ? [] : Shown())
+            if (code is null && Step == 4)
+                rows.AddRange(FireRows());
+            foreach (var i in Step >= 3 ? [] : Shown())
             {
                 // a heading where a level's rooms begin, while every level is listed
                 if (_level is null && i["level"] is JsonArray { Count: 1 } && Str(i, "id") != "spaces:bare" && Level(i) is { } level && level != on)
