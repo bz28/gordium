@@ -236,9 +236,12 @@ def test_how_far_never_reads_against_its_status_however_close(op):
         for d in (0.0, 1e-12, 1e-9, 1e-7, 1e-6, 1e-5, 0.004, 0.006, 0.01, 0.5):
             for got in (limit - d, limit + d):
                 status = _checker(op, got, limit)
+                strict = op in (ast.Lt, ast.Gt)
                 words = panel_data.how_far_words(status, [panel_data._margin(got, op, limit)], "in", maximum,
-                                                 [panel_data._near(got, limit)])
+                                                 [panel_data._near(got, limit)], strict)
                 near = panel_data._near(got, limit)
+                if strict and (near or got == limit):            # a strict limit's miss is this comparison
+                    assert words.endswith(", not under it" if maximum else ", not over it"), (op, limit, got, words)
                 if status == present.COMPLIES:
                     assert words is not None and gap not in words, (op, limit, got, words)
                 if near:
@@ -1023,8 +1026,11 @@ def test_no_figure_of_a_measure_that_isnt_a_real_number(bad):
 
 @pytest.mark.parametrize("check,riser,outcome,want", [
     ("stair_riser_height <= 7.75", 7.75 + 1e-7, "pass", "about at the limit"),          # never "0.01 in over"
-    ("stair_riser_height < 7.75", 7.75 - 1e-7, "fail", "about at the limit here; see why"),
-    ("stair_riser_height < 7.75", 7.75 + 1e-7, "fail", "about at the limit here; see why"),
+    ("stair_riser_height < 7.75", 7.75 - 1e-7, "fail", "about at the limit, not under it"),   # round 2: a strict
+    ("stair_riser_height < 7.75", 7.75 + 1e-7, "fail", "about at the limit, not under it"),   # miss is this one
+    ("stair_riser_height < 7.75", 7.75 + 1e-7, "needs_review", "about at the limit, not under it; see why"),
+    ("stair_riser_height < 7.75", 7.75, "fail", "at the limit, not under it"),     # never "if confirmed"/"here; see why"
+    ("stair_riser_height <= 7.75", 7.75 + 1e-7, "needs_review", "about at the limit if confirmed"),
     ("stair_riser_height <= 7.75", 7.75 + 0.5, "fail", "0.5 in over"),
 ])
 def test_a_rows_how_far_counts_what_the_checker_counts_equal(check, riser, outcome, want):

@@ -189,7 +189,8 @@ def _amount(x: float, unit: str) -> str:
     return f"{text} {UNIT_WORDS.get(unit, unit)}".rstrip() if unit else text
 
 
-def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: list | None = None) -> str | None:
+def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: list | None = None,
+                  strict: bool = False) -> str | None:
     """How far off, from the margin under each reading (room to spare positive), in words with their direction:
     `maximum`: the rule is a most (≤, <), so a shortfall is "over"; else "short". Never overstated: room rounds
     down (the least over the readings), "at least" short rounds down, "up to" and one reading's shortfall round up
@@ -200,7 +201,9 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
     It follows the checker's status, never contradicts it (GOD-32): a reading within the checker's AT_LIMIT of its
     limit, apart (`near`, each reading's _near), is counted at the limit, as the checker counts it, and said "about at the
     limit", never a made-up distance either way ("0.01 in short" of a pass 1e-7 under); and a pass whose margins still
-    read short (a length worked out from the ratio the checker compared) says nothing rather than "short"."""
+    read short (a length worked out from the ratio the checker compared) says nothing rather than "short". Under a
+    strict limit (`strict`: < or >) at the limit is a miss: said "at the limit, not under it" (or over), never "if
+    confirmed" nor "here; see why", which read as met (GOD-32 review round 2)."""
     if not margins or any(not isinstance(m, (int, float, Fraction)) or m != m or abs(m) == math.inf for m in margins):
         return None
     near = list(near or [False] * len(margins))
@@ -220,6 +223,12 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
             # room under a cent: said as room, never "at the limit", which reads as failing a strict limit (< or >) the
             # checker passed (GOD-32 review round 1: 0.00088 of room under < 333,333.33)
             words = "less than " + _amount(STEP, unit) + " to spare" + ("" if one else " at worst")
+        elif room <= 0 and strict and low == 0:      # at a strict limit: this very comparison isn't met
+            if status == present.COMPLIES:
+                return None
+            words = about + ("at the limit" if one else "at the limit at worst") + (", not under it" if maximum
+                                                                                     else ", not over it")
+            return words if status == present.FAILS else words + "; see why"
         elif room <= 0:
             words = about + ("at the limit" if one else "at the limit at worst")
         else:
@@ -443,7 +452,7 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
         unit = "" if unit == "count" else unit
     else:                                            # a ratio with no lengths beside it, yes/no, text: no how-far
         return out
-    words = how_far_words(OUTCOME_STATUS[row["outcome"]], margins, unit, maximum, near)
+    words = how_far_words(OUTCOME_STATUS[row["outcome"]], margins, unit, maximum, near, op in (ast.Lt, ast.Gt))
     if words:
         out["how_far"] = words
     return out
