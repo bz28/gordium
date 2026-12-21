@@ -1025,8 +1025,8 @@ def fails_whatever(rule: dict, values: dict, allowed: dict) -> list[str] | None:
 # never a No). BCNYS 602.1 (p.154): a building "shall be classified in one of the five construction types"; 503.1
 # (p.136): "each portion of a building separated by one or more fire walls complying with Section 706 shall be
 # considered to be a separate building", and 510's special provisions (510.2 to 510.9) let one building hold portions
-# of different types (510.2, p.151: its horizontal building separation). So a building stated to have no fire wall (706) and to
-# use none of Chapters 4 and 5's special provisions, 510's among them, is of one type: never "mixed".
+# of different types (510.2, p.151: its horizontal building separation). So a building stated to have no fire wall
+# (706) and to use none of Chapters 4 and 5's special provisions, 510's among them, is of one type: never "mixed".
 TRIED_WHEN_BLANK = {
     "construction_type": {"mixed": ("fire_walls", "special_height_area_provisions")},
 }
