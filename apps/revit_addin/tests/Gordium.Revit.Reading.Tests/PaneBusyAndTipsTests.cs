@@ -49,6 +49,15 @@ public sealed class PaneBusyAndTipsTests
         Assert.Contains("private const uint RootOwner = 3;", tips, StringComparison.Ordinal);
         Assert.Contains("_watch.Tick += (_, _) => Tick();", tips, StringComparison.Ordinal);
         Assert.Contains("PaneTips.Attach(this);", Source("ResultsView.cs"), StringComparison.Ordinal);
+        // review round 2: asked as a tip opens (no flash with another program in front), and never closed on the keyboard
+        // leaving the pane (focus in Properties is Revit still in use)
+        Assert.Contains("Open[tip] = pane;", tips, StringComparison.Ordinal);
+        Assert.Contains("tip.Dispatcher.BeginInvoke(TickPriority, () =>", tips, StringComparison.Ordinal);
+        Assert.Contains("if (Open.ContainsKey(tip) && HostLeft(pane))", tips, StringComparison.Ordinal);
+        Assert.DoesNotContain("IsKeyboardFocusWithinChanged", tips, StringComparison.Ordinal);
+        // a tip opened again before its last fade-out was told closed is followed again, and that late Closed never drops it
+        Assert.Contains("if (sender is not C.ToolTip tip || PaneOf(tip) is not { } pane)", tips, StringComparison.Ordinal);
+        Assert.Contains("if (sender is C.ToolTip { IsOpen: false } tip && Open.Remove(tip))", tips, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -93,6 +102,8 @@ public sealed class PaneBusyAndTipsTests
 
         var setup = Source("SetupView.cs");
         Assert.Contains("Footer.IsEnabled = !value;", setup, StringComparison.Ordinal);
+        // review round 2: the greyed foot's tips say what each control does, never claimed to say why it is greyed
+        Assert.DoesNotContain("why each is greyed still said on hover", setup, StringComparison.Ordinal);
         // a click that lands anyway (queued before the foot greyed) does nothing: Save and check, Check zoning only and
         // the confirmation's Save anyway and check
         Assert.Contains("private void Confirmed(HashSet<string> open, string key, Action go)\n    {\n        if (Waiting)", setup, StringComparison.Ordinal);

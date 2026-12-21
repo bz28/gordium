@@ -254,9 +254,10 @@ internal sealed class SetupView : C.StackPanel
 
     private bool _readOnly;
 
-    /// <summary>A check asked for and not yet begun or ended (from the click on Save and check, Save anyway and check or
-    /// Check zoning only, until Revit takes it: ResultsView.Busy; the live check of 2026-12-20 found the foot still
-    /// clickable then, so two saves or checks could be queued): the whole foot greyed and its clicks ignored. Kept on the
+    /// <summary>A check asked for and not yet ended (from the click on Save and check, Save anyway and check or Check
+    /// zoning only until the check begins, or the save ends without one: ResultsView.Busy; the live check of 2026-12-20
+    /// found the foot still clickable while Revit hadn't taken the click, so two saves or checks could be queued): the
+    /// whole foot greyed and its clicks ignored. Kept on the
     /// form, never on a button, so the foot's own gates (SaveWords, each keystroke) never enable a button under it.</summary>
     internal bool Waiting
     {
@@ -266,7 +267,7 @@ internal sealed class SetupView : C.StackPanel
             _waiting = value;
             Footer.IsEnabled = !value;
             if (value)
-                ShowTipsDisabled(Footer);                    // why each is greyed still said on hover
+                ShowTipsDisabled(Footer);                    // each control's own tip (what it does) still shown while greyed
         }
     }
 

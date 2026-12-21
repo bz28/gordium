@@ -1068,6 +1068,15 @@ internal static class Program
                                     tip.IsOpen = true;
                                     Wait(PaneTips.Every * 4);
                                     Check(tip.IsOpen, "05p: and leaves it open while Revit is in use");
+                                    tip.IsOpen = false;
+                                    Settle(p.View);
+                                    // review round 2: asked as it opens, never shown for a look's time first (it flashed on
+                                    // every control crossed with another program in front)
+                                    left = true;
+                                    tip.IsOpen = true;
+                                    Settle(p.View);                     // well under a look's time: only the open's own ask can close it
+                                    Check(!tip.IsOpen && PaneTips.OpenIn(p.View) == 0, $"05p: a tip opened with Revit's window left closes at once, no flash (open {tip.IsOpen}, followed {PaneTips.OpenIn(p.View)})");
+                                    left = false;
                                     p.View.Visibility = Visibility.Collapsed;   // the pane hidden (its tab closed)
                                     Settle(p.View);
                                     Check(!tip.IsOpen && PaneTips.OpenIn(p.View) == 0, "05p: the pane hidden: its tip closes");

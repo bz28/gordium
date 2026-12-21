@@ -10,9 +10,11 @@ namespace Gordium.Revit.Addin;
 /// every window that closes only when the mouse leaves its element; with the cursor resting on the pane when a Revit
 /// dialog opened (File > Options), the dialog disabled Revit's window, the pane never heard the mouse leave, and the tip
 /// stayed on top of the dialog until the mouse came back to the pane (the live check of 2026-12-20). Here every tooltip
-/// the pane opens is followed while it is open: it closes when the pane loses the keyboard or is hidden, and, checked
-/// every <see cref="Every"/> while one is open (never otherwise), when Revit's window is disabled by a dialog or another
-/// program's window comes in front (<see cref="PaneTipsLeave.Close"/>).
+/// the pane opens is followed while it is open: it closes when the pane is hidden, and, asked as it opens and every
+/// <see cref="Every"/> while one is open (never otherwise), when Revit's window is disabled by a dialog or another
+/// program's window is in front (<see cref="PaneTipsLeave.Close"/>). Never on the keyboard leaving the pane: focus moving
+/// to another Revit window (Properties) is Revit still in use, and WPF closes a tip opened by the keyboard itself
+/// (review round 2).
 /// </summary>
 internal static class PaneTips
 {
@@ -44,11 +46,6 @@ internal static class PaneTips
         }
         Panes.RemoveAll(w => !w.TryGetTarget(out _));
         Panes.Add(new WeakReference<W.FrameworkElement>(pane));
-        pane.IsKeyboardFocusWithinChanged += (_, e) =>
-        {
-            if (e.NewValue is false)
-                Leave(pane);
-        };
         pane.IsVisibleChanged += (_, e) =>
         {
             if (e.NewValue is false)
@@ -81,15 +78,25 @@ internal static class PaneTips
 
     private static void Opened(object sender, W.RoutedEventArgs e)
     {
-        if (sender is not C.ToolTip tip || Open.ContainsKey(tip) || PaneOf(tip) is not { } pane)
+        // a tip opened again before its last close was told (a popup's Closed comes once it has faded) is asked again too
+        if (sender is not C.ToolTip tip || PaneOf(tip) is not { } pane)
             return;
         Open[tip] = pane;
         Watch();
+        // asked at once, not only a look later: with another program in front WPF still shows a hovered tip, which then
+        // flashed for up to Every on each control crossed (review round 2); one dispatcher turn on, as a close inside the
+        // tip's own Opened doesn't hold
+        tip.Dispatcher.BeginInvoke(TickPriority, () =>
+        {
+            if (Open.ContainsKey(tip) && HostLeft(pane))
+                Leave(pane);
+        });
     }
 
     private static void Closed(object sender, W.RoutedEventArgs e)
     {
-        if (sender is C.ToolTip tip && Open.Remove(tip))
+        // a late Closed of a tip open again since is never taken as this one's close
+        if (sender is C.ToolTip { IsOpen: false } tip && Open.Remove(tip))
             Watch();
     }
 
