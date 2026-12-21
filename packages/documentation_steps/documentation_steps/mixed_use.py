@@ -300,14 +300,17 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
         lost = [r for r in mine if r.raw["state"] in LOST and _grouped(r)]
         if on or lost:
             stories.append((lv, on, lost, _groups(on)))
+    def _key(lv):
+        return lv["name"].replace(";", ",").replace(":", " ").strip()
+    keys = Counter(_key(lv) for lv, *_ in stories)
     def _mine(lv):
-        return saved.get(lv["name"].replace(";", ",").replace(":", " ").strip(), {})
+        """The level's own answers. Two levels whose names read the same where answers are kept: whose the kept answer is
+        isn't known, so it is neither's (no number, no basement) until one is renamed."""
+        return {} if keys[_key(lv)] > 1 else saved.get(_key(lv), {})
     def _n(lv):
         return _mine(lv).get("story")
-    keys = Counter(lv["name"].replace(";", ",").replace(":", " ").strip() for lv, *_ in stories)
-    # a basement isn't a story above grade plane; a floor only given as 0, its tests of 202 not all ticked, still counts,
-    # and so does a level whose name reads the same as another's where answers are kept (whose answer it is isn't known)
-    above = [lv for lv, *_ in stories if not is_basement(_mine(lv)) or keys[lv["name"].replace(";", ",").replace(":", " ").strip()] > 1]
+    # a basement isn't a story above grade plane; a floor only given as 0, its tests of 202 not all ticked, still counts
+    above = [lv for lv, *_ in stories if not is_basement(_mine(lv))]
     nowhere = 0                                 # a room on no level isn't in the building: it doesn't count
     elsewhere = defaultdict(lambda: defaultdict(float))     # floor by floor: groups given on levels not ticked (508.1)
     unknown = set()
@@ -341,18 +344,16 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
                            + "; or correct the building's stories above grade plane")
     shared = defaultdict(list)                  # levels given one story number: one story's area, split
     for lv, *_ in stories:
-        n = saved.get(lv["name"].replace(";", ",").replace(":", " ").strip(), {}).get("story")
-        if n:
-            shared[n].append(lv["name"])
+        if _n(lv):
+            shared[_n(lv)].append(lv["name"])
     cards = []
     for lv, on, lost, by in stories:
         others = {**{n: dict(by) for n, by in elsewhere.items()}, **{o["name"]: obi for o, _, _, obi in stories if o["id"] != lv["id"]}}
-        key = lv["name"].replace(";", ",").replace(":", " ").strip()
-        cards.append(_story(lv, on, lost, by, b, floors.get(lv["id"]), saved.get(key, {}), everyone, others,
+        cards.append(_story(lv, on, lost, by, b, floors.get(lv["id"]), _mine(lv), everyone, others,
                             [w for w in waiting if w != lv["name"]], (read.get("building") or {}).get("setup") or {},
                             None if unread is None else [str(n) for n in unread], nowhere,
-                            [o for o in shared.get(saved.get(key, {}).get("story"), []) if o != lv["name"]], _numbering(_n(lv), b, _mine(lv)),
-                            keys[key] > 1, sorted(unknown)))
+                            [o for o in shared.get(_n(lv), []) if o != lv["name"]], _numbering(_n(lv), b, _mine(lv)),
+                            keys[_key(lv)] > 1, sorted(unknown)))
     cards = _basements(cards, b, everyone)
     out = {"building": shown, "levels": cards, "done": bool(cards) and all(c["filter"] == PASS for c in cards)}
     return out
@@ -484,6 +485,8 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
         return {**card, "filter": PASS, "reason": "One group in the building: no mixed use to settle (508.1)" if everyone else "No group in the building"}
     if b.get("setup_problems"):
         return {**card, "filter": NEEDS, "reason": b["setup_problems"][0]}
+    if story == 0 and not is_basement(saved):       # asked before anything a person decides: a 0 isn't an answer yet
+        return {**card, "filter": NEEDS, "reason": numbering}
     if not by:
         return {**card, "filter": ARCHITECT, "reason": "No group on this story of a mixed building: which occupancy its area counts with (506.2.2) is a person's check"}
     missing = [tables.facts()[k]["short"] for k in BUILDING if k not in b]

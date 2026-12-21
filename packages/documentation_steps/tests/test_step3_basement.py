@@ -306,3 +306,48 @@ def test_a_basement_over_the_one_story_area_where_that_is_the_smaller_is_a_perso
     assert not any("506.1.3" in n for a in up["approaches"] for n in a["notes"])
     low, _ = big("I-4", "day_care", 120000, marks, two_ib)["levels"]
     assert not any("506.1.3" in n for a in low["approaches"] for n in a["notes"])
+
+
+# ---- review round 2 -----------------------------------------------------------------------------------------------------------
+
+def test_one_answer_is_never_read_for_two_levels():
+    """Two levels read under one name: whose answer the kept one is isn't known, so it is neither's. Each counts as a story
+    of its own, whatever number the name was given (round 1 covered a 0; a shared story=1 still made one story of two)."""
+    rd = read(*rooms_on("L1"), *rooms_on("L2"), *rooms_on("L3"))
+    rd["levels"] = [{"id": "L1", "name": "Lower:A", "elevation_ft": 0, "floor_sf": 2100}, {"id": "L2", "name": "Lower A", "elevation_ft": 10, "floor_sf": 2100},
+                    {"id": "L3", "name": "Top", "elevation_ft": 20, "floor_sf": 2100}]
+    rd["building"]["facts"] = "construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=2; building_height_ft=30"
+    rd["building"]["mixed_use"] = "Lower A: story=1; Top: story=2, approach=nonseparated"
+    a, b, top = stage1.check(rd)["mixed"]["levels"]
+    assert a["filter"] == b["filter"] == NEEDS and top["filter"] != PASS
+    assert all("3 floors with rooms count as stories above grade plane and the building is given as 2" in x["notes"][0] for x in top["approaches"])
+
+
+def test_a_bare_zero_on_a_floor_with_no_group_still_asks_for_its_tests():
+    """Round 2: a floor of a mixed building whose rooms have no group is a person's check, but its 0 is asked first."""
+    rd = read(*rooms_on("L2"), room("Plant", use="storage", area=500, group="none", level="L1"))
+    rd["levels"][0]["floor_sf"] = rd["levels"][1]["floor_sf"] = 2100
+    rd["building"]["facts"], rd["building"]["mixed_use"] = ONE_13, "Level 1: story=0; Level 2: story=1"
+    low = stage1.check(rd)["mixed"]["levels"][0]
+    assert low["filter"] == NEEDS and low["reason"] == T["needs"]
+    rd["building"]["mixed_use"] = f"Level 1: story=0, basement={ALL}; Level 2: story=1"
+    low = stage1.check(rd)["mixed"]["levels"][0]
+    assert low["filter"] != NEEDS and "No group on this story" in low["reason"]
+
+
+def test_a_tick_after_the_floors_number_changed_is_let_go_not_the_number():
+    """Round 2: another number typed for a floor at 0, then a click that lands on one of its tick boxes: the number is
+    kept and the tick, which no longer means anything, is dropped. Alone, such a tick is still refused."""
+    rd, _ = two(f"Level 1: story=0, basement={ALL}; Level 2: story=1")
+    story = {"do": "mixed", "level": "L1", "key": "story", "value": "1"}
+    tick = {"do": "mixed", "level": "L1", "key": "basement", "value": "half", "on": False}
+    got = actions.writes(rd, {"do": "several", "actions": [story, tick]})
+    assert got == {"undo": "Story above grade plane", "writes": [{"element": "project", "mark": "mixed_use", "text": "Level 1: story=1; Level 2: story=1"}]}
+    with pytest.raises(ValueError):                                         # a tick for another floor not at 0: still refused
+        actions.writes(rd, {"do": "several", "actions": [story, {**tick, "level": "L2"}]})
+    with pytest.raises(ValueError):                                         # and one that isn't a test
+        actions.writes(rd, {"do": "several", "actions": [story, {**tick, "value": "all"}]})
+    # the number set to 0 and then a tick, in one go: the tick counts from the 0 just written
+    rd["building"]["mixed_use"] = "Level 1: story=1; Level 2: story=1"
+    got = actions.writes(rd, {"do": "several", "actions": [{**story, "value": "0"}, {**tick, "on": True}]})
+    assert got["writes"][0]["text"] == "Level 1: story=0, basement=half; Level 2: story=1"

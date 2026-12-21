@@ -18,14 +18,29 @@ def writes(read: dict, action: dict) -> dict:
 
 def _several(read, action):
     """Text typed and the click that came after it: each worked out from what the one before wrote, all in one undo."""
-    read, last, name = copy.deepcopy(read), {}, ""
+    read, last, name, numbered = copy.deepcopy(read), {}, "", set()
     for one in action["actions"]:
+        if one.get("do") == "mixed" and one.get("key") == "story":
+            numbered.add(one.get("level"))
+        # a floor's number typed, then a click on one of its basement ticks: once the number isn't 0 the tick means
+        # nothing, and it is let go rather than losing the number with it
+        if one.get("do") == "mixed" and one.get("key") == "basement" and one.get("level") in numbered and _lapsed(read, one):
+            continue
         got = writes(read, one)
         name = got["undo"]
         for w in got["writes"]:
             on = read.setdefault("building", {}) if w["element"] == PROJECT else next(r for r in read["rooms"] if r["id"] == w["element"])
             on[w["mark"]] = last[w["element"], w["mark"]] = w["text"]
     return name, [(e, m, t) for (e, m), t in last.items()]
+
+
+def _lapsed(read: dict, tick: dict) -> bool:
+    """A tick of one of 202's tests, well formed, for a level that isn't given as 0 (any more)."""
+    level = next((l for l in read["levels"] if l["id"] == tick.get("level")), None)
+    if level is None or tick.get("value") not in [t["id"] for t in mixed_use.basement_tests()] or not isinstance(tick.get("on"), bool):
+        return False
+    name = level["name"].replace(";", ",").replace(":", " ").strip()
+    return mixed_use.picks((read.get("building") or {}).get(MIXED)).get(name, {}).get("story") != 0
 
 
 def _rooms(read: dict, action: dict) -> list[dict]:
