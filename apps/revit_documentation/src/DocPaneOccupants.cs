@@ -97,10 +97,13 @@ internal sealed partial class DocPane
     private Border FloorTotal(JsonNode f)
     {
         var missing = f["missing"]?.GetValue<int>() ?? 0;
-        var people = Look.Words($"{f["people"]!.GetValue<int>():N0}" + (missing > 0 ? " so far" : "")).Bold();
+        var gap = Str(f, "gap");               // an enclosed space on the floor with no room: its people are in no count
+        var people = Look.Words($"{f["people"]!.GetValue<int>():N0}" + (missing > 0 || gap is not null ? " so far" : "")).Bold();
         var body = new StackPanel { Children = { Look.Row($"{Str(f, "name")} total", people, 0) } };
         if (missing > 0)
             body.Children.Add(Look.Words(missing == 1 ? "1 room has no count yet" : $"{missing} rooms have no count yet", Look.Caption, Mark("needs_input").Ink, 1));
+        if (gap is not null)
+            body.Children.Add(Look.Words(gap, Look.Caption, Mark("needs_input").Ink, 1));
         if (Str(f, "note") is { } note)
             body.Children.Add(Look.Words(note, Look.Caption, Mark("architect_review").Ink, 1));
         var card = Look.Card(body);

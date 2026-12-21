@@ -80,7 +80,8 @@ internal static class DocMarks
                     throw new InvalidOperationException($"Revit didn't bind {m.Name}");
                 // rooms in the copies of a group are told apart: each keeps its own answer
                 if (SharedParameterElement.Lookup(doc, m.Guid)?.GetDefinition() is { VariesAcrossGroups: false } made && m.On.Contains(BuiltInCategory.OST_Rooms))
-                    made.SetAllowVaryBetweenGroups(doc, true);
+                    try { made.SetAllowVaryBetweenGroups(doc, true); }
+                    catch (Autodesk.Revit.Exceptions.ArgumentException) when (m.Whole) { }       // Revit may not let a whole number vary: it is then alike in a group's copies
             }
         }
         finally

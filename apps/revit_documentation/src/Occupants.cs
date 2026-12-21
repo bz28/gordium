@@ -46,11 +46,13 @@ internal static class Occupants
         var pick = ours ?? all[0];
         try
         {
-            var node = new JsonObject { ["name"] = pick.Name, ["ours"] = ours is not null, ["count"] = "unknown", ["field"] = null, ["formula"] = null,
+            var node = new JsonObject { ["name"] = pick.Name, ["ours"] = ours is not null, ["count"] = "unknown", ["field"] = null,
                                         ["others"] = new JsonArray([.. all.Where(v => v.Id != pick.Id).Select(v => (JsonNode)v.Name)]) };
             if (CountField(doc, pick, ours is not null) is not { } field)
                 return new(node, _ => null);
             node["field"] = field.ColumnHeading;
+            if (ours is null)                   // every column that could be the count: with more than one the checker picks none
+                node["fields"] = new JsonArray([.. Candidates(pick).Select(f => (JsonNode)f.ColumnHeading)]);
             if (field.IsCalculatedField)
             {
                 node["count"] = "formula";
@@ -71,7 +73,7 @@ internal static class Occupants
     }
 
     private static Found Unread(string name) =>
-        new(new JsonObject { ["name"] = name, ["ours"] = false, ["count"] = "unknown", ["field"] = null, ["formula"] = null, ["others"] = new JsonArray() }, _ => null);
+        new(new JsonObject { ["name"] = name, ["ours"] = false, ["count"] = "unknown", ["field"] = null, ["others"] = new JsonArray() }, _ => null);
 
     /// <summary>What a room's own fields say now, as text (read_format.md, `occupants`).</summary>
     internal static JsonObject Fields(Room r, Found schedule) => new()
@@ -82,11 +84,12 @@ internal static class Occupants
         ["schedule"] = schedule.Count(r),
     };
 
-    /// <summary>Room schedules with "occupan" in the name (Occupant Load, Occupancy Schedule…), by name.</summary>
+    /// <summary>Room schedules with "occupan" in the name (Occupant Load, Occupancy Schedule…), by name; and any that shows
+    /// Gordium's own count, whatever it was renamed to, so a second one is never made beside it.</summary>
     private static List<ViewSchedule> Schedules(Document doc) =>
         [.. new FilteredElementCollector(doc).OfClass(typeof(ViewSchedule)).Cast<ViewSchedule>()
             .Where(v => !v.IsTemplate && !v.IsTitleblockRevisionSchedule && !v.IsInternalKeynoteSchedule && v.Definition.CategoryId == RoomsCategory
-                        && !v.Definition.IsKeySchedule && v.Name.Contains("occupan", StringComparison.OrdinalIgnoreCase))
+                        && !v.Definition.IsKeySchedule && (v.Name.Contains("occupan", StringComparison.OrdinalIgnoreCase) || CountField(doc, v, true) is not null))
             .OrderBy(v => v.Name, StringComparer.OrdinalIgnoreCase)];
 
     private static readonly Regex Counts = new(@"load|occupants|occ\.?\s*(count|no)|persons|people", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
@@ -100,7 +103,15 @@ internal static class Occupants
         var fields = def.GetFieldOrder().Select(def.GetField).ToList();
         if (SharedParameterElement.Lookup(doc, Load.Guid) is { } mine && fields.FirstOrDefault(f => f.ParameterId == mine.Id) is { } ours)
             return ours;
-        return own ? null : fields.LastOrDefault(f => !f.IsHidden && new[] { f.ColumnHeading, f.GetName() }.Any(n => n is not null && Counts.IsMatch(n) && !NotCounts.IsMatch(n)));
+        return own ? null : Candidates(v).LastOrDefault();
+    }
+
+    /// <summary>The shown columns named for a load or a number of occupants, in the schedule's order.</summary>
+    private static List<ScheduleField> Candidates(ViewSchedule v)
+    {
+        var def = v.Definition;
+        return [.. def.GetFieldOrder().Select(def.GetField)
+            .Where(f => !f.IsHidden && new[] { f.ColumnHeading, f.GetName() }.Any(n => n is not null && Counts.IsMatch(n) && !NotCounts.IsMatch(n)))];
     }
 
     /// <summary>A room's parameter by the id a schedule column gives: built in, or the project's own.</summary>

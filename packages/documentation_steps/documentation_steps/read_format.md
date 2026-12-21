@@ -54,7 +54,6 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `use` | string | `Gordium: Room use`: the **label** of a use in `rules\uses.yaml`, in any letter case. Unknown text counts as not confirmed | Not confirmed |
 | `facts` | string | `Gordium: Group facts` on the room. See below | Nothing answered |
 | `group` | string | `Gordium: Occupancy group`: a group in `rules\groups.yaml` or `none` (no group needed). Must match exactly. Unknown text counts as not approved | Not approved |
-
 | `occupants` | object | Step 05: what the room's own fields say now, as text: `function`, `factor` and `load` (Gordium's own three room fields, which its schedule shows), and `schedule` (the room's count as the project's occupant load schedule shows it: the parameter's value, or the formula's result) | A key is null when the field is blank or absent; `schedule` is null when there is no schedule or its count can't be read for the room |
 
 `state` is one of:
@@ -79,7 +78,7 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
 
 ## `occupant_schedule`
 
-A room schedule whose name has "occupan" in it (any letter case). The one Gordium made is taken first, then the first by name.
+A room schedule whose name has "occupan" in it (any letter case), or that shows Gordium's own count field whatever its name. The one Gordium made is taken first, then the first by name.
 
 | Field | Type | Meaning | Null when |
 |---|---|---|---|
@@ -87,7 +86,7 @@ A room schedule whose name has "occupan" in it (any letter case). The one Gordiu
 | `ours` | boolean | True for the schedule Gordium made (its count column is Gordium's own room field). Step 05 keeps it exactly up to date, on a click | Never |
 | `count` | string | `parameter`: the count column shows a room parameter that can be written. `formula`: it is a calculated column, never written. `unknown`: no count column was found, or one that can't be read | Never |
 | `field` | string | The count column's heading | No count column |
-| `formula` | string | The calculated column's formula, as Revit shows it | Not a formula, or Revit doesn't give it |
+| `fields` | array | The headings of every shown column that could be the count, `field` among them. With more than one, step 05 picks none: a person compares | Absent or one entry when only one could be |
 | `others` | array | Names of other schedules that matched and aren't compared | `[]` or absent when none |
 
 The checker writes a count into the architect's own parameter only when it is blank or lower than the count; a higher one, and text that isn't a whole number, are left as they are.

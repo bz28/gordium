@@ -71,6 +71,7 @@ two_functions: [live_work]
 # rest on). Chapter 10 has no rounding rule for an occupant load; 2902.1.1's (add, then round) is for plumbing fixtures.
 readings:
   rounding: "Gordium's reading: part of a person counts as a whole one, since the load 'shall be not less than' the area divided by the factor (1004.5). Each room is rounded up, then the rooms are added: never fewer than adding first."
+  share: "Gordium's reading: 202 counts the corridors, walls and closets in a gross floor area but doesn't say which room each belongs to. Gordium gives each room with a gross factor a part of them in proportion to its own area. Where the rooms' factors differ, which rooms they serve changes the count, so a person checks it."
 
 # 1004.8 [NY]: a concentrated business use area is the actual occupant load as approved, and never less than this.
 concentrated_business: {sq_ft_per_occupant: 50, area: gross}
