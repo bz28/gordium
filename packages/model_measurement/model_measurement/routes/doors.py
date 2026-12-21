@@ -185,9 +185,14 @@ def _within_unit(part, item, rooms, floor) -> None:
     units = [_unit_name(rooms.get(s)) for s in sides]
     if all(units) and units[0] == units[1]:
         from model_measurement.routes import _is_exit        # the routes' own exit test (imported here: no cycle)
-        story = floor.stories.get(item.get("level")) if floor is not None else None
+        level = item.get("level")
+        story = floor.stories.get(level) if floor is not None and isinstance(level, str) else None
         if story is None or not all(s in story.rooms for s in sides):
-            part["not_measured"]["moe_door_within_dwelling_unit"] = Stop("door_unit_not_marked", name=name).reason
+            part["not_measured"]["moe_door_within_dwelling_unit"] = Stop("door_unit_side_off_story", name=name).reason
+            return
+        if story.stops:                                  # a room of it not read (as units_on refuses: review round 2)
+            part["not_measured"]["moe_door_within_dwelling_unit"] = Stop(
+                "story_not_measured", reasons="; ".join(story.stops)).reason
             return
         try:
             dwelling_units._marked(story, rooms, _is_exit)
@@ -200,6 +205,10 @@ def _within_unit(part, item, rooms, floor) -> None:
                 return
         part["measures"]["moe_door_within_dwelling_unit"] = True
         part["more"]["dwelling_unit"] = units[0]
+    elif all(units) and "".join(units[0].casefold().split()) == "".join(units[1].casefold().split()):
+        # "Apt 1" and "APT1": one unit or two isn't known, as the count refuses them (review round 2)
+        part["not_measured"]["moe_door_within_dwelling_unit"] = Stop(
+            "units_mark_alike", names=", ".join(sorted(units))).reason
     elif all(units):
         part["measures"]["moe_door_within_dwelling_unit"] = False
     else:
@@ -257,13 +266,12 @@ def floor_steps(doors: list, description: dict, floor, holding) -> None:
         if OUTSIDE in sides:
             why["moe_door_floor_step"] = Stop("door_step_outside", name=name).reason
             continue
-        got, stop = [], None
-        for side in sides:
-            stop = _floor_of(side, item, items, read, reader, holding, name, unplaced(name))
-            if isinstance(stop, str):
-                break
-            got.append(stop)
-            stop = None
+        # each side's own floor first, both sides, then where the flights stand (review round 2)
+        got = [_floor_of(side, item, items, read, reader, name) for side in sides]
+        stop = next((g for g in got if isinstance(g, str)), None)
+        if stop is None:
+            stop = next((w for w in (_stair_beside(side, items, holding, name, unplaced(name)) for side in sides)
+                         if w is not None), None)
         if stop is not None:
             why["moe_door_floor_step"] = stop
             continue
@@ -271,7 +279,7 @@ def floor_steps(doors: list, description: dict, floor, holding) -> None:
         part["measures"]["moe_door_floor_step"] = 0.0 if step <= SAME else tidy(step)
 
 
-def _floor_of(side, item, items, read, reader, holding, name, unplaced):
+def _floor_of(side, item, items, read, reader, name):
     """The confirmed, level floor elevation (in) of the room on one side of the door, or why not (a reason's words)."""
     raw, room = items.get(side), read.get(side)
     if raw is None or room is None or reader is None:
@@ -284,14 +292,19 @@ def _floor_of(side, item, items, read, reader, holding, name, unplaced):
     if room.slope or room.unconfirmed is not None or room.level_reading:
         return Stop("door_step_floor_not_level", name=name, room=rname).reason
     try:
-        level = floor_elevation(raw, reader)
+        return floor_elevation(raw, reader)
     except InteriorStop:
         return Stop("door_step_floor_unconfirmed", name=name, room=rname).reason
+
+
+def _stair_beside(side, items, holding, name, unplaced):
+    """Why the floor of one side may be a stair's step or landing (None: it isn't): where the flights stand isn't
+    known, or one stands in the side's room."""
     if holding is None:
         return unplaced
     if side in holding:
-        return Stop("door_step_stair_room", name=name, room=rname).reason
-    return level
+        return Stop("door_step_stair_room", name=name, room=name_of(items[side])).reason
+    return None
 
 
 def _quoted(v) -> str:
