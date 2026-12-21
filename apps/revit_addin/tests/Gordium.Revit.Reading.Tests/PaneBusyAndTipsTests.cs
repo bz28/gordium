@@ -109,6 +109,22 @@ public sealed class PaneBusyAndTipsTests
     }
 
     [Fact]
+    public void The_confirm_dialogs_never_open_while_a_check_waits_or_runs()
+    {
+        // review round 5: refused only after the dialog, every tick was thrown away under "save your answers"
+        var view = Source("ResultsView.cs");
+        foreach (var method in new[] { "public void ConfirmUseReadings()", "public void ConfirmNotAStair()" })
+        {
+            var start = view.IndexOf(method, StringComparison.Ordinal);
+            Assert.True(start >= 0, method);
+            var guard = view.IndexOf("if (CheckRuns)\n        {\n            Say(PaneWords.ConfirmWhileChecking);\n            return;\n        }", start, StringComparison.Ordinal);
+            var dialog = view.IndexOf("new W.Window", start, StringComparison.Ordinal);
+            Assert.True(guard > start && guard < dialog, method + ": refused before its dialog is made");
+        }
+        Assert.Equal("A check is running: confirm these once it ends.", PaneWords.ConfirmWhileChecking);
+    }
+
+    [Fact]
     public void The_setup_foot_follows_the_busy_state_and_ignores_clicks_while_it_waits()
     {
         var view = Source("ResultsView.cs");

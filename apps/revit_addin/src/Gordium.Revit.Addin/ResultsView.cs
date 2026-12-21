@@ -3546,6 +3546,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// ticked ones written into Gordium: Use (one transaction) and the project checked again. Cancel writes nothing.</summary>
     public void ConfirmUseReadings()
     {
+        // never a dialog while a check waits or runs: its ticks could only be refused once confirmed (review round 5 of
+        // GOD-45); said before anything is chosen
+        if (CheckRuns)
+        {
+            Say(PaneWords.ConfirmWhileChecking);
+            return;
+        }
         var shown = UseReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
@@ -3626,6 +3633,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// Cancel writes nothing; an element unticked is left blank (never a No), so it still keeps the stairs in review.</summary>
     public void ConfirmNotAStair()
     {
+        // never a dialog while a check waits or runs: its ticks could only be refused once confirmed (review round 5 of
+        // GOD-45); said before anything is chosen
+        if (CheckRuns)
+        {
+            Say(PaneWords.ConfirmWhileChecking);
+            return;
+        }
         var shown = NotAStairReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
