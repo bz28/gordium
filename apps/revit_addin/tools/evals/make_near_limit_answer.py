@@ -10,8 +10,10 @@ made from:
     python apps/revit_addin/tools/evals/make_apartment_answer.py
     python apps/revit_addin/tools/evals/make_near_limit_answer.py
 
-Each row's status is the one the checker's comparison gives its reading (rule_format.formula.evaluate), or needs
-review where the row says so; the readings are made up (a render input, never a check of a model).
+Each row is a copy of the four-unit answer's own result of that rule (its section, quote and law), its open asks
+taken off; its status is the one the checker's comparison gives its reading (rule_format.formula.evaluate), and its
+name and reason say the reading is made up (a render input, never a check of a model). A row the checker gives no
+how-far words stops the tool: a render with nothing to compare is never made.
 """
 
 from __future__ import annotations
@@ -25,24 +27,23 @@ REPO = Path(__file__).resolve().parents[4]
 ANSWERS = REPO / "apps/revit_addin/tests/Gordium.Revit.Reading.Tests/answers"
 SOURCE = ANSWERS / "four_unit_apartment_check_answer.json"
 OUT = ANSWERS / "near_limit_check_answer.json"
-TEMPLATE = "general.bc_1010_1_1_door_width"
 
-# (row id, rule id, its title, the part it is of, its check, the measure, the reading, the row's outcome or None: the
-# checker's own); the rules and their checks as the Building Code's rulebook holds them (chapter_10.yaml)
+# (row id, rule id, its title, the part it is of, its check, the measure, the reading); the rules and their checks as
+# the Building Code's rulebook holds them (chapter_10.yaml)
 ROWS = [
     ("near.door_width_pass", "general.bc_1010_1_1_door_width",
      "Door clear width at least 32 in, from one leaf of a pair (BCNYS 1010.1.1)", "means_of_egress_door",
-     "moe_door_clear_width >= 32", "moe_door_clear_width", 31.9999999, None),
-    ("near.tread_depth_review", "general.bc_1011_5_2_tread_depth", "Stair treads at least 11 in deep (BCNYS 1011.5.2)",
-     "stair", "stair_tread_depth >= 11", "stair_tread_depth", 10.9999995, "needs_review"),
+     "moe_door_clear_width >= 32", "moe_door_clear_width", 31.9999999),
+    ("near.tread_depth_pass", "general.bc_1011_5_2_tread_depth", "Stair treads at least 11 in deep (BCNYS 1011.5.2)",
+     "stair", "stair_tread_depth >= 11", "stair_tread_depth", 10.9999995),
     ("near.guard_opening_at_limit", "general.bc_1015_4_guard_openings",
      "Guard openings under a 4 inch sphere (BCNYS 1015.4)", "open_side", "guard_opening_sphere < 4",
-     "guard_opening_sphere", 4.0, None),
+     "guard_opening_sphere", 4.0),
     ("near.guard_opening_under_a_cent", "general.bc_1015_4_guard_openings",
      "Guard openings under a 4 inch sphere (BCNYS 1015.4)", "open_side", "guard_opening_sphere < 4",
-     "guard_opening_sphere", 3.996, None),
+     "guard_opening_sphere", 3.996),
 ]
-STATUS = {"pass": "complies", "fail": "does_not_comply", "needs_review": "needs_review"}
+STATUS = {"pass": "complies", "fail": "does_not_comply"}
 MARK = {"complies": "✓", "does_not_comply": "✗", "needs_review": "?"}
 
 
@@ -53,21 +54,24 @@ def main() -> int:
 
     answer = json.loads(SOURCE.read_text(encoding="utf-8"))
     view = answer["result"]["view"]
-    template = next(i for i in view["items"] if i.get("rule") == TEMPLATE)
     items, groups = [], {}
-    for row_id, rule_id, title, part, check, measure, reading, outcome in ROWS:
-        if outcome is None:
-            outcome = "pass" if formula.evaluate(check, {measure: reading}, {measure: "number"}) else "fail"
+    for row_id, rule_id, title, part, check, measure, reading in ROWS:
+        template = next(i for i in view["items"] if i.get("rule") == rule_id)   # its own section, quote and law
+        outcome = "pass" if formula.evaluate(check, {measure: reading}, {measure: "number"}) else "fail"
         got = panel_data.figures({"id": rule_id, "for_each": part, "check": check}, {"outcome": outcome, "part": part,
                                  "id": row_id}, {"measures": {measure: reading}}, {}, {}, None)
         status = STATUS[outcome]
         item = copy.deepcopy(template)
-        item.update(id=row_id, rule=rule_id, name=f"{measure.replace('_', ' ').capitalize()} {reading:g} in · {title}",
-                    status=status, mark=MARK[status], reason=f"Measured {reading:g} in ({title}).",
-                    part={"part": part, "id": row_id, "name": row_id, "within": None})
+        said = f"{reading!r} in (a made-up reading, for the pane's pictures)"
+        item.update(id=row_id, rule=rule_id, name=f"{title}: {said}", status=status, mark=MARK[status],
+                    reason=f"Measured {said}.", part={"part": part, "id": row_id, "name": row_id, "within": None},
+                    asks=[], causes=[])
+        item.pop("open", None)                     # what it waits on: a made-up reading waits on nothing
         item.pop("figure", None)
         item.pop("how_far", None)
         item.update({k: v for k, v in got.items() if k in ("figure", "how_far")})
+        if not item.get("how_far"):
+            raise SystemExit(f"{row_id}: the checker gave no how-far words ({got}), so nothing to compare is drawn")
         item["detail"] = {**item["detail"], "line": item["reason"], "quotes": []}
         items.append(item)
         groups.setdefault(status, []).append(row_id)

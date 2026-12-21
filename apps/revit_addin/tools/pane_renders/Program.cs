@@ -1559,8 +1559,10 @@ internal static class Program
                                 p.Show(title, when, nearRows, Labels(near));
                                 p.OpenResult(item.Id);
                                 Settle(p.View);
-                                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
-                                      $"47 {item.Id}: its result's page is open");
+                                // its page open, its how-far words on it (every result's page says them; a pass has no callout)
+                                var howFar = item.Raw.GetProperty("how_far").GetString()!;
+                                Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(howFar, StringComparison.Ordinal)),
+                                      $"47 {item.Id}: its page says its how-far words ({howFar})");
                             });
                     }
                     else if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
