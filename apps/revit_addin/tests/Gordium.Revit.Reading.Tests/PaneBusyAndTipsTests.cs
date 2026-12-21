@@ -92,6 +92,23 @@ public sealed class PaneBusyAndTipsTests
     }
 
     [Fact]
+    public void The_results_writes_that_check_are_busy_from_the_click_and_end_on_every_path()
+    {
+        // the results foot's Save N answers and check, and the room uses' and not-a-stair confirmations: the same gap
+        // (coordinator, 2026-12-21: fixed here, not a follow-up); the view half is driven in the renders (16x)
+        var view = Source("ResultsView.cs");
+        Assert.Contains("AskCheck(() => _saveAnswers(writes));", view, StringComparison.Ordinal);
+        Assert.Contains("AskCheck(() => ConfirmReadings(writes));", view, StringComparison.Ordinal);
+        Assert.Contains("AskCheck(() => ConfirmNotStairs(writes));", view, StringComparison.Ordinal);
+        Assert.Contains("        Busy(true);\n        go();", view, StringComparison.Ordinal);
+        var pane = Source("ResultsPane.cs");
+        Assert.Contains("SaveAnswers(IReadOnlyList<MarkWrite> writes) => PostCheck(", pane, StringComparison.Ordinal);
+        Assert.Contains("ConfirmReadings(IReadOnlyList<MarkWrite> writes) => PostCheck(", pane, StringComparison.Ordinal);
+        Assert.Contains("ConfirmNotStairs(IReadOnlyList<MarkWrite> writes) => PostCheck(", pane, StringComparison.Ordinal);
+        Assert.Contains("        finally\n        {\n            CheckAskEnded();\n        }\n    }, refused: CheckAskEnded);", pane, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void The_setup_foot_follows_the_busy_state_and_ignores_clicks_while_it_waits()
     {
         var view = Source("ResultsView.cs");

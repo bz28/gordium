@@ -3515,7 +3515,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Say("Nothing to save yet: choose an answer first.");
             return;
         }
-        _saveAnswers(writes);
+        AskCheck(() => _saveAnswers(writes));
+    }
+
+    /// <summary>A write that checks after it (the foot's Save N answers and check, a room use or a not-a-stair confirmed)
+    /// asked for: the pane busy at the click, as Check again's (the header "Checking…", the foot's Save greyed), so no
+    /// second is queued while Revit hasn't taken this one (GOD-45, as Setup's Save); refused while one already waits or
+    /// runs. The pane's handler ends it on every path (ResultsPane.PostCheck).</summary>
+    private void AskCheck(Action go)
+    {
+        if (CheckRuns)
+        {
+            Say(PaneWords.SaveWhileChecking);
+            return;
+        }
+        Busy(true);
+        go();
     }
 
     public void OpenProjectInformation() => _projectInformation();
@@ -3596,7 +3611,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Say(Reading.UseReadings.NothingTicked);
             return;
         }
-        ConfirmReadings(writes);
+        AskCheck(() => ConfirmReadings(writes));
     }
 
     // ---- "Is this a stair?": the elements only their names say are no stair (NotAStairReadings; IDetailHost; ST-16) --
@@ -3660,7 +3675,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Say(Reading.NotAStairReadings.NothingTicked);
             return;
         }
-        ConfirmNotStairs(writes);
+        AskCheck(() => ConfirmNotStairs(writes));
     }
 
     // ---- check sets (docs/decisions/2026-11-29_check_sets.md; IListHost) --------------------------------------

@@ -1833,6 +1833,36 @@ internal static class Program
                               && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.StaleTopic),
                               "16w: the foot says Checking…, never Stale: run the check again");
                     });
+                    // GOD-45: the foot's Save N answers and check, clicked: greyed from the click until the check begins, a
+                    // second click writes nothing, and usable again once it ends with no check (a write refused)
+                    Step(make(theme, []), "16x_answers_save_waits_for_the_check_apartment", 1100, dark, p =>
+                    {
+                        p.Show(title, when, rows, Labels(apartment), questions, view: ResultsViewKind.WhatToFix);
+                        Settle(p.View);
+                        Button? Save() => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.SaveFootTag));
+                        void Click(Button? b) => b?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, b));
+                        foreach (var f in questions.Where(f => f.Choices.Count > 0 && f.Current is null))
+                        {
+                            p.Answer(f.Mark, f.Choices[0].Value);
+                            Settle(p.View);
+                            if (Save() is { IsEnabled: true })
+                                break;
+                        }
+                        Check(Save() is { IsEnabled: true }, "16x: an answer chosen, Save is on");
+                        Click(Save());
+                        Settle(p.View);
+                        Check(p.SavedAnswers == 1 && Save() is not { IsEnabled: true }, $"16x: from the click until the check begins, Save is greyed ({p.SavedAnswers} saved)");
+                        var greyed = FindAll<Button>(p.View).FirstOrDefault(b => Equals(b.Tag, ResultsView.SaveFootTag));
+                        Click(greyed);                          // a click that still lands is refused
+                        Settle(p.View);
+                        Check(p.SavedAnswers == 1, "16x: a second click while the check waits writes nothing");
+                        p.EndProgress();                        // the write ended with no check (ResultsPane.CheckAskEnded)
+                        Settle(p.View);
+                        Check(Save() is { IsEnabled: true }, "16x: the save ended without a check: Save usable again");
+                        Click(Save());
+                        Settle(p.View);
+                        Check(p.SavedAnswers == 2, "16x: and a click on it then saves");
+                    });
                     var exits = rows.Groups.SelectMany(g => g.AllRows).First(r => r.Name.Contains("Two exits", StringComparison.Ordinal) && r.Name.Contains("APARTMENT SOUTH L1", StringComparison.Ordinal));
                     foreach (var why in new[] { false, true })
                         Step(make(theme, []), why ? "17b_detail_why_open_apartment" : "17_detail_apartment", 900, dark, p =>
