@@ -358,3 +358,17 @@ def test_a_floor_below_the_ground_outside_is_at_most_0_in_above_it():
     d["openings"][0]["ground_outside"] = 140                            # uphill of a walk-out: 120 + 6 - 140 < 0
     assert one(d)["more"][LOW_FLOOR] == 0
     assert _rule_rows(d) == ["not_applicable"]
+
+
+def test_a_floor_partly_unconfirmed_or_any_high_top_given_gives_no_bound():
+    """Review round 2 of GOD-99: a description may send floor_elevation beside floor_unconfirmed (only Revit leaves
+    the elevation out then), and a high top given as any value counts."""
+    from model_measurement.interior.windows import FLOOR_UNCONFIRMED, LOFT_MAY_STAND, LOW_FLOOR
+    d = _low()
+    d["rooms"][0]["floor_unconfirmed"] = [[[0, 0], [10, 0], [10, 10]]]
+    p = one(d)
+    assert p["more"][LOW_FLOOR + "_not_known"] == FLOOR_UNCONFIRMED
+    assert p["measures"]["window_floor_proved_within_36"] is False
+    d = _low()
+    d["rooms"][0]["high_top_reading"] = ""
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND

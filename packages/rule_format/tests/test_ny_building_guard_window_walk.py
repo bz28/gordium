@@ -244,3 +244,30 @@ def test_window_openings_floor_bound(ctx, rules, where):
         if got != want:
             bad.append((where, op, proved, floor, grade, least, sphere, dev, got, want))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
+
+
+
+@pytest.mark.parametrize("where", ["unstated"])
+def test_r321_2_1_floor_bound_leaves_the_rule_as_before_unless_proved(where):
+    """The house law's R321.2.1 (review round 2 of GOD-99): proved within 48 in, not applicable; not proved, exactly the
+    rule before the clause; not given, reached as before or not known to be."""
+    house = REPO / "regulations/jurisdictions/new_york/new_york_state"          # the house law's rulebook
+    r = next(x for x in load(house / "5_building_code_rules/drafted/general.yaml")["rules"]
+             if x["id"] == "general.r321_2_1_window_fall_protection")
+    ctx, group, bad = Context.for_jurisdiction(house), UNSTATED, []
+    clause = " and not window_floor_proved_within_48"
+    assert clause in " ".join(r["applies_when"].split())
+    r0 = {**r, "applies_when": " ".join(r["applies_when"].split()).replace(clause, "")}
+    for op, proved, floor, (grade, least), sphere, dev in itertools.product(
+            TRI, FLOOR_PROVED, FLOOR_SILLS, GRADE_SILLS, TRI, DEVICES):
+        if proved is True and floor is not UNSTATED and grade is not UNSTATED and grade - floor > 48:
+            continue
+        m = {"window_operable": op, "window_sill_above_floor": floor, "window_sill_above_grade": grade,
+             "window_admits_4_in_sphere": sphere, **_devices(dev)}
+        before = _row(r0, "window", m, group, ctx)
+        got = _row(r, "window", {**m, "window_floor_proved_within_48": proved}, group, ctx)
+        want = ((before if before == "not_applicable" else "needs_review") if proved is UNSTATED
+                else "not_applicable" if proved else before)
+        if got != want:
+            bad.append((where, op, proved, floor, grade, sphere, dev, got, want))
+    assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"

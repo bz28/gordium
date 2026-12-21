@@ -78,10 +78,9 @@ STAIR_IN_ROOM = ("a stair, ramp or ladder may stand in the window's room (one is
 FLOOR_UNCONFIRMED = ("the window's room has no floor elevation confirmed by the slab under the whole room, so how high its "
                      "floor stands above the ground outside isn't known")
 FLOOR_SLOPES = "the window's room has a sloping floor, so how high its floor stands at the window isn't known"
-LOFT_MAY_STAND = ("a floor may stand within the window's room above its floor (a sleeping loft or mezzanine: the "
-                  "description doesn't say there are none, a room is drawn within another's height, or a thing with a "
-                  "high flat top stands in the room), so the walking surface below the window may be higher than the "
-                  "room's floor")
+LOFT_MAY_STAND = ("a floor may stand within the window's room above its floor (the description doesn't say there are no "
+                  "sleeping lofts, a room is drawn within another's height, or a thing with a flat top over 4 ft "
+                  "stands in the room), so the walking surface below the window may be higher than the room's floor")
 WELL_STATED = ("the window's marks state an area well (or one is given without its floor), whose floor may be lower than "
                "the ground read outside, so how high the floor stands above the surface below the window isn't known")
 LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
@@ -259,7 +258,7 @@ def _window(o: dict, operation, reader, rooms, stairs=(), lofts="not worked out"
     return part
 
 
-def _floor_above_grade_most(o, rooms, reader, stairs, lofts=None) -> float:
+def _floor_above_grade_most(o, rooms, reader, stairs, lofts) -> float:
     """The most the finished floor of the window's room can stand above the lowest finished grade or other surface
     below the window outside (GOD-99, 1015.8): the room's floor elevation (the slab top the host confirmed under the
     whole room) plus FLOOR_FINISH_MOST for a finish not drawn, less the lowest ground given outside the window (or an
@@ -274,11 +273,13 @@ def _floor_above_grade_most(o, rooms, reader, stairs, lofts=None) -> float:
     room = _room_of(o.get("room"), rooms)
     if room.get("floor_elevation") is None:
         raise _Unknown(FLOOR_UNCONFIRMED)
+    if room.get("floor_unconfirmed") not in (None, []):
+        raise _Unknown(FLOOR_UNCONFIRMED)            # part of the floor on no slab, or a step between slab tops
     if room.get("floor_slope") not in (None, 0):
         raise _Unknown(FLOOR_SLOPES)
     if _stair_in(o.get("room"), rooms, reader, stairs):
         raise _Unknown(STAIR_IN_ROOM)
-    if lofts is not None or room.get("high_top_reading"):
+    if lofts is not None or room.get("high_top_reading") is not None:
         raise _Unknown(LOFT_MAY_STAND)
     if o.get("stated_well") not in (None, {}):
         raise _Unknown(WELL_STATED)
