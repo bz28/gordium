@@ -1,0 +1,83 @@
+using System.IO;
+using Autodesk.Revit.DB;
+
+namespace GordiumDocs;
+
+/// <summary>One of the Documentation tab's marks: a shared text parameter on a Room, as Gordium's own marks are
+/// (apps/revit_addin: Marks.cs). The GUID is never changed: it is what makes it the same parameter in every project.</summary>
+internal sealed record DocMark(string Name, Guid Guid, string Description, params BuiltInCategory[] On);
+
+internal static class DocMarks
+{
+    internal const string Group = "Gordium";
+
+    internal static readonly DocMark Use = new("Gordium: Room use", new("5b0f6a0e-3c1d-4f57-9d0b-6a7e21c4b8f1"),
+        "The room's use as the architect confirmed it (Documentation, step 01). Blank: not confirmed.",
+        BuiltInCategory.OST_Rooms);
+    internal static readonly DocMark Answers = new("Gordium: Group facts", new("c83e1b52-7d46-4a0c-8f19-2be05d9a63c7"),
+        "What the architect stated that an occupancy group turns on, about a room or the building (Documentation, step 02).",
+        BuiltInCategory.OST_Rooms, BuiltInCategory.OST_ProjectInformation);
+    internal static readonly DocMark OccupancyGroup = new("Gordium: Occupancy group", new("e14d7c93-52ab-4b6e-a7f0-93c5d8e01b24"),
+        "The room's occupancy group as the architect approved it (2025 BCNYS Chapter 3; Documentation, step 02). Blank: not approved.",
+        BuiltInCategory.OST_Rooms);
+    internal static readonly DocMark NotRooms = new("Gordium: Not rooms", new("7a1d3f64-0c8e-4d25-b6b1-58e2f90c4ad7"),
+        "The enclosed spaces the architect said are not rooms: level @ x, y, area (Documentation, step 01).",
+        BuiltInCategory.OST_ProjectInformation);
+
+    internal static readonly IReadOnlyList<DocMark> All = [Use, Answers, OccupancyGroup, NotRooms];
+
+    // Gordium's own room marks, read only (Marks.cs): the Table 1004.5 row, and the egress use
+    internal static readonly Guid Function = new("de595662-5386-4cab-9245-600eefb9462d");
+    internal static readonly Guid EgressUse = new("0a732869-f46a-4fbd-bab9-4d60735d96f3");
+    // Gordium's project marks
+    internal static readonly Guid BuildingGroups = new("ea50d05c-05a2-46b3-aafc-6cbb22bf19ac");
+    internal static readonly Guid DwellingUnits = new("aa32131a-e757-47a3-abf8-9deb81d7a09a");
+
+    internal static string? Text(Element e, Guid mark)
+    {
+        var p = e.get_Parameter(mark);
+        return p is { StorageType: StorageType.String } && p.AsString() is { } s && s.Trim().Length > 0 ? s.Trim() : null;
+    }
+
+    /// <summary>Binds the marks a project doesn't have yet to what they are kept on, through a shared-parameter file made for the purpose
+    /// (the architect's own file setting is put back after), inside the caller's transaction (RevitMarks.AddMarks).</summary>
+    internal static void Bind(Document doc)
+    {
+        var missing = All.Where(m => !Bound(doc, m)).ToList();
+        if (missing.Count == 0)
+            return;
+        var app = doc.Application;
+        var file = Path.Combine(Path.GetTempPath(), $"gordium_docs_marks_{Guid.NewGuid():N}.txt");
+        File.WriteAllText(file, "");
+        var theirs = app.SharedParametersFilename;
+        try
+        {
+            app.SharedParametersFilename = file;
+            var definitions = app.OpenSharedParameterFile()
+                ?? throw new InvalidOperationException("Revit couldn't open Gordium's shared-parameter file " + file);
+            var group = definitions.Groups.get_Item(Group) ?? definitions.Groups.Create(Group);
+            foreach (var m in missing)
+            {
+                var on = app.Create.NewCategorySet();
+                foreach (var c in m.On)
+                    on.Insert(Category.GetCategory(doc, c));
+                var def = group.Definitions.Create(new ExternalDefinitionCreationOptions(m.Name, SpecTypeId.String.Text)
+                { GUID = m.Guid, Description = m.Description, UserModifiable = true, Visible = true });
+                var binding = app.Create.NewInstanceBinding(on);
+                if (!doc.ParameterBindings.Insert(def, binding, GroupTypeId.Data) && !doc.ParameterBindings.ReInsert(def, binding, GroupTypeId.Data))
+                    throw new InvalidOperationException($"Revit didn't bind {m.Name}");
+                // rooms in the copies of a group are told apart: each keeps its own answer
+                if (SharedParameterElement.Lookup(doc, m.Guid)?.GetDefinition() is { VariesAcrossGroups: false } made && m.On.Contains(BuiltInCategory.OST_Rooms))
+                    made.SetAllowVaryBetweenGroups(doc, true);
+            }
+        }
+        finally
+        {
+            app.SharedParametersFilename = theirs;
+            try { File.Delete(file); } catch (IOException) { }
+        }
+    }
+
+    private static bool Bound(Document doc, DocMark mark) => SharedParameterElement.Lookup(doc, mark.Guid) is { } p
+        && doc.ParameterBindings.get_Item(p.GetDefinition()) is InstanceBinding b && mark.On.All(c => b.Categories.Contains(Category.GetCategory(doc, c)));
+}
