@@ -247,6 +247,7 @@ class Part:
     fails: str | None = None
     notes: list = field(default_factory=list)
     ask: dict | None = None
+    also: dict | None = None        # a second question the same part turns on
     quiet: bool = False             # worked out without a word from the architect, and asks nothing: not a boundary on its own
 
 
@@ -392,12 +393,17 @@ def _unit(a, b, kind: str, ctx: Ctx) -> Part | None:
         # still holds there isn't settled by the words. Never a pass and never a fail from here; "No" keeps 420
         garage, garage_ask = _garage(a, b, ctx)
         if garage != NO:
-            return Part("Dwelling or sleeping unit beside a garage, 420.2" if wall else "Dwelling or sleeping unit over or under a garage, 420.3", cites, lo=0, hi=math.inf,
-                        kind=PARTITION if wall else HORIZONTAL, ask=garage_ask,
+            beside = "a garage" if garage == YES else "a Group S-2 or U room"
+            return Part(f"Dwelling or sleeping unit beside {beside}, 420.2" if wall else f"Dwelling or sleeping unit over or under {beside}, 420.3", cites, lo=0, hi=math.inf,
+                        kind=PARTITION if wall else HORIZONTAL, ask=garage_ask, also=ask,
                         block="Say whether this is a private garage or a mechanical-access parking garage: those follow 406.3.2 and 406.6.4" if garage is None
                         else "A private garage beside a home follows 406.3.2, and a mechanical-access one 406.6.4, which this step doesn't check: a person's check")
+    else:
+        garage_ask = None
     lo, hi, missing, half = _unit_minutes(ctx)
     notes = []
+    if garage_ask:                              # the "No" this rests on stays on the card, to be seen and taken back
+        cites = cites + ["Table 508.4 c"]
     if not (a.approved in units and b.approved in units):
         # 711.2.4.3's exception is for floors "separating dwelling units and sleeping units", and whether 708.3's
         # exception 2 reaches a unit's wall to another occupancy isn't settled by its words: the full hour is kept
@@ -416,9 +422,9 @@ def _unit(a, b, kind: str, ctx: Ctx) -> Part | None:
                      "for other fire partitions, not the lower one for corridor walls. The corridor's own wall (1020.2) is for the egress steps")
     why = "Dwelling or sleeping unit, 420.2" if wall else "Dwelling or sleeping unit, 420.3"
     if edge is None:
-        return Part(why, cites, lo=0, hi=hi, kind=PARTITION if wall else HORIZONTAL, ask=ask, notes=notes,
+        return Part(why, cites, lo=0, hi=hi, kind=PARTITION if wall else HORIZONTAL, ask=ask, also=garage_ask, notes=notes,
                     soft="Say whether this is the edge of a dwelling or sleeping unit (420.2)" if wall else "Say whether this floor is the edge of a dwelling or sleeping unit (420.3)")
-    return Part(why, cites, lo=lo, hi=hi, kind=PARTITION if wall else HORIZONTAL, soft=missing, ask=ask, notes=notes)
+    return Part(why, cites, lo=lo, hi=hi, kind=PARTITION if wall else HORIZONTAL, soft=missing, ask=ask or garage_ask, also=garage_ask if ask else None, notes=notes)
 
 
 def sprinklered(room, ctx: Ctx) -> tuple[bool | None, str | None]:
@@ -650,7 +656,7 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
         "walls": [] if floor else shown, "floors": shown if floor else [],
         "doors": opening, "door_required": None if floor or hi <= 0 or not opening else
         {"lo": None if door_lo == math.inf else door_lo, "hi": None if door_hi == math.inf else door_hi, "text": _needed(door_lo, door_hi, None)},
-        "asks": list({p.ask["key"]: p.ask for p in parts if p.ask}.values()), "notes": list(dict.fromkeys(notes)),
+        "asks": list({q["key"]: q for p in parts for q in (p.ask, p.also) if q}.values()), "notes": list(dict.fromkeys(notes)),
         "code": [_cite(c) for c in dict.fromkeys(cites)],
         "elements": [a.id, b.id, *[e["id"] for e in every if e["id"]]],
     }
@@ -707,7 +713,9 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
         return bool(r.approved) and said["incidental"].get(r.id) in rows()
 
     listed_ = lambda k: fire.get(k) if isinstance(fire.get(k), list) else []
-    walls = {w["id"]: w for w in listed_("walls") if isinstance(w, dict) and isinstance(w.get("id"), str)}
+    wall_ok = lambda w: isinstance(w, dict) and isinstance(w.get("id"), str) and (
+        w.get("kind") in ("line", "other") or w.get("kind") == "wall" and isinstance(w.get("openings"), list))
+    walls = {w["id"]: w for w in listed_("walls") if wall_ok(w)}
     floors = {f["id"]: f for f in listed_("floors") if isinstance(f, dict) and isinstance(f.get("id"), str)}
     door_ok = lambda d: isinstance(d, dict) and isinstance(d.get("wall"), str) and isinstance(d.get("rooms"), list)
     doors = [d for d in listed_("doors") if door_ok(d)]
@@ -716,7 +724,7 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
     wall_types, door_types = ([] if types_odd else _types(fire.get(k)) for k in ("wall_types", "door_types"))
     mark = (read.get("building") or {}).get(MARK)
     side, stacked = {}, {}
-    odd = len(listed_("doors")) - len(doors) + types_odd + (mark is not None and not isinstance(mark, str))    # an entry that isn't as read_format.md says: never read as "nothing there"
+    odd = len(listed_("doors")) - len(doors) + len(listed_("walls")) - len(walls) + types_odd + (mark is not None and not isinstance(mark, str))    # an entry that isn't as read_format.md says: never read as "nothing there"
     for p in listed_("pairs"):
         if not (isinstance(p, dict) and isinstance(p.get("a"), str) and isinstance(p.get("b"), str) and isinstance(p.get("between") or [], list)
                 and all(isinstance(i, str) for i in p.get("between") or [])):

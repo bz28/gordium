@@ -21,7 +21,7 @@ def facts(ctype="VB", system="NFPA 13"):
 
 def wall(rating="1 HR", id=None, **more):
     wall.n = getattr(wall, "n", 0) + 1
-    return {"id": id or f"w{wall.n}", "kind": "wall", "type": f"Wall {rating}", "type_id": f"wt:{rating}", "rating": rating, **more}
+    return {"id": id or f"w{wall.n}", "kind": "wall", "type": f"Wall {rating}", "type_id": f"wt:{rating}", "rating": rating, "openings": [], **more}
 
 
 def door(w, a, b, rating="45 min"):
@@ -844,6 +844,9 @@ def test_a_rated_wall_with_an_opening_that_isnt_a_door_never_passes(openings):
     rd["fire"]["walls"][0]["openings"] = openings
     c = card(rd)
     assert c["status"] == NEEDS and not fire(rd)["done"]
+    if not isinstance(openings, list):          # not a list at all: the wall isn't taken as read, and the page stops
+        assert "weren't read as they should be" in fire(rd)["blockers"][-1]
+        return
     assert "has an opening that isn't a door (" in c["reason"] and "707.6" in [x["section"] for x in c["code"]]
     if isinstance(openings, list) and isinstance(openings[0], str):
         assert openings[0] in c["reason"]
@@ -897,3 +900,36 @@ def test_a_home_beside_a_garage_is_a_persons_check_until_it_is_said_not_to_be_on
     w = wall(rating)
     c = card(model(h, g, approach="nonseparated", sides=[(h, g, w)], doors=[door(w, h, g, door_rating)], said=f"garage:{key}=No"))
     assert c["status"] == (FAIL if rating == "1/2 hr" else PASS) and c["required"]["lo"] == 60
+
+
+# ---- review round 3 ----------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("approach", ["nonseparated", "separated"])
+def test_a_no_to_the_garage_question_stays_on_the_card(approach):
+    h, g = room("House", use="dwelling_unit", area=1800, group="R-3"), room("Garage", use="parking", area=150, group="U")
+    rd = model(h, g, approach=approach, sides=[(h, g, wall("4 HR"))])
+    c = card(rd)
+    assert c["status"] == NEEDS and "beside a Group S-2 or U room" in " ".join(c["why"]) and "a garage" not in " ".join(c["why"])
+    rd["building"]["fire_protection"] = actions.writes(rd, {"do": "fire", "key": "garage", "rooms": [h["id"], g["id"]], "value": "No"})["writes"][0]["text"]
+    c = card(rd)
+    assert c["status"] == PASS and ("garage", "No") in [(x["key"], x["value"]) for x in c["asks"]]
+    assert "Table 508.4" in [x["section"] for x in c["code"]]
+    rd["building"]["fire_protection"] = rd["building"]["fire_protection"].replace("=No", "=Yes")
+    assert "beside a garage" in " ".join(card(rd)["why"])
+
+
+def test_the_units_edge_can_still_be_said_beside_a_garage():
+    a, g = room("Lobby", area=300, group="R-2"), room("Parking", area=3000, group="S-2")
+    key = fp.pair_key(a["id"], g["id"])
+    c = card(model(a, g, approach="nonseparated", sides=[(a, g, wall("2 HR"))], said=f"garage:{key}=Yes"))
+    assert c["status"] == NEEDS and sorted(x["key"] for x in c["asks"]) == ["garage", "unit"]
+
+
+@pytest.mark.parametrize("change", [{"kind": "x"}, {"openings": None}, {"kind": None}])
+def test_a_wall_entry_of_no_known_kind_or_with_no_openings_list_stops_the_page(change):
+    a, b = flat(), flat("Flat B")
+    rd = model(a, b, approach=None, sides=[(a, b, wall("1 HR"))])
+    assert fire(rd)["done"]
+    rd["fire"]["walls"][0].update(change)
+    f = fire(rd)
+    assert not f["done"] and "weren't read as they should be" in f["blockers"][-1]

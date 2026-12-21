@@ -1,296 +1,301 @@
 {
- "format": "gordium_docs_read/1",
- "project": "Bar and apartments (sample)",
- "phase": "New Construction",
- "levels": [
-  {
-   "id": "L1",
-   "name": "Level 1",
-   "elevation_ft": 0,
-   "floor_sf": 4100
-  },
-  {
-   "id": "L2",
-   "name": "Level 2",
-   "elevation_ft": 10,
-   "floor_sf": 950
-  }
- ],
- "rooms": [
-  {
-   "id": "r1",
-   "name": "Bar",
-   "number": "101",
-   "level": "L1",
-   "state": "placed",
-   "area_sf": 1100,
-   "use": "Bar or tavern, standing",
-   "facts": null,
-   "group": "A-2"
-  },
-  {
-   "id": "r2",
-   "name": "Dining",
-   "number": "102",
-   "level": "L1",
-   "state": "placed",
-   "area_sf": 1300,
-   "use": "Dining, tables and chairs",
-   "facts": null,
-   "group": "A-2"
-  },
-  {
-   "id": "r3",
-   "name": "Shop",
-   "number": "103",
-   "level": "L1",
-   "state": "placed",
-   "area_sf": 600,
-   "use": "Retail sales floor",
-   "facts": null,
-   "group": "M"
-  },
-  {
-   "id": "r4",
-   "name": "Apartment",
-   "number": "104",
-   "level": "L1",
-   "state": "placed",
-   "area_sf": 700,
-   "use": "Dwelling unit, whole",
-   "facts": null,
-   "group": "R-2"
-  },
-  {
-   "id": "r5",
-   "name": "Boiler Room",
-   "number": "105",
-   "level": "L1",
-   "state": "placed",
-   "area_sf": 120,
-   "use": "Mechanical or electrical room",
-   "facts": null,
-   "group": "A-2"
-  },
-  {
-   "id": "r6",
-   "name": "Office",
-   "number": "106",
-   "level": "L1",
-   "state": "placed",
-   "area_sf": 200,
-   "use": "Office",
-   "facts": null,
-   "group": "A-2"
-  },
-  {
-   "id": "r7",
-   "name": "Apartment 2",
-   "number": "107",
-   "level": "L2",
-   "state": "placed",
-   "area_sf": 900,
-   "use": "Dwelling unit, whole",
-   "facts": null,
-   "group": "R-2"
-  }
- ],
- "empty_areas": [],
- "unread_levels": [],
- "building": {
-  "groups": null,
-  "facts": "governing_code=Building Code; construction_type=VB; stories_above_grade=2; building_height_ft=20; sprinkler_system=NFPA 13R",
-  "dwelling_units": null,
-  "not_rooms": null,
-  "mixed_use": "Level 1: approach=separated, story=1; Level 2: approach=separated, story=2",
-  "fire_protection": "incidental:r5=boiler"
- },
- "fire": {
-  "walls": [
-   {
-    "id": "w2",
-    "kind": "wall",
-    "type": "Interior - 5\" Partition",
-    "type_id": "wt0",
-    "rating": null
-   },
-   {
-    "id": "w3",
-    "kind": "wall",
-    "type": "Interior - 2 hr Shaft Wall",
-    "type_id": "wt2",
-    "rating": "2 HR"
-   },
-   {
-    "id": "w1",
-    "kind": "wall",
-    "type": "Interior - 1 hr Partition",
-    "type_id": "wt1",
-    "rating": "1 HR"
-   },
-   {
-    "id": "w4",
-    "kind": "wall",
-    "type": "Interior - 1 hr Partition",
-    "type_id": "wt1",
-    "rating": "1 HR"
-   },
-   {
-    "id": "sep1",
-    "kind": "line"
-   },
-   {
-    "id": "w5",
-    "kind": "wall",
-    "type": "Interior - 1/2 hr",
-    "type_id": "wt05",
-    "rating": "30 min"
-   }
+  "format": "gordium_docs_read/1",
+  "project": "Bar and apartments (sample)",
+  "phase": "New Construction",
+  "levels": [
+    {
+      "id": "L1",
+      "name": "Level 1",
+      "elevation_ft": 0,
+      "floor_sf": 4100
+    },
+    {
+      "id": "L2",
+      "name": "Level 2",
+      "elevation_ft": 10,
+      "floor_sf": 950
+    }
   ],
-  "floors": [
-   {
-    "id": "f1",
-    "kind": "floor",
-    "type": "Wood Joist 10\" - Wood Finish",
-    "type_id": "ft1",
-    "rating": null
-   }
+  "rooms": [
+    {
+      "id": "r1",
+      "name": "Bar",
+      "number": "101",
+      "level": "L1",
+      "state": "placed",
+      "area_sf": 1100,
+      "use": "Bar or tavern, standing",
+      "facts": null,
+      "group": "A-2"
+    },
+    {
+      "id": "r2",
+      "name": "Dining",
+      "number": "102",
+      "level": "L1",
+      "state": "placed",
+      "area_sf": 1300,
+      "use": "Dining, tables and chairs",
+      "facts": null,
+      "group": "A-2"
+    },
+    {
+      "id": "r3",
+      "name": "Shop",
+      "number": "103",
+      "level": "L1",
+      "state": "placed",
+      "area_sf": 600,
+      "use": "Retail sales floor",
+      "facts": null,
+      "group": "M"
+    },
+    {
+      "id": "r4",
+      "name": "Apartment",
+      "number": "104",
+      "level": "L1",
+      "state": "placed",
+      "area_sf": 700,
+      "use": "Dwelling unit, whole",
+      "facts": null,
+      "group": "R-2"
+    },
+    {
+      "id": "r5",
+      "name": "Boiler Room",
+      "number": "105",
+      "level": "L1",
+      "state": "placed",
+      "area_sf": 120,
+      "use": "Mechanical or electrical room",
+      "facts": null,
+      "group": "A-2"
+    },
+    {
+      "id": "r6",
+      "name": "Office",
+      "number": "106",
+      "level": "L1",
+      "state": "placed",
+      "area_sf": 200,
+      "use": "Office",
+      "facts": null,
+      "group": "A-2"
+    },
+    {
+      "id": "r7",
+      "name": "Apartment 2",
+      "number": "107",
+      "level": "L2",
+      "state": "placed",
+      "area_sf": 900,
+      "use": "Dwelling unit, whole",
+      "facts": null,
+      "group": "R-2"
+    }
   ],
-  "doors": [
-   {
-    "id": "d1",
-    "wall": "w1",
-    "type": "Single-Flush: 36\" x 84\"",
-    "type_id": "dt:20 min",
-    "rating": "20 min",
-    "rooms": [
-     "r4",
-     "r3"
-    ]
-   },
-   {
-    "id": "d2",
-    "wall": "w3",
-    "type": "Single-Flush: 36\" x 84\" 90 min",
-    "type_id": "dt:90 min",
-    "rating": "90 min",
-    "rooms": [
-     "r1",
-     "r3"
-    ]
-   }
-  ],
-  "problems": [],
-  "pairs": [
-   {
-    "a": "r4",
-    "b": "r1",
-    "between": [
-     "w2"
-    ]
-   },
-   {
-    "a": "r1",
-    "b": "r3",
-    "between": [
-     "w3"
-    ]
-   },
-   {
-    "a": "r4",
-    "b": "r3",
-    "between": [
-     "w1"
-    ]
-   },
-   {
-    "a": "r2",
-    "b": "r5",
-    "between": [
-     "w4"
-    ]
-   },
-   {
-    "a": "r2",
-    "b": "r1",
-    "between": [
-     "sep1"
-    ]
-   },
-   {
-    "a": "r6",
-    "b": "r2",
-    "between": [
-     "w5"
-    ]
-   }
-  ],
-  "stacks": [
-   {
-    "below": "r3",
-    "above": "r7",
+  "empty_areas": [],
+  "unread_levels": [],
+  "building": {
+    "groups": null,
+    "facts": "governing_code=Building Code; construction_type=VB; stories_above_grade=2; building_height_ft=20; sprinkler_system=NFPA 13R",
+    "dwelling_units": null,
+    "not_rooms": null,
+    "mixed_use": "Level 1: approach=separated, story=1; Level 2: approach=separated, story=2",
+    "fire_protection": "incidental:r5=boiler"
+  },
+  "fire": {
+    "walls": [
+      {
+        "id": "w2",
+        "kind": "wall",
+        "type": "Interior - 5\" Partition",
+        "type_id": "wt0",
+        "rating": null,
+        "openings": []
+      },
+      {
+        "id": "w3",
+        "kind": "wall",
+        "type": "Interior - 2 hr Shaft Wall",
+        "type_id": "wt2",
+        "rating": "2 HR",
+        "openings": []
+      },
+      {
+        "id": "w1",
+        "kind": "wall",
+        "type": "Interior - 1 hr Partition",
+        "type_id": "wt1",
+        "rating": "1 HR",
+        "openings": []
+      },
+      {
+        "id": "w4",
+        "kind": "wall",
+        "type": "Interior - 1 hr Partition",
+        "type_id": "wt1",
+        "rating": "1 HR",
+        "openings": []
+      },
+      {
+        "id": "sep1",
+        "kind": "line"
+      },
+      {
+        "id": "w5",
+        "kind": "wall",
+        "type": "Interior - 1/2 hr",
+        "type_id": "wt05",
+        "rating": "30 min",
+        "openings": []
+      }
+    ],
     "floors": [
-     "f1"
+      {
+        "id": "f1",
+        "kind": "floor",
+        "type": "Wood Joist 10\" - Wood Finish",
+        "type_id": "ft1",
+        "rating": null
+      }
+    ],
+    "doors": [
+      {
+        "id": "d1",
+        "wall": "w1",
+        "type": "Single-Flush: 36\" x 84\"",
+        "type_id": "dt:20 min",
+        "rating": "20 min",
+        "rooms": [
+          "r4",
+          "r3"
+        ]
+      },
+      {
+        "id": "d2",
+        "wall": "w3",
+        "type": "Single-Flush: 36\" x 84\" 90 min",
+        "type_id": "dt:90 min",
+        "rating": "90 min",
+        "rooms": [
+          "r1",
+          "r3"
+        ]
+      }
+    ],
+    "problems": [],
+    "pairs": [
+      {
+        "a": "r4",
+        "b": "r1",
+        "between": [
+          "w2"
+        ]
+      },
+      {
+        "a": "r1",
+        "b": "r3",
+        "between": [
+          "w3"
+        ]
+      },
+      {
+        "a": "r4",
+        "b": "r3",
+        "between": [
+          "w1"
+        ]
+      },
+      {
+        "a": "r2",
+        "b": "r5",
+        "between": [
+          "w4"
+        ]
+      },
+      {
+        "a": "r2",
+        "b": "r1",
+        "between": [
+          "sep1"
+        ]
+      },
+      {
+        "a": "r6",
+        "b": "r2",
+        "between": [
+          "w5"
+        ]
+      }
+    ],
+    "stacks": [
+      {
+        "below": "r3",
+        "above": "r7",
+        "floors": [
+          "f1"
+        ]
+      }
+    ],
+    "wall_types": [
+      {
+        "id": "wt0",
+        "name": "Interior - 5\" Partition",
+        "rating": null,
+        "used": 14
+      },
+      {
+        "id": "wt1",
+        "name": "Interior - 1 hr Partition",
+        "rating": "1 HR",
+        "used": 6
+      },
+      {
+        "id": "wt2",
+        "name": "Interior - 2 hr Shaft Wall",
+        "rating": "2 HR",
+        "used": 2
+      },
+      {
+        "id": "wt05",
+        "name": "Interior - 1/2 hr",
+        "rating": "30 min",
+        "used": 1
+      },
+      {
+        "id": "wt3",
+        "name": "Generic - 8\" Masonry",
+        "rating": "3 HR",
+        "used": 0
+      },
+      {
+        "id": "wt4",
+        "name": "Exterior - Brick on CMU",
+        "rating": "2",
+        "used": 0
+      }
+    ],
+    "door_types": [
+      {
+        "id": "dt:20 min",
+        "name": "Single-Flush: 36\" x 84\"",
+        "rating": "20 min",
+        "used": 9
+      },
+      {
+        "id": "dt:90 min",
+        "name": "Single-Flush: 36\" x 84\" 90 min",
+        "rating": "90 min",
+        "used": 1
+      },
+      {
+        "id": "dt45",
+        "name": "Single-Flush: 36\" x 84\" 45 min",
+        "rating": "45 min",
+        "used": 0
+      }
     ]
-   }
-  ],
-  "wall_types": [
-   {
-    "id": "wt0",
-    "name": "Interior - 5\" Partition",
-    "rating": null,
-    "used": 14
-   },
-   {
-    "id": "wt1",
-    "name": "Interior - 1 hr Partition",
-    "rating": "1 HR",
-    "used": 6
-   },
-   {
-    "id": "wt2",
-    "name": "Interior - 2 hr Shaft Wall",
-    "rating": "2 HR",
-    "used": 2
-   },
-   {
-    "id": "wt05",
-    "name": "Interior - 1/2 hr",
-    "rating": "30 min",
-    "used": 1
-   },
-   {
-    "id": "wt3",
-    "name": "Generic - 8\" Masonry",
-    "rating": "3 HR",
-    "used": 0
-   },
-   {
-    "id": "wt4",
-    "name": "Exterior - Brick on CMU",
-    "rating": "2",
-    "used": 0
-   }
-  ],
-  "door_types": [
-   {
-    "id": "dt:20 min",
-    "name": "Single-Flush: 36\" x 84\"",
-    "rating": "20 min",
-    "used": 9
-   },
-   {
-    "id": "dt:90 min",
-    "name": "Single-Flush: 36\" x 84\" 90 min",
-    "rating": "90 min",
-    "used": 1
-   },
-   {
-    "id": "dt45",
-    "name": "Single-Flush: 36\" x 84\" 45 min",
-    "rating": "45 min",
-    "used": 0
-   }
-  ]
- }
+  }
 }
