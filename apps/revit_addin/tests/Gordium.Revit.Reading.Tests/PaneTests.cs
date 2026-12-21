@@ -219,14 +219,21 @@ public sealed class PaneTests
     }
 
     /// <summary>No Check again in the header before anything was checked (the welcome's Check project and the form's
-    /// Save are the one action); once results were shown, it stays.</summary>
+    /// Save are the one action); once results were shown, it stays, except on Project details, whose foot holds the one
+    /// check button (design pass section 6, GOD-29: the Summary had two).</summary>
     [Fact]
     public void The_header_says_check_again_only_after_a_check()
     {
         Assert.False(PaneWords.HeaderCheckAgain(PaneShows.Welcome, false));
         Assert.False(PaneWords.HeaderCheckAgain(PaneShows.Setup, false));
-        Assert.True(PaneWords.HeaderCheckAgain(PaneShows.Setup, true));
+        Assert.False(PaneWords.HeaderCheckAgain(PaneShows.Setup, true));
         Assert.True(PaneWords.HeaderCheckAgain(PaneShows.Results, true));
+        // the form's foot names its button as the header would: "Check" before a check, "Check again" after, "Save and
+        // check" over anything chosen; never "Start check"
+        Assert.Equal("Check", PaneWords.SetupCheck(0, false));
+        Assert.Equal(CheckWords.Idle(true), PaneWords.SetupCheck(0, true));
+        Assert.Equal("Save and check", PaneWords.SetupCheck(3, true));
+        Assert.DoesNotContain("\"Start check\"", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("PaneWords.HeaderCheckAgain(PaneShows.Setup, _everShown)", Read("ResultsView.cs"), StringComparison.Ordinal);
     }
 

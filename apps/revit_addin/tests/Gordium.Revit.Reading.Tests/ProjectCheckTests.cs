@@ -100,7 +100,7 @@ public sealed class ProjectCheckTests(RealWorker worker) : IClassFixture<RealWor
         Assert.Null(ProjectQuestions.StillAsked(q with { Field = null }, changed: false, stale: false));
         // the pane draws it under the question's control, never in place of the question
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"));
-        Assert.Contains("if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)", view, StringComparison.Ordinal);
+        Assert.Contains("if (ProjectQuestions.StillAsked(q, changed: chosen is not null && answers.Changes(f), stale: stale) is { } still)", view, StringComparison.Ordinal);
     }
 
     /// <summary>The read's timings (the log's <c>read_steps</c>) never reach the worker: the same project prepared with

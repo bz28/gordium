@@ -26,7 +26,7 @@ public static class ProjectQuestions
 
     /// <summary>The card's line about saving (strings.md: "Set on Project Information. Nothing is saved until you click
     /// Save.").</summary>
-    public const string NothingSaved = "Nothing is saved until you click Save. Save is one step you can undo (Ctrl+Z).";
+    public const string NothingSaved = "Nothing is saved until you click Save at the foot of the pane. Save is one step you can undo (Ctrl+Z).";
 
     /// <summary>Why the checker still asks a question whose field already holds a usable value (GOD-12 item 4: the use and
     /// the occupancy group disagreeing asked "Set the building's use" again over a use already set, its reason hidden, so
@@ -263,6 +263,15 @@ public static class ProjectQuestions
         return Fields(questions).Count(draft.Changes);
     }
 
+    /// <summary>How many answers the pane foot's one Save would write (Decision 6): every field of the project's facts
+    /// the draft changes (chosen, and not what the mark holds already), each once.</summary>
+    public static int PendingCount(IReadOnlyList<SetupField> fields, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(draft);
+        return fields.DistinctBy(f => f.Mark.Guid).Count(draft.Changes);
+    }
+
     /// <summary>The writes a Save makes, and the answers it refuses with why: SetupDraft.Writes over the questions'
     /// fields only (an answer to anything else is never written from here).</summary>
     public static (IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems) Writes(IReadOnlyList<ProjectQuestion> questions, SetupDraft draft)
@@ -271,13 +280,20 @@ public static class ProjectQuestions
         return draft.Writes(Fields(questions));
     }
 
-    /// <summary>The Save button's words: "Save 2 answers and check again".</summary>
+    /// <summary>The pane foot's one Save button (Decision 6, Ben 2026-12-20): "Save 2 answers and check". Shown only while
+    /// an answer is pending (<paramref name="unsaved"/> above 0); its words for none are kept for a screen reader.</summary>
     public static string SaveWords(int unsaved) => unsaved switch
     {
-        0 => "Save and check again",
-        1 => "Save 1 answer and check again",
-        _ => $"Save {unsaved} answers and check again",
+        0 => "Save and check",
+        1 => "Save 1 answer and check",
+        _ => $"Save {unsaved} answers and check",
     };
+
+    /// <summary>The words beside the foot's Save: one undo step for every answer.</summary>
+    public const string OneUndo = "One undo";
+
+    /// <summary>The foot's Save's hover words.</summary>
+    public const string SaveTip = "Writes every answer you chose to Project Information as one step (Ctrl+Z undoes it), then checks the project again";
 
     /// <summary>The unit said beside a length's or an area's box: its symbol, and when Gordium can't read the project's
     /// units, what to type instead (feet for a length, square feet for an area: after #193 an area said "type feet").</summary>

@@ -451,6 +451,18 @@ draws each screen through one step contract (`SetupStep.cs`, GOD-21: `ProjectSte
 `RoomsStep.cs`, `MoreFactsStep.cs`) and one set of shared controls (`SetupControls.cs`); each screen's name, question
 and summary line are decided in `Gordium.Revit.Reading/SetupPages.cs` (`SetupPagesTests.cs`).
 
+**Answering in place** (Linear GOD-29, the design pass's Decisions 5 and 6, Ben 2026-12-20): a yes/no fact or question
+is one toggle that starts blank (knob in the middle, dashed, "Not answered"); its right half answers Yes, its left half
+No, Y and N say their side, and "Clear answer" (right-click, or Delete) takes an unsaved answer back. A blank is never
+a No, and Space or Enter on a blank toggle answers nothing. Any other single answer is a "Choose… ▾" menu. The rules
+are `YesNoToggle` and `ChooseMenu` (Revit-free, `AnswerInPlaceTests.cs`); `AnswerSwitch.cs` only draws them. In the
+results, a question card and its result's page both ask the question with that control, into one draft; the pane's
+foot then shows one "Save N answers and check" (one undo), which writes through `SetupDraft.Writes`, the same writes
+the Setup form's Save makes. Step 4 (More facts) groups its facts by topic with a search (`FactTopics`), the building
+checklist as "What's in the building". The four setup screens draw no question heading (the step line says what each
+is), Code books says why each book applies on screen, and the Summary has one check button and says the rules are
+drafts.
+
 **Three tabs, the address first** (GOD-6, Ben 2026-11-30; **Project details** sits left of **Check** on the ribbon):
 
 - **Project:** the address is the first input (`Gordium: Address` on Project Information; Revit's own Project Address

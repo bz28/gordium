@@ -58,10 +58,10 @@ public sealed class ExportFootTests
         Assert.True(PaneWords.ActionsOpen(checking: false));
         var src = Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin");
         var view = File.ReadAllText(Path.Combine(src, "ResultsView.cs"));
-        var list = File.ReadAllText(Path.Combine(src, "ResultsList.cs"));
-        // the card's Save greyed as drawn and as the check begins or ends, the foot's buttons too
-        Assert.Contains("IsEnabled = n > 0 && PaneWords.ActionsOpen(item.Host.CheckRuns)", list, StringComparison.Ordinal);
-        Assert.Contains("save.IsEnabled = n > 0 && PaneWords.ActionsOpen(CheckRuns);", view, StringComparison.Ordinal);
+        // the pane foot's one Save (GOD-29: none in a card) greyed while a check waits or runs, saying why on its hover,
+        // the foot's buttons too
+        Assert.Contains("f.Button.IsEnabled = n > 0 && PaneWords.ActionsOpen(CheckRuns);", view, StringComparison.Ordinal);
+        Assert.Contains("f.Button.ToolTip = CheckRuns ? PaneWords.CheckingFoot : ProjectQuestions.SaveTip;", view, StringComparison.Ordinal);
         Assert.Contains("public bool CheckRuns => _checkAgainState.Busy;", view, StringComparison.Ordinal);
         Assert.Contains("PaneWords.ExportLabel(sets, Stale, CheckRuns)", view, StringComparison.Ordinal);
         // the one Export ▾ button holds Summary and Excel: greyed as a whole, saying why on hover (GOD-28 over GOD-21's two buttons)
@@ -71,7 +71,7 @@ public sealed class ExportFootTests
         Assert.True(Count(view, "ActionsFollowCheck();") >= 3);
         var flat = view.Replace("\r\n", "\n", StringComparison.Ordinal);
         Assert.Contains("if (began)\n            ActionsFollowCheck();", flat, StringComparison.Ordinal);
-        // Enter on the card's foot goes through SaveAnswers, which refuses while a check runs
+        // Enter on a card's foot goes through SaveAll, which refuses while a check runs (as SaveFields does)
         Assert.Contains("if (CheckRuns)\n        {\n            Say(PaneWords.SaveWhileChecking);", flat, StringComparison.Ordinal);
     }
 

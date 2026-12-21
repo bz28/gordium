@@ -240,10 +240,11 @@ public static class PaneWords
         shows == PaneShows.Welcome && !everShownResults;
 
     /// <summary>Whether the header shows Check again: once a check's results were shown here (before that, the welcome's
-    /// Check project and the Setup form's Save are the one action), and never while the Setup form is shown before the
-    /// first check.</summary>
+    /// Check project and the Setup form's Save are the one action), and never while Project details are shown: there the
+    /// form's foot holds the one check button, "Check again" or "Save and check" (design pass section 6, Ben 2026-12-20:
+    /// the Summary had two). A check running keeps its Cancel in the header (the view's own rule).</summary>
     public static bool HeaderCheckAgain(PaneShows shows, bool everShownResults) =>
-        everShownResults && shows != PaneShows.Welcome;
+        everShownResults && shows is not (PaneShows.Welcome or PaneShows.Setup);
 
     /// <summary>The header's line under the title when nothing is checked yet.</summary>
     public const string NotCheckedYet = "Not checked yet";
@@ -301,6 +302,12 @@ public static class PaneWords
     /// in one step), so "Save 6 and check" stood under "5 facts decide which laws apply"; what it writes is said on its
     /// hover ("Saves 6 facts to Project Information").</summary>
     public static string SaveAndCheck(int _) => "Save and check";
+
+    /// <summary>Project details' one check button (design pass section 6): "Save and check" while anything chosen is not
+    /// saved, else the header's own name for checking, "Check" before any check's results were shown here and "Check
+    /// again" after (CheckWords.Idle): never "Start check".</summary>
+    public static string SetupCheck(int changes, bool everShownResults) =>
+        changes > 0 ? SaveAndCheck(changes) : CheckWords.Idle(everShownResults);
 
     /// <summary>Start's words while it waits (eval of the UX stack: a greyed "Save 2 and check" read as an action
     /// refused): what the architect still sets, "3 steps left to set" or "1 step left to set" (the numbered steps, as the
@@ -378,7 +385,7 @@ public static class PaneWords
     /// <summary>Said when an answer is saved (Enter on the card's foot) while a check runs: nothing is written.</summary>
     public const string SaveWhileChecking = "A check is running: save your answers once it ends. Nothing was written.";
 
-    /// <summary>Whether the foot's Summary and Excel, and a questions card's Save, can be clicked: never while a check runs
+    /// <summary>Whether the foot's Summary and Excel, and the pane foot's one Save, can be clicked: never while a check runs
     /// (they would act on results the check is about to replace, or start a second check).</summary>
     public static bool ActionsOpen(bool checking) => !checking;
 
@@ -662,10 +669,6 @@ public static class PaneWords
     public const string CodeMenuTip = "Codes shown. Gordium checks every code that applies; this only sets which topics are shown, the rest " +
                                       "folded into one line (By code always shows the whole code). Every fail is still shown at the top, and " +
                                       "the headline counts what is left out.";
-
-    /// <summary>The detail's "Answer N questions" tooltip (independent review of PR 5: it sent the architect to What to fix,
-    /// which Topics replaces): the questions are asked where the button opens them.</summary>
-    public const string AnswerTip = "Opens the questions where they are asked: answer them there, then Save and check again";
 
     /// <summary>Said after "Still open: …" once the results are stale (model changed, or the check cancelled): the counts
     /// are the last check's (review round 2 of the check-first stack).</summary>

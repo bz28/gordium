@@ -57,6 +57,16 @@ public sealed class LookedAt
         return row.Section is ListSection.Review or ListSection.ByHand;
     }
 
+    /// <summary>Whether a row's line draws the "Looked at" box: a row that takes one (<see cref="Tickable"/>), with no
+    /// "Done, I checked it" tick of its own (one checkbox a row: Ben, 2026-12-14), and never a question's row (design
+    /// pass section 10, Ben 2026-12-20): an answer is its own progress, the question card's own control holds it.</summary>
+    public static bool Offered(ListRow row, TreeMark? mark)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return Tickable(row) && mark?.Done is null
+               && !(mark is { Status: RowStatus.NeedsYou } && (mark.Tag == NeedsTag.Answer || mark.Ask is Job.Question or Job.Checklist));
+    }
+
     /// <summary>The ticks a new check (<paramref name="after"/>) of the same project starts with, from the ticks of the
     /// check before (<paramref name="before"/>, ticked on <paramref name="was"/>): a worker card's tick only when the
     /// new answer has a card of the same key, the same words and the same rows; a fix's tick ("Start here": the pane

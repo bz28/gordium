@@ -605,7 +605,7 @@ internal sealed class SetupView : C.StackPanel
         // waiting, Start says what for, never a greyed "Save 2 and check" (eval of the UX stack)
         _save.Content = !SetupSteps.CanStart(_screen, _draft) ? PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)
             : confirm ? PaneWords.ConfirmBooksFirst
-            : changes > 0 ? PaneWords.SaveAndCheck(changes) : CheckWords.Idle(_checkedBefore);
+            : PaneWords.SetupCheck(changes, _checkedBefore);
         W.Automation.AutomationProperties.SetName(_save, (string)_save.Content);
         _save.IsEnabled = start;
         // the zoning-only link as Start: gone once the last fact is typed, back if one is emptied (review rounds 1 and 2
