@@ -184,7 +184,10 @@ public sealed class FailLetterTests
             PaneTree.Choose(fail, PaneFilter.Fail);
             // (an answer the calm pane doesn't draw, with no check sets: the older views, no letter)
             if (CalmPane.Layout(v, placed, fail, null, null, false) is not { } underFail)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             var letter = FailLetter.Of(v);
             Assert.Equal(letter.Select(f => f.Number), underFail.OfType<FailItemEntry>().Select(e => e.Fail.Number));
             Assert.Empty(underFail.OfType<ListRowEntry>());                    // no tree rows: the letter lists them
@@ -231,7 +234,10 @@ public sealed class FailLetterTests
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false, checkerFails: true) is not { } laid)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             var said = laid.OfType<NoFailsEntry>().Single();
             Assert.Equal(NoFailsEntry.CheckerWords, said.Words);
             Output($"{name}: {said.Words}");
@@ -261,7 +267,10 @@ public sealed class FailLetterTests
             var fail = new HashSet<string>();
             PaneTree.Choose(fail, PaneFilter.Fail);
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false) is not { } laid)
+            {
+                MadeAnswers.NotLeftOut(name, "the calm pane draws nothing of it");
                 continue;
+            }
             foreach (var book in m.Views!.Code.Where(b => tally.NotChecked[b] > 0 && !tally.Counts[b].IsZero))
                 if (laid.OfType<HiddenBookEntry>().FirstOrDefault(h => h.Book == FailLetter.BookName(book.Title)) is { } line)
                 {

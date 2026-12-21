@@ -23,6 +23,18 @@ public sealed class MadeAnswersTests
         Assert.Equal(Path.Combine(MadeAnswers.Folder, "x.json"), MadeAnswers.Need("x.json"));
     }
 
+    /// <summary>A test may leave out an answer the pane doesn't draw, never a made one (review round 3).</summary>
+    [Fact]
+    public void A_made_answer_is_never_left_out()
+    {
+        foreach (var file in MadeAnswers.Made.Keys)
+        {
+            Assert.Throws<InvalidOperationException>(() => MadeAnswers.NotLeftOut(file, "x"));
+            Assert.Throws<InvalidOperationException>(() => MadeAnswers.NotLeftOut(Path.GetFileNameWithoutExtension(file), "x"));
+        }
+        MadeAnswers.NotLeftOut("children_odyssey_check_answer.json", "x");          // a committed answer: the test's own
+    }
+
     /// <summary>No test reads a made answer and returns or skips quietly when it is missing: each goes through
     /// <see cref="MadeAnswers.Need"/>.</summary>
     [Fact]

@@ -389,7 +389,10 @@ public sealed class HandChecksTests
         {
             var r = UxAnswers.Parse(JsonNode.Parse(File.ReadAllText(Path.Combine(UxAnswers.Here, "answers", file), Encoding.UTF8))!["result"]!.AsObject());
             if (CheckSetCatalog.Of(r.Raw) is null)
+            {
+                MadeAnswers.NotLeftOut(file, "it has no check sets");
                 continue;
+            }
             var m = Model(r);
             var all = TickAll(m.Views!);
             var before = PaneTree.Count(m.Views!);

@@ -51,6 +51,16 @@ internal static class MadeAnswers
                                                 + $"python apps/revit_addin/tools/evals/make_apartment_answer.py {building}");
         return full;
     }
+
+    /// <summary>Throws where <paramref name="name"/> (a file name, with or without ".json", or a path) is a made answer: a
+    /// test may leave out an answer the pane doesn't draw (an older one, with no check sets), never a made one quietly
+    /// (review round 3 of #578).</summary>
+    public static void NotLeftOut(string name, string why)
+    {
+        var file = Path.GetFileName(name);
+        if (Made.ContainsKey(file) || Made.ContainsKey(file + ".json"))
+            throw new InvalidOperationException($"{file}: {why}, so the test would check nothing of it");
+    }
 }
 
 /// <summary>Where the tests find Python and the repository (as Gordium.Worker.Tests' Env).</summary>
