@@ -2,14 +2,14 @@
 written but by a click, and each click is one undo."""
 import copy
 
-from . import mixed_use, stage1, stated, tables
+from . import fire_protection, mixed_use, stage1, stated, tables
 
 USE, FACTS, GROUP, NOT_ROOMS, OCCUPANCY, MIXED = "use", "facts", "group", "not_rooms", "occupancy", "mixed_use"
 PROJECT = "project"
 
 
 def writes(read: dict, action: dict) -> dict:
-    do = {"use": _use, "fact": _fact, "group": _group, "not_rooms": _not_rooms, "mixed": _mixed, "several": _several}.get(action.get("do"))
+    do = {"use": _use, "fact": _fact, "group": _group, "not_rooms": _not_rooms, "mixed": _mixed, "fire": fire_protection.writes, "several": _several}.get(action.get("do"))
     if do is None:
         raise ValueError(f"no such action: {action.get('do')}")
     undo, got = do(read, action)
