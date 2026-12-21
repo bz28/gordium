@@ -921,6 +921,7 @@ internal sealed class DocPane : UserControl
             label.Margin = new Thickness(0, 0, 8, 0);
             DockPanel.SetDock(box, Dock.Right);
             body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { box, label } });
+            body.Children.Add(Look.Muted("0 is the basement", 2));         // shown, not only in the tip (Luke, 2026-12-21)
         }
         if (l["area"]?["ask"]?.GetValue<bool>() == true)
         {
