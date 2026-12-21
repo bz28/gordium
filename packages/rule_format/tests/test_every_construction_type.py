@@ -129,3 +129,17 @@ def test_under_an_open_questions_readings_each_reading_is_tried_under_every_type
     assert row["outcome"] == "needs_review"
     [row] = parts.rows(rule, story(6800, 6950), {"fire_walls": False}, allowed)   # "mixed" not ruled out
     assert row["outcome"] == "needs_review"
+
+
+def test_a_type_stated_but_unread_is_never_called_not_stated():
+    # review round 4: code_scope drops a type it can't read ("3B / 5B"); the pass must not say none was stated
+    from design_checker import code_scope
+    values = code_scope.building_measures({"occupancy_groups": ["R-2"], "construction_type": "3B / 5B",
+                                           "fire_walls": False, "special_height_area_provisions": False})
+    assert "construction_type" not in values
+    rule = {"id": "x", "kind": "rule", "for_each": "story", "check": f"construction_type in {list(TYPES)}",
+            "review_when": [{"when": 'construction_type in ["mixed"]', "reason": "mixed"}]}
+    allowed = {"construction_type": set(TYPES) | {"mixed"}, "fire_walls": "boolean",
+               "special_height_area_provisions": "boolean"}
+    why = parts.passes_whatever(rule, values, allowed)
+    assert why and "isn't stated" not in why and "isn't given as one of 602's" in why

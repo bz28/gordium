@@ -1031,8 +1031,8 @@ TRIED_WHEN_BLANK = {
     "construction_type": {"mixed": ("fire_walls", "special_height_area_provisions")},
 }
 TRIED_WORDS = {
-    "construction_type": "complies whatever the building's construction type, which isn't stated: under each of "
-                         "602's types ({values})",
+    "construction_type": "complies whatever the building's construction type, which isn't given as one of 602's: "
+                         "under each of 602's types ({values})",
 }
 # said after TRIED_WORDS where a statement ruled a value out, by value; else where the value was tried too
 RULED_OUT_WORDS = {"mixed": "the building is stated to have no fire wall and none of Chapter 5's special provisions, "
