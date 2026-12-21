@@ -21,6 +21,10 @@ public sealed record ChecklistHint(MarkDefinition Mark, string? Value, string Wo
     /// covers it as before: either way the statement is the architect's.</summary>
     public bool ReadNone { get; init; }
 
+    /// <summary>The line's own hint a reading stands over (the Ramps line's "none found: …"), said instead once the
+    /// architect has answered the line (review round 1: a reading of none beside their own No contradicted it).</summary>
+    public ChecklistHint? Instead { get; init; }
+
     /// <summary>None found, but the read can't be sure (eval 2026-12-15, S1 and S2: a linked model not loaded, a floor's
     /// outline not read, or only openings a stair stands in): nothing suggested, and "None of the others" never covers
     /// it either; the architect answers it.</summary>
@@ -289,7 +293,7 @@ public static class ChecklistFromModel
         ArgumentNullException.ThrowIfNull(readings);
         if (hint is { LeftToYou: true } || hint is null && Reads(mark) || !readings.TryGetValue(mark.Guid, out var why))
             return hint;
-        return new(mark, noneValue, hint is null ? why : $"{why}; {hint.Words}") { ReadNone = true };
+        return new(mark, noneValue, hint is null ? why : $"{why}; {hint.Words}") { ReadNone = true, Instead = hint };
     }
 
     /// <summary>The words under a line (plan A2): "From the model: Yes · 21 shafts or floor openings drawn: …" where one is
@@ -301,6 +305,8 @@ public static class ChecklistFromModel
         ArgumentNullException.ThrowIfNull(item);
         if (item.Hint is not { } h)
             return null;
+        if (h.ReadNone && !item.Blank(draft))
+            return h.Instead is { } own ? HintWords(item with { Hint = own }, draft) : null;
         if (h.ReadNone)
             return $"{ReadNoneWords}: {item.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}";
         if (!h.Drawn)

@@ -98,7 +98,7 @@ def test_stair_devices_need_every_stair_and_every_flight_shallow():
 
 def test_the_constants_are_the_codes_and_below_the_devices_angle():
     import math
-    assert (RISER_MOST, TREAD_LEAST, ATD_LEAST_DEGREES) == (7.75, 10.0, 50.0)
+    assert (RISER_MOST, TREAD_LEAST, ATD_LEAST_DEGREES) == (8.25, 9.0, 50.0)     # [NY] R318.7.5.1, R318.7.5.2; 202
     assert math.degrees(math.atan2(RISER_MOST, TREAD_LEAST)) < ATD_LEAST_DEGREES
 
 
@@ -119,3 +119,21 @@ def test_no_ramp_needs_every_rooms_floor_read_and_none_steeper_than_1_in_20():
     assert "ramp" not in readings(model(unknown_spaces=[{"id": "u1"}]))   # an enclosed space no room says the use of
     assert "ramp" not in readings(model(rooms=[]))                         # nothing read: never "none" from nothing
     assert "ramp" not in readings(model(has_none=[{"kind": "ramp", "source": "ticked"}]))
+
+
+def test_a_new_york_legal_steep_stair_is_read_and_a_device_listed_never_is():
+    # review round 1: [NY] RCNYS allows 8 1/4 in risers on 9 in treads (not the model IRC's 7 3/4 and 10)
+    assert "ships_ladder" in readings(model(stairs=[flight(riser_in=8.0, tread_in=9.5)]))
+    assert "ships_ladder" not in readings(model(stairs=[flight(riser_in=8.5, tread_in=9.5)]))
+    # a list of the devices given: the claim would be refused, so no reading is offered over it
+    listed = readings(model(alternating_tread_devices=[{"id": "a"}], ships_ladders=[{"id": "s"}]))
+    assert "alternating_tread_device" not in listed and "ships_ladder" not in listed
+
+
+def test_no_basement_needs_the_levels_read_and_every_rooms_floor_placed():
+    # review round 1: no levels read, a roomless level below can't be seen; a room with no height could be the lowest
+    no_levels = model()
+    del no_levels["levels"], no_levels["all_levels"]
+    assert "basement" not in readings(no_levels)
+    unplaced = model(rooms=model()["rooms"] + [{"id": "r3", "name": "Store", "level": "LB"}])
+    assert "basement" not in readings(unplaced)

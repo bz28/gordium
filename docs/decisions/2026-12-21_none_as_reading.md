@@ -30,13 +30,15 @@ be drawn. So:
 - **Basements** (BCNYS 202 BASEMENT: "A story that is not a story above grade plane"; STORY ABOVE GRADE PLANE: "Any
   story having its finished floor surface entirely above grade plane"): the claim `has_none.read` would take beside
   the description (no room off the plan, no enclosed space of unknown use, no floor or stair foot below the ground
-  given, no floor of rooms more than 4 ft below the way in); the ground read outside at least one opening, every value
+  given, no floor of rooms more than 4 ft below the way in); the model's levels read and every room's floor placed;
+  the ground read outside at least one opening, every value
   at or below the lowest floor of rooms; no level and no stair foot below that floor (a basement drawn without rooms).
   Where the ground isn't read anywhere, nothing is offered. Grade plane is an average Gordium doesn't measure here;
   the ground at the openings read is what the architect confirms the rest against.
 - **Alternating tread devices and ship's ladders**: every stair stated drawn (`stairs`, the architect's "these are all
-  the stairs"; never `stairs_found`), each flight measured, risers at most 7 3/4 in and treads at least 10 in (RCNYS
-  R318.7.5.1 and R318.7.5.2, the steepest stairway either code permits: 37.8 degrees). Each is then measured as a
+  the stairs"; never `stairs_found`), no list of the devices given, each flight measured, risers at most 8 1/4 in and
+  treads at least 9 in ([NY] RCNYS R318.7.5.1 and R318.7.5.2, the steepest stairway either New York code permits:
+  42.5 degrees). Each is then measured as a
   stairway, held to more than either device (a ship's ladder's limits: treads 5 in, risers 9 1/2 in, RCNYS R318.7.13,
   BCNYS 1011.15.2), and is under BCNYS 202's 50 degrees for an ALTERNATING TREAD DEVICE ("a series of steps between 50
   and 70 degrees ... from horizontal"). Neither code defines a ship's ladder by its angle, so its reading rests on the

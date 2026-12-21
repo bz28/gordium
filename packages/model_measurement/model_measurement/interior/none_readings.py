@@ -18,8 +18,8 @@ agrees, so the offer is worth a click:
   below the lowest floor of rooms; no level below that floor, and no stair whose foot is below it. Where the ground is
   read is said (only at the openings and doors where the host reads it, so the architect confirms the rest).
 - alternating tread devices and ship's ladders: every stair given (`stairs`, the host's complete list: never
-  `stairs_found`), each flight measured, its risers at most RISER_MOST and its treads at least TREAD_LEAST: a stairway's
-  own limits (RCNYS R318.7.5.1, R318.7.5.2), so each is measured as a stairway, held to more than either device is
+  `stairs_found`), the claim has_none.read would take (no list of the devices given), each flight measured, its risers
+  at most RISER_MOST and its treads at least TREAD_LEAST: a stairway's own limits ([NY] RCNYS R318.7.5.1, R318.7.5.2), so each is measured as a stairway, held to more than either device is
   (a ship's ladder's limits, RCNYS R318.7.13 and BCNYS 1011.15.2: treads 5 in, risers 9 1/2 in). Under 50 degrees too,
   so none is an alternating tread device by its definition (BCNYS 202: "A device that has a series of steps between 50
   and 70 degrees ... from horizontal"). Neither code defines a ship's ladder by its angle, so that reading rests on the
@@ -39,11 +39,12 @@ import math
 from model_measurement.interior import has_none
 from model_measurement.interior.read import INCHES
 
-# a flight within these is measured as a stairway (the stair rules hold it), never one of the devices: 7 3/4 in risers
-# and 10 in treads (RCNYS R318.7.5.1 and R318.7.5.2, the steepest stairway either code permits; the Building Code's own,
-# 1011.5.2, are 7 in and 11 in) rise at 37.8 degrees, under BCNYS 202's 50 for an alternating tread device
-RISER_MOST = 7.75       # in
-TREAD_LEAST = 10.0      # in
+# a flight within these is measured as a stairway (the stair rules hold it), never one of the devices: 8 1/4 in risers
+# and 9 in treads ([NY] RCNYS R318.7.5.1 "not more than 8 1/4 inches" and R318.7.5.2 "not less than 9 inches", the
+# steepest stairway either New York code permits; the Building Code's own, 1011.5.2, are 7 in and 11 in) rise at 42.5
+# degrees, under BCNYS 202's 50 for an alternating tread device
+RISER_MOST = 8.25       # in
+TREAD_LEAST = 9.0       # in
 ATD_LEAST_DEGREES = 50.0
 
 # BCNYS 202 RAMP and RCNYS R202 RAMP: "steeper than 1 unit vertical in 20 units horizontal"
@@ -74,9 +75,11 @@ def _taken(description: dict, kind: str) -> bool:
 def _basement(description: dict, ft: float) -> str | None:
     if not _taken(description, "basement"):
         return None                                    # the claim wouldn't be taken: nothing to offer
+    if not isinstance(description.get("all_levels"), list) or not description["all_levels"]:
+        return None                                    # the model's levels not read: a roomless one below isn't seen
     floors = has_none.room_floors(description)
-    if not floors:
-        return None
+    if not floors or len(floors) != len(has_none._rooms(description)):
+        return None                                    # a room whose floor can't be placed could be the lowest
     low = min(z for _, z in floors)
     grounds, where = [], 0
     for o in description.get("openings") or []:
@@ -163,7 +166,7 @@ def readings(description) -> dict:
         out["basement"] = why
     if "ramp" not in claimed and (why := _ramp(description)):
         out["ramp"] = why
-    open_stairs = [k for k in ("alternating_tread_device", "ships_ladder") if k not in claimed]
+    open_stairs = [k for k in ("alternating_tread_device", "ships_ladder") if k not in claimed and _taken(description, k)]
     if open_stairs and (why := _stairs(description)):
         out.update({k: why for k in open_stairs})
     return out

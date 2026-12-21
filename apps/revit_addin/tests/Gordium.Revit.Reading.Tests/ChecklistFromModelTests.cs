@@ -520,9 +520,17 @@ public sealed class ChecklistFromModelTests
         // never taken without it: nothing chosen, nothing the check uses from the model
         Assert.All(items, i => Assert.True(i.Blank(draft)));
         Assert.All(items, i => Assert.False(i.ModelUsed));
-        // answered by the architect: no longer offered
+        // answered by the architect: no longer offered, nor said beside their answer (review round 1)
         draft.Choose(Marks.NoBasements, "No");
-        Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft), draft), x => x.Mark == Marks.NoBasements);
+        var answered = Read(Model(), draft);
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(answered, draft), x => x.Mark == Marks.NoBasements);
+        Assert.Null(ChecklistFromModel.HintWords(answered.Single(i => i.Mark == Marks.NoBasements), draft));
+        // a line with its own hint under the reading says that hint again once answered
+        var ramps = new Dictionary<Guid, string>(ReadNone) { [Marks.NoRamps.Guid] = "each room's floor is flat" };
+        draft.Choose(Marks.NoRamps, "No");
+        var ramp = Read(Model(), draft, ramps).Single(i => i.Mark == Marks.NoRamps);
+        Assert.True(ramp.Hint!.ReadNone);
+        Assert.StartsWith(ChecklistFromModel.NoneWords, ChecklistFromModel.HintWords(ramp, draft));
         // no check held: no reading
         Assert.Null(Items(Model()).Single(i => i.Mark == Marks.NoBasements).Hint);
     }
