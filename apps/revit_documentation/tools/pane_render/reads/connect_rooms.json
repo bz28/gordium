@@ -358,7 +358,7 @@
      50.0,
      33.0
     ],
-    "connect": null
+    "connect": "open:side=Yes"
    },
    {
     "id": "side",

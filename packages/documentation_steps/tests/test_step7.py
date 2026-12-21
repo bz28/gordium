@@ -13,10 +13,19 @@ from rule_format.rulebook import code_cache
 OUT = None
 
 
-def floor(rooms: dict, doors: list, joins=(), said=None, level="L1"):
+def floor(rooms: dict, doors: list, joins=(), said=None, level="L1", plain=False):
     """rooms: {id: use, or (use, group)}; doors: [(a, b, "exit=Yes; access=Public")] in door order d1, d2...; joins: [(a, b)];
-    said: {room id: "lockable=No; pass_through=Yes"}."""
+    said: {room id: "lockable=No; pass_through=Yes"}. Unless `plain`, a "pass_through=Yes" with no rooms named is given for
+    every other room, and every join is said to be open: what most tests mean."""
     listed, n = [], 0
+    said = dict(said or {})
+    if not plain:
+        for rid, text in said.items():
+            if text and "pass_through=Yes" in text and "from=" not in text:
+                said[rid] = text + "; from=" + ",".join(r for r in rooms if r != rid)
+        for a, b in joins:
+            a, b = sorted((a, b))
+            said[a] = "; ".join(x for x in (said.get(a), f"open:{b}=Yes") if x)
     for rid, use in rooms.items():
         use, group = use if isinstance(use, tuple) else (use, "B")
         listed.append(room(rid, use=use, id=rid, level=level, group=group))
@@ -67,7 +76,8 @@ def test_the_sample_floor_as_the_design_traces_it():
     assert got["staff"]["verdict"] == cr.NO_ROUTE and got["staff"]["filter"] == "fail"
     assert "it crosses kitchen" in got["staff"]["reason"] and got["staff"]["code"]["section"] == "1016.2"
     assert got["cloak"]["verdict"] == cr.CROSSES and got["cloak"]["filter"] == "needs_input"
-    assert got["cloak"]["crossed"][0] == {"room": "lounge", "name": "lounge (%s)" % got["cloak"]["crossed"][0]["name"].split("(")[1][:-1], "corridor": False,
+    assert got["cloak"]["crossed"][0]["for"] == ["cloak"]
+    assert {k: v for k, v in got["cloak"]["crossed"][0].items() if k not in ("for", "ask_pass", "same_unit")} == {"room": "lounge", "name": "lounge (%s)" % got["cloak"]["crossed"][0]["name"].split("(")[1][:-1], "corridor": False,
                                           "asked": True, "lockable": "No", "pass_through": None, "state": "ask", "why": got["cloak"]["crossed"][0]["why"]}
     assert not stage1.check(sample())["steps"]["7"]["done"]
 
@@ -112,7 +122,7 @@ def test_step_done_only_when_every_room_connects():
 def test_gordium_suggests_exits_and_never_decides_them():
     rd = floor({"hall": "corridor", "a": "office", "st": "stair"}, [("a", "hall", PUB), ("hall", OUT, PUB), ("hall", "st", PUB)])
     answer = stage1.check(rd)["connect"]
-    assert [(e["n"], e["exit"]["value"], e["exit"]["to"][:5]) for e in answer["levels"][0]["exits"]] == [(2, None, "Leads"), (3, None, "Opens")]
+    assert [(e["n"], e["exit"]["value"], e["exit"]["to"][:5]) for e in answer["levels"][0]["exits"]] == [(2, None, "No ro"), (3, None, "Opens")]
     got = rows(rd)
     assert set(got) == {"a"}                    # a stair is where a way out ends, not a room traced from
     assert got["a"]["verdict"] == cr.NEEDS and "isn't confirmed as an exit" in got["a"]["reason"]
@@ -150,7 +160,7 @@ def test_needs_input_for_what_isnt_known():
     crossing = rows(floor({"x": None, "a": "office"}, [("a", "x", PUB), ("x", OUT, EXIT)]))["a"]
     assert crossing["verdict"] == cr.NEEDS and "use isn't confirmed" in crossing["reason"]
     other = rows(floor(base, [("a", "elsewhere", PUB), ("hall", OUT, EXIT)]))["a"]         # a door into a room that wasn't read
-    assert other["verdict"] == cr.NEEDS and other["reason"] == "No door joins it to another space."
+    assert other["verdict"] == cr.NEEDS and other["reason"].startswith("Door 1 on its way can't be followed: a room on one side of it wasn't read")
     for r in rows(floor(base, [("a", "hall", None), ("hall", OUT, EXIT)])).values():
         assert r["status"] == "needs_review" and r["asks"]
 
@@ -216,8 +226,114 @@ def test_example_14_tenants_and_dwelling_units():
         got = through("office", unit)
         assert got["verdict"] == cr.NO_ROUTE and got["code"]["section"] == "1016.2.1", unit
     assert through("dwelling_unit", "dwelling_unit")["verdict"] == cr.NO_ROUTE          # one apartment out through another
-    assert through("closet", "dwelling_unit")["verdict"] == cr.CONNECTS                 # a closet that may be the unit's own: the architect's answer
+    assert through("closet", "dwelling_unit")["verdict"] == cr.CONNECTS                 # a closet that may be the unit's own: the architect's answer for that closet
     assert through("closet", "dwelling_unit", said=None)["verdict"] == cr.CROSSES
+    for x in ("dwelling_living", "dwelling_sleeping", "home_office"):                   # a dwelling modelled room by room is still a dwelling unit
+        for o in ("office", "retail", "meeting"):
+            got = through((o, "B"), (x, "R-2"))
+            assert got["verdict"] == cr.NEEDS and got["code"]["section"] == "1016.2.1", (o, x)
+    assert through(("dwelling_sleeping", "R-2"), ("dwelling_living", "R-2"))["verdict"] == cr.CONNECTS      # a bedroom out through its own living room
+
+
+def test_a_yes_for_one_room_is_no_answer_for_another():
+    """Item 2 and 1016.2.1 turn on the two rooms together (the same tenant's, one serving the other): round 1."""
+    def rd(text):
+        return floor({"a": "office", "b": "office", "c": "office"}, [("c", "b", PUB), ("a", "b", PUB), ("b", OUT, EXIT)], said={"b": text}, plain=True)
+    got = rows(rd("lockable=No; pass_through=Yes; from=c"))
+    assert (got["c"]["verdict"], got["a"]["verdict"], got["b"]["verdict"]) == (cr.CONNECTS, cr.CROSSES, cr.CONNECTS)
+    asked = got["a"]["crossed"][0]
+    assert asked["pass_through"] is None and asked["for"] == ["a", "c"] and "may pass through b" in asked["ask_pass"] and "the same tenant's" in asked["ask_pass"]
+    assert got["c"]["crossed"][0]["pass_through"] == "Yes"
+    for text in ("lockable=No; pass_through=Yes", "lockable=No; pass_through=Yes; from=", "lockable=No; pass_through=Yes; from=c; from=a", "lockable=No; from=a,c"):
+        assert {got["verdict"] for k, got in rows(rd(text)).items() if k != "b"} == {cr.CROSSES}, text      # no room named, or named twice: asked again
+    assert rows(rd("lockable=No; pass_through=No; from=a,c"))["a"]["verdict"] == cr.NO_ROUTE
+    both = rows(rd("lockable=No; pass_through=Yes; from=a, c"))
+    assert both["a"]["verdict"] == both["c"]["verdict"] == cr.CONNECTS
+    # the click writes the rooms the page named, added to the rooms it was given for before, and never an unknown room
+    start = rd("lockable=No; pass_through=Yes; from=c")
+    w = actions.writes(start, {"do": "connect", "element": "b", "key": "pass_through", "value": "Yes", "for": ["a"]})
+    assert w["writes"] == [{"element": "b", "mark": "connect", "text": "lockable=No; pass_through=Yes; from=a,c"}]
+    assert actions.writes(start, {"do": "connect", "element": "b", "key": "lockable", "value": "Yes"})["writes"][0]["text"] == "lockable=Yes; pass_through=Yes; from=c"
+    assert actions.writes(start, {"do": "connect", "element": "b", "key": "pass_through", "value": "No"})["writes"][0]["text"] == "lockable=No; pass_through=No"
+    for bad in (None, [], ["b"], ["zz"], "a"):
+        with pytest.raises(ValueError):
+            actions.writes(start, {"do": "connect", "element": "b", "key": "pass_through", "value": "Yes", "for": bad})
+
+
+def test_item_5_holds_for_sleeping_areas_outside_dwellings():
+    """Patient rooms, residents' bedrooms and cells are sleeping areas too, and item 5 has no exception (round 1)."""
+    for o in ("custodial_care", "medical_care", "detention", "dwelling_sleeping", "toilet"):
+        for x in ("custodial_care", "medical_care", "detention", "toilet", "dwelling_sleeping"):
+            got = through((o, "I-2"), (x, "I-2"))
+            assert got["filter"] != "pass" and got["code"]["section"] == "1016.2", (o, x)
+            assert got["code"]["quote"] == cr.quote("1016.2 item 5"), (o, x)
+    listed = set(tables._read("connect_rooms")["uses"]["sleeping_or_bath"]) | set(tables._read("connect_rooms")["uses"]["may_sleep"])
+    words = ("bedroom", "patient", "cell", "sleeping", "guest room", "dorm", "bathroom", "resident room")
+    for u in tables.uses().values():
+        if any(w in n for n in u.names for w in words):
+            assert u.id in listed, u.id
+
+
+def test_rooms_joined_with_no_door_count_only_once_the_architect_says_no_wall_stands_there():
+    """A room separation line both rooms share isn't proof of an opening: a wall that doesn't bound rooms may stand on it (round 1)."""
+    def rd(text):
+        return floor({"a": "office", "hall": "corridor"}, [("hall", OUT, EXIT)], [("hall", "a")], said={"a": text}, plain=True)
+    got = rows(rd(None))["a"]
+    assert got["verdict"] == cr.NEEDS and "open to each other" in got["reason"] and got["asks"][0]["key"] == "connect:opening"
+    assert rows(rd("open:hall=Yes"))["a"]["verdict"] == cr.CONNECTS
+    assert rows(rd("open:hall=No"))["a"]["verdict"] == cr.NO_ROUTE
+    assert rows(rd("open:hall=Yes; open:hall=No"))["a"]["verdict"] == cr.NEEDS
+    assert rows(rd("open:other=Yes"))["a"]["verdict"] == cr.NEEDS
+    answer = stage1.check(rd(None))["connect"]["levels"][0]["openings"]
+    assert [(o["id"], o["element"], o["key"], o["value"]) for o in answer] == [("j1", "a", "open:hall", None)] and " and " in answer[0]["joins"]
+    w = actions.writes(rd("lockable=No"), {"do": "connect", "element": "a", "key": "open:hall", "value": "Yes"})
+    assert w == {"undo": "Rooms open to each other", "writes": [{"element": "a", "mark": "connect", "text": "lockable=No; open:hall=Yes"}]}
+    for bad in ("open:a", "open:nothing", "open:"):
+        with pytest.raises(ValueError):
+            actions.writes(rd(None), {"do": "connect", "element": "a", "key": bad, "value": "Yes"})
+
+
+def test_no_fail_while_a_way_this_version_cant_follow_is_open():
+    """An open stair, or a door into a room that wasn't read, beside a way that is ruled out: needs input, not a fail (round 1)."""
+    no = "exit=No; access=Public"
+    rd = floor({"a": "office", "st": "stair", "hall": "corridor"}, [("a", "st", no), ("a", "hall", "access=Can be locked"), ("hall", OUT, EXIT)])
+    got = rows(rd)["a"]
+    assert got["verdict"] == cr.NEEDS and "open stair" in got["reason"]
+    rd = floor({"a": "office", "hall": "corridor", "k": "commercial_kitchen"}, [("a", "hall", PUB), ("hall", "GONE", PUB), ("a", "k", PUB), ("k", OUT, EXIT)])
+    got = rows(rd)["a"]
+    assert got["verdict"] == cr.NEEDS and got["reason"].startswith("Door 2 on its way can't be followed") and got["asks"][0]["elements"] == ["d2"]
+    rd = floor({"a": "office", "hall": "corridor"}, [("a", "hall", PUB), ("hall", "GONE", PUB)])           # and with no exit at all, the reason names the door
+    assert rows(rd)["a"]["reason"].startswith("Door 2 on its way can't be followed")
+    rd = floor({"a": "office", "hall": "corridor", "k": "commercial_kitchen", "far": "office"},
+               [("a", "k", PUB), ("k", OUT, EXIT), ("k", "far", PUB), ("far", "GONE", PUB)])                # an unread door only past what rules the way out: still a fail
+    assert rows(rd)["a"]["verdict"] == cr.NO_ROUTE
+
+
+def test_a_stair_placed_on_another_level_is_still_a_stair_the_door_opens_into():
+    """One stair room placed on a lower level and running up past this floor (round 1)."""
+    def rd(text):
+        got = floor({"a": "office", "hall": "corridor"}, [("a", "hall", PUB), ("hall", "st", text)])
+        got["rooms"].append(room("st", use="stair", id="st", level="L0", group="B"))
+        return got
+    answer = stage1.check(rd(PUB))["connect"]
+    assert [(e["id"], e["exit"]["to"][:13]) for e in answer["levels"][0]["exits"]] == [("d2", "Opens into st")]
+    assert answer["items"][0]["verdict"] == cr.NEEDS and "isn't confirmed as an exit" in answer["items"][0]["reason"]
+    assert rows(rd(EXIT))["a"]["verdict"] == cr.CONNECTS
+    assert rows(rd("exit=No; access=Public"))["a"]["verdict"] == cr.NEEDS            # no exit, and nothing is walked into a stair of another level
+    got = floor({"a": "office", "hall": "corridor"}, [("a", "hall", PUB), ("hall", "of", EXIT)])
+    got["rooms"].append(room("of", use="office", id="of", level="L0", group="B"))
+    assert rows(got)["a"]["verdict"] == cr.NEEDS                                     # any other room of another level: not read, never an exit
+
+
+def test_step_07_is_never_done_before_step_01():
+    """A door with no room on a side isn't proof of the outside: a space with no room reads the same (round 1)."""
+    rd = floor({"a": "office", "hall": "corridor"}, [("a", "hall", PUB), ("hall", OUT, EXIT)])
+    assert stage1.check(rd)["steps"]["7"]["done"]
+    assert stage1.check(rd)["connect"]["levels"][0]["exits"][0]["exit"]["to"] == "No room on its far side: an exit only if it leads outside"
+    for areas in ([{"id": "e1", "level": "L1", "area_sf": 240.0, "at": [40.0, 5.0]}], None):
+        worse = {**rd, "empty_areas": areas}
+        got = stage1.check(worse)
+        assert not got["steps"]["1"]["done"] and not got["steps"]["7"]["done"], areas
 
 
 def test_cases_this_version_doesnt_trace_are_never_passed():
@@ -265,6 +381,14 @@ def test_different_exits_at_a_decision_point():
     assert cr.different_exits(f, "a", "hall", [["j1"], ["j1"]]) is False           # the same exit twice is not two
     with pytest.raises(ValueError):
         cr.different_exits(f, "a", "hall", [["j1"]])
+    for bad in ([["nope"], ["j2"]], [["d2"], ["j2"]], [[], ["j2"]]):                   # not doors of the space the point is in
+        with pytest.raises(ValueError):
+            cr.different_exits(f, "a", "hall", bad)
+    # two ways that meet again and share their last door are not two ways apart: the tick is never made (round 1)
+    pinch = floor({"a": "office", "hall": "corridor", "x": "corridor", "y": "corridor", "m": "corridor", "n": "corridor"},
+                  [("a", "hall", PUB), ("hall", "x", PUB), ("hall", "y", PUB), ("x", "m", PUB), ("y", "m", PUB), ("m", "n", PUB), ("n", OUT, EXIT), ("n", OUT, EXIT)])
+    pf = cr.floors(pinch, pinch["levels"], [stage1.R(r, tables.by_label().get((r.get("use") or "").casefold()), None, {}) for r in pinch["rooms"]])["L1"]
+    assert cr.different_exits(pf, "a", "hall", [["d2"], ["d3"]]) is None
     rd["connect"]["doors"][2]["connect"] = "access=Public"                          # the east door not confirmed as an exit: not known
     f = cr.floors(rd, rd["levels"], [stage1.R(r, tables.by_label().get((r.get("use") or "").casefold()), None, {}) for r in rd["rooms"]])["L1"]
     assert cr.different_exits(f, "a", "hall", [["j1"], ["j2"]]) is None
@@ -282,8 +406,8 @@ def test_an_answer_is_written_on_the_door_or_the_room_and_taken_back():
     assert w == {"undo": "Door access", "writes": [{"element": "d10", "mark": "connect", "text": "access=Staff only"}]}
     w = actions.writes(rd, {"do": "connect", "element": "d12", "key": "exit", "value": None})
     assert w["writes"] == [{"element": "d12", "mark": "connect", "text": "access=Public"}]
-    w = actions.writes(rd, {"do": "connect", "element": "lounge", "key": "pass_through", "value": "Yes"})
-    assert w == {"undo": "Way out through room", "writes": [{"element": "lounge", "mark": "connect", "text": "lockable=No; pass_through=Yes"}]}
+    w = actions.writes(rd, {"do": "connect", "element": "lounge", "key": "pass_through", "value": "Yes", "for": ["cloak"]})
+    assert w == {"undo": "Way out through room", "writes": [{"element": "lounge", "mark": "connect", "text": "lockable=No; pass_through=Yes; from=cloak"}]}
     for bad in ({"element": "d10", "key": "access", "value": "Open"}, {"element": "d10", "key": "lockable", "value": "No"},
                 {"element": "lounge", "key": "access", "value": "Public"}, {"element": "nothing", "key": "access", "value": "Public"}):
         with pytest.raises(ValueError):
@@ -294,8 +418,14 @@ def test_one_click_answers_every_unanswered_door_public_and_leaves_the_exception
     rd = sample(d10="access=Staff only", d3=None, d12="exit=Yes", d5="access=Maybe")
     w = actions.writes(rd, {"do": "connect", "all_public": True, "levels": ["L1"]})
     assert w["undo"] == "Doors: all public, none lockable"
-    assert {x["element"]: x["text"] for x in w["writes"]} == {"d3": "access=Public", "d12": "exit=Yes; access=Public", "d5": "access=Public"}
-    assert actions.writes(rd, {"do": "connect", "all_public": True, "levels": ["L2"]}) if False else True
+    assert {x["element"]: x["text"] for x in w["writes"]} == {"d3": "access=Public", "d12": "exit=Yes; access=Public"}
+    # a door whose access is written in a way that can't be read is asked by itself, never written over (round 1)
+    for odd in ("access=Maybe", "access=can be locked", "access=Can be locked; access=Public", "Access = locked"):
+        got = actions.writes(sample(d5=odd, d3=None), {"do": "connect", "all_public": True, "levels": ["L1"]})
+        assert [x["element"] for x in got["writes"]] == ["d3"], odd
+        assert "d5" in stage1.check(sample(d5=odd))["connect"]["levels"][0]["unanswered"]
+    with pytest.raises(ValueError):
+        actions.writes(rd, {"do": "connect", "all_public": True, "levels": ["L2"]})
     with pytest.raises(ValueError):
         actions.writes(sample(), {"do": "connect", "all_public": True})
     several = actions.writes(rd, {"do": "several", "actions": [{"do": "connect", "element": "d3", "key": "access", "value": "Public"},
@@ -351,7 +481,8 @@ def test_every_use_named_in_the_rules_is_a_use():
 # ---- random floors ----------------------------------------------------------------------------------------------------
 
 USES = ["corridor"] * 4 + ["meeting", "meeting", "dining", "retail", "commercial_kitchen", "storage", "closet", "toilet", "dwelling_sleeping", "dwelling_living",
-                           "dwelling_unit", "guest_room", "stair", "elevator", "shaft", "mechanical", "common_room", "lobby", "factory", None]
+                           "dwelling_unit", "guest_room", "stair", "elevator", "shaft", "mechanical", "common_room", "lobby", "factory", None,
+                           "custodial_care", "medical_care", "detention", "home_office"]
 GROUPS = [None, "B", "B", "M", "A-2", "R-2", "S-1", "H-3"]
 DOOR = [None, "access=Public", "access=Public", "access=Public", "access=Staff only", "access=Can be locked", "exit=Yes; access=Public", "exit=Yes; access=Public",
         "exit=No; access=Public", "exit=Yes", "exit=Yes; access=Staff only", "access=Never"]
@@ -363,7 +494,14 @@ def any_floor(rnd):
     rooms = {i: (rnd.choice(USES), rnd.choice(GROUPS)) for i in ids}
     doors = [(rnd.choice(ids), rnd.choice(ids + [OUT, OUT]), rnd.choice(DOOR)) for _ in range(rnd.randint(1, 10))]
     joins = [tuple(rnd.sample(ids, 2)) for _ in range(rnd.randint(0, 2))]
-    return floor(rooms, doors, joins, {i: rnd.choice(ROOM) for i in ids})
+    said = {i: rnd.choice(ROOM) for i in ids}
+    for i in ids:                               # a "Yes" for some rooms only, or for none named
+        if said[i] and "pass_through=Yes" in said[i] and rnd.random() < 0.8:
+            said[i] += "; from=" + ",".join(r for r in ids if r != i and rnd.random() < 0.8)
+    for a, b in joins:
+        a, b = sorted((a, b))
+        said[a] = "; ".join(x for x in (said[a], rnd.choice([f"open:{b}=Yes"] * 4 + [f"open:{b}=No", None])) if x)
+    return floor(rooms, doors, joins, said, plain=True)
 
 
 def connected(rd):
@@ -374,12 +512,18 @@ def connected(rd):
 def held(rd):
     """The code's conditions written again here, on their own: the exits each room reaches walking only through doors its
     people can pass and spaces a way out may cross."""
-    t = tables._read("connect_rooms")["uses"]
+    # the uses written out here by hand, not read from the rules file they check
+    barred = {"elevator", "shaft", "commercial_kitchen", "storage", "closet", "mechanical"}
+    home = {"dwelling_unit", "dwelling_sleeping", "dwelling_living", "home_office", "guest_room"}
+    part = {"dwelling_sleeping", "dwelling_living", "home_office", "toilet", "closet", "storage", "corridor", "stair"}
+    sleeps = {"dwelling_sleeping", "guest_room", "toilet", "custodial_care", "medical_care", "detention"}
+    staff = {"commercial_kitchen", "storage", "mechanical"}
     use = {r["id"]: (tables.by_label()[r["use"].casefold()].id if r["use"] else None) for r in rd["rooms"]}
     group = {r["id"]: r["group"] for r in rd["rooms"]}
     said = {r["id"]: cr.said(r["connect"], "room") for r in rd["connect"]["rooms"]}
     doors = [(d, cr.said(d["connect"], "door")) for d in rd["connect"]["doors"] if d["sides"][0] != d["sides"][1]]
-    edges = doors + [(j, {"access": "Public"}) for j in rd["connect"]["joins"]]
+    edges = doors + [(j, {"access": "Public"}) for j in rd["connect"]["joins"]
+                     if said[min(j["sides"])].get("open:" + max(j["sides"])) == "Yes"]
     def leads(d):
         """Where a door that may be an exit leads: None for the outside, a stair's id; False for a door that is no exit."""
         if "connect" not in d:
@@ -391,14 +535,15 @@ def held(rd):
             return False
         if use[x] == "corridor":
             return True
-        barred = set(t["elevator"] + t["not_traced"] + t["kitchen"] + t["storage"] + t["closet"] + t["similar"])
-        if use[x] in barred or use[x] in t["sleeping_or_bath"] and (use[o] in t["home"] or use[o] in t["unit_part"]):
+        if use[x] in barred or use[x] in sleeps and use[o] in home | part | {"custodial_care", "medical_care", "detention"}:
             return False
-        if use[x] in t["unit"] and use[o] not in t["unit_part"] or {None, "H-3"} & {group[o], group[x]}:
+        if use[x] in ("dwelling_unit", "guest_room") and use[o] not in part or {None, "H-3"} & {group[o], group[x]}:
+            return False
+        if use[x] in ("dwelling_sleeping", "dwelling_living", "home_office") and use[o] not in home | part:
             return False
         if use[x] == "stair" and any(a.get("exit") != "No" for d, a in doors if leads(d) == x):
             return False
-        return said[x].get("lockable") == "No" and said[x].get("pass_through") == "Yes"
+        return said[x].get("lockable") == "No" and said[x].get("pass_through") == "Yes" and o in said[x].get("from", ())
     out = {}
     for o in use:
         if use[o] in ("corridor", "stair", "elevator", "shaft"):
@@ -410,7 +555,7 @@ def held(rd):
                 if s not in d["sides"]:
                     continue
                 into = d["sides"][1] if d["sides"][0] == s else d["sides"][0]
-                if not (a.get("access") == "Public" or a.get("access") == "Staff only" and use[o] in t["staff"]):
+                if not (a.get("access") == "Public" or a.get("access") == "Staff only" and use[o] in staff):
                     continue
                 if leads(d) is not False and leads(d) == into:
                     if a.get("exit") == "Yes":
@@ -452,7 +597,10 @@ def test_random_floors_a_fail_stays_a_fail_whatever_is_answered_later():
         for d in best["connect"]["doors"]:
             d["connect"] = cr.write_said({"exit": "Yes", "access": "Public", **cr.said(d["connect"], "door")}, "door")
         for r in best["connect"]["rooms"]:
-            r["connect"] = cr.write_said({"lockable": "No", "pass_through": "Yes", **cr.said(r["connect"], "room")}, "room")
+            now = {"lockable": "No", "pass_through": "Yes", **cr.said(r["connect"], "room")}
+            now["from"] = [x["id"] for x in best["connect"]["rooms"]]
+            now.update({"open:" + max(j["sides"]): "Yes" for j in best["connect"]["joins"] if min(j["sides"]) == r["id"] and "open:" + max(j["sides"]) not in now})
+            r["connect"] = cr.write_said(now, "room")
         after = rows(best)
         assert all(after[o]["filter"] != "pass" for o in failing), json.dumps(rd["connect"])
     assert fails > 50

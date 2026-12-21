@@ -93,7 +93,7 @@ Step 07 (Connect rooms) reads only this, the rooms' confirmed uses and their gro
 | Field | Type | Meaning |
 |---|---|---|
 | `doors[]` | array | Each door of the ticked levels, in the phase read: `id`, `level` (level id), `at` (`[x, y]` in feet, the door's place on the plan), `sides` (two entries: the id of the room on each side, as Revit gives it, null where no room is), `mark` (the door's Mark, null if blank) and `connect` (the text of its `Gordium: Connect rooms` mark, null if blank) |
-| `joins[]` | array | Each place two rooms meet at a room separation line with no wall between them: `id`, `level`, `at`, `sides` (two room ids). Crossed like an open doorway; nothing is asked of it |
+| `joins[]` | array | Each place two rooms meet at a room separation line with no wall between them: `id`, `level`, `at`, `sides` (two room ids). A shared line is not proof that no wall stands there: nothing crosses it until the architect says the two rooms are open to each other (kept in the mark of the room whose id sorts first) |
 | `rooms[]` | array | For each placed room: `id`, `at` (`[x, y]`, the room's own point) and `connect` (the text of its `Gordium: Connect rooms` mark, null if blank) |
 
 A door with a side that is not one of the read's placed rooms on its own level is followed nowhere. Points are used only to draw the routes and to number the doors; no length is measured.
@@ -102,7 +102,10 @@ The mark text is `key=value` pairs separated by semicolons, read strictly (an an
 
 ```
 exit=Yes; access=Public              on a Door: exit Yes/No, access Public / Staff only / Can be locked
-lockable=No; pass_through=Yes        on a Room: lockable No/Yes, pass_through Yes/No
+lockable=No; pass_through=Yes; from=41,57; open:63=Yes
+                                     on a Room: lockable No/Yes, pass_through Yes/No; from: the ids of the rooms a
+                                     "Yes" was given for (it counts for no other room); open:<room id> Yes/No: open
+                                     to that room, with no wall, where the two share a room separation line
 ```
 
 ## Example

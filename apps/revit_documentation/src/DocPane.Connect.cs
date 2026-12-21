@@ -56,8 +56,13 @@ internal sealed partial class DocPane
     /// <summary>The rooms listed: all, or one result and every fail.</summary>
     private IEnumerable<JsonNode> Filtered() => Shown().Where(i => _only is null || Str(i, "filter") == _only || Str(i, "filter") == "fail");
 
-    private void Say(string element, string key, string? value) =>
-        Act([], new JsonObject { ["do"] = "connect", ["element"] = element, ["key"] = key, ["value"] = value });
+    private void Say(string element, string key, string? value, IEnumerable<string>? rooms = null)
+    {
+        var action = new JsonObject { ["do"] = "connect", ["element"] = element, ["key"] = key, ["value"] = value };
+        if (rooms is not null)          // "a way out may pass through it": the rooms the question named, which is all the answer is for
+            action["for"] = new JsonArray([.. rooms.Select(r => (JsonNode)r)]);
+        Act([], action);
+    }
 
     private List<string> Answers(string scope, string key) => [.. Strs(Connect?["answers"]?[scope]?[key]?["answers"])];
 
@@ -140,6 +145,17 @@ internal sealed partial class DocPane
             show.HorizontalAlignment = HorizontalAlignment.Left;
             var words = new StackPanel { Margin = new Thickness(0, 0, 8, 0), Children = { show, Look.Muted(Str(d["exit"]!, "to")!, 1) } };
             body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { toggle, words } });
+        }
+        // rooms that share a room separation line: Revit can't tell that no wall stands along it, so nothing crosses until it is said
+        var openings = ConnectLevels().SelectMany(l => Arr(l["openings"])).ToList();
+        if (openings.Count > 0)
+            body.Children.Add(Look.Muted("Rooms joined with no door. Say which are open to each other, with no wall between them.", 12));
+        foreach (var o in openings)
+        {
+            var name = Str(o, "joins")!;
+            var toggle = Controls.Toggle($"{name} are open to each other", "Yes", "No", Str(o, "value"), v => Say(Str(o, "element")!, Str(o, "key")!, v));
+            DockPanel.SetDock(toggle, Dock.Right);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { toggle, new StackPanel { Margin = new Thickness(0, 0, 8, 0), Children = { Look.Words(name) } } } });
         }
         return Look.Card(body);
     }
@@ -231,7 +247,8 @@ internal sealed partial class DocPane
         {
             var (room, name) = (Str(c, "room")!, Str(c, "name")!);
             yield return Asked($"{name} can be locked", Answers("room", "lockable"), Str(c, "lockable"), v => Say(room, "lockable", v));
-            yield return Asked($"A way out may pass through {name}", Answers("room", "pass_through"), Str(c, "pass_through"), v => Say(room, "pass_through", v));
+            yield return Asked(Str(c, "ask_pass") ?? $"A way out may pass through {name}", Answers("room", "pass_through"), Str(c, "pass_through"),
+                v => Say(room, "pass_through", v, Strs(c["for"])));
         }
         var access = Answers("door", "access").Select(a => new Choice(a, a, "")).ToList();
         foreach (var d in Arr(i["doors"]))

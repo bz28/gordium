@@ -483,7 +483,11 @@ internal sealed partial class DocPane : UserControl
                 rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
             }
             if (code is null && Step == 7)
+            {
+                if (_open is not null && Filtered().All(i => Id(i) != _open))
+                    _only = null;       // a row opened from "N left", a pick in Revit or an answer is always listed
                 rows.AddRange(ConnectTop());
+            }
             foreach (var i in Step == 3 ? [] : code is null && Step == 7 ? Filtered() : Shown())
             {
                 // a heading where a level's rooms begin, while every level is listed

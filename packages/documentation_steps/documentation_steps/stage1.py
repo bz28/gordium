@@ -110,7 +110,7 @@ def check(read: dict) -> dict:
         "phase": read.get("phase"),
         "levels": _levels(levels, rooms, read),
         "steps": {"1": _step(first), "2": _step(second), "3": {"done": mixed["done"]},
-                  "7": {"done": connect["done"]}},
+                  "7": {"done": connect["done"] and _step(first)["done"]}},      # never done before step 01: a space with no room has doors too
         "mixed": mixed,
         "connect": connect,
         "tree": tables.stages(),

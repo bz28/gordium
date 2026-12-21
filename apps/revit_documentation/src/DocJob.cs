@@ -264,10 +264,17 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
                     var unsaid = Write(doc, writes, held);
                     CheckNow(doc, held.Count == 0
                         ? unsaid == 0 ? null : $"Occupancy not filled in for {unsaid} {(unsaid == 1 ? "room" : "rooms")}: in a Revit group or key schedule"
-                        : $"{held.Count} {(held.Count == 1 ? "room was" : "rooms were")} not changed: checked out by {string.Join(", ", held.Values.Distinct())}");
+                        : $"{held.Count} {Kind(doc, held.Keys)} {(held.Count == 1 ? "was" : "were")} not changed: checked out by {string.Join(", ", held.Values.Distinct())}");
                 });
             });
         });
+    }
+
+    /// <summary>What the elements left unwritten are called: doors (Step 07's answers), else rooms.</summary>
+    private static string Kind(Document doc, ICollection<string> ids)
+    {
+        var doors = ids.All(id => id != "project" && doc.GetElement(id) is FamilyInstance);
+        return (doors, ids.Count == 1) switch { (true, true) => "door", (true, false) => "doors", (false, true) => "room", _ => "rooms" };
     }
 
     /// <summary>In a shared model, the elements someone else has checked out, and who: left as they are, the rest written.</summary>

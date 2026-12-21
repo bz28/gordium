@@ -25,6 +25,8 @@ answers:
 
 # "Staff only" is Gordium's reading of Iwo's deck (page 23, "A restricted door removes that route"), not the code's wording.
 staff_only_note: '"Staff only" is Gordium''s reading of Iwo''s deck (page 23), not the code''s wording: a staff-only door is no way out for a room the public uses.'
+# The code's own exceptions for locks aren't checked here.
+lock_note: 'Answer "Can be locked" only for a lock that can stop people leaving. Locks the code allows (the exceptions of 1010.2, and item 4''s for an elevator lobby) aren''t checked here.'
 
 # What a room is, for the way out, by its confirmed use (Step 01; ids of rules/uses.yaml).
 uses:
@@ -44,6 +46,11 @@ uses:
   # a room that may be part of a dwelling or sleeping unit: crossing the unit from it is asked, not refused (1016.2.1), and
   # a way from it through a sleeping area, toilet room or bathroom is never passed (item 5), since which unit it is in isn't known
   unit_part: [dwelling_sleeping, dwelling_living, home_office, toilet, closet, laundry, storage, corridor, lobby, stair]
+  # a room of a dwelling modelled room by room: crossed only from rooms that may be the same unit's (1016.2.1; its living
+  # room may be its kitchen, item 6 exception 1)
+  unit_room: [dwelling_sleeping, dwelling_living, home_office]
+  # item 5, uses that may be a sleeping area (a resident's bedroom, a patient room, a cell) though the use covers other rooms too
+  may_sleep: [custodial_care, medical_care, detention]
   # who uses a room is taken from its use (Gordium's reading): these are staff's, every other room the public's
   staff: [commercial_kitchen, storage, cold_storage, hazard_storage, mechanical, data_center, janitor]
 
