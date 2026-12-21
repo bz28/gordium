@@ -711,7 +711,7 @@ def test_random_models_never_pass_on_a_rating_missing_unread_or_too_low(seed):
             system = dict(p.strip().split("=") for p in rd["building"]["facts"].split(";")).get("sprinkler_system")
             assert not (any((r["group"] or "").startswith("R-") for r in rooms) and system in (None, "None"))
         for c in f["boundaries"]:
-            assert c["status"] in fp.VERDICTS and c["verdict"] == fp.VERDICTS[c["status"]] and (c["reason"] is None) == (c["status"] in (PASS, NONE))
+            assert c["status"] in fp.VERDICTS and c["verdict"] == fp.VERDICTS[c["status"]] and (c["reason"] is None or c["status"] == NONE and c["reason"].startswith("No rating needed between these groups.")) == (c["status"] in (PASS, NONE))
             if len(c["rooms"]) < 2 or c["status"] not in (PASS, NONE):
                 continue
             a, b = by[c["rooms"][0]], by[c["rooms"][1]]
@@ -832,3 +832,30 @@ def test_the_types_that_would_do_are_the_checkers_to_say():
                                 {"id": "t3", "name": "Odd", "rating": "rated", "used": 0}, {"id": "t4", "name": "Bare", "rating": None, "used": 0}]
     c = card(rd)
     assert c["required"]["hi"] == 120 and c["wall_types_ok"] == ["t2"]
+
+
+# ---- review round 2 ----------------------------------------------------------------------------------------------------
+
+@pytest.mark.parametrize("openings", [["Windows: Fixed 36 x 48"], ["Rectangular Straight Wall Opening"], "a window", [3]])
+def test_a_rated_wall_with_an_opening_that_isnt_a_door_never_passes(openings):
+    a, b = dining(), office()
+    rd = model(a, b, approach="separated", system="None", sides=[(a, b, wall("2 HR"))])
+    assert card(rd)["status"] == PASS and fire(rd)["done"]
+    rd["fire"]["walls"][0]["openings"] = openings
+    c = card(rd)
+    assert c["status"] == NEEDS and not fire(rd)["done"]
+    assert "has an opening that isn't a door (" in c["reason"] and "707.6" in [x["section"] for x in c["code"]]
+    if isinstance(openings, list) and isinstance(openings[0], str):
+        assert openings[0] in c["reason"]
+    rd["fire"]["walls"][0]["openings"] = []
+    assert card(rd)["status"] == PASS
+    # where no rating is asked, an opening asks nothing
+    rd = model(a, b, approach="nonseparated", sides=[(a, b, wall(None, openings=["Windows: Fixed"]))])
+    assert card(rd)["status"] == NONE
+
+
+def test_no_rating_needed_between_groups_says_fire_areas_arent_checked_on_the_card():
+    a, s = office(), room("Store", use="retail", area=800, group="S-1")
+    assert mixed_use.separation("B", "S-1", True) == 0
+    c = card(model(a, s, approach="separated", sides=[(a, s, wall(None))]))
+    assert c["status"] == NONE and "Fire areas aren't checked here" in c["reason"]

@@ -108,7 +108,7 @@ internal static class FireRead
                         var key = string.CompareOrdinal(r.UniqueId, other.UniqueId) < 0 ? (r.UniqueId, other.UniqueId) : (other.UniqueId, r.UniqueId);
                         (between.TryGetValue(key, out var set) ? set : between[key] = []).Add(id);
                         if (!walls.ContainsKey(id))
-                            walls[id] = e is null ? new JsonObject { ["id"] = id, ["kind"] = "other", ["type"] = "Not in this model" } : Between(doc, e);
+                            walls[id] = e is null ? new JsonObject { ["id"] = id, ["kind"] = "other", ["type"] = "Not in this model" } : Between(doc, e, phase);
                     }
                 }
             }
@@ -119,10 +119,19 @@ internal static class FireRead
 
     /// <summary>What stands between two rooms: a wall with its type and the Fire Rating typed on the type; a room
     /// separation line ("line": no wall); anything else that bounds a room ("other": its rating isn't read).</summary>
-    private static JsonObject Between(Document doc, Element e)
+    private static JsonObject Between(Document doc, Element e, Phase? phase)
     {
         if (e is Wall w && doc.GetElement(w.GetTypeId()) is WallType type)
-            return new JsonObject { ["id"] = w.UniqueId, ["kind"] = "wall", ["type"] = type.Name, ["type_id"] = type.UniqueId, ["rating"] = Typed(type.get_Parameter(BuiltInParameter.FIRE_RATING)) };
+        {
+            // what is set in the wall and isn't a door: windows, sidelights, plain openings, a curtain wall let into it.
+            // Each is an opening the code asks to be protected (707.6, 708.6), which Gordium doesn't read
+            var openings = w.FindInserts(true, false, true, true).Select(doc.GetElement)
+                .Where(i => i is not null && i.Category?.BuiltInCategory != BuiltInCategory.OST_Doors && Standing(i, phase))
+                .Select(i => i is Wall ? "a wall set into it" : string.IsNullOrWhiteSpace(i.Name) ? i.Category?.Name ?? "an opening" : $"{i.Category?.Name ?? "Opening"}: {i.Name}")
+                .Distinct().Order().Select(n => (JsonNode)n!).ToArray();
+            return new JsonObject { ["id"] = w.UniqueId, ["kind"] = "wall", ["type"] = type.Name, ["type_id"] = type.UniqueId, ["rating"] = Typed(type.get_Parameter(BuiltInParameter.FIRE_RATING)),
+                                    ["openings"] = new JsonArray(openings) };
+        }
         var line = e is ModelCurve && e.Category?.BuiltInCategory == BuiltInCategory.OST_RoomSeparationLines;
         return new JsonObject { ["id"] = e.UniqueId, ["kind"] = line ? "line" : "other", ["type"] = line ? null : e.Category?.Name };
     }

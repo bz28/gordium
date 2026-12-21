@@ -534,6 +534,14 @@ def _element(e: dict, lo, hi, what: str) -> dict:
             out["reason"] = f"{name} is rated {span(minutes)}, less than the {span(lo)} required"
         elif status == NEEDS:
             out["reason"] = f"{name} is rated {span(minutes)}: enough only if {span(hi)} isn't needed"
+    listed = e.get("openings")
+    if listed is not None and not (isinstance(listed, list) and all(isinstance(o, str) for o in listed)):
+        listed = ["something that couldn't be read"]
+    if what == "wall" and listed and out["status"] == PASS:
+        # 707.6, 708.6: an opening in a rated wall is protected as 716 says, which only a door's rating is read for
+        out.update(status=NEEDS, reason=f"{name} has an opening that isn't a door ({', '.join(listed[:3])}{'…' if len(listed) > 3 else ''}): "
+                                        "whether it is protected as the code asks (716) is a person's check")
+    out["openings"] = listed or []
     return out
 
 
@@ -597,6 +605,8 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
     opening = [] if floor or hi <= 0 else [_element({**d, "kind": "door"}, door_lo, door_hi, "door") for d in _doors_of((a.id, b.id), between, doors, pairs_of_wall)]
     if opening:
         cites += ["707.6" if kind_hi == BARRIER else "708.6", "716.2.2"]
+    elif any(e.get("openings") for e in shown):
+        cites += ["707.6" if kind_hi == BARRIER else "708.6"]
     for d in opening:
         if d["status"] == NEEDS and d["minutes"] is not None and door_gap:
             d["reason"] = door_gap
@@ -611,6 +621,8 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
         status, reason = NEEDS, blocks[0]
     elif hi == 0:
         status = NONE_NEEDED
+        if FIRE_AREAS in notes:                 # said on the card itself, not only under it
+            reason = "No rating needed between these groups. Fire areas aren't checked here: a wall or floor that bounds one can need a rating (Table 508.4 note f, 707.3.10)"
     elif not shown:
         status, reason = NEEDS, f"No {what} found between them"
     elif waiting := [e for e in every if e["status"] != PASS]:

@@ -185,7 +185,7 @@ not_checked:
 - 'Shaft, stair and elevator enclosures (713, 1023), and walls next to them'
 - 'Corridor walls (1020.2, Table 1020.2): the egress steps'
 - 'How much of a rated wall its openings take up (707.6), and what a door''s glass, closer and label must be (716)'
-- 'Windows and any other opening in a rated wall that isn''t a door (707.6, 708.6, 716): only doors are read'
+- 'Whether a window or other opening in a rated wall that isn''t a door is protected (707.6, 708.6, 716): the wall is held as needs input'
 - 'The special rules of Chapter 4 for particular uses, such as garages (406) and ambulatory care (422)'
 - 'Which sprinkler system a building with homes needs (903.2.8): only that it has one (420.4)'
 - 'Whether a rated wall runs unbroken to the floor or roof above (707.5, 708.4): the architect''s to know'

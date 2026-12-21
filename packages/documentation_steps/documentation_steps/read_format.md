@@ -164,7 +164,7 @@ page says to check again and nothing passes.
 
 ```
 "fire": {
-  "walls":  [{"id", "kind": "wall" | "line" | "other", "type", "type_id", "rating"}],
+  "walls":  [{"id", "kind": "wall" | "line" | "other", "type", "type_id", "rating", "openings": [what is set in the wall and isn't a door, by name]}],
   "floors": [{"id", "kind": "floor", "type", "type_id", "rating"}],
   "doors":  [{"id", "wall", "type", "type_id", "rating", "rooms": [from, to]}],
   "pairs":  [{"a", "b", "between": [wall ids]}],
