@@ -127,7 +127,8 @@ class _Count:
         self.values, self.facts, self.notes = [], [], []
         self.factor = self.wet = self.row_quote = None
         self.pending = False            # counted by its area: its readings wait on the floor's share
-        self.whole = None               # the floor area it is counted on: its own, or with its share
+        self.decked = False             # a pool or a rink: its water (or ice) and its deck, two factors
+        self.asked_none = False         # the architect's answer that it holds no occupants of its own
         self.split = False              # its share is split with rooms of another gross factor
 
     @property
@@ -194,6 +195,7 @@ def _first(r) -> _Count:
     if kind == NONE:
         c.values.append({"label": "Function", "value": t["none"]})
         c.cite = cite("202 net")
+        c.asked_none = asked
         return c.passes(0, 0, NONE, "No occupants of its own: its floor counts with the rooms it serves (202)")
     said = r.facts.get("stated_load")
     if kind == OUTDOOR:
@@ -224,15 +226,17 @@ def _first(r) -> _Count:
     c.factor = factor
     c.values.append({"label": "Factor", "value": f"{factor:g} sf {'gross' if gross else 'net'} per person"})
     c.wet = None
-    if r.use.load == "pool":            # 1004.3: the water and the deck are two functions, each by its own floor area
+    c.decked = r.use.load == "pool" or r.use.id == "rink"
+    if c.decked:                        # 1004.3: the water (or the ice) and the deck are two functions, each by its own floor area
+        ice = r.use.id == "rink"
         wet = r.facts.get("water_sf")
-        c.facts.append(_fact("water_sf", wet))
+        c.facts.append(_fact("water_sf", wet, "the ice, for a rink" if ice else None))
         if wet is None:
-            return c.fact("water_sf", at="1004.3")
+            return c.fact("water_sf", "How large is the ice (sq ft)? The floor around it is counted as deck" if ice else None, at="1004.3")
         if wet > area:
-            return c.fact("water_sf", f"The water surface stated, {wet:,} sf, is larger than the room", at="1004.3")
+            return c.fact("water_sf", f"The {'ice' if ice else 'water surface'} stated, {wet:,} sf, is larger than the room", at="1004.3")
         c.wet = float(wet)
-        c.values[-1] = {"label": "Factor", "value": f"{factor:g} sf gross per person on the water, {tables.load_factors()['pool_deck']['factor']:g} on the deck"}
+        c.values[-1] = {"label": "Factor", "value": f"{factor:g} sf gross per person on the {'ice' if ice else 'water'}, {tables.load_factors()['pool_deck']['factor']:g} on the deck"}
     c.pending = True                    # the readings, once the floor's share is known
     return c
 
@@ -276,9 +280,7 @@ def _second(c: _Count, share: float | None, floor_words: str | None, mixed: bool
     official = r.facts.get("official_load")
     sport = r.use.table == "sport"
     high = None
-    c.whole = area
     if gross and share is not None:
-        c.whole = area * share
         high = count(area * share)
         if high > low or share > 1 + 1e-9:
             whole = area * share
@@ -311,7 +313,7 @@ def _second(c: _Count, share: float | None, floor_words: str | None, mixed: bool
         cap = _cap()
         if official > most and gross and high is None:      # more than the table's, or not: its share of the floor says
             return _floor(c)
-        if official > most and official * cap > c.whole:
+        if official > most and official * cap > area:
             c.low = c.high = None
             c.filter, c.ask = FAIL, None
             c.reason = f"The {official:,} stated is more than Table 1004.5's {most:,} and more than one for each {cap:g} sf: not allowed (1004.5.1)"
@@ -381,13 +383,20 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict) -> dict:
         by_level[r.raw.get("level")].append(c)
     for level, mine in by_level.items():
         share, words = _share(mine, floors_sf.get(level)) if level in names else (None, None)
-        factors = {(c.factor, c.wet is not None) for c in mine if c.pending and c.area_kind == "gross"}
+        factors = {(c.factor, c.decked) for c in mine if c.area_kind == "gross" and c.factor}
         for c in mine:
             if level not in names:      # on no floor that was read: in no floor's total, so no count
                 c.pending = False
                 c.needs(ask(FIX, f"state:{c.r.id}", "Its level isn't one of the floors read: check again", [c.r.id]))
             if c.pending:
                 _second(c, share, words, len(factors) > 1)
+    for mine in by_level.values():      # a room with no occupants of its own: its floor is counted with a gross room's, or with none
+        taken = any(c.area_kind == "gross" and c.people is not None for c in mine)
+        for c in mine:
+            if c.basis == NONE and not taken and c.asked_none:
+                c.fact("load_function", "No room on its floor is counted by a gross floor area that would take its floor in: choose its function", at="202 net")
+            elif c.basis == NONE and not taken:
+                c.reason = "No occupants of its own: left out of the net floor area (202)"
     schedule, compare = _schedule(read, counts)
     items, export = [_outdoor(building)], []
     for c in counts:
@@ -414,19 +423,31 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict) -> dict:
             shared[n].append(level)
     for l in levels:
         mine = by_level.get(l["id"]) or []
-        if not mine:
+        if not mine and bare is not None and l["id"] not in bare:
             continue
         counted = [c for c in mine if c.people is not None]
         others = [names[o] for o in shared.get(story.get(l["id"]), []) if o != l["id"] and o in names]
         gap = ("Gordium couldn't read whether a space on this floor has no room: see step 01" if bare is None
                else "A space on this floor has no room: its people are in no count, see step 01" if l["id"] in bare else None)
         floors.append({"level": l["id"], "name": l["name"], "people": sum(c.people for c in counted), "people_low": sum(c.low for c in counted),
-                       "complete": len(counted) == len(mine) and gap is None, "missing": len(mine) - len(counted), "gap": gap,
+                       "complete": len(counted) == len(mine) and gap is None, "missing": len(mine) - len(counted), "gap": gap, "rooms": len(mine),
                        "note": (f"One story with {', '.join(others)}: floors are not added together (1004.2.3), but a mezzanine's people who leave through "
                                 "the floor below are added there (1004.2.2), a person's check") if others else None})
     done = (bool(counts) and all(i["filter"] == PASS for i in items) and all(f["complete"] and not f["note"] and not f["gap"] for f in floors)
             and schedule.get("filter") in (None, PASS) and schedule.get("state") != "unread")      # a schedule not read is not one checked
-    return {"items": items, "floors": floors, "schedule": schedule, "rooms": export, "reading": t["readings"]["rounding"], "done": done}
+    return {"items": items, "floors": floors, "schedule": schedule, "rooms": export, "reading": t["readings"]["rounding"], "done": done,
+            "not_counted": _not_counted(read)}
+
+
+def _not_counted(read: dict) -> str | None:
+    """The levels with rooms whose plans weren't ticked: only the floors ticked are counted (Luke, 2026-12-21), and the
+    page says which weren't."""
+    if "unread_levels" not in read and "groups_elsewhere" not in read:
+        return "Only the floors ticked are counted. Gordium couldn't tell whether other levels have rooms: update the add-in"
+    names = [str(n) for n in read.get("unread_levels") or []]
+    names += [str(g["level"]) for g in read.get("groups_elsewhere") or [] if isinstance(g, dict) and g.get("level") is not None and str(g["level"]) not in names]
+    names = list(dict.fromkeys(names))
+    return f"Not counted, their plans aren't ticked: {', '.join(names)}. Tick a floor to count its rooms" if names else None
 
 
 def _ordered(facts: list[dict]) -> list[dict]:
@@ -455,7 +476,10 @@ def _outdoor(building: dict) -> dict:
 
 def _whole(text) -> int | None:
     """A whole number as a schedule shows it: 36, 1,200 or 36.0. Anything else (35,33 or 3.5.0) isn't read as one."""
-    m = re.fullmatch(r"(\d{1,3}(?:,\d{3})+|\d{1,9})(?:\.0+)?", str(text).strip(), re.ASCII)
+    text = str(text).strip()
+    m = re.fullmatch(r"(\d{1,3}(?:,\d{3})+|\d{1,9})(?:\.0+)?", text, re.ASCII)
+    if re.fullmatch(r"\d{1,3}\.000", text):         # 1.000 may be a thousand, written with a dot
+        m = None
     digits = m.group(1).replace(",", "") if m else ""
     return int(digits) if 0 < len(digits) <= 9 else None
 
@@ -474,7 +498,7 @@ def _schedule(read: dict, counts: list) -> tuple:
         return {"state": "unread", "title": "Occupant load schedule", "says": "This add-in doesn't read the project's schedules: update it", "filter": None, "button": None}, compare
     s = read["occupant_schedule"]
     if not isinstance(s, dict):
-        return {"state": "none", "title": "No occupant load schedule in this project", "says": "One click makes a room schedule named "
+        return {"state": "none", "title": "No room schedule of occupant loads found", "says": "One click makes a room schedule named "
                 f"“{SCHEDULE_NAME}”: Room, SF, Function, Factor and Result, with a total for each floor. One Ctrl+Z takes it back.",
                 "filter": None, "button": "Make the schedule"}, compare
     name, kind, ours = str(s.get("name") or "the schedule"), s.get("count"), s.get("ours") is True
@@ -490,7 +514,11 @@ def _schedule(read: dict, counts: list) -> tuple:
         return {**card, "filter": ARCHITECT, "says": f"More than one column in it could be the occupant load ({', '.join([str(field), *maybe])}): Gordium doesn't pick one or write "
                 "into either. A person compares it with these counts"}, compare
     lower, unread, stale, blank, over = [], [], [], [], []
+    torn = _torn(counts)
     for c in counts:
+        if c.r.id in torn:
+            compare[c.r.id] = {"says": "In a copy of a group whose other copies have a different count: Revit may keep one value in every copy, so Gordium writes none here. A person fills it in"}
+            continue
         have = _mine(c.r.raw)
         text = have.get("schedule")
         text = None if text is None or not str(text).strip() else str(text).strip()
@@ -507,20 +535,33 @@ def _schedule(read: dict, counts: list) -> tuple:
         elif n is None:
             unread.append(c)
             compare[c.r.id] = {"says": f"The schedule shows “{text}”, which doesn't read as a whole number"}
+        elif n < c.people and not _plain(text):     # only a number as Gordium writes it is written over without asking
+            unread.append(c)
+            compare[c.r.id] = {"says": f"The schedule shows “{text}”: Gordium doesn't write over a number written that way. Check it against the {c.people:,} counted"}
         elif n < c.people:
             lower.append(c)
             compare[c.r.id] = {"says": f"The schedule shows {n:,}: lower than the {c.people:,} counted"}
         elif n > c.people:
-            past = n * _cap() > (c.whole or c.r.area or 0)       # 1004.5.1: an increase is never past one for each 7 sf
+            past = n * _cap() > (c.r.area or 0)       # 1004.5.1: never past one for each 7 sf of the room's own (occupiable) floor
             if past:
                 over.append(c)
             compare[c.r.id] = {"higher": n, "over": past, "says": f"The schedule shows {n:,}: higher, left as it is" + (f"; over one for each {_cap():g} sf, a person's check (1004.5.1)" if past else "")}
     rooms = lambda n: f"{n} room{'s' if n != 1 else ''}"
+    apart = (f". {rooms(len(torn))} in copies of a group have different counts: Revit may keep one value in every copy, so Gordium writes none of them. "
+             "A person fills them in") if torn else ""
     if ours:
         n = len(stale) + len(_left_over(read, {c.r.id for c in counts}))
+        bare = sum(1 for c in counts if c.people is None)
+        some = f". {rooms(bare)} {'has' if bare == 1 else 'have'} no count yet: the schedule's floor totals are so far" if bare else ""
         if n:
-            return {**card, "filter": NEEDS, "says": f"{rooms(n)} changed since it was filled in", "button": "Update the schedule"}, compare
+            return {**card, "filter": NEEDS, "says": f"{rooms(n)} changed since it was filled in{some}{apart}", "button": "Update the schedule"}, compare
+        if bare:                        # its floor totals are too low while a room on them has no count
+            return {**card, "filter": NEEDS, "says": f"{rooms(bare)} {'has' if bare == 1 else 'have'} no count yet: the schedule's floor totals are so far{apart}"}, compare
+        if torn:
+            return {**card, "filter": ARCHITECT, "says": apart[2:]}, compare
         return {**card, "says": "Up to date with these counts, for the rooms of the floors ticked"}, compare
+    if not any(c.people is not None for c in counts):
+        return {**card, "filter": None, "says": "No room has a count to compare yet"}, compare
     if kind == "formula":
         if lower:
             return {**card, "filter": NEEDS, "says": f"It works {column} out with its own formula, and {rooms(len(lower))} come{'s' if len(lower) == 1 else ''} out lower "
@@ -529,17 +570,37 @@ def _schedule(read: dict, counts: list) -> tuple:
             return {**card, "filter": ARCHITECT, "says": f"It works {column} out with its own formula. Gordium couldn't read its result for {rooms(len(unread))}: a person compares"}, compare
         if over:
             return {**card, "filter": ARCHITECT, "says": _over(over, column)}, compare
+        if torn and len(torn) == sum(1 for c in counts if c.people is not None):
+            return {**card, "filter": None, "says": "No room has a count to compare yet"}, compare
         return {**card, "says": f"Its own formula for {column} gives no room fewer people than counted here"}, compare
     if unread:
         return {**card, "filter": NEEDS, "says": f"{rooms(len(unread))} {'has a count' if len(unread) == 1 else 'have counts'} in {column} that {'doesn' if len(unread) == 1 else 'don'}'t read as a whole number: fix {'it' if len(unread) == 1 else 'them'} in Revit",
                 "button": "Update the schedule" if lower or blank else None}, compare
     if lower or blank:
         n = len(lower) + len(blank)
-        return {**card, "filter": NEEDS, "says": f"{rooms(n)} show{'s' if n == 1 else ''} fewer people in {column} than counted here, or none: one click writes the counts in. Higher counts are left as they are",
+        return {**card, "filter": NEEDS, "says": f"{rooms(n)} show{'s' if n == 1 else ''} fewer people in {column} than counted here, or none: one click writes the counts in. Higher counts are left as they are{apart}",
                 "button": "Update the schedule"}, compare
     if over:
-        return {**card, "filter": ARCHITECT, "says": _over(over, column)}, compare
+        return {**card, "filter": ARCHITECT, "says": _over(over, column) + apart}, compare
+    if torn:
+        return {**card, "filter": ARCHITECT, "says": apart[2:]}, compare
     return {**card, "says": f"No room shows fewer people in {column} than counted here"}, compare
+
+
+def _plain(text) -> bool:
+    """A whole number written as Gordium writes one: digits only."""
+    return re.fullmatch(r"\d{1,9}", str(text).strip(), re.ASCII) is not None
+
+
+def _torn(counts: list) -> set:
+    """Rooms in the copies of a Revit group (the read's `copies` key: the group and the room's name) whose counts differ.
+    Revit may keep one value in every copy, so none of them is written and a person fills them in."""
+    by = defaultdict(list)
+    for c in counts:
+        key = _mine(c.r.raw).get("copies")
+        if key:
+            by[str(key)].append(c)
+    return {c.r.id for mine in by.values() if len({c.people for c in mine}) > 1 for c in mine}
 
 
 def _over(over: list, column: str) -> str:
@@ -577,8 +638,14 @@ def writes(read: dict, answer: dict) -> tuple:
     if ours:
         for rid in _left_over(read, {e["room"] for e in occ["rooms"]}):
             out += [(rid, mark, "") for key, mark in (("function", FUNCTION_MARK), ("factor", FACTOR_MARK), ("load", LOAD_MARK)) if _mine(raw[rid]).get(key)]
+    by = defaultdict(set)
+    for e in occ["rooms"]:
+        if _mine(raw[e["room"]]).get("copies"):
+            by[str(_mine(raw[e["room"]])["copies"])].add(e["people"])
     for e in occ["rooms"]:
         have = _mine(raw[e["room"]])
+        if have.get("copies") and len(by[str(have["copies"])]) > 1:
+            continue
         if ours:
             want = {"function": e["function"] or "", "factor": e["factor"] or "", "load": "" if e["people"] is None else str(e["people"])}
             for key, mark in (("function", FUNCTION_MARK), ("factor", FACTOR_MARK), ("load", LOAD_MARK)):
@@ -587,6 +654,6 @@ def writes(read: dict, answer: dict) -> tuple:
         elif e["people"] is not None and s.get("count") == "parameter":
             text = have.get("schedule")
             n = None if text is None or not str(text).strip() else _whole(text)
-            if text is None or not str(text).strip() or n is not None and n < e["people"]:        # never over a higher count, or text a person typed
+            if text is None or not str(text).strip() or n is not None and n < e["people"] and _plain(text):        # never over a higher count, or text a person typed
                 out.append((e["room"], SCHEDULE_COUNT, str(e["people"])))
     return ("Update occupant load schedule" if isinstance(s, dict) else "Make occupant load schedule"), out

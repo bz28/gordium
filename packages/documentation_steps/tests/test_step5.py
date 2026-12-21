@@ -254,7 +254,7 @@ def test_floors_are_never_added_together():
     a, b = room("Dining", use="dining", area=300.0), room("Dining", use="dining", area=450.0, level="L2")
     o = occ(a, b)
     assert [(f["name"], f["people"]) for f in o["floors"]] == [("Level 1", 20), ("Level 2", 30)]
-    assert set(o) == {"items", "floors", "schedule", "rooms", "reading", "done"}           # no figure anywhere for the building
+    assert set(o) == {"items", "floors", "schedule", "rooms", "reading", "done", "not_counted"}           # no figure anywhere for the building
 
 
 def test_levels_of_one_story_are_a_persons_check():
@@ -319,7 +319,20 @@ def test_a_lobby_is_asked_its_function():
     i = row(occ(r), r)
     assert (i["people"], i["filter"], i["asks"][0]["field"]) == (None, NEEDS, "load_function")
     r = room("Lobby", use="lobby", area=300.0, facts="load_function=No occupants of its own")
-    assert row(occ(r), r)["people"] == 0
+    f = room("Office", use="office", area=1000.0)
+    assert row(occ(r, f, floor=1400.0), r)["people"] == 0 and row(occ(r, f, floor=1400.0), r)["filter"] == PASS
+
+
+def test_a_lobby_with_no_occupants_needs_a_room_that_takes_its_floor_in():
+    """Review round 2: alone on its floor, or beside net rooms only (or a gross room with no count yet), its floor is
+    in nobody's count, so the answer isn't taken: it needs its function. A corridor there is left out by 202's words."""
+    for beside in ([], [room("Dining", use="dining", area=300.0)], [room("Office", use="office", area=1000.0)]):       # the office: no floor area, no count
+        r = room("Lobby", use="lobby", area=600.0, facts="load_function=No occupants of its own")
+        o = occ(r, *beside, facts="outdoor_areas=No")
+        assert (row(o, r)["people"], row(o, r)["filter"], row(o, r)["asks"][0]["field"], o["done"]) == (None, NEEDS, "load_function", False)
+    c, d = room("Corridor", use="corridor", area=200.0), room("Dining", use="dining", area=300.0)
+    o = occ(c, d, facts="outdoor_areas=No")
+    assert (row(o, c)["people"], row(o, c)["filter"]) == (0, PASS) and "left out of the net floor area" in row(o, c)["reason"]
     r = room("Lobby", use="lobby", area=300.0, facts="load_function=Airport terminal: Waiting areas")
     i = row(occ(r, floor=300.0), r)
     assert (i["people"], i["filter"], value(i, "Factor")) == (20, PASS, "15 sf gross per person")
@@ -346,6 +359,104 @@ def test_concentrated_business_is_never_less_than_one_for_each_50_sf():
         i = row(occ(r, floor=1000.0), r)
         assert (i["people"], i["filter"], i["code"]["section"]) == (people, ARCHITECT, "1004.8")
     assert T["concentrated_business"] == {"sq_ft_per_occupant": 50, "area": "gross"}
+
+
+def test_a_rink_has_a_deck_too():
+    """Review round 2: Table 1004.5, "Rink and pool 50 gross" and "Decks 15 gross": 17,000 sf of ice and 3,000 of deck
+    is 340 + 200 = 540, not 20,000 ÷ 50 = 400; and with the ice not stated there is no count."""
+    r = room("Rink", use="rink", area=20000.0, facts=said(spectators="No"))
+    i = row(occ(r, floor=20000.0), r)
+    assert (i["people"], i["filter"], i["asks"][0]["field"]) == (None, NEEDS, "water_sf") and "ice" in i["asks"][0]["headline"]
+    r = room("Rink", use="rink", area=20000.0, facts=said(spectators="No", water_sf=17000))
+    assert row(occ(r, floor=20000.0), r)["people"] == 540
+
+
+def test_a_pool_not_yet_answered_still_makes_its_floor_a_reading():
+    """Review round 2: the office passed while the pool waited on its water surface, then became a person's check."""
+    for facts in (said(spectators="No"), said(spectators="No", water_sf=1500)):
+        p, f = room("Pool", use="pool", area=2000.0, facts=facts), room("Office", use="office", area=1000.0)
+        o = occ(p, f, floor=4000.0)
+        assert (row(o, f)["filter"], out(o, f)["review"]) == (ARCHITECT, True), facts
+
+
+def test_a_ticked_floor_with_a_space_and_no_room_is_shown_and_holds_the_step_open():
+    """Review round 2: Level 2's 800 sf with no room at all had no floor row, and the step was done."""
+    d = room("Dining", use="dining", area=1200.0)
+    rd = model(d, facts="outdoor_areas=No")
+    rd["empty_areas"] = [{"id": "s2", "level": "L2", "area_sf": 800.0, "at": [5, 5]}]
+    o = stage1.check(rd)["occupants"]
+    assert not o["done"] and [(f["name"], f["people"], f["complete"], bool(f["gap"])) for f in o["floors"]] == [("Level 1", 80, True, False), ("Level 2", 0, False, True)]
+    rd["empty_areas"] = None
+    o = stage1.check(rd)["occupants"]
+    assert not o["done"] and [f["name"] for f in o["floors"] if "couldn't read" in f["gap"]] == ["Level 1", "Level 2"]
+
+
+def test_the_page_names_the_floors_that_werent_counted():
+    """Only the floors ticked are counted (Luke, 2026-12-21): done is about those, and the page says which weren't."""
+    rd = model(room("Dining", use="dining", area=1200.0), facts="outdoor_areas=No")
+    assert stage1.check(rd)["occupants"]["not_counted"] is None
+    rd["unread_levels"] = ["Level 3"]
+    rd["groups_elsewhere"] = [{"level": "Level 3", "elevation_ft": 20, "group": "A-2", "area_sf": 5000}, {"level": "Roof", "elevation_ft": 30, "group": "A-3", "area_sf": None}]
+    o = stage1.check(rd)["occupants"]
+    assert "Level 3, Roof" in o["not_counted"] and o["not_counted"].count("Level 3") == 1
+    del rd["unread_levels"], rd["groups_elsewhere"]
+    assert "couldn't tell" in stage1.check(rd)["occupants"]["not_counted"]
+
+
+def test_rooms_in_copies_of_a_group_with_different_counts_are_never_written():
+    """Review round 2: Revit may keep one value in every copy of a group. Where the copies' counts differ nothing is
+    written to them, and the card is a person's check (to try live in Revit: a whole-number parameter in group copies)."""
+    for schedule in (None, {"name": "Occupant Load", "ours": True, "count": "parameter", "field": "Gordium: Occupant load"}, FIRM):
+        a, b = room("Unit", use="dining", area=300.0), room("Unit", use="dining", area=450.0, level="L2")
+        c = room("Cafe", use="dining", area=150.0)
+        a["occupants"], b["occupants"] = {"copies": "77:Unit"}, {"copies": "77:Unit"}
+        rd = model(a, b, c, schedule=schedule, facts="outdoor_areas=No")
+        got = actions.writes(rd, {"do": "occupants"})["writes"]
+        assert {w["element"] for w in got} <= {"project", c["id"]} and any(w["element"] == c["id"] for w in got), schedule
+        if schedule:
+            c["occupants"] = ({"function": "Assembly without fixed seats: Unconcentrated (tables and chairs)", "factor": "15 sf net per person", "load": "10"}
+                              if schedule["ours"] else {"schedule": "10"})
+            o = stage1.check(rd)["occupants"]
+            assert (o["schedule"]["filter"], o["schedule"]["button"], o["done"]) == (ARCHITECT, None, False) and "copies of a group" in o["schedule"]["says"]
+            assert "copy of a group" in row(o, a)["notes"][-1]
+            b["area_sf"] = 300.0                # the copies agree: written like any room
+            assert {w["element"] for w in actions.writes(rd, {"do": "occupants"})["writes"]} == {a["id"], b["id"]}
+
+
+def test_gordiums_schedule_isnt_a_pass_while_a_room_has_no_count():
+    """Review round 2: the schedule's floor total is too low while a room on the floor has no count."""
+    d, x = room("Dining", use="dining", area=530.0), room("Hall of mirrors", area=100.0)
+    d["occupants"] = {"function": "Assembly without fixed seats: Unconcentrated (tables and chairs)", "factor": "15 sf net per person", "load": "36"}
+    o = occ(d, x, schedule={"name": "Occupant Load", "ours": True, "count": "parameter"})
+    assert (o["schedule"]["filter"], o["schedule"]["button"]) == (NEEDS, None) and "1 room has no count yet" in o["schedule"]["says"]
+
+
+def test_a_schedule_isnt_a_pass_when_nothing_was_compared():
+    x = room("Hall of mirrors", area=100.0)
+    x["occupants"] = {"schedule": "3"}
+    for kind in ("parameter", "formula"):
+        card = occ(x, schedule={**FIRM, "count": kind})["schedule"]
+        assert (card["filter"], card["says"], card["button"]) == (None, "No room has a count to compare yet", None)
+
+
+@pytest.mark.parametrize("text", ["1.000", "1,200", "35.0", "035 "])
+def test_only_a_number_written_as_gordium_writes_it_is_written_over(text):
+    """Review round 2: "1.000" (a thousand, with a dot) read as 1 and was replaced. A lower number that isn't plain digits
+    is left for a person; plain digits and a blank are written."""
+    d = room("Dining", use="dining", area=30000.0)          # 2,000 counted
+    d["occupants"] = {"schedule": text}
+    rd = model(d, schedule=FIRM, facts="outdoor_areas=No")
+    o = stage1.check(rd)["occupants"]
+    if text == "035 ":
+        assert actions.writes(rd, {"do": "occupants"})["writes"] == [{"element": d["id"], "mark": "schedule_count", "text": "2000"}]
+        return
+    assert (o["schedule"]["filter"], o["schedule"]["button"], o["done"]) == (NEEDS, None, False)
+    with pytest.raises(ValueError):
+        actions.writes(rd, {"do": "occupants"})
+
+
+def test_no_room_schedule_is_what_the_card_says():
+    assert occ(room("Dining", use="dining", area=300.0))["schedule"]["title"] == "No room schedule of occupant loads found"
 
 
 def test_a_pool_is_water_and_deck():
@@ -600,14 +711,20 @@ def test_a_higher_schedule_count_over_one_for_each_7_sf_is_a_persons_check():
     assert (o["schedule"]["filter"], o["done"]) == (ARCHITECT, False)
 
 
-def test_an_increase_is_held_against_the_floor_area_the_room_is_counted_on():
-    """A gross room is counted on its area with its share (202): 1,000 sf of office on a 1,400 sf floor is 1,400 sf, so
-    200 people is one for each 7 sf and no more; and with no floor area, more than the table's can't be told from less."""
-    f = room("Office", use="office", area=1000.0, facts="official_load=200")
+def test_an_increase_is_held_against_the_rooms_own_floor():
+    """1004.5.1: "one occupant per 7 square feet of occupiable floor space": the room's own area, never its share of the
+    corridors and walls (review round 2). 1,000 sf of office on a 1,400 sf floor: 142 at most, not 200. With no floor
+    area, more than the table's can't be told from less."""
+    f = room("Office", use="office", area=1000.0, facts="official_load=142")
     o = occ(f, floor=1400.0)
-    assert (row(o, f)["people"], row(o, f)["filter"]) == (200, ARCHITECT)
-    f = room("Office", use="office", area=1000.0, facts="official_load=201")
+    assert (row(o, f)["people"], row(o, f)["filter"]) == (142, ARCHITECT)
+    f = room("Office", use="office", area=1000.0, facts="official_load=143")
     assert row(occ(f, floor=1400.0), f)["filter"] == FAIL
+    assert "occupiable floor space" in T["quotes"]["1004.5.1"]
+    g = room("Office", use="office", area=700.0)
+    g["occupants"] = {"schedule": "140"}        # 700 ÷ 7 = 100: the schedule's 140 is past it, whatever the floor
+    o = occ(g, floor=1050.0, schedule=FIRM, facts="outdoor_areas=No")
+    assert (o["schedule"]["filter"], o["done"], out(o, g)["scheduled_over"]) == (ARCHITECT, False, True)
     f = room("Office", use="office", area=1000.0, facts="official_load=20")
     i = row(occ(f), f)
     assert (i["people"], i["filter"], i["asks"][0]["goto"]) == (None, NEEDS, 3)
@@ -622,7 +739,7 @@ def test_or_more_is_said_only_where_the_tables_number_isnt_whole():
     assert "Table 1004.5's 80:" in row(occ(r), r)["reason"]
 
 
-@pytest.mark.parametrize("text,n", [("36", 36), (" 36 ", 36), ("36.0", 36), ("36.000000", 36), ("1,200", 1200), ("1,200.0", 1200), ("0", 0), ("35,33", None), ("1,5", None),
+@pytest.mark.parametrize("text,n", [("36", 36), (" 36 ", 36), ("36.0", 36), ("36.000000", 36), ("1,200", 1200), ("1,200.0", 1200), ("0", 0), ("1.000", None), ("12.000", None), ("1234.000", 1234), ("35,33", None), ("1,5", None),
                                     ("3.5.0", None), ("36.5", None), ("1,2345", None), (",36", None), ("36.", None), ("", None), ("१२", None), ("1234567890", None)])
 def test_only_a_whole_number_reads_as_a_count(text, n):
     """Review round 1: "35,33" (a decimal comma: fewer than 36) read as 3,533, "higher, left as it is"."""

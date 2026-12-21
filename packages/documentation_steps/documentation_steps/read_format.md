@@ -54,7 +54,7 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `use` | string | `Gordium: Room use`: the **label** of a use in `rules\uses.yaml`, in any letter case. Unknown text counts as not confirmed | Not confirmed |
 | `facts` | string | `Gordium: Group facts` on the room. See below | Nothing answered |
 | `group` | string | `Gordium: Occupancy group`: a group in `rules\groups.yaml` or `none` (no group needed). Must match exactly. Unknown text counts as not approved | Not approved |
-| `occupants` | object | Step 05: what the room's own fields say now, as text: `function`, `factor` and `load` (Gordium's own three room fields, which its schedule shows), and `schedule` (the room's count as the project's occupant load schedule shows it: the parameter's value, or the formula's result) | A key is null when the field is blank or absent; `schedule` is null when there is no schedule or its count can't be read for the room |
+| `occupants` | object | Step 05: what the room's own fields say now, as text: `function`, `factor` and `load` (Gordium's own three room fields, which its schedule shows), `schedule` (the room's count as the project's occupant load schedule shows it: the parameter's value, or the formula's result), and `copies` (for a room in a Revit group with more than one copy: the group type's id and the room's name, so step 05 writes no count that differs between copies) | A key is null when the field is blank or absent; `schedule` is null when there is no schedule or its count can't be read for the room |
 
 `state` is one of:
 

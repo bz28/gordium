@@ -82,6 +82,9 @@ internal static class Occupants
         ["factor"] = DocMarks.Text(r, Factor.Guid),
         ["load"] = Said(r.get_Parameter(Load.Guid)),
         ["schedule"] = schedule.Count(r),
+        // in a group with more than one copy: Revit may keep one value in every copy, so the checker writes no count that differs between them
+        ["copies"] = r.Document.GetElement(r.GroupId) is Autodesk.Revit.DB.Group { GroupType.Groups.Size: > 1 } g
+            ? $"{g.GroupType.Id.Value}:{r.get_Parameter(BuiltInParameter.ROOM_NAME)?.AsString()}" : null,
     };
 
     /// <summary>Room schedules with "occupan" in the name (Occupant Load, Occupancy Schedule…), by name; and any that shows
