@@ -216,30 +216,31 @@ def test_a_part_with_nothing_measured_never_passes_or_fails(ctx, rules, rid):
             assert got == "needs_review", (where, got)
 
 
-# the most the room's floor stands over the surface outside (GOD-99): at 36 in or less no sill can be both under 36 in
-# over the floor and over 72 in over the ground, so 1015.8 is surely not reached; over it, the row is as without it
-FLOOR_BOUNDS = (UNSTATED, 0, 12, 36, 36.0625, 48, 120)
+# whether the room's floor is proved at most 36 in over the surface outside (GOD-99): then no sill can be both under 36 in
+# over the floor and over 72 in over the ground, so 1015.8 is surely not reached; not proved (no), the row is exactly the
+# rule's before it (review round 1: a sill known decides as before); not given, reached as before or not known to be
+FLOOR_PROVED = (UNSTATED, True, False)
 
 
 @pytest.mark.parametrize("where", WHERE)
 def test_window_openings_floor_bound(ctx, rules, where):
     r, group, bad = rules["general.bc_1015_8_window_openings"], _group(where), []
-    clause = " and not window_floor_above_grade_most + 36 <= 72"
+    clause = " and not window_floor_proved_within_36"
     assert clause in " ".join(r["applies_when"].split())
     r0 = {**r, "applies_when": " ".join(r["applies_when"].split()).replace(clause, "")}   # the rule before GOD-99
-    for op, low, floor, (grade, least), sphere, dev in itertools.product(
-            TRI, FLOOR_BOUNDS, FLOOR_SILLS, GRADE_SILLS, TRI, DEVICES):
-        if low is not UNSTATED and floor is not UNSTATED and grade is not UNSTATED and grade - floor > low:
-            continue                        # a sill can't stand further over the ground than the floor's bound lets it
+    for op, proved, floor, (grade, least), sphere, dev in itertools.product(
+            TRI, FLOOR_PROVED, FLOOR_SILLS, GRADE_SILLS, TRI, DEVICES):
+        if proved is True and floor is not UNSTATED and grade is not UNSTATED and grade - floor > 36:
+            continue                        # a sill can't stand further over the ground than the proved floor lets it
         m = {"window_operable": op, "window_marked_escape": True, "window_room_sleeping": True,
              "window_room_basement": False, "window_sill_above_floor": floor, "window_sill_above_grade": grade,
              "window_sill_above_grade_least": least, "window_admits_4_in_sphere": sphere, **_devices(dev)}
         before = _row(r0, "window", m, group, ctx)
-        got = _row(r, "window", {**m, "window_floor_above_grade_most": low}, group, ctx)
-        if low is UNSTATED:                 # the bound unknown: reached as before, or not known to be
+        got = _row(r, "window", {**m, "window_floor_proved_within_36": proved}, group, ctx)
+        if proved is UNSTATED:
             want = before if before == "not_applicable" else "needs_review"
         else:
-            want = "not_applicable" if low <= 36 else before
+            want = "not_applicable" if proved else before
         if got != want:
-            bad.append((where, op, low, floor, grade, least, sphere, dev, got, want))
+            bad.append((where, op, proved, floor, grade, least, sphere, dev, got, want))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"

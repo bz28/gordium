@@ -12387,8 +12387,7 @@ rules:
   kind: rule
   topic: means_of_egress
   title: Window fall protection at sills under 24 inches (R321.2.1, BO102.6.3)
-  applies_when: window_operable and window_sill_above_floor < 24 and window_sill_above_grade > 72 and not window_floor_above_grade_most
-    + 24 <= 72
+  applies_when: window_operable and window_sill_above_floor < 24 and window_sill_above_grade > 72 and not window_floor_proved_within_48
   check: not window_admits_4_in_sphere or window_opening_control_device_f2090 or window_fall_prevention_device_f2090
   for_each: window
   when_none: not_applicable
@@ -12432,13 +12431,13 @@ rules:
         name: Ground-floor bedroom window, no maker's clear opening stated
         measures:
           window_operable: true
-          window_floor_above_grade_most: 30
+          window_floor_proved_within_48: true
           window_admits_4_in_sphere: true
       - id: w2
         name: Second-floor bedroom window, no maker's clear opening stated
         measures:
           window_operable: true
-          window_floor_above_grade_most: 140
+          window_floor_proved_within_48: false
           window_admits_4_in_sphere: true
     rows:
     - part: w1
@@ -12455,7 +12454,7 @@ rules:
       - id: w1
         name: Bedroom window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: true
           window_sill_above_floor: 18
           window_sill_above_grade: 140
@@ -12474,7 +12473,7 @@ rules:
       - id: w1
         name: Bedroom window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: true
           window_sill_above_floor: 18
           window_sill_above_grade: 140
@@ -12490,7 +12489,7 @@ rules:
       - id: w1
         name: Bedroom window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: true
           window_sill_above_floor: 16
           window_sill_above_grade: 140
@@ -12509,7 +12508,7 @@ rules:
       - id: w1
         name: Bedroom window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: true
           window_sill_above_floor: 16
           window_sill_above_grade: 140
@@ -12525,7 +12524,7 @@ rules:
       - id: w1
         name: Bedroom window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: true
           window_sill_above_floor: 24
           window_sill_above_grade: 140
@@ -12541,7 +12540,7 @@ rules:
       - id: w1
         name: Bedroom window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: true
           window_sill_above_floor: 16
           window_sill_above_grade: 72
@@ -12557,7 +12556,7 @@ rules:
       - id: w1
         name: Living room window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: false
           window_admits_4_in_sphere: false
     rows:
@@ -12571,7 +12570,7 @@ rules:
       - id: w1
         name: Stair window
         measures:
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_48: false
           window_operable: true
           window_sill_above_grade: 140
           window_admits_4_in_sphere: true

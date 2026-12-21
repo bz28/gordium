@@ -80,6 +80,6 @@ def test_a_houses_trusted_no_sleeping_lofts_claim_lets_the_floor_bound_stand():
     tick = lambda kind: {"kind": kind, "source": "ticked by the architect"}
     d["has_none"] = [tick("ramp"), tick("alternating_tread_device"), tick("ships_ladder")]
     part = egress._house_windows(d)["parts"][0]
-    assert "window_floor_above_grade_most" not in part["measures"]
+    assert "window_floor_above_grade_most" not in part["more"] and part["measures"]["window_floor_proved_within_48"] is False
     d["has_none"].append(tick("sleeping_loft"))
-    assert egress._house_windows(d)["parts"][0]["measures"]["window_floor_above_grade_most"] == 12
+    assert egress._house_windows(d)["parts"][0]["more"]["window_floor_above_grade_most"] == 12

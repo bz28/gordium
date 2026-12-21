@@ -55,6 +55,11 @@ STATED = ("window_fall_prevention_device_f2090", "window_opening_control_device_
 CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least",
          "window_admits_4_in_sphere")
 LOW_FLOOR = "window_floor_above_grade_most"     # GOD-99: the most the room's floor stands over the surface below outside
+# the rules read whether that bound is proved within each law's reach (1015.8: 36 in, the 36 in sill over 72 in; R321.2.1:
+# 48 in, the 24 in sill over 72 in): yes only where proved, no otherwise (the bound over it, or not worked out), so a
+# window whose sill is known is checked on its sill as before (review round 1: a bound not known made every such
+# window's applies_when unknown, a pass became needs review). The bound itself and why it isn't known go in `more`
+LOW_WITHIN = {"window_floor_proved_within_36": 36.0, "window_floor_proved_within_48": 48.0}
 NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window "
               "opening control device, an ASTM F2006 window fall prevention device, or none)")
 NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
@@ -108,7 +113,7 @@ def measure_windows(description, stated_stories=None) -> dict:
             problems.append(f"opening {n} isn't a mapping: no window of it is measured")
             parts.append({"id": f"opening {n}", "name": f"opening {n}", "measures": {}, "more": {},
                           "not_measured": {m: "it isn't a mapping" for m in ("window_operable", *CLEAR, *STATED,
-                                                                                      LOW_FLOOR)}})
+                                                                                      *LOW_WITHIN)}})
             continue
         try:
             operation = choice(o.get("operation"), OPERATIONS, "the opening's operation")
@@ -122,7 +127,7 @@ def measure_windows(description, stated_stories=None) -> dict:
     if description["openings"] and description.get("openings_complete") is not True:
         parts.append({"id": COMPLETE_PART, "name": "Windows the model may leave out", "measures": {}, "more": {},
                       "not_measured": {m: NOT_COMPLETE for m in ("window_operable", *CLEAR, *STATED,
-                                                                                LOW_FLOOR)}})
+                                                                                *LOW_WITHIN)}})
     return {"parts": parts, "problems": problems}
 
 
@@ -231,9 +236,12 @@ def _window(o: dict, operation, reader, rooms, stairs=(), lofts="not worked out"
             stopped["window_admits_4_in_sphere"] = s.reason
     stopped["window_room_basement"] = BASEMENT
     try:
-        measures[LOW_FLOOR] = _floor_above_grade_most(o, rooms, reader, stairs, lofts)
+        bound = _floor_above_grade_most(o, rooms, reader, stairs, lofts)
+        more[LOW_FLOOR] = bound
     except (Stop, _Unknown) as s:
-        stopped[LOW_FLOOR] = s.reason
+        bound = None
+        more[LOW_FLOOR + "_not_known"] = s.reason
+    measures.update({m: bound is not None and bound <= most for m, most in LOW_WITHIN.items()})
     stated = o.get("fall_prevention")
     if stated is None:
         stopped.update({m: NOT_STATED for m in STATED})
@@ -264,16 +272,14 @@ def _floor_above_grade_most(o, rooms, reader, stairs, lofts=None) -> float:
     lofts_may_stand; review round 1 of GOD-99: a loft's floor would be the surface below a high window), and never
     below 0 (a floor below the ground outside: at most 0 in above it)."""
     room = _room_of(o.get("room"), rooms)
-    if lofts is not None:
-        raise _Unknown(LOFT_MAY_STAND)
-    if room.get("high_top_reading"):
-        raise _Unknown(LOFT_MAY_STAND)
     if room.get("floor_elevation") is None:
         raise _Unknown(FLOOR_UNCONFIRMED)
     if room.get("floor_slope") not in (None, 0):
         raise _Unknown(FLOOR_SLOPES)
     if _stair_in(o.get("room"), rooms, reader, stairs):
         raise _Unknown(STAIR_IN_ROOM)
+    if lofts is not None or room.get("high_top_reading"):
+        raise _Unknown(LOFT_MAY_STAND)
     if o.get("stated_well") not in (None, {}):
         raise _Unknown(WELL_STATED)
     below = grounds(o, reader)

@@ -258,33 +258,34 @@ def test_the_floor_above_the_lowest_ground_is_bounded_with_the_finish_margin():
     from model_measurement.interior.windows import FLOOR_FINISH_MOST, LOW_FLOOR
     p = one(_low())
     assert FLOOR_FINISH_MOST == 6.0
-    assert p["measures"][LOW_FLOOR] == 120 + 6 - 114                  # floor 120, the lowest ground 114
+    assert p["more"][LOW_FLOOR] == 120 + 6 - 114                  # floor 120, the lowest ground 114
     assert "window_sill_above_floor" not in p["measures"]              # no clear opening: no sill, but the bound stands
+    assert p["measures"]["window_floor_proved_within_36"] is True and p["measures"]["window_floor_proved_within_48"] is True
     p = one(_low(area_well={"floor_elevation": 90, "width": 40, "projection": 38}))
-    assert p["measures"][LOW_FLOOR] == 120 + 6 - 90                   # an area well's floor below: from there
+    assert p["more"][LOW_FLOOR] == 120 + 6 - 90                   # an area well's floor below: from there
 
 
 def test_the_floor_bound_is_never_taken_on_a_guess():
     from model_measurement.interior.windows import FLOOR_SLOPES, FLOOR_UNCONFIRMED, LOW_FLOOR, WELL_STATED
     d = _low()
     del d["rooms"][0]["floor_elevation"]
-    assert one(d)["not_measured"][LOW_FLOOR] == FLOOR_UNCONFIRMED
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == FLOOR_UNCONFIRMED
     d = _low()
     d["rooms"][0]["floor_slope"] = 0.02
-    assert one(d)["not_measured"][LOW_FLOOR] == FLOOR_SLOPES
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == FLOOR_SLOPES
     d = _low(stated_well={"depth": 3})
-    assert one(d)["not_measured"][LOW_FLOOR] == WELL_STATED
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == WELL_STATED
     d = _low(area_well={"width": 40})                                    # a well with no floor given
-    assert one(d)["not_measured"][LOW_FLOOR] == WELL_STATED
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == WELL_STATED
     d = _low()
     del d["openings"][0]["ground_outside"]
-    assert LOW_FLOOR not in one(d)["measures"]
+    assert LOW_FLOOR not in one(d)["more"]
     d = _low()
     d["stairs"] = [{"id": "in", "nosings": [[[10, 10, 127], [10, 46, 127]], [[20, 10, 134], [20, 46, 134]]]}]
-    assert one(d)["not_measured"][LOW_FLOOR] == STAIR_IN_ROOM            # a landing may stand under the window
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == STAIR_IN_ROOM            # a landing may stand under the window
     d = _low()
     del d["ramps"]                                                        # a ramp may stand anywhere
-    assert one(d)["not_measured"][LOW_FLOOR] == STAIR_IN_ROOM
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == STAIR_IN_ROOM
 
 
 def _rule_rows(d, group="R-2"):
@@ -338,22 +339,22 @@ def test_the_floor_bound_is_never_taken_where_a_floor_may_stand_within_the_room(
     from model_measurement.interior.windows import LOFT_MAY_STAND, LOW_FLOOR
     d = _low()
     del d["sleeping_lofts"]                                              # not said to be none
-    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
     d = _low()
     d["sleeping_lofts"] = [{"id": "L"}]
-    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
     d = _low()
     d["rooms"][0]["high_top_reading"] = "a generic model box with a flat top 8 ft up"
-    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
     d = _low()
     loft = dict(d["rooms"][0], id="loft", name="Loft", floor_elevation=180, sleeping=False)
     d["rooms"].append(loft)                                              # drawn within the room's height
-    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
 
 
 def test_a_floor_below_the_ground_outside_is_at_most_0_in_above_it():
     from model_measurement.interior.windows import LOW_FLOOR
     d = _low()
     d["openings"][0]["ground_outside"] = 140                            # uphill of a walk-out: 120 + 6 - 140 < 0
-    assert one(d)["measures"][LOW_FLOOR] == 0
+    assert one(d)["more"][LOW_FLOOR] == 0
     assert _rule_rows(d) == ["not_applicable"]

@@ -26821,7 +26821,7 @@ rules:
   topic: means_of_egress
   title: Window fall prevention at sills under 36 inches (BCNYS 1015.8)
   applies_when: occupancy_group in ["R-2", "R-3", "mixed"] and window_operable and window_sill_above_floor < 36 and window_sill_above_grade
-    > 72 and not window_floor_above_grade_most + 36 <= 72
+    > 72 and not window_floor_proved_within_36
   check: (not window_admits_4_in_sphere and ((not window_marked_escape and not window_room_sleeping and not window_room_basement)
     or window_sill_above_grade_least >= 900)) or window_fall_prevention_device_f2090 or (window_sill_above_grade_least >=
     900 and window_fall_prevention_device_f2006)
@@ -26891,7 +26891,7 @@ rules:
           window_operable: true
           window_marked_escape: true
           window_room_sleeping: true
-          window_floor_above_grade_most: 12
+          window_floor_proved_within_36: true
           window_admits_4_in_sphere: true
       - id: w2
         name: Level 2 bedroom window, no maker's clear opening stated
@@ -26899,7 +26899,7 @@ rules:
           window_operable: true
           window_marked_escape: true
           window_room_sleeping: true
-          window_floor_above_grade_most: 132
+          window_floor_proved_within_36: false
           window_admits_4_in_sphere: true
     rows:
     - part: w1
@@ -26923,7 +26923,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: true
@@ -26947,7 +26947,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -26971,7 +26971,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
     rows:
@@ -26992,7 +26992,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: false
           window_fall_prevention_device_f2090: false
@@ -27016,7 +27016,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: false
           window_fall_prevention_device_f2090: false
@@ -27040,7 +27040,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27064,7 +27064,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 960
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 960
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27088,7 +27088,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 960
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 960
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27112,7 +27112,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 960
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 880
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27136,7 +27136,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 880
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 860
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27160,7 +27160,7 @@ rules:
           window_room_basement: true
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: false
           window_fall_prevention_device_f2090: false
@@ -27184,7 +27184,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 36
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27208,7 +27208,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 72
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 72
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27232,7 +27232,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27256,7 +27256,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
@@ -27280,7 +27280,7 @@ rules:
           window_room_basement: false
           window_sill_above_floor: 24
           window_sill_above_grade: 150
-          window_floor_above_grade_most: 120
+          window_floor_proved_within_36: false
           window_sill_above_grade_least: 150
           window_admits_4_in_sphere: true
           window_fall_prevention_device_f2090: false
