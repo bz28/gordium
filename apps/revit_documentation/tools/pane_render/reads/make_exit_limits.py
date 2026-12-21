@@ -48,7 +48,7 @@ read = {
                 "fixed": [{"id": "counter", "name": "Bar counter", "outline": rect(55, 3, 57, 12)}]}],
 }
 cards = {c["room"]: c for c in stage1.check(read)["exits"]["rooms"]}
-ok = lambda i: f"ok={cards[i]['stop'][0]:.2f} {cards[i]['stop'][1]:.2f}"
+ok = lambda i: f"ok={cards[i]['stop'][0]:.2f} {cards[i]['stop'][1]:.2f}, to={cards[i]['to']}"
 read["building"]["exit_limits"] = f"office: {ok('office')}; mech: un=1, {ok('mech')}"
 Path(__file__).with_name("exit_limits.json").write_text(json.dumps(read, indent=1), encoding="utf-8", newline="\n")
 for c in stage1.check(read)["exits"]["rooms"]:

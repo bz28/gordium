@@ -266,6 +266,13 @@ def test_the_tick_passes_it_and_holds_only_for_that_decision_point():
     moved = json.loads(json.dumps(rd))
     moved["floors"][0]["doors"][0]["at"] = [14, 15.25]           # the door moves 4 ft: another decision point
     assert card(moved, r)["k"] == "confirm" and not card(moved, r)["confirmed"]
+    other = json.loads(json.dumps(rd))
+    way = next(d for d in other["floors"][0]["doors"] if d["id"] == "e")
+    way["id"] = "another door"                                    # the same place to choose, but not the ways that were ticked
+    assert card(other, r)["stop"] == card(rd, r)["stop"] and card(other, r)["k"] == "confirm"
+    bare = json.loads(json.dumps(rd))
+    bare["building"]["exit_limits"] = rd["building"]["exit_limits"].split(", to=")[0]      # a tick that names no ways
+    assert card(bare, r)["k"] == "confirm"
     click(rd, room=r["id"], key="confirmed", value=False)
     assert card(rd, r)["k"] == "confirm" and not rd["building"]["exit_limits"]
 
@@ -439,10 +446,11 @@ def test_random_plans_with_something_missing_never_pass():
 
 
 def test_what_is_set_is_kept_as_text():
-    text = "r1: at=12.50 8.25, shape=240/62, un=1, ok=40.00 12.00; r2: un=1; junk; r3: at=x y, ok=1.00 2.00"
+    text = "r1: at=12.50 8.25, shape=240/62, un=1, ok=40.00 12.00, to=1f3a9c02; r2: un=1; junk; r3: at=x y, ok=1.00 2.00"
     got = exit_limits.picks(text)
-    assert got == {"r1": {"at": (12.5, 8.25), "shape": "240/62", "un": True, "ok": (40.0, 12.0)}, "r2": {"un": True}, "r3": {"ok": (1.0, 2.0)}}
-    assert exit_limits.write_picks(got) == "r1: at=12.50 8.25, shape=240/62, un=1, ok=40.00 12.00; r2: un=1; r3: ok=1.00 2.00"
+    assert got == {"r1": {"at": (12.5, 8.25), "shape": "240/62", "un": True, "ok": (40.0, 12.0), "to": "1f3a9c02"}, "r2": {"un": True},
+                   "r3": {"ok": (1.0, 2.0)}}
+    assert exit_limits.write_picks(got) == "r1: at=12.50 8.25, shape=240/62, un=1, ok=40.00 12.00, to=1f3a9c02; r2: un=1"   # a tick with no ways isn't one
     assert exit_limits.picks(None) == {} and exit_limits.write_picks({"r": {}}) == ""
 
 

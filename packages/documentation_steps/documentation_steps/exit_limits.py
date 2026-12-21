@@ -186,7 +186,7 @@ def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, c
 # ---- what the architect set: text on Project Information ---------------------------------------------------------------
 
 def picks(text: str | None) -> dict:
-    """`Gordium: Exit limits`: "<room id>: at=12.5 8.25, shape=240/62, un=1, ok=40.0 12.0; ...". A part that doesn't
+    """`Gordium: Exit limits`: "<room id>: at=12.5 8.25, shape=240/62, un=1, ok=40.0 12.0, to=1f3a9c02; ...". A part that doesn't
     read is left out (so it is asked again)."""
     out = {}
     for part in (text or "").split(";"):
@@ -204,7 +204,7 @@ def picks(text: str | None) -> dict:
                     continue
                 if math.isfinite(x) and math.isfinite(y):
                     got[k] = (x, y)
-            elif k == "shape" and v:
+            elif k in ("shape", "to") and v:
                 got[k] = v
             elif k == "un" and v == "1":
                 got[k] = True
@@ -220,8 +220,8 @@ def write_picks(all_: dict) -> str:
             bits += [f"at={v['at'][0]:.2f} {v['at'][1]:.2f}", f"shape={v['shape']}"]
         if v.get("un"):
             bits.append("un=1")
-        if v.get("ok"):
-            bits.append(f"ok={v['ok'][0]:.2f} {v['ok'][1]:.2f}")
+        if v.get("ok") and v.get("to"):
+            bits += [f"ok={v['ok'][0]:.2f} {v['ok'][1]:.2f}", f"to={v['to']}"]
         if bits:
             parts.append(f"{rid}: " + ", ".join(bits))
     return "; ".join(parts)
@@ -517,7 +517,7 @@ def _line(path, start, floor: _Floor) -> dict:
     ft = lambda p: [round(float(p[0]) / 12.0, 3), round(float(p[1]) / 12.0, 3)]
     names = [floor.ways.get(e, "a door") for e in path.exits]
     return {"from": ft(start), "line": [ft(p) for p in path.line], "stop": ft(path.stop) if path.stop else None,
-            "ways": [[ft(p) for p in w] for w in path.ways],
+            "ways": [[ft(p) for p in w] for w in path.ways], "to": _hash(sorted(map(str, path.exits)))[:8],
             "at": "Where the ways part: one to " + " and one to ".join(names) if len(names) == 2 else None}
 
 
@@ -596,7 +596,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict
         card = {"id": f"exit:{r.id}", "room": r.id, "name": r.name, "level": r.raw.get("level"), "level_name": level_names.get(r.raw.get("level")),
                 "group": group, "people": people, "mechanical": bool(r.use and r.use.id == MECHANICAL), "unoccupied": False, "confirmed": False,
                 "can_confirm": False, "doors": 0, "start": "far", "used_ft": None, "far_ft": None, "mine_ft": None, "stops_at": None,
-                "stop": None, "lines": [], "box": None, "note": None, "measuring": False}
+                "stop": None, "to": None, "lines": [], "box": None, "note": None, "measuring": False}
         problem, used, serves = None, None, []
         try:
             if r.raw.get("level") in broken:
@@ -664,12 +664,14 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict
                             card["note"] = got["mine_note"] or card["note"]
                             card["used_ft"], card["stops_at"], card["stop"] = used, decides["at"], decides["stop"]
                             ok = pick.get("ok")
-                            card["confirmed"] = bool(ok and decides["stop"] and math.dist(ok, decides["stop"]) <= NEAR)
+                            card["to"] = decides["to"]         # the tick is for these two ways, at this place
+                            card["confirmed"] = bool(ok and decides["stop"] and pick.get("to") == decides["to"]
+                                                     and math.dist(ok, decides["stop"]) <= NEAR)
                             if len(doors) < len(mine_doors):
                                 card["note"] = card["note"] or f"{len(mine_doors)} doors: measured out the {'door' if len(doors) == 1 else 'doors'} to the corridor."
         except Exception as x:                         # never a crash, and never a pass, on a plan the code didn't expect
             problem, used = f"Gordium couldn't measure it ({type(x).__name__}: {x}).", None
-            card.update(used_ft=None, far_ft=None, mine_ft=None, stop=None, stops_at=None, lines=[], confirmed=False, start="far")
+            card.update(used_ft=None, far_ft=None, mine_ft=None, stop=None, to=None, stops_at=None, lines=[], confirmed=False, start="far")
         card["unoccupied"] = bool(card["mechanical"] and pick.get("un"))
         v = verdict(group=group, people=people, system=system, used_ft=used, doors=card["doors"], unoccupied=card["unoccupied"],
                     confirmed=card["confirmed"], mixed=mixed, use=r.use, area=r.area, problem=problem, setup_problem=setup_problem)
@@ -723,7 +725,7 @@ def write(read: dict, action: dict, answer: dict) -> tuple:
     elif key == "confirmed" and isinstance(value, bool):
         if value and not card.get("stop"):
             raise ValueError("there is no decision point to confirm yet")
-        mine["ok"] = tuple(card["stop"]) if value else None
+        mine["ok"], mine["to"] = (tuple(card["stop"]), card.get("to")) if value else (None, None)
         undo = "Each way leads to a different exit"
     else:
         raise ValueError(f"{key}: {value} isn't an answer")
