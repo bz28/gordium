@@ -15,8 +15,8 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
 
     private static ResultModel? Load(string file)
     {
-        var path = MadeAnswers.Need(Path.Combine(Answers, file));
-        if (!File.Exists(path))
+        var path = Path.Combine(Answers, file);
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));

@@ -724,7 +724,7 @@ before `dotnet test` in both Revit client jobs, with the twelve-unit apartment's
 (`make_apartment_answer.py four_unit twelve_unit`; `answers/twelve_unit_apartment_check_answer.json`, about two minutes):
 a test reading either that is missing fails and says how to make it, never skips (`MadeAnswers`; the twelve-unit's
 tests once returned early on CI and went stale unseen, 2026-12-21); a build of the tests (or of
-`tools/pane_renders`) without it stops and says how to make it; a checker error is never written as the answer. The
+`tools/pane_renders`) without the four-unit's stops and says how to make it; a checker error is never written as the answer. The
 tests that read it count what they compare from the answer itself (its statuses and asks), never numbers a rule change
 moves; the counting and its words are pinned with numbers on a small answer made in `ResultViewsTests` (`Small`).
 How we know: `tools/tests/test_make_apartment_answer.py` (the tool writes the checker's answer exactly and never an

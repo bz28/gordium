@@ -8,7 +8,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// <summary>The Results tab's top (GOD-28; Ben, 2026-12-20): the verdict as one line that always says its counts and what
 /// isn't checked, "N to do" the two job buttons added, the fails as a numbered comment letter (FailLetter), a grey line
 /// for each book a filter hides, and the Export menu saying the check it exports. Held on hand-made code trees and on the
-/// real answers the pane tests read (the four-unit apartment, the house at 106, and the twelve-unit where it is made).
+/// real answers the pane tests read (the four-unit apartment, the house at 106, and the twelve-unit).
 /// Each test fails when its part is taken out.</summary>
 public sealed class FailLetterTests
 {
@@ -18,8 +18,8 @@ public sealed class FailLetterTests
 
     private static ResultModel? Load(string file)
     {
-        var path = MadeAnswers.Need(Path.Combine(Answers, file));
-        if (!File.Exists(path))
+        var path = Path.Combine(Answers, file);
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));

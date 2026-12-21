@@ -29,15 +29,18 @@ public sealed class MadeAnswersTests
     public void No_test_skips_quietly_without_a_made_answer()
     {
         var here = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests");
-        var quiet = new Regex(@"Load\(""(four|twelve)_unit_apartment_check_answer\.json""\)\s+is\s+not\s+\{\s*\}\s+\w+\)\s*(return|continue)");
+        // a Load of a made answer tested for a miss ("is not { } m) return;", "is { } m) { ... }") reads as a skip
+        var quiet = new Regex(@"Load\(""(four|twelve)_unit_apartment_check_answer\.json""\)\s+is\s");
+        // in a file that names a made answer, every File.Exists is of a path held by MadeAnswers.Need
+        var bare = new Regex(@"File\.Exists\((?!MadeAnswers\.Need\()");
         foreach (var file in Directory.GetFiles(here, "*.cs"))
         {
+            if (Path.GetFileName(file) is "MadeAnswersTests.cs" or "Support.cs")
+                continue;
             var text = File.ReadAllText(file);
-            Assert.False(quiet.IsMatch(text), $"{Path.GetFileName(file)} returns quietly without a made answer");
-            // every reader of a made answer's file goes through MadeAnswers.Need (its Load, or its own path)
-            if (Path.GetFileName(file) is not ("MadeAnswersTests.cs" or "Support.cs")
-                && Regex.IsMatch(text, @"(four|twelve)_unit_apartment_check_answer\.json") && Regex.IsMatch(text, @"File\.Exists\("))
-                Assert.Contains("MadeAnswers.Need(", text, StringComparison.Ordinal);
+            Assert.False(quiet.IsMatch(text), $"{Path.GetFileName(file)} tests a made answer's Load for a miss: it may skip quietly");
+            if (Regex.IsMatch(text, @"(four|twelve)_unit_apartment_check_answer\.json"))
+                Assert.False(bare.IsMatch(text), $"{Path.GetFileName(file)}: a File.Exists not through MadeAnswers.Need");
         }
     }
 }

@@ -9,7 +9,7 @@ namespace Gordium.Revit.Reading.Tests;
 /// buttons and the pane's line under the verdict count jobs (Fail; Needs input: the checklist, the questions about the
 /// project, the fixes by cause; Architect review, one per rule; Pass), each from the checker's own asks and verdicts, and
 /// each job's button still filters the same code-book tree. Held on the real answers the pane tests read
-/// (the four-unit apartment; the twelve-unit where it is made) and on hand-made asks. Each test fails when its part is
+/// (the four-unit and twelve-unit apartments) and on hand-made asks. Each test fails when its part is
 /// taken out.</summary>
 public sealed class PaneJobsTests
 {
@@ -18,8 +18,8 @@ public sealed class PaneJobsTests
 
     private static ResultModel? Load(string file)
     {
-        var path = MadeAnswers.Need(Path.Combine(Answers, file));
-        if (!File.Exists(path))
+        var path = Path.Combine(Answers, file);
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
