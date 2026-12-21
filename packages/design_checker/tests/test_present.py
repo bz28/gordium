@@ -2417,6 +2417,12 @@ def test_the_workbook_counts_every_rule_once_as_the_pane_says_them():
               _item("egress.waiting", "not_checked", "—", law_key="egress")]
     c = present.verdict_counts(dashes)
     assert (c["from_you"], c["laws_down"]) == (2, 1)
+    # GOD-31: both NY laws waiting, the second's line made its own by its key: two laws down, as the pane says
+    both = [_item("egress.waiting", "not_checked", "—", law_key="new_york/new_york_state"),
+            _item("egress.waiting#new_york/new_york_state_building", "not_checked", "—",
+                  law_key="new_york/new_york_state_building")]
+    c = present.verdict_counts(both)
+    assert (c["not_checked"], c["laws_down"]) == (0, 2)
 
 
 def test_the_workbook_keeps_every_result_as_a_row(surveyed, tmp_path):

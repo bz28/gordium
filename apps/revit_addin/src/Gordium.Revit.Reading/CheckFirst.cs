@@ -303,9 +303,16 @@ public static class CheckFirst
     /// <summary>Whether a result is a law's own line saying its rules didn't run ("…rules", "…waiting": no rule of its own).</summary>
     /// The worker's "—" is no rule, as the row's own rule key reads it (ResultRows.Text; review round 3 of the calm exports:
     /// a ".waiting" line with rule "—" was a law that didn't run to the workbook and a rule not checked to the pane).
-    internal static bool LawDown(CheckItem i) =>
-        ResultRows.Text(i.Raw, "rule") is null && ResultRows.Text(i.Raw, "law_key") is not null
-        && (i.Id.EndsWith(".rules", StringComparison.Ordinal) || i.Id.EndsWith(".waiting", StringComparison.Ordinal));
+    /// A second law of the same short name ("Egress": each NY law) has its line's id made its own by its key
+    /// ("egress.waiting#new_york/new_york_state_building", design_checker/egress.py), so the id is read before the "#"
+    /// (GOD-31 review round 1: where the governing code isn't decided, the second law waiting was said Checked).
+    internal static bool LawDown(CheckItem i)
+    {
+        if (ResultRows.Text(i.Raw, "rule") is not null || ResultRows.Text(i.Raw, "law_key") is null)
+            return false;
+        var id = i.Id.IndexOf('#', StringComparison.Ordinal) is var hash and >= 0 ? i.Id[..hash] : i.Id;
+        return id.EndsWith(".rules", StringComparison.Ordinal) || id.EndsWith(".waiting", StringComparison.Ordinal);
+    }
 
     private static readonly string[] AskLists = ["asks", "causes"];
 

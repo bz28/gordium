@@ -1570,6 +1570,46 @@ internal static class Program
                     }
                     else if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
                         Check(false, "no near-limit answer (make_near_limit_answer.py), so its renders are left out");
+                    // GOD-31: the line under the verdict says a code book Checked only if its law ran: the apartment as
+                    // checked (egress ran), egress waiting on the rooms, and both NY laws waiting (the governing code not
+                    // decided: the second law's line "egress.waiting#<key>"), each made as CheckProject makes it
+                    foreach (var (scene, waiting) in new (string, string[])[]
+                             {
+                                 ("46a_coverage_egress_ran_apartment", []),
+                                 ("46b_coverage_egress_waiting_apartment", [BuildingCode]),
+                                 ("46c_coverage_both_laws_waiting_apartment", [ResidentialCode, BuildingCode]),
+                             })
+                    {
+                        var answer = waiting.Length == 0 ? apartment : LawsWaiting(Path.Combine(answers, "four_unit_apartment_check_answer.json"), waiting);
+                        var model = ResultRows.Build(answer, "New Construction", [], null);
+                        var codes = God6.Made.Value.Options?.Codes;
+                        var line = CodeBookRows.CoverageLine([.. (model.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], codes,
+                                                             [.. (model.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
+                                                             CodeBookRun.DownOf(answer));
+                        Step(make(theme, []), scene, 900, dark, p =>
+                        {
+                            p.Show(title, when, model, Labels(answer), coverage: line);
+                            Settle(p.View);
+                            var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, "pane.coverage")).Select(TextOf).ToList();
+                            Console.WriteLine($"{scene}: {string.Join(" | ", shown)}");
+                            var said = string.Join(" ", shown);
+                            Check(line is not null && said.Contains(line, StringComparison.Ordinal), $"{scene}: the coverage line shown under the verdict ({said})");
+                            if (waiting.Length == 0)
+                                Check(said.StartsWith("Checked: ", StringComparison.Ordinal) && said.Contains("(egress)", StringComparison.Ordinal)
+                                      && !said.Contains("didn't run", StringComparison.Ordinal), $"{scene}: egress ran, so it is Checked ({said})");
+                            else
+                            {
+                                // what is said Checked: the part before "Not checked:" (none when every book is down)
+                                var ran = said.StartsWith("Checked: ", StringComparison.Ordinal) ? said.Split(" · Not checked: ")[0] : "";
+                                // zoning ran in every scene: the line starts at Checked (never passes on an empty part)
+                                Check(ran.StartsWith("Checked: ", StringComparison.Ordinal) && ran.Contains("Zoning", StringComparison.Ordinal)
+                                      && said.Contains(" · Not checked: ", StringComparison.Ordinal) && !ran.Contains("Building Code", StringComparison.Ordinal) && !ran.Contains("Residential Code", StringComparison.Ordinal)
+                                      // each waiting book said once, after Not checked, with why
+                                      && Regex.Matches(said.Split(" · Not checked: ")[^1], "didn't run: no rooms drawn yet").Count == waiting.Length,
+                                      $"{scene}: a law waiting on the rooms is never said Checked, but not checked with why ({said})");
+                            }
+                        });
+                    }
                     // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
                     // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
                     // without the architect's click (the check's own read, as InteriorReader gives it)
@@ -4016,6 +4056,66 @@ internal static class Program
         var doc = JsonDocument.Parse(node.ToJsonString());
         return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
             .Invoke(null, [new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About)])!;
+    }
+
+    private const string BuildingCode = "new_york/new_york_state_building";
+    private const string ResidentialCode = "new_york/new_york_state";
+
+    /// <summary>The answer at <paramref name="path"/> as if each law of <paramref name="laws"/> waited on the rooms (GOD-31's
+    /// renders of the line under the verdict): its results taken out and a "waiting" line in their place with the fields
+    /// that line reads as design_checker/egress.py's _waiting_item gives them (no rule: "—", which the pane reads as none; status
+    /// not checked; law_key; law, the results title;
+    /// waiting "no rooms drawn yet"; a second law's id made its own by its key, "egress.waiting#&lt;key&gt;"), each book said
+    /// ran. Not a whole waiting answer: the line sits in the not-checked group (the checker gives the law its own), its
+    /// reason is short, and where both laws run (the governing code undecided) the checker's "which code governs" review
+    /// line is left out; the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
+    private static CheckResult LawsWaiting(string path, string[] laws)
+    {
+        var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!.AsObject();
+        var view = root["result"]!["view"]!.AsObject();
+        var items = view["items"]!.AsArray();
+        bool Gone(System.Text.Json.Nodes.JsonNode? i) => i?["law_key"]?.GetValue<string>() is { } k && laws.Contains(k);
+        var gone = items.Where(Gone).Select(i => i!["id"]!.GetValue<string>()).ToHashSet(StringComparer.Ordinal);
+        foreach (var i in items.Where(Gone).ToList())
+            items.Remove(i);
+        var groups = view["groups"]!.AsArray();
+        foreach (var g in groups.Where(g => laws.Contains(g!["key"]!.GetValue<string>().Split(':')[0])).ToList())
+            groups.Remove(g);
+        foreach (var g in groups)
+        {
+            var ids = g!["items"]!.AsArray();
+            foreach (var x in ids.Where(x => gone.Contains(x!.GetValue<string>())).ToList())
+                ids.Remove(x);
+        }
+        var notChecked = groups.First(g => g!["key"]!.GetValue<string>() == "not_checked")!["items"]!.AsArray();
+        for (var n = 0; n < laws.Length; n++)
+        {
+            var id = n == 0 ? "egress.waiting" : "egress.waiting#" + laws[n];
+            items.Add(new System.Text.Json.Nodes.JsonObject
+            {
+                ["id"] = id, ["rule"] = "—", ["name"] = "Egress: waiting, no rooms drawn yet", ["group"] = "not_checked",
+                ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
+                ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n], ["waiting"] = "no rooms drawn yet",
+                ["law"] = laws[n] == BuildingCode ? "Egress (NY State Building Code 2025)" : "Egress (NY State Residential Code 2025)",
+                ["law_short"] = "Egress",
+                ["reason"] = "Escape windows, stairs and the exit door are checked once the rooms are drawn. Until then this is not a pass",
+                ["detail"] = new System.Text.Json.Nodes.JsonObject
+                {
+                    ["line"] = "", ["quotes"] = new System.Text.Json.Nodes.JsonArray(), ["citation"] = "",
+                    ["links"] = new System.Text.Json.Nodes.JsonArray(),
+                },
+            });
+            notChecked.Add(id);
+        }
+        foreach (var b in view["code_books"]!.AsArray())
+            if (laws.Contains(b!["key"]!.GetValue<string>()))
+                b!["ran"] = true;
+        foreach (var s in view["sections"]!.AsArray())
+            if (laws.Contains(s!["key"]!.GetValue<string>()))
+                s!["state"] = "waiting";
+        view["state"] = "needs_review";
+        return (CheckResult)typeof(CheckResult).GetMethod("Parse", BindingFlags.NonPublic | BindingFlags.Static)!
+            .Invoke(null, [new WorkerAnswer(JsonDocument.Parse(root["result"]!.ToJsonString()).RootElement, About)])!;
     }
 
     internal static CheckResult Load(string path)
