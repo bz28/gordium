@@ -340,3 +340,25 @@ def test_a_building_stated_of_more_than_one_type_never_reads_a_no_to_fire_walls(
     assert row["outcome"] == "needs_review"
     one = code_scope.building_measures({**building, "construction_type": "VA"})
     assert one["fire_walls"] is False and one["other_fire_separations"] is False
+
+
+@pytest.mark.parametrize("values, building, interior", [
+    ({}, {"horizontal_exits": True}, None),
+    ({"construction_type": "mixed"}, {}, None),
+    ({}, {}, {"doors": [{"id": "h", "name": "h", "exit_kind": "horizontal_exit", "exit_id": "x"}]}),
+    ({}, None, None),                                                    # nothing contradicts: the Nos hold
+], ids=["block_horizontal_exit", "values_mixed", "model_horizontal_exit", "no_clash"])
+def test_a_no_sent_in_the_values_is_set_aside_as_in_the_block(book, ctx, values, building, interior):
+    # review round 10 of GOD-95: the state-law path sends the facts in the check's values (code_books.stated_values);
+    # a No building_measures sets aside must not be read back from them
+    from design_checker import egress
+    sent = {"occupancy_groups": ["R-2"], "fire_walls": False, "other_fire_separations": False, **values}
+    got, allowed = egress._law_values({"scope": code_scope.BUILDING}, sent, ctx.allowed(), building, interior, None)
+    door = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": 1, "moe_door_in_exit_enclosure": False,
+            "moe_door_exterior": False, "moe_door_corridor_unit_wall": True, "moe_door_wall_rating_hours": 1,
+            "moe_door_fire_rating_minutes": 20, "moe_door_fire_rating_hours": 0.3333}
+    [row] = parts.rows(book["general.bc_table_716_1_2__corridor_doors_rating"],
+                       {"means_of_egress_door": [{"id": "p1", "name": "p1", "measures": door}]}, got, allowed)
+    clashed = got.get(code_scope.FEATURE_CLASHES) or {}
+    assert row["outcome"] == ("pass" if not clashed else "needs_review")
+    assert not (set(clashed) & {k for k, v in got.items() if v is False})
