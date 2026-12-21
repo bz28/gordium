@@ -106,7 +106,7 @@ def test_no_row_is_kinder_than_the_hand_worked_truth(result):
     assert not _kinder(result), f"false pass: {_kinder(result)}"
 
 
-UNTRACED_NOTE = ("Stair 2 isn't traced to a door out (fix/untraced-stair-exits): it empties into corridor C-1 (1028.1 "
+UNTRACED_NOTE = ("Stair 2 isn't traced to a door out (fix/untraced-stair-exits): it empties into corridor C-1 (1028.2 "
                  "exception 1, not credited yet), so Levels 2 and 3, which it serves, wait on it; Stair 1 traces "
                  "since the 2026-12-21 re-save marks its door out, D22, an exterior exit door at discharge")
 
@@ -194,8 +194,8 @@ NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This house has no baseme
 @pytest.mark.parametrize("stated", ["as sent", "no basement", "no basement, four stories"])
 def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth(stated, result):
     """README finding 8: 1023.2 asks 2 hours only of an enclosure connecting four stories or more, basements counted.
-    As sent (3 stories above grade plane, a basement not ruled out) the stories connected aren't known; stated no
-    basement, three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
+    As sent (3 stories above grade plane; the marks state no basement since the 2026-12-21 re-save, but a habitable
+    attic isn't ruled out) the stories connected aren't known; stated no basement (and so no attic asked first), three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
     (not read) and the walls' completeness are left; with four stories stated, four may connect. Never a pass at 1 hr:
     every enclosure row needs review whichever is stated."""
     request = copy.deepcopy(REQUEST)
@@ -241,8 +241,30 @@ def _faces_split(request: dict) -> dict:
     return out
 
 
+def _faces_joined(request: dict) -> dict:
+    """The request with one wall's faces as the old reader sent them (README finding 9; broken_face_wall.json, kept
+    from the 2026-11-29 request): a face cut in two by a door's opening sent as one face, its second piece a hole
+    outside its outline. The rebuild put the wall at the same place, so only its faces change."""
+    fixture = json.loads((SITE / "broken_face_wall.json").read_text(encoding="utf-8"))
+    out = copy.deepcopy(request)
+    walls = [b for b in out["site"]["buildings"] if b["id"].endswith("-" + fixture["wall"])]
+    assert len(walls) == 1, fixture["wall"]
+    walls[0]["faces"] = fixture["faces"]
+    return out
+
+
 def _zoning(answer: dict) -> dict:
     return {r["Rule id"]: r for r in answer["rows"]}
+
+
+def test_a_face_sent_with_a_hole_outside_its_outline_still_sends_zonings_building_rows_to_review():
+    """README finding 9, kept pinned now the request is re-saved: the old reader sent a wall face cut in two as one
+    face with its second piece a hole outside its outline; the wall then enclosed no volume, so every zoning row that
+    measures the building needed review, never a pass (as the 2026-11-29 request did)."""
+    rows = _zoning(_answer(_faces_joined(REQUEST)))
+    for rid in EXPECTED["zoning"]["closed_solid_rows"]:
+        assert rows[rid]["Error"] == "NEEDS REVIEW", rid
+    assert any("closed solid" in str(r.get("Why")) for r in rows.values())
 
 
 def test_the_reader_sends_each_faces_loops_split():

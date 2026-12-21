@@ -489,7 +489,7 @@ def marks() -> dict:
         ("Gordium: Toposolid is finished ground", True, "the Toposolid is the graded finished ground"),
         # the building's facts and "has none" ticks (re-saved 2026-12-21: the add-in's checklist asks each)
         ('Gordium: Construction type', 'VA',
-         "Type V-A (BCNYS 602.5): every wall and floor of the building one hour, as the wall types' Fire Ratings are typed (re-saved 2026-12-21: the mark began 2026-12-15)"),
+         "Type V-A (BCNYS 602.5, Table 601: one hour for the structure, bearing walls, floors and roof): the eval's stated construction type; the exterior, corridor and stair walls (36 of 93) are typed one hour, the walls inside each unit carry none (non-bearing partitions, 0 hours in Table 601), and the floors' ratings aren't read (README finding 8) (re-saved 2026-12-21: the mark began 2026-12-15)"),
         ('Gordium: Special height and area provisions', False,
          'none: the building is within Tables 504.3, 504.4 and 506.2 without an exception'),
         ('Gordium: Covered areas without walls', False,
