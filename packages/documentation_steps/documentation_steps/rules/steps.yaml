@@ -10,7 +10,7 @@ stages:
 - title: People and paths
   steps:
   - {n: 5, title: Count occupants, ask: 'Is everyone counted once?', live: false}
-  - {n: 6, title: Set room exit limits, ask: 'Are the room exit limits clear?', live: false}
+  - {n: 6, title: Set room exit limits, ask: 'Are the room exit limits clear?', live: true}
   - {n: 7, title: Connect rooms, ask: 'Does every room connect to a route?', live: false}
   - {n: 8, title: Check usable paths, ask: 'Is the full path usable?', live: false}
 - title: Exits and capacity

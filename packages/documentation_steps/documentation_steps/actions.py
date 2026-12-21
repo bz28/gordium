@@ -2,14 +2,14 @@
 written but by a click, and each click is one undo."""
 import copy
 
-from . import mixed_use, stage1, stated, tables
+from . import exit_limits, mixed_use, stage1, stated, tables
 
 USE, FACTS, GROUP, NOT_ROOMS, OCCUPANCY, MIXED = "use", "facts", "group", "not_rooms", "occupancy", "mixed_use"
 PROJECT = "project"
 
 
 def writes(read: dict, action: dict) -> dict:
-    do = {"use": _use, "fact": _fact, "group": _group, "not_rooms": _not_rooms, "mixed": _mixed, "several": _several}.get(action.get("do"))
+    do = {"use": _use, "fact": _fact, "group": _group, "not_rooms": _not_rooms, "mixed": _mixed, "exit": _exit, "several": _several}.get(action.get("do"))
     if do is None:
         raise ValueError(f"no such action: {action.get('do')}")
     undo, got = do(read, action)
@@ -108,3 +108,9 @@ def _mixed(read, action):
     undo = {"approach": "Save mixed-use approach" if value else "Take back mixed-use approach", "main": "Main group", "area": "Story area",
             "story": "Story above grade plane"}[key]
     return undo, [(PROJECT, MIXED, mixed_use.write_picks(all_))]
+
+
+def _exit(read, action):
+    """Step 06: a room's point, its "unoccupied" tick or its "each way leads to a different exit" tick, kept in one mark
+    on Project Information (exit_limits.picks)."""
+    return exit_limits.write(read, action, stage1.check(read)["exits"])

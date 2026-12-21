@@ -1,0 +1,39 @@
+# Step 06, Set room exit limits: Table 1006.2.1 of the 2025 Building Code of New York State, "Spaces with one exit or
+# exit access doorway" (PDF page 315, printed page 294), and the words of the code the step stands on.
+# Each row: the groups it covers, and its four cells in the table's order: the most people; the longest common path in
+# feet with no sprinkler system for up to 30 people, and for more than 30; and with a sprinkler system. NP: not
+# permitted (one way out is never allowed there). `line` is the row as the code's text prints it, the footnote letters
+# run into the values ("75a" is 75, note a); tests/test_step6.py reads every line back from the code's text and checks
+# the cells against it, and against the Building Code rulebook's own rules (chapter_10.yaml).
+page: 315
+printed_page: 294
+table_1006_2_1:
+  'A, E, M': {groups: [A-1, A-2, A-3, A-4, A-5, E, M], cells: '49 75 75 75', line: 'A[fnc], E, M 49 75 75 75a'}
+  'B': {groups: [B], cells: '49 100 75 100', line: 'B 49 100 75 100a'}
+  'F': {groups: [F-1, F-2], cells: '49 75 75 100', line: 'F 49 75 75 100a'}
+  'H-1, H-2, H-3': {groups: [H-1, H-2, H-3], cells: '3 NP NP 25', line: 'H-1, H-2, H-3 3 NP NP 25b'}
+  'H-4, H-5': {groups: [H-4, H-5], cells: '10 NP NP 75', line: 'H-4, H-5 10 NP NP 75b'}
+  'I-1, I-2, I-4': {groups: [I-1, I-2, I-4], cells: '10 NP NP 75', line: 'I-1, I-2d, I-4 10 NP NP 75a'}
+  'I-3': {groups: [I-3], cells: '10 NP NP 100', line: 'I-3 10 NP NP 100a'}
+  'R-1': {groups: [R-1], cells: '10 NP NP 75', line: 'R-1 10 NP NP 75a'}
+  'R-2': {groups: [R-2], cells: '20 NP NP 125', line: 'R-2 20 NP NP 125a'}
+  'R-3': {groups: [R-3], cells: '20 NP NP 125', line: 'R-3e 20 NP NP 125[fna,] [fng]'}
+  'R-4': {groups: [R-4], cells: '20 NP NP 125', line: 'R-4e 20 NP NP 125[fna,] [fng]'}
+  'S': {groups: [S-1, S-2], cells: '29 100 75 100', line: 'S[fnf] 29 100 75 100a'}
+  'U': {groups: [U], cells: '49 100 75 75', line: 'U 49 100 75 75a'}
+open_garage_ft: 100            # note f
+boiler_room_sf: 500            # 1006.2.2.1
+# The code's own words, each read back from its page by the tests. `page` is the PDF page.
+quotes:
+  '202': {page: 38, text: 'That portion of exit access travel distance measured from the most remote point of each room, area or space to that point where the occupants have separate and distinct access to two exits or exit access doorways.'}
+  '1006.2.1': {page: 315, text: 'Two exits or exit access doorways from any space shall be provided where the design occupant load or the common path of egress travel distance exceeds the values listed in Table 1006.2.1.'}
+  '1006.2.1 exception 3': {page: 315, text: 'Unoccupied mechanical rooms and penthouses are not required to comply with the common path of egress travel distance measurement.'}
+  '1006.2.2.1': {page: 315, text: 'Two exit access doorways are required in boiler, incinerator and furnace rooms where the area is over 500 square feet'}
+  'note a': {page: 315, text: 'Buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1 or 903.3.1.2.'}
+  'note b': {page: 315, text: 'Group H occupancies equipped throughout with an automatic sprinkler system in accordance with Section 903.2.5.'}
+  'note c': {page: 315, text: 'For a room or space used for assembly purposes having fixed seating, see Section 1030.8.'}
+  'note d': {page: 315, text: 'For the travel distance limitations in Group I-2, see Section 407.4.'}
+  'note e': {page: 315, text: 'The common path of egress travel distance shall only apply in a Group R-3 occupancy located in a mixed occupancy building.'}
+  'note f': {page: 315, text: 'The length of common path of egress travel distance in a Group S-2 open parking garage shall be not more than 100 feet.'}
+  'note g': {page: 315, text: 'For the travel distance limitations in Groups R-3 and R-4 equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.3, see Section 1006.2.2.6.'}
+  'NP': {page: 315, text: 'NP = Not Permitted.'}
