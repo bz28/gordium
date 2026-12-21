@@ -33,15 +33,29 @@ Each part says:
   lock) or `none` (no latch or lock). Not given, or not one of those: none is measured; `latch` leaves the electric
   lock unmeasured (it may be one; 1010.2.8 asks it only of a door with panic hardware).
 
+- `moe_door_within_dwelling_unit` (GOD-106, 1005.7.1 exception 2): both sides are rooms carrying the same unit mark
+  (`rooms[].unit`, Gordium: Unit, the architect's statement naming the dwelling unit the room belongs to); no where a
+  side is outside or the two sides carry two different unit names; else not measured (a blank mark is never a No).
+- `moe_door_encroachment_most` (GOD-106, 1005.7.1): the most the door reaches, in any position, into the width beside
+  it: 0 for a pocket door (it slides into its wall); every other door's leaf, hinge side and how far it opens (90 or
+  180 degrees) aren't sent, so not measured, and 1005.7.1 needs review for it, never a pass.
+- `moe_door_floor_step` (GOD-106, 1010.1.4, `floor_steps`): how far apart, in inches, the floors on the door's two
+  sides are, each a room on the door's own level whose one floor elevation the host confirmed against the slab top
+  under the whole room (`floor_elevation`, sent only then), level (no `floor_slope`), with no floor on no slab
+  (`floor_unconfirmed` empty) and no change in level read in it (`level_change_reading`), and no flight of stairs
+  standing in it (the door may open onto a stair's step or landing: 1010.1.4 exception 1); 0 where within 1/16 in.
+  A door to the outside isn't measured: the ground or landing outside a door isn't read yet.
+
 Lengths in inches, as interior/ reads them. Plain code, no AI.
 """
 
 from model_measurement import fire_rating
 from model_measurement.interior.doors import DRAWN, clear_height, clear_width, stated_clear
 from model_measurement.interior.read import name_of, tidy
+from model_measurement.interior.rooms import floor_elevation
 from model_measurement.interior.stops import Stop as InteriorStop
 from model_measurement.routes.floor import EXIT_KINDS, OUTSIDE, SAME, USES, _reader
-from model_measurement.routes import room_use, work_area
+from model_measurement.routes import dwelling_units, room_use, work_area
 from model_measurement.routes.stops import Stop
 
 KIND = "means_of_egress_door"
@@ -100,6 +114,8 @@ def door_parts(description, floor, toward=None, serves=None) -> list | None:
         _hardware(part, item)
         _fire_rating(part, item)
         _wall_rating(part, item)
+        _within_unit(part, item, rooms)
+        _encroachment(part, item)
         out.append(part)
     return out
 
@@ -135,6 +151,118 @@ def _wall_rating(part, item) -> None:
     else:
         part["not_measured"]["moe_door_wall_rating_hours"] = Stop("door_wall_rating_not_read", name=part["name"],
                                                                     got=_quoted(got)).reason
+
+
+def _unit_name(room):
+    """The unit a room's mark names, spacing made single and capitals folded ("Apt 1", "apt  1": the same), or None
+    where it carries no mark or one that isn't a single name (dwelling_units._name refuses those for the count)."""
+    try:
+        name = dwelling_units._name((room or {}).get(dwelling_units.UNIT), name_of(room or {}))
+    except Stop:
+        return None
+    return "".join(name.casefold().split()) if name is not None else None
+
+
+def _within_unit(part, item, rooms) -> None:
+    """`moe_door_within_dwelling_unit` (1005.7.1 exception 2: "doors within individual dwelling units and sleeping
+    units of Group R-2 occupancies and dwelling units of Group R-3 occupancies"): yes only where both sides are rooms
+    whose unit marks name one unit; no where a side is outside or the two marks name two units; otherwise not
+    measured (an unmarked side may be the unit's own room: a blank is never a No)."""
+    sides = item.get("sides")
+    name = part["name"]
+    if not isinstance(sides, list) or len(sides) != 2 or not all(isinstance(s, str) for s in sides):
+        part["not_measured"]["moe_door_within_dwelling_unit"] = Stop("door_sides_not_read", name=name).reason
+        return
+    if OUTSIDE in sides:
+        part["measures"]["moe_door_within_dwelling_unit"] = False
+        return
+    units = [_unit_name(rooms.get(s)) for s in sides]
+    if all(units) and units[0] == units[1]:
+        part["measures"]["moe_door_within_dwelling_unit"] = True
+        part["more"]["dwelling_unit"] = dwelling_units._name(rooms[sides[0]].get(dwelling_units.UNIT), name)
+    elif all(units):
+        part["measures"]["moe_door_within_dwelling_unit"] = False
+    else:
+        part["not_measured"]["moe_door_within_dwelling_unit"] = Stop("door_unit_not_marked", name=name).reason
+
+
+def _encroachment(part, item) -> None:
+    """`moe_door_encroachment_most` (1005.7.1): 0 for a pocket door, which slides into its wall and so never reaches
+    into the width beside it, open or part open. Any other door: not measured (a swinging door's leaf, its hinge side
+    and how far it opens, 90 or 180 degrees, aren't sent; a sliding door may run on the face of a wall; a folding one
+    folds out into the opening), never a guess."""
+    got = item.get("operation")
+    if got == "pocket":
+        part["measures"]["moe_door_encroachment_most"] = 0.0
+    elif got is None:
+        part["not_measured"]["moe_door_encroachment_most"] = Stop("door_operation_not_given", name=part["name"]).reason
+    else:
+        part["not_measured"]["moe_door_encroachment_most"] = Stop("door_encroachment_not_read",
+                                                                  name=part["name"]).reason
+
+
+def floor_steps(doors: list, description: dict, floor, holding) -> None:
+    """Each door part's `moe_door_floor_step` (1010.1.4: "a floor or landing on each side of a door. Such floor or
+    landing shall be at the same elevation on each side of the door. Landings shall be level"), once the routes have
+    read the floors: the inches between the floors either side, each a room read on the door's own level, its one
+    elevation confirmed by the host against the slab under the whole room, level, every part of it on a slab, no
+    change in level read in it, and no flight standing in it (`holding`: stair_rooms.rooms_holding_stairs; None, not
+    known, measures none). 0 where the two are within 1/16 in (SAME). Anything else: not measured, with why."""
+    items = {r["id"]: r for r in (description.get("rooms") if isinstance(description.get("rooms"), list) else [])
+             if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    read = {}
+    for story in floor.stories.values():
+        read.update(story.rooms)
+    try:
+        reader = _reader(description)
+    except Stop:
+        reader = None
+    raw = {d.get("id"): d for d in (description.get("doors") if isinstance(description.get("doors"), list) else [])
+           if isinstance(d, dict) and isinstance(d.get("id"), str)}
+    for part in doors or []:
+        name, why = part["name"], part["not_measured"]
+        item = raw.get(part["id"])
+        sides = (part.get("more") or {}).get("sides")
+        if item is None or not sides:
+            why["moe_door_floor_step"] = Stop("door_sides_not_read", name=name).reason
+            continue
+        if OUTSIDE in sides:
+            why["moe_door_floor_step"] = Stop("door_step_outside", name=name).reason
+            continue
+        got, stop = [], None
+        for side in sides:
+            stop = _floor_of(side, item, items, read, reader, holding, name)
+            if isinstance(stop, str):
+                break
+            got.append(stop)
+            stop = None
+        if stop is not None:
+            why["moe_door_floor_step"] = stop
+            continue
+        step = abs(got[0] - got[1])
+        part["measures"]["moe_door_floor_step"] = 0.0 if step <= SAME else tidy(step)
+
+
+def _floor_of(side, item, items, read, reader, holding, name):
+    """The confirmed, level floor elevation (in) of the room on one side of the door, or why not (a reason's words)."""
+    raw, room = items.get(side), read.get(side)
+    if raw is None or room is None or reader is None:
+        return Stop("door_side_room_not_read", name=name, room=name_of(raw) if raw else side).reason
+    rname = name_of(raw)
+    if raw.get("level") != item.get("level"):
+        return Stop("door_step_other_level", name=name, room=rname).reason
+    if holding is None:
+        return Stop("door_step_stairs_unplaced", name=name).reason
+    if side in holding:
+        return Stop("door_step_stair_room", name=name, room=rname).reason
+    if raw.get("floor_elevation") is None:
+        return Stop("door_step_floor_unconfirmed", name=name, room=rname).reason
+    if room.slope or room.unconfirmed is not None or room.level_reading:
+        return Stop("door_step_floor_not_level", name=name, room=rname).reason
+    try:
+        return floor_elevation(raw, reader)
+    except InteriorStop:
+        return Stop("door_step_floor_unconfirmed", name=name, room=rname).reason
 
 
 def _quoted(v) -> str:
@@ -477,4 +605,4 @@ def _sides(part, item, rooms, read, unknown) -> None:
         why["moe_door_to_room_under_10_sf"] = open_small
 
 
-__all__ = ["door_parts", "KIND"]
+__all__ = ["door_parts", "floor_steps", "KIND"]
