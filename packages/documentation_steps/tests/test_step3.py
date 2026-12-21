@@ -405,10 +405,10 @@ def test_other_groups_add_up_as_shown():
 
 
 def test_a_basement_is_not_a_story_for_the_area_column_or_the_count():
-    """Round 2: story 0 below grade plane leaves one story above it: S1 is the column, and the one group passes."""
+    """Round 2: story 0 below grade plane, its tests of 202 ticked, leaves one story above it: S1 is the column."""
     rooms1 = [room("A", use="dining", area=1000, group="A-2"), room("M", use="retail", area=1000, group="M")]
     rooms2 = [room("A2", use="dining", area=1000, group="A-2"), room("M2", use="retail", area=1000, group="M")]
-    m = two(rooms1, rooms2, facts="construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=1; building_height_ft=20", mixed="Level 1: story=0; Level 2: story=1")
+    m = two(rooms1, rooms2, facts="construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=1; building_height_ft=20", mixed="Level 1: story=0, basement=floor+6ft+12ft+half; Level 2: story=1")
     assert "Least allowed area of the building's groups: A-2, 24,000 sf" in m["levels"][1]["approaches"][1]["math"]
 
 
@@ -538,21 +538,22 @@ def test_an_outline_drawn_before_is_let_go():
         actions.writes(rd, {"do": "mixed", "level": rd["levels"][0]["id"], "key": "walls", "value": "7/8/9"})
 
 
-def test_a_basement_not_ticked_leaves_a_one_story_building_on_its_column():
-    """Review round 2: a level below every ticked story is a basement, not another story above grade plane."""
+def test_a_level_not_ticked_is_never_a_basement_on_a_number_alone():
+    """A level below the ticked ones, with rooms given a group, counts as a story above grade plane however low it is and
+    whatever number the ticked floor has: a basement is one by 202's tests, ticked on its own card (test_step3_basement).
+    (Review rounds 2 and 3 took it as a basement below a floor given as story 1; a walk-out floor often isn't one.)"""
     F = "governing_code=Building Code; construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=1; building_height_ft=20"
     rd = read(room("Hall", use="dining", area=20000, group="A-2"), room("Office", use="office", area=1000, group="B"), facts=F)
     rd["levels"][0]["floor_sf"] = 21500
-    rd["building"]["mixed_use"] = "Level 1: approach=nonseparated"
     rd["groups_elsewhere"] = [{"level": "Basement", "elevation_ft": -10, "group": "B", "area_sf": 1000}]
+    for mixed in ("Level 1: approach=nonseparated", "Level 1: approach=nonseparated, story=1"):
+        rd["building"]["mixed_use"] = mixed
+        non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
+        assert non["status"] == "fail" and any("18,000" in m for m in non["math"])           # the multistory column
+        assert any("Basement has rooms with a group and its floor plan isn't ticked" in n and "tick its tests" in n for n in non["notes"])
+    rd["groups_elsewhere"] = []                                                              # no group there: one level, S1
     non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
-    assert non["status"] == "fail"                                           # where grade plane is isn't known: it counts
-    rd["building"]["mixed_use"] = "Level 1: approach=nonseparated, story=1"  # Level 1 is story 1: the level below is a basement
-    non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
-    assert non["status"] == "pass" and any("24,000" in m for m in non["math"])
-    rd["groups_elsewhere"][0]["elevation_ft"] = 12                              # above it: another story
-    non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
-    assert non["status"] == "fail"
+    assert non["status"] == "pass" and any("24,000" in m for m in non["math"]) and not any("isn't ticked" in n for n in non["notes"])
 
 
 def test_a_room_with_no_area_on_a_floor_not_ticked_says_to_tick_it():
