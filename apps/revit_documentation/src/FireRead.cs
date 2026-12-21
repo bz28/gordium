@@ -63,6 +63,12 @@ internal static class FireRead
     private static bool Standing(Element e, Phase? phase) => (e.DesignOption is null || e.DesignOption.IsPrimary)
         && (phase is null ? e.DemolishedPhaseId == ElementId.InvalidElementId : e.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New);
 
+    /// <summary>Surely not there in the phase read: demolished, or of another time. An insert with no phase of its own
+    /// (a plain opening may have none) is kept, so its wall is never passed for want of it.</summary>
+    private static bool Gone(Element e, Phase? phase) => e.DesignOption is { IsPrimary: false }
+        || (phase is null ? e.DemolishedPhaseId != ElementId.InvalidElementId
+            : e.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Demolished or ElementOnPhaseStatus.Past or ElementOnPhaseStatus.Future or ElementOnPhaseStatus.Temporary);
+
     private static Room? At(Document doc, XYZ p, Phase? phase) => phase is null ? doc.GetRoomAtPoint(p) : doc.GetRoomAtPoint(p, phase);
 
     /// <summary>Every two rooms with a wall or a room separation line between them: along each stretch of each room's
@@ -126,8 +132,10 @@ internal static class FireRead
             // what is set in the wall and isn't a door: windows, sidelights, plain openings, a curtain wall let into it.
             // Each is an opening the code asks to be protected (707.6, 708.6), which Gordium doesn't read
             var openings = w.FindInserts(true, false, true, true).Select(doc.GetElement)
-                .Where(i => i is not null && i.Category?.BuiltInCategory != BuiltInCategory.OST_Doors && Standing(i, phase))
+                .Where(i => i is not null && i.Category?.BuiltInCategory != BuiltInCategory.OST_Doors && !Gone(i, phase))
                 .Select(i => i is Wall ? "a wall set into it" : string.IsNullOrWhiteSpace(i.Name) ? i.Category?.Name ?? "an opening" : $"{i.Category?.Name ?? "Opening"}: {i.Name}")
+                // a wall whose outline was edited may have a hole or a notch cut in it, which isn't an insert
+                .Concat(w.SketchId != ElementId.InvalidElementId ? ["an edited outline (Edit Profile)"] : [])
                 .Distinct().Order().Select(n => (JsonNode)n!).ToArray();
             return new JsonObject { ["id"] = w.UniqueId, ["kind"] = "wall", ["type"] = type.Name, ["type_id"] = type.UniqueId, ["rating"] = Typed(type.get_Parameter(BuiltInParameter.FIRE_RATING)),
                                     ["openings"] = new JsonArray(openings) };

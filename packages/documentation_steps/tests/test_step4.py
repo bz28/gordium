@@ -607,7 +607,7 @@ def test_types_are_listed_used_first_with_what_is_typed():
     a, b = dining(), office()
     rd = model(a, b, sides=[(a, b, wall("1 HR"))])
     rd["fire"]["wall_types"] = [{"id": "t3", "name": "Zed", "rating": None, "used": 0}, {"id": "t1", "name": "Generic 5\"", "rating": "abc", "used": 12},
-                                {"id": "t2", "name": "Alpha 2hr", "rating": "2 HR", "used": 0}, {"name": "no id"}]
+                                {"id": "t2", "name": "Alpha 2hr", "rating": "2 HR", "used": 0}]
     got = fire(rd)["wall_types"]
     assert [(t["name"], t["minutes"], t["says"], t["used"]) for t in got] == [("Generic 5\"", None, "“abc”", 12), ("Alpha 2hr", 120, "2 hr", 0), ("Zed", None, "no rating typed", 0)]
 
@@ -859,3 +859,41 @@ def test_no_rating_needed_between_groups_says_fire_areas_arent_checked_on_the_ca
     assert mixed_use.separation("B", "S-1", True) == 0
     c = card(model(a, s, approach="separated", sides=[(a, s, wall(None))]))
     assert c["status"] == NONE and "Fire areas aren't checked here" in c["reason"]
+
+
+@pytest.mark.parametrize("key,bad", [("doors", ["junk"]), ("doors", [5]), ("doors", [{"id": "d", "wall": None, "rating": None}]), ("doors", [{"id": "d", "wall": "w", "rooms": "x"}]),
+                                     ("wall_types", 5), ("door_types", [{"id": "x", "name": 3}]), ("wall_types", ["x"]), ("mark", 5)])
+def test_a_door_type_or_mark_that_isnt_as_it_should_be_stops_the_page_and_never_breaks_it(key, bad):
+    a, b = dining(), office()
+    rd = model(a, b, approach="separated", system="None", sides=[(a, b, wall("2 HR"))])
+    assert fire(rd)["done"]
+    if key == "mark":
+        rd["building"]["fire_protection"] = bad
+    else:
+        rd["fire"][key] = bad
+    f = fire(rd)
+    assert not f["done"] and "weren't read as they should be" in f["blockers"][-1]
+
+
+def test_a_rating_under_what_is_asked_for_certain_says_so_though_more_may_be_asked():
+    f, g = flat(), flat("Flat B")                # 420.2's hour for certain, and a Table 509.1 row sent to NFPA 70 on top
+    c = card(model(f, g, approach=None, ctype="VA", sides=[(f, g, wall("1/2 hr"))], said=f"incidental:{g['id']}=electrical"))
+    assert c["status"] == FAIL and c["required"]["lo"] == 60 and c["required"]["hi"] is None
+    assert "less than the 1 hr required" in c["walls"][0]["reason"]
+
+
+@pytest.mark.parametrize("approach", ["nonseparated", "separated"])
+@pytest.mark.parametrize("rating,door_rating", [("1/2 hr", "20 min"), ("1 HR", "45 min"), ("4 HR", "3 HR")])
+def test_a_home_beside_a_garage_is_a_persons_check_until_it_is_said_not_to_be_one(approach, rating, door_rating):
+    """406.3.2 speaks of private garages and dwelling units itself: neither a pass nor a fail on 420.2's hour."""
+    h, g = room("House", use="dwelling_unit", area=1800, group="R-3"), room("Garage", use="parking", area=150, group="U")
+    key = fp.pair_key(h["id"], g["id"])
+    for said in (None, f"garage:{key}=Yes"):
+        w = wall(rating)
+        rd = model(h, g, approach=approach, sides=[(h, g, w)], doors=[door(w, h, g, door_rating)], said=said)
+        for c in fire(rd)["boundaries"]:
+            assert c["status"] == NEEDS and "406.3.2" in c["reason"] and [x["key"] for x in c["asks"]] == ["garage"], (said, c["kind"])
+        assert not fire(rd)["done"]
+    w = wall(rating)
+    c = card(model(h, g, approach="nonseparated", sides=[(h, g, w)], doors=[door(w, h, g, door_rating)], said=f"garage:{key}=No"))
+    assert c["status"] == (FAIL if rating == "1/2 hr" else PASS) and c["required"]["lo"] == 60

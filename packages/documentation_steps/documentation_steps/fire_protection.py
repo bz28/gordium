@@ -181,7 +181,7 @@ def marks(text: str | None) -> dict[str, dict]:
     Read strictly: a part that isn't one of these, or a key given two answers, is left out (so it is asked again)."""
     out = {k: {} for k in KINDS}
     twice = set()
-    for part in (text or "").split(";"):
+    for part in (text if isinstance(text, str) else "").split(";"):
         kind, colon, rest = part.strip().partition(":")
         key, eq, value = rest.rpartition("=")
         kind, key, value = kind.strip(), key.strip(), value.strip()
@@ -271,6 +271,13 @@ def _chosen(a, b, ctx: Ctx) -> dict:
 FIRE_AREAS = "Not checked here: whether this also bounds a fire area, which can ask for more (Table 508.4 note f)"
 
 
+def _garage(a, b, ctx: Ctx) -> tuple[str | None, dict]:
+    """Whether the architect says the parking or utility room of two is a garage of Table 508.4's note c, and the question."""
+    garage = ctx.said["garage"].get(pair_key(a.id, b.id))
+    return garage, {"key": "garage", "ask": "Is the parking or utility room a private garage, or a mechanical-access parking garage?", "rooms": [a.id, b.id], "value": garage,
+                    "tip": "Table 508.4 note c: a private garage beside a dwelling unit follows 406.3.2, and a mechanical-access enclosed parking garage 406.6.4, not the table's hours"}
+
+
 def _between_groups(a, b, kind: str, ctx: Ctx) -> Part | None:
     """508: nothing between rooms of one group; Table 508.4 as separated, and for Groups H-2 to H-5 whatever the
     approach; nothing as nonseparated, or between an accessory occupancy and the main one."""
@@ -319,14 +326,12 @@ def _between_groups(a, b, kind: str, ctx: Ctx) -> Part | None:
     # Table 508.4 note c, on the cells of Group R against F-2, S-2 and U: garages follow 406.3.2 and 406.6.4 instead
     other = gb if ga.startswith("R-") else ga if gb.startswith("R-") else None
     if other in _t()["note_c_508_4"]:
-        garage = ctx.said["garage"].get(pair_key(a.id, b.id))
-        ask = {"key": "garage", "ask": "Is the parking or utility room a private garage, or a mechanical-access parking garage?", "rooms": [a.id, b.id], "value": garage,
-               "tip": "Table 508.4 note c: a private garage beside a dwelling unit follows 406.3.2, and a mechanical-access enclosed parking garage 406.6.4, not the table's hours"}
-        if garage is None:
-            return Part(how, cites + ["Table 508.4 c"], lo=hours * 60, hi=math.inf, kind=apart, ask=ask, notes=notes,
+        garage, ask = _garage(a, b, ctx)
+        if garage is None:                      # lo 0: 406.3.2 may ask for less than the table, so no rating fails yet
+            return Part(how, cites + ["Table 508.4 c"], lo=0, hi=math.inf, kind=apart, ask=ask, notes=notes,
                         block="Say whether this is a private garage or a mechanical-access parking garage: Table 508.4 note c sends those to 406.3.2 and 406.6.4")
         if garage == YES:
-            return Part(how, cites + ["Table 508.4 c"], lo=hours * 60, hi=math.inf, kind=apart, ask=ask, notes=notes,
+            return Part(how, cites + ["Table 508.4 c"], lo=0, hi=math.inf, kind=apart, ask=ask, notes=notes,
                         block="Table 508.4 note c sends this garage to 406.3.2 and 406.6.4, which this step doesn't check: a person's check")
         return Part(how, cites + ["Table 508.4 c"], lo=hours * 60, hi=hours * 60, kind=apart, ask=ask, notes=notes)
     if "S-2" in (ga, gb) and hours > 1:
@@ -382,6 +387,15 @@ def _unit(a, b, kind: str, ctx: Ctx) -> Part | None:
     cites = ["420.1", "420.2" if wall else "420.3", "708.3" if wall else "711.2.4.3"]
     if edge == NO:
         return Part("Not a unit's edge, 420.2" if wall else "Not a unit's edge, 420.3", cites[:2], ask=ask, quiet=worked_out)
+    if {a.approved, b.approved} & set(_t()["note_c_508_4"]):
+        # a home beside a garage: 406.3.2 speaks of private garages and dwelling units itself, and whether 420.2's hour
+        # still holds there isn't settled by the words. Never a pass and never a fail from here; "No" keeps 420
+        garage, garage_ask = _garage(a, b, ctx)
+        if garage != NO:
+            return Part("Dwelling or sleeping unit beside a garage, 420.2" if wall else "Dwelling or sleeping unit over or under a garage, 420.3", cites, lo=0, hi=math.inf,
+                        kind=PARTITION if wall else HORIZONTAL, ask=garage_ask,
+                        block="Say whether this is a private garage or a mechanical-access parking garage: those follow 406.3.2 and 406.6.4" if garage is None
+                        else "A private garage beside a home follows 406.3.2, and a mechanical-access one 406.6.4, which this step doesn't check: a person's check")
     lo, hi, missing, half = _unit_minutes(ctx)
     notes = []
     if not (a.approved in units and b.approved in units):
@@ -528,7 +542,7 @@ def _element(e: dict, lo, hi, what: str) -> dict:
         out["status"] = status
         if lo == math.inf:                      # nothing is permitted here: the card says why
             out["reason"] = f"{name} is rated {span(minutes)}: no rating is enough here"
-        elif hi == math.inf and status != PASS:
+        elif hi == math.inf and status == NEEDS:
             out["reason"] = f"{name} is rated {span(minutes)}: what is needed here isn't settled yet"
         elif status == FAIL:
             out["reason"] = f"{name} is rated {span(minutes)}, less than the {span(lo)} required"
@@ -636,7 +650,7 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
         "walls": [] if floor else shown, "floors": shown if floor else [],
         "doors": opening, "door_required": None if floor or hi <= 0 or not opening else
         {"lo": None if door_lo == math.inf else door_lo, "hi": None if door_hi == math.inf else door_hi, "text": _needed(door_lo, door_hi, None)},
-        "asks": [p.ask for p in parts if p.ask], "notes": list(dict.fromkeys(notes)),
+        "asks": list({p.ask["key"]: p.ask for p in parts if p.ask}.values()), "notes": list(dict.fromkeys(notes)),
         "code": [_cite(c) for c in dict.fromkeys(cites)],
         "elements": [a.id, b.id, *[e["id"] for e in every if e["id"]]],
     }
@@ -695,9 +709,14 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
     listed_ = lambda k: fire.get(k) if isinstance(fire.get(k), list) else []
     walls = {w["id"]: w for w in listed_("walls") if isinstance(w, dict) and isinstance(w.get("id"), str)}
     floors = {f["id"]: f for f in listed_("floors") if isinstance(f, dict) and isinstance(f.get("id"), str)}
-    doors = [d for d in listed_("doors") if isinstance(d, dict)]
+    door_ok = lambda d: isinstance(d, dict) and isinstance(d.get("wall"), str) and isinstance(d.get("rooms"), list)
+    doors = [d for d in listed_("doors") if door_ok(d)]
+    type_ok = lambda t: isinstance(t, dict) and isinstance(t.get("id"), str) and isinstance(t.get("name"), str)
+    types_odd = any(not isinstance(fire.get(k, []), list) or not all(type_ok(t) for t in fire.get(k, [])) for k in ("wall_types", "door_types"))
+    wall_types, door_types = ([] if types_odd else _types(fire.get(k)) for k in ("wall_types", "door_types"))
+    mark = (read.get("building") or {}).get(MARK)
     side, stacked = {}, {}
-    odd = 0                                     # an entry that isn't as read_format.md says: never read as "nothing there"
+    odd = len(listed_("doors")) - len(doors) + types_odd + (mark is not None and not isinstance(mark, str))    # an entry that isn't as read_format.md says: never read as "nothing there"
     for p in listed_("pairs"):
         if not (isinstance(p, dict) and isinstance(p.get("a"), str) and isinstance(p.get("b"), str) and isinstance(p.get("between") or [], list)
                 and all(isinstance(i, str) for i in p.get("between") or [])):
@@ -770,7 +789,6 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
         card = _boundary(FLOOR, lower, upper, between, list(dict.fromkeys(r.raw.get("level") for r in (lower, upper))), ctx, floors, [], {}, beside_enclosure)
         if card:
             cards.append(card)
-    wall_types, door_types = _types(fire.get("wall_types")), _types(fire.get("door_types"))
     for c in cards:                             # which types would meet what each card asks: decided here, shown by the pane
         need, door_need = c["required"]["hi"], (c["door_required"] or {}).get("hi")
         c["wall_types_ok"] = [t["id"] for t in wall_types if need and t["minutes"] is not None and t["minutes"] >= need]
