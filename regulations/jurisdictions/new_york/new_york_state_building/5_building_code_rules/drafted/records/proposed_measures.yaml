@@ -2674,9 +2674,9 @@ fire_walls:
   - general.bc_table_716_1_2__corridor_doors_rating
 other_fire_separations:
   meaning: 'The building has a fire barrier (2025 BCNYS 707) or fire partition (708) other than the enclosures of its interior
-    exit stairways and ramps, shafts and exit passageways, its corridor walls and the walls between its dwelling or sleeping
+    exit stairways and ramps and shafts, its corridor walls and the walls between its dwelling or sleeping
     units (420.2): one separating occupancies (508.4), fire areas (707.3.10) or incidental uses (509), a control area (414.2),
-    an atrium (404.6), a horizontal exit (1026), an enclosed elevator lobby (3006.3), a discharge vestibule (1028.2), or units''
+    an atrium (404.6), an exit passageway (1024), a horizontal exit (1026), an enclosed elevator lobby (3006.3), a discharge vestibule (1028.2), or units''
     1-hour separations from public or common areas taken for 907.2.8.1''s or 907.2.9.1''s exception 1 in place of a fire
     alarm (708.1 item 7), as the architect states it: construction the model doesn''t show, asked only where it would change
     a row. A No, with fire_walls No, lets a door joining a rated corridor to a dwelling unit''s room alone be held to the

@@ -3,7 +3,7 @@ using Xunit;
 namespace Gordium.Revit.Reading.Tests;
 
 /// <summary>GOD-95: whether the building has a fire wall (BCNYS 706) and another fire separation: a fire barrier or
-/// fire partition beyond its exit enclosures, shafts, exit passageways, corridor walls and walls between units (707.3,
+/// fire partition beyond its exit enclosures, shafts, corridor walls and walls between units (707.3,
 /// 708.1). The model can't show what a wall is for, so the
 /// architect states each: a Yes/No on Project Information, sent in the building block only when set (blank is not
 /// stated, never No: a door between a rated corridor and a dwelling unit is held to the corridor's 20 minutes only where
@@ -51,7 +51,7 @@ public sealed class FireWallsMarksTests
         {
             Assert.Contains("20 minutes", m.Description, StringComparison.Ordinal);
             Assert.Contains("Yes or blank: such a door needs review.", m.Description, StringComparison.Ordinal);
-            Assert.Contains("in a building of one Group R where the wall's rating is stated no more than the corridor's and no more than 1 hour", m.Description, StringComparison.Ordinal);
+            Assert.Contains("in a building of one Group R where the wall's rating is stated no more than the corridor's, both no more than 1 hour", m.Description, StringComparison.Ordinal);
         }
     }
 }
