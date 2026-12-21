@@ -1016,6 +1016,12 @@ element_marks:
     'Gordium: Operation': Double hung
   why: room 304-4's window (a type mark)
 project_information:
+- mark: 'Gordium: Address'
+  value: 480 Floral Avenue, Ithaca, NY, 14850
+  why: the sample's lot (lot.yaml address; which codes apply turns on the place, re-saved 2026-12-21)
+- mark: 'Gordium: Place'
+  value: regulations/jurisdictions/new_york/ithaca_city | 480 Floral Avenue, Ithaca, NY, 14850
+  why: what Look up writes once the City of Ithaca's own parcel map finds the lot (SavedPlace; the City's zoning is then checked)
 - mark: 'Gordium: Zone'
   value: R-3a
   why: 'the City zoning map (City of Ithaca zoning map (online, informational), last edited 2024-09-26: a suggestion to confirm)'
@@ -1218,7 +1224,8 @@ project_information:
   why: neither stair is a smokeproof enclosure (not a high-rise or underground building)
 - mark: 'Gordium: Special door hardware'
   value: false
-  why: 'lever latches and deadbolts only (every door''s Gordium: Hardware); no panic hardware, electric or delayed egress locks'
+  why: 'lever latches and deadbolts only (every door''s Gordium: Hardware); no panic hardware, electric or delayed egress
+    locks'
 - mark: 'Gordium: Alternative systems or exit signs'
   value: false
   why: NFPA 13R sprinklers and smoke alarms; internally illuminated exit signs

@@ -106,22 +106,20 @@ def test_no_row_is_kinder_than_the_hand_worked_truth(result):
     assert not _kinder(result), f"false pass: {_kinder(result)}"
 
 
-UNTRACED_NOTE = ("the stairs aren't traced to a door out (fix/untraced-stair-exits): the request states no ground (its "
-                 "grade: source none), so Stair 1's door out (D22, sent with its sides) isn't derived (fix/derive-stair-"
-                 "door-out) and isn't marked an exterior exit door; Stair 2 empties into corridor C-1 (1028.1 exception "
-                 "1, not credited yet). Stair 1 traces once D22 is marked (or derived, with the ground stated within 1/2 "
-                 "in of the stair room's floor: here it is 6 in lower); Stair 2 once 1028.1 exception 1 is credited "
-                 "(merge train 2: the request re-recorded in train 1 sends D22's sides)")
+UNTRACED_NOTE = ("Stair 2 isn't traced to a door out (fix/untraced-stair-exits): it empties into corridor C-1 (1028.1 "
+                 "exception 1, not credited yet), so Levels 2 and 3, which it serves, wait on it; Stair 1 traces "
+                 "since the 2026-12-21 re-save marks its door out, D22, an exterior exit door at discharge")
 
 
-def test_each_corridors_west_dead_end_is_its_own_row_and_complies(result):
-    # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies. Until
-    # the stairs are traced (UNTRACED_NOTE) no corridor's dead ends are worked out: no "(dead end 2)" row, and every
-    # corridor's 1020.5 row needs review, never a pass (merge train 2: main's form, the west ends at 2.25 ft passing,
-    # returns once the stairs trace)
+def test_each_corridors_dead_ends_wait_on_its_stair_being_traced(result):
+    # review round 1: "(C-2)" must not name "CORRIDOR (C-2) (dead end 2)", the 2.25 ft west end, which complies. Level
+    # 1's corridor, reaching Stair 1 (traced) and the entrances, is worked out and passes; until Stair 2 traces
+    # (UNTRACED_NOTE) Levels 2 and 3's corridors, which end at its door, aren't: no "(dead end 2)" row, and their 1020.5
+    # rows need review, never a pass (merge train 2: main's form, the west ends at 2.25 ft passing, returns once it does)
     rows = [r for r in result["egress"]["rows"] if r["rule"] == "general.bc_1020_5_dead_end_other_groups"]
     assert rows and not [r for r in rows if r["name"].endswith("(dead end 2)")], UNTRACED_NOTE
-    assert {r["outcome"] for r in rows} == {"needs_review"}, UNTRACED_NOTE
+    assert {r["name"]: r["outcome"] for r in rows} == {"CORRIDOR (C-1)": "pass", "CORRIDOR (C-2)": "needs_review",
+                                                        "CORRIDOR (C-3)": "needs_review"}, UNTRACED_NOTE
 
 
 def test_the_whole_building_flags_are_never_kinder_than_the_truth(result):
@@ -247,20 +245,19 @@ def _zoning(answer: dict) -> dict:
     return {r["Rule id"]: r for r in answer["rows"]}
 
 
-def test_as_sent_the_walls_cut_by_openings_arent_closed_solids_so_zonings_building_rows_need_review(result):
-    rows = _zoning(result)
-    for rid in EXPECTED["zoning"]["closed_solid_rows"]:
-        assert rows[rid]["Error"] == "NEEDS REVIEW", rid
-    assert any("closed solid" in str(r.get("Why")) for r in rows.values())
+def test_the_reader_sends_each_faces_loops_split():
+    """README finding 9: the request re-saved on 2026-12-21 is what the fixed reader sends, each face cut in two sent
+    as two faces, so splitting them (the eval's stand-in until then) changes nothing."""
+    assert _faces_split(REQUEST) == REQUEST
 
 
-def test_with_each_faces_loops_split_the_yards_pass_with_the_hand_worked_figures():
-    """README finding 9: once a face cut in two is two faces, every wall is a closed solid, and the yards and the
-    building's area are measured as worked by hand from lot.yaml; what still needs review does so for its own reason
-    (the survey, the grade plane), never the outline."""
-    got = _answer(_faces_split(REQUEST))
+def test_as_sent_the_yards_pass_with_the_hand_worked_figures(result):
+    """README finding 9: every wall is a closed solid, and the yards and the building's area are measured as worked by
+    hand from lot.yaml; what still needs review does so for its own reason (the survey, the grade plane), never the
+    outline."""
+    got = result
     rows, measured = _zoning(got), got["measurements"]
-    want = EXPECTED["zoning"]["if_faces_split"]
+    want = EXPECTED["zoning"]["as_sent"]
     for rid, figures in want["passes"].items():
         assert rows[rid]["Error"] == "PASS", (rid, rows[rid].get("Why"))
         for k, v in figures.items():
@@ -347,8 +344,13 @@ def test_1023_2_stories_connected_from_the_levels_or_the_stated_facts():
     one["has_none"] = NO_BASEMENT[:1]
     known = code_scope.building_measures({"stories_above_grade_plane": 3}, one)
     assert code_scope.field_of("stories_connected_most", known) == "has_none: habitable_attic"
-    known = code_scope.building_measures({"stories_above_grade_plane": 3}, REQUEST["interior"])
+    bare = copy.deepcopy(REQUEST["interior"])
+    bare.pop("has_none", None)                                                # nothing stated: the basement asked first
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, bare)
     assert code_scope.field_of("stories_connected_most", known) == "has_none: basement"
+    # as sent (the 2026-12-21 marks state no basements): the habitable attic is the tick still waiting
+    known = code_scope.building_measures({"stories_above_grade_plane": 3}, REQUEST["interior"])
+    assert code_scope.field_of("stories_connected_most", known) == "has_none: habitable_attic"
     # a tick stated but not taken (an enclosed space with no room may be a basement): never asked again
     refused = copy.deepcopy(REQUEST["interior"])
     refused["has_none"] = NO_BASEMENT

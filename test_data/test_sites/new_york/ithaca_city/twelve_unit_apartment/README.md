@@ -2,7 +2,8 @@
 
 Gordium's own test building, drawn in Revit the way a careful architect would draw it, so we can count how few
 questions Gordium still asks of a well-drawn model and see what it still fails to read. **Not a real project**: the
-lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and checked in Revit 2027.4 on 2026-11-29.
+lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and checked in Revit 2027.4 on 2026-11-29,
+and again on 2026-12-21 ("Re-saved 2026-12-21" below).
 
 ## The files
 
@@ -11,7 +12,7 @@ lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and
 | `lot.yaml` | The lot: the State tax map's outline, its local frame (x along Floral Ave), ground levels, where the building sits | the site lookup, 2026-11-29 |
 | `revit_build_data.json` | What the add-in draws: walls with typed Fire Ratings, doors (types rated, swing set), windows, 60 rooms, floors with stairwell openings, 4 component stairs, the lot, spot grades, a Toposolid | `apps/revit_addin/tools/evals/make_twelve_unit_building.py` |
 | `eval_marks.yaml` | Every Gordium mark the architect sets, with why | the same script |
-| `revit_check_site_request.json` | What Check my project sent the checker from the marked model | the add-in (Revit 2027.4) |
+| `revit_check_site_request.json` | What Check my project sent the checker from the marked model | the add-in (Revit 2027.4), re-saved 2026-12-21 |
 | `expected.yaml` | The measured egress rules worked by hand (the truth), beside what Gordium answered | by hand |
 
 `apps/revit_addin/tools/tests/test_twelve_unit_building.py` checks the plan draws what it says (every opening in its
@@ -24,10 +25,48 @@ To build it again (Revit closed, `revit.lock` taken): the Building Code eval's s
 `$n = "twelve_unit_apartment"`. The build draws 93 walls, 60 doors (each swinging as the data says), 33 windows, 4
 floors, 4 stairs, 60 rooms all enclosed, with nothing failed (rebuilt in Revit 2027.4 at review round 3 with the
 build's later checks: each floor's area with its stairwell openings exact, each stair's widths, landings and warnings,
-the Toposolid's top). The committed check request is from a check of the first build's marked model (again since the
-stair rooms are read: "What the pane showed"); the rebuild's data differs only in three
+the Toposolid's top). The committed check request is from the 2026-12-21 build of today's data ("Re-saved 2026-12-21");
+until then it was the first build's marked model (again since the stair rooms are read: "What the pane showed"), whose
+data differs from today's only in three
 lot corners left out of the Toposolid (each within 1 ft of the line between its neighbours; the build's check of the Toposolid's top caught Revit dropping one,
 the rear jog, the highest; it checks only the top), far from the building and outside every place Gordium reads the ground.
+
+## Re-saved 2026-12-21 (GOD-105)
+
+The committed request was the first build's, checked on 2026-11-29 by the add-in of that day. On 2026-12-21 the model
+was built, marked and checked again in Revit 2027.4 with that day's add-in (protocol 1.4), so the request is what
+today's reader sends. The build was the same: 93 walls, 60 doors, 33 windows, 4 floors, 4 stairs, 60 rooms all
+enclosed, nothing failed. `eval_marks.yaml` gained what a careful architect would state and the first marking left out:
+
+- **Stair 1's door out (D22) marked an exterior exit door at discharge.** It is Stair 1's own door straight outside from
+  its Level 1 floor landing. With it, Stair 1 traces to its door out (README finding 12), so Level 1's exit count, exit
+  separation (0.769, as worked by hand), corridor dead ends and bedrooms' reach to two exits are measured again and
+  pass. Levels 2 and 3 still wait on Stair 2, which empties into the Level 1 corridor (BCNYS 1028.1 exception 1, not
+  credited yet): their rows stay in review, never a pass.
+- **The address and the place** (`Gordium: Address`, and `Gordium: Place` as Look up writes it once the City's parcel
+  map finds the lot). Today's add-in checks the City's zoning only for a lot placed that way (Ben, 2026-12-08), never
+  from the address's words.
+- **The type of construction (V-A)**, which Tables 504.4 and 506.2 read.
+- **The building checklist**: each "does it have X?" line answered as the building is (no fire-rated glazing, no
+  elevators, no shafts or floor openings, no exit passageways ...), and four "this house has none" ticks (basements,
+  ramps, alternating tread devices, ship's ladders).
+
+Today's reader also sends each face cut in two by openings as two faces (finding 9), so every wall is a closed solid
+as sent: the front, side and rear yards pass with the hand-worked figures, without the eval's old stand-in split.
+
+What moved, checked by today's checker on both requests (keyed by rule and element name, since a rebuild gives every
+element a new id):
+
+| | 2026-11-29 request | 2026-12-21 request |
+|---|---|---|
+| Egress | 3 do not comply · 626 to review · 320 comply | 3 do not comply · 381 to review · 430 comply |
+| Zoning | 13 need review · 3 comply | 12 need review · 3 comply |
+
+198 results went from "needs review" to "doesn't apply", each resting on a checklist answer or a "none" tick stated in
+the marks (never a pass). 110 went from "needs review" to "complies": the swing of 57 doors, each space's exit
+remoteness (36), 7 bedrooms' escape openings (1031.2), Tables 504.4 and 506.2 (6, from the construction type) and the
+stories' exit counts and remoteness once Stair 1 traces. None moved away from a pass, and none of the hand-worked rules
+reads kinder than its truth (`test_twelve_unit_eval.py`).
 
 ## The building
 
