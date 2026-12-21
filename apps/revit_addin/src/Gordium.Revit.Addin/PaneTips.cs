@@ -142,7 +142,10 @@ internal static class PaneTips
         // each side's top owner by GW_OWNER, never GA_ROOTOWNER (PaneTipsLeave.TopOwner: the floated pane, live 2026-12-21)
         var owner = Top(hwnd);
         var frontOwner = Top(GetForegroundWindow());
-        return PaneTipsLeave.Close(owner, IsWindowEnabled(new IntPtr(owner)), frontOwner);
+        // enabled all along the pane's chain: a dialog owned by the floated frame disables it alone (review round 8)
+        var enabled = PaneTipsLeave.ChainEnabled(hwnd.ToInt64(), w => GetAncestor(new IntPtr(w), Root).ToInt64(),
+                                                 w => GetWindow(new IntPtr(w), Owner).ToInt64(), w => IsWindowEnabled(new IntPtr(w)));
+        return PaneTipsLeave.Close(owner, enabled, frontOwner);
     }
 
     private static long Top(IntPtr window) =>

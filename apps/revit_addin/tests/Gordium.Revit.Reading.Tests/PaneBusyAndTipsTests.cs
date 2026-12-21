@@ -33,7 +33,7 @@ public sealed class PaneBusyAndTipsTests
     [Fact]
     public void Revit_still_in_use_keeps_them()
     {
-        // Revit's window in front, or one of its own (Properties floated, the pane floated): its root owner is Revit's
+        // Revit's window in front, or one of its own (Properties floated, the pane floated): the top of its chain of owners is Revit's
         Assert.False(PaneTipsLeave.Close(Revit, ownerEnabled: true, foregroundOwner: Revit));
         // no window read for the pane (not on screen): nothing decided
         Assert.False(PaneTipsLeave.Close(0, ownerEnabled: false, foregroundOwner: Other));
@@ -61,6 +61,24 @@ public sealed class PaneBusyAndTipsTests
     }
 
     [Fact]
+    public void A_dialog_owned_by_the_floated_frame_closes_its_tips()
+    {
+        // review round 8: Gordium's own Save dialog (a Win32 file dialog owned by the active window, the floated frame)
+        // disables the frame alone; Revit's main window stays enabled, and the dialog's chain tops out at it too
+        var roots = new Dictionary<long, long> { [PaneWindow] = Frame, [Frame] = Frame, [OptionsDialog] = OptionsDialog };
+        var owners = new Dictionary<long, long> { [Frame] = Main, [OptionsDialog] = Frame };
+        var disabled = new HashSet<long> { Frame };
+        var enabled = PaneTipsLeave.ChainEnabled(PaneWindow, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w), w => !disabled.Contains(w));
+        Assert.False(enabled);
+        Assert.True(PaneTipsLeave.Close(Top(PaneWindow, roots, owners), enabled, Top(OptionsDialog, roots, owners)));
+        // nothing disabled (the canvas clicked): enabled, the tips stay
+        Assert.True(PaneTipsLeave.ChainEnabled(PaneWindow, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w), _ => true));
+        // Revit's main window disabled (File > Options), docked or floated: not enabled
+        Assert.False(PaneTipsLeave.ChainEnabled(PaneWindow, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w), w => w != Main));
+        Assert.False(PaneTipsLeave.ChainEnabled(0, _ => 0, _ => 0, _ => true));
+    }
+
+    [Fact]
     public void A_docked_pane_s_top_owner_is_revit_s_main_window_too()
     {
         var roots = new Dictionary<long, long> { [PaneWindow] = Main };
@@ -82,14 +100,20 @@ public sealed class PaneBusyAndTipsTests
     public void The_tips_follow_windows_own_answer_and_every_pane_is_followed()
     {
         var tips = Source("PaneTips.cs");
-        Assert.Contains("return PaneTipsLeave.Close(owner, IsWindowEnabled(new IntPtr(owner)), frontOwner);", tips, StringComparison.Ordinal);
         Assert.Contains("var owner = Top(hwnd);", tips, StringComparison.Ordinal);
         Assert.Contains("var frontOwner = Top(GetForegroundWindow());", tips, StringComparison.Ordinal);
         // the live check of 2026-12-21: each side's top owner by GW_OWNER from GA_ROOT, never GA_ROOTOWNER
         Assert.Contains("PaneTipsLeave.TopOwner(window.ToInt64(), w => GetAncestor(new IntPtr(w), Root).ToInt64(), w => GetWindow(new IntPtr(w), Owner).ToInt64());", tips, StringComparison.Ordinal);
         Assert.Contains("private const uint Root = 2;", tips, StringComparison.Ordinal);
         Assert.Contains("private const uint Owner = 4;", tips, StringComparison.Ordinal);
-        Assert.DoesNotContain("= 3;", tips, StringComparison.Ordinal);
+        // GetAncestor called only with Root (GA_ROOT), in Top and in the chain's enabled walk, beside its import: a
+        // GA_ROOTOWNER call anywhere adds one
+        Assert.Equal(3, System.Text.RegularExpressions.Regex.Matches(tips, @"GetAncestor\(").Count);
+        Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(tips, @"GetAncestor\(new IntPtr\(w\), Root\)").Count);
+        // review round 8: enabled read all along the pane's chain, never of the top alone
+        Assert.Contains("var enabled = PaneTipsLeave.ChainEnabled(hwnd.ToInt64(),", tips, StringComparison.Ordinal);
+        Assert.Contains("return PaneTipsLeave.Close(owner, enabled, frontOwner);", tips, StringComparison.Ordinal);
+        Assert.Contains("static extern IntPtr GetAncestor(IntPtr window, uint flags);", tips, StringComparison.Ordinal);
         Assert.Contains("_watch.Tick += (_, _) => Tick();", tips, StringComparison.Ordinal);
         Assert.Contains("PaneTips.Attach(this);", Source("ResultsView.cs"), StringComparison.Ordinal);
         // review round 2: asked as a tip opens (no flash with another program in front), and never closed on the keyboard

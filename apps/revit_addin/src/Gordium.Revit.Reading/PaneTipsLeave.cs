@@ -7,13 +7,14 @@ namespace Gordium.Revit.Reading;
 /// tested without Windows.</summary>
 public static class PaneTipsLeave
 {
-    /// <summary>Whether the pane's tooltips close now: Revit's own window (the pane's root owner) is disabled, which is
+    /// <summary>Whether the pane's tooltips close now: Revit's own window (the top of the pane's chain of owners: TopOwner) is disabled, which is
     /// what a modal dialog over it does (Options, a task dialog), or the window in front belongs to another chain of
     /// windows (another program, or a window with no owner). A Revit window owned by Revit's own (Properties floated, the
     /// pane floated) keeps them, as does no handle read at all (no pane on screen: nothing to decide).</summary>
     /// <param name="paneOwner">The top of the pane's window's chain of owners (Revit's main window, docked or floated:
     /// <see cref="TopOwner"/>), 0 when not read.</param>
-    /// <param name="ownerEnabled">Whether that window takes input (false while a modal dialog is over it).</param>
+    /// <param name="ownerEnabled">Whether the pane's chain of windows takes input (<see cref="ChainEnabled"/>: false while a
+    /// modal dialog is over any of them).</param>
     /// <param name="foregroundOwner">The top of the chain of owners of the window in front, 0 when none.</param>
     public static bool Close(long paneOwner, bool ownerEnabled, long foregroundOwner) =>
         paneOwner != 0 && (!ownerEnabled || foregroundOwner != paneOwner);
@@ -43,5 +44,31 @@ public static class PaneTipsLeave
             top = next;
         }
         return top;
+    }
+
+    /// <summary>Whether every window on <paramref name="window"/>'s chain, from its top-level window to the top owner
+    /// (as <see cref="TopOwner"/> walks it), takes input. A modal dialog disables only its own owner: Gordium's own Save
+    /// dialog (a Win32 file dialog, owned by the active window) disables the floated pane's frame, never Revit's main
+    /// window, so the top alone said "enabled" and a tip stayed over it (review round 8). False for no window.</summary>
+    public static bool ChainEnabled(long window, Func<long, long> root, Func<long, long> owner, Func<long, bool> enabled)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(owner);
+        ArgumentNullException.ThrowIfNull(enabled);
+        if (window == 0)
+            return false;
+        var at = root(window);
+        if (at == 0)
+            at = window;
+        for (var i = 0; i <= MaxOwners; i++)
+        {
+            if (!enabled(at))
+                return false;
+            var next = owner(at);
+            if (next == 0 || next == at)
+                break;
+            at = next;
+        }
+        return true;
     }
 }
