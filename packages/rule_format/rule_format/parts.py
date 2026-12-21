@@ -1032,9 +1032,12 @@ TRIED_WHEN_BLANK = {
 }
 TRIED_WORDS = {
     "construction_type": "it passes whatever the building's construction type, which isn't stated: under each of "
-                         "602's types ({values}); the building is stated to have no fire wall and none of Chapter 5's "
-                         "special provisions, so it is of one type (602.1, 503.1, 510)",
+                         "602's types ({values})",
 }
+# said after TRIED_WORDS where a statement ruled a value out, by value; else where the value was tried too
+RULED_OUT_WORDS = {"mixed": "the building is stated to have no fire wall and none of Chapter 5's special provisions, "
+                            "so it is of one type (602.1, 503.1, 510)"}
+TRIED_TOO_WORDS = {"mixed": "and as more than one type (503.1, 510)"}
 
 
 def passes_whatever(rule: dict, values: dict, allowed: dict) -> str | None:
@@ -1051,7 +1054,7 @@ def passes_whatever(rule: dict, values: dict, allowed: dict) -> str | None:
     blank = sorted(n for n in names & TRIED_WHEN_BLANK.keys() if values.get(n) is None)
     if not blank:
         return None
-    settings = [{}]
+    settings, said = [{}], []
     for n in blank:
         listed = allowed.get(n)
         if not isinstance(listed, (set, frozenset)) or not listed or not all(isinstance(v, str) for v in listed):
@@ -1061,8 +1064,12 @@ def passes_whatever(rule: dict, values: dict, allowed: dict) -> str | None:
         if not tried:
             return None
         settings = [{**s, n: v} for s in settings for v in tried]
+        special = TRIED_WHEN_BLANK[n].keys()
+        words = TRIED_WORDS[n].format(values=", ".join(v for v in tried if v not in special))
+        words += "".join(f" {TRIED_TOO_WORDS[v]}" for v in sorted(special) if v in tried)
+        said.append("; ".join([words] + [RULED_OUT_WORDS[v] for v in sorted(ruled_out)]))
     if all(part_outcome(rule, {**values, **s}, allowed) == "pass" for s in settings):
-        return "; ".join(TRIED_WORDS[n].format(values=", ".join(sorted({s[n] for s in settings}))) for n in blank)
+        return "; ".join(said)
     return None
 
 

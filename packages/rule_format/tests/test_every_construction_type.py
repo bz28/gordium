@@ -101,6 +101,11 @@ def test_the_pass_says_why():
     assert parts.passes_whatever(rule, {**values, "fire_walls": None}, allowed) is None
     assert parts.passes_whatever(rule, {**values, "construction_type": "VB"}, allowed) is None   # stated: no proof
     assert parts.passes_whatever(rule, values, {**allowed, "construction_type": "text"}) is None  # no listed values
+    # review round 2: a rule passing as "mixed" too, the statements blank, never claims them
+    loose = {"id": "y", "kind": "rule", "for_each": "story", "check": 'construction_type in ["IA"] or 1 > 0'}
+    why = parts.passes_whatever(loose, {}, allowed)
+    assert why and "stated to have no fire wall" not in why and "as more than one type" in why
+    assert "mixed" not in why
 
 
 def test_under_an_open_questions_readings_each_reading_is_tried_under_every_type():
