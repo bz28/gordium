@@ -322,3 +322,21 @@ def test_the_other_separations_question_covers_exit_passageways():
     from design_checker import each_part                               # review round 7: its plain name too
     named = each_part.MEASURE_NAMES["other_fire_separations"]
     assert "exit passageway" in named and "exit enclosures" not in named
+
+
+def test_a_building_stated_of_more_than_one_type_never_reads_a_no_to_fire_walls(book, ctx):
+    # review round 8 of GOD-95: "mixed" is portions separated by fire walls (503.1) or 510's fire barriers
+    building = {"occupancy_groups": ["R-2"], "fire_walls": False, "other_fire_separations": False,
+                "construction_type": "mixed"}
+    values = code_scope.building_measures(building)
+    assert "fire_walls" not in values and "other_fire_separations" not in values
+    assert {"fire_walls", "other_fire_separations"} <= set(values[code_scope.FEATURE_CLASHES])
+    rule = book["general.bc_table_716_1_2__corridor_doors_rating"]
+    door = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": 1, "moe_door_in_exit_enclosure": False,
+            "moe_door_exterior": False, "moe_door_corridor_unit_wall": True, "moe_door_wall_rating_hours": 1,
+            "moe_door_fire_rating_minutes": 20, "moe_door_fire_rating_hours": 0.3333}
+    [row] = parts.rows(rule, {"means_of_egress_door": [{"id": "p1", "name": "p1", "measures": door}]}, values,
+                       ctx.allowed())
+    assert row["outcome"] == "needs_review"
+    one = code_scope.building_measures({**building, "construction_type": "VA"})
+    assert one["fire_walls"] is False and one["other_fire_separations"] is False

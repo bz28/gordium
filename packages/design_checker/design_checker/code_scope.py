@@ -929,6 +929,14 @@ def building_measures(building: dict | None, interior=None) -> dict:
     if out.get("other_fire_separations") is False and (why := _separation_shown(out, shown)):
         del out["other_fire_separations"]       # a stated No the model or another answer contradicts isn't read
         clashes["other_fire_separations"] = why  # (review round 3 of GOD-95: the door's pass never rests on it)
+    if facts.get("construction_type") == CONSTRUCTION_MIXED:
+        # more than one type: portions separated by fire walls (503.1, 706.1) or 510's separations (510.2's 3-hour
+        # horizontal assembly and its fire barriers): a No to either contradicts it (review round 8 of GOD-95)
+        for fact in ("fire_walls", "other_fire_separations"):
+            if out.get(fact) is False:
+                del out[fact]
+                clashes[fact] = (f"{MARK[fact]} is No, but {MARK['construction_type']} states more than one type, "
+                                 "whose portions are separated by fire walls (503.1) or 510's fire barriers")
     ramps, clash = _ramps(interior, shown)
     if ramps is not None:
         out[RAMPS] = ramps
