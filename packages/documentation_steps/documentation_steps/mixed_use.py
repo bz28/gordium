@@ -302,7 +302,11 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
             stories.append((lv, on, lost, _groups(on)))
     def _key(lv):
         return lv["name"].replace(";", ",").replace(":", " ").strip()
-    keys = Counter(_key(lv) for lv, *_ in stories)
+    # every level the read names, ticked or not, with rooms or not: an answer kept under a name two of them share may have
+    # been given for the other one (while its plan was the one ticked)
+    named = {str(lv["name"]) for lv in levels}
+    others_named = ({str(e.get("level")) for e in read.get("groups_elsewhere") or []} | {str(n) for n in read.get("unread_levels") or []}) - named
+    keys = Counter([_key(lv) for lv in levels] + [_key({"name": n}) for n in others_named])
     def _mine(lv):
         """The level's own answers. Two levels whose names read the same where answers are kept: whose the kept answer is
         isn't known, so it is neither's (no number, no basement) until one is renamed."""
@@ -370,17 +374,19 @@ def _basements(cards: list[dict], b: dict, everyone: set) -> list[dict]:
     if not low or not all(k in b for k in BUILDING) or not everyone:
         return cards
     one = {g: allowed_area(g, {**b, "stories_above_grade": 1, "one_level": True}) for g in sorted(everyone)}
-    if any(v is None for v in one.values()):
-        return cards                        # a group not permitted in this type of construction: its cards fail already
-    least = min(one.values())
+    barred = [g for g in one if one[g] is None]     # not permitted in this construction type: no one-story area to hold to
+    least = min([v for v in one.values() if v is not None], default=0)
     areas = [(c.get("area") or {}).get("sf") for c in low]
     total = None if any(a is None for a in areas) else sum(areas)
-    smaller = [g for g in one if (own := allowed_area(g, b)) is not None and one[g] < own]
+    smaller = [g for g in one if one[g] is not None and (own := allowed_area(g, b)) is not None and one[g] < own]
     words = quote("506.1.3")
     out = []
     for c in cards:
         note, mine = None, any(c is x for x in low)
-        if mine and c["approaches"] and len(low) > 1 and (total is None or total > least):
+        if mine and c["approaches"] and barred:
+            note = (f"{', '.join(barred)} in this building is not permitted in this type of construction (Table 506.2), so the area of a one-story "
+                    "building that 506.1.3 holds the basements to can't be read: a person's check")
+        elif mine and c["approaches"] and len(low) > 1 and (total is None or total > least):
             note = (f"{len(low)} basements" + (f", {num(total)} sf in all, over" if total is not None else ", their area in all not known, against")
                     + f" the {num(least)} sf a one-story building may have (Table 506.2): 506.1.3 doesn't leave them out of the building's area, a person's check")
         elif mine and c["approaches"] and smaller and c["area"]["sf"] > least:

@@ -354,3 +354,43 @@ def test_a_tick_after_the_floors_number_changed_is_let_go_not_the_number():
     rd["building"]["mixed_use"] = "Level 1: story=1; Level 2: story=1"
     got = actions.writes(rd, {"do": "several", "actions": [{**story, "value": "0"}, {**tick, "on": True}]})
     assert got["writes"][0]["text"] == "Level 1: story=0, basement=half; Level 2: story=1"
+
+
+# ---- review round 4 -----------------------------------------------------------------------------------------------------------
+
+def test_a_group_not_permitted_never_switches_off_the_basements_check():
+    """Round 4: a group that Table 506.2 doesn't permit, anywhere in the building (here on a level not ticked, which has no
+    card of its own to fail), left the two basements' 506.1.3 check out: both passed and the step was done."""
+    rd = read(*(room(n, use=u, area=a, group=g, level=l) for l in ("L1", "L2") for n, u, g, a in (("A-2", "dining", "A-2", 19000), ("Office", "office", "B", 1000))))
+    rd["levels"][0]["floor_sf"] = rd["levels"][1]["floor_sf"] = 20100
+    rd["building"]["facts"] = ONE_13
+    rd["building"]["mixed_use"] = f"Level 1: story=0, basement={ALL}, approach=separated; Level 2: story=0, basement={ALL}, approach=separated"
+    rd["groups_elsewhere"] = [{"level": "Level 3", "group": "I-2", "area_sf": 500}]
+    assert mixed_use.allowed_area("I-2", {**mixed_use.building(rd)[0], "stories_above_grade": 1, "one_level": True}) is None   # what the test stands on
+    m = stage1.check(rd)["mixed"]
+    assert not m["done"]
+    for c in m["levels"]:
+        assert c["filter"] != PASS and all(a["status"] != "pass" for a in c["approaches"])
+        assert all("I-2 in this building is not permitted" in a["notes"][0] and mixed_use.quote("506.1.3") in a["notes"][0] for a in c["approaches"])
+
+
+def test_a_level_not_ticked_whose_name_reads_the_same_also_takes_the_answer_away():
+    """Round 4: the answer kept under a name two levels share may have been ticked for the other one, while its plan was
+    the one ticked. The other level being unticked (or ticked with no rooms) changes nothing: rename one first."""
+    def low(**more):
+        rd = read(*rooms_on("L1"))
+        rd["levels"] = [{"id": "L1", "name": "Lower A", "elevation_ft": 0, "floor_sf": 2100}]
+        rd["building"]["facts"], rd["building"]["mixed_use"] = ONE_13, f"Lower A: story=0, basement={ALL}, approach=separated"
+        rd.update(more)
+        m = stage1.check(rd)["mixed"]
+        return m, m["levels"][0]
+    m, c = low()
+    assert c["basement"]["confirmed"]                                       # alone, the answer is its own
+    for more in ({"groups_elsewhere": [{"level": "Lower:A", "group": "B", "area_sf": 500}]}, {"unread_levels": ["Lower:A"]}):
+        m, c = low(**more)
+        assert not m["done"] and c["filter"] == NEEDS and "rename one" in c["reason"]
+    rd = read(*rooms_on("L1"))                                              # a ticked level with no rooms on it
+    rd["levels"] = [{"id": "L1", "name": "Lower A", "elevation_ft": 0, "floor_sf": 2100}, {"id": "L2", "name": " Lower A", "elevation_ft": 10}]
+    rd["building"]["facts"], rd["building"]["mixed_use"] = ONE_13, f"Lower A: story=0, basement={ALL}, approach=separated"
+    c = stage1.check(rd)["mixed"]["levels"][0]
+    assert c["filter"] == NEEDS and "rename one" in c["reason"]
