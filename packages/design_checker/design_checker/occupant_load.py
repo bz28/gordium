@@ -121,9 +121,10 @@ CORRIDOR_NO_STORY = "the story's occupant load isn't worked out, so the corridor
 # 2026-12-21 correctness audit: Stair 2 discharging into the first floor's corridor, under a stated No): the statement
 # isn't taken for that corridor, and the story's load doesn't bound it
 CORRIDOR_STATED_CONTRADICTED = ("the building states that no other level's occupants reach its corridors, but the "
-                                "model's routes bring them into this one from {rooms} (a stair to another story there, "
-                                "with no exterior exit door of its own on this story: 1004.2.3, 1028.2), so the story's "
-                                "occupant load doesn't bound the corridor's: " + CORRIDOR_BY_HAND)
+                                "model's routes show they may come into this one from {rooms} (a stair to another story "
+                                "there, with no exterior exit door of its own on this story: 1004.2.3, 1028.2), so the "
+                                "statement isn't taken for this corridor and the story's occupant load doesn't bound "
+                                "it: " + CORRIDOR_BY_HAND)
 # the story's load waits on its rooms' functions (the model gives the rest): the corridor's ask is those functions, the
 # room mark Gordium: Function on the rooms that lack one (its `more`: FUNCTION_ROOMS), never a load worked out by hand
 CORRIDOR_NO_FUNCTION = ("the story's occupant load isn't worked out until its rooms' functions are set, so the "
@@ -762,23 +763,22 @@ def _other_stories(later: list, stories: dict, level_names: dict, building: dict
 
 
 def _others_through(corridors: list, doors: list, spaces: list, passages: list, names: dict) -> dict:
-    """{corridor id: the rooms (by name) the model's routes bring other stories' occupants into it from}, only where
-    the model settles it (never on a "may"):
-      - a room that holds a stair (`space_holds_stairs` measured true: a placed stair, model_measurement/routes) and
-        isn't itself an exit: another story's occupants coming down or up it arrive in that room;
-      - an exit stair (`space_is_exit`) on a story with a door marked an exterior exit door at discharge (a level of
-        exit discharge for certain) that has no such door of its own: they leave it through this story's rooms;
-    with no door of its own marked an exterior exit door at discharge (where it has one, they may leave by it, as the
-    statement says: 1028.2), and reaching the corridor through doors and passages (room separation lines) across
-    rooms none of which has such a door of its own (a lobby between: the audit's reviewer, round 1). The 2026-12-21
-    correctness audit: Stair 2, holding the stair with no door outside, beside the first floor's corridor. Where the
-    stairs aren't placed (`space_holds_stairs` not measured), or the story's discharge isn't marked (balcony doors
-    can't be told from exits), nothing is settled and the statement stands."""
+    """{corridor id: the rooms (by name) the model's routes say other stories' occupants may come into it from}: a
+    room the routes place a stair from another story's occupants in (a door's `egress_through["other_levels"]
+    ["placed"]`, model_measurement/routes/serves.py: a room holding a stair, or an exit stair that may discharge on
+    the story; the corridor itself, where a stair stands in it), reaching the corridor through doors and passages (room
+    separation lines) across rooms with no exterior exit door at discharge of their own. A room or exit stair with
+    such a door of its own is left out (it may discharge there, as the statement says: 1028.2). Where the stairs
+    aren't placed (`space_holds_stairs` not measured: every room would be one), nothing is shown and the statement
+    stands. The routes can say only "may": this is the superset the statement can't be taken over, said as a may
+    (round 2 of the review: a "certain" reading oscillated between missing ways and firing on maybes)."""
     mine = {c["id"] for c in corridors}
     spaces = [p for p in spaces if isinstance(p, dict) and "id" in p]
+    if any("space_holds_stairs" in (p.get("not_measured") or {}) for p in spaces):
+        return {}                                                # stairs not placed: nothing shown
     exits = {p["id"] for p in spaces if (p.get("measures") or {}).get("space_is_exit") is True}
-    links = []                                                   # (a, b): a door's or a passage's two sides
-    out_own = set()                                              # rooms with their own exterior exit door at discharge
+    out = {}
+    links, out_own, placed = [], set(), set()
     for d in doors:
         more = d.get("more") if isinstance(d.get("more"), dict) else {}
         sides = [x for x in more.get("sides") or [] if isinstance(x, str)]
@@ -786,13 +786,17 @@ def _others_through(corridors: list, doors: list, spaces: list, passages: list, 
             out_own |= {x for x in sides if x != "outside"}
         if len(sides) == 2 and "outside" not in sides:
             links.append(tuple(sides))
+        through = more.get("egress_through") if isinstance(more.get("egress_through"), dict) else {}
+        other = through.get("other_levels") if isinstance(through.get("other_levels"), dict) else {}
+        placed |= {x for x in other.get("placed") or [] if isinstance(x, str)}
     links += [tuple(x["rooms"]) for x in passages or [] if isinstance(x, dict) and isinstance(x.get("rooms"), list)
               and len(x["rooms"]) == 2]
-    discharge = bool(out_own)
-    sources = [p["id"] for p in spaces if (p.get("measures") or {}).get("space_holds_stairs") is True
-               and (p["id"] not in exits or discharge) and p["id"] not in out_own]
-    out = {}
-    for src in sources:
+    for src in sorted(placed):
+        if src in mine:                                          # placed in the corridor itself (in it, whatever its
+            out.setdefault(src, []).append(names.get(src, src))  # doors outside)
+            continue
+        if src in out_own:
+            continue
         seen, todo = {src}, [src]
         while todo:
             here = todo.pop()
