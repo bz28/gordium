@@ -140,11 +140,11 @@ internal sealed class Pane
     public void Show(string project, DateTime when, ResultModel model, IReadOnlyDictionary<string, string> labels,
                      IReadOnlyList<SetupField>? questions = null, string? key = null, ResultsViewKind? view = null,
                      bool chooseFirst = false, bool zoningOnly = false, CheckSetChoice? sets = null,
-                     IReadOnlyDictionary<string, ElementFacts>? facts = null)
+                     IReadOnlyDictionary<string, ElementFacts>? facts = null, string? coverage = null)
     {
         _view.EndProgress();
         _view.Show(new PanelContent(project, when, model, [], 0, labels, "", "", Questions: questions, Key: key, ChooseFirst: chooseFirst,
-                                    ZoningOnly: zoningOnly, Sets: sets) { Facts = facts ?? new Dictionary<string, ElementFacts>() });
+                                    ZoningOnly: zoningOnly, Sets: sets) { Facts = facts ?? new Dictionary<string, ElementFacts>(), Coverage = coverage });
         if (view is { } v)
             _view.UseView(v);
     }

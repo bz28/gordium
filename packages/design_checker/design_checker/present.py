@@ -2330,8 +2330,9 @@ def _rule_key(i: dict) -> str:
 
 def _law_down(i: dict) -> bool:
     """A law's own line saying its rules didn't run (CheckFirst.LawDown): no rule, a law key, an id ending ".rules" or
-    ".waiting"."""
-    return _text(i.get("rule")) is None and _text(i.get("law_key")) is not None and i["id"].endswith((".rules", ".waiting"))
+    ".waiting", read before any "#<law key>" the checker adds to a second law's line of the same id (GOD-31)."""
+    return (_text(i.get("rule")) is None and _text(i.get("law_key")) is not None
+            and i["id"].partition("#")[0].endswith((".rules", ".waiting")))
 
 
 def _code_not_checked(i: dict) -> bool:

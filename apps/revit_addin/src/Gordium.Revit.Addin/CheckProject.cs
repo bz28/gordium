@@ -755,7 +755,9 @@ public sealed class CheckProjectCommand : IExternalCommand
             NotUsed = HasNone.NotUsed(run.Prepared.Inside?.Ticks, model?.HasNoneNotUsed, run.Prepared.Inside?.DrawnShown),
             // the books the answer says ran, and the place's books in force Gordium doesn't check (GOD-21)
             Coverage = CodeBookRows.CoverageLine([.. (model?.Views?.Sets?.Books ?? []).Select(b => (b.Key, b.Title))], SetupRun.Codes,
-                                                 [.. (model?.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))]),
+                                                 [.. (model?.Views?.Sets?.LeftOutBooks ?? []).Select(b => (b.Key, b.Title))],
+                                                 // a book whose law didn't run (waiting on the rooms, rules refused): not checked, with why (GOD-31)
+                                                 run.Result is { } ranResult ? CodeBookRun.DownOf(ranResult) : null),
         });
     }
 
