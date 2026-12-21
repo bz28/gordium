@@ -1,0 +1,89 @@
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-45, two follow-ups from the live Revit check of 2026-12-20. (1) Setup's foot (Save and check, Save anyway
+/// and check, Check zoning only) was clickable between the click and Revit taking it, so two saves or checks could be
+/// queued: now the pane is busy from the click and the foot greyed, its clicks ignored, until the check begins or the save
+/// ends without one, on every path. (2) A pane tooltip stayed on top of a Revit dialog opened under a resting cursor: now
+/// the pane's tips close when Revit's window is disabled by a dialog or another program comes in front. The view's half is
+/// driven for real in the pane renders (05p); the flow's half (Revit's thread) and the Windows reads are pinned here.</summary>
+public sealed class PaneBusyAndTipsTests
+{
+    private static string Source(string file) =>
+        File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", file), System.Text.Encoding.UTF8)
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+
+    private const long Revit = 0x1001, Other = 0x2002;
+
+    [Fact]
+    public void A_dialog_over_revit_closes_the_pane_s_tips()
+    {
+        // File > Options: Revit's window disabled, the dialog (owned by Revit's window) in front
+        Assert.True(PaneTipsLeave.Close(Revit, ownerEnabled: false, foregroundOwner: Revit));
+    }
+
+    [Fact]
+    public void Another_program_in_front_closes_them()
+    {
+        Assert.True(PaneTipsLeave.Close(Revit, ownerEnabled: true, foregroundOwner: Other));
+        Assert.True(PaneTipsLeave.Close(Revit, ownerEnabled: true, foregroundOwner: 0));
+    }
+
+    [Fact]
+    public void Revit_still_in_use_keeps_them()
+    {
+        // Revit's window in front, or one of its own (Properties floated, the pane floated): its root owner is Revit's
+        Assert.False(PaneTipsLeave.Close(Revit, ownerEnabled: true, foregroundOwner: Revit));
+        // no window read for the pane (not on screen): nothing decided
+        Assert.False(PaneTipsLeave.Close(0, ownerEnabled: false, foregroundOwner: Other));
+    }
+
+    [Fact]
+    public void The_tips_follow_windows_own_answer_and_every_pane_is_followed()
+    {
+        var tips = Source("PaneTips.cs");
+        Assert.Contains("return PaneTipsLeave.Close(owner.ToInt64(), IsWindowEnabled(owner), frontOwner.ToInt64());", tips, StringComparison.Ordinal);
+        Assert.Contains("var owner = GetAncestor(hwnd, RootOwner);", tips, StringComparison.Ordinal);
+        Assert.Contains("var frontOwner = front == IntPtr.Zero ? IntPtr.Zero : GetAncestor(front, RootOwner);", tips, StringComparison.Ordinal);
+        Assert.Contains("private const uint RootOwner = 3;", tips, StringComparison.Ordinal);
+        Assert.Contains("_watch.Tick += (_, _) => Tick();", tips, StringComparison.Ordinal);
+        Assert.Contains("PaneTips.Attach(this);", Source("ResultsView.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Save_and_check_makes_the_pane_busy_from_the_click_and_ends_it_on_every_path()
+    {
+        var flow = Source("SetupFlow.cs");
+        // busy before the request is queued, never a second while one waits or runs
+        Assert.Contains("if (checkAfter && !ResultsPane.CheckAsked())\n            return;\n        ResultsPane.Post(what, ui =>", flow, StringComparison.Ordinal);
+        // Revit ran it (whatever it did, a throw too) or refused it: ended
+        Assert.Contains("finally\n            {\n                if (checkAfter)\n                    ResultsPane.CheckAskEnded();", flow, StringComparison.Ordinal);
+        Assert.Contains("}, refused: checkAfter ? ResultsPane.CheckAskEnded : null);", flow, StringComparison.Ordinal);
+        // Save and check and Check zoning only both write through it with checkAfter
+        Assert.Contains("}, checkAfter: true);", flow, StringComparison.Ordinal);
+        Assert.Contains("ZoningOnly = SaveAndCheck,", flow, StringComparison.Ordinal);
+
+        var pane = Source("ResultsPane.cs");
+        Assert.Contains("if (View().CheckRuns)\n        {\n            Say(PaneWords.SaveWhileChecking);\n            return false;\n        }\n        View().Busy(true);", pane, StringComparison.Ordinal);
+        // a check begun ends the busy state itself (its end, a cancel, a failure, the checker not answering); none begun: now
+        Assert.Contains("if (!CheckRun.Flow.Running)\n            View().EndProgress();\n    });", pane, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_setup_foot_follows_the_busy_state_and_ignores_clicks_while_it_waits()
+    {
+        var view = Source("ResultsView.cs");
+        Assert.Contains("_setup.Waiting = CheckRuns;", view, StringComparison.Ordinal);
+        Assert.Contains("{ ReadOnly = _checkAgainState.IsRunning, Waiting = CheckRuns }", view, StringComparison.Ordinal);
+        // Busy (the click), Progress (a check begun by itself) and EndProgress (every end) each follow it
+        Assert.True(view.Split("SetupFootFollows();").Length - 1 >= 3, "Busy, Progress and EndProgress each call SetupFootFollows");
+
+        var setup = Source("SetupView.cs");
+        Assert.Contains("Footer.IsEnabled = !value;", setup, StringComparison.Ordinal);
+        // a click that lands anyway (queued before the foot greyed) does nothing: Save and check, Check zoning only and
+        // the confirmation's Save anyway and check
+        Assert.Contains("private void Confirmed(HashSet<string> open, string key, Action go)\n    {\n        if (Waiting)", setup, StringComparison.Ordinal);
+        Assert.Contains("anyway.Click += (_, _) =>\n        {\n            if (Waiting)", setup, StringComparison.Ordinal);
+    }
+}

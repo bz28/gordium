@@ -1,0 +1,145 @@
+using System.Runtime.InteropServices;
+using Gordium.Revit.Reading;
+using C = System.Windows.Controls;
+using W = System.Windows;
+
+namespace Gordium.Revit.Addin;
+
+/// <summary>
+/// The pane's tooltips closed when the architect is no longer at the pane (GOD-45). A WPF tooltip is a popup on top of
+/// every window that closes only when the mouse leaves its element; with the cursor resting on the pane when a Revit
+/// dialog opened (File > Options), the dialog disabled Revit's window, the pane never heard the mouse leave, and the tip
+/// stayed on top of the dialog until the mouse came back to the pane (the live check of 2026-12-20). Here every tooltip
+/// the pane opens is followed while it is open: it closes when the pane loses the keyboard or is hidden, and, checked
+/// every <see cref="Every"/> while one is open (never otherwise), when Revit's window is disabled by a dialog or another
+/// program's window comes in front (<see cref="PaneTipsLeave.Close"/>).
+/// </summary>
+internal static class PaneTips
+{
+    /// <summary>How often an open tip asks whether Revit's window is still the one in use: short enough that a dialog
+    /// opened over it is never covered for long, and only while a tip is open.</summary>
+    internal static readonly TimeSpan Every = TimeSpan.FromMilliseconds(250);
+
+    private static bool _registered;
+    private static readonly List<WeakReference<W.FrameworkElement>> Panes = [];   // weak: a pane let go is never kept
+    private static readonly Dictionary<C.ToolTip, W.FrameworkElement> Open = [];   // each tip open, with its pane
+    private static W.Threading.DispatcherTimer? _watch;
+
+    /// <summary>Whether the window a pane is in has been left (a dialog over Revit, another program in
+    /// front), read from Windows; the renders put their own in its place (their windows are never in front).</summary>
+    internal static Func<W.FrameworkElement, bool> HostLeft { get; set; } = ReadHost;
+
+    /// <summary>The pane's tooltips followed (called once for the pane, as it is made).</summary>
+    internal static void Attach(W.FrameworkElement pane)
+    {
+        if (!_registered)
+        {
+            // every ToolTip in the process: only those whose element is in an attached pane are followed (PaneOf)
+            W.EventManager.RegisterClassHandler(typeof(C.ToolTip), C.ToolTip.OpenedEvent, new W.RoutedEventHandler(Opened));
+            W.EventManager.RegisterClassHandler(typeof(C.ToolTip), C.ToolTip.ClosedEvent, new W.RoutedEventHandler(Closed));
+            _registered = true;
+        }
+        Panes.RemoveAll(w => !w.TryGetTarget(out _));
+        Panes.Add(new WeakReference<W.FrameworkElement>(pane));
+        pane.IsKeyboardFocusWithinChanged += (_, e) =>
+        {
+            if (e.NewValue is false)
+                Leave(pane);
+        };
+        pane.IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is false)
+                Leave(pane);
+        };
+    }
+
+    /// <summary>The pane's tips open now (the renders count them).</summary>
+    internal static int OpenIn(W.FrameworkElement pane) => Open.Count(t => ReferenceEquals(t.Value, pane));
+
+    /// <summary>Every tip of <paramref name="pane"/> closed.</summary>
+    internal static void Leave(W.FrameworkElement pane)
+    {
+        foreach (var tip in Open.Where(t => ReferenceEquals(t.Value, pane)).Select(t => t.Key).ToList())
+        {
+            tip.IsOpen = false;
+            Open.Remove(tip);                                  // its Closed may come later: never closed twice
+        }
+        Watch();
+    }
+
+    /// <summary>One look while tips are open: those of a pane whose window was left (<see cref="HostLeft"/>) closed.</summary>
+    internal static void Tick()
+    {
+        foreach (var pane in Open.Values.Distinct().ToList())
+            if (HostLeft(pane))
+                Leave(pane);
+        Watch();
+    }
+
+    private static void Opened(object sender, W.RoutedEventArgs e)
+    {
+        if (sender is not C.ToolTip tip || Open.ContainsKey(tip) || PaneOf(tip) is not { } pane)
+            return;
+        Open[tip] = pane;
+        Watch();
+    }
+
+    private static void Closed(object sender, W.RoutedEventArgs e)
+    {
+        if (sender is C.ToolTip tip && Open.Remove(tip))
+            Watch();
+    }
+
+    /// <summary>The look every <see cref="Every"/> running exactly while a tip is open.</summary>
+    private static void Watch()
+    {
+        if (Open.Count == 0)
+        {
+            _watch?.Stop();
+            return;
+        }
+        if (_watch is null)
+        {
+            _watch = new W.Threading.DispatcherTimer(W.Threading.DispatcherPriority.Background) { Interval = Every };
+            _watch.Tick += (_, _) => Tick();
+        }
+        _watch.Start();
+    }
+
+    /// <summary>The attached pane a tip's element is in, or null (a tip of Revit's own, or of another window): its
+    /// placement target, else what the mouse is over as it opens (a tip opened by hover).</summary>
+    private static W.FrameworkElement? PaneOf(C.ToolTip tip)
+    {
+        for (var d = tip.PlacementTarget as W.DependencyObject ?? W.Input.Mouse.DirectlyOver as W.DependencyObject; d is not null; d = Parent(d))
+            if (d is W.FrameworkElement f && Panes.Any(w => w.TryGetTarget(out var p) && ReferenceEquals(p, f)))
+                return f;
+        return null;
+    }
+
+    // the logical parent first (it leaves a popup for the element that holds it), else the visual one
+    private static W.DependencyObject? Parent(W.DependencyObject d) =>
+        W.LogicalTreeHelper.GetParent(d)
+        ?? (d is W.Media.Visual or W.Media.Media3D.Visual3D ? W.Media.VisualTreeHelper.GetParent(d) : null);
+
+    private static bool ReadHost(W.FrameworkElement pane)
+    {
+        if (W.PresentationSource.FromVisual(pane) is not System.Windows.Interop.HwndSource { Handle: var hwnd } || hwnd == IntPtr.Zero)
+            return false;
+        var owner = GetAncestor(hwnd, RootOwner);
+        var front = GetForegroundWindow();
+        var frontOwner = front == IntPtr.Zero ? IntPtr.Zero : GetAncestor(front, RootOwner);
+        return PaneTipsLeave.Close(owner.ToInt64(), IsWindowEnabled(owner), frontOwner.ToInt64());
+    }
+
+    private const uint RootOwner = 3;                        // GA_ROOTOWNER
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetAncestor(IntPtr window, uint flags);
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool IsWindowEnabled(IntPtr window);
+}

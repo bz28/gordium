@@ -748,63 +748,85 @@ internal static class SetupRun
     /// <summary>One write (Revit's thread): the writes made from what is chosen now, in one transaction; then the
     /// form read again, and the check run by itself when nothing needed is left.</summary>
     private static void Write(string what, string transaction, Func<(IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems)> make,
-                              bool checkAfter = false, Action? committed = null) =>
+                              bool checkAfter = false, Action? committed = null)
+    {
+        // Save and check: the pane busy from the click (the Setup foot greyed, its clicks ignored) until the check begins
+        // or the save ends without one, on every path: Revit refusing the request, the write refused or throwing, a fact
+        // still missing (GOD-45: the foot was clickable while Revit hadn't taken the first click, so two could be queued)
+        if (checkAfter && !ResultsPane.CheckAsked())
+            return;
         ResultsPane.Post(what, ui =>
         {
-            if (_doc is not { IsValidObject: true } doc)
+            try
             {
-                // the form opens before any check too (the GOD-21 first-time screen's Project details): "a check", never "again"
-                ResultsPane.Say($"The project is closed: open it and {CheckWords.RunFirst}.");
-                return;
+                Written(ui, transaction, make, checkAfter, committed);
             }
-            var (writes, problems) = make();
-            var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
-            if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
-                Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
-            // written whole: the caller's next screen (a list page back to step 3); never over a write refused or not made
-            if (committed is not null && status == "Committed" && refused.Count == 0 && problems.Count == 0)
-                committed();
-            Trial.Log("setup", new Dictionary<string, object?>
+            finally
             {
-                ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,
-                ["applied"] = applied, ["refused"] = refused, ["problems"] = problems,
-            });
-            var said = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
-                // a list page's write: step 3 says what was saved, by its own count (picks); never a second number here
-                .Prepend(status == "Committed" ? committed is not null ? "Saved as one undo step (Ctrl+Z undoes it)." : $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
-                .Where(s => s.Length > 0));
-            // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
-            // saying why, and nothing is checked on facts the architect didn't get)
-            if (checkAfter && problems.Count == 0 && refused.Count == 0 && status is "Committed" or "Nothing")
-            {
-                var screen = Read(doc);
-                _shown = null;
-                ResultsPane.Say(said);
-                // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
-                if (SetupGate.NeverSent(screen.Needed))
-                {
-                    // a district the lookup isn't sure of, unconfirmed: step 1, where its field says so (ScreenOne.Doubt)
-                    if (screen.Needed.Contains(SetupScreen.ZoneDoubtKey))
-                    {
-                        SetupPages.Show(Open, SetupPage.Project);
-                        said = (said + " " + ScreenOne.ConfirmZoneFirst).Trim();
-                        ResultsPane.Say(said);
-                    }
-                    ShowKept(ui, doc, screen, null);
-                    return;
-                }
-                if (!screen.Ready)
-                    Anyway[Key(doc)] = [.. screen.Needed];
-                // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the
-                // relevant code books"), left in view under the check's progress until its results come
-                ShowTab(SetupView.CodesTab);
-                ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
-                if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
-                    ResultsPane.Say(refusedCheck);
-                return;
+                if (checkAfter)
+                    ResultsPane.CheckAskEnded();
             }
-            Refreshed(ui, doc, said);
+        }, refused: checkAfter ? ResultsPane.CheckAskEnded : null);
+    }
+
+    /// <summary>Write's work on Revit's thread (see <see cref="Write"/>).</summary>
+    private static void Written(UIApplication ui, string transaction, Func<(IReadOnlyList<MarkWrite> Writes, IReadOnlyList<string> Problems)> make,
+                                bool checkAfter, Action? committed)
+    {
+        if (_doc is not { IsValidObject: true } doc)
+        {
+            // the form opens before any check too (the GOD-21 first-time screen's Project details): "a check", never "again"
+            ResultsPane.Say($"The project is closed: open it and {CheckWords.RunFirst}.");
+            return;
+        }
+        var (writes, problems) = make();
+        var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
+        if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
+            Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
+        // written whole: the caller's next screen (a list page back to step 3); never over a write refused or not made
+        if (committed is not null && status == "Committed" && refused.Count == 0 && problems.Count == 0)
+            committed();
+        Trial.Log("setup", new Dictionary<string, object?>
+        {
+            ["document"] = doc.Title, ["transaction"] = transaction, ["status"] = status,
+            ["applied"] = applied, ["refused"] = refused, ["problems"] = problems,
         });
+        var said = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
+            // a list page's write: step 3 says what was saved, by its own count (picks); never a second number here
+            .Prepend(status == "Committed" ? committed is not null ? "Saved as one undo step (Ctrl+Z undoes it)." : $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
+            .Where(s => s.Length > 0));
+        // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
+        // saying why, and nothing is checked on facts the architect didn't get)
+        if (checkAfter && problems.Count == 0 && refused.Count == 0 && status is "Committed" or "Nothing")
+        {
+            var screen = Read(doc);
+            _shown = null;
+            ResultsPane.Say(said);
+            // an earlier edition than Gordium has: never checked, anyway or not (review round 1 of the five facts)
+            if (SetupGate.NeverSent(screen.Needed))
+            {
+                // a district the lookup isn't sure of, unconfirmed: step 1, where its field says so (ScreenOne.Doubt)
+                if (screen.Needed.Contains(SetupScreen.ZoneDoubtKey))
+                {
+                    SetupPages.Show(Open, SetupPage.Project);
+                    said = (said + " " + ScreenOne.ConfirmZoneFirst).Trim();
+                    ResultsPane.Say(said);
+                }
+                ShowKept(ui, doc, screen, null);
+                return;
+            }
+            if (!screen.Ready)
+                Anyway[Key(doc)] = [.. screen.Needed];
+            // after Save, the codes in force at the address (GOD-6: "After you click save, it should show all the
+            // relevant code books"), left in view under the check's progress until its results come
+            ShowTab(SetupView.CodesTab);
+            ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
+            if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
+                ResultsPane.Say(refusedCheck);
+            return;
+        }
+        Refreshed(ui, doc, said);
+    }
 
     /// <summary>After a write or a pick: the form read again; the check runs by itself when nothing needed is left.</summary>
     private static void Refreshed(UIApplication ui, Document doc, string said)

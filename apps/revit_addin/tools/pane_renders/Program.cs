@@ -1016,6 +1016,77 @@ internal static class Program
                                 Settle(p.View);
                                 Check(p.SaveAndChecks == 1, "05o: and a click on it then saves and checks nothing (the gate asked again at the click)");
                             }, width: 680);
+                            // GOD-45 (the live check of 2026-12-20): from Save and check's click until the check begins, the
+                            // foot greyed and a second click ignored, and usable again once it ends without one
+                            Step(make(theme, []), "05p_setup_save_waits_for_the_check", 900, dark, p =>
+                            {
+                                var wDraft = new SetupDraft();
+                                wDraft.Choose(Marks.Zone, "R-3a");
+                                wDraft.Choose(Marks.Use, "multiple_family");
+                                wDraft.Choose(Marks.OccupancyGroups, "R-2");
+                                wDraft.Choose(Marks.StoriesAboveGradePlane, "3");
+                                wDraft.Choose(Marks.SprinklerSystem, "None");
+                                wDraft.Choose(Marks.ProjectWork, "New building");
+                                var wScreen = SetupScreen.Build(flats, flatSides, real, wDraft, setsAsked: true);
+                                var wOpen = new HashSet<string> { SetupPages.SummaryKey, SetupSummary.ConfirmedKey(wScreen, wDraft) };
+                                p.Setup("Four flats", wScreen, wDraft, wOpen, null, live: true);
+                                Settle(p.View);
+                                Button? Save() => FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, SetupView.SaveTag));
+                                void Click(Button? b) => b?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, b));
+                                Check(Save() is { IsEnabled: true } && FlatTicks.SaveAndCheckWarning(wScreen, wDraft) is null,
+                                      "05p: Save and check offered, nothing to confirm first");
+                                // GOD-45's second half: a tip of the pane closes once Revit's window is left (a dialog over it,
+                                // another program in front), never while it is still the one in use; a tip of anything else is
+                                // never followed. Windows' answer stood in for (these windows are never in front)
+                                var readHost = PaneTips.HostLeft;
+                                var left = false;
+                                PaneTips.HostLeft = _ => left;
+                                try
+                                {
+                                    var tip = new ToolTip { Content = "tip", PlacementTarget = Save() };
+                                    var otherTip = new ToolTip { Content = "other", PlacementTarget = new Button() };
+                                    tip.IsOpen = true;
+                                    otherTip.IsOpen = true;
+                                    Settle(p.View);
+                                    Check(tip.IsOpen && PaneTips.OpenIn(p.View) == 1, $"05p: the pane's open tip followed, another's not ({PaneTips.OpenIn(p.View)})");
+                                    PaneTips.Tick();
+                                    Check(tip.IsOpen, "05p: Revit's window still in use: the tip stays");
+                                    left = true;
+                                    PaneTips.Tick();
+                                    Check(!tip.IsOpen && PaneTips.OpenIn(p.View) == 0,
+                                          $"05p: Revit's window left (a dialog over it): the pane's tip closes (open {tip.IsOpen}, followed {PaneTips.OpenIn(p.View)})");
+                                    otherTip.IsOpen = false;
+                                    left = false;
+                                    tip.IsOpen = true;
+                                    Settle(p.View);
+                                    p.View.Visibility = Visibility.Collapsed;   // the pane hidden (its tab closed)
+                                    Settle(p.View);
+                                    Check(!tip.IsOpen && PaneTips.OpenIn(p.View) == 0, "05p: the pane hidden: its tip closes");
+                                    p.View.Visibility = Visibility.Visible;
+                                    Settle(p.View);
+                                }
+                                finally
+                                {
+                                    PaneTips.HostLeft = readHost;
+                                }
+                                Click(Save());
+                                p.Click();                              // the pane busy from that click, as ResultsPane.CheckAsked makes it
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 1 && Save() is { IsEnabled: false }, "05p: from the click until the check begins, Save and check is greyed");
+                                Click(Save());                          // a click that still lands (queued before it greyed) is ignored
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 1, "05p: a second click while the check waits saves and checks nothing");
+                                p.Setup("Four flats", wScreen, wDraft, wOpen, null, live: true);   // a redraw meanwhile (Save's own write reads the facts again)
+                                Settle(p.View);
+                                Check(Save() is { IsEnabled: false }, "05p: the form drawn again while the check waits keeps its foot greyed");
+                                p.NothingSent();                        // the save ended with no check (a fact missing, a write refused)
+                                Settle(p.View);
+                                Check(Save() is { IsEnabled: true }, "05p: the save ended without a check: Save and check usable again");
+                                Click(Save());
+                                Check(p.SaveAndChecks == 2, "05p: and a click on it then saves and checks");
+                                p.Click();                              // the picture: the foot as it waits for that check
+                                Settle(p.View);
+                            }, width: 680);
                             var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");
                             Check(passLine.YesNo.Any(e => e.Id == "c1") && passLine.NotAsked == 0,
                                   "05l: Pass through asked of the corridor too (left blank, a route never crosses it: decision 1a; review round 5)");

@@ -554,6 +554,30 @@ internal sealed class ResultsPane : IDockablePaneProvider
         }, refused: () => Ui(() => View().EndProgress()));  // refused: Check again usable again, as the words say
     }
 
+    /// <summary>The Setup form's Save and check (or Check zoning only, or Save anyway and check) clicked: the pane busy at
+    /// once, as Check again's click makes it (the header "Checking…", the Setup foot greyed: GOD-45), so no second save
+    /// or check is queued while Revit hasn't taken this one. False, and nothing asked, while a check already waits or
+    /// runs. Every caller ends it with <see cref="CheckAskEnded"/>, on every path.</summary>
+    internal static bool CheckAsked()
+    {
+        if (View().CheckRuns)
+        {
+            Say(PaneWords.SaveWhileChecking);
+            return false;
+        }
+        View().Busy(true);
+        return true;
+    }
+
+    /// <summary>The save <see cref="CheckAsked"/> began is over (Revit ran it, refused it, or it threw): a check it began
+    /// ends the busy state itself when it ends; with none begun (a write refused, a fact still missing, the project
+    /// closed) the pane is usable again now.</summary>
+    internal static void CheckAskEnded() => Ui(() =>
+    {
+        if (!CheckRun.Flow.Running)
+            View().EndProgress();
+    });
+
     /// <summary>Revit's DocumentChanged: a change other than the check's own (ResultRows.ChangesTheCheck), to the
     /// project being checked, is counted (CheckFlow.Edited: an answer read before it arrives stale); to the project
     /// whose results are shown, greys them and says the model changed since the check (ResultRows.Stale).</summary>
