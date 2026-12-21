@@ -2197,10 +2197,11 @@ dwelling_units_at_most:
   meaning: 'The most dwelling units and sleeping units the building can contain (2025 BCNYS 907.2.9.1 item 3: "The building
     contains more than 16 dwelling units or sleeping units"), worked out by Gordium (design_checker/units_at_most.py) from
     what the architect states: only for a building stated Group R-2 alone whose Group R-2 units are stated all dwelling
-    units (Gordium: R-2 sleeping units), so it contains no sleeping unit; the larger of the dwelling units the project
-    states (Gordium: Dwelling units, with no accessory dwelling unit stated) and each story''s units counted from the
-    rooms'' unit marks (Gordium: Unit) added over every level of the model (a unit on two stories counted twice), never
-    Gordium''s own grouping of rooms. Not measured where the building is stated a high-rise or underground.
+    units (Gordium: R-2 sleeping units), so it contains no sleeping unit; each story''s units counted from the rooms''
+    unit marks (Gordium: Unit) added over every level of the model (a unit on two stories counted twice), never
+    Gordium''s own grouping of rooms, raised (never lowered) to a larger count the project states (Gordium: Dwelling
+    units, or Units in the attached building: a lot''s count alone may miss a building on more than one lot). Not
+    measured where the building is stated a high-rise or underground.
     An upper bound: a rule may be set aside on it, never failed'
   unit: count
   needed_by:

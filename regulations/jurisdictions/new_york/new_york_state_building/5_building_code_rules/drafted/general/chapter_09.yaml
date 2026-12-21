@@ -5217,8 +5217,9 @@ rules:
     no lower than the lowest story); (2) no unit more than one story below the highest level of exit discharge: with at
     most two stories, or with every door to the outside on the lowest story, at its floor, so the lowest story is the
     only level of exit discharge (never the highest exit door marked); (3) at most 16 units: a building of Group R-2
-    alone whose units are stated all dwelling units, counted from the dwelling units the project states or the rooms''
-    unit marks, never from Gordium''s own grouping of rooms.'
+    alone whose units are stated all dwelling units, counted from the rooms'' unit marks on every story (a count the
+    project states may raise it, never lower it: a lot''s count may miss a building standing on more than one lot),
+    never from Gordium''s own grouping of rooms.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_9_2_group_r2_smoke_alarms
