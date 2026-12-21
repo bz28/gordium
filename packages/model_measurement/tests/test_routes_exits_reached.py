@@ -1508,3 +1508,16 @@ def test_an_offers_words_say_read_only_where_the_doors_own_ground_was_read():
     d["openings"][-1]["ground_outside"] = [0]
     got = measure(d, ground={"flat": -0.5})["exit_door_readings"]
     assert "the stated flat ground 6.0 in below its floor" in got["L1WO"], got["L1WO"]
+
+
+def test_a_stair_with_a_door_out_marked_never_has_another_offered_after_an_earlier_offer():
+    """Round 4: the ground's source named `own`, the stairs with a door out marked, so after the first stair's offer
+    every later stair was offered too: a second door straight outside from a stair already marked (one the architect
+    may have refused) was suggested, and the stair said not traced."""
+    d = _four_unit_unmarked()
+    wo = next(x for x in d["doors"] if x["id"] == "L1WO")
+    extra = {**copy.deepcopy(wo), "id": "L1WO2"}
+    _mark(d, ["L1WO"])
+    d["doors"].append(extra)                                      # west: one door out marked, a second not
+    assert sorted(measure(d, ground={"flat": 0})["exit_door_readings"]) == ["L1EO"]   # east offered first, alone
+

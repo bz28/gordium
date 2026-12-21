@@ -498,9 +498,9 @@ internal static class SetupRun
             Redraw();
         },
         // never one over a pick of the architect's on a menu, one writing nothing among them (Not an exit over a blank:
-        // review round 1 of GOD-98)
+        // review round 1 of GOD-98), matched as the page's Accept matches it (round 4)
         Accept: accepted => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
-                                  () => (SetupWrites.Accept([.. accepted.Where(s => !Draft.HasPick(s.Mark, s.Element))]), [])),
+                                  () => (SetupWrites.Accept([.. accepted.Where(s => !ListPages.PickedOn(Screen(), Draft, s))]), [])),
         Select: Select,
         PickStreet: PickStreet,
         Anyway: () => ResultsPane.Post("Check now anyway", ui =>

@@ -1783,8 +1783,9 @@ def _exit_doors_offered(story, stairs_here, own, lowest, floors_of, description,
             ground = "level with its floor" if drop <= SAME else f"{drop:.1f} in below its floor"
             # rounds 1 and 2: the ground named by the value the figure comes from (the lowest): the door's own read
             # one, or the stated flat ground
-            own = here[:len(read)]
-            source = "the ground read outside it" if own and min(own) <= min(here) else "the stated flat ground"
+            at_door = here[:len(read)]          # (round 4: never `own`, the stairs with a door out marked)
+            source = ("the ground read outside it" if at_door and min(at_door) <= min(here)
+                      else "the stated flat ground")
             offered[d.id] = OFFERED.format(door=d.name, stair=story.rooms[e].name, level=story.name, ground=ground,
                                            source=source, most=EXTERIOR_STEP_MOST)
             names.append(d.name)

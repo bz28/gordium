@@ -97,7 +97,9 @@ public sealed class ExitDoorReadingsTests
         Assert.True(draft.HasPick(Marks.Exit, "d22") && !draft.HasPick(Marks.Exit, "d23"));
         // the card's own Accept takes none the architect picked either
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
-        Assert.Contains("SetupWrites.Accept([.. accepted.Where(s => !Draft.HasPick(s.Mark, s.Element))])", flow, StringComparison.Ordinal);
+        Assert.Contains("SetupWrites.Accept([.. accepted.Where(s => !ListPages.PickedOn(Screen(), Draft, s))])", flow, StringComparison.Ordinal);
+        Assert.True(ListPages.PickedOn(screen, draft, line.Suggestions.Single(x => x.Element == "d22")));
+        Assert.False(ListPages.PickedOn(screen, draft, line.Suggestions.Single(x => x.Element == "d23")));
         // the flow keeps each Exit pick's refusal and suggests only the doors not refused (ExitRefusals, tested below)
         Assert.Contains("ExitPicked(_doc, id, word);", flow, StringComparison.Ordinal);
         Assert.Contains("_doc is null ? null : ExitDoorsOffered(_doc));", flow, StringComparison.Ordinal);
@@ -123,5 +125,22 @@ public sealed class ExitDoorReadingsTests
         refusals.Picked("p1", "d23", null);                                         // the pick taken back: ends it
         Assert.Equal(2, refusals.Offered("p1", read)!.Count);
         Assert.Null(refusals.Offered("p1", null));
+    }
+
+    [Fact]
+    public void A_pick_made_under_an_old_name_is_matched_alike_by_both_accepts()
+    {
+        // round 4: the page's Accept matched a pick by name, the card's didn't; both now match it as the box shows it
+        var line = Exits(new Dictionary<string, string> { ["d22"] = Why }, Door("d22"));
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        draft.Pick(Marks.Exit, "d22", "an old name", PickLists.NotAnExit);       // picked before a rename
+        var s = line.Suggestions.Single();
+        Assert.False(PickLists.Of(line, draft).Boxes.Single().Mine);              // the box no longer shows the pick
+        Assert.False(ListPages.PickedOn(screen, draft, s));                       // the card's Accept takes it
+        Assert.Equal(["d22"], ListPages.NotAnswered(screen, draft, "exit", line.Suggestions).Select(x => x.Element));
+        draft.Pick(Marks.Exit, "d22", line.Picks.Single().Name, PickLists.NotAnExit);   // picked under its name
+        Assert.True(ListPages.PickedOn(screen, draft, s));
+        Assert.Empty(ListPages.NotAnswered(screen, draft, "exit", line.Suggestions));
     }
 }
