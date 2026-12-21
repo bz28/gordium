@@ -198,7 +198,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    review on 53 of the 60 doors (all 60 before the stair rooms were read) although none serves 50. Those 53 then
    needed review for a stated reason: ramps, alternating tread devices and ship's ladders weren't ruled out, so one
    might stand in any room and another story's occupants pass through every door. The 2026-12-21 re-save's marks rule
-   them out, so every door's load is worked out, none 50, and all 60 swings comply
+   them out, so every door's load is bounded: each serves at most about 42 at its upper reading, under 50, but D22,
+   Stair 1's door out (about 63), which swings with egress; all 60 swings comply
    (`test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50`).
 8. **1023.2** read 2 hr and left a 1 hr enclosure (all a building under four stories needs) to a person (fixed since:
    it asks 2 hr only where four stories or more may connect, `stories_connected_most`: the model's levels holding

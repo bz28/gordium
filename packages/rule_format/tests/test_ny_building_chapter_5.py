@@ -559,8 +559,9 @@ def test_the_test_buildings_areas_answer_as_worked_by_hand(rules, ctx, measured_
         block = dict(request["interior"].get("building") or {})
         if b["type_stated"]:
             block["construction_type"] = b["type_stated"]
-        else:                     # the key's "no type of construction stated" (worked before the twelve-unit's marks
-            block.pop("construction_type", None)          # stated V-A, GOD-105)
+        else:                     # the key's "no type of construction stated ... nor whether it has covered areas
+            block.pop("construction_type", None)          # without walls" (worked before the twelve-unit's marks
+            block.pop("unwalled_covered_areas", None)     # stated both, GOD-105)
         block.update(b.get("extra") or {})
         values = code_scope.building_measures(block, request["interior"])
         rows = parts.rows(rules[b["rule"]], measured_routes(b["request"])["parts"], values, ctx.allowed())
