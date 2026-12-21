@@ -62,13 +62,13 @@ and so may an exit named with no kind), and what the reading rests on is given w
 
 - **Horizontal exits** (BCNYS 1026.2: "The minimum fire-resistance rating of the separation shall be 2 hours"):
   every wall's type rating given (`fire_ratings`, which the add-in sends only when no closed workset, link or in-place
-  wall can hold one), each typed and read as a duration under 2 hours (a curtain wall aside), and no door marked a
-  horizontal exit. A blank rating (a blank is never a No: the rating may be in a type's name or a tag), one that can't
+  wall can hold one), each typed and read as a duration under 2 hours (a curtain wall aside), no tall Generic Model
+  or Mass that may stand for a wall (`generic_or_mass` read and empty), and no door marked a horizontal exit. A blank rating (a blank is never a No: the rating may be in a type's name or a tag), one that can't
   be read, or one of 2 hours or more offers nothing.
 - **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): every stair stated drawn, every
   nosing standing in a room read indoors (never a porch, deck, balcony or terrace by its function or its name, nor one
   that can't be told) and under that room's ceiling over it (covered in plan isn't indoors: a stoop over a basement
-  room, a roof-deck stair beside a vault), and the architect's own "no ramps" tick taken (a ramp outside is no room, so the model can't show none). No
+  room, a roof-deck stair beside a vault; a sloped ceiling's lowest point counts), and the architect's own "no ramps" tick taken (a ramp outside is no room, so the model can't show none). No
   door marked one.
 - **Accessory occupancies** (BCNYS 508.2: "ancillary to the main occupancy", classified on its own, 508.2.1): one
   occupancy group stated, and every room either of it by its Table 1004.5 function (only Residential and Dormitory,
@@ -78,9 +78,9 @@ and so may an exit named with no kind), and what the reading rests on is given w
   workroom, kitchen (Gordium: Use Kitchen marks a commercial one) or day care, any other function, a room only holding
   a stair (a basement or garage may), a room of no use, or an enclosed space with no room offers nothing: the function
   names a load factor, not a group, so this stays a reading.
-- **Special fire protectives** (BCNYS 716): every door side-hinged (no sliding or rolling fire door). Fire shutters and
-  curtains aren't doors in the model, and a door larger than its listing isn't read: the words say so, and the click
-  confirms them.
+- **Special fire protectives** (BCNYS 716): every door drawn as a door side-hinged. A rolling or sliding door drawn as
+  something else (Specialty Equipment, a Generic Model), fire shutters and curtains, and a door larger than its listing
+  aren't read: the words say so, and the click confirms them.
 
 Special door hardware waits on a door hardware vocabulary that rules out panic hardware, delayed egress (1010.2.13)
 and access control (1010.2.11) in one word, and on the doors being read whole (GOD-96's follow-up): today's "Other

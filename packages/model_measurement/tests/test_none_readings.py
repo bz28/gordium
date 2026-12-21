@@ -165,7 +165,8 @@ def building(**more):
         r.setdefault("function", "residential")
         r.setdefault("ceilings", [[[x, y, r["floor_elevation"] + 9] for x, y in FLOOR]])
     d.setdefault("fire_ratings", {"walls": [{"id": "w1", "fire_rating": "1 hr"}, {"id": "w2", "fire_rating": "45 min"},
-                                            {"id": "w3", "fire_rating": None, "curtain": True}], "floors": []})
+                                            {"id": "w3", "fire_rating": None, "curtain": True}], "floors": [],
+                                  "generic_or_mass": []})
     d.setdefault("has_none", [{"kind": "ramp", "source": "ticked by the architect"}])
     d.setdefault("building", {"occupancy_groups": ["R-2"]})
     return d
@@ -179,7 +180,7 @@ def test_the_building_facts_are_offered_as_no_and_never_claimed():
     assert "1026.2" in got["horizontal_exits"]
     assert "each of the 1 flight drawn" in got["exterior_exit_stairways"] and "1027.3" in got["exterior_exit_stairways"]
     assert "R-2 alone" in got["accessory_occupancies"] and "508.2" in got["accessory_occupancies"]
-    assert got["special_fire_protectives"].startswith("each of the 1 door is side-hinged")
+    assert got["special_fire_protectives"].startswith("each of the 1 door drawn as a door is side-hinged; a rolling or sliding")
     before = copy.deepcopy(d)
     readings(d)
     assert d == before
@@ -203,11 +204,19 @@ def test_horizontal_exits_need_every_wall_rated_under_2_hours_and_no_door_marked
                   [{"id": "a", "fire_rating": None, "curtain": False}],
                   [{"id": "a", "fire_rating": "2 hr"}], [{"id": "a", "fire_rating": "3 hours"}],
                   [{"id": "a", "fire_rating": "two hours"}], [{"id": "a", "fire_rating": 120}], [], "walls", ["a"]):
-        assert "horizontal_exits" not in readings(building(fire_ratings={"walls": walls, "floors": []})), walls
+        assert "horizontal_exits" not in readings(building(fire_ratings={"walls": walls, "floors": [], "generic_or_mass": []})), walls
     assert "horizontal_exits" not in readings({**building(), "fire_ratings": None})
-    one = readings(building(fire_ratings={"walls": [{"id": "a", "fire_rating": "1 1/2 hr"}]}))["horizontal_exits"]
+    # review round 3: a tall Generic Model or Mass may stand for a wall; the list not read may hold one
+    for tall in (["g1"], None):
+        d = building()
+        d["fire_ratings"]["generic_or_mass"] = tall
+        assert "horizontal_exits" not in readings(d), tall
+    d = building()
+    del d["fire_ratings"]["generic_or_mass"]
+    assert "horizontal_exits" not in readings(d)
+    one = readings(building(fire_ratings={"walls": [{"id": "a", "fire_rating": "1 1/2 hr"}], "generic_or_mass": []}))["horizontal_exits"]
     assert one.startswith("the 1 wall's type gives a Fire Rating under 2 hours, and")              # review round 2
-    assert "horizontal_exits" not in readings(building(fire_ratings={"walls": [{"id": "a", "curtain": True}]}))
+    assert "horizontal_exits" not in readings(building(fire_ratings={"walls": [{"id": "a", "curtain": True}], "generic_or_mass": []}))
     for kind in ("horizontal_exit", "a door to somewhere", 3):
         d = building()
         d["doors"][0]["exit_kind"] = kind
@@ -253,6 +262,10 @@ def test_exterior_exit_stairways_need_every_stair_in_a_room_and_no_ramps_stated(
     vault["rooms"][0]["ceilings"] = [[[-1, -1, 2], [20, -1, 2], [20, 10, 2], [-1, 10, 2]],
                                      [[30, 30, 18], [40, 30, 18], [40, 40, 18]]]
     assert "exterior_exit_stairways" not in readings(vault)
+    # review round 3: a sloped piece's lowest point, never its peak (a shed roof the flight runs up outside)
+    shed = building()
+    shed["rooms"][0]["ceilings"] = [[[-1, -1, 0.5], [20, -1, 0.5], [20, 10, 12], [-1, 10, 12]]]
+    assert "exterior_exit_stairways" not in readings(shed)
     marked = building()
     marked["doors"][0]["exit_kind"] = "exterior_stair_or_ramp"
     assert "exterior_exit_stairways" not in readings(marked)

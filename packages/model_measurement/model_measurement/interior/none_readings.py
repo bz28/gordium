@@ -235,6 +235,9 @@ def _horizontal_exits(description: dict) -> str | None:
     walls = ratings.get("walls") if isinstance(ratings, dict) else None
     if not isinstance(walls, list) or not walls or not all(isinstance(w, dict) for w in walls):
         return None                                    # every wall's rating not given (the host sends it whole or not)
+    if ratings.get("generic_or_mass") != []:
+        return None                                    # a tall Generic Model or Mass may stand for a wall, its rating not
+                                                       # read (element_ratings.py), or the list wasn't read (review round 3)
     curtain = 0
     for w in walls:
         if w.get("curtain") is True:
@@ -293,7 +296,9 @@ def _flights_under_ceilings(description: dict, stairs: list) -> bool:
             pieces = []                                # each ceiling piece: its plan, its highest point
             for c in ceilings if isinstance(ceilings, list) else []:
                 pts = reader.points(c, 3, "a ceiling", 3)
-                pieces.append((Polygon([(x, y) for x, y, _ in pts]).buffer(TOUCH), max(z for _, _, z in pts)))
+                # its lowest point: a sloped piece (a shed roof, a cathedral ceiling) may be lower over the nosing than
+                # at its peak (review round 3)
+                pieces.append((Polygon([(x, y) for x, y, _ in pts]).buffer(TOUCH), min(z for _, _, z in pts)))
             rooms.append((r, reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH), floor_elevation(r, reader), pieces))
         for st in stairs:
             given = st.get("nosings") if isinstance(st, dict) else None
@@ -370,9 +375,9 @@ def _special_fire_protectives(description: dict) -> str | None:
     if not doors or any(d.get("operation") != SWINGING for d in doors):
         return None                                    # a sliding, rolling or unread door may be one
     n = len(doors)
-    return (f"each of the {n} {'door' if n == 1 else 'doors'} is side-hinged (no sliding or rolling fire door); fire "
-            "shutters and curtains aren't doors in the model, and a door larger than its listing isn't read: confirm "
-            "those (BCNYS 716)")
+    return (f"each of the {n} {'door' if n == 1 else 'doors'} drawn as a door is side-hinged; a rolling or sliding door "
+            "drawn as something else, fire shutters and curtains, and a door larger than its listing aren't read: "
+            "confirm those (BCNYS 716)")
 
 
 _BUILDING_READ = {"horizontal_exits": _horizontal_exits, "exterior_exit_stairways": _exterior_exit_stairways,
@@ -397,7 +402,11 @@ def readings(description) -> dict:
     if open_stairs and (why := _stairs(description)):
         out.update({k: f"{why}; {_DEVICE_WORDS[k]})" for k in open_stairs})
     for fact, read in _BUILDING_READ.items():
-        if not _stated(description, fact) and (why := read(description)):
+        try:
+            why = None if _stated(description, fact) else read(description)
+        except (TypeError, ValueError, KeyError, AttributeError):
+            why = None                                 # a description in a shape these don't read: never a reading
+        if why:
             out[fact] = why
     return out
 
