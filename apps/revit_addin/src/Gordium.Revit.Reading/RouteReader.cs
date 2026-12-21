@@ -2395,6 +2395,9 @@ public static class RouteReader
             if (d.ExitKind is not { } kind)
             {
                 notes.Add(new(id, "doors.exit_kind", $"{Marks.Exit.Name} is \"{d.ExitWord}\", not one of Gordium's ({ExitKinds.Listed}): read as not an exit"));
+                // the word as typed (`exit_word_not_read`): no route reads it, but a mark that can't be read may be any
+                // exit, so the building checklist offers no "No" beside it (none_readings.py, GOD-96 review round 5)
+                door["exit_word_not_read"] = d.ExitWord;
                 continue;
             }
             door["exit_kind"] = kind;

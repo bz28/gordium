@@ -605,8 +605,8 @@ public sealed class ChecklistFromModelTests
         var draft = new SetupDraft();
         var readings = new Dictionary<Guid, string>
         {
-            [Marks.HorizontalExits.Guid] = "none of the 214 walls' types gives a Fire Rating of 2 hours or more",
-            [Marks.ExteriorExitStairways.Guid] = "each of the 8 flights drawn stands in a room read indoors",
+            [Marks.HorizontalExits.Guid] = "each of the 214 walls' types gives a Fire Rating under 2 hours",
+            [Marks.ExteriorExitStairways.Guid] = "you stated no stairs and no ramps",
         };
         var items = Read(Model(), draft, readings);
         var exits = items.Single(i => i.Mark == Marks.HorizontalExits);
@@ -614,7 +614,7 @@ public sealed class ChecklistFromModelTests
         Assert.False(exits.Hint.Drawn);
         Assert.Equal("No", exits.Hint.Value);                                      // the line's own "has none"
         Assert.Equal(exits.NoneValue, exits.Hint.Value);
-        Assert.Equal($"{ChecklistFromModel.ReadNoneWords}: No · none of the 214 walls' types gives a Fire Rating of 2 hours or more",
+        Assert.Equal($"{ChecklistFromModel.ReadNoneWords}: No · each of the 214 walls' types gives a Fire Rating under 2 hours",
                      ChecklistFromModel.HintWords(exits, draft));
         var use = ChecklistFromModel.Suggested(items, draft);
         Assert.Contains((Marks.HorizontalExits, "No"), use);
@@ -623,7 +623,10 @@ public sealed class ChecklistFromModelTests
         Assert.All(items, i => Assert.True(i.Blank(draft)));                        // never taken without the click
         draft.Choose(Marks.HorizontalExits, "Yes");                                 // the architect's answer stands
         Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft, readings), draft), x => x.Mark == Marks.HorizontalExits);
-        using var answer = JsonDocument.Parse("""{"none_readings": {"accessory_occupancies": "every room is R-2"}}""");
-        Assert.Equal("every room is R-2", NoneReadings.Read(answer.RootElement)[Marks.AccessoryOccupancies.Guid]);
+        using var answer = JsonDocument.Parse("""{"none_readings": {"exterior_exit_stairways": "you stated no stairs", "accessory_occupancies": "every room is R-2"}}""");
+        var sent = NoneReadings.Read(answer.RootElement);
+        Assert.Equal("you stated no stairs", sent[Marks.ExteriorExitStairways.Guid]);
+        // review round 5: accessory occupancies aren't read (rooms can't show open parking or a roof deck): never offered
+        Assert.False(sent.ContainsKey(Marks.AccessoryOccupancies.Guid));
     }
 }

@@ -18,7 +18,6 @@ public static class NoneReadings
         // the building checklist's facts (GOD-96): read "No" (the line's own NoneValue), the same way
         ("horizontal_exits", Marks.HorizontalExits),
         ("exterior_exit_stairways", Marks.ExteriorExitStairways),
-        ("accessory_occupancies", Marks.AccessoryOccupancies),
     ];
 
     /// <summary>The answer's readings, by tick: why the model shows none. Empty when none was sent (an older worker,

@@ -56,29 +56,33 @@ has a line to sit on.
 
 ## The building checklist's facts (GOD-96)
 
-The same reading, offered as **No** on three lines of "What's in the building" (each fact `building.<fact>`), only
-where nothing is stated of the fact, no door's exit mark shows or may show one (a mark that can't be read may be one,
-and so may an exit named with no kind), and what the reading rests on is given whole:
+The same reading, offered as **No** on two lines of "What's in the building" (each fact `building.<fact>`), only
+where nothing is stated of the fact, no door's exit mark shows or may show one (a mark that can't be read may be one:
+a word typed that isn't one of Gordium's, sent as typed in `exit_word_not_read`, or an exit named with no kind), and
+what the reading rests on is given whole.
+
+Each is a **superset rule**: after four review rounds each found a new case a cleverer reading got wrong (a blank
+rating, a curtain wall, a porch by name, a ceiling over another part of the room, a stair-only room, an exit
+enclosure's door), only the simple, certain building is read, and anything unusual offers nothing, so the line stays
+for the architect to answer.
 
 - **Horizontal exits** (BCNYS 1026.2: "The minimum fire-resistance rating of the separation shall be 2 hours"):
   every wall's type rating given (`fire_ratings`, which the add-in sends only when no closed workset, link or in-place
-  wall can hold one), each typed and read as a duration under 2 hours (a curtain wall with no rating typed aside; a rated curtain wall system is read as any wall), no tall Generic Model
-  or Mass that may stand for a wall (`generic_or_mass` read and empty), and no door marked a horizontal exit. A blank rating (a blank is never a No: the rating may be in a type's name or a tag), one that can't
-  be read, or one of 2 hours or more offers nothing.
-- **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): every stair stated drawn, every
-  nosing standing in a room read indoors (never a porch, deck, balcony or terrace by its function or its name, nor one
-  that can't be told) and under that room's ceiling over it (covered in plan isn't indoors: a stoop over a basement
-  room, a roof-deck stair beside a vault; a sloped ceiling's lowest point counts), and the architect's own "no ramps" tick taken (a ramp outside is no room, so the model can't show none). No
-  door marked one.
-- **Accessory occupancies** (BCNYS 508.2: "ancillary to the main occupancy", classified on its own, 508.2.1): one
-  of the code's occupancy groups stated (302.1), and every room either of it by its Table 1004.5 function (only
-  Residential, Group R, and Dormitory, R-2 by 310.4, name a group here; Residential doesn't say which R, so the words
-  say a Group R room and the stated group is the architect's) with no use beside it but Other, or a corridor, lobby, toilet or closet serving it, or an
-  exit stair enclosure (a room a flight stands in, opened onto by a door marked an exit enclosure's whose other side
-  holds none). A storeroom,
-  workroom, kitchen (Gordium: Use Kitchen marks a commercial one) or day care, any other function, a room only holding
-  a stair (a basement or garage may), a room of no use, or an enclosed space with no room offers nothing: the function
-  names a load factor, not a group, so this stays a reading.
+  wall can hold one), each one, a curtain wall's too, typed and read as a duration under 2 hours; no tall Generic
+  Model or Mass that may stand for a wall (`generic_or_mass` read and empty); no door marked a horizontal exit. A blank
+  rating (never a No: the rating may be in a type's name or a tag), one that can't be read, or one of 2 hours or more
+  offers nothing. 1026.2's exception (a horizontal exit onto a pedestrian walkway to a building more than 20 ft away
+  needs no rating) can't be told from walls, so the words name it for the click to confirm.
+- **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): offered only where the architect
+  states no stairs (`stairs: []`, which the add-in sends only on the "no stairs" tick with no stair drawn) and no
+  ramps, and no door is marked one. Any stair drawn offers nothing: whether a flight is open to the outside isn't
+  read.
+
+**Accessory occupancies wait** (BCNYS 508.2, GOD-96's follow-up). Review round 5 found that rooms can't show what
+isn't one: open parking under a building, beside a lobby on the same story, is no room and no enclosed space, and a
+roof deck isn't a room either. No "No" read from the rooms is certain, so none is offered: the line stays for the
+architect.
+
 Two wait for GOD-96's follow-up, both on the doors being read whole (the add-in sends doors with a workset closed or a
 link unloaded, since a missed escape door can only make a bedroom fail; a missed rolling fire door could hide one):
 **special fire protectives** (BCNYS 716: every door drawn as a door side-hinged, with shutters, curtains and doors

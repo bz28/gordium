@@ -386,6 +386,9 @@ public sealed class RouteTests
         Assert.Null(Door(read, "dE")["exit_kind"]);
         Assert.Null(Door(read, "dS")["exit_kind"]);
         Assert.Contains("\"Stair\", not one of Gordium's", FakeFloor.Note(read, "dS", "doors.exit_kind"));
+        // the word as typed is sent, so the building checklist offers no "No" beside a mark it can't read (GOD-96)
+        Assert.Equal("Stair", Door(read, "dS")["exit_word_not_read"]!.GetValue<string>());
+        Assert.Null(Door(read, "dE")["exit_word_not_read"]);
         // no exit marked: the route code says so, never a route
         Assert.Contains(StoryStops(Routes(read)), s => s.Contains("exit", StringComparison.OrdinalIgnoreCase));
     }
