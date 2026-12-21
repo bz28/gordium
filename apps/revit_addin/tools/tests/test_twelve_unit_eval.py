@@ -195,7 +195,7 @@ NO_BASEMENT = [{"kind": "basement", "source": "Gordium: This house has no baseme
 def test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth(stated, result):
     """README finding 8: 1023.2 asks 2 hours only of an enclosure connecting four stories or more, basements counted.
     As sent (3 stories above grade plane; the marks state no basement since the 2026-12-21 re-save, but a habitable
-    attic isn't ruled out) the stories connected aren't known; stated no basement (and so no attic asked first), three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
+    attic isn't ruled out) the stories connected aren't known; stated NO_BASEMENT (no basement and no habitable attic), three stories connect at most, so the 1 hr walls meet what the stories ask, and only the floors' ratings
     (not read) and the walls' completeness are left; with four stories stated, four may connect. Never a pass at 1 hr:
     every enclosure row needs review whichever is stated."""
     request = copy.deepcopy(REQUEST)

@@ -1214,7 +1214,7 @@ project_information:
   why: every rated door is a side-hinged swinging door
 - mark: 'Gordium: Areas of refuge'
   value: false
-  why: none (sprinklered throughout, 1009.3.2 exception 2 and 1009.3.3 exception 2 need none)
+  why: 'none (1009.3.3 exceptions 2 and 5: a stairway in a building sprinklered throughout, or in Group R-2, needs none)'
 - mark: 'Gordium: Egress balconies'
   value: false
   why: no egress balconies
@@ -1226,11 +1226,11 @@ project_information:
   why: neither stair is a smokeproof enclosure (not a high-rise or underground building)
 - mark: 'Gordium: Special door hardware'
   value: false
-  why: 'lever latches and deadbolts only (every door''s Gordium: Hardware); no panic hardware, electric or delayed egress
-    locks'
+  why: 'every door''s Gordium: Hardware is Other latch or lock (a lever latch, a unit entry also a deadbolt, as the door marks
+    say); no panic hardware, electric or delayed egress locks'
 - mark: 'Gordium: Alternative systems or exit signs'
   value: false
-  why: NFPA 13R sprinklers and smoke alarms; internally illuminated exit signs
+  why: NFPA 13R sprinklers and smoke alarms; no alternative system, and no exit sign is drawn
 - mark: 'Gordium: Accessory occupancies'
   value: false
   why: every room is part of a dwelling unit, a corridor or a stair

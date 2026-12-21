@@ -134,10 +134,11 @@ The Building Code governs (Group R-2); 903.2.8 (sprinklers) complies; corridor r
 Corridor rating minutes mark (60; the walls are typed 1 hr too, but the rule reads the mark); 59 door widths and all 60
 door heights comply from the stamped clear openings; three of the four stairs' second flights read their 6 2/3 in
 risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
-the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) and 7 doors' swings (1010.1.2.1) comply.
-Each story's exit count and exit separation (1007.1.1), the travel (1017.2), the single-exit limits (1006.3.4.1), the
-dead ends (1020.5), the other spaces' common paths and the bedrooms' escape opening rule (1031.2) need review while no
-stair is traced to its door out (finding 12; they complied, the planted dead ends failed, before merge train 2).
+the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) comply; since the 2026-12-21 re-save all 60
+doors' swings (1010.1.2.1) comply, and on Level 1, Stair 1 traced to its door out, the exit count and exit separation
+(1006.3.4.1, 1007.1.1), the corridor's dead ends (1020.5) and the bedrooms' escape opening rule (1031.2) comply. On
+Levels 2 and 3 those, the travel (1017.2) and the other spaces' common paths need review while Stair 2 isn't traced
+(finding 12; they complied, the planted dead ends failed, before merge train 2).
 **No false pass**
 among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'
@@ -155,7 +156,8 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    diagonal; travel 57.6 ft by Gordium, about 55 by hand), the figures the stand-in (the six floors given by hand)
    gave before. Level 1's travel figure still isn't measured: behind each stair's landing (3 ft 9 in deep, Revit's
    automatic landing) a 3 in slot runs down to the floor, closed in by the landing and the walls, and no walk reaches
-   it (the route code's `walk_shut`); so 1017.2 and 1006.3.4.1 need review on Level 1, and so does Stair 2's Level 1
+   it (the route code's `walk_shut`); so 1017.2 needs review on Level 1 (1006.3.4.1 passes there since the 2026-12-21
+   re-save: three exits, no single-exit limit to meet), and so does Stair 2's Level 1
    room's common path (S2-1, not itself an exit: Stair 2 discharges through the corridor; S1-1, an exit enclosure,
    complies as one with its common path not measured).
 2. **Fixed: a stair with a landing has its sides and headroom read.** They were left out ("its runs, landings and
@@ -193,16 +195,17 @@ spot checks of its other passes, panic hardware and the zoning rows, found them 
    all three set (the committed request) it asks nothing more.
 7. **A door's occupant load wasn't measured** (fixed since: `routes/serves.py` finds the rooms whose egress may, and
    must, pass through each door, and `design_checker/occupant_load.py` adds their loads), so 1010.1.2.1 needed
-   review on 53 of the 60 doors (all 60 before the stair rooms were read) although none serves 50. Those 53 still
-   need review, for a stated reason: ramps, alternating tread devices and ship's ladders aren't ruled out, so one may
-   stand in any room and another story's occupants may pass through every door (the 7 doors that swing with egress
-   comply whatever their load). With them ruled out, each door's load is the rooms' it serves, none 50
+   review on 53 of the 60 doors (all 60 before the stair rooms were read) although none serves 50. Those 53 then
+   needed review for a stated reason: ramps, alternating tread devices and ship's ladders weren't ruled out, so one
+   might stand in any room and another story's occupants pass through every door. The 2026-12-21 re-save's marks rule
+   them out, so every door's load is worked out, none 50, and all 60 swings comply
    (`test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50`).
 8. **1023.2** read 2 hr and left a 1 hr enclosure (all a building under four stories needs) to a person (fixed since:
    it asks 2 hr only where four stories or more may connect, `stories_connected_most`: the model's levels holding
    rooms where every level holds rooms or is marked Gordium: Not a story, or the stated stories above grade plane with
    Gordium: This house has no basements and ... no habitable attics ticked. Here the Roof level holds nothing and
-   isn't marked, and neither tick is set, so the stories connected aren't known; and even once they are, the floors'
+   isn't marked, and only the no-basements tick is set (since the 2026-12-21 re-save; no habitable attics isn't), so
+   the stories connected aren't known; and even once they are, the floors'
    ratings, which 1023.2 also asks the enclosure to match, aren't read: never a pass at 1 hr yet; `test_1023_2_asks_one_hour...`); and while
    any flight's nosings are unread it reviews every room of the building (57 rows) as possibly holding a stair. The
    top story's stair rooms and corridor (and Level 1's Stair 2) carry no wall ratings at all: the reader can't tell
