@@ -28,23 +28,32 @@ R2 = {"occupancy_groups": ["R-2"], "r2_sleeping_units": False}
 STATED = {"dwelling_units": 12, "accessory_dwelling_unit": False}
 
 
-def test_the_stated_dwelling_units_bound_an_all_dwelling_unit_r2_building():
-    got = units_at_most({}, levels(3), R2, STATED)
-    assert got["measures"] == {UNITS_MOST: 12}
-    assert "12 as Gordium: Dwelling units states" in got["more"][WORDS]
+def three_marked(a=4, b=4, c=4):
+    return {"story": [story("L1", a), story("L2", b), story("L3", c)]}
 
 
-def test_the_unit_marks_added_over_every_level_bound_it_too():
-    parts = {"story": [story("L1", 4), story("L2", 4), story("L3", 5)]}
-    got = units_at_most(parts, levels(3), R2, {})
+def test_the_unit_marks_added_over_every_level_bound_it():
+    got = units_at_most(three_marked(4, 4, 5), levels(3), R2, {})
     assert got["measures"] == {UNITS_MOST: 13}
+    assert "13 counted from the rooms' unit marks" in got["more"][WORDS]
 
 
-def test_where_both_are_given_the_larger_stands():
-    """The marks count a unit on two stories twice, and a stated count may be short: never the smaller."""
-    parts = {"story": [story("L1", 6), story("L2", 6), story("L3", 6)]}
-    assert units_at_most(parts, levels(3), R2, STATED)["measures"] == {UNITS_MOST: 18}
-    assert units_at_most(parts, levels(3), R2, {**STATED, "dwelling_units": 40})["measures"] == {UNITS_MOST: 40}
+def test_a_stated_count_alone_is_no_bound():
+    """Gordium: Dwelling units is this lot's units, and a building may stand on more than one lot (BCNYS 706.1.1
+    exception 2: lot lines with no party wall), so the lot's count alone never bounds the building's (review round 2
+    of #573: 5 units on this lot of a 20-unit building would set 907.2.9.1 aside)."""
+    got = units_at_most({}, levels(3), R2, STATED)
+    assert got["measures"] == {} and got["not_measured"][UNITS_MOST] == NOT["count"]
+
+
+@pytest.mark.parametrize("facts, want", [
+    ({"dwelling_units": 18}, 18),                                  # the lot states more: never kinder
+    ({"attached_units_in_building": 20}, 20),                      # the whole attached building states more
+    ({"dwelling_units": 5, "attached_units_in_building": 20}, 20),
+    ({"dwelling_units": 5}, 12),                                   # a smaller stated count never lowers the marks'
+])
+def test_a_stated_count_only_raises_the_marks(facts, want):
+    assert units_at_most(three_marked(), levels(3), R2, facts)["measures"] == {UNITS_MOST: want}
 
 
 @pytest.mark.parametrize("parts, lv", [
@@ -58,16 +67,9 @@ def test_the_marks_count_only_where_every_level_is_counted_from_the_marks(parts,
     assert got["measures"] == {} and got["not_measured"][UNITS_MOST] == NOT["count"]
 
 
-@pytest.mark.parametrize("facts", [
-    {"dwelling_units": 12},                                         # an accessory dwelling unit not ruled out
-    {"dwelling_units": 12, "accessory_dwelling_unit": True},        # one stated: Gordium: Dwelling units leaves it out
-    {"dwelling_units": True, "accessory_dwelling_unit": False},     # not a count
-    {"dwelling_units": -1, "accessory_dwelling_unit": False},
-    {"dwelling_units": 12.5, "accessory_dwelling_unit": False},
-])
-def test_a_stated_count_that_may_miss_units_is_no_bound(facts):
-    got = units_at_most({}, levels(3), R2, facts)
-    assert got["measures"] == {} and got["not_measured"][UNITS_MOST] == NOT["count"]
+@pytest.mark.parametrize("facts", [{"dwelling_units": True}, {"dwelling_units": -1}, {"dwelling_units": 12.5}])
+def test_a_stated_value_that_isnt_a_count_is_never_used(facts):
+    assert units_at_most(three_marked(), levels(3), R2, facts)["measures"] == {UNITS_MOST: 12}
 
 
 @pytest.mark.parametrize("building, why", [
@@ -78,5 +80,5 @@ def test_a_stated_count_that_may_miss_units_is_no_bound(facts):
     ({"occupancy_groups": ["R-2"], "r2_sleeping_units": True}, "sleeping"),
 ])
 def test_sleeping_units_or_other_groups_leave_it_unmeasured(building, why):
-    got = units_at_most({"story": [story("L1", 1)]}, levels(1), building, STATED)
+    got = units_at_most({"story": [story("L1", 1)]}, levels(1), building, {})
     assert got["measures"] == {} and got["not_measured"][UNITS_MOST] == NOT[why]

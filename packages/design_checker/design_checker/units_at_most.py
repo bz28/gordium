@@ -7,16 +7,16 @@ An upper bound, from what the architect states, never from a count Gordium works
 - the units are all dwelling units: the building is Group R-2 alone (`occupancy_groups` ["R-2"]: no Group R-1, R-3,
   R-4 or I-1 whose sleeping or dwelling units the count would miss) and states its Group R-2 units are all dwelling
   units (Gordium: R-2 sleeping units, `r2_sleeping_units` false), so the building contains no sleeping unit;
-- and the dwelling units are counted, the larger of:
-  - the dwelling units the project states (`dwelling_units`, the use's own dwelling units on the lot: Gordium:
-    Dwelling units), where it also states no accessory dwelling unit (`accessory_dwelling_unit` false): the lot's
-    units are at least the building's;
-  - each story's units counted from the rooms' unit marks (routes/dwelling_units.py `story_dwelling_units`, said with
-    the architect's statement, MARKED), added over every level of the model (the routes' building level facts: every
-    level listed): a unit on two stories is counted twice, never less. A story counted on Gordium's own grouping
-    (rests_on: a reading to confirm) is no statement: then the stories give no count.
-Either alone is enough; where both are given the larger stands (never kinder). Not measured otherwise. A rule may be
-set aside on it, never failed: it is a ceiling."""
+- and every story's dwelling units are counted from the rooms' unit marks (routes/dwelling_units.py
+  `story_dwelling_units`, said with the architect's statement, MARKED), added over every level of the model (the
+  routes' building level facts: every level listed): a unit on two stories is counted twice, never less. A story
+  counted on Gordium's own grouping (rests_on: a reading to confirm) is no statement: then nothing is measured. The
+  marks are what bound it: the model holds the building, while a lot's stated count may hold less (Gordium: Dwelling
+  units is this lot's units, and a building may stand on more than one lot: BCNYS 706.1.1 exception 2, lot lines
+  with no party wall; review round 2 of #573);
+- and where the project states more (Gordium: Dwelling units, or Gordium: Units in the attached building), the larger
+  stands (never kinder).
+A rule may be set aside on it, never failed: it is a ceiling."""
 
 UNITS_MOST = "dwelling_units_at_most"
 UNITS_FACT = "story_dwelling_units"            # routes/__init__.py's UNITS_FACT, each story's count
@@ -24,15 +24,17 @@ MARKED_KEY = "architect_stated"                 # where a story's count is said 
 WORDS = "units_words"                           # the building measure's words (egress.MEASURED_WORDS)
 SAID = ("the building contains at most {n} dwelling units ({how}) and no sleeping units (Gordium: R-2 sleeping "
         "units: all dwelling units)")
-FROM_STATED = "{n} as Gordium: Dwelling units states, with no accessory dwelling unit"
+FROM_STATED = "{n} as {mark} states"
+# the counts the project states that may raise it, never lower it: (fact, its mark)
+STATED_COUNTS = (("dwelling_units", "Gordium: Dwelling units"),
+                 ("attached_units_in_building", "Gordium: Units in the attached building"))
 FROM_MARKS = "{n} counted from the rooms' unit marks (Gordium: Unit), each story's added: {each}"
 NOT = {
     "groups": "the building isn't stated Group R-2 alone, so its sleeping units (Groups R-1, R-4, I-1) or other "
               "dwelling units aren't counted",
     "sleeping": "the building doesn't state its Group R-2 units are all dwelling units (Gordium: R-2 sleeping units), "
                 "so it may contain sleeping units",
-    "count": "the dwelling units aren't stated (Gordium: Dwelling units, with no accessory dwelling unit) nor counted "
-             "on every story from the rooms' unit marks (Gordium: Unit)",
+    "count": "the dwelling units aren't counted on every story from the rooms' unit marks (Gordium: Unit)",
 }
 
 
@@ -72,16 +74,12 @@ def units_at_most(parts: dict, levels: dict | None, building: dict | None, value
     if b.get("r2_sleeping_units", v.get("r2_sleeping_units")) is not False:
         out["not_measured"][UNITS_MOST] = NOT["sleeping"]
         return out
-    found = []
-    stated = v.get("dwelling_units")
-    if _count(stated) and v.get("accessory_dwelling_unit") is False:
-        found.append((stated, FROM_STATED.format(n=stated)))
     marked, each = _marked_sum(parts, levels)
-    if marked is not None:
-        found.append((marked, FROM_MARKS.format(n=marked, each=each)))
-    if not found:
+    if marked is None:
         out["not_measured"][UNITS_MOST] = NOT["count"]
         return out
+    found = [(marked, FROM_MARKS.format(n=marked, each=each))]
+    found += [(v[k], FROM_STATED.format(n=v[k], mark=mark)) for k, mark in STATED_COUNTS if _count(v.get(k))]
     n = max(x for x, _ in found)
     out["measures"][UNITS_MOST] = n
     out["more"][WORDS] = SAID.format(n=n, how="; ".join(w for _, w in found))
