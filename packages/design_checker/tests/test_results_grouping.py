@@ -173,7 +173,7 @@ def test_the_headline_counts_what_an_architect_counts(checked):
     assert [ln["title"] for ln in got[grouping.FAILS_T]] == [
         "Bedroom 3 › Window 5: 1 does not comply (net clear area 5.12 sq ft, needs ≥ 5.7 sq ft: R319.2.1)"]
     assert got[grouping.BY_HAND_T][0]["title"].startswith("Not read from the model yet: handrails (10 rules), ")
-    assert got[grouping.BY_HAND_T][-1]["title"] == "Not checked yet by Gordium: 109 code sections: check by hand"
+    assert got[grouping.BY_HAND_T][-1]["title"] == "Not checked yet by Gordium: 109 code sections: review these"
 
 
 def test_only_gordiums_gaps_left_says_needs_review_first_never_a_pass():
@@ -488,3 +488,14 @@ def test_a_guard_part_a_host_sends_malformed_is_no_value_never_a_crash():
            {"id": "b", "measures": {"guard_height": True, 7: 30.0, "guard_opening_sphere": "30"}}]
     got = each_part._stand_ins(_height_rule(), ["open_side"], {"guard": bad}, {})
     assert got["notes"] == ["a: 5 not measured (x)"] and "concern" not in got
+
+
+def test_the_sections_line_says_review_never_check_by_hand_in_the_right_number():
+    """GOD-34 (the UI says review, never "check by hand"): the sections line names one section as "it", several as
+    "these"; a list that can't be read says the whole law is to review."""
+    def title(sections):
+        return grouping._sections_title({"open": {"sections": sections}})
+    assert title(["R318.6"]) == "Not checked yet by Gordium: 1 code section: review it"
+    assert title(["R318.6", "R313.1"]) == "Not checked yet by Gordium: 2 code sections: review these"
+    assert title(None) == "Not checked yet by Gordium: can't tell which code sections: review the whole law"
+    assert not any("by hand" in t for t in (title(["a"]), title(["a", "b"]), title(None)))

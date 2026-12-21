@@ -20,7 +20,7 @@ public sealed record HandSectionTickEntry(string Key, HandSection Section, int D
 /// <summary>
 /// The rules to check by hand, by law section (GOD-20, Gordium's default chosen while working autonomously at Ben's request, 2026-12-19):
 /// under Architect review each section that holds any shows one "I checked the by-hand rules here" tick, which ticks every open
-/// place of exactly its rules (each place's own "Done, I checked it" fingerprint, <see cref="HandChecks"/>: a place whose
+/// place of exactly its rules (each place's own "Reviewed" fingerprint, <see cref="HandChecks"/>: a place whose
 /// result later changes, a fail among them, drops its tick, never carried over), and each rule keeps its own tick too.
 /// Architect review counts such a section once ("36 sections to check by hand"), done once every place of its rules is
 /// ticked; every other item (a call to make, an open question) one each. Which rules and which section come from the
@@ -71,7 +71,7 @@ public static class HandSections
 
     /// <summary>The rules with a call for the architect to make (a <see cref="FixKind.Decide"/> ask on a place in review):
     /// each is an item of its own under Architect review, in no section, so a section's tick never ticks it. It is done
-    /// only once each of its places is ticked "Done, I checked it" on its own, and a tick given before its call came up
+    /// only once each of its places is ticked "Reviewed" on its own, and a tick given before its call came up
     /// never counts: the call is in that place's fingerprint (<see cref="HandChecks.KeyOf"/>, review round 5).</summary>
     public static IReadOnlySet<string> CallRules(ResultViewsModel model)
     {

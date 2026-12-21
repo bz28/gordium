@@ -14,7 +14,7 @@ EGRESS = {"key": "new_york/new_york_state_building", "title": "Egress (NY State 
           "summary": "2 to review", "state": "needs_review"}
 LOCAL = {"key": "zoning", "title": "Local zoning", "state": "not_checked",
          "summary": "Local zoning is not checked: Gordium has no zoning rulebook for this address's town or city. "
-                    "Check the local zoning code by hand"}
+                    "Review the local zoning code yourself"}
 
 
 def _summary_text(wb) -> str:
@@ -29,7 +29,7 @@ def test_zoning_not_checked_gets_no_worksheet_and_says_why_in_its_own_words():
     assert worksheet.SHEET not in wb.sheetnames and names[0] == code_tabs.SUMMARY
     assert wb.active.title == code_tabs.SUMMARY
     assert ("Zoning: no worksheet. Local zoning is not checked: Gordium has no zoning rulebook for this address's town "
-            "or city. Check the local zoning code by hand.") in _summary_text(wb)
+            "or city. Review the local zoning code yourself.") in _summary_text(wb)
 
 
 def test_with_no_worksheet_the_tab_it_opens_on_says_the_checks_verdict_line():

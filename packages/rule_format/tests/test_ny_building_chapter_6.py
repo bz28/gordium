@@ -360,7 +360,7 @@ def test_a_story_passes_only_where_its_rated_floors_cover_its_inside_outline(rul
 
 def test_a_floor_whose_faces_were_sent_but_cant_be_read_is_never_told_to_update_the_add_in(rules, ctx):
     """Review round 2 of the fixes: "update the add-in" only where the floors send no `faces` at all; faces sent but
-    null or unreadable (a curved or overlapping sketch edge) say the shape couldn't be read, or check by hand."""
+    null or unreadable (a curved or overlapping sketch edge) say the shape couldn't be read, or review it."""
     rule = rules["general.bc_table_601_floor_construction"]
     slab = {"id": "slab", "fire_rating": "2 hr", "level": "L1"}
     for faces in (None, [[[[0, 0], [1, 1], [0, 1], [1, 0]]]], "x"):
@@ -368,7 +368,7 @@ def test_a_floor_whose_faces_were_sent_but_cant_be_read_is_never_told_to_update_
         outcome, line, cards = _rows_and_line(rule, bad, ctx)
         assert outcome == "needs_review" and "1 floor's shape couldn't be read" in line, faces
         card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
-        assert "update the Gordium add-in" not in card["words"] and "check this row by hand" in card["words"]
+        assert "update the Gordium add-in" not in card["words"] and "review this row" in card["words"]
         # never a guessed cause, and the reason said once (review round 3 of the fixes)
         assert "curved" not in card["words"] and card["words"].count("couldn't be read") == 1, card["words"]
         assert card["elements"] == ["f2"]
@@ -393,7 +393,7 @@ def test_a_story_with_rooms_whose_outline_isnt_read_is_a_persons_check_never_not
         # never a list of guessed causes (review round 3 of the fixes)
         assert "curved" not in line and "in pieces" not in line and "two outlines" not in line
         card = next(c for c in cards if c["key"] == "ratings:table_601_floors_least_hours")
-        assert "check this story's floor by hand" in card["words"] and "Not a story" not in card["words"]
+        assert "review this story's floor" in card["words"] and "Not a story" not in card["words"]
 
 
 def test_the_add_ins_own_reason_is_the_cards_only_hint(rules, ctx):

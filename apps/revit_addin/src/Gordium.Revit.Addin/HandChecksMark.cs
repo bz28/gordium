@@ -5,7 +5,7 @@ using RevitApplication = Autodesk.Revit.ApplicationServices.Application;
 namespace Gordium.Revit.Addin;
 
 /// <summary>
-/// The pane's "Done, I checked it" ticks (<c>Gordium: Hand checks done</c> on Project Information:
+/// The pane's "Reviewed" ticks (<c>Gordium: Hand checks done</c> on Project Information:
 /// <see cref="Marks.HandChecks"/>; <see cref="HandChecks"/>), read with each check and written when a tick changes, as
 /// <see cref="CheckSetsMark"/> keeps the check sets. Never sent to the checker. Revit's thread only.
 /// </summary>

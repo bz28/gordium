@@ -195,7 +195,7 @@ Gordium (pane)
 │   ├─ Summary: the state in words + a count bar (does not comply / needs review / complies / not checked)
 │   ├─ "Fix these first": needs review grouped by cause, each a card with what to do and how many rules it clears
 │   ├─ Filter chips + search
-│   └─ The list, worst first: Does not comply › Needs review (by cause) › Check by hand › Complies (folded)
+│   └─ The list, worst first: Does not comply › Needs review (by cause) › "Architect review" › Complies (folded)
 │        └─ a row → Detail (slides in, Back returns to the same scroll position)
 │              ├─ verdict, rule, part
 │              ├─ Why it needs review + What to do (separate boxes)

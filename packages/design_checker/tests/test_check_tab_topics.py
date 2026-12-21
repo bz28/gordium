@@ -21,7 +21,7 @@ REQUEST = REPO / "test_data/permit_models/288_linwood_ave/revit_request_after_se
 SETS = {s["key"]: s["name"] for s in
         yaml.safe_load((REPO / "packages/rule_format/rule_format/check_sets.yaml").read_text(encoding="utf-8"))["sets"]}
 RESULTS = {"Needs review", "Not applicable", "Complies", "Does not comply", "Complies or not applicable",
-           "Check by hand: not read by Gordium yet"}
+           "Architect review: not read by Gordium yet"}
 
 
 def _book(folder: str) -> str:
@@ -114,7 +114,7 @@ def test_on_a_real_model_every_law_row_says_its_topic_and_its_result(workbook):
 def test_on_a_real_model_each_rows_status_word_matches_its_item(workbook):
     """The tag's result is the item's own status, row for row (never changed by the topic)."""
     view, wb = workbook
-    words = {present.REVIEW: {"Needs review", "Check by hand: not read by Gordium yet"},
+    words = {present.REVIEW: {"Needs review", "Architect review: not read by Gordium yet"},
              present.NOT_APPLICABLE: {"Not applicable", "Complies or not applicable"},
              present.COMPLIES: {"Complies", "Complies or not applicable"}, present.FAILS: {"Does not comply"}}
     law_ids = [i for i in view["items"] if i.get("group") == present.LAW_GROUP]

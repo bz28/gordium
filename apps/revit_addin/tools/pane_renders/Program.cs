@@ -1812,7 +1812,7 @@ internal static class Program
                                 Check(FindAll<StackPanel>(p.View).Any(s => s.IsVisible && Equals(s.Tag, DetailView.WhyTag)), "17b detail: Why? opens the checker's own words");
                             }
                         });
-                    // GOD-12 item 2a: a result to check by hand has the saved "Done, I checked it" in its headline box
+                    // GOD-12 item 2a: a result to check by hand has the saved "Reviewed" in its headline box
                     var byHand = rows.Groups.SelectMany(g => g.AllRows).FirstOrDefault(r => HandChecks.DoneOf(r.Id, views, HandChecks.None) is not null);
                     Check(byHand is not null, "17c: the apartment has a result to check by hand that offers the tick");
                     if (byHand is not null)
@@ -1888,12 +1888,12 @@ internal static class Program
                             p.BackToList();
                             Settle(p.View);
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            Check(!list.Items.OfType<CheckedByYouItem>().Any(), "17e: back on the list, nothing in Checked by you (unticked)");
+                            Check(!list.Items.OfType<CheckedByYouItem>().Any(), "17e: back on the list, nothing in Reviewed by you (unticked)");
                             p.OpenResult(byHand.Id);
                             Settle(p.View);
                         });
                         // review round 2 of GOD-12 PR 6: a ticked result opened from elsewhere (the selection strip) under the
-                        // Check by hand filter opens its folded "Checked by you" there: the filter is kept, never reset to All
+                        // Check by hand filter opens its folded "Reviewed by you" there: the filter is kept, never reset to All
                         Step(new Pane(theme, [], (_, _, _) => { }), "17f_detail_ticked_opened_under_by_hand_apartment", 900, dark, p =>
                         {
                             p.Show(title, when, rows, Labels(apartment), questions);
@@ -1917,7 +1917,7 @@ internal static class Program
                                 p.Toggle(opened.Key);
                                 Settle(p.View);
                             }
-                            Check(Holding() is { Open: false }, "17f: the ticked result is in a folded Checked by you under the filter");
+                            Check(Holding() is { Open: false }, "17f: the ticked result is in a folded Reviewed by you under the filter");
                             p.OpenResult(byHand.Id);
                             Settle(p.View);
                             Check(p.IsOpen(PaneTree.FilterKey(PaneFilter.ByHand)), "17f: opening it kept the Check by hand filter (never reset to All)");
@@ -2533,8 +2533,8 @@ internal static class Program
                             Check(greyed.All(n => ResultViewList.Spoken(n.Entry)!.Contains("Not checked by Gordium yet", StringComparison.Ordinal)),
                                   $"40h {tag}: a screen reader still says \"Not checked by Gordium yet\"");
                         });
-                        // GOD-12 item 2b: a rule of one place ticked "Done, I checked it" by a click on its box leaves its section
-                        // for the section's "Checked by you (1)", folded at the section's end: a tick and the words (no "done by you"),
+                        // GOD-12 item 2b: a rule of one place ticked "Reviewed" by a click on its box leaves its section
+                        // for the section's "Reviewed by you (1)", folded at the section's end: a tick and the words (no "done by you"),
                         // in the by-hand blue, never green; opened, the row is there, still Check by hand; the counts the same
                         if (views.Work.ByHandPlaces.Any(x => x.Value.Count == 1))
                             Step(make(theme, []), $"40k_checked_by_you_{tag}", 900, dark, p =>
@@ -2575,7 +2575,7 @@ internal static class Program
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 Check(!list.Items.OfType<RowItem>().Any(r => r.Row.Row.Id == one.Row.Row.Id), $"40k {tag}: the ticked row left its section's list");
                                 var group = list.Items.OfType<CheckedByYouItem>().SingleOrDefault(g => g.Entry.Holds.Contains(one.Row.Row.Id));
-                                Check(group is { Entry: { Open: false, Lines: 1, Noun: "result" } }, $"40k {tag}: one \"Checked by you (1)\", folded, holds it");
+                                Check(group is { Entry: { Open: false, Lines: 1, Noun: "result" } }, $"40k {tag}: one \"Reviewed by you (1)\", folded, holds it");
                                 if (group is null)
                                     return;
                                 // at its section's end: the lines after it are never deeper in the tree than it sits
@@ -2595,7 +2595,7 @@ internal static class Program
                                     var edgeBlue = ((SolidColorBrush)gc.FindResource(PanelTokens.TreeByHand)).Color;
                                     Check(texts.All(t => t.Foreground is SolidColorBrush b && b.Color == blue), $"40k {tag}: its words in the by-hand blue");
                                     Check(FindAll<System.Windows.Shapes.Rectangle>(gc).Any(r => r.IsVisible && r.Fill is SolidColorBrush f && f.Color == edgeBlue), $"40k {tag}: its edge the by-hand blue");
-                                    NoComplies(gc, $"40k {tag}: Checked by you");
+                                    NoComplies(gc, $"40k {tag}: Reviewed by you");
                                     Check(System.Windows.Automation.AutomationProperties.GetName(gc).StartsWith("Reviewed by you, 1 result (still open, never a pass", StringComparison.Ordinal),
                                           $"40k {tag}: a screen reader hears it ({System.Windows.Automation.AutomationProperties.GetName(gc)})");
                                 }
@@ -2823,7 +2823,7 @@ internal static class Program
                                 list.ScrollIntoView(list.Items.OfType<HandSectionTickItem>().First(h => h.Entry.Key == item.Entry.Key));
                                 Settle(p.View);
                             });
-                        // "Done, I checked it" (PR 2 of the one tree, 2026-12-14): a section opened and two rules of one place
+                        // "Reviewed" (PR 2 of the one tree, 2026-12-14): a section opened and two rules of one place
                         // each ticked by a click on their box: the rows stay "Check by hand", the lines say the rules left and
                         // done, and the verdict never says Complies (since plan A5 under All: Check by hand is no button)
                         if (views.Work.ByHandPlaces.Count(x => x.Value.Count == 1) >= 2)
@@ -2871,12 +2871,12 @@ internal static class Program
                                 list.ScrollIntoView(list.Items[0]);                      // the verdict and the buttons, at the top
                                 Settle(p.View);
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                                // GOD-12 item 2b: the ticked rows left their sections for each one's "Checked by you", folded;
+                                // GOD-12 item 2b: the ticked rows left their sections for each one's "Reviewed by you", folded;
                                 // opened, they are listed there as before
                                 var gathered = list.Items.OfType<CheckedByYouItem>().ToList();
                                 Check(!list.Items.OfType<RowItem>().Any(r => r.Mark?.Done == true) && gathered.Count > 0 && gathered.All(g => !g.Entry.Open)
                                       && gathered.SelectMany(g => g.Entry.Holds).Order().SequenceEqual(pick.Select(r => r.Row.Row.Id).Order()),
-                                      $"40g {tag}: the two ticked rows gathered, folded, in \"Checked by you\" ({gathered.Count} groups)");
+                                      $"40g {tag}: the two ticked rows gathered, folded, in \"Reviewed by you\" ({gathered.Count} groups)");
                                 foreach (var g in gathered)
                                     p.Toggle(g.Entry.Key);
                                 Settle(p.View);

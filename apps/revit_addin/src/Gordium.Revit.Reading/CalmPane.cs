@@ -75,7 +75,7 @@ public static class CalmPane
 
     /// <summary>The verdict of <paramref name="model"/> checked at <paramref name="checkedAt"/>, over every rule
     /// (<see cref="RuleWork"/>), whatever the topics ticked.</summary>
-    /// <remarks>With <paramref name="checks"/> (the pane's own "Done, I checked it" ticks: HandChecks) the line under the
+    /// <remarks>With <paramref name="checks"/> (the pane's own "Reviewed" ticks: HandChecks) the line under the
     /// verdict says how many rules to check by hand are done; the verdict itself, its word and its status, never takes
     /// them: it is the one the badge, the Summary and Excel say (Ben, 2026-12-14: never Complies while anything is open,
     /// and one verdict everywhere).</remarks>

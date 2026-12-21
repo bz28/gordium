@@ -37,7 +37,7 @@ SHOWN = 12                     # parts listed in one cell before "and N more"
 REASONS = 3                    # distinct reasons listed before "and N more"
 QUOTE = 600                    # characters of one quote before it is cut ("…")
 SUMMARY = "Codes summary"
-NOT_YET_TITLE = "Not checked by Gordium in this chapter (check by hand)"
+NOT_YET_TITLE = "Not checked by Gordium in this chapter (to review)"
 MORE = "and {n} more (each on the Check tab)"
 
 

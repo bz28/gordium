@@ -95,8 +95,8 @@ public static class Blockers
     }
 
     /// <summary>A blocker's headline under its owner's label, never saying the label again: a Gordium limit's
-    /// "Gordium can't measure this yet (door occupant load): check it by hand" under "Gordium can't measure this yet" is
-    /// "door occupant load: check it by hand" (review round 2); any other headline as it is.</summary>
+    /// "Gordium can't measure this yet (door occupant load): review it" under "Gordium can't measure this yet" is
+    /// "door occupant load: review it" (review round 2); any other headline as it is.</summary>
     public static string LineWords(Blocker b)
     {
         ArgumentNullException.ThrowIfNull(b);

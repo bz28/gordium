@@ -66,8 +66,8 @@ def test_ninety_days_counts_and_ninety_one_days_does_not():
     assert release_rows(v) == ["release.overlays"] and v["state"] == present.REVIEW
     assert overlays_row(v)["reason"] == (
         "Overlays (historic, gorge, flood): the address lookup found none 91 days ago (2026-08-13), but a lookup "
-        "counts for 90 days only (flood maps change): look the address up again in the start box, or check them by "
-        "hand")
+        "counts for 90 days only (flood maps change): look the address up again in the start box, or review them "
+        "yourself")
     assert not any(s.startswith("Overlays: none found") for s in v["header"]["sources"])
 
 
@@ -83,7 +83,7 @@ def test_without_a_day_from_the_host_no_lookup_counts_as_recent():
     assert release_rows(v) == ["release.overlays"] and v["state"] == present.REVIEW
     assert overlays_row(v)["reason"] == (
         "Overlays (historic, gorge, flood): the address lookup found none on 2026-11-11, but this check wasn't given "
-        "today's date, so how old that is can't be told: check them by hand")
+        "today's date, so how old that is can't be told: review them yourself")
 
 
 def test_a_lookup_dated_after_today_keeps_the_row():
@@ -91,8 +91,8 @@ def test_a_lookup_dated_after_today_keeps_the_row():
     assert release_rows(v) == ["release.overlays"]
     assert overlays_row(v)["reason"] == (
         "Overlays (historic, gorge, flood): the address lookup found none, but its date (2026-11-13) is after today "
-        "(2026-11-12), so how old it is can't be told: look the address up again in the start box, or check them by "
-        "hand")
+        "(2026-11-12), so how old it is can't be told: look the address up again in the start box, or review them "
+        "yourself")
 
 
 @pytest.mark.parametrize("date", ["Nov 11 2026", "2026-11-11T09:00", "11/11/2026", "2026-02-30", "2026-W46-3"])

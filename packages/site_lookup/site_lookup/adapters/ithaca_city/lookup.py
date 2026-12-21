@@ -567,7 +567,7 @@ def _overlays(f: Fetcher, ring, city_parcel, src: dict, today: str, facts: dict,
     found += _flood(f, ring)
     facts["overlays"] = fact(found, "City of Ithaca overlay maps (live) and FEMA's flood maps", src["url"], today,
                              "needs_review" if found else "suggested",
-                             "Overlays aren't checked in this release: check these by hand." if found else "",
+                             "Overlays aren't checked in this release: review these yourself." if found else "",
                              key=("historic_districts", "gorge_zones", "city_parcels", "city_zoning", "fema_flood",
                                   "fema_pending", "fema_preliminary"), lot=lot)
 

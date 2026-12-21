@@ -44,7 +44,7 @@ internal interface IDetailHost
     /// written into Gordium: Use, then checks again.</summary>
     void ConfirmUseReadings();
 
-    /// <summary>The open result's saved "Done, I checked it" ticked or not (HandChecks, as its row's tick in the tree:
+    /// <summary>The open result's saved "Reviewed" ticked or not (HandChecks, as its row's tick in the tree:
     /// kept in the project, never a pass). GOD-12 item 2a: the in-memory looked-at tick is gone.</summary>
     void TickDetailDone(bool done);
 }
@@ -70,7 +70,7 @@ internal static class DetailView
     /// <summary>
     /// The page as the UI polish lays it out (changes 28 to 32, Ben approved 2026-11-23): Back and the result's place;
     /// the verdict, the name and one cite; a callout with a one-line headline, its one button and "Why?" (the checker's
-    /// own words, folded), and in it the asks when there are several and the saved "Done, I checked it" tick where the
+    /// own words, folded), and in it the asks when there are several and the saved "Reviewed" tick where the
     /// result offers it (GOD-12 items 3 and 2a: no box of steps, no looked-at tick); "Measured against the
     /// limit" only when something was measured; "What the code says" with the first quote, "Open the code at p.N" and
     /// the rest folded; the elements. Every word is <see cref="DetailPages"/>' (tested there).
@@ -112,7 +112,7 @@ internal static class DetailView
                 line.Children.Add(Body(ask));
                 inside.Children.Add(line);
             }
-            // the saved "Done, I checked it" (GOD-12 item 2a): the row's own tick in the tree, never a pass
+            // the saved "Reviewed" (GOD-12 item 2a): the row's own tick in the tree, never a pass
             if (p.Done is { } done)
                 inside.Children.Add(DoneTick(done, d.Stale is not null, d.Name, host));
             // the result's questions answered here (design pass section 12, Decision 6): each its own control, saved by
@@ -250,10 +250,10 @@ internal static class DetailView
     /// <summary>The hint line in the headline box (apart from the asks).</summary>
     internal const string HintTag = "detail.hint";
 
-    /// <summary>The headline box's "Done, I checked it" tick (the renders find it by it).</summary>
+    /// <summary>The headline box's "Reviewed" tick (the renders find it by it).</summary>
     internal const string DoneTag = "detail.done";
 
-    /// <summary>The saved "Done, I checked it" in the headline box: the row's own tick (HandChecks), its hover that it
+    /// <summary>The saved "Reviewed" in the headline box: the row's own tick (HandChecks), its hover that it
     /// never makes the rule pass; not while the results are out of date (it says why).</summary>
     private static C.CheckBox DoneTick(bool done, bool stale, string name, IDetailHost host)
     {

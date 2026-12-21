@@ -161,7 +161,7 @@ NO_RULES = "The City map says {zone}; Gordium doesn't have {zone}'s rules yet: p
 
 NO_DISTRICT = "The City zoning map gave no district for this lot: pick one."
 SAVED_NO_DISTRICT = "A saved lookup never keeps the district (the City's map is used live only): pick it."
-OVERLAYS_NOT_KEPT = "Overlays may apply here (a saved lookup can't keep them): check them by hand."
+OVERLAYS_NOT_KEPT = "Overlays may apply here (a saved lookup can't keep them): review them yourself."
 
 
 def city_day(now=None):

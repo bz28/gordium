@@ -227,12 +227,12 @@ CODE_COLUMNS = [("#", 0.35), ("Item", 1.7), ("Requirement (rule id below)", 2.9)
 
 
 NOT_YET_ITEM = "Not checked yet by Gordium"
-NOT_YET_WHY = "{n} code sections Gordium doesn't check yet: check each by hand (listed below; by name in the CSV)"
-NOT_YET_BANNER = "{result}: not checked yet by Gordium, check these {n} code sections by hand: {sections}"
+NOT_YET_WHY = "{n} code sections Gordium doesn't check yet: review each (listed below; by name in the CSV)"
+NOT_YET_BANNER = "{result}: not checked yet by Gordium, review these {n} code sections: {sections}"
 WAITING_WHY_SHORT = "{why}. Not checked yet by Gordium, even once the rooms are drawn: {n} code sections (listed below)"
-UNKNOWN_BANNER = "{result}: Gordium can't tell which code sections it doesn't check yet: check the whole law by hand"
-NOT_YET_LINE = "Not checked yet by Gordium: {n} code sections, check them by hand (code_analysis.csv line {line})"
-UNKNOWN_LINE = ("Not checked yet by Gordium: it can't tell which code sections, so check the whole law by hand "
+UNKNOWN_BANNER = "{result}: Gordium can't tell which code sections it doesn't check yet: review the whole law"
+NOT_YET_LINE = "Not checked yet by Gordium: {n} code sections, review them (code_analysis.csv line {line})"
+UNKNOWN_LINE = ("Not checked yet by Gordium: it can't tell which code sections, so review the whole law "
                 "(code_analysis.csv line {line})")
 UNKNOWN = egress.NO_COVERAGE.split("{")[0]          # "Gordium can't tell which sections of the ": the check's words
 
@@ -240,7 +240,7 @@ UNKNOWN = egress.NO_COVERAGE.split("{")[0]          # "Gordium can't tell which 
 def not_checked_yet(r: dict) -> list[str] | None:
     """The code sections a row says Gordium doesn't check yet: the egress not-checked-yet line's, or the waiting
     row's (design_checker/egress.py, each item's detail citation); None when the row says it can't tell which (its
-    list can't be read: the whole law is to be checked by hand); [] for any other row, or a waiting row with none."""
+    list can't be read: the whole law is to be reviewed); [] for any other row, or a waiting row with none."""
     own = r["Item id"].partition("#")[0]          # an id made unique across laws keeps its own name before "#"
     mine, waiting = own.endswith("." + egress.NOT_YET_ID), own.endswith(".waiting")
     if not (mine or waiting):
@@ -312,7 +312,7 @@ def _titles(rows: list[dict]) -> str:
 def code_table(got: dict) -> list[list]:
     """G-001's rows, grouped as the panel groups them (design_checker/grouping.py): per law, what does not comply
     (each failing rule on its own row, with Required and Proposed), what needs review that the architect can act on
-    (a row per part), what to check by hand because Gordium can't read it yet (a row per cause, and the sections
+    (a row per part), what to review because Gordium can't read it yet (a row per cause, and the sections
     line with its banner listing every section), and what complies (a row per part). Each row gives the CSV lines
     of its rules' own rows (code_analysis.csv and permit_sheets.xlsx: every rule, in the check's order). A law still
     waiting for rooms prints its waiting row and banner as before."""
@@ -343,7 +343,7 @@ def code_table(got: dict) -> list[list]:
                     for c in ln["causes"]:
                         n += 1
                         rows.append(_line_row(n, c["what"][:1].upper() + c["what"][1:], c["rules"],
-                                              [by_id[i] for i in c["items"]], ln["status"], f"{head}: check by hand"))
+                                              [by_id[i] for i in c["items"]], ln["status"], f"{head}: review these"))
                 elif len(mine) == 1 and not_checked_yet(mine[0]) != []:    # the sections line: as it was, banner
                     n += 1
                     rows += _rule_row(n, mine[0])
@@ -379,7 +379,7 @@ def code_analysis(got: dict, headline_lines) -> list[tuple[str, Page]]:
         return p, y
     pages, y = _table_pages(CODE_COLUMNS, rows, page)
     note = ("Grouped as Gordium's panel groups the check: what does not comply (each rule, with Required and "
-            "Proposed), what needs review, what to check by hand because Gordium can't read it yet, and what "
+            "Proposed), what needs review, what to review because Gordium can't read it yet, and what "
             "complies. A row's result is the most cautious of its rules (the check's own results). Every rule's own "
             "row, with its rule id, part, measured values, citation and the code's words, is in code_analysis.csv "
             "and permit_sheets.xlsx at the lines given. Required and Proposed are for reading: never rounded toward "

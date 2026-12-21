@@ -127,8 +127,8 @@ def discharge_facts(why) -> list:
 
 
 # a building fact a rule reads that no host's mark or Setup question states (host_states): its cause's words after the
-# fact's name, a person's check by hand (never a card naming a field no pane has)
-NO_MARK_STATES = "no mark in the model or Project details answer states this yet: check it by hand"
+# fact's name, a person's review (never a card naming a field no pane has)
+NO_MARK_STATES = "no mark in the model or Project details answer states this yet: review it"
 # the building facts a rule reads that are no project's to state: each a part's own geometry the rulebook asks as one
 # yes/no (R318.7.2 exception 1: whether a stair's tread nosings run under a floor opening's edge), which no mark, Setup
 # question or facts file is meant to answer; listed by name, so a fact a facts file states (Maine's NFPA 101 facts,
@@ -1175,7 +1175,7 @@ def causes(rule: dict, row: dict, open_: dict | None, part: dict | None, more: d
                  "elements": [i for i in ids if isinstance(i, str)] if isinstance(ids, list) else [], "measure": m})
         elif m not in own and not host_states(m):
             # the building's, but no host's mark or Setup question states it (R318.7.2's nosings under a floor
-            # opening): a person checks it by hand, never a card for a field no pane has (Europa, #409)
+            # opening): a person reviews it, never a card for a field no pane has (Europa, #409)
             add({"kind": BY_HAND, "key": f"gap:{kind}:{m}", "words": f"{_words(rule, m)}: {NO_MARK_STATES}",
                  "elements": own_id, "measure": m})
         elif m not in own:                            # the building's: a fact the architect states for the project

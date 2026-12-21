@@ -42,7 +42,7 @@ internal sealed record PanelContent(string Project, DateTime When, ResultModel? 
                                     IReadOnlyList<SetupField>? Questions = null, CheckSetChoice? Sets = null,
                                     bool ChooseFirst = false, bool ZoningOnly = false)
 {
-    /// <summary>The "Done, I checked it" ticks Project Information keeps (Gordium: Hand checks done: HandChecksMark), read
+    /// <summary>The "Reviewed" ticks Project Information keeps (Gordium: Hand checks done: HandChecksMark), read
     /// with the check; a tick changed in the pane is the content's own from then on.</summary>
     public HandChecks Ticks { get; init; } = HandChecks.None;
 
@@ -89,7 +89,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// Revit's Type Properties opened on its type (its name, the second, said when it is selected), on Revit's thread;
     /// nothing by default.</summary>
     internal Action<string, string> EditTypeOf { get; init; } = (_, _) => { };
-    /// <summary>Keeps the "Done, I checked it" ticks on Project Information (their words: HandChecks.Words), on Revit's
+    /// <summary>Keeps the "Reviewed" ticks on Project Information (their words: HandChecks.Words), on Revit's
     /// thread; nothing by default.</summary>
     internal Action<string, bool, Action<bool?>> SaveTicks { get; init; } = (_, _, _) => { };
 
@@ -477,7 +477,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         };
         _list.MouseDoubleClick += (_, e) =>
         {
-            // any button in a row (a "Done, I checked it" box too: review round 1, a double-click on it opened the row and
+            // any button in a row (a "Reviewed" box too: review round 1, a double-click on it opened the row and
             // ticked it twice) keeps its own clicks
             if (Within<C.Primitives.ButtonBase>(e.OriginalSource) is not null)
                 return;
@@ -1095,7 +1095,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// the one view offered with check sets (ResultViewList.Switch); it lists the results by code book (GOD-7).</summary>
     private bool Calm => _view == ResultsViewKind.Topics && _content?.Model?.Views?.Sets is not null;
 
-    /// <summary>The key of the folded "Checked by you" (GOD-12 item 2b), or the folded issue group (GOD-17), holding
+    /// <summary>The key of the folded "Reviewed by you" (GOD-12 item 2b), or the folded issue group (GOD-17), holding
     /// result <paramref name="id"/> when <paramref name="entries"/> don't show its row, else null (the calm pane only):
     /// opened, so every way to a result (its page, the selection strip, Show) finds its row.</summary>
     private string? OpenByYouHolding(string? id, IReadOnlyList<ListEntry> entries) =>
@@ -2614,11 +2614,11 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// nothing after the first).</summary>
     private void FocusSectionTick(string key) => FocusEntry(_items.FindIndex(i => i is HandSectionTickItem h && h.Entry.Key == key));
 
-    /// <summary>The keyboard on the "Done, I checked it" box of result <paramref name="id"/>'s row, once drawn again.</summary>
+    /// <summary>The keyboard on the "Reviewed" box of result <paramref name="id"/>'s row, once drawn again.</summary>
     private void FocusTick(string id)
     {
         var at = _items.FindIndex(i => i is RowItem r && r.Row.Row.Id == id);
-        if (at < 0)                                              // ticked into "Checked by you", folded (GOD-12 item 2b)
+        if (at < 0)                                              // ticked into "Reviewed by you", folded (GOD-12 item 2b)
         {
             FocusEntry(_items.FindIndex(i => i is CheckedByYouItem y && y.Entry.Holds.Contains(id)));
             return;
@@ -2628,7 +2628,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Descendants(item).OfType<C.CheckBox>().FirstOrDefault(b => Equals(b.Tag, EntryView.DoneTickTag))?.Focus();
     }
 
-    /// <summary>"Done, I checked it" ticked or not (HandChecks): the content's ticks changed for that one result alone, the
+    /// <summary>"Reviewed" ticked or not (HandChecks): the content's ticks changed for that one result alone, the
     /// verdict, the counts and the list drawn again, and the ticks kept on Project Information (one Ctrl+Z). Nothing is
     /// checked again, and a tick never makes a row pass. Not while stale: the result may not hold now.</summary>
     public void TickHandCheck(ResultRow row, bool done)
@@ -2736,7 +2736,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         ExportFoot();                                            // the foot follows what is shown (partial, stale)
         var layout = LayoutNow();
         // the result whose page is open, ticked done (from its page or anywhere), gathered into its section's folded
-        // "Checked by you" (GOD-12 item 2b): that group opened, so the open page keeps its row (review round 1: the row
+        // "Reviewed by you" (GOD-12 item 2b): that group opened, so the open page keeps its row (review round 1: the row
         // left the entries, and the page's untick, Copy, Show in model, Alt+Up/Down and Back found nothing)
         if (OpenByYouHolding(_detailId, layout) is { } byYou)
         {
@@ -2982,7 +2982,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var on = Within<C.ListBoxItem>(e.OriginalSource)?.DataContext;
         // in a question's controls, or the filter buttons: Tab and Shift+Tab move between them (Yes, No; Fail … All), Esc goes back to its line in the list
         // (the list takes Tab once: without this the keyboard could never reach No; review round 1)
-        // a Check-by-hand row: Tab goes into its controls, its "Done, I checked it" box among them (Space ticks it there;
+        // an Architect review row: Tab goes into its controls, its "Reviewed" box among them (Space ticks it there;
         // review round 1: the keyboard could never reach the tick), Esc back to the row
         if (on is RowItem { Mark.Done: not null } && e.Key == I.Key.Tab && (I.Keyboard.Modifiers & (I.ModifierKeys.Shift | I.ModifierKeys.Control)) == 0
             && !OwnKeys(e.OriginalSource) && Within<C.ListBoxItem>(e.OriginalSource) is { } rowBox && Controls(rowBox).FirstOrDefault() is { } first)
@@ -3349,7 +3349,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _detail.Focus();
     }
 
-    /// <summary>Result <paramref name="id"/>'s saved "Done, I checked it" where the tree offers it (its TreeMark.Done:
+    /// <summary>Result <paramref name="id"/>'s saved "Reviewed" where the tree offers it (its TreeMark.Done:
     /// HandChecks.Offered), as the content's ticks say now; null where it isn't offered (GOD-12 item 2a).</summary>
     private bool? DoneOf(string id)
     {
@@ -3871,7 +3871,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>The selection strip's place, under the header (UI change 14: PaneExtras fills it).</summary>
     internal C.Border SelectionSlot { get; } = new();
 
-    /// <summary>The folds over a result opened (its code book's way, its issue group, its "Checked by you"), keeping the
+    /// <summary>The folds over a result opened (its code book's way, its issue group, its "Reviewed by you"), keeping the
     /// filter, search and view: a check begun from its detail lands back on it (review rounds 1 and 3 of PR 3). A row the
     /// filter or search still hides opens nothing: the folds are put back as the new check opened them (round 4).</summary>
     private void OpenFoldsTo(string id)
@@ -3904,7 +3904,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // no result opens over "What should Gordium check first?": the choice is made first (review round 1)
         if (ShowsFirstCard)
             return;
-        // ticked done, it is in its section's "Checked by you", folded (GOD-12 item 2b): that opened first, so the filter
+        // ticked done, it is in its section's "Reviewed by you", folded (GOD-12 item 2b): that opened first, so the filter
         // and the search it is shown under are kept (review round 2: the fallbacks below reset them before this ran)
         if (OpenByYouHolding(id, _entries) is { } byYou)
         {
@@ -3981,7 +3981,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
 
     public bool IsLooked(string id) => _looked.Row(id);
 
-    /// <summary>The open result's saved "Done, I checked it" (GOD-12 item 2a): the row's own tick (TickHandCheck: kept in
+    /// <summary>The open result's saved "Reviewed" (GOD-12 item 2a): the row's own tick (TickHandCheck: kept in
     /// the project, one Ctrl+Z, never a pass, not while stale).</summary>
     public void TickDetailDone(bool done)
     {
@@ -4001,7 +4001,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
                         case C.CheckBox { Tag: CauseCardsView.TickTag t } box:
                             box.IsChecked = t.Card ? _looked.Card(t.Key) : _looked.Row(t.Key);
                             break;
-                        // the result page's "Done, I checked it" (GOD-12 item 2a), as the ticks say now: a save refused
+                        // the result page's "Reviewed" (GOD-12 item 2a), as the ticks say now: a save refused
                         // puts it back as Project Information keeps it (review round 1: it stayed ticked)
                         case C.CheckBox { Tag: DetailView.DoneTag } done:
                             done.IsChecked = _detailId is { } id && DoneOf(id) == true;
