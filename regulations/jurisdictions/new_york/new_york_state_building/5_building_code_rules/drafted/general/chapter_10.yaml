@@ -25869,10 +25869,169 @@ rules:
     expect: needs_review
     note: 'Handrail height, from the line connecting the nosings or the ramp''s surface, uniform, 34 to 38 inches (30 to 34
       at alternating tread devices and ship''s ladders), fittings and bendings at transitions excepted (and within Group R-3
-      and R-2 dwelling units at winders, guards and the start of a flight): the Building Code check measures no handrail of
-      a flight but its sides (1011.11), so a person''s check.'
+      and R-2 dwelling units at winders, guards and the start of a flight): each flight''s handrails over the flight are
+      measured in the flight''s own row (Handrail height over a flight); a ramp''s handrails, an alternating tread device''s or ship''s
+      ladder''s, and a handrail over a landing between flights aren''t measured, so a person''s check.'
   notes: Hand-drafted in a Claude Code session (2026-11-30), section group 7f (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md).
-    Shown for every building.
+    Shown for every building. Since GOD-101 (2026-12-21) the flights' handrails are measured in the
+    rule Handrail height over a flight, and this flag keeps the rest (ramps, alternating tread devices and ship's ladders,
+    landings).
+  drafted_by: claude_code/claude-opus-5-5
+  status: draft
+- id: general.bc_1014_2_stair_handrail_height
+  kind: rule
+  topic: means_of_egress
+  title: Handrail height over a flight (BCNYS 1014.2)
+  check: stair_handrail_height_most >= 34
+  review_when:
+  - when: stair_handrail_height_most > 38
+    reason: 'A handrail''s top is more than 38 inches over the line connecting the nosings somewhere over the flight: exceptions
+      1 and 2 let fittings or bendings exceed it at a transition (between flights; within Group R-2 and R-3 dwelling units
+      also at winders, to a guard or at the start of a flight), and where the high point stands isn''t read, so a person
+      checks.'
+  - when: stair_handrail_height_most >= 34 and stair_handrail_height_least < 34
+    reason: 'The lowest top read is under 34 inches, but it may be a ledge of the rail''s profile below its top (every upward
+      face of a handrail is read as a top), so a person checks the handrail''s top there.'
+  - when: stair_handrail_height_most >= 34 and not stair_handrail_height_uniform
+    reason: 'A handrail''s top over the line connecting the nosings varies more than the reading''s precision over the flight
+      (or a ledge of its profile is read as a top): whether its height is uniform, as 1014.2 asks, a person checks.'
+  for_each: stair
+  fixed_on: placement
+  when_none: not_applicable
+  sources:
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 32
+    - 44
+    quote: '1014.2 Height. Handrail height, measured from a line connecting the nosings of flights of stairs or finish surface
+      of ramp slope, shall be uniform, not less than 34 inches (864 mm) and not more than 38 inches (965 mm). Handrail height
+      of alternating tread devices and ship’s ladders, measured from a line connecting the nosings, shall be uniform, not
+      less than 30 inches (762 mm) and not more than 34 inches (864 mm). Exceptions: 1. Where handrail fittings or bendings
+      are used to provide continuous transition between flights, the fittings or bendings shall be permitted to exceed the
+      maximum height. 2. In Group R-3 occupancies; within dwelling units in Group R-2 occupancies; and in Group U occupancies
+      that are associ- ated with a Group R-3 occupancy or associated with individual dwelling units in Group R-2 occupancies;
+      where handrail fittings or bendings are used to provide continuous transition between flights, transition at winder
+      treads, transition from handrail to guard, or where used at the start of a flight, the handrail height at the fittings
+      or bendings shall be permitted to exceed the maximum height. 3. Handrails on top of a guard where permitted along stepped
+      aisles and ramped aisles in accordance with Section 1030.16.'
+  examples:
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 34.5
+          stair_handrail_height_most: 36
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: pass
+    expect: pass
+    note: 'Every handrails top 34 1/2 to 36 in over the nosings, uniform: within 34 to 38 in.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 36
+          stair_handrail_height_most: 36
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: pass
+    expect: pass
+    note: 'A handrail 36 in high all along the flight.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 29.5
+          stair_handrail_height_most: 31
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: fail
+    expect: fail
+    note: 'Even the highest top of every handrail over the flight is 31 in, under 34 in: no exception lowers it (30 to 34 in is for alternating tread devices and ships ladders, which a flight of the stairs isnt).'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 32.5
+          stair_handrail_height_most: 34
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Highest top 34 in, lowest read 32 1/2 in: the low reading may be a ledge of the rail below its top, so a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 35
+          stair_handrail_height_most: 37
+          stair_handrail_height_uniform: false
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Within 34 to 38 in, but a handrail varies 2 in over the flight: whether it is uniform, a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 36
+          stair_handrail_height_most: 38.5
+          stair_handrail_height_uniform: true
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'A top 38 1/2 in high somewhere: a fitting at a transition may exceed 38 in (exceptions 1 and 2), so a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures: {}
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The handrails aren''t sent (the architect hasn''t ticked that every guard and handrail is drawn as a railing), or
+      none is drawn: no height to measure, so a person checks (1011.11 asks for the handrails themselves).'
+  - given: {}
+    parts:
+      stair: []
+    rows:
+    - outcome: not_applicable
+    expect: not_applicable
+    note: 'No stair: no flight''s handrail to measure (a ramp''s stays the flag Handrail height''s check).'
+  notes: GOD-101 (2026-12-21). Each flight's handrails, from the railings the add-in reads as its handrails (StairReader.cs
+    Handrails, only on the tick that every guard and handrail is drawn as a railing), measured from their drawn top faces
+    over the flight's plan (the stair measuring in Gordium's model reading). The least top read may understate the true least (a lower
+    upward face of the rail counts), so it never fails; only the greatest top under 34 inches fails. A stair flight in the
+    format's stairs list is a stair, never an alternating tread device or ship's ladder (their own lists), so 34 to 38
+    inches applies. Ramps and landings between flights stay with the flag Handrail height (BCNYS 1014.2).
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_1014_3_handrail_lateral_location

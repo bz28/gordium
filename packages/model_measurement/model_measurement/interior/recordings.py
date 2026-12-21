@@ -64,7 +64,11 @@ STAIRS = {"stair_riser_height", "stair_riser_variation", "stair_total_rise", "st
 # side-hinged; a stair's handrails (the width at the handrail, the sides with one); a level guard's height and the
 # largest sphere through it.
 DOORS = {"door_clear_width", "door_clear_height", "door_side_hinged"}
-HANDRAILS = {"stair_clear_width_at_handrail", "stair_handrail_sides"}
+# and (GOD-101) each handrail's height over the nosings (BCNYS 1014.2), read from its drawn top: the drawing's own
+# (HANDRAIL_TOP, every handrail alike), so where a flight has a handrail its least and greatest are HANDRAIL_TOP and
+# uniform (reference()); house.yaml gives a handrail's plan line alone, so measured on it they're not measured
+HANDRAIL_HEIGHTS = {"stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform"}
+HANDRAILS = {"stair_clear_width_at_handrail", "stair_handrail_sides"} | HANDRAIL_HEIGHTS
 GUARDS = {"guard_height", "guard_opening_sphere"}
 # House 4's loft is drawn clear of its bedroom (its floor over the bedroom would be the bedroom's ceiling, which the
 # hand-worked house doesn't give: one 16 ft ceiling), so its rooms' measures are step 3's. Its bedroom's awning window
@@ -172,9 +176,18 @@ def reference(name: str) -> dict:
         for pid, w in want.items():
             values = {**_values(mine[pid]), **(w.get("more") or {}), **(w.get("measures") or {})}
             stopped = set(w.get("not_measured") or [])
+            if kind == "stair" and HANDRAIL_HEIGHTS <= scope(name)[kind] and _house_handrails(name, pid):
+                top = HANDRAIL_TOP * 12                    # in: the drawing's every handrail's top over the nosings
+                values.update(stair_handrail_height_least=top, stair_handrail_height_most=top,
+                              stair_handrail_height_uniform=True)
             out[kind][pid] = {"within": w.get("within"), "values": {k: v for k, v in values.items() if k not in stopped},
                               "not_measured": stopped}
     return out
+
+
+def _house_handrails(name: str, pid: str) -> list:
+    """The handrails house.yaml gives the stair `pid` ([] for none)."""
+    return next((st.get("handrails") or [] for st in _house(name).get("stairs") or [] if st.get("id") == pid), [])
 
 
 def _same(a, b) -> bool:

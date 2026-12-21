@@ -32,7 +32,9 @@ namespace Gordium.Revit.Reading;
 /// the flight's plan on one side (to the wall face, or with no wall to the tread ends) lies between there and the
 /// flight's middle, none of it more than 38 in over the nosings, is its handrail there, not a side: its handrails (and
 /// its top rail where its type is marked <c>Gordium: Top rail is handrail</c> Yes; unset with a top rail: none sent,
-/// the side still read) each give their edge nearest the middle, as far as they run over the flight. Sent only on the
+/// the side still read) each give their edge nearest the middle, as far as they run over the flight, and their
+/// <c>top_faces</c>: each upward face over the flight's plan on its side, its corners (for 1014.2's height over the
+/// nosings; left out where a face can't be clipped there). Sent only on the
 /// tick <c>Gordium: These are all the guards and handrails</c> and with both sides read; none found is then an empty
 /// list. One on a side with no wall, or reaching beyond the flight's plan (round a landing, up the next flight), is
 /// never counted as beside a wall, so the guards stay unread. Any other railing beside the flight (not the stair's;
@@ -1504,14 +1506,50 @@ public static class StairReader
                     if (pts.Count == 0)
                         continue;
                     var inner = side == "left" ? pts.Min(q => q.Y) : pts.Max(q => q.Y);
-                    rails.Add(new JsonObject
+                    var rail = new JsonObject
                     {
                         ["side"] = side,
                         ["inner_edge"] = new JsonArray(XY(pts.Min(q => q.X), inner), XY(pts.Max(q => q.X), inner)),
-                    });
+                    };
+                    // its top, for its height over the nosings (BCNYS 1014.2, GOD-101): every upward face over the flight's
+                    // plan on its side; left out where a face can't be clipped there (its height then isn't measured)
+                    if (TopFaces([p], a0, a1) is { } tops)
+                        rail["top_faces"] = new JsonArray(tops.Select(loop =>
+                            (JsonNode)new JsonArray(loop.Select(q => (JsonNode)Point3(q.X, q.Y, q.Z)).ToArray())).ToArray());
+                    rails.Add(rail);
                 }
             }
             return rails;
+        }
+
+        /// <summary>The parts' upward faces (their normal pointing up: a rail's top, and any ledge of its profile) over
+        /// the flight's plan from its first nosing to its top one and from <paramref name="a0"/> to <paramref name="a1"/>
+        /// across it, each clipped to that plan exactly as <see cref="InPlan"/> clips a flat face: each region a loop of its
+        /// corners in the flight's frame (s, a, height), at its plane's height there. Every face is flat with straight
+        /// edges (<see cref="ExactPoints"/>), so the worker reads a face's height over the line of nosings at its corners
+        /// and where its edges cross the line's bends. Null when a face can't be clipped.</summary>
+        private List<List<Xyz>>? TopFaces(IEnumerable<RailingPart> parts, double a0, double a1)
+        {
+            var rect = Rect(_treads[0].S, _back, a0, a1);
+            var got = new List<List<Xyz>>();
+            foreach (var f in parts.SelectMany(p => p.Solids ?? []).SelectMany(x => x))
+            {
+                var pts = f.Points.Select(_t.Apply).ToList();
+                if (pts.Count == 0 || f.Loops.Count == 0)
+                    continue;
+                var n = TurnedNormal(f.Normal);
+                if (n.Z <= 1e-9)                                     // upright or facing down: no top
+                    continue;
+                var loops = f.Loops.Select(l => l.Select(c => Local(Plan(c.Start))).ToList()).OrderByDescending(PlanGeometry.Area).ToList();
+                var over = PlanGeometry.Over(rect, loops);          // every region, less its holes
+                if (over is null)
+                    return null;
+                var n2 = Local(new P2(_o.X + n.X, _o.Y + n.Y));
+                var q0 = Local(new P2(pts[0].X, pts[0].Y));
+                foreach (var region in over.Where(r => r.Count >= 3))
+                    got.Add(region.Select(q => new Xyz(q.X, q.Y, pts[0].Z - (n2.X * (q.X - q0.X) + n2.Y * (q.Y - q0.Y)) / n.Z)).ToList());
+            }
+            return got;
         }
 
         private JsonArray Point3(double s, double a, double z)

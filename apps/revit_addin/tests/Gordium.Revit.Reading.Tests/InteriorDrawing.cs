@@ -98,6 +98,8 @@ internal sealed class FakeHouse
     /// <summary>The drawing's rail width and a handrail's top over the line of nosings (recordings.py's RAIL, HANDRAIL_TOP).</summary>
     public double Rail => D(Drawing["rail"]);
 
+    public double HandrailTop => D(Drawing["handrail_top"]);
+
     public int RailingIndex(string uid) => Railings!.FindIndex(r => r.UniqueId == uid);
 
     /// <summary>Changes the railing <paramref name="uid"/>, and the same parts wherever a run lists them nearby.</summary>

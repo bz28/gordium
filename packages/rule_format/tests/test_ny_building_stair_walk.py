@@ -44,7 +44,8 @@ RISER_COUNTS = (1, 2, 3, 9, UNSTATED)
 SPRINKLERS = {"nfpa_13": (True, False), "nfpa_13r": (False, True), "none": (False, False), UNSTATED: None}
 WALKED = {"general.bc_1011_2_stair_width", "general.bc_1011_3_stair_headroom", "general.bc_1011_5_2_riser_height",
           "general.bc_1011_5_2_tread_depth", "general.bc_1011_5_4_riser_uniformity",
-          "general.bc_1011_5_4_tread_uniformity", "general.bc_1011_11_stair_handrails"}
+          "general.bc_1011_5_4_tread_uniformity", "general.bc_1011_11_stair_handrails",
+          "general.bc_1014_2_stair_handrail_height"}
 WHERE = GROUPS + ["mixed", "unstated"]
 
 
@@ -193,6 +194,27 @@ def test_handrails(ctx, rules, where):
                        "stair_riser_count": count, "stair_in_exit_enclosure": enc}, _given(group), ctx)
         if (got == "pass" and n < 2) or (got == "fail" and (n >= 2 or excused)) or got == "not_applicable":
             bad.append((where, enc, sp, n, count, got))
+    assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
+
+
+HEIGHTS = (0, 29.5, 30, 33.9375, 34, 34.0625, 36, 37.9375, 38, 38.0625, 42)
+
+
+@pytest.mark.parametrize("where", WHERE)
+def test_handrail_height(ctx, rules, where):
+    """1014.2 over a flight: a pass only with every top read within 34 to 38 in and uniform; a fail only where even
+    the highest top is under 34 in (the least read may be a ledge of the rail below its top, so it never fails; over
+    38 in may be a fitting at a transition, exceptions 1 and 2); every group alike."""
+    r, group, bad = rules["general.bc_1014_2_stair_handrail_height"], _group(where), []
+    for least, most, uniform in itertools.product(HEIGHTS, HEIGHTS, TRI):
+        if least > most:
+            continue
+        got = _row(r, {"stair_handrail_height_least": least, "stair_handrail_height_most": most,
+                       "stair_handrail_height_uniform": uniform}, _given(group), ctx)
+        want = ("fail" if most < 34 else
+                "pass" if least >= 34 and most <= 38 and uniform is True else "needs_review")
+        if got != want:
+            bad.append((where, least, most, uniform, got))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
 
 
