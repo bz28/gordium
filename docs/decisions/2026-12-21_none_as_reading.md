@@ -67,13 +67,14 @@ and so may an exit named with no kind), and what the reading rests on is given w
   be read, or one of 2 hours or more offers nothing.
 - **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): every stair stated drawn, every
   nosing standing in a room read indoors (never a porch, deck, balcony or terrace by its function or its name, nor one
-  that can't be told) and under that room's highest ceiling (covered in plan isn't indoors: a stoop over a basement
-  room), and the architect's own "no ramps" tick taken (a ramp outside is no room, so the model can't show none). No
+  that can't be told) and under that room's ceiling over it (covered in plan isn't indoors: a stoop over a basement
+  room, a roof-deck stair beside a vault), and the architect's own "no ramps" tick taken (a ramp outside is no room, so the model can't show none). No
   door marked one.
 - **Accessory occupancies** (BCNYS 508.2: "ancillary to the main occupancy", classified on its own, 508.2.1): one
   occupancy group stated, and every room either of it by its Table 1004.5 function (only Residential and Dormitory,
   Group R, name a group here) with no use beside it but Other, or a corridor, lobby, toilet or closet serving it, or an
-  exit stair enclosure (a room a flight stands in, opened onto by a door marked an exit enclosure's). A storeroom,
+  exit stair enclosure (a room a flight stands in, opened onto by a door marked an exit enclosure's whose other side
+  holds none). A storeroom,
   workroom, kitchen (Gordium: Use Kitchen marks a commercial one) or day care, any other function, a room only holding
   a stair (a basement or garage may), a room of no use, or an enclosed space with no room offers nothing: the function
   names a load factor, not a group, so this stays a reading.

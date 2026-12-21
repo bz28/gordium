@@ -235,17 +235,23 @@ def _horizontal_exits(description: dict) -> str | None:
     walls = ratings.get("walls") if isinstance(ratings, dict) else None
     if not isinstance(walls, list) or not walls or not all(isinstance(w, dict) for w in walls):
         return None                                    # every wall's rating not given (the host sends it whole or not)
+    curtain = 0
     for w in walls:
         if w.get("curtain") is True:
+            curtain += 1
             continue                                   # a curtain wall is never a fire wall or fire barrier
         got = minutes(w.get("fire_rating"))
         if got is None or got >= HORIZONTAL_EXIT_LEAST_MINUTES:
             # a blank (no Fire Rating typed: a blank is never a No, review round 1), a rating that can't be read, or a
             # 2-hour wall: may be one
             return None
-    n = len(walls)
-    return (f"each of the {n} {'wall' if n == 1 else 'walls'}' types gives a Fire Rating under 2 hours, and no door is "
-            "marked a horizontal exit (BCNYS 1026.2: a horizontal exit's separation is rated 2 hours)")
+    n = len(walls) - curtain
+    if n == 0:
+        return None                                    # only curtain walls: no rating read at all
+    rated = "the 1 wall's type gives" if n == 1 else f"each of the {n} walls' types gives"
+    glass = "" if not curtain else f" ({curtain} curtain {'wall' if curtain == 1 else 'walls'} besides)"
+    return (f"{rated} a Fire Rating under 2 hours{glass}, and no door is marked a horizontal exit (BCNYS 1026.2: a "
+            "horizontal exit's separation is rated 2 hours)")
 
 
 def _exterior_exit_stairways(description: dict) -> str | None:
@@ -268,7 +274,7 @@ def _exterior_exit_stairways(description: dict) -> str | None:
 
 def _flights_under_ceilings(description: dict, stairs: list) -> bool:
     """Every nosing end of every flight stands in a room read indoors (routes/outdoor.outdoors: False, never one it
-    can't tell, nor a porch by its name) and under that room's highest ceiling: the room whose floor is the highest at
+    can't tell, nor a porch by its name) and under that room's ceiling over it (a ceiling piece covering it in plan): the room whose floor is the highest at
     or below the nosing and whose outline covers it, as stair_rooms places a flight. A nosing over no room, a room with
     no ceiling read, or one the nosing stands above (a stoop over a basement room, a roof-deck stair over a room
     below) leaves it unsure (review round 1: covered in plan is not indoors)."""
@@ -281,23 +287,30 @@ def _flights_under_ceilings(description: dict, stairs: list) -> bool:
     try:
         reader = Reader(description["units"])
         rooms = []
+        from shapely.geometry import Polygon
         for r in has_none._rooms(description):
             ceilings = r.get("ceilings")
-            tops = [reader.points(c, 3, "a ceiling", 3) for c in ceilings] if isinstance(ceilings, list) and ceilings else []
-            top = max((z for c in tops for _, _, z in c), default=None)
-            rooms.append((r, reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH), floor_elevation(r, reader), top))
+            pieces = []                                # each ceiling piece: its plan, its highest point
+            for c in ceilings if isinstance(ceilings, list) else []:
+                pts = reader.points(c, 3, "a ceiling", 3)
+                pieces.append((Polygon([(x, y) for x, y, _ in pts]).buffer(TOUCH), max(z for _, _, z in pts)))
+            rooms.append((r, reader.outline(r.get("floor"), "the room's floor").buffer(TOUCH), floor_elevation(r, reader), pieces))
         for st in stairs:
             given = st.get("nosings") if isinstance(st, dict) else None
             if not isinstance(given, list) or not given:
                 return False
             for n, nosing in enumerate(given, 1):
                 for x, y, z in reader.points(nosing, 3, f"nosing {n}", 2):
-                    under = [(r, lv, top) for r, floor, lv, top in rooms if lv <= z + TOUCH and floor.covers(Point(x, y))]
+                    here = Point(x, y)
+                    under = [(r, lv, pieces) for r, floor, lv, pieces in rooms if lv <= z + TOUCH and floor.covers(here)]
                     if not under:
                         return False
                     high = max(lv for _, lv, _ in under)
-                    for r, lv, top in under:
-                        if lv >= high and (outdoors(r) is not False or top is None or z > top + TOUCH):
+                    for r, lv, pieces in under:
+                        # the ceiling over this nosing (review round 2: a room's highest ceiling elsewhere, a vault,
+                        # isn't over a roof-deck stair above its flat part)
+                        over = [top for plan, top in pieces if plan.covers(here)]
+                        if lv >= high and (outdoors(r) is not False or not over or z > max(over) + TOUCH):
                             return False
         return True
     except (Unread, KeyError, TypeError, ValueError):
@@ -325,7 +338,8 @@ def _accessory_occupancies(description: dict) -> str | None:
             continue
         if r.get("function") is not None:
             return None                                # a function that can't be read
-        if r.get("use") in PART_OF_ANY or r.get("use") in WITH_FUNCTION and r.get("id") in enclosures:
+        if r.get("use") in PART_OF_ANY or (r.get("use") in WITH_FUNCTION and isinstance(r.get("id"), str)
+                                           and r["id"] in enclosures):
             continue
         return None                                    # a room with no function, of no use that is part of any
     n = len(rooms)
@@ -343,8 +357,11 @@ def _exit_enclosures(description: dict) -> set:
     held = rooms_holding_stairs(description) or set()
     out = set()
     for d in _doors(description) or []:
-        if d.get("exit_kind") == "exit_enclosure" and isinstance(d.get("sides"), list):
-            out |= {s for s in d["sides"] if isinstance(s, str) and s in held}
+        sides = d.get("sides")
+        if d.get("exit_kind") == "exit_enclosure" and isinstance(sides, list):
+            stairs = [s for s in sides if isinstance(s, str) and s in held]
+            if len(stairs) == 1:                       # both sides hold a flight: which is the enclosure isn't known
+                out.add(stairs[0])                     # (review round 2: a garage's open stair beside the enclosure)
     return out
 
 
