@@ -720,7 +720,10 @@ on that request, written with `json.dumps(answer, indent=1, ensure_ascii=False)`
 committed** (`.gitignore`): almost every rule change changed it, and a committed copy made every waiting PR conflict with
 each merge (2026-11-27). It publishes each state law first (a law without a current certificate gives no
 rules, so an answer made then would lack them; one that can't be published stops it). CI publishes, then makes it,
-before `dotnet test` in both Revit client jobs; a build of the tests (or of
+before `dotnet test` in both Revit client jobs, with the twelve-unit apartment's
+(`make_apartment_answer.py four_unit twelve_unit`; `answers/twelve_unit_apartment_check_answer.json`, about two minutes):
+a test reading either that is missing fails and says how to make it, never skips (`MadeAnswers`; the twelve-unit's
+tests once returned early on CI and went stale unseen, 2026-12-21); a build of the tests (or of
 `tools/pane_renders`) without it stops and says how to make it; a checker error is never written as the answer. The
 tests that read it count what they compare from the answer itself (its statuses and asks), never numbers a rule change
 moves; the counting and its words are pinned with numbers on a small answer made in `ResultViewsTests` (`Small`).
@@ -899,7 +902,7 @@ Needs the .NET 10 SDK, the .NET 8 runtime beside it (`dotnet --list-runtimes` sh
 10.x) and a Python with Gordium installed (`pip install -e ".[dev]"` at the repository root).
 
 ```bash
-python apps/revit_addin/tools/evals/make_apartment_answer.py   # first, from the repository folder (see below); ~30 s;
+python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit twelve_unit   # first, from the repository folder (see below); ~2.5 min;
                                                                # this checkout's Gordium (PYTHONPATH or pip install -e)
 cd apps/revit_addin          # dotnet reads global.json (the pinned SDK) from the folder it runs in
 GORDIUM_PYTHON=/path/to/.venv/bin/python dotnet test                       # both, one after the other

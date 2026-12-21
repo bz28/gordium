@@ -18,7 +18,7 @@ public sealed class PaneJobsTests
 
     private static ResultModel? Load(string file)
     {
-        var path = Path.Combine(Answers, file);
+        var path = MadeAnswers.Need(Path.Combine(Answers, file));
         if (!File.Exists(path))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
@@ -26,7 +26,7 @@ public sealed class PaneJobsTests
         return ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) };
     }
 
-    /// <summary>The answers held: the four-unit (always made before the C# tests), and the twelve-unit where it is made.</summary>
+    /// <summary>The answers held: the four-unit and the twelve-unit, both made before the C# tests (missing, the test fails: MadeAnswers).</summary>
     private static IEnumerable<(string Name, ResultModel Model)> Real()
     {
         foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json") })

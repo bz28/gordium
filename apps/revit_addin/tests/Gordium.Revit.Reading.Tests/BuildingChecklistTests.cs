@@ -325,9 +325,7 @@ public sealed class BuildingChecklistTests
         var seen = 0;
         foreach (var file in new[] { "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json" })
         {
-            var path = Path.Combine(answers, file);
-            if (!File.Exists(path))
-                continue;
+            var path = MadeAnswers.Need(Path.Combine(answers, file));
             var raw = JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("result").Clone();
             var settles = SetupSettles.Read(raw)!;
             var rules = SetupSettles.ReadRules(raw);

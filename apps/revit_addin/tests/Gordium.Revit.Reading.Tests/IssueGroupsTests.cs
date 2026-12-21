@@ -194,8 +194,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     [Fact]
     public void The_twelve_unit_tree_under_all_draws_a_group_split_by_level()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         var (all, _) = Opened(m, PaneFilter.All, grouped: true, groups: false);
         Assert.Contains(all.OfType<IssueGroupEntry>(), g => g.Group.Split?.By == SplitBy.Level);
     }
@@ -221,7 +220,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
 
     private static ResultModel? Load(string file)
     {
-        var path = Path.Combine(Answers, file);
+        var path = MadeAnswers.Need(Path.Combine(Answers, file));
         if (!File.Exists(path))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
@@ -306,21 +305,29 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         Assert.True(seen >= 1, $"{seen} buildings");
     }
 
-    /// <summary>What grouping does on the twelve-unit building (GOD-17's numbers): under Fail, the two riser fails one
-    /// row ("✕ Fail · 2 stair runs"), red; under All everything opened, far fewer lines than results.</summary>
+    /// <summary>What grouping does on the twelve-unit building (GOD-17's numbers): under Fail (the numbered fail letter
+    /// since GOD-28), the two riser fails one item ("2 stair runs", its worst figure, Show 2); under Needs input
+    /// everything opened, far fewer lines than results.</summary>
     [Fact]
-    public void The_twelve_units_repeats_fold_and_its_riser_fails_are_one_red_row()
+    public void The_twelve_units_repeats_fold_and_its_riser_fails_are_one_item()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         var (_, open) = Opened(m, PaneFilter.Fail, grouped: true, groups: false);
-        var fails = Lay(m, open, grouped: true);
-        var risers = Assert.Single(fails.OfType<IssueGroupEntry>(), g => g.Group.Rows[0].RuleKey.EndsWith("riser_height", StringComparison.Ordinal));
-        Assert.Equal((RowStatus.Fail, 2), (risers.Group.Status, risers.Group.Rows.Count));
-        Assert.StartsWith("✕ Fail · 2 ", IssueGroups.Head(risers.Group, false), StringComparison.Ordinal);
-        Assert.StartsWith("worst ", risers.Group.Cause, StringComparison.Ordinal);
-        // the door that fails stays its own row, red
-        Assert.Contains(fails.OfType<ListRowEntry>(), e => e.Mark!.Status == RowStatus.Fail);
+        var fails = Lay(m, open, grouped: true).OfType<FailItemEntry>().Select(e => e.Fail).ToList();
+        var risers = Assert.Single(fails, f => f.Rows[0].RuleKey.EndsWith("riser_height", StringComparison.Ordinal));
+        Assert.Equal(2, risers.Rows.Count);
+        Assert.All(risers.Rows, r => Assert.Equal(Verdict.DoesNotComply, r.Verdict));
+        Assert.Equal("2 stair runs", risers.Place);
+        Assert.Equal("Show 2", risers.ShowWords);
+        // its figure never one place's said as the rule's: the worst place's (the least room, by the checker's own
+        // numbers) where each has one, else only one every place says
+        if (risers.Rows.All(r => r.Figure is not null))
+            Assert.Equal(FailLetter.Figure(risers.Rows.OrderBy(r => r.Figure!.Margin).First())!.Measured, risers.Figure!.Measured);
+        else
+            Assert.True(risers.Figure is null || risers.Rows.Select(r => FailLetter.Figure(r)?.Words).Distinct(StringComparer.Ordinal).Count() == 1,
+                        risers.Figure?.Words);
+        // the door that fails is its own item
+        Assert.Contains(fails, f => f.Rows.Count == 1 && f.Rows[0].RuleKey.EndsWith("door_width", StringComparison.Ordinal));
         // under Needs input (GOD-20; was Fixes), opened everywhere but the groups: the lines drawn against the results they hold
         var (before, _) = Opened(m, PaneFilter.NeedsInput, grouped: false, groups: false);
         var (after, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
@@ -334,13 +341,13 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     [Fact]
     public void A_group_opens_to_its_results_each_its_own_row()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
-        var (folded, open) = Opened(m, PaneFilter.Fail, grouped: true, groups: false);
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
+        // under Needs input: Fail lists the numbered fail letter, with no groups, since GOD-28
+        var (folded, open) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
         var g = folded.OfType<IssueGroupEntry>().First();
         Assert.Equal(g.Key, ResultViewList.KeyToggles(g, "Right"));
         Assert.Null(ResultViewList.KeyToggles(g, "Left"));
-        Assert.StartsWith(PaneTree.StatusText(g.Mark, false) + ", 2 ", ResultViewList.Spoken(g), StringComparison.Ordinal);
+        Assert.StartsWith($"{PaneTree.StatusText(g.Mark, false)}, {g.Group.Rows.Count} ", ResultViewList.Spoken(g), StringComparison.Ordinal);
         Assert.Contains(", folded", ResultViewList.Spoken(g), StringComparison.Ordinal);
         open.Add(g.Key);
         var opened = Lay(m, open, grouped: true);
@@ -436,8 +443,7 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
     [Fact]
     public void The_keyboard_stops_on_every_group_line_and_space_selects_all()
     {
-        if (Load("twelve_unit_apartment_check_answer.json") is not { } m)
-            return;
+        var m = Load("twelve_unit_apartment_check_answer.json")!;     // missing, Load throws (MadeAnswers)
         var (folded, _) = Opened(m, PaneFilter.NeedsInput, grouped: true, groups: false);
         var groups = folded.Select((e, i) => (e, i)).Where(x => x.e is IssueGroupEntry).Select(x => x.i).ToList();
         Assert.NotEmpty(groups);

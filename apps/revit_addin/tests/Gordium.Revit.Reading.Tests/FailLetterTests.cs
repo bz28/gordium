@@ -18,7 +18,7 @@ public sealed class FailLetterTests
 
     private static ResultModel? Load(string file)
     {
-        var path = Path.Combine(Answers, file);
+        var path = MadeAnswers.Need(Path.Combine(Answers, file));
         if (!File.Exists(path))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
@@ -27,7 +27,7 @@ public sealed class FailLetterTests
     }
 
     /// <summary>The answers held: the four-unit (always made before the C# tests), the house at 106 (committed, one fail),
-    /// and the twelve-unit where it is made (three fails).</summary>
+    /// and the twelve-unit (made before the C# tests too; missing, the test fails: MadeAnswers).</summary>
     private static IEnumerable<(string Name, ResultModel Model)> Real()
     {
         foreach (var file in new[] { "four_unit_apartment_check_answer.json", "ithaca_106_house_check_answer.json", "ithaca_106_house_after_check_answer.json",

@@ -26,7 +26,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
 
     private static ResultModel? Load(string path)
     {
-        if (!File.Exists(path))
+        if (!File.Exists(MadeAnswers.Need(path)))
             return null;
         var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
         var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
@@ -100,8 +100,12 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             var listed = new Dictionary<PaneFilter, HashSet<string>>();
             foreach (var f in PaneTree.Filters)
             {
-                var rows = Opened(m, f).OfType<ListRowEntry>().ToList();
-                listed[f] = rows.Select(e => e.Row.Row.Id).ToHashSet(StringComparer.Ordinal);
+                var laid = Opened(m, f);
+                var rows = laid.OfType<ListRowEntry>().ToList();
+                // a row in the tree, or a result of an item in the numbered fail letter (Fail's whole list, and the
+                // fails atop the others, since GOD-28)
+                listed[f] = rows.Select(e => e.Row.Row.Id).Concat(laid.OfType<FailItemEntry>().SelectMany(i => i.Fail.Rows).Select(r => r.Id))
+                                .ToHashSet(StringComparer.Ordinal);
                 // only labels and grouping change: a result's status under any filter is its own (its verdict's)
                 Assert.All(rows, e => Assert.Equal(tally.Marks[e.Row.Row.Id].Status, e.Mark!.Status));
                 // only a row waiting on the architect says "Architect review"; a place not checked yet keeps its word

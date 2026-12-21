@@ -117,6 +117,8 @@ def test_every_ci_job_that_runs_the_csharp_tests_makes_the_answer_first_after_in
             assert made and installed and published, f"{workflow.name} {name}: make the apartment answer before dotnet test"
             assert installed[0] < published[0] < made[0] < tests[0],                 f"{workflow.name} {name}: install, publish the laws, then make the answer, then test"
             assert "working-directory" not in job["steps"][made[0]], "the tool runs from the repository folder"
+            # both buildings the C# tests read: a test reading a missing answer fails (MadeAnswers), so CI makes both
+            assert {"four_unit", "twelve_unit"} <= set(job["steps"][made[0]]["run"].split()), f"{workflow.name} {name}: make both answers"
     assert jobs >= 2                        # the Ubuntu leg (ci.yml) and the Windows leg (windows.yml)
 
 

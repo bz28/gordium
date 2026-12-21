@@ -383,7 +383,7 @@ public sealed class HandChecksTests
     public void On_the_real_answers_every_tick_keeps_the_counts_one_set_and_no_row_passes()
     {
         var files = new[] { "four_unit_apartment_check_answer.json", "children_odyssey_check_answer.json", "ithaca_106_house_check_answer.json" }
-            .Where(f => File.Exists(Path.Combine(UxAnswers.Here, "answers", f))).ToList();
+            .Where(f => File.Exists(MadeAnswers.Need(Path.Combine(UxAnswers.Here, "answers", f)))).ToList();
         var said = 0;
         foreach (var file in files)
         {
