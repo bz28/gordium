@@ -44,6 +44,7 @@ public sealed class ExitDoorReadingsTests
         var s = Assert.Single(line.Suggestions);
         Assert.Equal(("d22", "Exterior door at discharge"), (s.Element, s.Value.Text));
         Assert.Contains(Why, s.Basis, StringComparison.Ordinal);
+        Assert.StartsWith("the last check's reading: ", s.Basis, StringComparison.Ordinal);   // never as if read now (round 1)
         Assert.Equal(ExitKinds.Discharge, ExitKinds.Table.Of(s.Value.Text));        // the word the checker reads
         var draft = new SetupDraft();
         var box = PickLists.Of(line, draft).Boxes.Single(b => b.Id == "d22");
@@ -78,5 +79,29 @@ public sealed class ExitDoorReadingsTests
         var box = PickLists.Of(line, draft).Boxes.Single(b => b.Id == "d22");
         Assert.True(box is { Shown: PickLists.NotAnExit, Pending: false, Mine: true });
         Assert.Empty(PickLists.Writes(line, draft));                                // blank already: not an exit
+    }
+
+    [Fact]
+    public void No_accept_writes_the_suggestion_over_the_architects_not_an_exit()
+    {
+        // review round 1 (two skeptics): the pick writes nothing over a blank, so the page's Accept didn't see it and
+        // wrote "Exterior door at discharge" over the architect's refusal; any pick now answers the door
+        var line = Exits(new Dictionary<string, string> { ["d22"] = Why, ["d23"] = Why }, Door("d22"), Door("d23"));
+        var screen = new SetupScreen("building", [], [line], [], []);
+        var draft = new SetupDraft();
+        draft.Pick(Marks.Exit, "d22", line.Picks.Single(p => p.Id == "d22").Name, PickLists.NotAnExit);
+        Assert.Equal(["d23"], ListPages.NotAnswered(screen, draft, "exit", line.Suggestions).Select(s => s.Element));
+        var writes = ListPages.AcceptWrites(screen, draft, "exit", line.Suggestions);
+        Assert.DoesNotContain(writes, w => w.Element == "d22");
+        Assert.Equal(["d23"], writes.Select(w => w.Element));
+        Assert.True(draft.HasPick(Marks.Exit, "d22") && !draft.HasPick(Marks.Exit, "d23"));
+        // the card's own Accept takes none the architect picked either
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        Assert.Contains("SetupWrites.Accept([.. accepted.Where(s => !Draft.HasPick(s.Mark, s.Element))])", flow, StringComparison.Ordinal);
+        // a Save forgets the pick (it writes nothing over a blank): the refusal is kept by project, from the pick, and the
+        // suggestions shown leave it out, so it never comes back to be accepted (round 1)
+        Assert.Contains("ExitPicked(_doc, id, word);", flow, StringComparison.Ordinal);
+        Assert.Contains("_doc is null ? null : ExitDoorsOffered(_doc));", flow, StringComparison.Ordinal);
+        Assert.Contains("outs.Where(kv => !refused.Contains(kv.Key))", flow, StringComparison.Ordinal);
     }
 }

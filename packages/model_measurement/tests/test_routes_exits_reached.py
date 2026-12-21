@@ -1409,6 +1409,8 @@ def test_a_door_out_is_offered_only_at_the_ground_within_1010_1_4_exception_2():
     assert offered([0.25]) == []                             # ground above the floor: a door below grade
     assert offered([0, -1]) == []                            # every value must hold
     assert offered(["x"]) == []                              # not a number: nothing read
+    assert offered([-0.5, None], flat=0) == ["L1EO"]         # round 1: one value unreadable: never offered
+    assert offered([-36 / 12, "x"], flat=0) == ["L1EO"]      #   (it never falls back to the stated ground alone)
     assert offered([-0.5], flat=-5) == []                    # stated ground 5 ft below: both must hold
     assert offered([-0.5], flat=0) == ["L1EO", "L1WO"]       # (L1EO on the stated ground alone)
 
@@ -1426,10 +1428,15 @@ def test_a_door_out_is_never_offered_off_the_lowest_level_off_the_outline_marked
         return sorted(measure(d, ground=ground)["exit_door_readings"])
 
     assert got(base) == ["L1EO", "L1WO"]                                                  # the control
-    roof = discharged(_upper_two_stairs(), ("SW",))
-    roof["rooms"].append(_r0("SE_0", rect(36, -6.5, 44.5, -0.5)))
-    roof["doors"].append(door("seo", (44.75, -3.5), (0, 1), ("SE", "outside")))
-    assert "seo" not in got(roof, {"flat": -10})
+    # an upper stair room's door outside, its own ground read level with that floor (round 1: the ground alone must
+    # not be what keeps it out): only the lowest-level gate does; the same door's twin on Level 1 is the control
+    roof = copy.deepcopy(base)
+    for lv, z in (("L2", 10), ("L1", 0)):
+        roof["doors"].append({**next(x for x in base["doors"] if x["id"] == "L1WO"), "id": f"{lv}WX", "level": lv,
+                              "sides": [f"{lv}SW", "outside"], "sill_elevation": z})
+        roof.setdefault("openings", []).append({"id": f"{lv}WX", "name": f"{lv} west door", "room": f"{lv}SW",
+                                                "operation": "side_hinged_door", "ground_outside": [z]})
+    assert got(roof, None) == ["L1WX"]          # no flat ground stated: each on its own ground, Level 2's kept out
     assert got(base, {"flat": -20}) == [] and got(base, {"spots": [[0, 0, 0], [60, 30, -12]]}) == []
     for floor in (-10, None):
         sunk = copy.deepcopy(base)
@@ -1476,8 +1483,24 @@ def test_an_offered_door_outs_swing_is_not_known_until_it_is_marked():
 
 
 def test_the_revit_add_in_reads_the_readings_by_the_answers_key():
-    """The worker's answer key the Revit add-in reads (ExitDoorReadings.cs) is the one egress.py sends."""
+    """The worker's answer key the Revit add-in reads (ExitDoorReadings.cs) is the one egress.check returns (pinned
+    end to end by design_checker's test_exit_door_reading_lines) and the one check.py forwards to the answer's top level
+    in both its answers, beside C2's none_readings (round 1: a bare string anywhere in a file proved nothing)."""
+    import re
     repo = Path(__file__).resolve().parents[3]
     cs = (repo / "apps/revit_addin/src/Gordium.Revit.Reading/ExitDoorReadings.cs").read_text(encoding="utf-8")
-    py = (repo / "packages/design_checker/design_checker/egress.py").read_text(encoding="utf-8")
-    assert '"exit_door_readings"' in cs and '"exit_door_readings"' in py
+    assert re.search(r'GetProperty\("exit_door_readings"|TryGetProperty\("exit_door_readings"', cs), "the add-in's key"
+    check = (repo / "packages/design_checker/design_checker/check.py").read_text(encoding="utf-8")
+    forwarded = re.findall(r'"none_readings",\s*"exit_door_readings"\) if k in law\}', check)
+    assert len(forwarded) == 2, forwarded
+
+
+def test_an_offers_words_say_read_only_where_the_doors_own_ground_was_read():
+    """Round 1: the reason said "the ground read outside it" where only the stated flat ground stood behind it."""
+    d = _four_unit_unmarked()
+    d["openings"] = list(d.get("openings") or []) + [
+        {"id": "L1WO", "name": "west door", "room": "L1SW", "operation": "side_hinged_door", "ground_outside": [-0.5]}]
+    got = measure(d, ground={"flat": 0})["exit_door_readings"]
+    assert "the ground read outside it 6.0 in below its floor" in got["L1WO"], got["L1WO"]
+    assert "the stated flat ground level with its floor" in got["L1EO"], got["L1EO"]
+    assert "read outside" not in got["L1EO"]

@@ -1232,6 +1232,15 @@ public sealed class SetupDraft
             _picked[(mark.Guid, id)] = (word, name);
     }
 
+    /// <summary>Whether the architect picked anything for the element's mark on its menu, whatever the name it was picked
+    /// under: a pick that writes nothing (Not an exit over a blank) still answers it, so no suggestion of Gordium's is
+    /// written over it (review round 1 of GOD-98: a page's Accept wrote one over the architect's Not an exit).</summary>
+    public bool HasPick(MarkDefinition mark, string id)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        return _picked.ContainsKey((mark.Guid, id));
+    }
+
     /// <summary>The architect's pick for the element, while it has the name it was picked under; else null.</summary>
     public string? Picked(MarkDefinition mark, string id, string name)
     {

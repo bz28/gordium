@@ -29,19 +29,25 @@ to the same lesson: the simple, safe superset with an honest "to confirm".
    - the door isn't marked any exit (a word the architect wrote stands);
    - it leads past the building's outline, never onto a porch or balcony room (#357's rounds 2 to 4, merge train 2);
    - the stair room's own floor is read, and the ground read outside the door (its `ground_outside`) and the stated
-     flat ground, every value of each that is given, is at or below that floor and at most 7 in below it
+     flat ground, every value of each that is given, is at or below that floor and at most 7 in below it (a value at
+     the door that can't be read keeps it from being offered; the reason says "the ground read outside it" only where
+     the door's own was read, else "the stated flat ground")
      (`EXTERIOR_STEP_MOST`, BCNYS 1010.1.4 exception 2). This only tells a door at the ground from one onto a deck,
      a balcony or an areaway. It never passes 1010.1.4: the door's landing is that rule's own row.
 3. **One click.** The Setup's Exits line suggests "Exterior door at discharge" on each, with the reason; Accept writes
    it, Save never does. Never over a word the mark holds (one Gordium doesn't read included), nor over the
-   architect's own contrary note ("NOT EGRESS"). The architect's "Not an exit" in the same session overrides it.
+   architect's own contrary note ("NOT EGRESS"). The architect's "Not an exit" overrides it: no Accept, the page's or
+   the card's, writes over that pick, and the add-in keeps the refusal by project while Revit is open, so a Save that
+   forgets the pick (it writes nothing over a blank) doesn't bring the suggestion back (review round 1).
 4. **Said where it matters.** Until it is marked, each story's withheld figures say why: "Stair 1's door out (D22)
    isn't marked an exterior exit door: Gordium reads it as one, to confirm in Setup".
 
 ## Limits
 
-- A door refused in an earlier session is blank, so it is suggested again after the next check. Accepting it is still
-  the architect's click on a visible suggestion with its reason.
+- A door refused before Revit was last closed is blank, so it is suggested again after the next check. Accepting it is
+  still the architect's click on a visible suggestion with its reason.
+- The suggestion is the last check's reading ("the last check's reading: …"), kept until the next check: a ground or
+  floor changed since shows the reason as it was until then.
 - A building whose lowest level is a level with nothing drawn on it, or whose doors out are on two levels (a
   hillside), gets no reading: the architect marks the door.
 - Stair 2 of the twelve-unit test building empties into the corridor (1028.2 exception 1): still one decision, not

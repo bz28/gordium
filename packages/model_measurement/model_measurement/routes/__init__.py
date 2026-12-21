@@ -1725,7 +1725,7 @@ def _past_the_outline(story, d, room) -> bool:
 # from one onto a deck, a balcony or an areaway: it never passes 1010.1.4, whose own rows measure the door's floors
 EXTERIOR_STEP_MOST = 7.0     # in
 
-OFFERED = ("{door} leads straight outside from {stair}'s floor on {level}, the lowest level, the ground read outside it "
+OFFERED = ("{door} leads straight outside from {stair}'s floor on {level}, the lowest level, {source} "
            "{ground} (BCNYS 1010.1.4 exception 2 allows {most:g} in: this only tells a door at the ground, its landing "
            "is checked on its own)")
 OFFERED_WHY = ("{stair}'s door out ({door}) isn't marked an exterior exit door: Gordium reads it as one, to confirm in "
@@ -1734,15 +1734,17 @@ OFFERED_WHY = ("{stair}'s door out ({door}) isn't marked an exterior exit door: 
 
 def _door_grounds(description) -> dict:
     """{door id: [the ground read outside it, in description units]} from the openings list (a door is listed there too,
-    by its id, with `ground_outside`: one value or a list). A door with any value not a number is left out."""
+    by its id, with `ground_outside`: one value or a list). A door with any value not a number is listed with None
+    (review round 1 of GOD-98: left out, it fell back to the stated ground alone and could be offered on a ground its
+    own read value rules out): never offered."""
     out = {}
     for o in _listed(description, "openings"):
         if not isinstance(o, dict) or not isinstance(o.get("id"), str) or o.get("ground_outside") is None:
             continue
         g = o["ground_outside"]
         values = g if isinstance(g, list) else [g]
-        if values and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in values):
-            out[o["id"]] = list(values)
+        out[o["id"]] = [v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else None
+                        for v in values] or [None]
     return out
 
 
@@ -1772,13 +1774,16 @@ def _exit_doors_offered(story, stairs_here, own, lowest, floors_of, description,
             if set(d.sides) != {e, OUTSIDE} or d.exit_kind or not _past_the_outline(story, d, e) or (
                     sent_outside is not None and d.id not in sent_outside):
                 continue
-            here = [_inches(description, g) for g in grounds.get(d.id, [])] + ([grade] if grade is not None else [])
+            read = grounds.get(d.id, [])
+            here = [None if g is None else _inches(description, g) for g in read] + ([grade] if grade is not None else [])
             if not here or None in here or not all(at - EXTERIOR_STEP_MOST - SAME <= g <= at + SAME for g in here):
                 continue                                 # no ground read at it, or ground above the floor or a step
             drop = at - min(here)                        # more below: a deck's, a balcony's or an areaway's door
             ground = "level with its floor" if drop <= SAME else f"{drop:.1f} in below its floor"
+            # round 1: the ground said "read" only where the door's own was read, else the stated flat ground
+            source = "the ground read outside it" if read else "the stated flat ground"
             offered[d.id] = OFFERED.format(door=d.name, stair=story.rooms[e].name, level=story.name, ground=ground,
-                                           most=EXTERIOR_STEP_MOST)
+                                           source=source, most=EXTERIOR_STEP_MOST)
             names.append(d.name)
         if names:
             whys[e] = OFFERED_WHY.format(stair=story.rooms[e].name, door=", ".join(names))

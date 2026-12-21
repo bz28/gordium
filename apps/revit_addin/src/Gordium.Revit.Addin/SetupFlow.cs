@@ -75,7 +75,7 @@ internal static class SetupRun
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc),
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null,
-                                                             _doc is not null && ExitDoors.TryGetValue(Key(_doc), out var outs) ? outs : null);
+                                                             _doc is null ? null : ExitDoorsOffered(_doc));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -209,6 +209,35 @@ internal static class SetupRun
 
     /// <summary>The stairs' doors out each project's last check read, not marked (GOD-98), by project.</summary>
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> ExitDoors = new(StringComparer.Ordinal);
+
+    /// <summary>The doors the architect picked Not an exit on, by project, while Revit is open (review round 1 of GOD-98:
+    /// the pick writes nothing over a blank Exit, so once a Save forgot it the door was suggested again, and an Accept
+    /// could write it an exit). Kept from the pick itself, saved or not (a pick discarded still keeps the suggestion
+    /// away: never the unsafe side); a later pick of an exit kind, or taking the pick back, ends it.</summary>
+    private static readonly Dictionary<string, HashSet<string>> RefusedExitDoors = new(StringComparer.Ordinal);
+
+    /// <summary>The project's doors out to suggest: the last check's, less any the architect refused.</summary>
+    internal static IReadOnlyDictionary<string, string>? ExitDoorsOffered(Document doc)
+    {
+        if (!ExitDoors.TryGetValue(Key(doc), out var outs))
+            return null;
+        return RefusedExitDoors.TryGetValue(Key(doc), out var refused)
+            ? outs.Where(kv => !refused.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal)
+            : outs;
+    }
+
+    /// <summary>Keeps or ends the architect's refusal of a door as an exit (<see cref="RefusedExitDoors"/>).</summary>
+    internal static void ExitPicked(Document doc, string door, string? word)
+    {
+        if (word == PickLists.NotAnExit)
+        {
+            if (!RefusedExitDoors.TryGetValue(Key(doc), out var set))
+                RefusedExitDoors[Key(doc)] = set = new HashSet<string>(StringComparer.Ordinal);
+            set.Add(door);
+        }
+        else if (RefusedExitDoors.TryGetValue(Key(doc), out var set))
+            set.Remove(door);
+    }
 
     /// <summary>The kept facts nothing the last check would run reads, only while the core facts and every fact the code
     /// choice reads are as they were when it was made (Follows Building Code, the use, the units changed in Revit since:
@@ -487,8 +516,10 @@ internal static class SetupRun
                 ShowTab("");
             Redraw();
         },
+        // never one over a pick of the architect's on a menu, one writing nothing among them (Not an exit over a blank:
+        // review round 1 of GOD-98)
         Accept: accepted => Write("Accept suggestions", SetupWrites.SuggestionsTransaction,
-                                  () => (SetupWrites.Accept(accepted), [])),
+                                  () => (SetupWrites.Accept([.. accepted.Where(s => !Draft.HasPick(s.Mark, s.Element))]), [])),
         Select: Select,
         PickStreet: PickStreet,
         Anyway: () => ResultsPane.Post("Check now anyway", ui =>
@@ -618,6 +649,8 @@ internal static class SetupRun
         // a per-room Yes / No box ticked or unticked (GOD-21 idea 2): the draft only, written on Save
         Pick = (mark, id, name, word) =>
         {
+            if (mark.Guid == Marks.Exit.Guid && _doc is not null)
+                ExitPicked(_doc, id, word);
             Draft.Pick(mark, id, name, word);
             Redraw();
         },

@@ -279,8 +279,21 @@ public static class ListPages
     {
         ArgumentNullException.ThrowIfNull(accepted);
         var own = Writes(screen, draft, list);
-        var mine = own.Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        var mine = Answered(screen, draft, list);
         return [.. SetupWrites.Accept(accepted).Where(w => !mine.Contains((w.Element, w.Mark.Guid))), .. own];
+    }
+
+    /// <summary>The elements and marks the architect answered on the page: each the page's own Save writes, and each
+    /// picked on a menu even where the pick writes nothing (Not an exit over a blank Exit: review round 1 of GOD-98, a
+    /// page's Accept wrote Gordium's suggested exit over the architect's refusal). Gordium's suggestion is never taken
+    /// over either.</summary>
+    private static HashSet<(string, Guid)> Answered(SetupScreen screen, SetupDraft? draft, string list)
+    {
+        var set = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        if (draft is not null && screen.Lines.FirstOrDefault(l => l.Key == list) is { Picks.Count: > 0 } line)
+            foreach (var e in line.Picks.Where(e => draft.HasPick(line.Mark, e.Id)))
+                set.Add((e.Id, line.Mark.Guid));
+        return set;
     }
 
     /// <summary>What step 3 says once a page's Accept is written: Gordium's picks and answers (<paramref name="picks"/>,
@@ -289,7 +302,7 @@ public static class ListPages
     {
         ArgumentNullException.ThrowIfNull(accepted);
         var (p, a) = UnsavedParts(screen, draft, list);
-        var mine = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        var mine = Answered(screen, draft, list);
         var replaced = SetupWrites.Accept(accepted).Count(w => mine.Contains((w.Element, w.Mark.Guid)));
         var fromAnswers = Math.Min(replaced, answers);
         return SavedWords(Math.Max(0, picks - (replaced - fromAnswers)) + p, answers - fromAnswers + a, name);
@@ -317,7 +330,7 @@ public static class ListPages
     public static IReadOnlyList<Suggestion> NotAnswered(SetupScreen screen, SetupDraft? draft, string list, IReadOnlyList<Suggestion> suggestions)
     {
         ArgumentNullException.ThrowIfNull(suggestions);
-        var mine = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
+        var mine = Answered(screen, draft, list);
         return [.. suggestions.Where(x => !SetupWrites.Accept([x]).Any(w => mine.Contains((w.Element, w.Mark.Guid))))];
     }
 
