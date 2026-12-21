@@ -606,6 +606,22 @@ labels:
       group 9h.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:boarding_house:
+    label: reference
+    topic: definitions
+    reason: 'Defines BOARDING HOUSE, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 35
+      lines:
+      - 11
+      - 11
+      quote: '[BG] BOARDING HOUSE. A building arranged or used for lodging for compensation, with or without meals, and not
+        occupied as a'
+    piece_sha256: 287a5d374a224e6ac5a6c8edf2d5409f879dda45dc33f5fef5d7011f1e47f7e3
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:boiling_point:
     label: reference
     topic: definitions
@@ -819,6 +835,22 @@ labels:
       in by section group 7c (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): a term EXISTING BUILDING uses.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:clinic_outpatient:
+    label: reference
+    topic: definitions
+    reason: 'Defines CLINIC, OUTPATIENT, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 37
+      lines:
+      - 18
+      - 18
+      quote: '[BG] CLINIC, OUTPATIENT. Buildings or portions thereof used to provide medical care on less than a 24-hour basis
+        to persons who are'
+    piece_sha256: b8578c56e9c4023ca9ed890f923d96384b45c2da2217c59f9a1ef316df34582d
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:closed_system:
     label: reference
     topic: definitions
@@ -1017,6 +1049,22 @@ labels:
         that are not fire-resistance rated for a prescribed period of time.'
     piece_sha256: c638ef67392feb01545bd6ff5df3e60144add116f647013394a18c9f0eb3fb87
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 7 part d.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:congregate_living_facilities:
+    label: reference
+    topic: definitions
+    reason: 'Defines CONGREGATE LIVING FACILITIES, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 38
+      lines:
+      - 42
+      - 42
+      quote: '[BG] CONGREGATE LIVING FACILITIES. A building or part thereof that contains sleeping units where residents share
+        bathroom or'
+    piece_sha256: 17d9ecc08f0ca007ab3e438e369073ec98ca3280af2bbea2bffe0a26e19b64f3
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:constant_latching_bolt:
@@ -2921,6 +2969,21 @@ labels:
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 4 part a.
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:foster_care_facilities:
+    label: reference
+    topic: definitions
+    reason: 'Defines FOSTER CARE FACILITIES, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 47
+      lines:
+      - 39
+      - 39
+      quote: '[BG] FOSTER CARE FACILITIES. Facilities that provide care to more than five children, 2 1/2 years of age or less.'
+    piece_sha256: 8b597a8b36f30f143e99b7e70677b1c23c2c13044e511bac267b8da89614bef4
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:gaming:
     label: reference
     topic: definitions
@@ -2937,6 +3000,22 @@ labels:
     piece_sha256: 9e34f6a3b1f471878dad116d68edce2c9efbdb91a5057197cf505582ee43a4c0
     notes: 'Drafted by hand in a Claude Code session (2026-11-23); no recorded labeling run. Brought in for section group
       3 (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): occupant loads from each room''s function.'
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:gaming_area:
+    label: reference
+    topic: definitions
+    reason: 'Defines GAMING AREA, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 48
+      lines:
+      - 6
+      - 6
+      quote: '[BE] GAMING AREA. Single or multiple areas of a building or facility where gaming machines or tables are present
+        and gaming occurs,'
+    piece_sha256: bb7b438df5537cbff484fdc856b43e7dd7ae7541fe7164b8c4ec7feca45ae936
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:gas_room:
@@ -3135,6 +3214,22 @@ labels:
       quote: '[BS] GYPSUM WALLBOARD. A gypsum board used primarily as an interior surfacing for building structures.'
     piece_sha256: da312c049ff9ef383c20daa48ba6a3aead7a5c5e4a8fe6827e90bafc823d7229
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 7 part d.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:group_home:
+    label: reference
+    topic: definitions
+    reason: 'Defines GROUP HOME, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 48
+      lines:
+      - 53
+      - 53
+      quote: '[BG] GROUP HOME. A facility for social rehabilitation, substance abuse or mental health problems that contains
+        a group housing'
+    piece_sha256: 578d8b5b1aa9717ed0f0e75877847056ca32aedc63f940d0919c93c8f3bb4118
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:guard:
@@ -4293,6 +4388,21 @@ labels:
       table''s limit for some condition.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:medical_care:
+    label: reference
+    topic: definitions
+    reason: 'Defines MEDICAL CARE, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 53
+      lines:
+      - 52
+      - 52
+      quote: '[BG] MEDICAL CARE. Care involving medical or surgical procedures, nursing or for psychiatric purposes.'
+    piece_sha256: 25be003411ef9cbfa07ef0632eed39e6f3cec31806d3b11be74c84efed2fc076
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:membrane_penetration:
     label: reference
     topic: definitions
@@ -4662,6 +4772,21 @@ labels:
         for which loads are specified in Chapter 16.'
     piece_sha256: 49cd2ed061db5730079218748eb981813139ed4433fa12a4989af096de9912d0
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Chapter 4 part b.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:outpatient_clinic:
+    label: reference
+    topic: definitions
+    reason: 'Defines OUTPATIENT CLINIC, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 56
+      lines:
+      - 5
+      - 5
+      quote: OUTPATIENT CLINIC. See “Clinic, outpatient.”
+    piece_sha256: 0ce8a30c71c13d955fd3e821712704d1f089da078dc1e117c004ecf79dea12ec
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:overhead_doorstop:
@@ -5997,6 +6122,22 @@ labels:
       and 1011.11 use (spiral stairways'' exceptions).'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:standby_power_system:
+    label: reference
+    topic: definitions
+    reason: 'Defines STANDBY POWER SYSTEM, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 62
+      lines:
+      - 12
+      - 12
+      quote: '[F] STANDBY POWER SYSTEM. A source of automatic electric power of a required capacity and duration to operate
+        required building,'
+    piece_sha256: 8eaf43923cdaa1c0fa87d653a6d688bcc26d8341d6274a415ec85bed6b3af056
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:steep_slope:
     label: reference
     topic: definitions
@@ -6208,6 +6349,38 @@ labels:
       3 (docs/decisions/2026-11-23_ny_building_egress_all_occupancies.md): occupant loads from each room''s function.'
     drafted_by: claude_code/claude-opus-5-5
     status: draft
+  202:swimming_pool_public_public_pool:
+    label: reference
+    topic: definitions
+    reason: 'Defines SWIMMING POOL, PUBLIC (Public Pool), a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 64
+      lines:
+      - 20
+      - 20
+      quote: '[NY] SWIMMING POOL, PUBLIC (Public Pool). A swimming pool, other than a residential pool, that is intended to
+        be used for swim-'
+    piece_sha256: ebbc6fdf9294d2721fcf0850b7792e32910394ecb20c7981525ef1f3900fde6f
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:swimming_pool_residential_residential_pool:
+    label: reference
+    topic: definitions
+    reason: 'Defines SWIMMING POOL, RESIDENTIAL (Residential Pool), a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 64
+      lines:
+      - 23
+      - 23
+      quote: '[NY] SWIMMING POOL, RESIDENTIAL (Residential Pool). A swimming pool intended for use that is accessory to a residential
+        setting'
+    piece_sha256: 04dd166dbe8faf129283818627d4dc5ef0593d7ce6d1cba9418ab700991fbfa3
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
   202:t_rating:
     label: reference
     topic: definitions
@@ -6378,6 +6551,21 @@ labels:
         300 grams each.'
     piece_sha256: 9de644cc23aeec8fa18518c873b3349d8b892f0d485233d63848da54634770cb
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 9c.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  202:transient:
+    label: reference
+    topic: definitions
+    reason: 'Defines TRANSIENT, a word the Chapter 29 sections use: a definition, no requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 65
+      lines:
+      - 20
+      - 20
+      quote: '[BG] TRANSIENT. Occupancy of a dwelling unit or sleeping unit for not more than 30 days.'
+    piece_sha256: 3d041f4d18844c7446e48a71f6bfc1853d4d101faad714cf13bb0f41395a7ac1
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   202:trim:
@@ -29518,5 +29706,573 @@ labels:
         greater than that which is required for normal operation of the emergency escape and rescue opening.
     piece_sha256: d884e0779fcbde1eab23289444130900a02cce7316a1f75819573f99cfc30b1e
     notes: Drafted by hand in a Claude Code session (2026-11-26); no recorded labeling run. Section group 8c.
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2901':
+    label: not_for_checking
+    topic: plumbing_fixtures
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 658
+      lines:
+      - 9
+      - 9
+      quote: SECTION 2901—GENERAL
+    piece_sha256: 891977979a1a97d2bbec6af9ebe46cf65ecdf16258b90eb5d30bb2d182615bbe
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2901.1':
+    label: reference
+    topic: plumbing_fixtures
+    reason: 'The chapter''s scope: this chapter and the Plumbing Code of New York State (not brought in) govern plumbing, toilet
+      and bathing rooms are built by Section 1210 (not brought in): pointers, no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 658
+      lines:
+      - 10
+      - 10
+      quote: '[NY] 2901.1 Scope. The provisions of this chapter and the Plumbing Code of New York State shall govern the design,
+        construction,'
+    piece_sha256: f26af8869f223e8aeb3f903d111661a51cc3e61d75866fed1d50b8f79d2582e3
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902':
+    label: not_for_checking
+    topic: plumbing_fixtures
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 658
+      lines:
+      - 17
+      - 17
+      quote: SECTION 2902—MINIMUM PLUMBING FACILITIES
+    piece_sha256: 41804c01ff4ec381b48eddafdd835c365d6616668abaa5ce5fd9a6b84d2b5af0
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.1':
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'The building must have at least the number of plumbing fixtures Table 2902.1 gives for its actual use: a count
+      code can check once the fixtures and occupant load are known; a use the table doesn''t list is the code official''s.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 658
+      lines:
+      - 18
+      - 18
+      quote: Plumbing fixtures shall be provided in the minimum number as shown in Table 2902.1
+    piece_sha256: ed99f4fd0d3e60f67553ab559f85db30c87f240662f5dfed0364460447e77a5d
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  Table 2902.1:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'The fixture ratios (water closets, lavatories, bathtubs or showers, drinking fountains, other) for each use, with
+      notes a to g: the numbers 2902.1''s count reads.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 659
+      lines:
+      - 25
+      - 25
+      quote: 1 per 75 1 per 75 1 per 200 — 1 per 500
+    piece_sha256: 76f2c0b15538d2b20a1a292731b0499434a6d1b4f25a5c6505dd1b6d94807e65
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.1.1:
+    label: reference
+    topic: plumbing_fixtures
+    reason: 'How the fixture count is worked out: the occupant load halved for each sex, fractions rounded up, mixed occupancies''
+      fractions summed first; its exceptions change the method, not the requirement.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 5
+      - 5
+      quote: Fractional numbers resulting from applying the fixture ratios of Table 2902.1 shall be
+    piece_sha256: 869882f2cb606531592a67838ff03713dbc5a459db3d8746b083e77657a470dd
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.1.2:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'Single-user toilet and bathing rooms count toward the total, deducted proportionately, and must be identified for
+      use by all persons: a sign and an allocation a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 14
+      - 14
+      quote: The plumbing fixtures located in single-user toilet facil-
+    piece_sha256: a8a68925883f5640dcd07e31af45bef1f2205fc6e2bc1088c85b4897d4e380f4
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.1.3:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'Where two or more toilet facilities serve each sex, lavatories are distributed in proportion to the water closets:
+      a count per toilet room.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 22
+      - 22
+      quote: Where two or more toilet facilities are provided for each sex, the required number of lavato-
+    piece_sha256: 51c6f23a92a22c73c3aac7ab6a0b06ff3cf5d2a21f01bbe3285577e762e91019
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.1.4:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'Public swimming pool facilities need dressing facilities and cleansing and rinse showers as 2902.1.4.1 to 2902.1.4.3
+      require: a requirement whose numbers are in the parts under it.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 25
+      - 25
+      quote: indoor and outdoor public swimming pool facilities shall have dressing
+    piece_sha256: 6c66df3eb7fe7002c6053dc8197b86ff3d50ee3090b131abb4b5addacabfe341
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.1.4.1:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'A pool with less than 7,500 square feet of water area needs dressing facilities and at least one cleansing shower
+      for each sex: a number and an area.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 27
+      - 27
+      quote: Facilities that have less than 7500 gross square feet (697 m[fn2]) of water
+    piece_sha256: 65c36f9e644bcc44889422b0c42a93a5ef1090cf8d6b7b6de6abb81c073b0b81
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.1.4.2:
+    label: rule
+    topic: plumbing_fixtures
+    reason: A pool with 7,500 square feet of water area or more needs one cleansing shower for each sex per 7,500 square feet
+      or part of it, rounded up.
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 30
+      - 30
+      quote: Facilities that have 7500 gross square feet (697 m[fn2]) or more of water
+    piece_sha256: c9789a0b31dba02c9a3c729241efc01427622fbac9778422904e8625432a94c8
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.1.4.3:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'At least one rinse shower on the deck or at the entrance of each pool: a count.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 35
+      - 35
+      quote: less than one rinse shower shall be provided on the deck of or at the entrance of each pool.
+    piece_sha256: cff87b43087a193f8eb445f638bb6e3c9a858e8493d908009accf4eadb3c507f
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.2':
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'Separate facilities for each sex where fixtures are required, with exceptions by use and occupant load (15, 100
+      and 25 or fewer) and for all-gender rooms: code can check the occupant loads.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 36
+      - 36
+      quote: Where plumbing fixtures are required, separate facilities shall be provided for each sex.
+    piece_sha256: c27b3582518567173275624af7d37921f2ffa0e20150d566bbaec7e7b3ff9de6
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.3':
+    label: rule
+    topic: plumbing_fixtures
+    reason: Public toilet facilities for customers, patrons and visitors, and toilet facilities for employees; not required
+      for unattended parking garages or quick-transaction spaces of 300 square feet or less.
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 663
+      lines:
+      - 51
+      - 51
+      quote: For structures and tenant spaces intended for public utilization, customers,
+    piece_sha256: 2b6addb8b6504b5eb25735ec5d170f1f8d3278a670d25757cc6cc8a2135bf062
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.3.1:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'The route to public toilets must not pass through kitchens, storage rooms or closets, and they must be open whenever
+      the building is: the route a person checks, and an operating rule.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 3
+      - 3
+      quote: The route to the public toilet facilities required by Section 2902.3 shall not pass through kitchens, storage
+    piece_sha256: 385cdbbf7dc94be5356ff974072ff4d5d5c8f35accc577df99723433887e17ce
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.3.2:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'A toilet facility may not open directly into a room where food is prepared for the public: a room adjacency code
+      can check from the rooms'' uses.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 6
+      - 6
+      quote: Toilet facilities shall not open directly into a room used for the preparation
+    piece_sha256: a9b47eb153cf4d2c35ec113ea22721e9bd843c213b2957123c85a186bb7b6d9e
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.3.3:
+    label: rule
+    topic: plumbing_fixtures
+    reason: Required toilet facilities (outside malls) at most one story above or below the space they serve, and at most 500
+      feet of travel away; the exceptions for factories and Group S need the code official's approval.
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 10
+      - 10
+      quote: the path of travel to such facilities shall not exceed a distance of 500 feet (152 m).
+    piece_sha256: 1a996c88b3f6f41acf5aaecc189ba74cdf5d5b93f184b82a2bace8f17da0ae30
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.3.4:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'In malls, required toilet facilities at most one story away and 300 feet of travel, measured from each store''s
+      main entrance: a distance.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 20
+      - 20
+      quote: path of travel to such facilities shall not exceed a distance of 300 feet (91 m).
+    piece_sha256: 249c272e7bf43416eaa43de0ee4f7b3b5ffba0059e2a31f6d55edadf08155c43
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.3.5:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'Pay toilets only beyond the required number, and required toilets free of charge: an operating rule a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 27
+      - 27
+      quote: Required toilet facilities shall be free of charge.
+    piece_sha256: ef75bbc3c258bd8ca05618fa409718c16bd3f1acc9c92ae5f218e2af7eeaac7d
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.3.6:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'A multiple-occupant toilet room''s egress door is not lockable from inside, unless its exception''s three conditions
+      are met: hardware a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 28
+      - 28
+      quote: Where a toilet facility is provided for the use of multiple occupants, the egress door for the room shall
+    piece_sha256: a79f2a4ec19bbdd721d7ae8e81a55301b7935bfa170eea3321feb9545de56aa7
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.4':
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'Signs at each required public toilet facility saying who may use it, readily visible near its entrance: a sign
+      a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 36
+      - 36
+      quote: Required public toilet facilities shall be provided with signs that indicate whether the facility is to be used
+        by
+    piece_sha256: 36351f9c676548c6ce266c704e70b21bd054eabb100389ecf5fc2a69242d78cd
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.4.1:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'Directional signs to the required public toilet facilities, seen from the main entrance: a sign a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 42
+      - 42
+      quote: Directional signage indicating the route to the required public toilet facilities shall be posted in
+    piece_sha256: 050edaf43a0f5dc32982bb3ed6d8a9f3e0b99981802be66e7885cf3dcb63f355
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.5':
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'Drinking fountains may be outside a tenant space if public ones are within 500 feet of travel (300 feet in a mall)
+      and one story: a distance.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 45
+      - 45
+      quote: Drinking fountains shall not be required to be located in individual tenant spaces provided
+    piece_sha256: 4f53bdc12e634df4462492c95c2c33381a5471d98c985ea98c132019cad4686a
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.6':
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'No drinking fountain is required for an occupant load of 15 or fewer: a number that changes Table 2902.1''s count.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 49
+      - 49
+      quote: Drinking fountains shall not be required for an occupant load of 15 or fewer.
+    piece_sha256: 24d58dfe1f492dba9fcac35f10b0e8bbd2bc5ec953e05841e46fc14d251ef057
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.7':
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'In a covered mall, service sinks may be outside a tenant space if within 300 feet of travel and one story, and
+      service sinks are on an accessible route: a distance.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 50
+      - 50
+      quote: Service sinks shall not be required to be located in individual tenant spaces in a covered mall
+    piece_sha256: f7add6546d29cd2703e4acfcc1fc5c3a463bc04ae2a2203db8ed3fb51d4f002a
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.8':
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'Buildings of five or more stories that pump public water to Group I-1, I-2, R-1, R-2 or R-4 units need emergency
+      water fixtures, unless the pumps have emergency or standby power: stories code can count, the pumps a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 664
+      lines:
+      - 53
+      - 53
+      quote: Buildings five or more stories in height that supply
+    piece_sha256: faa9caf99499886790c81c3c498c8fdbc2abb92b6324271b1b7e26cd8a1e061a
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.8.1:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'What an emergency water fixture is and where it discharges (Plumbing Code sections, not brought in): a fixture
+      a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 7
+      - 7
+      quote: 1. A sink conforming to Section 419 of the Plumbing Code of New York State.
+    piece_sha256: f78bd040358d54ba624a2e970309f474c531f006ff5d58f95935ffc30718d90f
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.8.2:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'One emergency water fixture for each 100 occupants of the building: a count from the occupant load.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 9
+      - 9
+      quote: One such fixture shall be provided for each 100 occupants as
+    piece_sha256: 8627f9ab56ae3d6f0e361a500442433e3cbd4d867ce853f4000270931ce8876d
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.8.3:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'Emergency water fixtures indoors in common areas, never in a bathroom or toilet room, and at least 5 percent (at
+      least one) accessible: rooms and a count.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 13
+      - 13
+      quote: 1. Fixtures shall be located indoors, in one or more common areas of the building, and shall not be located in
+        a bath-
+    piece_sha256: 25633c6126a2ef1848941dfc84de9454da211086681d859912328ec4c7c5d990
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2902.8.4:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'Emergency water fixtures identified by a legible sign: a sign a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 19
+      - 19
+      quote: 'be identified by a legible sign stating:'
+    piece_sha256: c1dca589844758757f110f28544c84f23e622bfc2b2ca557c6d9b3e03034c3f0
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2902.9':
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'New grease interceptors comply with Section 1003.3 of the Plumbing Code of New York State (not brought in): a person
+      checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 21
+      - 21
+      quote: new grease interceptors
+    piece_sha256: 8faa67ee63cb775d44a6a93e070605e765f6d8b7e875e70af74b9466e02c8279
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2903':
+    label: not_for_checking
+    topic: plumbing_fixtures
+    reason: 'A heading only: its title, with no requirement of its own.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 23
+      - 23
+      quote: '[P] SECTION 2903—INSTALLATION OF FIXTURES'
+    piece_sha256: 974d84d73a34c77fe99952ca43906aff5a5b83cc6f9d3fa3bc3a67e5cc2e911d
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  '2903.1':
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'Fixtures set level and aligned with the walls next to them: installation a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 24
+      - 24
+      quote: Fixtures shall be set level and in proper alignment with reference to adjacent walls.
+    piece_sha256: 7570e4dde798310dba5fb7c80f34ce0a5ddc2a3cfd1124d5abb488bce9262f2b
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2903.1.1:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'Clearances for water closets, urinals, lavatories and bidets (15 inches to a side wall, 30 inches center to center,
+      21 inches in front) and compartment sizes (30 by 60 inches, or 30 by 56 wall-hung): dimensions code can measure.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 25
+      - 25
+      quote: A water closet, urinal, lavatory or bidet shall not be set closer than 15
+    piece_sha256: cbb51236bca9df587342c13e9ef13b932f0298f119c82b95d2893dc8d7ac1d01
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2903.1.2:
+    label: rule
+    topic: plumbing_fixtures
+    reason: 'In employee and public toilet rooms the required lavatory is in the same room as the required water closet: a room''s
+      fixtures.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 34
+      - 34
+      quote: In employee and public toilet rooms, the required lavatory shall be located in the same room as
+    piece_sha256: b9e45bf8c5aa276c82b2fba2a840d6980bf97dc51af65ad0c21800a299d5da1e
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
+    drafted_by: claude_code/claude-opus-5-5
+    status: draft
+  2903.1.3:
+    label: flag
+    topic: plumbing_fixtures
+    reason: 'Piping, fixtures and equipment must not interfere with windows, doors or other egress openings: a person checks.'
+    sources:
+    - file: gov.ny.building.2025.pdf
+      page: 665
+      lines:
+      - 36
+      - 36
+      quote: Piping, fixtures or equipment shall not be located in such a manner as to interfere
+    piece_sha256: 7535b61bf1396276a5f56fa379621573ef738d282d39ef379a0bd5cdcd7e2428
+    notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5
     status: draft
