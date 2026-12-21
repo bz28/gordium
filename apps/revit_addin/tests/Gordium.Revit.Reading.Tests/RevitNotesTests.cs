@@ -179,7 +179,7 @@ public sealed class RevitNotesTests
         Assert.Equal("Yes", exit["front"].Words);
         Assert.Equal("Yes", exit["upper"].Words);
         Assert.StartsWith("its Comments say \"EGRESS\": your note", exit["upper"].Basis);
-        Assert.EndsWith("one exit door (R318.2)", exit["upper"].Basis);            // the RCNYS's own section
+        Assert.EndsWith("one exit door (RCNYS R318.2)", exit["upper"].Basis);      // the RCNYS's own section, a house
     }
 
     /// <summary>A room whose name says nothing is suggested a sleeping room from its Occupancy; a room named "Kitchen" with
@@ -336,7 +336,7 @@ public sealed class RevitNotesTests
         var exit = Suggested(Lines(marked, [Side("front", "hall", null), Side("side", null, "hall")]), "exit_door");
         Assert.False(exit.TryGetValue("side", out var s) && s.Words == "Yes", note);
         Assert.Equal("Yes", exit["front"].Words);
-        Assert.EndsWith("Each dwelling unit needs one exit door (R318.2): keep Yes on its main one", exit["front"].Basis);
+        Assert.EndsWith("Each dwelling unit needs one exit door (RCNYS R318.2): keep Yes on its main one", exit["front"].Basis);
         Assert.NotNull(RevitNotes.Contrary(Door("d", note)));
         Assert.Null(RevitNotes.Contrary(Door("d", "EGRESS")));
         Assert.Null(RevitNotes.Contrary(Door("d")));

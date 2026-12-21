@@ -843,6 +843,14 @@ internal static class Program
                                 Check(exitLine.NeedsOne.Select(g => g.Name).SequenceEqual(["Apt 101", "Apt 104"])
                                       && said.Contains(FlatTicks.Header(exitLine, flatDraft)!),
                                       $"05k: the units needing an exit door counted in the head ({FlatTicks.Header(exitLine, flatDraft)})");
+                                // apartments, a use the Building Code covers: each pre-tick's hover cites the Building Code's
+                                // own section, never the Residential Code's R318.2 or "keep Yes on its main one" (live Revit
+                                // check, 2026-12-20)
+                                var preWhy = FlatTicks.Rows(exitLine, flatDraft).Where(r => r.Source == FlatSource.PreTicked).Select(r => r.Why).ToList();
+                                Check(preWhy.Count > 0 && preWhy.All(w => w.Contains("(BCNYS 1006.3.3)", StringComparison.Ordinal)
+                                                                         && !w.Contains("R318.2", StringComparison.Ordinal)
+                                                                         && !w.Contains("main one", StringComparison.Ordinal)),
+                                      $"05k: each pre-ticked door's hover cites BCNYS 1006.3.3, never R318.2 ({preWhy.FirstOrDefault()})");
                             }, width: 680);
                             // GOD-21's list pages (Ben, 2026-12-19): step 3 a short list of cards; a card opens its list's own page
                             // in place of them; Back (and Esc) closes it keeping every pick, the card counting those not saved;

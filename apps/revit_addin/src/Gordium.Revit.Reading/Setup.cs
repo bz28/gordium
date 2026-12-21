@@ -234,7 +234,7 @@ public sealed record YesNoElement(string Id, string Name, string? Level, bool? V
 }
 
 /// <summary>One room or dwelling unit that may need one Yes among its windows or doors: a bedroom its escape window
-/// (RCNYS R310.1 / R319.1, BCNYS 1031.2), a dwelling unit its exit door (R318.2). Every room is one, since the
+/// (RCNYS R310.1 / R319.1, BCNYS 1031.2), a dwelling unit its exit door (RCNYS R318.2: <see cref="StepThreeLaw"/>). Every room is one, since the
 /// architect may tick any as a sleeping room: <see cref="FlatTicks.Bedrooms"/> says which are bedrooms now.</summary>
 /// <param name="Key">The room's UniqueId, or "unit:" and the unit's number.</param>
 /// <param name="Name">The room or unit as the confirmation names it ("Bedroom 2", "Apartment 304").</param>
@@ -422,7 +422,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
             f.Mark == Marks.StreetEdge && streetOnLot == false && f.Current is not null && f.Problem is null
                 ? f with { Problem = SetupSteps.StreetOffLot } : f).ToList();
         var routes = !SetupWords.IsDwelling(use) && use is not null || SetupChecklist.AnyRouteMark(model);
-        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use);
+        // the code the last check decided, while nothing that decides it has changed since: the step 3 suggestions cite its
+        // sections where the form's own facts don't already say the Building Code (StepThreeLaw.Code)
+        var checkedCode = checkedUnder is { Decided: true } && !decidingChangedSince ? checkedUnder.Code : null;
+        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use, checkedCode);
         var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
@@ -1758,8 +1761,12 @@ public static class SetupChecklist
     /// <param name="groupsTyped">The occupancy groups the form holds, chosen and not saved yet (null: as saved).</param>
     /// <param name="projectUse">The project's use the form holds (null: as saved): Residential is offered only for a
     /// building of dwelling units (<see cref="MarkingList.DwellingUses"/>).</param>
+    /// <param name="checkedCode">The code the last check decided ("residential_code", "building_code"), while none of the
+    /// facts that decide it has changed since; else null. With <paramref name="buildingCode"/> and <paramref name="noun"/>,
+    /// it says which code's sections the suggestions cite (<see cref="StepThreeLaw.Code"/>).</param>
     public static IReadOnlyList<ChecklistLine> Build(RevitModel model, IReadOnlyList<OpeningSides> sides, string noun, bool routes,
-                                                     bool buildingCode = false, string? groupsTyped = null, string? projectUse = null)
+                                                     bool buildingCode = false, string? groupsTyped = null, string? projectUse = null,
+                                                     string? checkedCode = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(sides);
@@ -1771,6 +1778,10 @@ public static class SetupChecklist
         var side = sides.GroupBy(s => s.Id, StringComparer.Ordinal).ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var roomById = rooms.ToDictionary(r => r.UniqueId, StringComparer.Ordinal);
         bool? Yes(MarkedElement e, MarkDefinition m) => Marks.YesNo(MarkReading.Value(e, m));
+        // the code whose sections the suggestions cite: never the Residential Code's R318.2 on a building the Building Code
+        // governs (live Revit check, 2026-12-20: an R-2 apartment building's doors to the outside were pre-ticked "Each
+        // dwelling unit needs one exit door (R318.2): keep Yes on its main one")
+        var code = StepThreeLaw.Code(buildingCode, checkedCode, noun);
 
         // ---- sleeping rooms: suggested Yes from the name only; never a suggested No (it could hide a bedroom)
         var sleepingSuggested = new HashSet<string>(StringComparer.Ordinal);
@@ -1860,7 +1871,7 @@ public static class SetupChecklist
                 else if (chosen is not null)
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
                         $"{RoomName(room)}'s escape opening is {(already is not null ? "marked" : "suggested")} as {OpeningName(chosen)}; " +
-                        "one per sleeping room is what the law asks (R319.1)"));
+                        StepThreeLaw.EscapeOne(code)));
                 else if (string.Equals(OperationOf(w), "Fixed", StringComparison.OrdinalIgnoreCase))
                     escapeSuggestions.Add(new(w.UniqueId, false, Marks.EscapeOpening, new MarkValue(true, 0), "No", OpeningName(w),
                         "a fixed window doesn't open, so it can't be an escape opening"));
@@ -1895,7 +1906,7 @@ public static class SetupChecklist
             if (RevitNotes.ExitDoor(d) is { } note)               // the architect's own "EGRESS" on the door
             {
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
-                    $"{note.Basis}: your note. Each dwelling unit needs one exit door (R318.2)") { Noted = true });
+                    $"{note.Basis}: your note. {StepThreeLaw.NotedExitDoor(code)}") { Noted = true });
                 continue;
             }
             if (!side.TryGetValue(d.UniqueId, out var s))
@@ -1906,7 +1917,7 @@ public static class SetupChecklist
                 exitSuggestions.Add(new(d.UniqueId, false, Marks.ExitDoor, new MarkValue(true, 1), "Yes", OpeningName(d),
                     $"a door to the outside on {entry.LevelName ?? "the lowest level"} (one side has no Room: outside, or a space " +
                     $"with no Room such as a garage); {entry.LevelName ?? "that level"} is taken as the entry level, the lowest " +
-                    "with a door to the outside. Each dwelling unit needs one exit door (R318.2): keep Yes on its main one"));
+                    $"with a door to the outside. {StepThreeLaw.ExitDoor(code, routes)}"));
             // a Room that may be outdoors (a porch, a deck: MootMarks) leaves the door asked, as it may be the exit: never
             // a suggested No (review round 2 of the labelling eval, 2026-12-06)
             else if (HasRoom(s.FromRoom) && HasRoom(s.ToRoom) && !MootMarks.MayBeOutdoors(roomById[s.FromRoom!])
@@ -2019,7 +2030,7 @@ public static class SetupChecklist
                                      [.. outOf.Select(d => d.UniqueId)]));
             }
         // a house of one dwelling unit only (review round 8): a two-family or attached house, or one with an accessory
-        // dwelling unit, has an exit door per unit (R318.2), so "the house" needing one would misstate it
+        // dwelling unit, has an exit door per unit (RCNYS R318.2), so "the house" needing one would misstate it
         else if (noun == "house" && projectUse is { } one && one.StartsWith("one_family_detached", StringComparison.Ordinal)
                  && Marks.YesNo(SetupFacts.Get(model, Marks.AccessoryDwellingUnit)) != true)
         {
