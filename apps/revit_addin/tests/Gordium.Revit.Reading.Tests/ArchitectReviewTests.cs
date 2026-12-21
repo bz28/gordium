@@ -93,7 +93,11 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         {
             var v = m.Views!;
             if (Lay(m, new HashSet<string>()) is null)
+            {
+                // a made answer the tree doesn't draw is a failure, never a building quietly left out (review round 2)
+                Assert.False(MadeAnswers.Made.ContainsKey(name + ".json"), $"{name}: the tree draws nothing");
                 continue;
+            }
             seen++;
             var tree = v.Code.SelectMany(RowsUnder).DistinctBy(r => r.Id).ToList();
             var tally = PaneTree.Count(v);

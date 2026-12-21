@@ -270,7 +270,11 @@ public sealed class IssueGroupsTests(Xunit.Abstractions.ITestOutputHelper output
         foreach (var (name, m) in Buildings())
         {
             if (CalmPane.Layout(m.Views!, ResultList.Place(m), new HashSet<string>(), null, null, false) is null)
-                continue;                                   // an answer the tree doesn't draw (no check sets)
+            {
+                // an answer the tree doesn't draw (no check sets): never a made one, quietly left out (review round 2)
+                Assert.False(MadeAnswers.Made.ContainsKey(name + ".json"), $"{name}: the tree draws nothing");
+                continue;
+            }
             seen++;
             foreach (var filter in PaneTree.Filters)
             {

@@ -32,8 +32,13 @@ public sealed class FailLetterTests
     {
         foreach (var file in new[] { "four_unit_apartment_check_answer.json", "ithaca_106_house_check_answer.json", "ithaca_106_house_after_check_answer.json",
                                      "twelve_unit_apartment_check_answer.json" })
-            if (Load(file) is { Views: not null } m)
-                yield return (file, m);
+            if (Load(file) is { } m)
+            {
+                // a made answer with no views is a failure, never one quietly left out (review round 2 of #578)
+                Assert.True(m.Views is not null || !MadeAnswers.Made.ContainsKey(file), $"{file}: no views");
+                if (m.Views is not null)
+                    yield return (file, m);
+            }
     }
 
     private static ResultRow Row(string id, string name, Verdict verdict, string? rule = null, string? section = null, RowFigure? figure = null,
