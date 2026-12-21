@@ -218,6 +218,9 @@ public sealed class CalmSetupTests
         // verdict's one line, always shown and in its spoken name: review round 3 of GOD-28), never on the screen
         Assert.DoesNotContain("NotYet", setup, StringComparison.Ordinal);
         Assert.Contains("Coverage = CodeBookRows.CoverageLine(", Source("CheckProject.cs"), StringComparison.Ordinal);
+        // GOD-31: the line is given the books whose law didn't run (waiting on the rooms, rules refused), so it says them
+        // not checked, never Checked (review round 3: the call site was the one place no test pinned)
+        Assert.Contains("run.Result is { } ranResult ? CodeBookRun.DownOf(ranResult) : null),", Source("CheckProject.cs"), StringComparison.Ordinal);
         Assert.Contains("if (_content?.Coverage is { } coverage)\n            box.Children.Add(", view, StringComparison.Ordinal);
         Assert.Contains("W.Automation.AutomationProperties.SetName(box, _content?.Coverage is { } c ? $\"{said}. {c}\" : said);", view, StringComparison.Ordinal);
         // round 3: none checked is said, never a heading over nothing
