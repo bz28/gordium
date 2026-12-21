@@ -87,7 +87,7 @@ public sealed class BlockersTests(Xunit.Abstractions.ITestOutputHelper output)
         var spoken = Blockers.Spoken(gordium);
         // said once: the label, then the headline without it (review round 2)
         Assert.Single(System.Text.RegularExpressions.Regex.Matches(spoken, "Gordium can't measure this yet"));
-        Assert.Equal("Door occupant load: check it by hand", Blockers.LineWords(new BlockerEntry(doors, false).Blocker));
+        Assert.Equal("Door occupant load: review it", Blockers.LineWords(new BlockerEntry(doors, false).Blocker));
     }
 
     /// <summary>The live eval of #518: a row of a Gordium limit carries no "Fix model" tag; a measure-by-hand blocker's

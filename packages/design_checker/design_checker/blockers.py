@@ -94,13 +94,13 @@ def owner(ask: dict) -> tuple[str | None, str | None]:
 
 def headline(ask: dict, measure_name: str | None) -> str:
     """A Gordium limit's headline, never "Fix the model" or "Mark … in the model": Gordium can't measure it yet, and a
-    person checks it by hand. The measure named in brackets, as its plain name is (a noun or not: "holds stairs"), so the
+    person reviews it. The measure named in brackets, as its plain name is (a noun or not: "holds stairs"), so the
     sentence reads whatever the name; left out where the line would run past HEADLINE_MAX."""
     for name in (measure_name, (measure_name or "").split(" (")[0]):    # its whole name, else without its gloss
-        said = f"Gordium can't measure this yet ({name}): check it by hand"
+        said = f"Gordium can't measure this yet ({name}): review it"
         if name and len(said) <= HEADLINE_MAX:
             return said
-    return "Gordium can't measure this yet: check it by hand"
+    return "Gordium can't measure this yet: review it"
 
 
 def label(ask: dict, measure_name: str | None = None) -> dict:

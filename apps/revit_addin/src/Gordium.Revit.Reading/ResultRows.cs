@@ -102,7 +102,7 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
     public string RuleKey => Rule ?? Id;
 
     /// <summary>What the checker asks of this result (its <c>asks[]</c>, as the pane reads them: ResultViews.Asks), each
-    /// by its kind and key, in the answer's order. A "Done, I checked it" tick's fingerprint holds them where any is more
+    /// by its kind and key, in the answer's order. A "Reviewed" tick's fingerprint holds them where any is more
     /// than a plain confirm (<see cref="HandChecks.KeyOf"/>): a call that comes up since never hides under an old tick.</summary>
     public IReadOnlyList<RowAsk> Asks { get; init; } = [];
 
@@ -342,7 +342,7 @@ public static class ResultRows
         MarksTransaction, StreetTransaction, AreasTransaction, SwingsTransaction, CheckSetsTransaction, HandChecksTransaction,
     };
 
-    /// <summary>The pane's "Done, I checked it" ticks kept on Project Information (<see cref="HandChecks"/>): never sent to
+    /// <summary>The pane's "Reviewed" ticks kept on Project Information (<see cref="HandChecks"/>): never sent to
     /// the checker, so never a change that makes the result stale.</summary>
     public const string HandChecksTransaction = "Gordium: hand checks done";
 

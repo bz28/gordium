@@ -1268,16 +1268,16 @@ public static class Marks
         "one Gordium has rulebooks for); earlier:YYYY says the permit was applied for under an earlier edition, which Gordium " +
         "doesn't check yet: then nothing is checked against the wrong edition.");
 
-    /// <summary>The Check-by-hand results the architect ticked "Done, I checked it" in the pane (Ben, 2026-12-14:
+    /// <summary>The Architect review results the architect ticked "Reviewed" in the pane (Ben, 2026-12-14:
     /// <see cref="HandChecks"/>): one short fingerprint per result, no name and no time, kept on Project Information so it
     /// travels with the file. Never a fact: it is not in <see cref="All"/>, never sent to the checker, never makes a result
     /// pass, and is never printed in the Summary or Excel; the pane adds it the first time a result is ticked.</summary>
     public static readonly MarkDefinition HandChecks = new(
         "Gordium: Hand checks done", new("58d4ea18-1ef0-4083-a2af-b197cc318537"), MarkValueKind.Text,
         MarkBinding.Instance, [ProjectInformation], "",
-        "The Check-by-hand results ticked \"Done, I checked it\" in Gordium's pane, one fingerprint each: the rule, where it " +
+        "The Architect review results ticked \"Reviewed\" in Gordium's pane, one fingerprint each: the rule, where it " +
         "applies and its words. A result whose rule, place or words change is no longer ticked. Gordium's checker never reads " +
-        "it: a tick is the architect's own check, never a pass. Blank: nothing ticked.");
+        "it: a tick is the architect's own review, never a pass. Blank: nothing ticked.");
 
     /// <summary>Every mark, in the design note's order.</summary>
     public static readonly IReadOnlyList<MarkDefinition> All =

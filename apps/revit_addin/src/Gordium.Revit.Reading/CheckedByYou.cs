@@ -1,6 +1,6 @@
 namespace Gordium.Revit.Reading;
 
-/// <summary>A section's "Checked by you (N)" (GOD-12 item 2b): its lines ticked "Done, I checked it" gathered, folded, at
+/// <summary>A section's "Reviewed by you (N)" (GOD-12 item 2b): its lines ticked "Reviewed" gathered, folded, at
 /// the section's end, in the tree.</summary>
 /// <param name="Key">The group's key in the list (its section's key and <see cref="CheckedByYou.Suffix"/>): opened by it.</param>
 /// <param name="Lines">How many results it holds (a rule line of three places ticked is 3, review round 2); always
@@ -13,10 +13,10 @@ namespace Gordium.Revit.Reading;
 public sealed record CheckedByYouEntry(string Key, int Lines, IReadOnlySet<string> Holds, bool Open, int Depth, bool Stale, string Noun) : ListEntry;
 
 /// <summary>
-/// "Checked by you (N)" (GOD-12 item 2b, Ben 2026-12-15): what the architect ticked "Done, I checked it" leaves the
+/// "Reviewed by you (N)" (GOD-12 item 2b, Ben 2026-12-15): what the architect ticked "Reviewed" leaves the
 /// section's list for a folded group at its end, so what is left to check stands out. It is drawn in the by-hand blue
-/// with a tick (never "done by you" after "Checked by you": the Revit spot-check of GOD-12), never green and never with the passes: a tick is the architect's own check, still
-/// "Check by hand" (<see cref="HandChecks"/> rule 1). Only where the lines go changes: every verdict, count and filter
+/// with a tick (never "done by you" after "Reviewed by you": the Revit spot-check of GOD-12), never green and never with the passes: a tick is the architect's own check, still
+/// "Architect review" (<see cref="HandChecks"/> rule 1). Only where the lines go changes: every verdict, count and filter
 /// is as before.
 /// </summary>
 public static class CheckedByYou

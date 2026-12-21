@@ -110,7 +110,7 @@ public sealed class DetailPageTests
         Assert.Contains("foreach (var ask in p.Asks)", built[..built.IndexOf("var callout = new C.Border", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 
-    /// <summary>GOD-12 item 2a: a page to check by hand has the saved "Done, I checked it" tick in its headline box (the
+    /// <summary>GOD-12 item 2a: a page to check by hand has the saved "Reviewed" tick in its headline box (the
     /// row's own tick, kept in the project, its hover saying it never makes the rule pass); the in-memory "Mark as
     /// looked at" and its steps are gone. A result with several hand checks still says how many and lists them.</summary>
     [Fact]

@@ -48,7 +48,7 @@ internal interface IListHost
     /// <summary>"Reorder or change topics": "What should Gordium check first?" again, from the choice shown.</summary>
     void ChooseTopics();
 
-    /// <summary>"Done, I checked it" ticked or not on a Check-by-hand row: the list made again and the ticks kept on
+    /// <summary>"Reviewed" ticked or not on an Architect review row: the list made again and the ticks kept on
     /// Project Information (HandChecks). Never a pass.</summary>
     void TickHandCheck(ResultRow row, bool done);
 
@@ -289,7 +289,7 @@ internal sealed class FilterBarItem(IListHost host, FilterBarEntry entry) : List
     internal override string? Spoken => ResultViewList.Spoken(Entry);
 }
 
-/// <summary>A section's "Checked by you (N)", folded (GOD-12 item 2b).</summary>
+/// <summary>A section's "Reviewed by you (N)", folded (GOD-12 item 2b).</summary>
 internal sealed class CheckedByYouItem(IListHost host, CheckedByYouEntry entry) : ListItem(host)
 {
     internal CheckedByYouEntry Entry { get; } = entry;
@@ -452,7 +452,7 @@ internal sealed class EntryStyles : C.StyleSelector
             TopicsStripItem or TopicItem or TopicMoreItem or TopicNextItem or StillOpenItem or TopicAskItem or OffTopicsItem
                 or RuleLineItem => "list.opener",   // the topics view's (PR 3, PR 4, PR 5, PR 6)
             FilterBarItem or DetailsItem or DetailsTopItem => "list.opener",       // the calm pane's: the filter buttons and Details
-            CheckedByYouItem => "list.opener",                                     // a section's "Checked by you (N)" (GOD-12 item 2b)
+            CheckedByYouItem => "list.opener",                                     // a section's "Reviewed by you (N)" (GOD-12 item 2b)
             HandSectionTickItem => "list.opener",                                  // a section's "I checked the by-hand rules here" (GOD-20)
             IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
             BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
@@ -1294,7 +1294,7 @@ public sealed class EntryView : C.Border
         return line;
     }
 
-    /// <summary>The tick of a Check-by-hand row: "Done, I checked it", in the row's own words, its click the box's alone
+    /// <summary>The tick of an Architect review row: "Reviewed", in the row's own words, its click the box's alone
     /// (never the row's: a click on the row opens it).</summary>
     private static C.CheckBox DoneTick(ListItem item, ResultRow row, bool done, bool stale)
     {
@@ -1393,10 +1393,10 @@ public sealed class EntryView : C.Border
         return frame;
     }
 
-    /// <summary>The tag of a section's "Checked by you (N)" line (render 40i finds it).</summary>
+    /// <summary>The tag of a section's "Reviewed by you (N)" line (render 40i finds it).</summary>
     internal const string CheckedByYouTag = "pane.checked_by_you";
 
-    /// <summary>A section's "Checked by you (N)" (GOD-12 item 2b): a fold at the section's end, in the by-hand blue, with a
+    /// <summary>A section's "Reviewed by you (N)" (GOD-12 item 2b): a fold at the section's end, in the by-hand blue, with a
     /// tick: never green, never a pass (the tick is the architect's own check). No "done by you" after it: "Checked by
     /// you" says so (the Revit spot-check of GOD-12).</summary>
     private static W.UIElement CheckedByYouView(CheckedByYouItem item)
@@ -1810,8 +1810,8 @@ public sealed class EntryView : C.Border
         // the one tree (2026-12-14): the status first, in its icon, word and colour, and what a "Needs you" row needs
         if (mark is not null)
             text.Children.Add(StatusWords(mark, stale));
-        // "Done, I checked it" on a Check-by-hand row (HandChecks): the architect's own check, kept in the project; the
-        // row stays "Check by hand" (never a pass); while stale it can't change (the result may not hold now)
+        // "Reviewed" on an Architect review row (HandChecks): the architect's own check, kept in the project; the
+        // row stays under "Architect review" (never a pass); while stale it can't change (the result may not hold now)
         if (mark?.Done is { } done)
             text.Children.Add(DoneTick(item, r, done, stale));
 

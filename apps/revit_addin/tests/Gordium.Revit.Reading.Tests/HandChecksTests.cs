@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
 
-/// <summary>"Done, I checked it" on the Check-by-hand rows (Ben, 2026-12-14: PR 2 of the one-tree pane; HandChecks). Its
+/// <summary>"Reviewed" on the Architect review rows (Ben, 2026-12-14: PR 2 of the one-tree pane; HandChecks). Its
 /// four rules, each pinned here: a tick never makes a row pass; a tick never changes the verdict (its word and status
 /// are the Summary's, Excel's and the badge's: the line under it alone says how many are done);
 /// the counts stay one set (the pane's "left" plus "done" is the by-hand count the badge, the Summary and Excel say); a
@@ -103,7 +103,7 @@ public sealed class HandChecksTests
         PaneTree.Choose(open, filter);
         for (var i = 0; i < 8; i++)
             foreach (var e in CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!)
-                // and each section's "Checked by you" (GOD-12 item 2b), where the ticked rows are listed
+                // and each section's "Reviewed by you" (GOD-12 item 2b), where the ticked rows are listed
                 if (e is CodeNodeEntry or RuleLineEntry or CheckedByYouEntry or IssueGroupEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
                     open.Add(k);
         return CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
@@ -129,6 +129,27 @@ public sealed class HandChecksTests
         var notChecked = new ResultRow("general.h@-/s1", "Handrail grip size", Verdict.NotChecked, "Not checked", Tone.Neutral,
                                        null, null, null, null, [], []);
         Assert.Equal("907faa1bbb8a71c5", HandChecks.KeyOf(notChecked));
+    }
+
+    /// <summary>GOD-34: the checker's words changed from "check ... by hand" to "review". A tick a project kept on a row
+    /// in the old words doesn't carry over to the same row in the new words: the row shows unticked once, to review
+    /// again, and stays what it was (needs review, never a pass). The tick on the old words still matches the old row,
+    /// so it is the words alone that drop it.</summary>
+    [Fact]
+    public void A_tick_kept_on_the_old_check_by_hand_words_does_not_carry_over_to_the_review_words()
+    {
+        static ResultRow Line(string tail) =>
+            new("egress.not_checked_yet", $"Not checked yet by Gordium: hallway width (R318.6) and 107 more: {tail}",
+                Verdict.NeedsReview, "Needs review", Tone.Review, null, null,
+                $"Gordium doesn't check these sections of the Residential Code yet. {(tail == "review these" ? "Review each" : "Check each by hand")}: R318.6.",
+                null, [], []);
+        var before = Line("check these by hand");
+        var after = Line("review these");
+        var kept = HandChecks.Read(HandChecks.None.With(before, true).Words());   // as Project Information keeps it
+        Assert.True(kept.Has(before));
+        Assert.False(kept.Has(after));
+        Assert.NotEqual(HandChecks.KeyOf(before), HandChecks.KeyOf(after));
+        Assert.Equal(Verdict.NeedsReview, after.Verdict);                          // unticked is still never a pass
     }
 
     // ---- rule 1: a tick never makes a row pass -------------------------------------------------------------------
@@ -530,10 +551,10 @@ public sealed class HandChecksTests
             Assert.DoesNotContain("Ticks", File.ReadAllText(f, Encoding.UTF8), StringComparison.Ordinal);
     }
 
-    // ---- GOD-12 item 2b: what is ticked done gathers in its section's "Checked by you (N)" -------------------------
+    // ---- GOD-12 item 2b: what is ticked done gathers in its section's "Reviewed by you (N)" -------------------------
 
     /// <summary>The tree with every book, chapter, section and rule line opened, and the groups named in
-    /// <paramref name="groups"/> (a section's "Checked by you" starts folded).</summary>
+    /// <paramref name="groups"/> (a section's "Reviewed by you" starts folded).</summary>
     private static List<ListEntry> Opened(ResultModel m, HandChecks? checks, params string[] groups)
     {
         var open = new HashSet<string>();
@@ -549,7 +570,7 @@ public sealed class HandChecksTests
     private static (string Key, int Fail, int NeedsYou, int ByHand, int Pass) Statuses(CodeNodeEntry n) =>
         (n.Key, n.Counts!.Fail, n.Counts.NeedsYou, n.Counts.ByHand, n.Counts.Pass);
 
-    /// <summary>A row ticked "Done, I checked it" leaves its section's list for the section's "Reviewed by you (1)", folded,
+    /// <summary>A row ticked "Reviewed" leaves its section's list for the section's "Reviewed by you (1)", folded,
     /// at the section's end; opened, it is listed under it, still Check by hand. Only where it is listed changes: every
     /// count, status and the verdict are as before, it is never under Pass, and unticked it is back in place.</summary>
     [Fact]
@@ -620,7 +641,7 @@ public sealed class HandChecksTests
         Assert.Equal(opened.IndexOf(og) + 1, opened.IndexOf(opened.OfType<RuleLineEntry>().Single(e => e.Places.Any(r => r.Id == d1.Id))));
     }
 
-    /// <summary>Drawn in the by-hand blue with a tick, never "done by you" after "Checked by you" (the Revit spot-check of
+    /// <summary>Drawn in the by-hand blue with a tick, never "done by you" after "Reviewed by you" (the Revit spot-check of
     /// GOD-12), never a pass's green, no pass token; opened by
     /// the keyboard, and the keyboard follows a line ticked into a folded group onto the group's line.</summary>
     [Fact]

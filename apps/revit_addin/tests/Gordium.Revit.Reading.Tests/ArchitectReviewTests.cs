@@ -48,7 +48,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
 
     /// <summary>The list under <paramref name="filter"/> with every book, chapter, section, rule line, issue group and
-    /// "Checked by you" opened: every result the filter can reach.</summary>
+    /// "Reviewed by you" opened: every result the filter can reach.</summary>
     private static IReadOnlyList<ListEntry> Opened(ResultModel m, PaneFilter filter, HandChecks? checks = null)
     {
         var open = new HashSet<string>(StringComparer.Ordinal);
@@ -327,7 +327,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
     /// <summary>Finding A of review round 5: a section ticked, then the same results checked again with a call to make
     /// that came up since on one of them (a review_when that now holds: the checker adds a decide ask, the result's
     /// words all the same). The old tick never covers it: its rule is not done, its call is counted under Architect
-    /// review, and its line is not folded into "Checked by you". The rule beside it, unchanged, stays done.</summary>
+    /// review, and its line is not folded into "Reviewed by you". The rule beside it, unchanged, stays done.</summary>
     [Fact]
     public void A_call_that_comes_up_since_a_section_tick_is_never_hidden_by_it()
     {
@@ -356,7 +356,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         Assert.Equal(2, jobs.Counts.Review);
         Assert.Equal(1, jobs.Counts.Sections);
         Assert.True(jobs.Asks(p.Id, Job.Review));
-        // its line listed under Architect review, not ticked and not folded into "Checked by you"
+        // its line listed under Architect review, not ticked and not folded into "Reviewed by you"
         var opened = Opened(again, PaneFilter.Review, checks);
         Assert.Contains(opened.OfType<ListRowEntry>(), e => e.Row.Row.Id == p.Id && e.Mark!.Done != true);
         Assert.All(opened.OfType<CheckedByYouEntry>(), y => Assert.DoesNotContain(p.Id, y.Holds));

@@ -640,8 +640,8 @@ def _interior(stop, **blanks):
     ({"id": "egress.has_none.stair", "law_short": "Egress", "reason": "Confirm: no stairs"}, "decide"),
     # review round 2: classed by the row's id, never by its words ("is marked as an escape opening")
     ({"id": "egress.skipped#1", "law_short": "Egress", "reason": "Window 5 is marked as an escape opening but isn't "
-      "checked: no sill height. Check it by hand"}, "measure_by_hand"),
-    ({"id": "egress.nothing_applied", "law_short": "Egress", "reason": "None of the rules applied: check it by hand"},
+      "checked: no sill height. Review it"}, "measure_by_hand"),
+    ({"id": "egress.nothing_applied", "law_short": "Egress", "reason": "None of the rules applied: review it"},
      "measure_by_hand"),
     ({"id": "egress.rules#maine/maine_state", "law_short": "Egress", "law_key": "maine/maine_state",
       "reason": "The rules don't pass the rule checks"}, "measure_by_hand"),

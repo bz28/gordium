@@ -14,7 +14,7 @@ The tiers, in the order they are shown:
    drawing can give, or one whose check fails on what was measured ("may not comply"), one line per part. Anything
    not plainly Gordium's own gap is here (an unknown status too): a line that is shown, never a fold.
 3. **by_hand**: needs review only because Gordium can't read that part yet, one line per cause: the part kinds not
-   read at all ("Not read from the model yet: handrails (13 rules), guards (7 rules): check by hand"), the details of
+   read at all ("Not read from the model yet: handrails (13 rules), guards (7 rules): review these"), the details of
    parts it measures but not yet those (area wells…), and the sections it has no rules for yet. Each item keeps its
    needs-review status and is listed under its line.
 4. **complies**: complies, and not applicable (the description says the house has none), one line per part, folded.
@@ -28,7 +28,7 @@ from design_checker import present
 
 FAILS_T, REVIEW_T, BY_HAND_T, COMPLIES_T, WAITING_T = "fails", "review", "by_hand", "complies", "waiting"
 TIERS = [FAILS_T, REVIEW_T, BY_HAND_T, COMPLIES_T]
-TITLES = {FAILS_T: "Does not comply", REVIEW_T: "Needs review", BY_HAND_T: "Check by hand: not read by Gordium yet",
+TITLES = {FAILS_T: "Does not comply", REVIEW_T: "Needs review", BY_HAND_T: "Architect review: not read by Gordium yet",
           COMPLIES_T: "Complies"}
 FOLDED = {COMPLIES_T}                    # shown folded; every other tier open
 NOT_APPLICABLE = "not_applicable"        # an absent part's rows (the description says the house has none): folded
@@ -48,10 +48,10 @@ KIND_WORDS = {"sleeping_room": ("bedroom", "bedrooms"), "emergency_escape_openin
               "ships_ladder": ("ship's ladder", "ship's ladders"), "basement": ("basement", "basements"),
               "habitable_attic": ("habitable attic", "habitable attics"),
               "loft_room": ("room a loft opens to", "rooms a loft opens to")}
-NOT_READ_TITLE = "Not read from the model yet: {causes}: check by hand"
-NOT_MEASURED_TITLE = "Not measured from the model yet: {causes}: check by hand"
-SECTIONS_TITLE = "Not checked yet by Gordium: {n} code section{s}: check by hand"
-SECTIONS_UNKNOWN = "Not checked yet by Gordium: can't tell which code sections: check the whole law by hand"
+NOT_READ_TITLE = "Not read from the model yet: {causes}: review these"
+NOT_MEASURED_TITLE = "Not measured from the model yet: {causes}: review these"
+SECTIONS_TITLE = "Not checked yet by Gordium: {n} code section{s}: review {them}"
+SECTIONS_UNKNOWN = "Not checked yet by Gordium: can't tell which code sections: review the whole law"
 MORE = 2                                  # a line names this many causes of a kind, then "and N more"
 
 
@@ -241,7 +241,8 @@ def _sections_title(item: dict) -> str:
     sections = (item.get("open") or {}).get("sections")
     if not sections:
         return SECTIONS_UNKNOWN
-    return SECTIONS_TITLE.format(n=len(sections), s="" if len(sections) == 1 else "s")
+    one = len(sections) == 1
+    return SECTIONS_TITLE.format(n=len(sections), s="" if one else "s", them="it" if one else "these")
 
 
 def lines(items: list[dict]) -> dict:

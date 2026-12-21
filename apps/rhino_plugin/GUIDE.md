@@ -69,7 +69,7 @@ From **Edit site…** (and `GordiumFacts`) the same box opens with its last butt
 
 The panel lists every item, worst news first, each with what your design has, what the rule requires, and the
 margin. The groups are Does not comply, Needs review, Complies, Not checked and "Not checked yet" (rules Gordium
-does not cover yet: check those by hand). **Complies** and "Not checked yet" start folded. Click a row to see it;
+does not cover yet: review those yourself). **Complies** and "Not checked yet" start folded. Click a row to see it;
 press **Zoom to** to look at the part of the model it is about: it selects those objects and switches to the Top
 view (the Front view for height and stories). It is off when nothing is selected or the results are out of date,
 and says so when nothing is drawn to zoom to.

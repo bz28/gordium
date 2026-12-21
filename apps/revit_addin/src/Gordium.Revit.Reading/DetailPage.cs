@@ -7,7 +7,7 @@ namespace Gordium.Revit.Reading;
 // what is needed with the action beside it, the checker's own words behind "Why?", one cite under the title, the first
 // quote of the law shown with the rest folded, and "Measured against the limit" only when something was measured.
 // GOD-12 items 3 and 2a (2026-12-16): no "What to do" box: a page with several asks lists them inside the headline box
-// (so no ask is lost), with the checker's hint; a page to check by hand has the saved "Done, I checked it" tick in the
+// (so no ask is lost), with the checker's hint; a page to check by hand has the saved "Reviewed" tick in the
 // headline box (it never makes the rule pass); the in-memory "Mark as looked at" and the general "Check again" step are
 // gone (the header's button checks again, and a stale page says to first). Revit-free and tested; DetailView only draws
 // it. The rules: every word here is the checker's (its asks' headlines, its hint, its reason, its quotes and links) or a
@@ -50,7 +50,7 @@ public sealed record DetailPage(string Cite, string? Headline, CalloutAction Act
                                 IReadOnlyList<LawQuote> MoreQuotes, string? MoreWords, LawLink? Open, string? OpenWords,
                                 IReadOnlyList<LawLink> OtherLinks, string? NoLink)
 {
-    /// <summary>The saved "Done, I checked it" tick in the headline box (GOD-12 item 2a: the same tick as the row's in the
+    /// <summary>The saved "Reviewed" tick in the headline box (GOD-12 item 2a: the same tick as the row's in the
     /// tree, kept in the project), whether it is ticked; null when the result doesn't offer it (HandChecks.Offered). It
     /// never makes the rule pass.</summary>
     public bool? Done { get; init; }
@@ -117,7 +117,7 @@ public static class DetailPages
 
     /// <summary>The page of <paramref name="d"/> (the detail as Details.Of makes it), the row <paramref name="row"/>,
     /// and <paramref name="cards"/>: the What to fix cards that list the row (the checker's asks for it,
-    /// <see cref="ResultViews.CardsOf"/>), in their order; <paramref name="done"/>: the row's saved "Done, I checked it"
+    /// <see cref="ResultViews.CardsOf"/>), in their order; <paramref name="done"/>: the row's saved "Reviewed"
     /// tick where the tree offers it (TreeMark.Done), drawn in the headline box, or null.</summary>
     public static DetailPage Of(ResultDetail d, ListRow row, IReadOnlyList<FixCard> cards, bool? done = null)
     {

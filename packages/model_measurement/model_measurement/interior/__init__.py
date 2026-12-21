@@ -457,7 +457,7 @@ def measure(description, whole=None, stated_stories=None, landing=HOUSE_LANDING)
                 if len(here) >= enclosed.TOGETHER for s in here}
     # a blank escape or exit mark the law makes moot is set aside, never asked (moot.py; the labelling decision)
     # each set aside in `set_aside` ({kind, id, name, why}), never in `not_checked` (which the check shows as an
-    # element marked an escape opening yet not checked, to check by hand: review round 1); one record per kind, so
+    # element marked an escape opening yet not checked, to review: review round 1); one record per kind, so
     # an opening set aside never takes a door that is the same object with it (round 1)
     scope, aside, aside_doors = moot.Scope(description, whole, claims), {}, {}
     out["set_aside"] = []

@@ -47,7 +47,7 @@ ORDER = [FAILS, REVIEW, MET, COMPLIES, NOT_CHECKED, NOT_APPLICABLE]
 # the rules not in the rulebook yet (Ben, 2026-10-21): the grey group's name, and each row's words, in the panel and
 # the report's Check sheet alike
 NOT_YET = "Not checked yet"
-NOT_YET_WHY = "Not in Gordium yet — coming in a later version. Check this by hand for now: {}"
+NOT_YET_WHY = "Not in Gordium yet — coming in a later version. Review this yourself for now: {}"
 GROUPS = [("fails", "Does not comply"), ("review", "Needs review"), ("complies", "Complies"),
           ("use_details", rhino_logic.USE_DETAILS_TITLE), ("not_checked", "Not checked"), ("not_covered", NOT_YET)]
 
@@ -2017,21 +2017,21 @@ def overlays_lookup(lot: dict | None, facts: dict, today: str | None) -> dict | 
     day, now = day_of(date), day_of(today)
     if day is None:
         why = (f"the address lookup found none, but its date ({date}) can't be read: look the address up again "
-               "in the start box, or check them by hand")
+               "in the start box, or review them yourself")
         return {"date": date, "age": None, "cleared": False, "why": why}
     if now is None:
         why = (f"the address lookup found none on {date}, but this check wasn't given today's date, so how old "
-               "that is can't be told: check them by hand")
+               "that is can't be told: review them yourself")
         return {"date": date, "age": None, "cleared": False, "why": why}
     if day > now:
         why = (f"the address lookup found none, but its date ({date}) is after today ({today}), so how old it is "
                "can't be told: "
-               "look the address up again in the start box, or check them by hand")
+               "look the address up again in the start box, or review them yourself")
         return {"date": date, "age": None, "cleared": False, "why": why}
     age, days = age_words(day, now), (now - day).days
     if days > LOOKUP_FRESH_DAYS:              # said in days beside the limit in days ("2 months" can be 91 days)
         why = (f"the address lookup found none {days} days ago ({date}), but a lookup counts for {LOOKUP_FRESH_DAYS} "
-               "days only (flood maps change): look the address up again in the start box, or check them by hand")
+               "days only (flood maps change): look the address up again in the start box, or review them yourself")
         return {"date": date, "age": age, "cleared": False, "why": why}
     return {"date": date, "age": age, "cleared": True, "why": None}
 
@@ -2044,7 +2044,7 @@ NOT_IN_RELEASE = ("not checked in this release", "not checked in this release") 
 def waiting_parts(items: list[dict]) -> list[str]:
     """The counted rows not checked, by what the architect does next (Ben, 2026-11-09): "1 to answer" (a row waiting on
     a fact the model doesn't show, bedrooms, parking spaces: its "Enter …" button answers it) and "1 not checked in this
-    release" (overlays: checked by hand for now). A row not checked for any other reason is "not checked". Each holds
+    release" (overlays: for you to review for now). A row not checked for any other reason is "not checked". Each holds
     the whole design at needs review (state): missing data is never a pass."""
     waiting = [i for i in _building_items(items) if i["status"] == NOT_CHECKED]
     kinds = [(TO_ANSWER, [i for i in waiting if i.get("needs")]),
@@ -2298,7 +2298,7 @@ def calmed(words: str, may_comply: bool) -> str:
 
 _RULE_WORST = (FAILS, REVIEW, NOT_CHECKED, MET, COMPLIES, NOT_APPLICABLE)
 # the asks the architect can act on (ResultViews.FromYou: answer, mark, fix in the model, survey, measure, open question);
-# any other kind (confirm, decide, a word not known) is the architect's own reading: to check by hand
+# any other kind (confirm, decide, a word not known) is the architect's own reading: to review
 _FROM_YOU = ("mark", "fix_model", "survey", "measure", "open_question")
 
 
@@ -2353,7 +2353,7 @@ def _books_not_checked(items: list[dict], worst: dict, down: set) -> list[str]:
 
 
 def verdict_counts(items: list[dict]) -> dict:
-    """Every rule once, at its worst place: the rules that fail (and their places), wait on you, are to check by hand,
+    """Every rule once, at its worst place: the rules that fail (and their places), wait on you, are to review,
     aren't checked yet, and the laws that didn't run (ResultViews.WorkOf). An older checker that sends no asks: every
     rule in review counts as needing review (told False)."""
     worst = {}
@@ -3200,7 +3200,7 @@ def law_causes(item: dict) -> list[dict]:
         return [{"kind": panel_data.DECIDE, "key": f"has_none:{tail}", "words": reason, "elements": elements}]
     if tail.startswith("skipped#") or tail in (egress.NOT_YET_ID, "rules", "nothing_applied")             or reason == egress.NOT_PER_PART or (item.get("open") or {}).get("gordium") == egress.SECTIONS:
         # Gordium doesn't check it (an escape opening it skipped, rules it can't use, nothing that applied, a rule
-        # not written for each part, the sections it has no rules for): check it by hand
+        # not written for each part, the sections it has no rules for): for you to review
         return [{"kind": panel_data.BY_HAND, "key": f"by_hand:{reason}", "words": reason, "elements": elements}]
     clashes = item.get("clashes")
     if isinstance(clashes, list) and clashes and all(isinstance(c, dict) and isinstance(c.get("words"), str)
@@ -3261,7 +3261,7 @@ def grouped(items: list[dict]) -> list[dict]:
 
     Each law a place inherits (egress) is grouped by design_checker/grouping.py (docs/decisions/
     2026-11-16_results_grouping.md): its own "Does not comply" right after zoning's, its "Needs review" (what the
-    architect can act on) after zoning's, then its "Check by hand: not read by Gordium yet", then its "Complies"
+    architect can act on) after zoning's, then its "Architect review: not read by Gordium yet", then its "Complies"
     (folded) after zoning's. Each of these groups has `lines` (a part's rules, or one cause Gordium can't read yet,
     each with its items) and `count` (what the headline counts). A law still waiting for rooms is one group titled
     by its law ("Egress (NY State Residential Code 2025)"), as before (#106)."""

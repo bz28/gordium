@@ -2253,7 +2253,7 @@ def test_the_sample_names_its_street_from_the_lookup_and_a_new_street_side_keeps
 
 def test_rules_not_in_gordium_yet_read_not_checked_yet_in_the_panel_and_the_report(tmp_path):
     """Ben (2026-10-21): the grey group for the rules not in the rulebook is "Not checked yet", and each row says
-    "Not in Gordium yet — coming in a later version. Check this by hand for now: <section>"; the report's Check sheet
+    "Not in Gordium yet — coming in a later version. Review this yourself for now: <section>"; the report's Check sheet
     says the same, group and row."""
     import openpyxl
     import sys
@@ -2279,13 +2279,13 @@ def test_rules_not_in_gordium_yet_read_not_checked_yet_in_the_panel_and_the_repo
     assert titles["not_covered"] == "Not checked yet"
     for i in grey:
         section = i["detail"]["citation"]
-        assert section and i["reason"] == ("Not in Gordium yet — coming in a later version. Check this by hand for "
-                                           "now: " + section), i["reason"]
+        assert section and i["reason"] == ("Not in Gordium yet — coming in a later version. Review this yourself "
+                                           "for now: " + section), i["reason"]
     ws = openpyxl.load_workbook(report)["Check"]
     rows = [[c.value for c in row] for row in ws.iter_rows()]
     sheet = [row for row in rows if row and row[0] == "Not checked yet"]
     assert len(sheet) == len(grey), (len(sheet), len(grey))
-    assert all(str(row[6]).startswith("Not in Gordium yet — coming in a later version. Check this by hand for now: §")
+    assert all(str(row[6]).startswith("Not in Gordium yet — coming in a later version. Review this yourself for now: §")
                for row in sheet), sheet[:2]
     assert not any("Not covered by this rulebook" in str(c) for row in rows for c in row if c)
     # the detail's heading: "Not checked yet", the group's name (the other rows keep theirs)

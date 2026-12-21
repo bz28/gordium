@@ -14,7 +14,7 @@ same row labels, word for word. What Gordium writes in it:
   never written as a number: the cell says "Needs review: <why>".
 - **Note Non-Conforming Condition(s):** "Non-conforming" only where the check measured a fail. Needs review, not
   applicable, met as stated and not checked by Gordium each say so in words; a blank cell means Gordium measured it
-  and it conforms. A column Gordium has no rule for says "Not checked by Gordium: check by hand", never blank.
+  and it conforms. A column Gordium has no rule for says "Not checked by Gordium: review it", never blank.
 - **The existing condition** (the first three rows, on Gordium's reading of the form: both blocks are labelled
   "Proposed", and only the second's last row says "for Proposal"; a reading to confirm): Gordium
   doesn't measure the existing building for zoning, so its Proposed and Non-Conforming rows are left blank for the
@@ -88,7 +88,7 @@ COMPLIES, FAILS, REVIEW = "complies", "does_not_comply", "needs_review"
 NOT_APPLICABLE, MET, NOT_CHECKED = "not_applicable", "met_as_stated", "not_checked"
 NEEDS_REVIEW = "Needs review"
 NON_CONFORMING_WORD = "Non-conforming"
-NO_RULE = "Not checked by Gordium: check by hand"
+NO_RULE = "Not checked by Gordium: review it"
 NO_RULE_SHORT = "Not checked by Gordium"
 NOT_APPLICABLE_WORDS = "Not applicable"
 MET_WORDS = "Met as you stated (Gordium doesn't check it)"
@@ -106,7 +106,7 @@ KEY_NOTE = ("In the proposal's Non-Conforming row: \"Non-conforming\" only where
             "(the reason is in the Proposed row); \"Conforms as noted\" where it conforms on a reading of the law or "
             "an assumption Gordium states in the Proposed row, for you to confirm; \"Met as you stated\" where it "
             "rests on your statement, which Gordium doesn't check; \"Not applicable\" where the column's rules don't "
-            "apply to this design; \"Not checked by Gordium\" where Gordium has no rule for it (check by hand). A "
+            "apply to this design; \"Not checked by Gordium\" where Gordium has no rule for it (for you to review). A "
             "blank cell means measured and conforming, with nothing to note. A value that needs review is never "
             "written as a number.")
 OTHER_TITLE = "Other zoning lines of Gordium's check (not columns of this form)"
