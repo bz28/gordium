@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Gordium.Worker;
 
 namespace Gordium.Revit.Reading;
 
@@ -356,6 +357,23 @@ public sealed record CodeBookRun(string Key, string Title)
         }
         return out_;
     }
+
+    /// <summary>The books whose law didn't run on this check, by key, each with why in a few words: a law's own open line
+    /// saying its rules didn't run (<see cref="CheckFirst.LawDown"/>: "…waiting", its <c>waiting</c> words, "no rooms
+    /// drawn yet"; "…rules", its rules refused). The results' coverage line says them not checked (GOD-31).</summary>
+    public static IReadOnlyDictionary<string, string> DownOf(CheckResult result)
+    {
+        ArgumentNullException.ThrowIfNull(result);
+        var down = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var i in result.Items)
+            if (i.Status is Verdict.NeedsReview or Verdict.NotChecked && CheckFirst.LawDown(i)
+                && CheckSetCatalog.Text(i.Raw, "law_key") is { } key && !down.ContainsKey(key))
+                down[key] = CheckSetCatalog.Text(i.Raw, "waiting") ?? RulesNotUsed;
+        return down;
+    }
+
+    /// <summary>Why a law didn't run when its rules were refused (design_checker/egress.py: BAD_RULES, UNPUBLISHED).</summary>
+    public const string RulesNotUsed = "its rules couldn't be used";
 
     /// <summary>The book a result line is of: the worker's <c>code_book</c> (a book not checked), else its law's key
     /// (<c>law_key</c>), else zoning (the place's own law's lines carry neither).</summary>

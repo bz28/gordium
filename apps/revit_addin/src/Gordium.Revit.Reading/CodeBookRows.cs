@@ -280,29 +280,42 @@ public static class CodeBookRows
     /// <summary>The line under the results' verdict (GOD-21): "Checked: Ithaca Zoning (Ch. 325), NY Building Code 2025
     /// (egress) · Not checked: plumbing, mechanical, fuel gas, fire, property maintenance, energy", from the books the
     /// check ran (the answer's own, <paramref name="ran"/> by key) and the books in force Gordium doesn't check (the
-    /// place's codes list); null when the answer names no book (an older worker): never a book said checked that didn't run.</summary>
+    /// place's codes list); null when the answer names no book (an older worker): never a book said checked that didn't run.
+    /// A book whose law didn't run on this check (<paramref name="down"/>: its rules waiting on the rooms, or refused;
+    /// <see cref="CodeBookRun.DownOf"/>) is said under Not checked with why, never under Checked (GOD-31: "Checked: NY
+    /// Building Code 2025 (egress)" while egress waited on the rooms).</summary>
     public static string? CoverageLine(IReadOnlyList<(string Key, string Title)> ran, IReadOnlyList<CodeInForce>? codes,
-                                       IReadOnlyList<(string Key, string Title)>? leftOut = null)
+                                       IReadOnlyList<(string Key, string Title)>? leftOut = null,
+                                       IReadOnlyDictionary<string, string>? down = null)
     {
         ArgumentNullException.ThrowIfNull(ran);
         if (ran.Count == 0)
             return null;
-        var checkedNames = ran.Select(b =>
+        (string Name, string? Part) Named((string Key, string Title) b)
         {
             var book = (codes ?? []).FirstOrDefault(c => c.Key == b.Key);
             if (book is null)
-                return b.Title;
+                return (b.Title, null);
             var name = Name(book);
             // what Gordium checks of it, its results' heading's first word ("Egress (…)": "egress"), where the name doesn't say it
             var part = book.CheckedPart is { } cp && InBrackets(cp) is not null ? Before(cp, '(').Trim() : null;
-            return part is { Length: > 0 } && !name.Contains(part, StringComparison.OrdinalIgnoreCase)
-                ? $"{name} ({part.ToLowerInvariant()})" : name;
-        }).ToList();
-        var line = "Checked: " + string.Join(", ", checkedNames);
-        // a book the architect left out first (the answer's own: chosen false), then those Gordium doesn't check
+            return (name, part is { Length: > 0 } && !name.Contains(part, StringComparison.OrdinalIgnoreCase) ? part.ToLowerInvariant() : null);
+        }
+        bool Down((string Key, string Title) b) => down is not null && down.ContainsKey(b.Key);
+        var checkedNames = ran.Where(b => !Down(b)).Select(Named).Select(n => n.Part is { } p ? $"{n.Name} ({p})" : n.Name).ToList();
+        // a book the architect left out first (the answer's own: chosen false), then a book whose law didn't run, then
+        // those Gordium doesn't check
         var notChecked = (leftOut ?? []).Select(b => ((codes ?? []).FirstOrDefault(c => c.Key == b.Key) is { } c ? Name(c) : b.Title) + " (left out by you)")
+                                        .Concat(ran.Where(Down).Select(b => (Named(b), down![b.Key]))
+                                                   .Select(d => d.Item1.Part is { } p ? $"{d.Item1.Name} ({p} didn't run: {d.Item2})"
+                                                                                      : $"{d.Item1.Name} (didn't run: {d.Item2})"))
                                         .Concat((codes ?? []).Where(c => !c.Checks).Select(c => Name(c))).ToList();
-        return notChecked.Count == 0 ? line : line + " · Not checked: " + string.Join(", ", notChecked);
+        var parts = new List<string>();
+        if (checkedNames.Count > 0)
+            parts.Add("Checked: " + string.Join(", ", checkedNames));
+        if (notChecked.Count > 0)
+            parts.Add("Not checked: " + string.Join(", ", notChecked));
+        return string.Join(" · ", parts);
     }
 
     /// <summary>The use words the checker's R101.2 decision reads the deciding facts for (design_checker/code_scope.py:
