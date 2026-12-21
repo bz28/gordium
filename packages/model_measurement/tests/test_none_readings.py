@@ -1,0 +1,106 @@
+"""What the model shows none of, as readings to confirm (model_measurement/interior/none_readings.py, GOD-97): offered
+only where nothing is claimed and everything the model gives agrees; never a claim (the rules read only `has_none`).
+Synthetic descriptions, the shapes a real model gives (no client model in the repository). Each test fails when its
+part of the reading is taken out."""
+
+import copy
+
+from model_measurement.interior import has_none
+from model_measurement.interior.none_readings import ATD_LEAST_DEGREES, RISER_MOST, TREAD_LEAST, readings
+
+L1 = {"id": "L1", "name": "Level 1", "elevation": 0}
+L2 = {"id": "L2", "name": "Level 2", "elevation": 10}
+ROOF = {"id": "R", "name": "Roof", "elevation": 20}
+
+
+def flight(bottom=0.0, risers=9, riser_in=7.0, tread_in=11.0, x0=0.0):
+    """One straight flight in feet: nosings `riser_in` apart in height, `tread_in` apart along x, 3 ft wide."""
+    r, t = riser_in / 12, tread_in / 12
+    return {"id": f"s{bottom}{x0}", "name": "Stair", "bottom_elevation": bottom, "spiral": False,
+            "nosings": [[[x0 + n * t, 0, bottom + n * r], [x0 + n * t, 3, bottom + n * r]] for n in range(1, risers)]}
+
+
+def model(**more):
+    d = {"format": "gordium.interior/1", "units": "ft", "levels": [L1, L2], "all_levels": [L1, L2, ROOF],
+         "rooms": [{"id": "r1", "name": "Living", "level": "L1", "floor_elevation": 0},
+                   {"id": "r2", "name": "Bedroom", "level": "L2", "floor_elevation": 10}],
+         "openings": [{"id": "w1", "name": "w1", "room": "r1", "ground_outside": [-0.5, -0.5]},
+                      {"id": "w2", "name": "w2", "room": "r1", "ground_outside": -0.25}],
+         "doors": [{"id": "d1", "name": "Front", "level": "L1", "sill_elevation": 0, "sides": ["r1", "outside"]}],
+         "stairs": [flight()]}
+    d.update(more)
+    return d
+
+
+def test_the_sample_shape_offers_all_three_and_never_claims_them():
+    d = model()
+    got = readings(d)
+    assert set(got) == {"basement", "alternating_tread_device", "ships_ladder"}
+    assert "outside 2 openings" in got["basement"] and "3.0 in or more" in got["basement"]
+    assert "each of the 1 flight" in got["ships_ladder"]
+    # a reading is never a claim: the description, and what the rules read of it, are as they were
+    before = copy.deepcopy(d)
+    readings(d)
+    assert d == before
+    claims, _ = has_none.read(d)
+    assert claims == {}
+
+
+def test_a_kind_already_stated_or_refused_is_never_offered():
+    stated = model(has_none=[{"kind": "basement", "source": "ticked by the architect"}])
+    assert "basement" not in readings(stated)
+    # a claim the measuring refuses (said twice) is still the architect's: not offered over it
+    twice = model(has_none=[{"kind": "ships_ladder", "source": "a"}, {"kind": "ships_ladder", "source": "b"}])
+    got = readings(twice)
+    assert "ships_ladder" not in got and "alternating_tread_device" in got
+
+
+def test_no_basement_needs_the_ground_read_and_below_the_lowest_floor():
+    assert "basement" not in readings(model(openings=[]))                                   # no ground read anywhere
+    high = model(openings=[{"id": "w1", "name": "w1", "room": "r1", "ground_outside": [-0.5, 0.25]}])
+    assert "basement" not in readings(high)                                                  # ground above the floor
+    unread = model(openings=[{"id": "w1", "name": "w1", "room": "r1", "ground_outside": ["low"]}])
+    assert "basement" not in readings(unread)
+    level = model(openings=[{"id": "w1", "name": "w1", "room": "r1", "ground_outside": 0}])
+    assert "basement" in readings(level)                                                     # at the floor: above grade
+
+
+def test_no_basement_is_never_offered_beside_a_level_or_stair_below_the_rooms():
+    below = model(all_levels=[{"id": "B", "name": "T.O. Footing", "elevation": -4}, L1, L2, ROOF])
+    assert "basement" not in readings(below)                     # a level below: a basement may be drawn roomless
+    foot = model(stairs=[flight(bottom=-8.0)])
+    assert "basement" not in readings(foot)
+
+
+def test_no_basement_is_never_offered_where_the_claim_itself_would_be_refused():
+    nodoor = model(doors=[])                     # floors 10 ft apart, no door out: which is at the ground isn't shown
+    assert "basement" not in readings(nodoor)
+    unknown = model(unknown_spaces=[{"id": "u1"}])                  # an enclosed space of unknown use
+    assert "basement" not in readings(unknown)
+    off = model(rooms=model()["rooms"] + [{"id": "r3", "name": "Store", "on_plan": False}])
+    assert "basement" not in readings(off)
+
+
+def test_stair_devices_need_every_stair_and_every_flight_shallow():
+    assert "ships_ladder" not in readings(model(stairs=[]))                     # nothing drawn: never "none" from nothing
+    found = model(stairs_found=[flight()])
+    del found["stairs"]
+    assert "ships_ladder" not in readings(found)                                # not stated to be every stair
+    steep = model(stairs=[flight(), flight(riser_in=9.0, tread_in=6.0, x0=20)])
+    assert "alternating_tread_device" not in readings(steep)
+    assert "alternating_tread_device" not in readings(model(stairs=[flight(riser_in=RISER_MOST + 0.1)]))
+    assert "alternating_tread_device" not in readings(model(stairs=[flight(tread_in=TREAD_LEAST - 0.1)]))
+    assert "ships_ladder" in readings(model(stairs=[flight(riser_in=RISER_MOST, tread_in=TREAD_LEAST)]))
+    broken = model(stairs=[{"id": "s", "name": "Stair", "bottom_elevation": 0, "nosings": []}])
+    assert "ships_ladder" not in readings(broken)                               # a flight not measured
+
+
+def test_the_constants_are_the_codes_and_below_the_devices_angle():
+    import math
+    assert (RISER_MOST, TREAD_LEAST, ATD_LEAST_DEGREES) == (7.75, 10.0, 50.0)
+    assert math.degrees(math.atan2(RISER_MOST, TREAD_LEAST)) < ATD_LEAST_DEGREES
+
+
+def test_nothing_is_offered_from_what_cant_be_read():
+    assert readings(None) == {} and readings([]) == {}
+    assert readings(model(units="cubits")) == {}
