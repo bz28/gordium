@@ -67,8 +67,8 @@ element a new id):
 | Zoning | 13 need review · 3 comply | 12 need review · 3 comply |
 
 198 results went from "needs review" to "doesn't apply", each resting on a checklist answer or a "none" tick stated in
-the marks (never a pass). 110 went from "needs review" to "complies": the swing of 57 doors, each space's exit
-remoteness (36), 7 bedrooms' escape openings (1031.2), Tables 504.4 and 506.2 (6, from the construction type), Level
+the marks (never a pass). 110 went from "needs review" to "complies": the swing of 57 doors, Level 1's spaces' exit
+remoteness (36: its 18 spaces under 1007.1.1 and 1007.1.2), 7 bedrooms' escape openings (1031.2), Tables 504.4 and 506.2 (6, from the construction type), Level
 1's exit count and exit separation (Table 1006.3.4(1), 1007.1.1: 2), and Level 1's corridor dead ends (1020.5) and its
 spaces through intervening spaces (1016.2), one each. None moved away from a pass, and none of the hand-worked rules
 reads kinder than its truth (`test_twelve_unit_eval.py`).
@@ -136,8 +136,9 @@ door heights comply from the stamped clear openings; three of the four stairs' s
 risers and comply (the planted one reads 7.5 in and fails), and all four read their 11 in treads and comply; and since
 the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) comply; since the 2026-12-21 re-save all 60
 doors' swings (1010.1.2.1) comply, and on Level 1, Stair 1 traced to its door out, the exit count and exit separation
-(1006.3.4.1, 1007.1.1), the corridor's dead ends (1020.5) and the bedrooms' escape opening rule (1031.2) comply. On
-Levels 2 and 3 those, the travel (1017.2) and the other spaces' common paths need review while Stair 2 isn't traced
+(1006.3.4.1, 1007.1.1), the corridor's dead ends (1020.5) and the bedrooms' escape opening rule (1031.2) comply; its
+travel (1017.2, finding 1) and its other spaces' common paths (Table 1006.2.1: an assembly use not ruled out, some
+occupant loads left to a person) need review. On Levels 2 and 3 all of those need review while Stair 2 isn't traced
 (finding 12; they complied, the planted dead ends failed, before merge train 2).
 **No false pass**
 among the 18 measured egress rules and

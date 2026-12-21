@@ -328,6 +328,16 @@ internal static class Program
                             scrollTo(p, card);
                         });
                     }
+                    else
+                    {
+                        const string missingUnstated = "no twelve-unit answer with its checklist left blank, so renders 03f and 03m are left out (make it " +
+                                                       "from the repository folder: python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit_unstated)";
+                        // on CI its pictures are wanted: a missing answer fails, never passes quietly (as the twelve-unit's)
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, missingUnstated);
+                        else
+                            Console.WriteLine(missingUnstated);
+                    }
                     // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
                     // list them), suggested with what was found, a shaft none drawn said; "None of the others" never
                     // answers a drawn line none

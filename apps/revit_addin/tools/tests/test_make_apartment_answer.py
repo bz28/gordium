@@ -186,6 +186,8 @@ def test_ci_draws_the_pane_for_every_pr_that_changes_it_from_both_buildings_answ
     drawn = _steps_running(job, "dotnet run -c Release --project tools/pane_renders")
     installed = _steps_running(job, "pip install")
     assert installed and four and twelve and built and drawn
+    # the twelve-unit's checklist left blank too, which renders 03f and 03m rank (GOD-105)
+    assert any("twelve_unit_unstated" in job["steps"][n]["run"] for n in twelve)
     assert installed[0] < four[0] <= built[0] and twelve[0] < drawn[0] and built[0] < drawn[0]
     upload = [s for s in job["steps"] if str(s.get("uses", "")).startswith("actions/upload-artifact")]
     assert len(upload) == 1 and upload[0]["if"] == "always()"

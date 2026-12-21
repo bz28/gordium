@@ -182,6 +182,18 @@ def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
         assert c["hand_worked"] - 0.5 <= got[0] <= c["hand_worked"] + max(2.0, 0.02 * c["hand_worked"]), room
 
 
+def test_level_1_measured_with_stair_1_traced_gives_its_figures(result):
+    """Review round 4: Stair 1 traced (D22 marked), Level 1's exit count and separation are measured: Gordium's figures
+    pinned (EXPECTED["traced"]), each within 0.01 of the hand-worked ratio and over the 1/3 needed."""
+    stories = {p["name"]: p for p in result["egress"]["interior"]["parts"]["story"]}
+    for level, want in EXPECTED["traced"].items():
+        got = stories[level]["measures"]
+        assert got["story_exit_count"] == want["story_exit_count"], level
+        assert got["exit_remoteness_ratio"] == pytest.approx(want["exit_remoteness_ratio"], abs=5e-5), level
+        hand = EXPECTED["hand_work"]["separation"][level]["ratio"]
+        assert abs(got["exit_remoteness_ratio"] - hand) < 0.01 and got["exit_remoteness_ratio"] > 1 / 3, level
+
+
 def _enclosure_rows(answer: dict) -> list:
     return [r for r in answer["egress"]["rows"] if r["rule"] == "general.bc_1023_2_exit_enclosure_walls_rating"
             and any(f"({k})" in r["name"] for k in ("S1-1", "S1-2", "S1-3", "S2-1", "S2-2", "S2-3"))]

@@ -73,6 +73,11 @@ hand_work:
 # ---- each rule's answer -------------------------------------------------------------------------------------------
 # `truth`: every part's answer, unless named in `except` (a part named by its id, or by how its row's name ends: a
 # door's Mark "(D47)", a room's number "(S1-1)"). `gordium`: the Revit answer's rows for the rule, counted by outcome.
+# Gordium's figures where a stair is traced (Level 1: Stair 1, D22 marked since the 2026-12-21 re-save), pinned beside
+# the hand-worked separation (hand_work.separation: Level 1 0.7745, 73.0 ft; Gordium's within 0.01, both over 1/3)
+traced:
+  Level 1: {story_exit_count: 3, exit_remoteness_ratio: 0.76922}
+
 results:
   general.bc_table_1006_3_4_1__r2_dwelling_units:
     truth: complies                  # two exits on every story (three on Level 1): no single-exit story to limit
@@ -85,7 +90,7 @@ results:
   general.bc_table_1017_2_a_e_f1_m_r_s1:
     truth: complies                  # about 55 ft against 250 ft
     gordium: {needs_review: 3}
-    why: *untraced
+    why: "Levels 2 and 3's travel is withheld while Stair 2 isn't traced (1028.2 exception 1, not credited yet: the eval's UNTRACED_NOTE); Level 1's, Stair 1 traced since the 2026-12-21 re-save, isn't measured on its own account: behind each stair's landing a 3 in slot runs down to the floor, closed in by the landing and the walls, which no walk reaches (the route code's walk_shut)"
   general.bc_1020_5_dead_end_other_groups:
     truth: complies
     except:                          # PLANTED: 30.75 ft past Stair 2's door (each corridor's east dead end; its west one, 2.25 ft, complies)
