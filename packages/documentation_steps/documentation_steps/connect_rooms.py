@@ -162,6 +162,7 @@ def floors(read: dict, levels: list[dict], rooms: list) -> dict | None:
         doors = sorted((d for d in f.doors if not d.join), key=lambda d: (d.at or (math.inf, math.inf), d.id))
         for n, d in enumerate(doors, 1):
             d.n = n
+        f.doors.sort(key=lambda d: (d.join, d.n))           # the doors in their order on the floor, then the joins
         for d in f.doors:
             a, b = d.sides
             unread = [s for s in d.sides if s is not None and s not in f.spaces]

@@ -480,3 +480,15 @@ def test_random_floors_locking_or_unanswering_never_adds_a_way(seed):
             e["connect"] = None
         assert not any(connected(blank).values())
     assert tried > 2000
+
+
+# ---- the pane renderer's sample floor (apps/revit_documentation/tools/pane_render/reads/connect_rooms.json) ----------------
+
+def test_the_renderers_sample_floor_is_the_designs():
+    from pathlib import Path
+    file = Path(__file__).parents[3] / "apps" / "revit_documentation" / "tools" / "pane_render" / "reads" / "connect_rooms.json"
+    answer = stage1.check(json.loads(file.read_text(encoding="utf-8")))["connect"]
+    got = {i["room"]: i["verdict"] for i in answer["items"]}
+    assert got == {**{r: cr.CONNECTS for r in ("dining", "bar", "apt", "mech", "banq", "shop", "kitchen", "lounge")}, "staff": cr.NO_ROUTE, "cloak": cr.CROSSES}
+    assert [(e["n"], e["exit"]["value"]) for e in answer["levels"][0]["exits"]] == [(1, "Yes"), (13, "Yes")]       # in the doors' order on the floor
+    assert (answer["levels"][0]["doors"], answer["levels"][0]["joins"], answer["levels"][0]["unanswered"]) == (13, 1, [])
