@@ -338,18 +338,27 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
              f"with the most frontage increase (506.3)")
     out = {"limit_length": {"measure": FRONTAGE_MEASURE, "measured": high, "limit": at, "unit": "sq ft",
                             "words": words}}
-    if high <= at:
+    def within(v: float, most_: float) -> bool:      # v ≤ most_ as the checker compares (within its AT_LIMIT, GOD-32)
+        if not (math.isfinite(float(v)) and math.isfinite(float(most_))):
+            return v <= most_
+        return formula._ORDERING[ast.LtE](formula._exact(float(v)), formula._exact(float(most_)))
+    if within(high, at):
         said = how_far_words(status, [_margin(v, ast.LtE, at) for v in values], "sf", True,
                              [_near(v, at) for v in values])
-    elif low > at and high <= most and status == present.REVIEW:
+    elif not within(low, at) and within(high, most) and status == present.REVIEW:
         def need(v: float) -> str:
-            return f"{math.ceil((v - at) / ns * 100 - 1e-9) / 100:.2f}"
+            # the least I_f, a cent up, whose area the checker counts v within (exact, within its AT_LIMIT: GOD-32)
+            e, a_t, n = (formula._exact(float(x)) for x in (v, at, ns))
+            got = Fraction(math.ceil((e - a_t) / n * 100), 100)
+            while got > 0 and formula._ORDERING[ast.LtE](e, a_t + (got - _CENT) * n):
+                got -= _CENT
+            return f"{float(got):.2f}"
         over = (_amount(_ceil(high - at), "sf") if low == high else
                 f"{_amount(_ceil(low - at), '')} to {_amount(_ceil(high - at), 'sf')}")
         frontage = need(high) if low == high else f"{need(low)} to {need(high)}, by reading"
         said = (f"{over} over the table's {_amount(at, 'sf')}; complies only with a frontage increase (I_f) of at "
                 f"least {frontage}")
-    elif low > most:                 # over the most a frontage increase allows: said against that, named
+    elif not within(low, most):      # over the most a frontage increase allows: said against that, named
         if low == high:
             over = _amount(max(_ceil(high - most), STEP), "sf") + " over"
         elif _floor(low - most) <= 0:

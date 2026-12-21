@@ -1015,3 +1015,32 @@ def test_no_figure_of_a_measure_that_isnt_a_real_number(bad):
         row = {"outcome": "needs_review" if not figured else "pass", "part": "stair", "id": "s"}
         got = panel_data.figures(rule, row, part, {}, {}, None)
         assert ("figure" in got) == figured, got
+
+
+@pytest.mark.parametrize("check,riser,outcome,want", [
+    ("stair_riser_height <= 7.75", 7.75 + 1e-7, "pass", "about at the limit"),          # never "0.01 in over"
+    ("stair_riser_height < 7.75", 7.75 - 1e-7, "fail", "about at the limit here; see why"),
+    ("stair_riser_height < 7.75", 7.75 + 1e-7, "fail", "about at the limit here; see why"),
+    ("stair_riser_height <= 7.75", 7.75 + 0.5, "fail", "0.5 in over"),
+])
+def test_a_rows_how_far_counts_what_the_checker_counts_equal(check, riser, outcome, want):
+    """GOD-32 review round 1: through figures(), as a row gets it, a reading the checker counts equal to its limit is
+    "about at the limit", never a distance (it fails if figures() stops passing each reading's _near)."""
+    rule = {"id": "s1", "for_each": "stair", "check": check}
+    got = panel_data.figures(rule, {"outcome": outcome, "part": "stair", "id": "s"},
+                             {"measures": {"stair_riser_height": riser}}, {}, {}, None)
+    assert got.get("how_far") == want, got
+
+
+def test_equation_5_1s_area_counts_what_the_checker_counts_equal():
+    """GOD-32 review round 1: an area the checker counts at Table 506.2's A_t, or at the most a frontage increase
+    allows, is said that way, never "0.01 sq ft over" (A_t 34,000, N_s 8,500, the most I_f 0.75: most 40,375)."""
+    split = (34000.0, 8500.0, 0.75)
+    at_table = panel_data._frontage_figures(present.REVIEW, [34000.00001], split)
+    assert at_table["how_far"] == "about at the limit if confirmed", at_table
+    two = panel_data._frontage_figures(present.REVIEW, [34000.00001, 36000.0], split)
+    assert not two["how_far"].startswith("0.01"), two
+    at_most = panel_data._frontage_figures(present.REVIEW, [40375.00001], split)
+    assert "over the most" not in at_most["how_far"] and "frontage increase (I_f) of at least 0.75" in at_most["how_far"], at_most
+    over = panel_data._frontage_figures(present.FAILS, [40400.0], split)
+    assert over["how_far"] == "25 sq ft over the most a frontage increase allows (40,375 sq ft)", over
