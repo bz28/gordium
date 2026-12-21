@@ -341,6 +341,14 @@ def _frontage(node: ast.Compare, values: dict, kinds: dict) -> tuple | None:
     return float(at), float(ns), float(limit.right.left.value)
 
 
+def _past(v: float, at: float, most_if: float = 0.0, ns: float = 0.0) -> Fraction:
+    """How far v is past A_t (with most_if and ns: past the most a frontage increase allows, at + most_if * ns), worked
+    out exactly on the numbers' decimal digits (GOD-32 review round 5: in floats, above about 131,072 sq ft, a cent
+    over was said 0.65 of 0.64)."""
+    e = [formula._exact(float(x)) for x in (v, at, most_if, ns)]
+    return e[0] - (e[1] + e[2] * e[3])
+
+
 def _frontage_figures(status: str, values: list, split: tuple) -> dict:
     """{how_far?, limit_length} of an Equation 5-1 row (_frontage), against the table's A_t: the room to spare under
     it; in the band a frontage increase may reach (a person's check), how far over it and the least I_f that would
@@ -349,6 +357,8 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
     rounds down, an I_f needed rounds up; over several readings each end is said."""
     at, ns, most_if = split
     most = at + most_if * ns
+    most_exact = (formula._exact(float(at)) + formula._exact(float(most_if)) * formula._exact(float(ns))   # as the checker
+                  if all(math.isfinite(float(x)) for x in (at, most_if, ns)) else most)
     low, high = min(values), max(values)
     area = (_amount(_ceil(high), "sf") if low == high else
             f"{_amount(_floor(low), '')} to {_amount(_ceil(high), 'sf')}")
@@ -359,11 +369,12 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
     def within(v: float, most_: float) -> bool:      # v ≤ most_ as the checker compares (within its AT_LIMIT, GOD-32)
         if not (math.isfinite(float(v)) and math.isfinite(float(most_))):
             return v <= most_
-        return formula._ORDERING[ast.LtE](formula._exact(float(v)), formula._exact(float(most_)))
+        m = most_ if isinstance(most_, Fraction) else formula._exact(float(most_))
+        return formula._ORDERING[ast.LtE](formula._exact(float(v)), m)
     if within(high, at):
         said = how_far_words(status, [_margin(v, ast.LtE, at) for v in values], "sf", True,
                              [_near(v, at) for v in values])
-    elif not within(low, at) and within(high, most) and status == present.REVIEW:
+    elif not within(low, at) and within(high, most_exact) and status == present.REVIEW:
         def need(v: float) -> str:
             # the least I_f, a cent up, whose area the checker counts v within (exact, within its AT_LIMIT: GOD-32)
             e, a_t, n = (formula._exact(float(x)) for x in (v, at, ns))
@@ -371,18 +382,18 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
             while got > 0 and formula._ORDERING[ast.LtE](e, a_t + (got - _CENT) * n):
                 got -= _CENT
             return f"{float(got):.2f}"
-        over = (_amount(_ceil(high - at), "sf") if low == high else
-                f"{_amount(_ceil(low - at), '')} to {_amount(_ceil(high - at), 'sf')}")
+        over = (_amount(_ceil(_past(high, at)), "sf") if low == high else
+                f"{_amount(_ceil(_past(low, at)), '')} to {_amount(_ceil(_past(high, at)), 'sf')}")
         frontage = need(high) if low == high else f"{need(low)} to {need(high)}, by reading"
         said = (f"{over} over the table's {_amount(at, 'sf')}; complies only with a frontage increase (I_f) of at "
                 f"least {frontage}")
-    elif not within(low, most):      # over the most a frontage increase allows: said against that, named
+    elif not within(low, most_exact):      # over the most a frontage increase allows: said against that, named
         if low == high:
-            over = _amount(max(_ceil(high - most), STEP), "sf") + " over"
-        elif _floor(low - most) <= 0:
+            over = _amount(max(_ceil(_past(high, at, most_if, ns)), STEP), "sf") + " over"
+        elif _floor(_past(low, at, most_if, ns)) <= 0:
             over = "over"
         else:
-            over = "at least " + _amount(_floor(low - most), "sf") + " over"
+            over = "at least " + _amount(_floor(_past(low, at, most_if, ns)), "sf") + " over"
         said = (f"{over} the most a frontage increase allows ({_amount(most, 'sf')})"
                 + ("" if low == high else " under every reading") + ("" if status == present.FAILS else "; see why"))
     else:
@@ -503,6 +514,8 @@ def figure(values: list, limits: list, op, unit: str, status: str | None = None)
     apart = abs(formula._exact(got) - formula._exact(limit))
     if 0 < apart <= formula._at_limit(formula._exact(got), formula._exact(limit)):
         said_got = "about " + said_need
+    elif apart == 0:
+        said_got = said_need          # exactly at it: the same number twice, never a made-up gap (review round 5)
     elif want is not None and _reads_met(op, said_got, said_need) != want:
         said_got, said_need = _reading(got, limit, op, unit, want) or (said_got, said_need)
     sign = SIGNS[op]

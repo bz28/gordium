@@ -1092,3 +1092,23 @@ def test_a_fail_never_says_met_here_of_a_reading_counted_equal():
     assert "here" not in got["how_far"], got
     assert panel_data.how_far_words(present.FAILS, [0.001, 0.0005], "in", True) ==         "less than 0.01 in room here at worst; see why"
     assert panel_data.how_far_words(present.FAILS, [6.0, 8.0], "ft", True) == "at least 6 ft room here; see why"
+
+
+def test_equation_5_1s_over_is_worked_out_exactly_however_large():
+    """GOD-32 review round 5: Table 506.2's large areas (153,000 sq ft): in floats 153,000.64 - 153,000 was said
+    "0.65 sq ft over"; exactly it is 0.64, over the table's area and over the most a frontage increase allows."""
+    split = (153000.0, 51000.0, 0.75)
+    assert panel_data._frontage_figures(present.REVIEW, [153000.64], split)["how_far"].startswith(
+        "0.64 sq ft over the table's 153,000 sq ft")
+    most = round(153000 + 0.75 * 51000 + 0.64, 2)
+    assert panel_data._frontage_figures(present.FAILS, [most], split)["how_far"].startswith("0.64 sq ft over the most")
+
+
+@pytest.mark.parametrize("op", [ast.Gt, ast.Lt, ast.GtE, ast.LtE])
+def test_a_reading_exactly_at_its_limit_is_said_as_the_same_number(op):
+    """GOD-32 review round 5: exactly at the limit, the figure says the one number twice (17.47 > 17.47, beside "at
+    the limit, not over it"), never a made-up gap of a cent (17.46 > 17.47)."""
+    status = _checker(op, 17.466, 17.466)
+    words = panel_data.figure([17.466], [17.466], op, "in", status)["words"]
+    head, need = words.split(" measured · ")
+    assert head == need.split(" ", 1)[1].rsplit(" ", 1)[0], words
