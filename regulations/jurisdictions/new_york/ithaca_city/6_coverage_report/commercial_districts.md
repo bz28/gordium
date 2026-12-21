@@ -345,15 +345,15 @@ Code can't prove that the law's words support a decision; it proves only that th
 | R75 | §325-22B: Motels (parking) | B-1a, B-1b, B-2d | not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). | “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15) |
 | R76 | §325-22B: Motels (parking) | B-2a, B-4, B-5 | flag: motel_standards | “B. Parking. One car space per sleeping unit shall be provided.” (Ch. 325 p.64 l.14) |
 | R77 | §325-22C: Motels (paving) | B-1a, B-1b, B-2d | not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). | “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15) |
-| R78 | §325-22C: Motels (paving) | B-2a, B-4, B-5 | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. | “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15) |
+| R78 | §325-22C: Motels (paving) | B-2a, B-4, B-5 | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. | “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15) |
 | R79 | §325-22D: Motels (driveway width) | B-1a, B-1b, B-2d | not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). | “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15) |
 | R80 | §325-22D: Motels (driveway width) | B-2a, B-4, B-5 | flag: motel_standards | “D. Driveway width. A minimum width of 22 feet for a driveway shall be provided for two-way traffic movement or two driveways of 12 feet minimum width each shall be provided for one-way traffic into and out from the guest parking area.” (Ch. 325 p.64 l.17–19) |
 | R81 | §325-22E: Motels (curb cuts) | B-1a, B-1b, B-2d | not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). | “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15) |
-| R82 | §325-22E: Motels (curb cuts) | B-2a, B-4, B-5 | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. | “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20) |
+| R82 | §325-22E: Motels (curb cuts) | B-2a, B-4, B-5 | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. | “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20) |
 | R83 | §325-22F: Motels (landscaping) | B-1a, B-1b, B-2d | not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). | “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15) |
 | R84 | §325-22F: Motels (landscaping) | B-2a, B-4, B-5 | flag: motel_standards | “F. Landscaping. All rear and side yards must be planted to a minimum of two feet in width with dense shrubbery or a combination of a decorative fence and shrubbery.” (Ch. 325 p.64 l.21–22) |
 | R85 | §325-22G: Motels (lighting) | B-1a, B-1b, B-2d | not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). | “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15) |
-| R86 | §325-22G: Motels (lighting) | B-2a, B-4, B-5 | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. | “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23) |
+| R86 | §325-22G: Motels (lighting) | B-2a, B-4, B-5 | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. | “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23) |
 | R87 | §325-22H: Motels (uses) | B-1a, B-1b, B-2d | not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). | “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15) |
 | R88 | §325-22H: Motels (uses) | B-2a, B-4, B-5 | flag: motel_standards | “H. Uses. Motels constructed must be limited to guest accommodation and management offices and uses accessory thereto.” (Ch. 325 p.64 l.25–26) |
 | R89 | §325-24B: Industrial performance standards | all 6 districts | not applicable: Applies in districts whose regulations refer to §325-24; the commercial chart (pp.4, 5) never refers to §325-24. | “All uses in districts where reference is made to this section shall conform to performance standards herein” (Ch. 325 p.65 l.16–17) |
@@ -897,7 +897,7 @@ Code can't prove that the law's words support a decision; it proves only that th
 
 - **Motels (paving)**
   - B-1a, B-1b, B-2d: not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). The law: “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15).
-  - B-2a, B-4, B-5: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. The law: “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15).
+  - B-2a, B-4, B-5: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. The law: “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15).
 
 ### §325-22D Driveway width (rule, p.64)
 
@@ -909,7 +909,7 @@ Code can't prove that the law's words support a decision; it proves only that th
 
 - **Motels (curb cuts)**
   - B-1a, B-1b, B-2d: not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). The law: “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15).
-  - B-2a, B-4, B-5: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. The law: “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20).
+  - B-2a, B-4, B-5: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. The law: “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20).
 
 ### §325-22F Landscaping (rule, p.64)
 
@@ -921,7 +921,7 @@ Code can't prove that the law's words support a decision; it proves only that th
 
 - **Motels (lighting)**
   - B-1a, B-1b, B-2d: not applicable: A hotel or motel is marked - for this district on the commercial chart (p.4), so it isn't permitted (§325-8A(2)). The law: “Uses which are permitted in each use district are listed” (Ch. 325 p.24 l.15).
-  - B-2a, B-4, B-5: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. The law: “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23).
+  - B-2a, B-4, B-5: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. The law: “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23).
 
 ### §325-22H Uses (rule, p.64)
 
