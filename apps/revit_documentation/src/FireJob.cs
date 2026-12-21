@@ -55,8 +55,7 @@ internal sealed partial class DocJob
     /// there is none), in the line's phase; the line it takes the place of goes, in the same undo.</summary>
     private static void Along(Document doc, ModelCurve line, WallType type)
     {
-        var level = (line.SketchPlane is { } plane ? doc.GetElement(plane.get_Parameter(BuiltInParameter.SKETCH_PLANE_PARAM)?.AsElementId() ?? ElementId.InvalidElementId) as Level : null)
-            ?? doc.GetElement(line.LevelId) as Level
+        var level = doc.GetElement(line.LevelId) as Level
             ?? new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Where(l => Math.Abs(l.ProjectElevation - line.GeometryCurve.GetEndPoint(0).Z) < 0.01).FirstOrDefault()
             ?? throw new InvalidOperationException("the room separation line's level wasn't found: nothing was changed");
         var above = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Where(l => l.ProjectElevation > level.ProjectElevation + 1)

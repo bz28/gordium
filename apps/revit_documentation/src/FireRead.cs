@@ -10,7 +10,10 @@ namespace GordiumDocs;
 /// here, and a rating is passed on exactly as typed. What couldn't be read is said in `problems`, so nothing passes on it.</summary>
 internal static class FireRead
 {
-    private const double Beyond = 0.5;          // ft past a wall's far face, to stand in the room on its other side
+    // ft past a wall's far face, to stand in the room on its other side: just past it, then past a second wall built
+    // against it (a party wall drawn as two) or a narrow gap between them
+    private static readonly double[] Beyond = [0.5, 1.5, 3.0];
+    private const double Unknown = 0.75;        // ft taken for the width of what bounds a room and isn't in this model (a linked model's wall)
     private const double Up = 1.0;              // ft above a level, to stand in its rooms
 
     internal static JsonObject Read(Document doc, List<Room> rooms, Phase? phase)
@@ -74,9 +77,12 @@ internal static class FireRead
             {
                 var e = doc.GetElement(s.ElementId);
                 var curve = s.GetCurve();
-                if (e is null || curve is null || curve.Length < 0.05)
-                    continue;                                   // another model's wall, or nothing: no room of this model stands past it by this stretch
-                var width = e is Wall wall ? wall.Width : 0;
+                if (curve is null || curve.Length < 0.05)
+                    continue;
+                // what bounds the room here and isn't in this model (a linked model's wall): a room past it is still a neighbour,
+                // across something whose rating isn't read
+                var id = e?.UniqueId ?? $"unread:{r.UniqueId}:{s.LinkElementId.Value}:{s.ElementId.Value}";
+                var width = e is Wall wall ? wall.Width : e is null ? Unknown : 0;
                 foreach (var t in curve.Length > 3 ? new[] { 0.15, 0.5, 0.85 } : [0.5])
                 {
                     var at = curve.ComputeDerivatives(t, true);
@@ -88,13 +94,13 @@ internal static class FireRead
                     foreach (var side in new[] { 1.0, -1.0 })
                     {
                         // the boundary runs along the wall's near face, or down its middle: one wall's width and a little more is past it either way
-                        var other = At(doc, here + across * side * (width + Beyond), phase);
+                        var other = Beyond.Select(far => At(doc, here + across * side * (width + far), phase)).FirstOrDefault(o => o is not null);
                         if (other is null || other.Id == r.Id)
                             continue;
                         var key = string.CompareOrdinal(r.UniqueId, other.UniqueId) < 0 ? (r.UniqueId, other.UniqueId) : (other.UniqueId, r.UniqueId);
-                        (between.TryGetValue(key, out var set) ? set : between[key] = []).Add(e.UniqueId);
-                        if (!walls.ContainsKey(e.UniqueId))
-                            walls[e.UniqueId] = Between(doc, e);
+                        (between.TryGetValue(key, out var set) ? set : between[key] = []).Add(id);
+                        if (!walls.ContainsKey(id))
+                            walls[id] = e is null ? new JsonObject { ["id"] = id, ["kind"] = "other", ["type"] = "Not in this model" } : Between(doc, e);
                     }
                 }
             }
@@ -144,8 +150,18 @@ internal static class FireRead
                 var (low, high) = other > mine ? (levels[mine], levels[other]) : (levels[other], levels[mine]);
                 foreach (var p in points)
                 {
-                    if (At(doc, new XYZ(p.X, p.Y, levels[other].ProjectElevation + Up), phase) is not { } there || there.Id == r.Id)
+                    // the room at this place on the next level; where that is this room again (one room two stories high), the one past it
+                    Room? there = null;
+                    var reached = other;
+                    for (var n = other; n >= 0 && n < levels.Count; n += other > mine ? 1 : -1)
+                    {
+                        (there, reached) = (At(doc, new XYZ(p.X, p.Y, levels[n].ProjectElevation + Up), phase), n);
+                        if (there is null || there.Id != r.Id)
+                            break;
+                    }
+                    if (there is null || there.Id == r.Id)
                         continue;
+                    (low, high) = reached > mine ? (levels[mine], levels[reached]) : (levels[reached], levels[mine]);
                     var key = other > mine ? (r.UniqueId, there.UniqueId) : (there.UniqueId, r.UniqueId);
                     var set = between.TryGetValue(key, out var had) ? had : between[key] = [];
                     // the floors whose top is at this place, between a little above the lower level and a little above the upper one

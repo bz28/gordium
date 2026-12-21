@@ -289,6 +289,9 @@ def _between_groups(a, b, kind: str, ctx: Ctx) -> Part | None:
         open_ = [(ctx.stories.get(lv) or {}).get("name") or "its level" for lv, c in chosen.items() if c is None]
         if open_:
             return Part(why, ["508.4.4"], hi=math.inf, block=f"Pick the mixed-use approach for {' and '.join(open_)} in step 03: what {ga} beside {gb} needs turns on it (508.1)")
+        unsettled = [(ctx.stories.get(lv) or {}).get("name") or "its level" for lv in chosen if (ctx.stories.get(lv) or {}).get("filter") in (FAIL, NEEDS)]
+        if unsettled:               # the approach saved fails there, or can't be worked out yet: nothing is taken from it
+            return Part(why, ["508.4.4"], hi=math.inf, block=f"Settle step 03 for {' and '.join(unsettled)} first: its mixed-use approach doesn't stand yet, and what {ga} beside {gb} needs turns on it (508.1)")
         if "H-1" in (ga, gb):
             return Part(why, ["508.2.4", "508.3.3", "Table 508.4 NP"], hi=math.inf,
                         block="Table 508.4 doesn't permit Group H-1 beside any other group, and 508.2.4 and 508.3.3 don't speak of it: a person's check")
@@ -342,12 +345,12 @@ def _edge(a, b, ctx: Ctx) -> tuple[str | None, bool]:
     dwelling unit."""
     units = _t()["unit_groups"]
     ua, ub = a.approved in units, b.approved in units
+    if ua and ub and ctx.one_unit and all(r.use is not None and r.use.table == "dwelling" for r in (a, b)):
+        return NO, True
     if any(r.use is not None and r.use.id in WHOLE_UNITS and r.approved in units for r in (a, b)):
         return YES, True
     if ua != ub and _unit_use(a if ua else b):
         return YES, True
-    if ua and ub and ctx.one_unit and all(r.use is not None and r.use.table == "dwelling" for r in (a, b)):
-        return NO, True
     return ctx.said["unit"].get(pair_key(a.id, b.id)), False
 
 
@@ -530,7 +533,7 @@ def _doors_of(pair: tuple, between: list, doors: list, pairs_of_wall: dict) -> l
     for d in doors:
         if d.get("wall") not in between:
             continue
-        ends = frozenset(r for r in (d.get("rooms") or []) if r)
+        ends = frozenset(r for r in (d.get("rooms") if isinstance(d.get("rooms"), list) else []) if isinstance(r, str))
         if ends == frozenset(pair) or ends not in pairs_of_wall.get(d.get("wall"), ()):
             mine.append(d)
     return mine
@@ -615,6 +618,13 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
 RANK = {FAIL: 0, NEEDS: 1, PASS: 2, NONE_NEEDED: 3}
 
 
+def _unread(id_: str, kind: str, known, name: str, reason: str) -> dict:
+    """A boundary whose other room wasn't read: needs input, whatever stands between them."""
+    return {"id": id_, "kind": kind, "name": name, "rooms": [known.id], "levels": [known.raw.get("level")], "status": NEEDS, "filter": NEEDS,
+            "verdict": VERDICTS[NEEDS], "reason": reason, "why": [], "required": {"lo": None, "hi": None, "kind": None, "text": "Not known yet"},
+            "walls": [], "floors": [], "doors": [], "door_required": None, "asks": [], "notes": [], "code": [], "elements": [known.id]}
+
+
 def _types(listed) -> list[dict]:
     """The wall or door types in the model, those used in the project first, each with its rating as read."""
     out = []
@@ -651,16 +661,26 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
     def out_of_scope(r) -> bool:
         return r.approved == "none" or r.use is not None and r.use.id in ENCLOSURES
 
-    walls = {w["id"]: w for w in fire.get("walls") or [] if isinstance(w, dict) and w.get("id")}
-    floors = {f["id"]: f for f in fire.get("floors") or [] if isinstance(f, dict) and f.get("id")}
-    doors = [d for d in fire.get("doors") or [] if isinstance(d, dict)]
+    listed_ = lambda k: fire.get(k) if isinstance(fire.get(k), list) else []
+    walls = {w["id"]: w for w in listed_("walls") if isinstance(w, dict) and isinstance(w.get("id"), str)}
+    floors = {f["id"]: f for f in listed_("floors") if isinstance(f, dict) and isinstance(f.get("id"), str)}
+    doors = [d for d in listed_("doors") if isinstance(d, dict)]
     side, stacked = {}, {}
-    for p in fire.get("pairs") or []:
-        if isinstance(p, dict) and p.get("a") != p.get("b"):
-            side.setdefault(frozenset((p.get("a"), p.get("b"))), []).extend(p.get("between") or [])
-    for s in fire.get("stacks") or []:
-        if isinstance(s, dict) and s.get("below") != s.get("above"):
-            stacked.setdefault((s.get("below"), s.get("above")), []).extend(s.get("floors") or [])
+    odd = 0                                     # an entry that isn't as read_format.md says: never read as "nothing there"
+    for p in listed_("pairs"):
+        if not (isinstance(p, dict) and isinstance(p.get("a"), str) and isinstance(p.get("b"), str) and isinstance(p.get("between") or [], list)
+                and all(isinstance(i, str) for i in p.get("between") or [])):
+            odd += 1
+        elif p["a"] != p["b"]:
+            side.setdefault(frozenset((p["a"], p["b"])), []).extend(p.get("between") or [])
+    for s in listed_("stacks"):
+        if not (isinstance(s, dict) and isinstance(s.get("below"), str) and isinstance(s.get("above"), str) and isinstance(s.get("floors") or [], list)
+                and all(isinstance(i, str) for i in s.get("floors") or [])):
+            odd += 1
+        elif s["below"] != s["above"]:
+            stacked.setdefault((s["below"], s["above"]), []).extend(s.get("floors") or [])
+    if odd or any(not isinstance(fire.get(k) or [], list) for k in ("pairs", "stacks", "walls", "floors", "doors")):
+        blockers.append("The model's walls, floors and doors weren't read as they should be: check again")
     pairs_of_wall = {}
     for pair, between in side.items():
         for w in between:
@@ -678,8 +698,16 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
     cards, skipped = [], 0
     for pair, between in side.items():
         a, b_ = (by_id.get(i) for i in sorted(pair, key=str))
-        if a is None or b_ is None or not a.approved or not b_.approved:
-            continue                            # a room not read, or with no group: said once, above
+        if a is None and b_ is None:
+            continue
+        if a is None or b_ is None:             # the room on the other side isn't among those read (another phase or option): never left out
+            known = a or b_
+            if known.approved and not out_of_scope(known):
+                cards.append(_unread(f"wall:{pair_key(*sorted(map(str, pair)))}", WALL, known, f"{known.name} / a room not read",
+                                     f"The room on the other side of a wall of {known.name} wasn't read: it may be in another phase or design option. A person's check"))
+            continue
+        if not a.approved or not b_.approved:
+            continue                            # a room with no group: said once, above
         if out_of_scope(a) or out_of_scope(b_):
             skipped += 1
             continue
@@ -696,11 +724,9 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
             known = lower or upper
             if not known.approved or out_of_scope(known):
                 continue
-            cards.append({"id": f"floor:{below}|{above}", "kind": FLOOR, "name": f"{known.name} / the room {'above' if upper is None else 'below'}",
-                          "rooms": [known.id], "levels": [known.raw.get("level")], "status": NEEDS, "filter": NEEDS, "verdict": VERDICTS[NEEDS],
-                          "reason": f"The room {'above' if upper is None else 'below'} {known.name} is on a floor that isn't ticked: tick its floor plan",
-                          "why": [], "required": {"lo": None, "hi": None, "kind": None, "text": "Not known yet"}, "walls": [], "floors": [], "doors": [],
-                          "door_required": None, "asks": [], "notes": [], "code": [], "elements": [known.id]})
+            where = "above" if upper is None else "below"
+            cards.append(_unread(f"floor:{below}|{above}", FLOOR, known, f"{known.name} / the room {where}",
+                                 f"The room {where} {known.name} is on a floor that isn't ticked: tick its floor plan"))
             continue
         if not lower.approved or not upper.approved:
             continue

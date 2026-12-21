@@ -36,6 +36,8 @@ def model(*rooms, approach="separated", ctype="VB", system="NFPA 13", sides=(), 
         pick = f"approach={approach}" + (f", main={main}" if main else "")
         rd["building"]["mixed_use"] = f"Level 1: {pick}, story=1; Level 2: {pick}, story=2"
     rd["building"]["fire_protection"] = said
+    for lv in rd["levels"]:                 # each story's area as its walls give it, so step 03 can work the approach out
+        lv["floor_sf"] = sum(r["area_sf"] or 0 for r in rooms if r["level"] == lv["id"]) or None
     walls, floors = {}, {}
     for a, b, *between in sides:
         walls.update({w["id"]: w for w in between})
@@ -60,16 +62,21 @@ def dining(**kw):
     return room("Dining", use="dining", area=1500, group="A-2", **kw)
 
 
-def flat(name="Flat", **kw):
-    return room(name, use="dwelling_unit", area=700, group="R-2", **kw)
+def flat(name="Flat", area=700, **kw):
+    return room(name, use="dwelling_unit", area=area, group="R-2", **kw)
 
 
-def office(name="Office", **kw):
-    return room(name, use="office", area=1500, group="B", **kw)
+def office(name="Office", area=1500, **kw):
+    return room(name, use="office", area=area, group="B", **kw)
 
 
-def shop(**kw):
-    return room("Shop", use="retail", area=800, group="M", **kw)
+def shop(area=800, **kw):
+    return room("Shop", use="retail", area=area, group="M", **kw)
+
+
+def step3(rd):
+    """Step 03's verdict on the first level: an approach saved there stands only when it isn't fail or needs_input."""
+    return stage1.check(rd)["mixed"]["levels"][0]["filter"]
 
 
 def hours(c):
@@ -135,14 +142,29 @@ def test_nonseparated_and_accessory_ask_nothing_between_groups():
     c = card(model(a, b, approach="nonseparated", sides=[(a, b, wall(None))]))
     assert (c["status"], c["verdict"], c["filter"]) == (NONE, "No rating needed", PASS) and c["why"] == ["Nonseparated, 508.3.3"]
     assert c["code"][0] == {"section": "508.3.3", "quote": "No separation is required between nonseparated occupancies."}
+    b = office(area=100)                                                                     # under 10 percent of the story (508.2.3)
     c = card(model(a, b, approach="accessory", main="A-2", sides=[(a, b, wall(None))]))
     assert c["status"] == NONE and c["why"] == ["Accessory, 508.2.4"]
     assert any("fire area" in n for n in c["notes"])                                         # Table 508.4 note f: said, not checked
 
 
+@pytest.mark.parametrize("approach,kw", [("accessory", {"main": "A-2"}), ("nonseparated", {"system": "None"})])
+def test_an_approach_that_step_03_fails_gives_nothing(approach, kw):
+    """Accessory at half the story, and nonseparated over the unsprinklered limits: saved, but step 03 fails them."""
+    a, b = dining(), office()
+    rd = model(a, b, approach=approach, sides=[(a, b, wall("4 HR"))], **kw)
+    assert step3(rd) == FAIL
+    c = card(rd)
+    assert c["status"] == NEEDS and c["reason"].startswith("Settle step 03 for Level 1 first") and not fire(rd)["done"]
+    rd["levels"][0]["floor_sf"] = None                                                       # and one step 03 can't work out yet
+    assert step3(rd) == NEEDS and card(rd)["status"] == NEEDS
+
+
 def test_two_accessory_groups_side_by_side_are_a_persons_check():
-    a, b, m = dining(), office(), shop()
-    f = fire(model(a, b, m, approach="accessory", main="A-2", sides=[(b, m, wall("2 HR"))]))
+    a, b, m = dining(), office(area=70), shop(area=70)
+    rd = model(a, b, m, approach="accessory", main="A-2", sides=[(b, m, wall("2 HR"))])
+    assert step3(rd) == PASS
+    f = fire(rd)
     assert f["boundaries"][0]["status"] == NEEDS and "Neither B nor M is the main group" in f["boundaries"][0]["reason"] and not f["done"]
 
 
@@ -235,25 +257,61 @@ def test_note_b_is_said_and_not_taken():
 @pytest.mark.parametrize("approach", ["accessory", "nonseparated", "separated"])
 def test_a_home_is_separated_under_every_approach(approach):
     """The second reader's examples 1 to 3 and 11."""
-    a, b = dining(), flat()
+    a, b = dining(), flat(area=150)
+    stood = 0
     for ctype, system, want in (("VB", "None", 60), ("VB", "NFPA 13", 30), ("VA", "NFPA 13", 60), ("VB", "NFPA 13R", 60), ("IIB", "NFPA 13", 30), ("IIIB", "NFPA 13", 30)):
-        c = card(model(a, b, approach=approach, main="A-2", ctype=ctype, system=system, sides=[(a, b, wall("4 HR"))]))
+        rd = model(a, b, approach=approach, main="A-2", ctype=ctype, system=system, sides=[(a, b, wall("4 HR"))])
+        c = card(rd)
+        if approach != "separated" and step3(rd) in (FAIL, NEEDS):         # the approach doesn't stand: nothing is taken from it
+            assert c["status"] == NEEDS and c["reason"].startswith("Settle step 03"), (ctype, system)
+            continue
+        stood += 1
         table = (mixed_use.separation("A-2", "R-2", system == "NFPA 13") * 60) if approach == "separated" else 0
         assert c["required"]["hi"] == max(want, table), (ctype, system)
         assert c["required"]["kind"] == (fp.BARRIER if approach == "separated" else fp.PARTITION)
         assert "Dwelling or sleeping unit, 420.2" in c["why"]
         assert ("708.3" in [x["section"] for x in c["code"]])
+    assert stood >= (6 if approach == "separated" else 4)
 
 
 def test_example_1_no_sprinklers_with_homes_never_passes_the_page():
-    a, b = dining(), flat()
-    f = fire(model(a, b, approach="nonseparated", system="None", sides=[(a, b, wall("1 HR"))]))
+    a, b = flat("Flat A"), flat("Flat B")
+    f = fire(model(a, b, approach=None, system="None", sides=[(a, b, wall("1 HR"))]))
     assert f["boundaries"][0]["status"] == PASS and hours(f["boundaries"][0]) == 1           # the wall itself: 1-hour fire partition
     assert f["fails"] == ["The building has Group R-2 and no sprinkler system: 420.4 asks for one throughout"] and not f["done"]
     assert [c["section"] for c in f["code"]["sprinklers"]] == ["420.4", "903.2.8"]
-    f = fire(model(a, b, approach="nonseparated", system=None, sides=[(a, b, wall("1 HR"))]))
+    f = fire(model(a, b, approach=None, system=None, sides=[(a, b, wall("1 HR"))]))
     assert not f["fails"] and any("420.4" in x for x in f["blockers"]) and not f["done"]
-    assert fire(model(a, b, approach="nonseparated", system="NFPA 13R", sides=[(a, b, wall("1 HR"))]))["done"]
+    assert fire(model(a, b, approach=None, system="NFPA 13R", sides=[(a, b, wall("1 HR"))]))["done"]
+    # the second reader's example 1 itself: a flat beside a restaurant, nonseparated, no sprinklers. Step 03 fails the approach
+    # there, so the wall is asked about, and the page fails on 420.4
+    d = dining()
+    f = fire(model(d, a, approach="nonseparated", system="None", sides=[(d, a, wall("1 HR"))]))
+    assert f["boundaries"][0]["status"] == NEEDS and f["fails"] and not f["done"]
+
+
+def test_a_room_beside_one_not_read_is_never_left_out():
+    a = dining()
+    rd = model(a, approach=None, sides=[(a, {"id": "another phase's room"}, wall("4 HR"))])
+    c = card(rd)
+    assert c["status"] == NEEDS and "wasn't read" in c["reason"] and not fire(rd)["done"]
+
+
+@pytest.mark.parametrize("bad", [{"pairs": [{"a": 1, "b": 2}]}, {"pairs": "none"}, {"stacks": [{"below": "x"}]}, {"pairs": [{"a": "x", "b": "y", "between": [3]}]},
+                                 {"walls": {"id": "w"}}, {"stacks": [[]]}])
+def test_a_read_that_isnt_as_it_should_be_stops_the_page(bad):
+    a, b = dining(), office()
+    rd = model(a, b, approach="nonseparated", sides=[(a, b, wall("1 HR"))])
+    assert fire(rd)["done"]
+    rd["fire"].update(bad)
+    f = fire(rd)
+    assert not f["done"] and "weren't read as they should be" in f["blockers"][-1]
+
+
+def test_a_whole_unit_in_the_buildings_one_dwelling_unit_is_not_cut_from_its_rooms():
+    home, bed = room("House", use="dwelling_unit", area=900, group="R-3"), room("Bedroom", use="dwelling_sleeping", area=150, group="R-3")
+    assert fire(model(home, bed, approach=None, units=1, sides=[(home, bed, wall(None))]))["boundaries"] == []
+    assert card(model(home, bed, approach=None, units=2, sides=[(home, bed, wall(None))]))["status"] == NEEDS
 
 
 def test_the_half_hour_needs_the_sprinklers_and_the_type_known():
@@ -642,7 +700,8 @@ def test_random_models_never_pass_on_a_rating_missing_unread_or_too_low(seed):
     for _ in range(25):
         rd, rooms = _random_model(rnd)
         by = {r["id"]: r for r in rooms}
-        f = fire(rd)
+        got = stage1.check(rd)
+        f, mixed = got["fire"], got["mixed"]["levels"]
         if f["done"]:
             assert "fire" in rd and all(r["group"] for r in rooms)
             assert all(c["status"] in (PASS, NONE) for c in f["boundaries"])
@@ -655,6 +714,9 @@ def test_random_models_never_pass_on_a_rating_missing_unread_or_too_low(seed):
             a, b = by[c["rooms"][0]], by[c["rooms"][1]]
             floor = c["kind"] == "floor"
             least = _least(rd, a, b, floor)
+            if a["group"] != b["group"] and not any(w.startswith(("Separated", "Group H")) for w in c["why"]):
+                # passed on the accessory or nonseparated approach: step 03 must stand on both rooms' levels
+                assert all(l["filter"] not in (FAIL, NEEDS) for l in mixed if l["id"] in (a["level"], b["level"])), (seed, c["name"])
             if c["status"] == NONE:
                 assert least == 0, (seed, c["name"], c["why"])
                 continue
