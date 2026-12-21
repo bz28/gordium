@@ -11,9 +11,37 @@ public static class PaneTipsLeave
     /// what a modal dialog over it does (Options, a task dialog), or the window in front belongs to another chain of
     /// windows (another program, or a window with no owner). A Revit window owned by Revit's own (Properties floated, the
     /// pane floated) keeps them, as does no handle read at all (no pane on screen: nothing to decide).</summary>
-    /// <param name="paneOwner">The pane's window's root owner (Revit's main window), 0 when not read.</param>
+    /// <param name="paneOwner">The top of the pane's window's chain of owners (Revit's main window, docked or floated:
+    /// <see cref="TopOwner"/>), 0 when not read.</param>
     /// <param name="ownerEnabled">Whether that window takes input (false while a modal dialog is over it).</param>
-    /// <param name="foregroundOwner">The root owner of the window in front, 0 when none.</param>
+    /// <param name="foregroundOwner">The top of the chain of owners of the window in front, 0 when none.</param>
     public static bool Close(long paneOwner, bool ownerEnabled, long foregroundOwner) =>
         paneOwner != 0 && (!ownerEnabled || foregroundOwner != paneOwner);
+
+    /// <summary>The most a chain of owners is followed (never a loop for ever on a chain Windows changed meanwhile).</summary>
+    public const int MaxOwners = 32;
+
+    /// <summary>The top of <paramref name="window"/>'s chain of owners: its top-level window (<paramref name="root"/>,
+    /// GetAncestor GA_ROOT), then each owner in turn (<paramref name="owner"/>, GetWindow GW_OWNER) until one has none.
+    /// Never GA_ROOTOWNER: it follows GetParent, which gives a window's owner only for a popup, and Revit's floating pane
+    /// frame is owned by Revit's main window without being one, so the floated pane was its own root owner and, the canvas
+    /// clicked, every tip closed at once (the live check of 2026-12-21, build 21). 0 for no window.</summary>
+    public static long TopOwner(long window, Func<long, long> root, Func<long, long> owner)
+    {
+        ArgumentNullException.ThrowIfNull(root);
+        ArgumentNullException.ThrowIfNull(owner);
+        if (window == 0)
+            return 0;
+        var top = root(window);
+        if (top == 0)
+            top = window;
+        for (var i = 0; i < MaxOwners; i++)
+        {
+            var next = owner(top);
+            if (next == 0 || next == top)
+                break;
+            top = next;
+        }
+        return top;
+    }
 }

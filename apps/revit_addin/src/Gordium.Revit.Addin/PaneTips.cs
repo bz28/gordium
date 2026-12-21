@@ -139,13 +139,20 @@ internal static class PaneTips
     {
         if (W.PresentationSource.FromVisual(pane) is not System.Windows.Interop.HwndSource { Handle: var hwnd } || hwnd == IntPtr.Zero)
             return false;
-        var owner = GetAncestor(hwnd, RootOwner);
-        var front = GetForegroundWindow();
-        var frontOwner = front == IntPtr.Zero ? IntPtr.Zero : GetAncestor(front, RootOwner);
-        return PaneTipsLeave.Close(owner.ToInt64(), IsWindowEnabled(owner), frontOwner.ToInt64());
+        // each side's top owner by GW_OWNER, never GA_ROOTOWNER (PaneTipsLeave.TopOwner: the floated pane, live 2026-12-21)
+        var owner = Top(hwnd);
+        var frontOwner = Top(GetForegroundWindow());
+        return PaneTipsLeave.Close(owner, IsWindowEnabled(new IntPtr(owner)), frontOwner);
     }
 
-    private const uint RootOwner = 3;                        // GA_ROOTOWNER
+    private static long Top(IntPtr window) =>
+        PaneTipsLeave.TopOwner(window.ToInt64(), w => GetAncestor(new IntPtr(w), Root).ToInt64(), w => GetWindow(new IntPtr(w), Owner).ToInt64());
+
+    private const uint Root = 2;                             // GA_ROOT
+    private const uint Owner = 4;                            // GW_OWNER
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr GetWindow(IntPtr window, uint command);
 
     [DllImport("user32.dll")]
     private static extern IntPtr GetAncestor(IntPtr window, uint flags);

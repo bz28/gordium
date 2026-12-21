@@ -39,14 +39,57 @@ public sealed class PaneBusyAndTipsTests
         Assert.False(PaneTipsLeave.Close(0, ownerEnabled: false, foregroundOwner: Other));
     }
 
+    // the live check of 2026-12-21 (build 21): Revit's main window 21431884; the floated pane's frame 36047076, a
+    // top-level window owned by it (GW_OWNER) but not a popup, so GA_ROOTOWNER gave the frame itself; the pane's own
+    // window 50 inside the frame, or docked inside the main window
+    private const long Main = 21431884, Frame = 36047076, PaneWindow = 50, OptionsDialog = 77;
+
+    private static long Top(long window, Dictionary<long, long> roots, Dictionary<long, long> owners) =>
+        PaneTipsLeave.TopOwner(window, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w));
+
+    [Fact]
+    public void A_floated_pane_s_top_owner_is_revit_s_main_window()
+    {
+        var roots = new Dictionary<long, long> { [PaneWindow] = Frame, [Frame] = Frame, [Main] = Main, [OptionsDialog] = OptionsDialog };
+        var owners = new Dictionary<long, long> { [Frame] = Main, [OptionsDialog] = Main };
+        Assert.Equal(Main, Top(PaneWindow, roots, owners));
+        Assert.Equal(Main, Top(Main, roots, owners));
+        // the canvas clicked (Revit's main window in front): the floated pane's tips stay (they closed at once before)
+        Assert.False(PaneTipsLeave.Close(Top(PaneWindow, roots, owners), ownerEnabled: true, Top(Main, roots, owners)));
+        // File > Options over it: Revit's main window disabled, asked of it, not of the frame: closed
+        Assert.True(PaneTipsLeave.Close(Top(PaneWindow, roots, owners), ownerEnabled: false, Top(OptionsDialog, roots, owners)));
+    }
+
+    [Fact]
+    public void A_docked_pane_s_top_owner_is_revit_s_main_window_too()
+    {
+        var roots = new Dictionary<long, long> { [PaneWindow] = Main };
+        Assert.Equal(Main, Top(PaneWindow, roots, []));
+        Assert.Equal(Other, Top(Other, [], []));                // another program's unowned window: itself
+        Assert.Equal(0, Top(0, roots, []));                     // no window in front
+    }
+
+    [Fact]
+    public void An_owner_loop_never_hangs()
+    {
+        var owners = new Dictionary<long, long> { [1] = 2, [2] = 1 };
+        var top = Top(1, [], owners);
+        Assert.True(top is 1 or 2);
+        Assert.Equal(5, Top(5, [], new Dictionary<long, long> { [5] = 5 }));
+    }
+
     [Fact]
     public void The_tips_follow_windows_own_answer_and_every_pane_is_followed()
     {
         var tips = Source("PaneTips.cs");
-        Assert.Contains("return PaneTipsLeave.Close(owner.ToInt64(), IsWindowEnabled(owner), frontOwner.ToInt64());", tips, StringComparison.Ordinal);
-        Assert.Contains("var owner = GetAncestor(hwnd, RootOwner);", tips, StringComparison.Ordinal);
-        Assert.Contains("var frontOwner = front == IntPtr.Zero ? IntPtr.Zero : GetAncestor(front, RootOwner);", tips, StringComparison.Ordinal);
-        Assert.Contains("private const uint RootOwner = 3;", tips, StringComparison.Ordinal);
+        Assert.Contains("return PaneTipsLeave.Close(owner, IsWindowEnabled(new IntPtr(owner)), frontOwner);", tips, StringComparison.Ordinal);
+        Assert.Contains("var owner = Top(hwnd);", tips, StringComparison.Ordinal);
+        Assert.Contains("var frontOwner = Top(GetForegroundWindow());", tips, StringComparison.Ordinal);
+        // the live check of 2026-12-21: each side's top owner by GW_OWNER from GA_ROOT, never GA_ROOTOWNER
+        Assert.Contains("PaneTipsLeave.TopOwner(window.ToInt64(), w => GetAncestor(new IntPtr(w), Root).ToInt64(), w => GetWindow(new IntPtr(w), Owner).ToInt64());", tips, StringComparison.Ordinal);
+        Assert.Contains("private const uint Root = 2;", tips, StringComparison.Ordinal);
+        Assert.Contains("private const uint Owner = 4;", tips, StringComparison.Ordinal);
+        Assert.DoesNotContain("= 3;", tips, StringComparison.Ordinal);
         Assert.Contains("_watch.Tick += (_, _) => Tick();", tips, StringComparison.Ordinal);
         Assert.Contains("PaneTips.Attach(this);", Source("ResultsView.cs"), StringComparison.Ordinal);
         // review round 2: asked as a tip opens (no flash with another program in front), and never closed on the keyboard
