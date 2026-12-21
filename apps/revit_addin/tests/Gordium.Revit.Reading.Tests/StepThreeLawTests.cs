@@ -99,13 +99,13 @@ public sealed class StepThreeLawTests
     public void An_apartment_building_under_the_Building_Code_cites_its_own_sections(bool routes) =>
         BuildingCodeWords(Lines("building", buildingCode: true, use: "multiple_family", routes: routes), routes);
 
-    /// <summary>A one- or two-family house (the Residential Code: R101.2 items 1 and 2) keeps RCNYS R318.2 and its advice
-    /// to keep Yes on each unit's main door, and R319.1 for its escape windows.</summary>
+    /// <summary>A one- or two-family house the check put under the Residential Code (R101.2 items 1 and 2) keeps RCNYS
+    /// R318.2 and its advice to keep Yes on each unit's main door, and R319.1 for its escape windows.</summary>
     [Theory]
     [InlineData("one_family_detached")]
     [InlineData("two_family")]
     public void A_one_or_two_family_house_cites_the_Residential_Code(string use) =>
-        ResidentialCodeWords(Lines("house", buildingCode: false, use: use));
+        ResidentialCodeWords(Lines("house", buildingCode: false, use: use, checkedCode: CodeBookRows.Residential));
 
     /// <summary>The form's own facts saying the Building Code win over a last check's Residential Code (never a weaker
     /// code than the facts require: R101.2's exception taken since).</summary>
@@ -119,14 +119,18 @@ public sealed class StepThreeLawTests
     public void The_last_checks_code_decides_where_the_form_doesnt()
     {
         BuildingCodeWords(Lines("house", buildingCode: false, use: "one_family_detached", checkedCode: CodeBookRows.Building), routes: false);
-        ResidentialCodeWords(Lines("building", buildingCode: false, use: "one_family_attached", checkedCode: CodeBookRows.Residential));
+        ResidentialCodeWords(Lines("house", buildingCode: false, use: "one_family_attached", checkedCode: CodeBookRows.Residential));
     }
 
-    /// <summary>The code not known yet (no use, never checked): both codes' sections, and never advice to untick one.</summary>
-    [Fact]
-    public void With_the_code_not_known_both_codes_are_cited_and_nothing_is_unticked()
+    /// <summary>The code not known yet (no use, or a house never checked: review round 2, the form's own reading of a
+    /// house is never the Residential Code): both codes' sections, and never advice to untick one.</summary>
+    [Theory]
+    [InlineData("building", null)]
+    [InlineData("house", "one_family_detached")]
+    [InlineData("house", "two_family")]
+    public void With_the_code_not_known_both_codes_are_cited_and_nothing_is_unticked(string noun, string? use)
     {
-        var lines = Lines("building", buildingCode: false);
+        var lines = Lines(noun, buildingCode: false, use: use);
         var exit = Suggested(lines, "exit_door");
         foreach (var id in new[] { "d20", "d22" })
         {
@@ -172,37 +176,32 @@ public sealed class StepThreeLawTests
         Assert.EndsWith(StepThreeLaw.KeepEvery, exit["d20"].Basis, StringComparison.Ordinal);
     }
 
-    /// <summary>Review round 1: a house whose own stated facts R101.2 keeps from the Residential Code (more than three
-    /// stories above grade plane, no separate means of egress, a group other than R-3), saved or chosen on the form and
-    /// not checked since, is never told the Residential Code's "keep Yes on its main one": both codes are cited. Three
-    /// stories, or the facts left blank, keep the house's words.</summary>
+    /// <summary>Review round 2: a house the check couldn't decide (care, a home occupation, rooms let, an accessory
+    /// dwelling unit, attached units: code_scope.decide answers no code), or one never checked, or one whose deciding facts
+    /// changed since, is never told the Residential Code's "keep Yes on its main one": both codes are cited.</summary>
     [Fact]
-    public void A_house_whose_stated_facts_rule_out_the_Residential_Code_cites_both()
+    public void A_house_the_check_did_not_decide_cites_both_codes()
     {
-        Lines(SetupScreen.Build(Model("one_family_detached", (Marks.StoriesAboveGradePlane, new MarkValue(true, 4))), Sides, Options()).Lines);
-        Lines(SetupScreen.Build(Model("two_family", (Marks.SeparateMeansOfEgress, new MarkValue(true, 0))), Sides, Options()).Lines);
-        Lines(SetupScreen.Build(Model("one_family_detached", (Marks.OccupancyGroups, new MarkValue(true, Text: "R-3, B"))), Sides, Options()).Lines);
-        var draft = new SetupDraft();
-        draft.Choose(Marks.StoriesAboveGradePlane, "4");
-        Lines(SetupScreen.Build(Model("one_family_detached"), Sides, Options(), draft).Lines);
-        ResidentialCodeWords(SetupScreen.Build(Model("one_family_detached", (Marks.StoriesAboveGradePlane, new MarkValue(true, 3)),
-                                                     (Marks.SeparateMeansOfEgress, new MarkValue(true, 1)),
-                                                     (Marks.OccupancyGroups, new MarkValue(true, Text: "R-3"))), Sides, Options()).Lines);
-        Assert.True(StepThreeLaw.ResidentialRuledOut(int.MaxValue, null, null));   // a count typed that can't be read
-        Assert.False(StepThreeLaw.ResidentialRuledOut(null, null, " "));
-
-        static void Lines(IReadOnlyList<ChecklistLine> lines) => NotKnownWords(lines);
+        var undecided = new WhichCode(null, null, null, "state whether people outside the household receive care here", []);
+        NotKnownWords(FormLines("one_family_detached", undecided));
+        NotKnownWords(FormLines("one_family_detached"));
+        var rc = new WhichCode(CodeBookRows.Residential, "2025 Residential Code of New York State", "A house (R101.2)", null, []);
+        NotKnownWords(FormLines("two_family", rc, changedSince: true));
     }
 
     /// <summary>The form passes the code on: Apartments (a use the Building Code covers) cite the Building Code, a
-    /// one-family house the Residential Code; a last check's decision counts only while the facts behind it are unchanged.</summary>
+    /// one-family house the Residential Code once a check decided it; a last check's decision counts only while the facts
+    /// behind it are unchanged.</summary>
     [Fact]
     public void The_form_cites_the_code_its_facts_and_last_check_say()
     {
         BuildingCodeWords(FormLines("multiple_family"), routes: true);
-        ResidentialCodeWords(FormLines("one_family_detached"));
+        var rc = new WhichCode(CodeBookRows.Residential, "2025 Residential Code of New York State", "A house (R101.2)", null, []);
+        ResidentialCodeWords(FormLines("one_family_detached", rc));
         var bc = new WhichCode(CodeBookRows.Building, "2025 Building Code of New York State", "Four stories (R101.2)", null, []);
         BuildingCodeWords(FormLines("one_family_detached", bc), routes: false);
-        ResidentialCodeWords(FormLines("one_family_detached", bc, changedSince: true));
+        NotKnownWords(FormLines("one_family_detached", bc, changedSince: true));
+        // the form's facts saying the Building Code win over a last check's Residential Code
+        BuildingCodeWords(FormLines("multiple_family", rc), routes: true);
     }
 }

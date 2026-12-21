@@ -141,7 +141,7 @@ public sealed class RevitNotesTests
 
     private static IReadOnlyList<ChecklistLine> Lines(MarkedElement[] marked, OpeningSides[] sides, bool routes = false) =>
         SetupChecklist.Build(new RevitModel { Document = "house.rvt", Marked = marked, ProjectMarks = new Dictionary<Guid, MarkValue>() },
-                             sides, "house", routes);
+                             sides, "house", routes, checkedCode: CodeBookRows.Residential);   // a house the check put under the RCNYS
 
     private static Dictionary<string, Suggestion> Suggested(IReadOnlyList<ChecklistLine> lines, string key) =>
         lines.Single(l => l.Key == key).Suggestions.ToDictionary(s => s.Element, StringComparer.Ordinal);
