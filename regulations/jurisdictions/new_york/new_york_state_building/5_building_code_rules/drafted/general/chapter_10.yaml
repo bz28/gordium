@@ -25895,6 +25895,15 @@ rules:
   - when: stair_handrail_height_most >= 34 and not stair_handrail_height_uniform
     reason: 'A handrail''s top over the line connecting the nosings varies more than the reading''s precision over the flight
       (or a ledge of its profile is read as a top): whether its height is uniform, as 1014.2 asks, a person checks.'
+  - when: stair_handrail_height_most < 34 and not stair_in_exit_enclosure
+    reason: 'Every top is under 34 inches, but 1014.1 holds to 1014.2 only the handrails 1011.11 requires, and a flight not
+      shown to stand in an exit stair enclosure may need none (1011.11 exceptions 2 and 4: a single change in elevation on
+      a deck, patio or walkway; three or fewer risers within a Group R-2 or R-3 dwelling unit) or be a stepped aisle: a
+      person checks whether this handrail is a required one.'
+  - when: stair_handrail_height_most < 34 and stair_riser_count <= 2
+    reason: 'Every top is under 34 inches, but a flight of one or two risers may need no handrail (1011.11 exception 3, a
+      single riser at a Group R-3 entrance or egress door; exception 5, a platform lift''s floor as its upper landing), and
+      1014.1 holds to 1014.2 only the handrails 1011.11 requires: a person checks.'
   for_each: stair
   fixed_on: placement
   when_none: not_applicable
@@ -25915,6 +25924,40 @@ rules:
       treads, transition from handrail to guard, or where used at the start of a flight, the handrail height at the fittings
       or bendings shall be permitted to exceed the maximum height. 3. Handrails on top of a guard where permitted along stepped
       aisles and ramped aisles in accordance with Section 1030.16.'
+  - file: gov.ny.building.2025.pdf
+    page: 337
+    lines:
+    - 28
+    - 31
+    quote: 1014.1 Where required. Handrails serving flights of stairways, ramps, stepped aisles and ramped aisles shall be
+      adequate in strength and attachment in accordance with Section 1607.9. Handrails required for flights of stairways by
+      Section 1011.11 shall comply with Sections 1014.2 through 1014.10. Handrails required for ramps by Section 1012.8 shall
+      comply with Sections 1014.2 through 1014.9. Handrails for stepped aisles and ramped aisles required by Section 1030.16
+      shall comply with Sections 1014.2 through 1014.9.
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 12
+    - 13
+    quote: 1011.11 Handrails. Flights of stairways shall have handrails on each side and shall comply with Section 1014.
+      Where glass is used to provide the handrail, the handrail shall comply with Section 2407.
+  - file: gov.ny.building.2025.pdf
+    page: 334
+    lines:
+    - 14
+    - 29
+    quote: 'Exceptions: 1. Flights of stairways within dwelling units and flights of spiral stairways are permitted to have
+      a handrail on one side only. 2. Decks, patios and walkways that have a single change in elevation where the landing
+      depth on each side of the change of elevation is greater than what is required for a landing do not require handrails.
+      3. In Group R-3 occupancies, a change in elevation consisting of a single riser at an entrance or egress door does
+      not require handrails. 4. Changes in room elevations of three or fewer risers within dwelling units and sleeping units
+      in Groups R-2 and R-3 do not require handrails. 5. Where a platform lift is in a stationary position and the floor
+      of the platform lift serves as the upper landing of a stairway, handrails shall not be required on the stairway, provided
+      that all of the following criteria are met: 5.1. The stairway contains not more than two risers. 5.2. A handhold,
+      positioned horizontally or vertically, is located on one side of the stairway adjacent to the top landing. 5.3. The
+      handhold is located not less than 34 inches (864 mm) and not more than 42 inches (1067 mm) above the bottom landing
+      of the stairway. 5.4. The handhold gripping surface complies with Section 1014.4, and is not less than 4.5 inches
+      (114 mm) in length.'
   examples:
   - given:
       occupancy_group: R-2
@@ -25956,11 +25999,31 @@ rules:
           stair_handrail_height_least: 29.5
           stair_handrail_height_most: 31
           stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: true
+          stair_riser_count: 9
     rows:
     - part: s1
       outcome: fail
     expect: fail
     note: 'Even the highest top of every handrail over the flight is 31 in, under 34 in: no exception lowers it (30 to 34 in is for alternating tread devices and ship''s ladders, which a flight of stairs isn''t).'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 30
+          stair_handrail_height_most: 31
+          stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: false
+          stair_riser_count: 2
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Two risers, not shown in an exit stair enclosure, its handrail 31 in high: the flight may need no handrail (1011.11
+      exceptions 3 to 5), and 1014.2 binds only a required one (1014.1), so a person checks.'
   - given:
       occupancy_group: R-2
     parts:
@@ -26026,7 +26089,8 @@ rules:
     - outcome: not_applicable
     expect: not_applicable
     note: 'No stair: no flight''s handrail to measure (a ramp''s stays the flag Handrail height''s check).'
-  notes: GOD-101 (2026-12-21). Each flight's handrails, from the railings the add-in reads as its handrails (StairReader.cs
+  notes: GOD-101 (2026-12-21). 1014.1 holds to 1014.2 the handrails 1011.11 requires, so a low handrail fails only on a
+    flight shown in an exit stair enclosure with more than two risers, where no exception of 1011.11 reaches. Each flight's handrails, from the railings the add-in reads as its handrails (StairReader.cs
     Handrails, only on the tick that every guard and handrail is drawn as a railing), measured from their drawn top faces
     over the flight's plan (the stair measuring in Gordium's model reading). The least top read may understate the true least (a lower
     upward face of the rail counts), so it never fails; only the greatest top under 34 inches fails. A stair flight in the

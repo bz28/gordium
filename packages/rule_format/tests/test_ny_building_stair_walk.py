@@ -203,18 +203,22 @@ HEIGHTS = (0, 29.5, 30, 33.9375, 34, 34.0625, 36, 37.9375, 38, 38.0625, 42)
 @pytest.mark.parametrize("where", WHERE)
 def test_handrail_height(ctx, rules, where):
     """1014.2 over a flight: a pass only with every top read within 34 to 38 in and uniform; a fail only where even
-    the highest top is under 34 in (the least read may be a ledge of the rail below its top, so it never fails; over
+    the highest top is under 34 in on a flight that must have handrails (the least read may be a ledge of the rail below its top, so it never fails; over
     38 in may be a fitting at a transition, exceptions 1 and 2); every group alike."""
     r, group, bad = rules["general.bc_1014_2_stair_handrail_height"], _group(where), []
-    for least, most, uniform in itertools.product(HEIGHTS, HEIGHTS, TRI):
+    for least, most, uniform, enc, count in itertools.product(HEIGHTS, HEIGHTS, TRI, TRI, RISER_COUNTS):
         if least > most:
             continue
         got = _row(r, {"stair_handrail_height_least": least, "stair_handrail_height_most": most,
-                       "stair_handrail_height_uniform": uniform}, _given(group), ctx)
-        want = ("fail" if most < 34 else
+                       "stair_handrail_height_uniform": uniform, "stair_in_exit_enclosure": enc,
+                       "stair_riser_count": count}, _given(group), ctx)
+        # review round 2: 1014.1 binds only the handrails 1011.11 requires, so a low one fails only where no exception
+        # of 1011.11 can reach: in an exit stair enclosure, more than two risers
+        required = enc is True and count is not UNSTATED and count > 2
+        want = ("fail" if most < 34 and required else
                 "pass" if least >= 34 and most <= 38 and uniform is True else "needs_review")
         if got != want:
-            bad.append((where, least, most, uniform, got))
+            bad.append((where, least, most, uniform, enc, count, got))
     assert not bad, f"{len(bad)} wrong, e.g. {bad[:5]}"
 
 

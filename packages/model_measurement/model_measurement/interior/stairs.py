@@ -23,7 +23,7 @@ LEVEL = 1 / 16          # in: a nosing's ends may differ this much in height, or
 STRINGER = 1.5
 STRINGER_WORDS = "1 1/2"
 # in: how much a handrail's top may vary in height over the line of nosings and still be "uniform" (BCNYS 1014.2):
-# the reading's own precision (LEVEL; the add-in reads to 1/16 in, StairReader.cs Sixteenth). More, and the height
+# a 1/16 in allowance, the same as LEVEL (a nosing's ends may differ this much by drawing noise). More, and the height
 # isn't shown uniform: a review, never a fail (the least top read may be a lower upward face of the rail, below its
 # top: handrail_heights)
 HANDRAIL_UNIFORM = LEVEL
@@ -292,6 +292,8 @@ def handrail_heights(st: dict, flight: Flight, reader) -> tuple[float, float, bo
     for n, h in enumerate(given, 1):
         if not isinstance(h, dict):
             raise Stop("not_a_mapping", what="handrail", n=n)
+        if h.get("side") not in ("left", "right"):          # a side's handrails are judged together: never guessed
+            raise Stop("handrail_side", got=h.get("side"))
         faces = h.get("top_faces")
         if faces is None:
             raise Stop("handrail_top_not_sent", n=n)

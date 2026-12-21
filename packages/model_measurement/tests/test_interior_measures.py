@@ -737,6 +737,18 @@ def test_handrail_height_is_uniform_only_along_a_whole_side():
     assert heights(d)[0]["stair_handrail_height_uniform"] is True
 
 
+def test_a_handrails_side_must_be_left_or_right_for_its_height():
+    """Review round 2: a piece sent as "Left" (or no side) would be judged as its own side, its 4 in jump uniform; a
+    list as its side crashed. Each stops: no height measured."""
+    for side in ("Left", None, ["left"]):
+        d = base()
+        odd = _rail("left", 34, 38, s0=15, s1=30)
+        odd["side"] = side
+        d["stairs"][0]["handrails"] = [_rail("left", 34, 34, s0=0, s1=15), odd]
+        got, stopped = heights(d)
+        assert not got and "not left or right" in stopped["stair_handrail_height_uniform"], side
+
+
 def test_handrail_height_is_read_over_both_lines_a_nosing_allows():
     """Review round 1: each nosing's right end 1/16 in higher than its left (within LEVEL): the line connecting the
     nosings may be anywhere between, so the greatest is read over the lowest it can be and the least over the
