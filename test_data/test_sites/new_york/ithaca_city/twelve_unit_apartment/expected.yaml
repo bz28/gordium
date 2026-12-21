@@ -112,8 +112,8 @@ results:
       "(D20)": does_not_comply       # Level 1's west entrance
       "(D21)": does_not_comply       # Level 1's east entrance
       "(D22)": does_not_comply       # Stair 1's outside door
-    gordium: {pass: 51, needs_review: 9}
-    why: "each door's floors either side are compared where both are rooms on the door's level, each on one confirmed slab, level, with no flight standing in it (routes/doors.py floor_steps): the 51 between two such rooms pass at 0 in. The 6 stair doors open onto a stair room's floor landing (a flight stands in the room) and the 3 doors out face ground that isn't read at a door: needs review, never a pass"
+    gordium: {needs_review: 60}
+    why: "each door's floors either side are compared where both are rooms on the door's level, each on one confirmed slab, level, with no flight standing in it, and no ramp, alternating tread device or ship's ladder not ruled out (routes/doors.py floor_steps). This recording states none of the three ruled out (no Project Information ticks), so one may stand at any door: every door needs review, never a pass. With the ticks (the re-saved sample), the 51 between two such rooms pass at 0 in; the 6 stair doors open onto a stair room's floor landing and the 3 doors out face ground that isn't read at a door: needs review"
   general.bc_1005_7_1_door_encroachment:
     truth: complies                  # doors within the units don't apply (exception 2); the rest as below
     except:                          # NOT PLANTED (found in review): open 90 degrees, D06 takes about 12 in of the corridor's required 36

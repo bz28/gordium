@@ -25,6 +25,12 @@ def _flat(**door_more):
     desc = description([room("r", rect(0, 0, 20, 15), use="other", lockable=True),
                         room("c", rect(0, 15.5, 30, 23.5))], [d, x])
     desc["stairs"] = []
+    return _no_ways(desc)
+
+
+def _no_ways(desc):
+    """Ramps, alternating tread devices and ship's ladders given as none (a way not ruled out may stand at any door)."""
+    desc.update(ramps=[], alternating_tread_devices=[], ships_ladders=[])
     return desc
 
 
@@ -91,7 +97,7 @@ def test_a_flight_arriving_where_no_room_covers_it_compares_no_door():
     b = room("b", rect(10, 10.5, 30, 20), use="other", level="L2", floor_elevation=10)
     x = door("x", (-0.25, 15), (0, 1), ("s", "outside"), exit_id="A")
     d = door("d", (20, 10.25), (1, 0), ("h", "b"), level="L2")
-    desc = description([s, h, b], [x, d])
+    desc = _no_ways(description([s, h, b], [x, d]))
     desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
     desc["stairs"] = [{"id": "st", "name": "st", "nosings": [[[1 + 0.4 * i, 2, i * 10 / 16], [1 + 0.4 * i, 6, i * 10 / 16]]
                                                              for i in range(1, 17)]}]
@@ -151,7 +157,7 @@ def test_within_one_unit_only_where_both_rooms_carry_one_unit_mark():
     assert got["x"]["measures"]["moe_door_within_dwelling_unit"] is False       # a side outside
     _rooms(desc)["c"]["unit"] = "Apt 2"
     assert _parts(desc)["d"]["measures"]["moe_door_within_dwelling_unit"] is False
-    for blank in (None, "", "  ", "1A, 1B"):                                      # a blank is never a No
+    for blank in (None, "", "  "):                                                # a blank is never a No
         _rooms(desc)["c"]["unit"] = blank
         got = _parts(desc)["d"]
         assert "moe_door_within_dwelling_unit" not in got["measures"], blank
@@ -277,9 +283,41 @@ def test_a_flight_placed_in_a_room_beside_the_door_is_never_compared():
     h = room("h", rect(0, 0, 30, 20), level="L2", floor_elevation=10)
     x = door("x", (-0.25, 15), (0, 1), ("s", "outside"), exit_id="A")
     d = door("d", (10, 10), (0, 1), ("s", "r"))
-    desc = description([s, r, h], [x, d])
+    desc = _no_ways(description([s, r, h], [x, d]))
     desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
     desc["stairs"] = [{"id": "st", "name": "st", "nosings": [[[1 + 0.4 * i, 2, i * 10 / 16], [1 + 0.4 * i, 6, i * 10 / 16]]
                                                              for i in range(1, 17)]}]
     got = _parts(desc)["d"]
     assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_step_stair_room"].format(name="d", room="s")
+
+
+
+def test_a_mark_naming_several_units_says_so():
+    desc = _flat()
+    _rooms(desc)["r"]["unit"], _rooms(desc)["c"]["unit"] = "1A, 1B", "1A"
+    got = _parts(desc)["d"]
+    assert got["not_measured"]["moe_door_within_dwelling_unit"].startswith(STOPS["units_mark_several"].split("{")[0])
+    assert "carries no unit mark" not in got["not_measured"]["moe_door_within_dwelling_unit"]
+
+
+def test_a_ramp_or_ladder_not_ruled_out_compares_no_door():
+    """Review round 3: a ramp, alternating tread device or ship's ladder not ruled out may stand at any door, its floor
+    there the way's: never a pass (nor a fail) on the rooms' floors."""
+    for key in ("ramps", "alternating_tread_devices", "ships_ladders"):
+        for given in (None, [{"id": "w"}]):
+            desc = _flat()
+            if given is None:
+                del desc[key]
+            else:
+                desc[key] = given
+            got = _parts(desc)["d"]
+            assert "moe_door_floor_step" not in got["measures"], (key, given)
+            assert "may stand at the door d, which isn't ruled out" in got["not_measured"]["moe_door_floor_step"], (
+                key, given)
+
+
+def test_a_door_with_no_id_is_paired_with_its_own_sides():
+    desc = _flat()
+    desc["doors"][0].pop("id")
+    got = measure(desc)["parts"]["means_of_egress_door"][0]
+    assert got["measures"]["moe_door_floor_step"] == 0

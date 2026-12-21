@@ -160,11 +160,11 @@ UNMARKED_ROOM = frozenset({"units_mark_left_out", "units_exit_function", "units_
 
 def _unit_name(room):
     """The unit a room's mark names, exactly as the unit count reads it (dwelling_units._name: spacing made single,
-    capitals kept), or None where it carries no mark or one that isn't a single name."""
+    capitals kept), None where it carries no mark, or the Stop where its mark isn't one name (unreadable, several)."""
     try:
         return dwelling_units._name((room or {}).get(dwelling_units.UNIT), name_of(room or {}))
-    except Stop:
-        return None
+    except Stop as s:
+        return s
 
 
 def _within_unit(part, item, rooms, floor) -> None:
@@ -183,6 +183,10 @@ def _within_unit(part, item, rooms, floor) -> None:
         part["measures"]["moe_door_within_dwelling_unit"] = False
         return
     units = [_unit_name(rooms.get(s)) for s in sides]
+    bad = next((u for u in units if isinstance(u, Stop)), None)
+    if bad is not None:                                  # a mark there, but not one unit's name (review round 3)
+        part["not_measured"]["moe_door_within_dwelling_unit"] = bad.reason
+        return
     if all(units) and units[0] == units[1]:
         from model_measurement.routes import _is_exit        # the routes' own exit test (imported here: no cycle)
         level = item.get("level")
@@ -230,7 +234,7 @@ def _encroachment(part, item) -> None:
                                                                   name=part["name"]).reason
 
 
-def floor_steps(doors: list, description: dict, floor, holding) -> None:
+def floor_steps(doors: list, description: dict, floor, holding, ways=()) -> None:
     """Each door part's `moe_door_floor_step` (1010.1.4: "a floor or landing on each side of a door. Such floor or
     landing shall be at the same elevation on each side of the door. Landings shall be level"), once the routes have
     read the floors: the inches between the floors either side, each a room read on the door's own level, its one
@@ -254,11 +258,13 @@ def floor_steps(doors: list, description: dict, floor, holding) -> None:
         reader = _reader(description)
     except Stop:
         reader = None
-    raw = {d.get("id"): d for d in (description.get("doors") if isinstance(description.get("doors"), list) else [])
-           if isinstance(d, dict) and isinstance(d.get("id"), str)}
-    for part in doors or []:
+    given = description.get("doors") if isinstance(description.get("doors"), list) else []
+    # door_parts gives one part per door, in order: paired by place, so a door with no id or a repeated one is its own
+    # (review round 3)
+    paired = list(zip(doors, given)) if doors is not None and len(doors) == len(given) else []
+    for part, item in paired or [(p, None) for p in doors or []]:
         name, why = part["name"], part["not_measured"]
-        item = raw.get(part["id"])
+        item = item if isinstance(item, dict) else None
         sides = (part.get("more") or {}).get("sides")
         if item is None or not sides:
             why["moe_door_floor_step"] = Stop("door_sides_not_read", name=name).reason
@@ -269,6 +275,10 @@ def floor_steps(doors: list, description: dict, floor, holding) -> None:
         # each side's own floor first, both sides, then where the flights stand (review round 2)
         got = [_floor_of(side, item, items, read, reader, name) for side in sides]
         stop = next((g for g in got if isinstance(g, str)), None)
+        if stop is None and ways:                        # a ramp, alternating tread device or ship's ladder not
+            # ruled out may stand at the door, its floor there the way's, not the room's (review round 3: as the routes'
+            # loads read them, routes._ways_not_ruled_out)
+            stop = Stop("door_step_way_unplaced", name=name, ways=", ".join(ways)).reason
         if stop is None:
             stop = next((w for w in (_stair_beside(side, items, holding, name, unplaced(name)) for side in sides)
                          if w is not None), None)

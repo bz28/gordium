@@ -275,6 +275,7 @@ you:
   - door_step_room_not_read
   - door_step_stairs_floor_unconfirmed
   - door_unit_side_off_story
+  - door_step_way_unplaced
   - door_hardware_not_given
   - door_hardware_not_read
   - door_fire_rating_not_given
