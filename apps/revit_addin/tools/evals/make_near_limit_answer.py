@@ -48,7 +48,7 @@ MARK = {"complies": "✓", "does_not_comply": "✗", "needs_review": "?"}
 
 
 def main() -> int:
-    sys.stdout.reconfigure(encoding="utf-8")       # the words hold ≥ and ·: Windows pipes stdout (as CI does) in cp1252, which can't encode them
+    sys.stdout.reconfigure(encoding="utf-8")       # the words hold ≥: Windows pipes stdout (as CI does) in cp1252, which can't encode it
     sys.path[:0] = [str(REPO / "packages" / p) for p in ("design_checker", "rule_format", "model_measurement")]
     from design_checker import panel_data
     from rule_format import formula
