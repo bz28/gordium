@@ -90,6 +90,17 @@ FACTS = {
     # discharges through the level (model_measurement routes/discharge_level.py), asked only where it would change a row
     "discharge_level_separated_below": "yes_no",
     "discharge_vestibule_fire_partition": "yes_no",
+    # GOD-95: the rating Table 716.1(2) asks of a door in a corridor's wall rests on that wall having no other role.
+    # The building has a fire wall (706); and it has another fire separation: a fire barrier (707.3) or fire partition
+    # (708.1) other than the enclosures of its interior exit stairways and ramps, shafts and exit passageways (which the
+    # rooms show), its corridor walls and the walls between its units (420.2): an occupancy, fire area or incidental use
+    # separation, a control area, an atrium, a horizontal exit, an enclosed elevator lobby (3006.3), a discharge
+    # vestibule (1028.2), or units' 1-hour separations from common areas taken for 907.2.8.1's or 907.2.9.1's exception
+    # 1 (708.1 item 7). Construction the architect provides, never read from the model: asked only where it would change
+    # a row. Not where-provided features: a No here holds a door's pass (a stated construction fact, as the sprinkler
+    # system's), and the rule's line says it rests on it
+    "fire_walls": "yes_no",
+    "other_fire_separations": "yes_no",
     # Chapter 4 part f: the building has a stage, a platform or a technical production area (202; 410.5, and Table
     # 1006.2.1's 125 ft rows held to 410.5.3.3's 100 ft common path); and it is or holds an aircraft-related occupancy
     # (Section 412: an airport traffic control tower, an aircraft hangar, an aircraft paint hangar, an aircraft
@@ -202,7 +213,9 @@ NOT_FOR_DECIDING = ("existing_building_work", "existing_building_method", "alter
                     "egress_balconies", "exterior_exit_stairways", "smoke_control_system", "special_rooms_or_uses",
                     "special_interior_finishes", "special_door_hardware", "alternative_systems", "accessory_occupancies",
                     # the type of construction limits the building, never says which book covers it (B2)
-                    "construction_type", "special_height_area_provisions", "unwalled_covered_areas")
+                    "construction_type", "special_height_area_provisions", "unwalled_covered_areas",
+                    # nor do a door's rating's statements (GOD-95)
+                    "fire_walls", "other_fire_separations")
 LEVELS = ("level_1", "level_2", "level_3")              # the Existing Building Code's 602 to 604
 MIXED = "mixed"                     # occupancy_group's value for a building of two or more groups
 # facts whose blank the architect is told to give as an answer (the Revit marks' words: a standpipe system in part of
@@ -333,6 +346,7 @@ MARK = {"stories_above_grade_plane": "Gordium: Stories above grade plane", "stor
         "nfpa_13r_heights_within": "Gordium: 13R heights within limits",
         "discharge_level_separated_below": "Gordium: Discharge level separated from below",
         "discharge_vestibule_fire_partition": "Gordium: Discharge vestibule fire partition",
+        "fire_walls": "Gordium: Fire walls", "other_fire_separations": "Gordium: Other fire separations",
         # work on an existing building (the Existing Building Code: design_checker/existing_work.py)
         "existing_building_work": "Gordium: Project work", "existing_building_method": "Gordium: Existing building method",
         "alteration_level": "Gordium: Alteration level", "change_of_occupancy": "Gordium: Change of occupancy",
@@ -1263,6 +1277,8 @@ DERIVED = {
     "nfpa_13r_heights_within": ("nfpa_13r_heights_within", lambda v: v),
     "discharge_level_separated_below": ("discharge_level_separated_below", lambda v: v),
     "discharge_vestibule_fire_partition": ("discharge_vestibule_fire_partition", lambda v: v),
+    "fire_walls": ("fire_walls", lambda v: v),
+    "other_fire_separations": ("other_fire_separations", lambda v: v),
     "stages_or_platforms": ("stages_or_platforms", lambda v: v),
     "aircraft_related_occupancy": ("aircraft_related_occupancy", lambda v: v),
     "service_corridors": ("service_corridors", lambda v: v),

@@ -163,7 +163,10 @@ def test_no_rule_passes_on_the_model_alone(book, ctx):
     """The coordinator's redesign of PR D: which room is an exit enclosure, a corridor or a shaft, and whether a wall
     list is complete, are read from the model's geometry, and every round found a false pass resting on them. So no
     rule passes on what is measured today: each pass waits on a measure never measured yet (PR E's proof of the walls
-    is the add-in's evidence only, after five rounds of review each found shapes it missed)."""
+    is the add-in's evidence only, after five rounds of review each found shapes it missed). One narrowed exception
+    (GOD-95): the corridor door rule passes a door whose two rooms Revit records are a rated corridor and a room the
+    architect marks a unit's, on the building's statements (moe_door_corridor_unit_wall; never a room's walls), which
+    the door here, with no such measure, never is."""
     allowed = ctx.allowed()
     walls = book["general.bc_1023_2_exit_enclosure_walls_rating"]
     m = {"space_is_exit": True, "space_enclosure_rating_hours": 4, "space_enclosure_rating_most_hours": 4}
@@ -210,3 +213,72 @@ def test_the_oracles_catch_a_rule_loosened(book, ctx):
     got = _row(strict, "means_of_egress_door", {"moe_door_in_exit_enclosure": True, "moe_door_exterior": False,
                                                 "moe_door_fire_rating_hours": 0.75}, _building(["I-3"], False), allowed)
     assert got not in _enclosure_door_law(0.75, ["I-3"], False)
+
+
+# GOD-95: a door joining a rated corridor to a dwelling unit's room alone (moe_door_corridor_unit_wall, measured from
+# the rooms' marks: routes/doors.py). BCNYS 420.2 (p.127) makes fire partitions of walls between dwelling units, or
+# between them and sleeping units or other occupancies, never of a unit's wall to its own building's corridor: that wall
+# is the corridor's (708.1 item 3), whose doors Table 716.1(2) rates 20 minutes. The wall may still be a fire wall's
+# (706), another fire barrier's (707.3) or another fire partition's (708.1: an elevator lobby's, item 4; units' 1-hour
+# separations taken for 907.2.9.1's exception 1, item 7), each rating more, so a pass needs both stated none, one Group
+# R, and the wall not stated rated beyond its corridor
+STATED = (None, True, False)
+R_GROUPS = [None, ["R-2"], ["R-3"], ["B"], ["R-2", "B"], ["I-2"]]
+
+
+def _corridor_unit_law(minutes, groups, corridor, wall, fire_walls, separations):
+    if minutes is None:
+        return {"needs_review"}
+    if minutes >= 20:
+        sure = (wall is not None and wall <= corridor and fire_walls is False and separations is False
+                and groups is not None and len(groups) == 1 and groups[0].startswith("R-"))
+        return {"pass"} if sure else {"needs_review"}
+    return _corridor_door_law(minutes, groups, corridor, wall)
+
+
+def test_the_corridor_door_rule_passes_a_units_door_only_where_the_law_and_the_statements_settle_it(book, ctx):
+    rule, allowed, wrong = book["general.bc_table_716_1_2__corridor_doors_rating"], ctx.allowed(), []
+    for minutes, groups, corridor, wall, fw, fs in itertools.product(
+            [None, 0, 15, 20, 45], R_GROUPS, (0.5, 1, 2), (None, 0.5, 1, 2), STATED, STATED):
+        m = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": corridor,
+             "moe_door_in_exit_enclosure": False, "moe_door_exterior": False, "moe_door_corridor_unit_wall": True,
+             **({} if minutes is None else {"moe_door_fire_rating_minutes": minutes,
+                                             "moe_door_fire_rating_hours": minutes / 60}),
+             **({} if wall is None else {"moe_door_wall_rating_hours": wall})}
+        b = {**_building(groups, None), **{k: v for k, v in (("fire_walls", fw), ("other_fire_separations", fs))
+                                           if v is not None}}
+        got = _row(rule, "means_of_egress_door", m, b, allowed)
+        if got not in _corridor_unit_law(minutes, groups, corridor, wall, fw, fs):
+            wrong.append((minutes, groups, corridor, wall, fw, fs, got))
+        if got == "pass":                       # the same door with the corridor-unit wall not measured: never a pass
+            m2 = {k: v for k, v in m.items() if k != "moe_door_corridor_unit_wall"}
+            assert _row(rule, "means_of_egress_door", m2, b, allowed) == "needs_review"
+    assert not wrong, wrong[:5]
+
+
+def test_the_corridor_unit_oracle_catches_a_guard_dropped(book, ctx):
+    # each guard dropped from the rule's check makes the walk disagree with the oracle somewhere
+    rule, allowed = book["general.bc_table_716_1_2__corridor_doors_rating"], ctx.allowed()
+    m = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": 1, "moe_door_in_exit_enclosure": False,
+         "moe_door_exterior": False, "moe_door_corridor_unit_wall": True, "moe_door_fire_rating_minutes": 20,
+         "moe_door_fire_rating_hours": 1 / 3, "moe_door_wall_rating_hours": 1}
+    full = {"occupancy_groups": ["R-2"], "fire_walls": False, "other_fire_separations": False}
+    assert _row(rule, "means_of_egress_door", m, full, allowed) == "pass"
+    for guard, short in (("not fire_walls and ", {**full, "fire_walls": None}),
+                         ("not other_fire_separations and ", {**full, "other_fire_separations": True}),
+                         ("moe_door_wall_rating_hours <= moe_door_corridor_rating_hours and ", None)):
+        loose = dict(rule, check=rule["check"].replace(guard, ""), review_when=[])
+        assert loose["check"] != rule["check"], guard
+        measures, b = (m, short) if short else ({**m, "moe_door_wall_rating_hours": 2}, full)
+        assert _row(rule, "means_of_egress_door", measures, b, allowed) == "needs_review", guard
+        assert _row(loose, "means_of_egress_door", measures, b, allowed) == "pass", guard
+
+
+def test_no_where_provided_feature_helps_a_pass(book):
+    # review round 1 of GOD-95: a where-provided feature's No only ever sets rows aside
+    # (docs/decisions/2026-12-01_where_provided_features.md), so none is read in a rule's check or review_when
+    from rule_format import formula
+    for rule in book.values():
+        read = set().union(*(formula.names(t) for t in [rule.get("check"), rule.get("met_when")]
+                             + [r.get("when") for r in rule.get("review_when") or []] if isinstance(t, str)))
+        assert not read & set(code_scope.WHERE_PROVIDED), (rule["id"], sorted(read & set(code_scope.WHERE_PROVIDED)))
