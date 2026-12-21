@@ -175,7 +175,7 @@ public sealed class EuropaSetupTests
         // the warning is shown until a choice writes over it
         var view = Env.SetupUi;
         Assert.Equal(2, System.Text.RegularExpressions.Regex.Matches(view, @"if \(f\.Problem is not null && \(chosen is null \|\| !_draft\.Changes\(f\)\)\)").Count);
-        Assert.Contains("if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))", Read("ResultsList.cs"), StringComparison.Ordinal);
+        Assert.Contains("if (f.Problem is not null && (chosen is null || !answers.Changes(f)))", Read("ResultsList.cs"), StringComparison.Ordinal);
     }
 
     /// <summary>The control: one tick per group, passed on as the whole list once the list closes, and the same control

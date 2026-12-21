@@ -306,14 +306,16 @@ public sealed class OneViewTests
     [Fact]
     public void The_tooltips_never_name_a_retired_view()
     {
-        foreach (var words in new[] { PaneWords.CodeMenuTip, PaneWords.AnswerTip })
+        foreach (var words in new[] { PaneWords.CodeMenuTip })
         {
             Assert.DoesNotContain("What to fix", words, StringComparison.Ordinal);
             Assert.DoesNotContain("Chapters", words, StringComparison.Ordinal);
         }
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         Assert.Contains("ToolTip = PaneWords.CodeMenuTip", File.ReadAllText(Path.Combine(addin, "ResultsView.cs")), StringComparison.Ordinal);
-        Assert.Contains("? PaneWords.AnswerTip", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
+        // since GOD-29 the detail sends the architect nowhere to answer: its questions are asked on the page itself
+        Assert.DoesNotContain("host.Answer)", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
+        Assert.Contains("DetailPages.NeedsWords", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
         Assert.DoesNotContain("asked in What to fix", File.ReadAllText(Path.Combine(addin, "DetailView.cs")), StringComparison.Ordinal);
     }
 }

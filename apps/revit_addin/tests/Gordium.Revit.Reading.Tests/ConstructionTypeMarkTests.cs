@@ -156,6 +156,10 @@ public sealed class ConstructionTypeMarkTests
         var field = SetupScreen.Build(model, [], null, null).Fields.Single(f => f.Mark == m);
         Assert.NotNull(field.Problem);
         Assert.Equal(-1, field.SelectedIndex(null));
+        // the pane's menu (GOD-29) the same: nothing shown held, so picking the not-stated choice is a choice Save writes
+        Assert.Null(ChooseMenu.Held(field));
+        Assert.Equal(ChooseMenu.Blank, ChooseMenu.Words(field.Choices, null, ChooseMenu.Held(field)));
+        Assert.Equal(new ToggleTap(YesNoTap.Choose, SetupFacts.LeaveBlank), ChooseMenu.Pick(null, ChooseMenu.Held(field), SetupFacts.LeaveBlank));
         var draft = new SetupDraft();
         draft.Choose(m, SetupFacts.LeaveBlank);
         Assert.Equal(field.Choices.Count - 1, field.SelectedIndex(draft.Chosen(m)));
@@ -163,12 +167,17 @@ public sealed class ConstructionTypeMarkTests
         // a type the check reads still shows selected, in any case
         var held = SetupScreen.Build(Model(new() { [m.Guid] = new(true, Text: "vb") }), [], null, null).Fields.Single(f => f.Mark == m);
         Assert.Equal(Book.ToList().IndexOf("VB"), held.SelectedIndex(null));
+        // the menu shows it as the choice the check reads (never the raw "vb"), and choosing "(leave blank)" over
+        // it is a change
+        Assert.Equal("VB", ChooseMenu.Held(held));
+        Assert.Equal(YesNoTap.Choose, ChooseMenu.Pick(null, ChooseMenu.Held(held), SetupFacts.LeaveBlank).Tap);
         // both views select through it, never by the raw text
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         foreach (var view in new[] { "SetupView.cs", "ResultsList.cs" })
         {
             var code = view == "SetupView.cs" ? Env.SetupUi : File.ReadAllText(Path.Combine(addin, view));
-            Assert.Contains("f.SelectedIndex(", code, StringComparison.Ordinal);
+            // the pane's question cards answer through the menu (GOD-29), which reads what is held the same way
+            Assert.Contains(view == "SetupView.cs" ? "f.SelectedIndex(" : "ChooseMenu.Held(f)", code, StringComparison.Ordinal);
             Assert.DoesNotContain("FindIndex(c => c.Value == shown)", code, StringComparison.Ordinal);
         }
     }

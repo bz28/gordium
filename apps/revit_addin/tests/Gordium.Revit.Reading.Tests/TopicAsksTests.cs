@@ -215,14 +215,18 @@ public sealed class TopicAsksTests
         draft.Choose(mark, "chosen in another topic");
         Assert.Contains(foot.Saving(draft), x => x.Field?.Mark.Guid == mark.Guid);
         Assert.Equal(1, ProjectQuestions.Unsaved(foot.Saving(draft), draft));
-        // the pane's Save, its count and its key read it so
+        // since GOD-29 the pane's one Save (its foot's "Save N answers and check", and Enter on a card's foot) writes
+        // every answer chosen in place, wherever it was chosen: its count and its writes read the same fields
+        var everywhere = ProjectQuestions.PendingCount(fields, draft);
+        Assert.Equal(1, everywhere);
+        Assert.Equal(everywhere, draft.Writes(fields).Writes.Count + draft.Writes(fields).Problems.Count);
         var addin = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin");
         var list = File.ReadAllText(Path.Combine(addin, "ResultsList.cs"));
-        Assert.Contains("item.Host.SaveAnswers(e.Saving(item.Host.Answers))", list, StringComparison.Ordinal);
-        Assert.DoesNotContain("SaveAnswers(e.Questions)", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("SaveAnswers(", list, StringComparison.Ordinal);       // no Save of a card's own
         var view = File.ReadAllText(Path.Combine(addin, "ResultsView.cs"));
-        Assert.Contains("SaveAnswers(foot.Saving(_answers))", view, StringComparison.Ordinal);
-        Assert.Contains("Unsaved(foot.Entry.Saving(_answers), _answers)", view, StringComparison.Ordinal);
+        Assert.Contains("ProjectQuestions.PendingCount(AskedFields(), _answers)", view, StringComparison.Ordinal);
+        Assert.Contains("var (writes, problems) = _answers.Writes(fields);", view, StringComparison.Ordinal);
+        Assert.Matches(@"is AnswerFootEntry\)\s*\{\s*SaveAll\(\);", view);
     }
 
     [Fact]
