@@ -247,7 +247,7 @@ def _floor_of(side, item, items, read, reader, holding, name):
     """The confirmed, level floor elevation (in) of the room on one side of the door, or why not (a reason's words)."""
     raw, room = items.get(side), read.get(side)
     if raw is None or room is None or reader is None:
-        return Stop("door_side_room_not_read", name=name, room=name_of(raw) if raw else side).reason
+        return Stop("door_step_room_not_read", name=name, room=name_of(raw) if raw else side).reason
     rname = name_of(raw)
     if raw.get("level") != item.get("level"):
         return Stop("door_step_other_level", name=name, room=rname).reason
