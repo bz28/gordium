@@ -2028,7 +2028,9 @@ GENERATED_NAMES = ("__pycache__", "bin", "obj", "TestResults", "7_published_rule
                    # and the four-unit stated as a house of Group A-1 (make_apartment_answer.py four_unit_use_conflict)
                    "four_unit_use_conflict_check_answer.json",
                    # and its apartments' uses read from their Functions (make_apartment_answer.py four_unit_use_read)
-                   "four_unit_use_read_check_answer.json")
+                   "four_unit_use_read_check_answer.json",
+                   # and the pane renders' made-up near-limit readings (make_near_limit_answer.py)
+                   "near_limit_check_answer.json")
 PUBLISHED_SUFFIX = ".published.json"
 # "_five_facts_check_answer.json": the pane's tests' answers with the five facts stated, made by
 # apps/revit_addin/tools/evals/make_five_facts_answers.py and gitignored, as the apartment answers above are
