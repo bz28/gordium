@@ -28,6 +28,15 @@ internal sealed class Pane
 
     public FrameworkElement View => _view;
 
+    /// <summary>What each flat list's Save wrote, in a live form (the flow's Revit write, here only recorded).</summary>
+    public List<(string List, IReadOnlyList<MarkWrite> Writes)> Saved { get; } = [];
+
+    /// <summary>How many times Save and check went ahead, in a live form (the flow's save and check, here only counted).</summary>
+    public int SaveAndChecks { get; private set; }
+
+    /// <summary>How many times the live form asked Revit to show (zoom to) elements.</summary>
+    public int Zooms { get; private set; }
+
     public void Setup(string title, SetupScreen screen, SetupDraft draft, HashSet<string>? open = null, string? key = null) =>
         Setup(title, screen, draft, open, key, live: false);
 
@@ -39,13 +48,30 @@ internal sealed class Pane
         if (live)
         {
             SetupHandlers? drawn = null;
-            drawn = new SetupHandlers((_, _) => { }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
+            drawn = new SetupHandlers((_, _) => { }, (mark, value) => Typed(draft, mark, value), () => SaveAndChecks++, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { },
                                      () => _view.RedrawSetup(screen, draft, drawn!, null, open))
             {
+                ZoningOnly = () => SaveAndChecks++,
+                Zoom = ids => Zooms++,
                 AcceptList = (list, _, words) =>
                 {
                     ListPages.Forget(screen, draft, list);          // as the flow does once written (its own answers with it)
                     ListPages.Saved(open, list, words);
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
+                TickMark = (mark, id, name, yes) =>
+                {
+                    draft.TickMark(mark, id, name, yes);
+                    _view.RedrawSetup(screen, draft, drawn!, null, open);
+                },
+                // a flat list's Save, as SetupFlow's: exactly the rows its confirmation showed, then forgotten
+                SavePage = (list, name, seen) =>
+                {
+                    var line = screen.Lines.Single(l => l.Key == list);
+                    var writes = FlatTicks.SaveWrites(line, draft, seen);
+                    Saved.Add((list, writes));
+                    ListPages.Forget(screen, draft, list);
+                    ListPages.Saved(open, list, FlatTicks.SavedWords(writes, name));
                     _view.RedrawSetup(screen, draft, drawn!, null, open);
                 },
             };
@@ -55,15 +81,17 @@ internal sealed class Pane
         // a box typed in follows the draft as the flow's does (SetupFlow's Type: no redraw; emptied, nothing chosen,
         // except a number or length box, kept emptied: SetupDraft.Emptied)
         var h = new SetupHandlers((_, _) => { },
-                                  (mark, value) =>
-                                  {
-                                      if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
-                                          draft.Forget(mark);
-                                      else
-                                          draft.Choose(mark, value);
-                                  },
+                                  (mark, value) => Typed(draft, mark, value),
                                   () => { }, () => { }, _ => { }, _ => { }, () => { }, () => { }, () => { }, () => { });
         _view.ShowSetup(title, screen, draft, h, null, open ?? [], key);
+    }
+
+    private static void Typed(SetupDraft draft, MarkDefinition mark, string value)
+    {
+        if (value.Trim().Length == 0 && mark.Kind is not (MarkValueKind.Integer or MarkValueKind.Length or MarkValueKind.Area))
+            draft.Forget(mark);
+        else
+            draft.Choose(mark, value);
     }
 
     /// <summary>A check cancelled: the pane back to what it had (CheckFlow.Restored), the progress ended.</summary>
