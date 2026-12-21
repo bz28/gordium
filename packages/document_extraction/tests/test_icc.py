@@ -700,3 +700,64 @@ def test_a_selections_header_counts_only_its_own_pages():
     assert head == {"file": "b.pdf", "sha256": "s", "pages": 3, "extractor": "e", "rotated_chars_skipped": 5,
                     "fractions_joined": 7, "pages_read": [3, 2]}
     assert [r["text"] for r in rows] == ["c", "b"]                  # in the order the pages are named, as read
+
+
+# A page printed sideways (the Building Code's Table 2902.1, pp.659-662): its text turned a quarter turn, reading from
+# the bottom of the page up (icc.py: sideways, turned_lines, place_turned).
+
+def _up(text, x0, bottom, size=BODY):
+    """Characters printed sideways on a 612 x 792 page, reading up the page from `bottom`, their tops toward x0."""
+    chars, at = [], bottom
+    for t in text:
+        chars.append({"text": t, "x0": x0, "x1": x0 + size, "top": at - size * 0.5, "bottom": at, "size": size,
+                      "y0": 792 - at, "y1": 792 - at + size * 0.5, "doctop": at - size * 0.5,
+                      "fontname": "ABCDEF+SourceSansPro-Regular", "matrix": (0, size, -size, 0, x0 + size, 792 - at)})
+        at -= size * 0.5
+    return chars
+
+
+def test_a_sideways_page_is_one_whose_characters_are_mostly_turned_a_quarter_turn():
+    from document_extraction.icc import sideways
+    turned = _up("TOILETS", 100, 700)
+    level = [_char(t, 100 + 5 * k, 60) for k, t in enumerate("PLUMBING")]
+    assert sideways(turned + level[:3])
+    assert not sideways(level + turned[:3])          # a few turned words in a figure: left out, as on any page
+    assert not sideways([])
+
+
+def test_turned_text_reads_left_to_right_one_line_per_printed_column_keeping_where_it_is_printed():
+    from document_extraction.icc import turned_lines
+    lines, joined = turned_lines(_up("1 per 75", 200, 700) + _up("Bars", 150, 700), 612, 792)
+    assert [line["text"] for line in lines] == ["Bars", "1 per 75"]   # the leftmost column is the top line
+    first = lines[0]
+    assert first["turned"] and first["body"] == round(BODY, 1) and joined == 0   # the size, rounded as on a level page
+    assert (first["x0"], first["x1"]) == (150, 150 + BODY)            # where it is on the page as printed
+    assert first["bottom"] == 700 and first["top"] == 700 - 4 * BODY * 0.5
+
+
+def test_turned_lines_go_between_the_level_lines_above_and_below_them():
+    from document_extraction.icc import place_turned
+    head, foot = {"text": "PLUMBING SYSTEMS", "top": 20, "bottom": 30}, {"text": "638", "top": 760, "bottom": 770}
+    turned = [{"text": "Bars", "top": 60, "bottom": 700}]
+    assert [r["text"] for r in place_turned([head, foot], turned)] == ["PLUMBING SYSTEMS", "Bars", "638"]
+    assert place_turned([head, foot], []) == [head, foot]
+
+
+def test_a_turned_narrow_letter_is_never_read_as_a_footnote_marker():
+    """pdfplumber gives a turned character's size as its length along the line (an i is 2.07 long where the font is
+    8.4, p.659's "Business"): the font size comes from its matrix, so the i stays a letter."""
+    from document_extraction.icc import turned_lines
+    # "Busi", and a word of the next column on the same line printed 1.5 points lower (p.659: "2 Business and ...")
+    chars = _up("Busi", 150, 700, size=8.4) + _up("uses", 151.5, 600, size=8.4)
+    for c in chars:
+        c["size"] = 2.07 if c["text"] == "i" else 4.6        # as pdfplumber reports them
+    lines, _ = turned_lines(chars, 612, 792)
+    assert [line_text(line, line["body"])[0] for line in lines] == ["Busi uses"]
+
+
+def test_a_turned_raised_letter_is_a_sealed_footnote_marker_as_on_a_level_page():
+    from document_extraction.icc import turned_lines
+    chars = _up("bars", 150, 700)
+    note = _up("d", 150 - 2.5, 700 - 4 * BODY * 0.5, size=5.6)   # smaller, nearer the page's left: raised
+    lines, _ = turned_lines(chars + note, 612, 792)
+    assert line_text(lines[0], lines[0]["body"])[0] == "bars[fnd]"
