@@ -7,14 +7,19 @@ namespace Gordium.Revit.Reading;
 /// the tick the click writes is the architect's statement, read as any other.</summary>
 public static class NoneReadings
 {
-    /// <summary>The kinds the worker reads, each with its tick: exactly <c>none_readings.KINDS</c> (a test reads them
-    /// from Python).</summary>
+    /// <summary>The kinds the worker reads, each with its line: exactly <c>none_readings.KINDS</c> and
+    /// <c>BUILDING_KINDS</c> (a test reads them from Python).</summary>
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark)> Kinds =
     [
         ("basement", Marks.NoBasements),
         ("ramp", Marks.NoRamps),
         ("alternating_tread_device", Marks.NoAlternatingTreadDevices),
         ("ships_ladder", Marks.NoShipLadders),
+        // the building checklist's facts (GOD-96): read "No" (the line's own NoneValue), the same way
+        ("horizontal_exits", Marks.HorizontalExits),
+        ("exterior_exit_stairways", Marks.ExteriorExitStairways),
+        ("accessory_occupancies", Marks.AccessoryOccupancies),
+        ("special_fire_protectives", Marks.SpecialFireProtectives),
     ];
 
     /// <summary>The answer's readings, by tick: why the model shows none. Empty when none was sent (an older worker,

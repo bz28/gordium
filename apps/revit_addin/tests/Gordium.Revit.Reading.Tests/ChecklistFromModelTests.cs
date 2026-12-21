@@ -586,9 +586,44 @@ public sealed class ChecklistFromModelTests
         Assert.Single(read);                                                   // empty, not text or not known: left out
         using var none = JsonDocument.Parse("{}");
         Assert.Empty(NoneReadings.Read(none.RootElement));
-        var json = Env.RunCode("import json; from model_measurement.interior import none_readings as r; print(json.dumps(list(r.KINDS)))");
+        var json = Env.RunCode("import json; from model_measurement.interior import none_readings as r; "
+                               + "print(json.dumps([list(r.KINDS), list(r.BUILDING_KINDS)]))");
         using var kinds = JsonDocument.Parse(json);
-        Assert.Equal(kinds.RootElement.EnumerateArray().Select(e => e.GetString()), NoneReadings.Kinds.Select(k => k.Kind));
-        Assert.All(NoneReadings.Kinds, k => Assert.Contains(HasNone.Claims, c => c.Kind == k.Kind && c.Mark == k.Mark));
+        var ticks = kinds.RootElement[0].EnumerateArray().Select(e => e.GetString()).ToList();
+        var facts = kinds.RootElement[1].EnumerateArray().Select(e => e.GetString()).ToList();
+        Assert.Equal(ticks.Concat(facts), NoneReadings.Kinds.Select(k => k.Kind));
+        // a "has none" kind is its tick; a building fact is its building checklist line (GOD-96)
+        Assert.All(NoneReadings.Kinds.Where(k => ticks.Contains(k.Kind)), k => Assert.Contains(HasNone.Claims, c => c.Kind == k.Kind && c.Mark == k.Mark));
+        Assert.All(NoneReadings.Kinds.Where(k => facts.Contains(k.Kind)), k => Assert.Equal("building." + k.Kind, k.Mark.Feeds));
+    }
+
+    /// <summary>GOD-96: a building fact the last check read the model to show none of is offered as No on its line,
+    /// taken only by the click, as a "has none" tick's reading is.</summary>
+    [Fact]
+    public void A_building_facts_reading_is_offered_as_no_and_taken_only_by_the_click()
+    {
+        var draft = new SetupDraft();
+        var readings = new Dictionary<Guid, string>
+        {
+            [Marks.HorizontalExits.Guid] = "none of the 214 walls' types gives a Fire Rating of 2 hours or more",
+            [Marks.SpecialFireProtectives.Guid] = "each of the 60 doors is side-hinged",
+        };
+        var items = Read(Model(), draft, readings);
+        var exits = items.Single(i => i.Mark == Marks.HorizontalExits);
+        Assert.True(exits.Hint!.ReadNone);
+        Assert.False(exits.Hint.Drawn);
+        Assert.Equal("No", exits.Hint.Value);                                      // the line's own "has none"
+        Assert.Equal(exits.NoneValue, exits.Hint.Value);
+        Assert.Equal($"{ChecklistFromModel.ReadNoneWords}: No · none of the 214 walls' types gives a Fire Rating of 2 hours or more",
+                     ChecklistFromModel.HintWords(exits, draft));
+        var use = ChecklistFromModel.Suggested(items, draft);
+        Assert.Contains((Marks.HorizontalExits, "No"), use);
+        Assert.Contains((Marks.SpecialFireProtectives, "No"), use);
+        Assert.DoesNotContain(use, x => x.Mark == Marks.AccessoryOccupancies);       // no reading: nothing offered
+        Assert.All(items, i => Assert.True(i.Blank(draft)));                        // never taken without the click
+        draft.Choose(Marks.HorizontalExits, "Yes");                                 // the architect's answer stands
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft, readings), draft), x => x.Mark == Marks.HorizontalExits);
+        using var answer = JsonDocument.Parse("""{"none_readings": {"accessory_occupancies": "every room is R-2"}}""");
+        Assert.Equal("every room is R-2", NoneReadings.Read(answer.RootElement)[Marks.AccessoryOccupancies.Guid]);
     }
 }

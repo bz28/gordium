@@ -54,6 +54,32 @@ has a line to sit on.
   reading is never shown where that read didn't run). A walk or an entrance ramp outside isn't a room: the click
   confirms it.
 
+## The building checklist's facts (GOD-96)
+
+The same reading, offered as **No** on four lines of "What's in the building" (each fact `building.<fact>`), only
+where nothing is stated of the fact, no door's exit mark shows or may show one (a mark that can't be read may be one),
+and what the reading rests on is given whole:
+
+- **Horizontal exits** (BCNYS 1026.2: "The minimum fire-resistance rating of the separation shall be 2 hours"):
+  every wall's type rating given (`fire_ratings`, which the add-in sends only when no closed workset, link or in-place
+  wall can hold one), each read as a duration under 2 hours or blank (no Fire Rating typed: said, with how many), and
+  no door marked a horizontal exit. A rating that can't be read, or one of 2 hours or more, offers nothing.
+- **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): every stair stated drawn, every
+  flight standing in a room (`rooms_holding_stairs`), none a porch, deck, balcony or terrace, and the architect's own
+  "no ramps" tick taken (a ramp outside is no room, so the model can't show none). No door marked one.
+- **Accessory occupancies** (BCNYS 508.2: "ancillary to the main occupancy", classified on its own, 508.2.1): one
+  occupancy group stated, and every room either of it by its Table 1004.5 function (only Residential and Dormitory,
+  Group R, name a group here) or a corridor, lobby, toilet, closet, kitchen or stair room serving it. A storeroom,
+  workroom or day care, any other function, a room of no use, or an enclosed space with no room offers nothing: the
+  function names a load factor, not a group, so this stays a reading.
+- **Special fire protectives** (BCNYS 716): every door side-hinged (no sliding or rolling fire door). Fire shutters and
+  curtains aren't doors in the model, and a door larger than its listing isn't read: the words say so, and the click
+  confirms them.
+
+Special door hardware waits on a door hardware vocabulary that rules out panic hardware, delayed egress (1010.2.13)
+and access control (1010.2.11) in one word, and on the doors being read whole (GOD-96's follow-up): today's "Other
+latch or lock" can be any of them.
+
 **Why the four together.** On the twelve-unit building the device ticks alone settle nothing: each door's swing
 (1010.1.2.1) stays in review while any of ramps, alternating tread devices or ship's ladders isn't ruled out, since one
 could bring another story's occupants through the door (README finding 7).
