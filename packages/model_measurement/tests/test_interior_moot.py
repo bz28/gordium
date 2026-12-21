@@ -275,3 +275,42 @@ def test_an_opening_set_aside_never_takes_a_door_that_is_the_same_object():
     d["doors"] = [both]
     got = measure(d)
     assert [p["id"] for p in got["parts"]["egress_door"]] == ["kd"]
+
+
+# --- GOD-94: the Building Code's 1031.2 names basements and sleeping rooms only ------------------------------------
+
+BASEMENT_ONLY = [c for c in NO_OTHER_SPACES if c["kind"] == "basement"]
+
+
+def _building(claims):
+    d = window_house(claims)
+    found, _ = moot.none_of.read(d)
+    return measure(d, moot_claims=found, moot_none_of=moot.NONE_OF_BUILDING)
+
+
+def test_under_the_building_code_a_room_not_sleeping_needs_only_no_basement():
+    """BCNYS 1031.2: "Basements and sleeping rooms below the fourth story above grade plane": no attic or loft, so the
+    basement claim alone sets aside the blank mark of a window in a room marked not sleeping, with 1031.2's words."""
+    got = _building(BASEMENT_ONLY)
+    assert [p["id"] for p in got["parts"]["emergency_escape_opening"]] == ["w"]
+    why = next(n["why"] for n in got["set_aside"] if n["id"] == "kw")
+    assert "no basements" in why and "1031.2" in why and "attic" not in why
+
+
+def test_the_house_code_still_needs_all_three():
+    """R319.1 names habitable attics and sleeping lofts too: the basement claim alone leaves the window asked."""
+    assert measure(window_house(BASEMENT_ONLY))["parts"]["emergency_escape_opening"] is None
+
+
+@pytest.mark.parametrize("claims", [None, [dict(BASEMENT_ONLY[0], reading=True)],
+                                    [c for c in NO_OTHER_SPACES if c["kind"] != "basement"]])
+def test_under_the_building_code_no_stated_basement_claim_keeps_the_window_asked(claims):
+    """No claim, Gordium's reading of one (a reading to confirm), or every claim but the basement's: a room marked not
+    sleeping may be a basement, so its blank escape mark is asked."""
+    assert _building(claims)["parts"]["emergency_escape_opening"] is None
+
+
+def test_under_the_building_code_an_empty_list_of_spaces_never_sets_aside():
+    """A scope naming no space is no proof: never moot on nothing claimed."""
+    d = window_house(NO_OTHER_SPACES)
+    assert measure(d, moot_claims={}, moot_none_of=())["parts"]["emergency_escape_opening"] is None

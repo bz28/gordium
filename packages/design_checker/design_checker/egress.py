@@ -48,7 +48,7 @@ from pathlib import Path
 from model_measurement.interior import measure as measure_interior
 from model_measurement.interior.read import FORMAT as INTERIOR_FORMAT
 from model_measurement.interior.stops import Stop as InteriorStop
-from model_measurement.interior import has_none
+from model_measurement.interior import has_none, moot
 from model_measurement.interior.windows import COMPLETE_PART, measure_windows
 from model_measurement.interior.work_area import ADDITION_KIND as ADDITION_ROOM, KIND as WORK_AREA_ROOM, \
     OCCUPANCY_KIND as OCCUPANCY_ROOM, WINDOW_AS, addition_rooms, occupancy_rooms, work_area_rooms
@@ -632,7 +632,7 @@ def _escape_openings(interior, stated_stories=None) -> dict:
         left_out = tuple(InteriorStop("not_read", what=k, key=k).reason for k in ("stairs", "guards"))
     # the whole description too: a door's two sides (its `sides`, `between_rooms`) say where its escape mark is moot
     # (interior/moot.py); its stairs aren't given here, so it is never read against the floors
-    got = measure_interior(interior, whole=whole)
+    got = measure_interior(interior, whole=whole, moot_claims=_moot_claims(whole), moot_none_of=moot.NONE_OF_BUILDING)
     got["problems"] = [p for p in got["problems"] if p not in left_out]
     parts = {k: got["parts"].get(k) for k in BUILDING_ESCAPE_KINDS}
     # a sleeping room is also a routes' space, and an opening's id may be a door's: each takes its kind into its id
@@ -654,6 +654,18 @@ def _escape_openings(interior, stated_stories=None) -> dict:
     aside = [a for a in got.get("set_aside") or [] if a.get("kind") in BUILDING_ESCAPE_KINDS]
     return {"parts": parts, "problems": got["problems"] + [p for p in windows["problems"] if p not in got["problems"]],
             "set_aside": aside}
+
+
+def _moot_claims(whole) -> dict:
+    """The whole description's has-none claims a blank escape mark's mootness reads under the Building Code (GOD-94):
+    its basement claim alone, as has_none.read takes it beside the whole description (refused where a room or space
+    below ground, an unknown space or a room off the plan may be one), and only where stated, never a reading to
+    confirm (moot.Scope reads `reading`). BCNYS 1031.2 asks escape openings of "Basements and sleeping rooms", so a
+    room marked not sleeping in a building with no basement needs none."""
+    if not isinstance(whole, dict):
+        return {}
+    claims, _ = has_none.read(whole)
+    return {k: v for k, v in claims.items() if k in moot.NONE_OF_BUILDING}
 
 
 WINDOW = "window"
