@@ -101,6 +101,10 @@ def limit(group: str, people: int, system: str) -> Limit:
     return Limit(name, most, bare, bare, bare_words)
 
 
+def _n(people: int) -> str:
+    return "1 person" if people == 1 else f"{people:,} people"
+
+
 def _ft(x: float) -> int:
     return math.ceil(round(x, 6))
 
@@ -133,7 +137,7 @@ def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, c
         return out("input", f"Group {group} with an NFPA 13D system follows §1006.2.2.6 (Table 1006.2.1 note g), which this "
                             "version doesn't measure.")
     if people > most:
-        return two(f"{people:,} people is over the {most} a room with one way out may hold (Table 1006.2.1, {name}).", None)
+        return two(f"{_n(people)} is over the {most} a room with one way out may hold (Table 1006.2.1, {name}).", None)
     if system is None:
         return out("input", setup_problem or "The sprinkler system isn't answered: say it at the top of this step.")
     lim = limit(group, people, system)
@@ -155,11 +159,11 @@ def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, c
         return out("input", "No path is measured yet.", lim)
     feet = _ft(used_ft)
     if unoccupied and use is not None and use.id == MECHANICAL:
-        return passed("exempt", f"An unoccupied mechanical room (§1006.2.1, exception 3); its {people:,} people are within the {most}. "
+        return passed("exempt", f"An unoccupied mechanical room (§1006.2.1, exception 3); its {_n(people)} {'is' if people == 1 else 'are'} within the {most}. "
                                 f"Its {feet} ft path is shown, not checked.")
     if group == "R-3" and mixed is False:
         return passed("exempt", "The path limit applies to Group R-3 only in a mixed occupancy building (Table 1006.2.1 note e); "
-                                f"its {people:,} people are within the {most}.")
+                                f"its {_n(people)} {'is' if people == 1 else 'are'} within the {most}.")
     if used_ft > lim.best + 1e-9:
         if use is not None and use.id == "parking" and used_ft <= _t()["open_garage_ft"] + 1e-9:
             return out("input", f"The {feet} ft path is over the {lim.best} ft of Group {group}, but an open parking garage is allowed "
@@ -176,7 +180,7 @@ def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, c
         return out("person", f"{lim.check}. Where it doesn't count, {other}.", lim)
     if not confirmed:
         return out("confirm", "Within the limits. Tick that each way leads to a different exit.", lim)
-    return passed("pass", f"{people:,} people within {most}, and {feet} ft within {lim.best} ft (Table 1006.2.1, {name}, {lim.column}).")
+    return passed("pass", f"{_n(people)} within {most}, and {feet} ft within {lim.best} ft (Table 1006.2.1, {name}, {lim.column}).")
 
 
 # ---- what the architect set: text on Project Information ---------------------------------------------------------------
@@ -466,8 +470,11 @@ def _routes(desc):
 def _measure(room: dict, doors: list, floor: _Floor, point) -> dict:
     """The room's paths, in feet, from the route code: the farthest point's and, where one is set, the architect's.
     {"problem": why} when it gives none."""
-    from model_measurement.routes import decision_point, remote
-    from model_measurement.routes.stops import Stop
+    try:
+        from model_measurement.routes import decision_point, remote
+        from model_measurement.routes.stops import Stop
+    except ImportError as x:
+        return {"problem": f"Gordium's route code isn't installed here ({x}): no path is measured."}
     IN = 12.0
     try:
         alone = _routes(decision_point.room_alone(room, doors))
@@ -502,6 +509,8 @@ def _measure(room: dict, doors: list, floor: _Floor, point) -> dict:
         return got
     except Stop as s:
         return {"problem": f"Gordium couldn't measure it: {s.reason}."}
+    except Exception as x:                             # the route code failing is a room not measured, never a pass
+        return {"problem": f"Gordium couldn't measure it ({type(x).__name__}: {x})."}
 
 
 def _line(path, start, floor: _Floor) -> dict:
@@ -548,10 +557,13 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict
     plans = read.get("floors")
     names = {r.id: r.name for r in rooms}
     uses = {r.id: r.use.id for r in rooms if r.use}
-    floors = {}
-    for f in plans or []:
+    floors, broken = {}, {}
+    for f in plans if isinstance(plans, list) else []:
         if isinstance(f, dict) and f.get("level"):
-            floors[f["level"]] = _Floor(f, uses, names)
+            try:
+                floors[f["level"]] = _Floor(f, uses, names)
+            except Exception as x:                     # a floor Gordium can't make sense of is never guessed at
+                broken[f["level"]] = f"{type(x).__name__}: {x}"
     level_ids = [l["id"] for l in levels]
     level_names = {l["id"]: l["name"] for l in levels}
     mine = [r for r in rooms if r.raw["state"] == "placed" and r.raw.get("level") in level_ids]
@@ -586,72 +598,78 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict
                 "can_confirm": False, "doors": 0, "start": "far", "used_ft": None, "far_ft": None, "mine_ft": None, "stops_at": None,
                 "stop": None, "lines": [], "box": None, "note": None, "measuring": False}
         problem, used, serves = None, None, []
-        if f is None:
-            problem = "The walls and doors of this floor weren't read: check again from this step."
-        elif r.id not in f.geo or f.shapes.get(r.id) is None:
-            problem = f.why.get(r.id) or "Its outline couldn't be read from the model."
-        else:
-            shape = f.shapes[r.id]
-            xs, ys = [p[0] for p in shape[0]], [p[1] for p in shape[0]]
-            card["box"] = [min(xs), min(ys), max(xs), max(ys)]
-            mine_doors = f.of.get(r.id, [])
-            card["doors"] = len(mine_doors)
-            serves = hosts.get(r.id, [])
-            if serves:
-                people = everyone(r.id)
-                card["people"] = people
-                card["note"] = ("With the people of " + ", ".join(names.get(s, "a room") for s in serves) + ", reached only through it (§1004.2.1)"
-                                if people is not None else None)
-            to_corridor = [(d, o) for d, o in mine_doors if o in f.crossed]
-            host = f.only_through(r.id)
-            if f.geo[r.id].get("open"):
-                problem = ("It is open to the next space with no wall or door between (a room separation line): which room the path "
-                           "starts in isn't settled, so this version doesn't measure it.")
-            elif not mine_doors:
-                problem = "No door found: Gordium reads a door from the rooms Revit says it opens from and to."
-            elif host:
-                problem = f"It opens only through {names.get(host, 'another room')}: rooms reached through another room are Step 07's."
-            elif serves and people is None:
-                problem = "A room reached only through this one has no people count yet (Step 05): their people leave through here (§1004.2.1)."
-            elif not to_corridor:
-                beyond = sorted({names.get(o, "a room") if o else "no room (outside, or a space with no room placed)" for _, o in mine_doors})
-                problem = f"Its path reaches no corridor: its door opens to {', '.join(beyond)}. This version measures to a corridor."
-            elif not f.ways:
-                problem = "No way out of the corridors is found on this floor (a door from a corridor to a stair, or to outside)." + \
-                          (" Not read: " + "; ".join(f.notes[:3]) + "." if f.notes else "")
+        try:
+            if r.raw.get("level") in broken:
+                problem = f"The walls and doors of this floor couldn't be made sense of ({broken[r.raw.get('level')]})."
+            elif f is None:
+                problem = "The walls and doors of this floor weren't read: check again from this step."
+            elif r.id not in f.geo or f.shapes.get(r.id) is None:
+                problem = f.why.get(r.id) or "Its outline couldn't be read from the model."
             else:
-                room = _engine_room(r.id, r.name, shape, _fixed_in(shape, f.things), None)
-                doors, bad = [], None
-                for d, o in to_corridor:
-                    try:
-                        doors.append({"id": d["id"], "name": f._door(d), "level": "L", "plan": _plan(d, [shape[0], f.shapes[o][0]]), "sides": [r.id, o]})
-                    except ValueError as x:
-                        bad = f"{f._door(d)}: {x}."
-                point = pick.get("at") if pick.get("shape") == fingerprint(shape[0]) and pick.get("at") and _inside(shape[0], pick["at"]) else None
-                if bad:
-                    problem = f"A door of the room couldn't be read. {bad}"
-                elif not _is_measured(room, doors, f, point) and time.monotonic() - started > budget:
-                    problem, more, card["measuring"] = "Not measured yet: Gordium is still working through the rooms.", True, True
+                shape = f.shapes[r.id]
+                xs, ys = [p[0] for p in shape[0]], [p[1] for p in shape[0]]
+                card["box"] = [min(xs), min(ys), max(xs), max(ys)]
+                mine_doors = f.of.get(r.id, [])
+                card["doors"] = len(mine_doors)
+                serves = hosts.get(r.id, [])
+                if serves:
+                    people = everyone(r.id)
+                    card["people"] = people
+                    card["note"] = ("With the people of " + ", ".join(names.get(s, "a room") for s in serves) + ", reached only through it (§1004.2.1)"
+                                    if people is not None else None)
+                to_corridor = [(d, o) for d, o in mine_doors if o in f.crossed]
+                host = f.only_through(r.id)
+                if f.geo[r.id].get("open"):
+                    problem = ("It is open to the next space with no wall or door between (a room separation line): which room the path "
+                               "starts in isn't settled, so this version doesn't measure it.")
+                elif not mine_doors:
+                    problem = "No door found: Gordium reads a door from the rooms Revit says it opens from and to."
+                elif host:
+                    problem = f"It opens only through {names.get(host, 'another room')}: rooms reached through another room are Step 07's."
+                elif serves and people is None:
+                    problem = "A room reached only through this one has no people count yet (Step 05): their people leave through here (§1004.2.1)."
+                elif not to_corridor:
+                    beyond = sorted({names.get(o, "a room") if o else "no room (outside, or a space with no room placed)" for _, o in mine_doors})
+                    problem = f"Its path reaches no corridor: its door opens to {', '.join(beyond)}. This version measures to a corridor."
+                elif not f.ways:
+                    problem = "No way out of the corridors is found on this floor (a door from a corridor to a stair, or to outside)." + \
+                              (" Not read: " + "; ".join(f.notes[:3]) + "." if f.notes else "")
                 else:
-                    got = _measured(room, doors, f, point)
-                    if got.get("problem"):
-                        problem = got["problem"]
+                    room = _engine_room(r.id, r.name, shape, _fixed_in(shape, f.things), None)
+                    doors, bad = [], None
+                    for d, o in to_corridor:
+                        try:
+                            doors.append({"id": d["id"], "name": f._door(d), "level": "L", "plan": _plan(d, [shape[0], f.shapes[o][0]]), "sides": [r.id, o]})
+                        except ValueError as x:
+                            bad = f"{f._door(d)}: {x}."
+                    point = pick.get("at") if pick.get("shape") == fingerprint(shape[0]) and pick.get("at") and _inside(shape[0], pick["at"]) else None
+                    if bad:
+                        problem = f"A door of the room couldn't be read. {bad}"
+                    elif not _is_measured(room, doors, f, point) and time.monotonic() - started > budget:
+                        problem, more, card["measuring"] = "Not measured yet: Gordium is still working through the rooms.", True, True
                     else:
-                        card["far_ft"] = got["far_ft"]
-                        card["lines"] = [{**got["far"], "mine": False}]
-                        decides = got["far"]
-                        used = got["far_ft"]
-                        if got["mine"]:
-                            card["start"], card["mine_ft"] = "mine", got["mine"]["ft"]
-                            card["lines"].insert(0, {**{k: v for k, v in got["mine"].items() if k != "ft"}, "mine": True})
-                            if got["mine"]["ft"] > used:
-                                used, decides = got["mine"]["ft"], got["mine"]
-                        card["note"] = got["mine_note"] or card["note"]
-                        card["used_ft"], card["stops_at"], card["stop"] = used, decides["at"], decides["stop"]
-                        ok = pick.get("ok")
-                        card["confirmed"] = bool(ok and decides["stop"] and math.dist(ok, decides["stop"]) <= NEAR)
-                        if len(doors) < len(mine_doors):
-                            card["note"] = card["note"] or f"{len(mine_doors)} doors: measured out the {'door' if len(doors) == 1 else 'doors'} to the corridor."
+                        got = _measured(room, doors, f, point)
+                        if got.get("problem"):
+                            problem = got["problem"]
+                        else:
+                            card["far_ft"] = got["far_ft"]
+                            card["lines"] = [{**got["far"], "mine": False}]
+                            decides = got["far"]
+                            used = got["far_ft"]
+                            if got["mine"]:
+                                card["start"], card["mine_ft"] = "mine", got["mine"]["ft"]
+                                card["lines"].insert(0, {**{k: v for k, v in got["mine"].items() if k != "ft"}, "mine": True})
+                                if got["mine"]["ft"] > used:
+                                    used, decides = got["mine"]["ft"], got["mine"]
+                            card["note"] = got["mine_note"] or card["note"]
+                            card["used_ft"], card["stops_at"], card["stop"] = used, decides["at"], decides["stop"]
+                            ok = pick.get("ok")
+                            card["confirmed"] = bool(ok and decides["stop"] and math.dist(ok, decides["stop"]) <= NEAR)
+                            if len(doors) < len(mine_doors):
+                                card["note"] = card["note"] or f"{len(mine_doors)} doors: measured out the {'door' if len(doors) == 1 else 'doors'} to the corridor."
+        except Exception as x:                         # never a crash, and never a pass, on a plan the code didn't expect
+            problem, used = f"Gordium couldn't measure it ({type(x).__name__}: {x}).", None
+            card.update(used_ft=None, far_ft=None, mine_ft=None, stop=None, stops_at=None, lines=[], confirmed=False, start="far")
         card["unoccupied"] = bool(card["mechanical"] and pick.get("un"))
         v = verdict(group=group, people=people, system=system, used_ft=used, doors=card["doors"], unoccupied=card["unoccupied"],
                     confirmed=card["confirmed"], mixed=mixed, use=r.use, area=r.area, problem=problem, setup_problem=setup_problem)

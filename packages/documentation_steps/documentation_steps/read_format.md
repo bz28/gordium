@@ -74,6 +74,19 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 
 The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq ft are grouped by level. A space with no point cannot be marked "Not a room".
 
+## `floors[]`
+
+Step 06 alone asks for this (the pane reads it only on that step). Absent: every room of step 06 needs input. One entry per level of `levels`. All in feet, in the model's own coordinates.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `level` | string | Level id |
+| `rooms[]` | array | For each placed room of the level: `id`; `loops` (its boundary at the walls' finish faces, each loop a list of `[x, y]` corners, the outer loop and any islands); `curved` (true when any side is not straight: not measured); `open` (the sides that are room separation lines, each `[[x, y], [x, y]]`: not measured) |
+| `doors[]` | array | `id`; `name` (`Door <mark>`, or `A door`); `at` (`[x, y]`, the door's location point); `width_ft` (the door's width as the model states it, null if it states none); `wall_ft` (its wall's thickness, null if not in a wall); `rooms` (`[from, to]`: the ids of the rooms Revit says it opens from and to in the phase read, null where there is no listed room) |
+| `fixed[]` | array | What stands fixed on the floor and is walked round (casework, specialty, mechanical and plumbing equipment, columns): `id`, `name`, `outline` (the rectangle it fits in, four `[x, y]` corners). Loose furniture is not read |
+
+The checker never trusts these: a room whose outline, door or surroundings it can't make sense of is "needs input", never passed.
+
 ## `building`
 
 | Field | Type | Meaning | Null when |
@@ -82,6 +95,7 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
 | `facts` | string | `Gordium: Group facts` on Project Information. See below | Nothing answered |
 | `not_rooms` | string | `Gordium: Not rooms`. See below | Nothing marked |
 | `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group and stated area, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120; ...` (step 03; `story` is the level's number above grade plane) | Nothing saved |
+| `exit_limits` | string | `Gordium: Exit limits`: each room's point and ticks for step 06, by room id, as `<room id>: at=12.50 8.25, shape=240/62, un=1, ok=40.00 12.00; ...`. `at` is the architect's point (feet), kept only while the room's `shape` (area/perimeter, whole feet) is the same; `un=1` is the unoccupied mechanical room tick; `ok` is where the path stopped when "each way leads to a different exit" was ticked, and the tick holds only while the path still stops within 1 ft of it. A part that doesn't read is left out | Nothing set |
 | `setup` | object | Gordium Setup's own marks on Project Information, read only: `construction_type` and `sprinkler_system` (text), `stories_above_grade` (integer). They answer step 03's building questions first | `{}`, or a key left out, when Setup has no value |
 | `dwelling_units` | integer | Gordium's own dwelling unit count. Read only. If above 0, it answers the `dwelling_units` fact. If the two differ, the question is asked again | Absent, not set, or not an integer parameter |
 

@@ -453,3 +453,41 @@ def test_the_way_out_itself_is_not_listed_and_the_step_is_live():
     assert got["counts"] == {FAIL: 0, NEEDS: 1, PASS: 0, "all": 1}
     assert [q["section"] for q in got["code"]] == ["202", "1006.2.1", "1006.2.1 exception 3"]
     assert any(s["n"] == 6 and s["title"] == "Set room exit limits" for stage in stage1.check(rd)["tree"] for s in stage["steps"])
+
+
+# ---- when the measuring itself goes wrong: never a crash, never a pass ---------------------------------------------------
+
+def test_the_route_code_failing_is_a_room_not_measured(monkeypatch):
+    from model_measurement.routes import decision_point
+    rd, r, _ = on_a_corridor()
+    click(rd, room=r["id"], key="confirmed", value=True)
+    rd["floors"][0]["rooms"][0]["loops"] = [rect(0, 0.25, 20, 15)]           # a plan not measured before
+    monkeypatch.setattr(decision_point, "to_decision_point", lambda *a, **k: 1 / 0)
+    c = card(rd, r)
+    assert (c["k"], c["filter"], c["used_ft"], c["lines"]) == ("input", NEEDS, None, []) and "ZeroDivisionError" in c["why"]
+    assert stage1.check(rd)["steps"]["6"] == {"done": False}
+
+
+def test_route_code_that_isnt_there_is_said_not_crashed_on(monkeypatch):
+    import sys
+    rd, r, _ = on_a_corridor()
+    rd["floors"][0]["rooms"][0]["loops"] = [rect(0, 0.375, 20, 15)]
+    monkeypatch.setitem(sys.modules, "model_measurement.routes", None)        # as on a machine without it
+    c = card(rd, r)
+    assert c["k"] == "input" and "route code isn't installed" in c["why"]
+
+
+@pytest.mark.parametrize("floors", [
+    "walls", {"level": "L1"}, [None, 7, {"level": "L1", "rooms": "x", "doors": 3, "fixed": None}],
+    [{"level": "L1", "rooms": [{"id": "r1", "loops": [[["a", None], [1], 5]]}], "doors": [{"id": 1, "at": "here", "rooms": 4}], "fixed": [{}]}],
+    [{"level": "L1", "rooms": [{"id": "r1", "loops": [rect(0, 0, 20, 15)]}], "doors": [{"id": "d", "at": [10, 15.25], "rooms": ["r1", "nobody"]}]}],
+])
+def test_a_read_that_isnt_as_written_never_crashes_or_passes(floors):
+    rd, r, _ = on_a_corridor()
+    rd["floors"] = floors
+    got = exits(rd)
+    assert got["rooms"] and all(c["filter"] == NEEDS and c["why"] for c in got["rooms"]) and not got["done"]
+
+
+def test_one_person_is_not_one_people():
+    assert "1 person within 49" in verdict(group="B", people=1, system="NFPA 13", used_ft=10, doors=1, confirmed=True)["why"]
