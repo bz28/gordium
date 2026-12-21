@@ -96,7 +96,13 @@ internal static class Program
                 {
                     var (element, mark) = (one["element"]!.GetValue<string>(), one["mark"]!.GetValue<string>());
                     var on = element == "project" ? Read["building"]! : Read["rooms"]!.AsArray().First(r => r!["id"]!.GetValue<string>() == element)!;
-                    on[mark] = one["text"]!.GetValue<string>();
+                    var text = one["text"]!.GetValue<string>();
+                    if (mark == "occupant_schedule")           // step 05: Gordium's schedule made, as Occupants.cs would read it back
+                        Read["occupant_schedule"] = new JsonObject { ["name"] = text, ["ours"] = true, ["count"] = "parameter", ["field"] = "Result" };
+                    else if (mark is "occupant_function" or "occupant_factor" or "occupant_load" or "schedule_count")
+                        (on["occupants"] ??= new JsonObject())[mark == "schedule_count" ? "schedule" : mark["occupant_".Length..]] = text.Length > 0 ? text : null;
+                    else
+                        on[mark] = text;
                 }
                 Check(false);
             });
@@ -105,6 +111,6 @@ internal static class Program
         public void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at) => Said.Add($"show {string.Join(",", elements)}");
         public void Place(string space) => Said.Add("place " + space);
         public void Plan(string level, bool any) => Said.Add($"plan {level}{(any ? " if none" : "")}");
-        public void Preview(IReadOnlyList<Shade> shades) => Said.Add($"preview {shades.Count}");
+        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}");
     }
 }

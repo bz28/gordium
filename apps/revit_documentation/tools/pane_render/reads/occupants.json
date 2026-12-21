@@ -1,0 +1,237 @@
+{
+ "format": "gordium_docs_read/1",
+ "project": "Restaurant (step 05 sample)",
+ "phase": "New Construction",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "Level 1",
+   "elevation_ft": 0,
+   "floor_sf": 2400.0
+  },
+  {
+   "id": "L2",
+   "name": "Level 2",
+   "elevation_ft": 12,
+   "floor_sf": 2500.0
+  }
+ ],
+ "rooms": [
+  {
+   "id": "r1",
+   "name": "Dining",
+   "number": "101",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 530,
+   "use": "Dining, tables and chairs",
+   "facts": null,
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r2",
+   "name": "Bar",
+   "number": "102",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 400,
+   "use": "Bar or tavern, standing",
+   "facts": null,
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r3",
+   "name": "Kitchen",
+   "number": "103",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 600,
+   "use": "Commercial kitchen",
+   "facts": "kitchen_serves=Yes",
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r4",
+   "name": "Office",
+   "number": "104",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 180,
+   "use": "Office",
+   "facts": null,
+   "group": "B",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r5",
+   "name": "Dry storage",
+   "number": "105",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 120,
+   "use": "Storage room",
+   "facts": "accessory=Yes; serves=A-2",
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r6",
+   "name": "Corridor",
+   "number": "106",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 150,
+   "use": "Corridor or hall",
+   "facts": null,
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r7",
+   "name": "Toilets",
+   "number": "107",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 90,
+   "use": "Toilet or bathroom",
+   "facts": null,
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r8",
+   "name": "Lobby",
+   "number": "108",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 100,
+   "use": "Lobby, entry or reception",
+   "facts": null,
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r9",
+   "name": "Banquet hall",
+   "number": "209",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 1200,
+   "use": "Banquet hall, chairs only",
+   "facts": null,
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r10",
+   "name": "Screening room",
+   "number": "210",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 700,
+   "use": "Theater, fixed seats",
+   "facts": null,
+   "group": "A-1",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r11",
+   "name": "Roof terrace",
+   "number": "211",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 300,
+   "use": "Occupied roof",
+   "facts": null,
+   "group": "A-2",
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  },
+  {
+   "id": "r12",
+   "name": "Store room",
+   "number": "212",
+   "level": "L2",
+   "state": "placed",
+   "area_sf": 80,
+   "use": null,
+   "facts": null,
+   "group": null,
+   "occupants": {
+    "function": null,
+    "factor": null,
+    "load": null,
+    "schedule": null
+   }
+  }
+ ],
+ "empty_areas": [],
+ "unread_levels": [],
+ "groups_elsewhere": [],
+ "building": {
+  "groups": null,
+  "facts": "hazard_any=No",
+  "dwelling_units": null,
+  "not_rooms": null,
+  "mixed_use": null,
+  "setup": {}
+ },
+ "occupant_schedule": null
+}

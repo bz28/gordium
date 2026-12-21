@@ -33,9 +33,10 @@ internal sealed record Shade(string Room, string Level, string Colour, bool Appr
 /// <summary>A floor plan the architect can have looked at: its level, and how many rooms that level has.</summary>
 internal sealed record FloorPlan(string Id, string Name, string Level, string LevelName, int Rooms);
 
-/// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group) and step 03 (mixed uses). It shows the
-/// checker's answer and decides nothing: every word of a result, count and group is the answer's.</summary>
-internal sealed class DocPane : UserControl
+/// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group) and step 03 (mixed uses); step 05
+/// (count occupants) is in DocPaneOccupants.cs. It shows the checker's answer and decides nothing: every word of a result,
+/// count and group is the answer's.</summary>
+internal sealed partial class DocPane : UserControl
 {
     private readonly IDocActions _do;
     private readonly StackPanel _band = new() { Margin = new Thickness(12, 8, 12, 8) };      // the header: the project, and when
@@ -213,6 +214,7 @@ internal sealed class DocPane : UserControl
     private static string? Use(JsonNode i) => Str(i, "use");
 
     private IEnumerable<JsonNode> Items() => _answer?["code"] is { } code ? Arr(code["rooms"])
+        : Step == 5 ? Arr(_answer?["occupants"]?["items"])
         : Arr(_answer?["view"]?["items"]).Where(i => i["step"]!.GetValue<int>() == Step);
     private JsonNode? Find(string id) => Items().FirstOrDefault(i => Id(i) == id);
     /// <summary>The level picked, and what belongs to no one level: rooms not placed, say, stay to be settled.</summary>
@@ -220,7 +222,7 @@ internal sealed class DocPane : UserControl
     /// <summary>Something the architect still has to fill in: a room given its group (approved) with no question left
     /// unanswered is filled, even when the checker can't pass it (its row still says why: never shown as a pass).</summary>
     private static bool Left(JsonNode i) => Str(i, "filter") is var f && f != "pass"
-        && !(Str(i, "approved") is not null && f != "needs_input");
+        && !(Str(i, "approved") is not null && f != "needs_input") && i["settled"] is null;       // step 05: stated, a person's check
 
     /// <summary>The next thing left to settle below a row, round to the top; below none, the first.</summary>
     private JsonNode? After(string? id, bool rooms)
@@ -378,7 +380,7 @@ internal sealed class DocPane : UserControl
         if (open is not null && Find(open) is { } it && _level is not null && !Strs(it["level"]).Contains(_level))
             _level = Level(it);
         Draw();
-        if (step is 2 or 3)
+        if (step is 2 or 3 or 5)
             OnAPlan();
         Shades();
         if (open is null)
@@ -408,9 +410,14 @@ internal sealed class DocPane : UserControl
             return;
         }
         var code = _answer!["code"] is not null;
-        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(Step - 1); }));
-        if (code || Step == 3)
+        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(Live(-1)); }));
+        if (code)
             return;
+        if (Step >= 3)
+        {
+            LaterFoot(line, Right);             // DocPaneOccupants.cs
+            return;
+        }
         if (Shown().Count(Left) is > 0 and var left)
         {
             var next = Look.Link($"{left} left", "Next one left", Next);
@@ -468,7 +475,9 @@ internal sealed class DocPane : UserControl
                     rows.Add(Building);
                 rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
             }
-            foreach (var i in Step == 3 ? [] : Shown())
+            if (code is null && Step == 5)
+                OccupantRows(rows);
+            foreach (var i in Step == 3 || code is null && Step == 5 ? [] : Shown())
             {
                 // a heading where a level's rooms begin, while every level is listed
                 if (_level is null && i["level"] is JsonArray { Count: 1 } && Str(i, "id") != "spaces:bare" && Level(i) is { } level && level != on)

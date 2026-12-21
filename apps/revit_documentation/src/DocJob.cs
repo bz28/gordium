@@ -299,6 +299,8 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
                 if (held.ContainsKey(element))
                     continue;
                 var on = element == "project" ? doc.ProjectInformation : doc.GetElement(element);
+                if (Occupants.Writes(doc, on, mark, text))          // step 05: its schedule and its counts
+                    continue;
                 var p = mark switch
                 {
                     "use" => on?.get_Parameter(DocMarks.Use.Guid),

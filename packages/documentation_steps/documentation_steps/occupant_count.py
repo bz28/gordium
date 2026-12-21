@@ -270,7 +270,8 @@ def _second(c: _Count, share: float | None, floor_words: str | None) -> _Count:
             words = (f"{_words(whole, lambda v: count(v) == high)} sf with its share → {high:,}" if c.wet is not None else _division(whole, factor, high))
             c.values.append({"label": "With its share of the floor", "value": words})
             c.notes.append(f"A gross factor counts the corridors, walls and closets too (202): the room takes its share of {floor_words}. The count is the higher of the two")
-    c.notes.append(t["readings"]["rounding"])
+    if any("→" in v["value"] for v in c.values):          # said where a part of a person was counted as one
+        c.notes.append(t["readings"]["rounding"])
     if (r.approved or "").startswith("A"):
         c.notes.append("An assembly room: post its occupant load near the main exit (1004.9)")
     if c.fid == "concentrated_business":

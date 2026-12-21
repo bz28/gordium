@@ -40,6 +40,7 @@ internal static class RoomRead
         var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Where(l => on.Contains(l.UniqueId)).OrderBy(l => l.Elevation).ToList();
         var bound = new SpatialElementBoundaryOptions();
 
+        var schedule = Occupants.Find(doc);                             // step 05: the occupant load schedule, and what it shows of each room
         var listed = new JsonArray();
         foreach (var r in rooms)
         {
@@ -59,6 +60,7 @@ internal static class RoomRead
                 ["use"] = DocMarks.Text(r, DocMarks.Use.Guid),
                 ["facts"] = DocMarks.Text(r, DocMarks.Answers.Guid),
                 ["group"] = DocMarks.Text(r, DocMarks.OccupancyGroup.Guid),
+                ["occupants"] = Occupants.Fields(r, schedule),
             });
         }
         return new JsonObject
@@ -74,6 +76,7 @@ internal static class RoomRead
             ["unread_levels"] = new JsonArray(unread),
             ["groups_elsewhere"] = elsewhere,
             ["empty_areas"] = EmptyAreas(doc, phase, levels),
+            ["occupant_schedule"] = schedule.Node,
             ["building"] = doc.ProjectInformation is { } p ? new JsonObject
             {
                 ["groups"] = DocMarks.Text(p, DocMarks.BuildingGroups), ["facts"] = DocMarks.Text(p, DocMarks.Answers.Guid),

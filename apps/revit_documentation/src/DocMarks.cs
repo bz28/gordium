@@ -5,7 +5,11 @@ namespace GordiumDocs;
 
 /// <summary>One of the Documentation tab's marks: a shared text parameter on a Room, as Gordium's own marks are
 /// (apps/revit_addin: Marks.cs). The GUID is never changed: it is what makes it the same parameter in every project.</summary>
-internal sealed record DocMark(string Name, Guid Guid, string Description, params BuiltInCategory[] On);
+internal sealed record DocMark(string Name, Guid Guid, string Description, params BuiltInCategory[] On)
+{
+    /// <summary>A whole number, not text (step 05's count, which a schedule totals): blank until it is given a value.</summary>
+    internal bool Whole { get; init; }
+}
 
 internal static class DocMarks
 {
@@ -49,9 +53,9 @@ internal static class DocMarks
 
     /// <summary>Binds the marks a project doesn't have yet to what they are kept on, through a shared-parameter file made for the purpose
     /// (the architect's own file setting is put back after), inside the caller's transaction (RevitMarks.AddMarks).</summary>
-    internal static void Bind(Document doc)
+    internal static void Bind(Document doc, IReadOnlyList<DocMark>? marks = null)
     {
-        var missing = All.Where(m => !Bound(doc, m)).ToList();
+        var missing = (marks ?? All).Where(m => !Bound(doc, m)).ToList();
         if (missing.Count == 0)
             return;
         var app = doc.Application;
@@ -69,8 +73,8 @@ internal static class DocMarks
                 var on = app.Create.NewCategorySet();
                 foreach (var c in m.On)
                     on.Insert(Category.GetCategory(doc, c));
-                var def = group.Definitions.Create(new ExternalDefinitionCreationOptions(m.Name, SpecTypeId.String.Text)
-                { GUID = m.Guid, Description = m.Description, UserModifiable = true, Visible = true });
+                var def = group.Definitions.Create(new ExternalDefinitionCreationOptions(m.Name, m.Whole ? SpecTypeId.Int.Integer : SpecTypeId.String.Text)
+                { GUID = m.Guid, Description = m.Description, UserModifiable = true, Visible = true, HideWhenNoValue = m.Whole });
                 var binding = app.Create.NewInstanceBinding(on);
                 if (!doc.ParameterBindings.Insert(def, binding, GroupTypeId.Data) && !doc.ParameterBindings.ReInsert(def, binding, GroupTypeId.Data))
                     throw new InvalidOperationException($"Revit didn't bind {m.Name}");

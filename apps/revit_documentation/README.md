@@ -6,10 +6,11 @@ It is for buildings under the Building Code of New York State. The Residential C
 
 - **Step 1, Confirm room uses.** The panel suggests what each room is used for, mostly from its name. You confirm or correct it.
 - **Step 2, Classify occupancies.** It suggests each room's occupancy group under the 2025 Building Code of New York State and cites the section. You approve it or choose another.
+- **Step 5, Count occupants.** It counts the people each room is designed for (its occupant load): the room's area divided by the factor Table 1004.5 gives its function, rounded up, then added floor by floor. One click makes an "Occupant Load" room schedule, or fills in yours.
 
 The panel reads and writes the model. A separate checker, in plain Python with no AI, decides what to suggest and what passes.
 
-It does not do a full code review. It covers only these two steps, and the architect makes every decision.
+It does not do a full code review. It covers only these steps, and the architect makes every decision.
 
 It is a separate add-in from Gordium's own (`apps/revit_addin`): its own name, folder and ribbon panel, so the two never clash. The checker it talks to is `packages/documentation_steps`.
 
@@ -31,6 +32,8 @@ It installs to `%LOCALAPPDATA%\GordiumDocs`, for your Windows user only, and run
 4. Click **Next**.
 5. Step 2: answer the questions, then approve the groups. The plan shows each room's group in colour. This is a preview, not part of the model. Click **Next**.
 6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why.
+
+7. Step 5: each room shows its count; open a row for its area, function, factor and calculation. Answer what is asked (fixed seats, a lobby's function, an outdoor area's load). A room whose factor is of the gross floor area also takes its share of the floor's corridors and walls, so it needs the floor's area from step 3. **Make the schedule** makes a room schedule named "Occupant Load" (Room, SF, Function, Factor, Result, a total for each floor); if the project already has an occupant schedule, **Update the schedule** writes the count into its own column wherever it is blank or lower. A higher count there is left as it is, and a column worked out by a formula is only compared, never changed. Loads you state yourself (an outdoor area's, the building official's approved number) are used and shown as a person's check, never as a pass.
 
 Clicking a row shows its room in Revit. Selecting a room in Revit opens its row. If the panel says the model changed, click **Check again**.
 
@@ -57,12 +60,14 @@ The first click that confirms, answers or approves adds five text parameters to 
 
 Approving a group also fills in the room's own **Occupancy** field, if it is blank or holds the last approved group. Other text there is left alone. Revit may not let the field be filled in for rooms in repeated groups or key schedules. The approval is still kept, and the panel says how many rooms were affected.
 
+**Make the schedule** (step 5) adds three more parameters to rooms, which Gordium's schedule shows and **Update the schedule** keeps up to date: `Gordium: Occupant function` and `Gordium: Occupant factor` (text) and `Gordium: Occupant load` (a whole number, blank while a room has no count). **Make the schedule** also adds the schedule itself. Where the project has its own occupant schedule, only the count column's own parameter is written, and only where it is blank or lower.
+
 **Place room** adds a Room to the model.
 
 ## Folders
 
 | Path | Contents |
 |---|---|
-| `src\` | The panel: `DocPane.cs` (the pane), `RoomRead.cs` (what is read from the model), `DocJob.cs` (writes, one undo per click), `DocMarks.cs` (the marks), `Checker.cs` (the Python checker, kept running) |
+| `src\` | The panel: `DocPane.cs` (the pane), `RoomRead.cs` (what is read from the model), `DocJob.cs` (writes, one undo per click), `DocMarks.cs` (the marks), `DocPaneOccupants.cs` and `Occupants.cs` (step 5: its page; its schedule found, made and written), `Checker.cs` (the Python checker, kept running) |
 | `src\gordium_look\` | Copies of Gordium's pane look (colours, fonts, styles), so the two panels look alike |
 | `tools\pane_render\` | Draws the pane off-screen from a sample read, with no Revit (`render.sh <script.json> <out dir> [python.exe]`; the Python given, else `GORDIUM_PYTHON`, else this repo's `.venv`) |
