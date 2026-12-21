@@ -373,7 +373,7 @@
   "permit_models/365_connecticut/after_setup": {
    "parts": {
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "egress": "c4158d2db13fc1e922310e513e688f65e0d4a9cfea7876522dc033439935b66f",
+    "egress": "47ced67c38deab415189b8bc928fe48988bbe155359daef02beb339b5bedfa04",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
     "interior": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "measurements": "8a4582bb3c886f435491b65c2e72cd5386c397630768e0d4f19de1b2fba3e7cf",
@@ -391,16 +391,16 @@
     "setup_fact_whole": "7e81f03360dbaf0c13eeb1b655d0f41661ca5bf44c5633448870ac3ab76efcfe",
     "setup_facts": "76e0dd49ba1aba1209984e67e77d0c192b249b60e11d9c1446809a632e4e12cc",
     "statuses": "e44fb0058df5c457c15f88fbdd0706cca997dd80d600e947f85b6e306d386efd",
-    "summary": "9b2fc746acd235f5c2c2768015c0fbf52ea2f99eeda798e7e64546f233ed5e84",
-    "view": "a85b053de0730ee4508a52a03cec8083b5f696b45c83ece048b1cd31ccf0ea21",
+    "summary": "25acff035a59be5a34d5943d2583576f40e2914e3ca162181270ad1e5cc2fbe1",
+    "view": "9a3847c1d0db7a1b2e8cbefcfab0dea214e66404cdb1c02bb6be324830d9c6fc",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "ea6468087e6ce8ac0cbea01eb43dcd04d4421972cded5972483b7f338ab456b4"
+   "sha256": "3bae3852d4cce0bc4e999c1707072faa43052d6ff25777bd58098149bb06127d"
   },
   "permit_models/365_connecticut/as_received": {
    "parts": {
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "egress": "6952ce70434cfd8ad0ea4653b799b31b236877d373085987c883134c09c5ea37",
+    "egress": "0c21fa2239a9f9af9cefc7456b6636e1e4c3458c307638fde38f78568bffc482",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
     "interior": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "measurements": "bbdc4e93743e5db9b2134663cc4acdb1cfd73a2c90c608e4ec506fd7ef372c73",
@@ -418,17 +418,17 @@
     "setup_fact_whole": "3844a73116a4576f5a996f5b8bfe3f768a509aa63c5a9c34e3e76d0c24bc6faa",
     "setup_facts": "9c7bf8e9c6dae66a6699efea7c0d5679738ef0dc9ae94eda41d247cfcf878761",
     "statuses": "e05c3128b9cc84daf670fef204eb91e291ee56486a0f36a2351d63a8d6b7bbdd",
-    "summary": "5f8bc475f157b9d99286fe8fd2593679a41766ac9c71f7131fba46fbca351bb1",
-    "view": "4e66ec93c5739ec0294ac94211db63d1211e198d57d32427f0482ff5d9cf017a",
+    "summary": "8fb898f84bae8faa391ba357662091ed39361a33a75f0adfd00a21797f7b6d7a",
+    "view": "9612d9ef362b0ce5a2ca425638ecb7934e4c9bc559a10ebfb55811f0dcba5f1c",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "a3e3933d56993fa0696f1fd23f34e43d6a60fdcd55f17c20e38a7c4c94297aab"
+   "sha256": "672bfe7651565c221c4fd0e157c4c54f0b72a7ac6b923f10ea0655f427600a56"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {
     "basement_shown": "0b4b4115f1c9492bae4dcbe0b86aa222a029c650e4437f2f9de629eb729d8753",
     "dims": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
-    "egress": "5ab08d7ac09a65b0acc4095f68115d076a5e09db0574c3430a66a834cc5349c5",
+    "egress": "ae03aa75cde24a2a088e17d32e75c8b6592bbd08704f57bef0d5621ef6f9c781",
     "envelope": "42db8a8b6514771855ae866a74a41f832073179fdbef056463affde07cae569a",
     "interior": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "measurements": "8a4582bb3c886f435491b65c2e72cd5386c397630768e0d4f19de1b2fba3e7cf",
@@ -446,11 +446,11 @@
     "setup_fact_whole": "7e81f03360dbaf0c13eeb1b655d0f41661ca5bf44c5633448870ac3ab76efcfe",
     "setup_facts": "2186fdcdbbc71d906d4129ca0b91687cf514a7b467b1711e0779d813bfdadeab",
     "statuses": "6c9b9219ccd9fede9b7f0c1b6b6cb54ec4e3253771f95b579433817456c4583f",
-    "summary": "ea39ccde80facdb99da105fd316546e72b7d3197e051c75f39106a4c725b7ea3",
-    "view": "9e6d3261ce16e3f99ea4d23785b0f22f2891cb3b74fd306a556f0fa62c6c495b",
+    "summary": "e577a437a93aa675ac4833779eb6cc6a29296c1d8321503b19829a606a275c21",
+    "view": "f018d834d6cbb41a950a8dfe3ca1d9b24c2cb5b9a2ad27fc06595c31ea8fd226",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "ec757943388da7c828a76349a512b4cb3b90691b1ce6fe585b6a29582bac6777"
+   "sha256": "a905004c2713ddcdbd7c790c0faed4a8f3b1e5253d0386bb8f8a86fd6c0da5eb"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {
