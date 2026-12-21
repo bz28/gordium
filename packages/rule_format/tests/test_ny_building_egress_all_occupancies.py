@@ -1550,12 +1550,13 @@ def test_1010_1_3_2_a_door_not_stated_side_hinged_is_a_persons_check(ctx, rules)
 
 def test_1010_1_4_is_measured_per_door(rules):
     """GOD-106: 1010.1.4 reads each door's floors (model_measurement/routes/doors.py floor_steps), citing the page
-    through exception 6 (p.324 line 5); it fails only past exception 6's 7 inches and reviews 0 to 7."""
+    through exception 6 (p.324 line 5); it fails only past exception 3's 7 3/4 inches and reviews 0 to 7 3/4 (review
+    round 1: a room beyond the door may be a porch the outdoor reading can't tell)."""
     r = rules["general.bc_1010_1_4_floor_elevation"]
     assert r["kind"] == "rule" and r["for_each"] == "means_of_egress_door" and r["when_none"] == "not_applicable"
     assert _cites(r, 324, 5)
     assert r["check"] == "moe_door_floor_step == 0"
-    assert [w["when"] for w in r["review_when"]] == ["moe_door_floor_step > 0 and moe_door_floor_step <= 7"]
+    assert [w["when"] for w in r["review_when"]] == ["moe_door_floor_step > 0 and moe_door_floor_step <= 7.75"]
 
 
 def test_the_6c_flags_state_each_exceptions_own_conditions(rules):

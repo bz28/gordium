@@ -273,6 +273,7 @@ you:
   - door_unit_not_marked
   - door_step_floor_unconfirmed
   - door_step_room_not_read
+  - door_step_stairs_floor_unconfirmed
   - door_hardware_not_given
   - door_hardware_not_read
   - door_fire_rating_not_given

@@ -215,7 +215,10 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         holding = None
     enclosure_sides(parts["means_of_egress_door"], parts["space"], parts["corridor"], exit_rooms,   # Table 716.1(2)
                     holding, not_occupied)
-    floor_steps(parts["means_of_egress_door"], description, floor, holding)   # 1010.1.4 (GOD-106)
+    # 1010.1.4 (GOD-106): a room a flight arrives in unseen (no room of that level covering its top) may hold its
+    # landing too, so no door is compared there (as the doors' loads, above; review round 1)
+    floor_steps(parts["means_of_egress_door"], description, floor,
+                None if holding is None or _flight_lands_unroomed(whole) else holding)
     # a room a flight stands in, though no door marked an exit enters it on this story (the stair's discharge story, a
     # story it passes): its enclosure is 1023.2's all the same, so the walls rule asks it too, never "no exit" there
     # (the skeptics' check of PR D)

@@ -66,6 +66,38 @@ def test_a_floor_the_host_didnt_confirm_is_never_compared():
     desc["rooms"][0]["floor_not_read"] = None
     got = _parts(desc)["d"]
     assert "moe_door_floor_step" not in got["measures"]
+    # its own floor is said first, the architect's to fix (review round 1: it was hidden behind the stairs' reason)
+    assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_step_floor_unconfirmed"].format(name="d", room="r")
+
+
+def test_a_floor_not_confirmed_elsewhere_names_that_room_for_the_stairs():
+    """One room's floor not confirmed leaves where every flight stands unknown (stair_rooms): never compared, and the
+    reason names the room, so the architect knows what stops it (review round 1)."""
+    desc = _flat()
+    desc["rooms"].append(room("q", rect(40, 0, 50, 10)))
+    del _rooms(desc)["q"]["floor_elevation"]
+    got = _parts(desc)["d"]
+    assert "moe_door_floor_step" not in got["measures"]
+    assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_step_stairs_floor_unconfirmed"].format(
+        name="d", room="q")
+
+
+def test_a_flight_arriving_where_no_room_covers_it_compares_no_door():
+    """A flight rising from Level 1's stair room to Level 2, where no room covers its top (the stair opening left out
+    of the hall): the hall may hold its landing, so the hall's door to a bedroom is never compared (review round 1:
+    it passed)."""
+    s = room("s", rect(0, 0, 10, 20))
+    h = room("h", rect(10, 0, 30, 10), level="L2", floor_elevation=10)
+    b = room("b", rect(10, 10.5, 30, 20), use="other", level="L2", floor_elevation=10)
+    x = door("x", (-0.25, 15), (0, 1), ("s", "outside"), exit_id="A")
+    d = door("d", (20, 10.25), (1, 0), ("h", "b"), level="L2")
+    desc = description([s, h, b], [x, d])
+    desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    desc["stairs"] = [{"id": "st", "name": "st", "nosings": [[[1 + 0.4 * i, 2, i * 10 / 16], [1 + 0.4 * i, 6, i * 10 / 16]]
+                                                             for i in range(1, 17)]}]
+    got = _parts(desc)["d"]
+    assert "moe_door_floor_step" not in got["measures"]
+    assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_step_stairs_unplaced"].format(name="d")
 
 
 def test_a_sloped_floor_part_on_no_slab_or_a_small_change_in_level_is_not_level():
@@ -86,7 +118,9 @@ def test_a_room_a_flight_stands_in_is_never_compared():
     desc["stairs"] = [{"id": "s", "name": "s", "nosings": [[[2, 2, 0.6], [6, 2, 0.6]]]}]
     got = _parts(desc)["d"]
     assert "moe_door_floor_step" not in got["measures"]
-    assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_step_stair_room"].format(name="d", room="r")
+    # this one nosing lands nowhere known, so where the flights stand is unknown too: either way, never compared
+    assert got["not_measured"]["moe_door_floor_step"] in (STOPS["door_step_stair_room"].format(name="d", room="r"),
+                                                          STOPS["door_step_stairs_unplaced"].format(name="d"))
 
 
 def test_where_the_stairs_stand_isnt_known_nothing_is_compared():
@@ -102,13 +136,16 @@ def test_a_room_read_on_another_level_than_the_door_is_not_compared():
     _rooms(desc)["r"]["level"] = "L0"
     got = _parts(desc)["d"]
     assert "moe_door_floor_step" not in got["measures"]
+    assert got["not_measured"]["moe_door_floor_step"] in (
+        STOPS["door_step_other_level"].format(name="d", room="r"),
+        STOPS["door_step_room_not_read"].format(name="d", room="r"))
 
 
 # --- 1005.7.1 -----------------------------------------------------------------------------------------------------------
 
 def test_within_one_unit_only_where_both_rooms_carry_one_unit_mark():
     desc = _flat()
-    _rooms(desc)["r"]["unit"], _rooms(desc)["c"]["unit"] = "Apt 1", "apt  1"     # capitals and spacing aside
+    _rooms(desc)["r"]["unit"], _rooms(desc)["c"]["unit"] = "Apt 1", "Apt  1"     # spacing aside, as the count
     got = _parts(desc)
     assert got["d"]["measures"]["moe_door_within_dwelling_unit"] is True
     assert got["x"]["measures"]["moe_door_within_dwelling_unit"] is False       # a side outside
@@ -119,6 +156,22 @@ def test_within_one_unit_only_where_both_rooms_carry_one_unit_mark():
         got = _parts(desc)["d"]
         assert "moe_door_within_dwelling_unit" not in got["measures"], blank
         assert got["not_measured"]["moe_door_within_dwelling_unit"] == STOPS["door_unit_not_marked"].format(name="d")
+
+
+def test_within_one_unit_only_where_the_unit_count_takes_the_marks():
+    """Marks are compared as the unit count reads them (review round 1): "Apt 1" and "APT1" are two names, never one
+    unit (the rule then applies: never lifted on a guess); and a unit whose rooms are all a use no dwelling has
+    (offices) is no dwelling unit, so its doors are never lifted either."""
+    desc = _flat()
+    _rooms(desc)["r"]["unit"], _rooms(desc)["c"]["unit"] = "Apt 1", "APT1"
+    assert _parts(desc)["d"]["measures"]["moe_door_within_dwelling_unit"] is False
+    desc = _flat()
+    for r in desc["rooms"]:
+        r["unit"], r["function"], r["use"] = "Office 1", "business", "other"
+    got = _parts(desc)["d"]
+    assert "moe_door_within_dwelling_unit" not in got["measures"]
+    assert got["not_measured"]["moe_door_within_dwelling_unit"] == STOPS["units_mark_not_dwelling"].format(
+        unit="Office 1")
 
 
 def test_only_a_pocket_door_has_its_reach_measured():
@@ -156,6 +209,10 @@ def test_1010_1_4_passes_one_floor_fails_a_big_step_and_never_settles_a_door_out
     assert _rows("general.bc_1010_1_4_floor_elevation", desc, {})["d"] == "fail"
     _rooms(desc)["r"]["floor_elevation"] = -7 / 12                  # exception 6's 7 in: a person's check
     assert _rows("general.bc_1010_1_4_floor_elevation", desc, {})["d"] == "needs_review"
+    _rooms(desc)["r"]["floor_elevation"] = -7.5 / 12                # exception 3's 7 3/4 in, the room maybe a porch
+    assert _rows("general.bc_1010_1_4_floor_elevation", desc, {})["d"] == "needs_review"
+    _rooms(desc)["r"]["floor_elevation"] = -8 / 12                  # past every exception
+    assert _rows("general.bc_1010_1_4_floor_elevation", desc, {})["d"] == "fail"
 
 
 def test_1005_7_1_lifts_a_door_within_an_r2_unit_and_reviews_every_swinging_door():
@@ -168,3 +225,13 @@ def test_1005_7_1_lifts_a_door_within_an_r2_unit_and_reviews_every_swinging_door
     assert _rows("general.bc_1005_7_1_door_encroachment", desc, {"occupancy_group": "R-2"})["d"] == "needs_review"
     desc = _flat(operation="pocket")
     assert _rows("general.bc_1005_7_1_door_encroachment", desc, {"occupancy_group": "B"})["d"] == "pass"
+
+
+def test_an_unmarked_room_elsewhere_on_the_story_leaves_two_marked_rooms_one_unit():
+    """The count refuses a story with a room left unmarked (it may be a unit's), but that changes neither marked room's
+    unit: the door between two rooms marked "101" is within unit 101 all the same (the twelve-unit building's stair
+    rooms carry no unit mark)."""
+    desc = _flat()
+    _rooms(desc)["r"]["unit"] = _rooms(desc)["c"]["unit"] = "101"
+    desc["rooms"].append(room("q", rect(40, 0, 50, 10), use="other"))     # no mark, no function
+    assert _parts(desc)["d"]["measures"]["moe_door_within_dwelling_unit"] is True

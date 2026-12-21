@@ -526,6 +526,9 @@ STOPS = {
                          "yet, so whether it is at the floor's level isn't known",
     "door_step_room_not_read": "a side of the door {name} is {room}, which isn't read as a room, so its floor isn't "
                                "compared",
+    "door_step_stairs_floor_unconfirmed": "where the flights of stairs stand, and so whether the door {name} opens onto "
+                                          "a stair's step or landing, isn't worked out; one thing stopping it: the room "
+                                          "{room}'s floor isn't confirmed by one slab under the whole room",
     "door_step_other_level": "the room {room}, beside the door {name}, is on another level than the door, so its "
                              "floor isn't compared",
     "door_step_stairs_unplaced": "where the flights of stairs stand isn't worked out, so whether the door {name} opens "

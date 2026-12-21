@@ -288,7 +288,9 @@ results:
   general.bc_1005_4_continuity: needs_review
   general.bc_1005_5_distribution: needs_review
   general.bc_1005_6_convergence: needs_review
-  # section group 5c: 1005.7's encroachments are flags (doors' swings and projections aren't drawn)
+  # section group 5c: 1005.7.1 is measured per door (GOD-106): a door within one unit doesn't apply, but the doors from
+  # the halls swing and a swinging door's reach isn't sent, so needs review; 1005.7.2 and 1005.7.3 are flags
+  # (projections aren't drawn)
   general.bc_1005_7_1_door_encroachment: needs_review
   general.bc_1005_7_2_projections: needs_review
   general.bc_1005_7_3_protruding_objects: needs_review
@@ -308,8 +310,10 @@ results:
   # stated (no Revit mark yet), and how many people each door serves isn't worked out (50 or more can't be ruled out)
   general.bc_1010_1_2_door_types: not_applicable
   general.bc_1010_1_2_1_direction_of_swing: needs_review
-  # section group 6c: forces, floor levels, landings, thresholds and doors in a series aren't in the model, so each is
-  # a person's check; every door is side-hinged, so 1010.1.3.2's flag for a manual sliding door sets each aside
+  # section group 6c: forces, landings, thresholds and doors in a series aren't in the model, so each is a person's
+  # check; 1010.1.4's floor levels are measured per door (GOD-106), but the stair enclosures' doors open beside a flight
+  # and the doors out aren't read outside, so needs review; every door is side-hinged, so 1010.1.3.2's flag for a
+  # manual sliding door sets each aside
   general.bc_1010_1_3_door_forces: needs_review
   general.bc_1010_1_3_2_sliding_door_latch: not_applicable
   general.bc_1010_1_4_floor_elevation: needs_review

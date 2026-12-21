@@ -114,7 +114,7 @@ def door_parts(description, floor, toward=None, serves=None) -> list | None:
         _hardware(part, item)
         _fire_rating(part, item)
         _wall_rating(part, item)
-        _within_unit(part, item, rooms)
+        _within_unit(part, item, rooms, floor)
         _encroachment(part, item)
         out.append(part)
     return out
@@ -153,21 +153,27 @@ def _wall_rating(part, item) -> None:
                                                                     got=_quoted(got)).reason
 
 
+# the unit count's refusals about a room carrying no unit mark (dwelling_units._marked's last checks), which leave the
+# units the marks do name as named
+UNMARKED_ROOM = frozenset({"units_mark_left_out", "units_exit_function", "units_mark_hall_function"})
+
+
 def _unit_name(room):
-    """The unit a room's mark names, spacing made single and capitals folded ("Apt 1", "apt  1": the same), or None
-    where it carries no mark or one that isn't a single name (dwelling_units._name refuses those for the count)."""
+    """The unit a room's mark names, exactly as the unit count reads it (dwelling_units._name: spacing made single,
+    capitals kept), or None where it carries no mark or one that isn't a single name."""
     try:
-        name = dwelling_units._name((room or {}).get(dwelling_units.UNIT), name_of(room or {}))
+        return dwelling_units._name((room or {}).get(dwelling_units.UNIT), name_of(room or {}))
     except Stop:
         return None
-    return "".join(name.casefold().split()) if name is not None else None
 
 
-def _within_unit(part, item, rooms) -> None:
+def _within_unit(part, item, rooms, floor) -> None:
     """`moe_door_within_dwelling_unit` (1005.7.1 exception 2: "doors within individual dwelling units and sleeping
     units of Group R-2 occupancies and dwelling units of Group R-3 occupancies"): yes only where both sides are rooms
-    whose unit marks name one unit; no where a side is outside or the two marks name two units; otherwise not
-    measured (an unmarked side may be the unit's own room: a blank is never a No)."""
+    of the door's story whose unit marks name one unit, and that story's marks pass the unit count's own checks
+    (dwelling_units._marked: no two marks alike but for spacing or capitals, none on an exit, each unit's rooms joined,
+    not every room of it a use no dwelling has; review round 1); no where a side is outside or the two marks name two
+    units; otherwise not measured (an unmarked side may be the unit's own room: a blank is never a No)."""
     sides = item.get("sides")
     name = part["name"]
     if not isinstance(sides, list) or len(sides) != 2 or not all(isinstance(s, str) for s in sides):
@@ -178,8 +184,22 @@ def _within_unit(part, item, rooms) -> None:
         return
     units = [_unit_name(rooms.get(s)) for s in sides]
     if all(units) and units[0] == units[1]:
+        from model_measurement.routes import _is_exit        # the routes' own exit test (imported here: no cycle)
+        story = floor.stories.get(item.get("level")) if floor is not None else None
+        if story is None or not all(s in story.rooms for s in sides):
+            part["not_measured"]["moe_door_within_dwelling_unit"] = Stop("door_unit_not_marked", name=name).reason
+            return
+        try:
+            dwelling_units._marked(story, rooms, _is_exit)
+        except Stop as s:
+            # the count's checks of what the marks name (two marks alike, one on an exit, a unit's rooms apart, a unit
+            # of uses no dwelling has) say whether these two rooms are one dwelling unit; those of a room left unmarked
+            # count the units, not this door's (an unmarked stair room beside them changes neither room's unit)
+            if s.key not in UNMARKED_ROOM:
+                part["not_measured"]["moe_door_within_dwelling_unit"] = s.reason
+                return
         part["measures"]["moe_door_within_dwelling_unit"] = True
-        part["more"]["dwelling_unit"] = dwelling_units._name(rooms[sides[0]].get(dwelling_units.UNIT), name)
+        part["more"]["dwelling_unit"] = units[0]
     elif all(units):
         part["measures"]["moe_door_within_dwelling_unit"] = False
     else:
@@ -207,9 +227,17 @@ def floor_steps(doors: list, description: dict, floor, holding) -> None:
     read the floors: the inches between the floors either side, each a room read on the door's own level, its one
     elevation confirmed by the host against the slab under the whole room, level, every part of it on a slab, no
     change in level read in it, and no flight standing in it (`holding`: stair_rooms.rooms_holding_stairs; None, not
-    known, measures none). 0 where the two are within 1/16 in (SAME). Anything else: not measured, with why."""
+    known, measures none). 0 where the two are within 1/16 in (SAME). Anything else: not measured, with why: a side's
+    own floor first, then where the flights stand (review round 1: one room's floor not confirmed leaves every
+    flight unplaced, which is the architect's to fix, so said so, naming that room)."""
     items = {r["id"]: r for r in (description.get("rooms") if isinstance(description.get("rooms"), list) else [])
              if isinstance(r, dict) and isinstance(r.get("id"), str)}
+    blank = next((r for r in items.values() if r.get("floor_elevation") is None), None)
+
+    def unplaced(name):
+        if blank is not None:
+            return Stop("door_step_stairs_floor_unconfirmed", name=name, room=name_of(blank)).reason
+        return Stop("door_step_stairs_unplaced", name=name).reason
     read = {}
     for story in floor.stories.values():
         read.update(story.rooms)
@@ -231,7 +259,7 @@ def floor_steps(doors: list, description: dict, floor, holding) -> None:
             continue
         got, stop = [], None
         for side in sides:
-            stop = _floor_of(side, item, items, read, reader, holding, name)
+            stop = _floor_of(side, item, items, read, reader, holding, name, unplaced(name))
             if isinstance(stop, str):
                 break
             got.append(stop)
@@ -243,7 +271,7 @@ def floor_steps(doors: list, description: dict, floor, holding) -> None:
         part["measures"]["moe_door_floor_step"] = 0.0 if step <= SAME else tidy(step)
 
 
-def _floor_of(side, item, items, read, reader, holding, name):
+def _floor_of(side, item, items, read, reader, holding, name, unplaced):
     """The confirmed, level floor elevation (in) of the room on one side of the door, or why not (a reason's words)."""
     raw, room = items.get(side), read.get(side)
     if raw is None or room is None or reader is None:
@@ -251,18 +279,19 @@ def _floor_of(side, item, items, read, reader, holding, name):
     rname = name_of(raw)
     if raw.get("level") != item.get("level"):
         return Stop("door_step_other_level", name=name, room=rname).reason
-    if holding is None:
-        return Stop("door_step_stairs_unplaced", name=name).reason
-    if side in holding:
-        return Stop("door_step_stair_room", name=name, room=rname).reason
     if raw.get("floor_elevation") is None:
         return Stop("door_step_floor_unconfirmed", name=name, room=rname).reason
     if room.slope or room.unconfirmed is not None or room.level_reading:
         return Stop("door_step_floor_not_level", name=name, room=rname).reason
     try:
-        return floor_elevation(raw, reader)
+        level = floor_elevation(raw, reader)
     except InteriorStop:
         return Stop("door_step_floor_unconfirmed", name=name, room=rname).reason
+    if holding is None:
+        return unplaced
+    if side in holding:
+        return Stop("door_step_stair_room", name=name, room=rname).reason
+    return level
 
 
 def _quoted(v) -> str:
