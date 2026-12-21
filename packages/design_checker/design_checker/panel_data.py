@@ -209,6 +209,7 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
     near = list(near or [False] * len(margins))
     if len(near) != len(margins):
         return None
+    raw = margins
     margins = [0 if n else m for m, n in zip(margins, near)]     # within AT_LIMIT: the checker's equal
     if status == present.COMPLIES and min(margins) < 0:
         return None                                              # a pass never says "short" or "over"
@@ -217,8 +218,8 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
     one = low == high
     if low >= 0:
         room = _floor(low)
-        # "about": every reading at the worst within AT_LIMIT, apart (none of them exactly at the limit)
-        about = "about " if low == 0 and all(n for m, n in zip(margins, near) if m == low) else ""
+        # "about": the worst reading (the least margin, as figure() picks it) within AT_LIMIT, apart
+        about = "about " if low == 0 and near[min(range(len(raw)), key=lambda k: raw[k])] else ""
         if room <= 0 and low > 0:
             # room under a cent: said as room, never "at the limit", which reads as failing a strict limit (< or >) the
             # checker passed (GOD-32 review round 1: 0.00088 of room under < 333,333.33)
@@ -360,9 +361,19 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
     most_exact = (formula._exact(float(at)) + formula._exact(float(most_if)) * formula._exact(float(ns))   # as the checker
                   if all(math.isfinite(float(x)) for x in (at, most_if, ns)) else most)
     low, high = min(values), max(values)
-    area = (_amount(_ceil(high), "sf") if low == high else
-            f"{_amount(_floor(low), '')} to {_amount(_ceil(high), 'sf')}")
-    words = (f"building area {area}, needs ≤ {_amount(at, 'sf')} (Table 506.2's A_t), or ≤ {_amount(most, 'sf')} "
+    said_most = _amount(_floor(most_exact if isinstance(most_exact, Fraction) else most), "sf")   # a most: down
+
+    def said_area(v: float, up: bool, unit: str) -> str:
+        # an area the checker counts at A_t or at the most (within its AT_LIMIT) is said "about" it, never a cent over
+        # beside "about at the limit" (review round 6)
+        if _near(v, at):
+            return "about " + _amount(_floor(at), unit)
+        if isinstance(most_exact, Fraction) and math.isfinite(float(v))                 and 0 < abs(formula._exact(float(v)) - most_exact) <= formula._at_limit(formula._exact(float(v)), most_exact):
+            return "about " + _amount(_floor(most_exact), unit)
+        return _amount(_ceil(v) if up else _floor(v), unit)
+    area = (said_area(high, True, "sf") if low == high else
+            f"{said_area(low, False, '')} to {said_area(high, True, 'sf')}")
+    words = (f"building area {area}, needs ≤ {_amount(at, 'sf')} (Table 506.2's A_t), or ≤ {said_most} "
              f"with the most frontage increase (506.3)")
     out = {"limit_length": {"measure": FRONTAGE_MEASURE, "measured": high, "limit": at, "unit": "sq ft",
                             "words": words}}
@@ -394,7 +405,7 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
             over = "over"
         else:
             over = "at least " + _amount(_floor(_past(low, at, most_if, ns)), "sf") + " over"
-        said = (f"{over} the most a frontage increase allows ({_amount(most, 'sf')})"
+        said = (f"{over} the most a frontage increase allows ({said_most})"
                 + ("" if low == high else " under every reading") + ("" if status == present.FAILS else "; see why"))
     else:
         said = how_far_words(status, [_margin(v, ast.LtE, at) for v in values], "sf", True,

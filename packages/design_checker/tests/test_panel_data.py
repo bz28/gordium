@@ -1112,3 +1112,26 @@ def test_a_reading_exactly_at_its_limit_is_said_as_the_same_number(op):
     words = panel_data.figure([17.466], [17.466], op, "in", status)["words"]
     head, need = words.split(" measured · ")
     assert head == need.split(" ", 1)[1].rsplit(" ", 1)[0], words
+
+
+def test_equation_5_1s_area_line_says_about_where_the_words_do():
+    """GOD-32 review round 6: an area the checker counts at A_t or at the most a frontage increase allows is said
+    "about" it on the area line too, never a cent over beside "about at the limit"; the most is said rounded down."""
+    split = (9000.0, 3000.0, 0.75)
+    at_table = panel_data._frontage_figures(present.COMPLIES, [9000.000001], split)
+    assert at_table["how_far"] == "about at the limit"
+    assert at_table["limit_length"]["words"].startswith("building area about 9,000 sq ft, needs"), at_table
+    at_most = panel_data._frontage_figures(present.REVIEW, [11250.000001], split)
+    assert at_most["limit_length"]["words"].startswith("building area about 11,250 sq ft, needs"), at_most
+    odd = panel_data._frontage_figures(present.FAILS, [333333.706], (333333.33, 0.75, 0.5))
+    assert "(333,333.7 sq ft)" in odd["how_far"], odd                  # 333,333.705 said down, never 333,333.71
+
+
+def test_about_follows_the_worst_reading_as_the_figure_does():
+    """GOD-32 review round 6: one reading exactly at a ≤ limit and a worse one within AT_LIMIT over it: both lines
+    say "about" (the figure's worst is the one within AT_LIMIT)."""
+    values, limits = [7.75, 7.7500001], [7.75, 7.75]
+    margins = [panel_data._margin(v, ast.LtE, l) for v, l in zip(values, limits)]
+    near = [panel_data._near(v, l) for v, l in zip(values, limits)]
+    assert panel_data.how_far_words(present.COMPLIES, margins, "in", True, near).startswith("about at the limit")
+    assert panel_data.figure(values, limits, ast.LtE, "in", present.COMPLIES)["words"].startswith("worst about")
