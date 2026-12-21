@@ -1064,3 +1064,18 @@ def test_a_strict_pass_with_under_a_cent_of_room_never_says_at_the_limit():
     words = panel_data.how_far_words(present.COMPLIES, [panel_data._margin(v, ast.Lt, lim)], "in", True,
                                      [panel_data._near(v, lim)])
     assert words == "less than 0.01 in to spare"
+
+
+@pytest.mark.parametrize("outcome,want_far", [
+    ("needs_review", "less than 0.01 in to spare if confirmed"),
+    ("fail", "less than 0.01 in room here; see why"),
+])
+def test_room_under_a_cent_on_a_strict_limit_reads_as_met_in_both_lines(outcome, want_far):
+    """GOD-32 review round 3: < 7.75 at 7.746 is met (0.004 in of room). On a row in review, or failing another way,
+    the how-far says room and the figure reads as met (never "7.75 in measured · < 7.75 in allowed", nor "at the
+    limit here; see why", which read as this comparison's miss)."""
+    rule = {"id": "s1", "for_each": "stair", "check": "stair_riser_height < 7.75"}
+    got = panel_data.figures(rule, {"outcome": outcome, "part": "stair", "id": "s"},
+                             {"measures": {"stair_riser_height": 7.746}}, {}, {}, None)
+    assert got["how_far"] == want_far, got
+    _reads_as(got["figure"], ast.Lt, present.COMPLIES)

@@ -219,7 +219,7 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
         room = _floor(low)
         # "about": every reading at the worst within AT_LIMIT, apart (none of them exactly at the limit)
         about = "about " if low == 0 and all(n for m, n in zip(margins, near) if m == low) else ""
-        if room <= 0 and low > 0 and status != present.FAILS:
+        if room <= 0 and low > 0:
             # room under a cent: said as room, never "at the limit", which reads as failing a strict limit (< or >) the
             # checker passed (GOD-32 review round 1: 0.00088 of room under < 333,333.33)
             words = "less than " + _amount(STEP, unit) + " to spare" + ("" if one else " at worst")
@@ -236,7 +236,8 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
         if status == present.REVIEW:
             return words + " if confirmed"
         if status == present.FAILS:
-            return words.replace(" to spare", "") + " room here; see why" if room > 0 else words + " here; see why"
+            return (words.replace(" to spare", "") + " room here; see why" if room > 0 or low > 0
+                    else words + " here; see why")
         return words
     if high < 0:
         if one:
@@ -475,9 +476,16 @@ def figure(values: list, limits: list, op, unit: str, status: str | None = None)
     pushed noise a whole step, "31.99 in" of 31.99999999). Otherwise, a pass whose rounded figures read as missing
     (32.006 against ≥ 32.005; 3.99996 under < 4), or a fail whose read as meeting, is said to the fewest places (3 and
     up) that read its way, which outside AT_LIMIT always exist; a status the numbers can't give keeps the true
-    numbers, never a made-up figure. A row in review keeps the stricter rounding. Words only: never a status word."""
+    numbers, never a made-up figure. A row in review, or failing another way, whose every reading the checker's
+    comparison meets reads as met, as its how-far's room does (GOD-32 review round 3: "7.75 in measured · < 7.75 in
+    allowed" beside "less than 0.01 in to spare"); otherwise a row in review keeps the stricter rounding. Words only:
+    never a status word."""
     maximum = op in (ast.LtE, ast.Lt)
     want = {present.COMPLIES: True, present.FAILS: False}.get(status)
+    if status in (present.REVIEW, present.FAILS) and all(
+            math.isfinite(float(v)) and math.isfinite(float(lim))
+            and formula._ORDERING[op](formula._exact(float(v)), formula._exact(float(lim))) for v, lim in zip(values, limits)):
+        want = True                                  # this comparison is met: the row is open or fails elsewhere
     # a fail's worst reading is one the checker fails (review round 9: by raw margin alone, a strict limit's reading
     # it passes could have the least room where AT_LIMIT, which grows with the number, failed another)
     shown = range(len(values))
