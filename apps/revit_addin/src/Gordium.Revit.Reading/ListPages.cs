@@ -283,10 +283,6 @@ public static class ListPages
         return [.. SetupWrites.Accept(accepted).Where(w => !mine.Contains((w.Element, w.Mark.Guid))), .. own];
     }
 
-    /// <summary>The elements and marks the architect answered on the page: each the page's own Save writes, and each
-    /// picked on a menu even where the pick writes nothing (Not an exit over a blank Exit: review round 1 of GOD-98, a
-    /// page's Accept wrote Gordium's suggested exit over the architect's refusal). Gordium's suggestion is never taken
-    /// over either.</summary>
     /// <summary>Whether the architect picked a word on the suggestion's element, as its menu box shows the pick: under
     /// the name it was picked (an element renamed since shows its suggestion again, and either Accept takes it: review
     /// round 4, the two Accepts disagreed). An element no menu lists: any pick of it (the strict side).</summary>
@@ -302,6 +298,10 @@ public static class ListPages
                                 : boxes.Any(e => draft.Picked(suggestion.Mark, e.Id, e.Name) is not null);
     }
 
+    /// <summary>The elements and marks the architect answered on the page: each the page's own Save writes, and each
+    /// picked on a menu even where the pick writes nothing (Not an exit over a blank Exit: review round 1 of GOD-98, a
+    /// page's Accept wrote Gordium's suggested exit over the architect's refusal). Gordium's suggestion is never taken
+    /// over either.</summary>
     private static HashSet<(string, Guid)> Answered(SetupScreen screen, SetupDraft? draft, string list)
     {
         var set = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
