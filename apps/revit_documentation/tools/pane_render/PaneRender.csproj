@@ -20,7 +20,7 @@
     <Pane>..\..\src\</Pane>
   </PropertyGroup>
   <ItemGroup>
-    <Compile Include="Program.cs;$(Pane)DocPane.cs;$(Pane)LazyList.cs;$(Pane)Look.cs;$(Pane)Controls.cs;$(Pane)Checker.cs;$(Pane)PaneHands.cs;$(Pane)gordium_look\PanelTheme.cs" />
+    <Compile Include="Program.cs;$(Pane)DocPane.cs;$(Pane)DocPaneExits.cs;$(Pane)PathLine.cs;$(Pane)LazyList.cs;$(Pane)Look.cs;$(Pane)Controls.cs;$(Pane)Checker.cs;$(Pane)PaneHands.cs;$(Pane)gordium_look\PanelTheme.cs" />
     <EmbeddedResource Include="$(Pane)gordium_look\PanelStyles.xaml" LogicalName="GordiumDocs.PanelStyles.xaml" />
   </ItemGroup>
   <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />

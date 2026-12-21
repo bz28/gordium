@@ -1,0 +1,126 @@
+using System.Text.Json.Nodes;
+using Autodesk.Revit.DB;
+using Autodesk.Revit.DB.Architecture;
+
+namespace GordiumDocs;
+
+/// <summary>Step 06's part of the read (documentation_steps/read_format.md, `floors`): each ticked level's rooms as outlines,
+/// its doors and the things fixed in place, as plain facts. Nothing is measured or decided here: the Python side hands
+/// them to Gordium's route code. Feet, in the model's own coordinates.</summary>
+internal static class ExitPlanRead
+{
+    // what stands fixed on a floor and is walked round (decision 7 of the step's design); loose furniture isn't read
+    private static readonly BuiltInCategory[] Fixed =
+    [
+        BuiltInCategory.OST_Casework, BuiltInCategory.OST_SpecialityEquipment, BuiltInCategory.OST_MechanicalEquipment,
+        BuiltInCategory.OST_PlumbingFixtures, BuiltInCategory.OST_Columns, BuiltInCategory.OST_StructuralColumns,
+    ];
+    private const double Reach = 6.0 + 8.0 / 12;      // ft above the floor: what stands lower than a door's head is in the way
+
+    /// <summary>The plan of every level of the read, for the rooms the read lists there.</summary>
+    internal static JsonArray Floors(Document doc, JsonObject read)
+    {
+        var phase = RoomRead.PhaseOf(doc);
+        var listed = read["rooms"]!.AsArray().Where(r => r!["state"]!.GetValue<string>() == "placed")
+            .Select(r => doc.GetElement(r!["id"]!.GetValue<string>())).OfType<Room>().ToList();
+        var ids = listed.Select(r => r.UniqueId).ToHashSet();
+        var floors = new JsonArray();
+        foreach (var l in read["levels"]!.AsArray())
+        {
+            if (doc.GetElement(l!["id"]!.GetValue<string>()) is not Level level)
+                continue;
+            floors.Add(new JsonObject
+            {
+                ["level"] = level.UniqueId,
+                ["rooms"] = new JsonArray([.. listed.Where(r => r.LevelId == level.Id).Select(r => (JsonNode)Outline(doc, r))]),
+                ["doors"] = Doors(doc, level, phase, ids),
+                ["fixed"] = Things(doc, level, phase),
+            });
+        }
+        return floors;
+    }
+
+    /// <summary>A room's boundary at its walls' finish faces: each loop as its corners, the sides that are room
+    /// separation lines (no wall or door there), and whether any side is curved (not measured in this version).</summary>
+    private static JsonObject Outline(Document doc, Room room)
+    {
+        var loops = new JsonArray();
+        var open = new JsonArray();
+        var curved = false;
+        var at = new SpatialElementBoundaryOptions { SpatialElementBoundaryLocation = SpatialElementBoundaryLocation.Finish };
+        foreach (var loop in room.GetBoundarySegments(at) ?? [])
+        {
+            var points = new JsonArray();
+            foreach (var side in loop)
+            {
+                var curve = side.GetCurve();
+                if (curve is not Line)
+                    curved = true;
+                var (a, b) = (curve.GetEndPoint(0), curve.GetEndPoint(1));
+                points.Add(Point(a));
+                if (doc.GetElement(side.ElementId)?.Category?.BuiltInCategory == BuiltInCategory.OST_RoomSeparationLines)
+                    open.Add(new JsonArray(Point(a), Point(b)));
+            }
+            loops.Add(points);
+        }
+        return new JsonObject { ["id"] = room.UniqueId, ["loops"] = loops, ["curved"] = curved, ["open"] = open };
+    }
+
+    private static JsonArray Point(XYZ p) => new(Math.Round(p.X, 5), Math.Round(p.Y, 5));
+
+    private static bool Stands(Element e, Phase? phase) => (e.DesignOption is null || e.DesignOption.IsPrimary)
+        && (phase is null ? e.DemolishedPhaseId == ElementId.InvalidElementId : e.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New);
+
+    /// <summary>The level's doors: where each stands, how wide it is, how thick its wall is, and the rooms Revit says it
+    /// opens from and to in the phase read (null: no room there, outside or a space with none placed).</summary>
+    private static JsonArray Doors(Document doc, Level level, Phase? phase, HashSet<string> ids)
+    {
+        var doors = new JsonArray();
+        foreach (var d in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>())
+        {
+            if (d.LevelId != level.Id || !Stands(d, phase) || d.Location is not LocationPoint { Point: { } p })
+                continue;
+            string? Side(Room? r) => r is not null && ids.Contains(r.UniqueId) ? r.UniqueId : null;
+            Room? from, to;
+            try { (from, to) = phase is null ? (d.FromRoom, d.ToRoom) : (d.get_FromRoom(phase), d.get_ToRoom(phase)); }
+            catch (Autodesk.Revit.Exceptions.ApplicationException) { continue; }       // a door Revit gives no rooms for isn't read
+            if (Side(from) is null && Side(to) is null)
+                continue;
+            var width = d.get_Parameter(BuiltInParameter.DOOR_WIDTH) ?? d.Symbol?.get_Parameter(BuiltInParameter.DOOR_WIDTH)
+                ?? d.Symbol?.get_Parameter(BuiltInParameter.FAMILY_WIDTH_PARAM);
+            var mark = d.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString();
+            doors.Add(new JsonObject
+            {
+                ["id"] = d.UniqueId,
+                ["name"] = string.IsNullOrWhiteSpace(mark) ? "A door" : "Door " + mark.Trim(),
+                ["at"] = Point(p),
+                ["width_ft"] = width is { StorageType: StorageType.Double, HasValue: true } ? width.AsDouble() : null,
+                ["wall_ft"] = d.Host is Wall { Width: > 0 } wall ? wall.Width : null,
+                ["rooms"] = new JsonArray(Side(from), Side(to)),
+            });
+        }
+        return doors;
+    }
+
+    /// <summary>What is fixed in place on the level and stands in a person's way: each as the rectangle it fits in, seen
+    /// from above (never smaller than the thing, so a path round it is never shorter than the walk).</summary>
+    private static JsonArray Things(Document doc, Level level, Phase? phase)
+    {
+        var things = new JsonArray();
+        var floor = level.ProjectElevation;
+        foreach (var e in new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(Fixed)).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>())
+        {
+            if (!Stands(e, phase) || e.get_BoundingBox(null) is not { } box || box.Max.Z <= floor + 0.1 || box.Min.Z >= floor + Reach)
+                continue;
+            if (box.Max.X - box.Min.X < 0.05 || box.Max.Y - box.Min.Y < 0.05)
+                continue;
+            things.Add(new JsonObject
+            {
+                ["id"] = e.UniqueId,
+                ["name"] = e.Name,
+                ["outline"] = new JsonArray(Point(box.Min), Point(new XYZ(box.Max.X, box.Min.Y, 0)), Point(box.Max), Point(new XYZ(box.Min.X, box.Max.Y, 0))),
+            });
+        }
+        return things;
+    }
+}

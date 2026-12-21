@@ -38,6 +38,7 @@ internal static class Program
             if (s["check"] is not null) { if (pane.Ticked.Count == 0) pane.TickAll(); pane.Ask(); }
             if (Of("press") is { } name && !PaneHands.Press(pane, name)) { Console.WriteLine("not found: " + name); bad++; }
             if (Of("type") is { } box && !PaneHands.Type(pane, box, Of("text")!)) { Console.WriteLine("not found: " + box); bad++; }
+            if (s["goto"]?.GetValue<int>() is { } step) pane.GoTo(step);            // a step come to without finishing the ones before
             if (Of("pick") is { } room) pane.Picked(room);
             if (Of("problem") is { } words) pane.Problem(words);
             if (s["busy"] is not null) pane.Busy();
@@ -51,7 +52,7 @@ internal static class Program
         return bad;
     }
 
-    private sealed class Host : IDocActions
+    private sealed class Host : IDocActions, IExitPlan
     {
         public required JsonObject Read;
         public DocPane? Pane;
@@ -105,6 +106,9 @@ internal static class Program
         public void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at) => Said.Add($"show {string.Join(",", elements)}");
         public void Place(string space) => Said.Add("place " + space);
         public void Plan(string level, bool any) => Said.Add($"plan {level}{(any ? " if none" : "")}");
-        public void Preview(IReadOnlyList<Shade> shades) => Said.Add($"preview {shades.Count}");
+        public void Paths(IReadOnlyList<PathLine> lines) => Said.Add($"paths {lines.Count}");
+        public void Zoom(string level, double x0, double y0, double x1, double y1) => Said.Add($"zoom {x0:0},{y0:0} {x1:0},{y1:0}");
+        public void PickPoint(string room, string level) => Said.Add("pick a point in " + room);
+        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}{(outlines ? " with outlines" : "")}");
     }
 }

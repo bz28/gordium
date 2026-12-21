@@ -35,7 +35,7 @@ internal sealed record FloorPlan(string Id, string Name, string Level, string Le
 
 /// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group) and step 03 (mixed uses). It shows the
 /// checker's answer and decides nothing: every word of a result, count and group is the answer's.</summary>
-internal sealed class DocPane : UserControl
+internal sealed partial class DocPane : UserControl
 {
     private readonly IDocActions _do;
     private readonly StackPanel _band = new() { Margin = new Thickness(12, 8, 12, 8) };      // the header: the project, and when
@@ -153,6 +153,7 @@ internal sealed class DocPane : UserControl
         if (check)                                      // from whatever view was in front: both steps are read on a floor plan
             OnAPlan();
         Shades();
+        ExitAnswered();                                 // step 06: rooms still being measured are asked for again
         ToOpen();
         if (moved && _open is not null)
             ShowItem(Find(_open)!);
@@ -194,6 +195,8 @@ internal sealed class DocPane : UserControl
     /// <summary>A room picked in Revit opens its row here, if this step lists it.</summary>
     internal void Picked(string room)
     {
+        if (_answer is not null && !_picking && ExitPicked(room))      // step 06 lists its own rooms
+            return;
         if (_answer is null || _picking || _busy || Items().FirstOrDefault(i => Str(i, "room") == room) is not { } it || _open == Id(it))
             return;
         if (_level is not null && Level(it) != _level)
@@ -378,9 +381,11 @@ internal sealed class DocPane : UserControl
         if (open is not null && Find(open) is { } it && _level is not null && !Strs(it["level"]).Contains(_level))
             _level = Level(it);
         Draw();
-        if (step is 2 or 3)
+        if (step is 2 or 3 or 6)
             OnAPlan();
         Shades();
+        if (step == 6)
+            ExitEnter();
         if (open is null)
             _list.ToTop();
         else
@@ -408,9 +413,13 @@ internal sealed class DocPane : UserControl
             return;
         }
         var code = _answer!["code"] is not null;
-        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(Step - 1); }));
-        if (code || Step == 3)
+        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(StepBy(-1)); }));
+        if (code || Step >= 3)
+        {
+            if (!code)
+                ExitFoot(line, Right);                  // step 03 onward: on to the next step built; step 06's own buttons
             return;
+        }
         if (Shown().Count(Left) is > 0 and var left)
         {
             var next = Look.Link($"{left} left", "Next one left", Next);
@@ -468,7 +477,9 @@ internal sealed class DocPane : UserControl
                     rows.Add(Building);
                 rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
             }
-            foreach (var i in Step == 3 ? [] : Shown())
+            if (code is null && Step == 6)
+                ExitRows(rows);
+            foreach (var i in Step is 3 or 6 ? [] : Shown())
             {
                 // a heading where a level's rooms begin, while every level is listed
                 if (_level is null && i["level"] is JsonArray { Count: 1 } && Str(i, "id") != "spaces:bare" && Level(i) is { } level && level != on)
@@ -999,9 +1010,13 @@ internal sealed class DocPane : UserControl
             _do.Plan(level, _level is null);
     }
 
-    private void Shades() => _do.Preview(Step is not (2 or 3) || !_onPlan ? [] : [.. Arr(_answer?["plan"]).Where(p => Str(p, "level") is not null && Str(p, "group") != "none")
-        .Select(p => new Shade(Str(p, "room")!, Str(p, "level")!, Str(p, "colour")!, p["approved"]!.GetValue<bool>(), Str(p, "group")!))],
-        Step == 3 && _answer is not null && _answer["code"] is null);   // what step 03 measured, while its cards speak of it
+    private void Shades()
+    {
+        _do.Preview(Step is not (2 or 3) || !_onPlan ? [] : [.. Arr(_answer?["plan"]).Where(p => Str(p, "level") is not null && Str(p, "group") != "none")
+            .Select(p => new Shade(Str(p, "room")!, Str(p, "level")!, Str(p, "colour")!, p["approved"]!.GetValue<bool>(), Str(p, "group")!))],
+            Step == 3 && _answer is not null && _answer["code"] is null);   // what step 03 measured, while its cards speak of it
+        ExitPaths();                    // step 06's paths, on that step alone
+    }
 
     private Border Legend()
     {

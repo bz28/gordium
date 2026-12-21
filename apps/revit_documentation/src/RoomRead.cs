@@ -78,6 +78,7 @@ internal static class RoomRead
             {
                 ["groups"] = DocMarks.Text(p, DocMarks.BuildingGroups), ["facts"] = DocMarks.Text(p, DocMarks.Answers.Guid),
                 ["not_rooms"] = DocMarks.Text(p, DocMarks.NotRooms.Guid), ["mixed_use"] = DocMarks.Text(p, DocMarks.MixedUse.Guid),
+                ["exit_limits"] = DocMarks.Text(p, DocMarks.ExitLimits.Guid),
                 ["setup"] = Setup(p),
                 ["dwelling_units"] = p.get_Parameter(DocMarks.DwellingUnits) is { StorageType: StorageType.Integer, HasValue: true } units ? units.AsInteger() : null,
             } : new JsonObject(),
