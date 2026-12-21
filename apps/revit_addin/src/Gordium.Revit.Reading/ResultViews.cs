@@ -1030,6 +1030,34 @@ public static class ResultViews
                             .Where(c => c.Rows.Any(r => r.Id == rowId))];
     }
 
+    /// <summary>The questions a result asks, each with its field, in the questions card's order (follow-ups held back or
+    /// hidden as the card holds them: <see cref="ProjectQuestions.Of"/>), each once: what its detail page answers in
+    /// place (design pass section 12).</summary>
+    public static IReadOnlyList<ProjectQuestion> QuestionsOf(ResultViewsModel model, string rowId, IReadOnlyList<SetupField>? fields = null,
+                                                             SetupDraft? draft = null)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        return [.. (model.WholeFix ?? model.Fix).Where(g => g.Kind == FixKind.Answer).SelectMany(g => ProjectQuestions.Of(g, fields, draft))
+                    .Where(q => q.Card.Rows.Any(r => r.Id == rowId)).DistinctBy(q => q.Card.Key)];
+    }
+
+    /// <summary>The fields the pane foot's one Save counts and writes (GOD-29, review round 1): those of the questions
+    /// the results ask now (<see cref="ProjectQuestions.Of"/> over each "Answer" group, and a topic's turned off:
+    /// <see cref="ProjectQuestions.Folded"/>), each once. A follow-up held back or made moot by its parent's answer is
+    /// not asked, so an answer chosen for it before is neither counted nor written (as the questions card's Save did:
+    /// AnswerFootEntry.Saving).</summary>
+    public static IReadOnlyList<SetupField> AskedFields(ResultViewsModel model, IReadOnlyList<SetupField> fields, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        ArgumentNullException.ThrowIfNull(fields);
+        ArgumentNullException.ThrowIfNull(draft);
+        var groups = (model.WholeFix ?? model.Fix).Where(g => g.Kind == FixKind.Answer).ToList();
+        var asked = groups.SelectMany(g => ProjectQuestions.Of(g, fields, draft));
+        if (model.OffAnswers is { } off)
+            asked = asked.Concat(ProjectQuestions.Folded(groups.FirstOrDefault(), off, fields, draft));
+        return [.. asked.Select(q => q.Field).OfType<SetupField>().DistinctBy(f => f.Mark.Guid)];
+    }
+
     /// <summary>One ask as the checker sent it (<c>asks[]</c>): its kind, key, headline, why, field and elements, and
     /// on a follow-up question the question it hangs on (<c>depends_on</c>), else null.</summary>
     public sealed record Ask(string Kind, string Key, string Headline, string? Why, string? Field, IReadOnlyList<string> Elements,
