@@ -5,7 +5,7 @@ stages:
   steps:
   - {n: 1, title: Confirm room uses, ask: "Is each room's use clear?", live: true}
   - {n: 2, title: Classify occupancies, ask: 'Can you assign each occupancy group?', live: true}
-  - {n: 3, title: Check mixed uses, ask: 'Is the occupancy strategy settled?', live: false}
+  - {n: 3, title: Check mixed uses, ask: 'Is the occupancy strategy settled?', live: true}
   - {n: 4, title: Map fire protection, ask: 'Does the plan show required protection?', live: false}
 - title: People and paths
   steps:

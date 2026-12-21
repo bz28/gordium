@@ -21,7 +21,7 @@ def value_of(fact: dict, text):
     """The fact's value from its words, or None when it isn't one of them."""
     text = str(text).strip()
     if "number" in fact:
-        return int(text) if text.isdecimal() and int(text) >= fact["number"]["min"] else None
+        return int(text) if text.isascii() and text.isdecimal() and len(text) <= 9 and int(text) >= fact["number"]["min"] else None
     if fact.get("groups"):
         return text if text in tables.all_groups() and text != "none" else None
     return text if text in fact["answers"] else None

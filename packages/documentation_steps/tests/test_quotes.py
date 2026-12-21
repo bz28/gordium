@@ -64,3 +64,19 @@ def test_load_factors_are_the_codes_second_reading():
             "accessory_storage_mechanical": 300, "warehouse": 500, "residential": 200, "dormitory": 50, "library_reading_room": 50, "library_stack": 100,
             "locker_room": 50, "industrial": 100, "exhibit_gallery_museum": 30, "day_care": 35, "courtroom": 40, "outpatient": 100, "inpatient_treatment": 240}
     assert {k: f[k]["factor"] for k in want} == want
+
+
+@pytest.mark.parametrize("key,quote", [(k, q) for k, q in tables._read("heights_areas")["quotes"].items() if k.startswith("508")])
+def test_step3_quoted_word_for_word(key, quote):
+    section = key.split()[0]
+    assert plain(quote) in plain(body(section)), f"not in {section}: {quote}"
+
+
+def test_table_508_4_is_the_codes():
+    """Each row typed (its own cell and those after it) is a run of cells in the code's table, read with its notes'
+    letters dropped and cells the page runs together ("NN", "12") parted."""
+    text = TEXT[5][TEXT[5].index("TABLE 508.4"):TEXT[5].index("S = Buildings equipped")]
+    cells = " ".join(c for c in re.sub(r"(?<=\d)[a-f]\b", "", text).split() if re.fullmatch(r"N|NP|\d|NN|\d\d", c))
+    cells = " " + re.sub(r"\bNN\b", "N N", re.sub(r"\b(\d)(\d)\b", r"\1 \2", cells)) + " "
+    for row, typed in tables._read("heights_areas")["separation_508_4"]["rows"].items():
+        assert f" {typed} " in cells, row

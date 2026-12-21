@@ -25,11 +25,12 @@ It installs to `%LOCALAPPDATA%\GordiumDocs`, for your Windows user only, and run
 
 ## Use
 
-1. Open a project. On the **Gordium** tab, click **Rooms and groups**.
+1. Open a project. On the **Gordium** tab, in **Gordium File**, click **File**.
 2. Tick the floor plans to check, then click **Check**. Only rooms on those plans' levels are checked. Clicking a plan's name opens it. Your ticks are remembered on this computer, not in the model.
 3. Step 1: confirm the suggested uses, one by one or all at once. Choose a use where the panel has none. For an enclosed space with no room, choose **Place room** or **Not a room**.
 4. Click **Next**.
-5. Step 2: answer the questions, then approve the groups. The plan shows each room's group in colour. This is a preview, not part of the model.
+5. Step 2: answer the questions, then approve the groups. The plan shows each room's group in colour. This is a preview, not part of the model. Click **Next**.
+6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. **Draw the outline** lights the floor's walls: click the walls around the area (Shift+click takes one off, Esc when done), and that outline's area is used instead; **Use the walls Gordium found** clears it. Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why.
 
 Clicking a row shows its room in Revit. Selecting a room in Revit opens its row. If the panel says the model changed, click **Check again**.
 
@@ -44,7 +45,7 @@ Clicking a row shows its room in Revit. Selecting a room in Revit opens its row.
 
 ## What is written into the model
 
-The first click that confirms, answers or approves adds four text parameters to the project.
+The first click that confirms, answers or approves adds five text parameters to the project.
 
 | Mark | Kept on | Holds |
 |---|---|---|
@@ -52,6 +53,7 @@ The first click that confirms, answers or approves adds four text parameters to 
 | `Gordium: Group facts` | Room and Project Information | Your answers to the questions |
 | `Gordium: Occupancy group` | Room | The approved group |
 | `Gordium: Not rooms` | Project Information | Spaces you said are not rooms |
+| `Gordium: Mixed use` | Project Information | Each story's saved mixed-use approach, main group, story number, stated floor area and drawn outline |
 
 Approving a group also fills in the room's own **Occupancy** field, if it is blank or holds the last approved group. Other text there is left alone. Revit may not let the field be filled in for rooms in repeated groups or key schedules. The approval is still kept, and the panel says how many rooms were affected.
 

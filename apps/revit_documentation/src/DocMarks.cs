@@ -24,7 +24,11 @@ internal static class DocMarks
         "The enclosed spaces the architect said are not rooms: level @ x, y, area (Documentation, step 01).",
         BuiltInCategory.OST_ProjectInformation);
 
-    internal static readonly IReadOnlyList<DocMark> All = [Use, Answers, OccupancyGroup, NotRooms];
+    internal static readonly DocMark MixedUse = new("Gordium: Mixed use", new("b0380b52-d283-41d8-a9ea-06853a402d01"),
+        "Each story's mixed-use approach (accessory, nonseparated or separated, 2025 BCNYS 508), its main group and its stated floor area, as the architect saved them (Documentation, step 03).",
+        BuiltInCategory.OST_ProjectInformation);
+
+    internal static readonly IReadOnlyList<DocMark> All = [Use, Answers, OccupancyGroup, NotRooms, MixedUse];
 
     // Gordium's own room marks, read only (Marks.cs): the Table 1004.5 row, and the egress use
     internal static readonly Guid Function = new("de595662-5386-4cab-9245-600eefb9462d");
@@ -32,6 +36,10 @@ internal static class DocMarks
     // Gordium's project marks
     internal static readonly Guid BuildingGroups = new("ea50d05c-05a2-46b3-aafc-6cbb22bf19ac");
     internal static readonly Guid DwellingUnits = new("aa32131a-e757-47a3-abf8-9deb81d7a09a");
+    // Gordium Setup's answers about the building, read only: step 03 asks only for what Setup hasn't
+    internal static readonly Guid ConstructionType = new("d1619da8-0b5b-409d-9171-042579778356");
+    internal static readonly Guid SprinklerSystem = new("4b542577-d04e-463a-87fa-019dbc102374");
+    internal static readonly Guid StoriesAboveGrade = new("3f5ba80f-f877-49d9-bc47-a86de4a87a19");
 
     internal static string? Text(Element e, Guid mark)
     {

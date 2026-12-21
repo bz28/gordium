@@ -207,3 +207,28 @@ facts:
     short: Guest rooms
     number: {min: 1}
     section: '310.4'
+  # Step 03 (mixed use): Gordium Setup's own marks answer the first three when it has them (mixed_use.SETUP)
+  construction_type:
+    scope: building
+    ask: Type of construction?
+    short: Type of construction
+    answers: [IA, IB, IIA, IIB, IIIA, IIIB, IV-A, IV-B, IV-C, IV-HT, VA, VB]
+    section: '602.1'
+  sprinkler_system:
+    scope: building
+    ask: Sprinkler system throughout?
+    short: Sprinkler system
+    answers: ['None', NFPA 13, NFPA 13R, NFPA 13D]
+    section: '903.3.1'
+  stories_above_grade:
+    scope: building
+    ask: Stories above grade plane?
+    short: Stories above grade plane
+    number: {min: 1}
+    section: '504.4'
+  building_height_ft:
+    scope: building
+    ask: Building height, feet?
+    short: Building height, feet
+    number: {min: 1}
+    section: '504.3'

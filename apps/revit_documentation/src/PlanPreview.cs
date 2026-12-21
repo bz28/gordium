@@ -30,6 +30,8 @@ internal sealed class PlanPreview : IDirectContext3DServer
     private readonly object _lock = new();                              // Revit may draw on a thread of its own
     private Document? _doc;
     private IReadOnlyList<Shade> _shades = [], _open = [];             // the groups; the rooms open in the pane
+    private Dictionary<string, List<List<XYZ>>> _outlines = [];        // step 03: where each story's area was measured, by level
+    private (string Level, List<List<XYZ>> Walls, List<List<XYZ>> Picked)? _tracing;    // an outline being drawn: the walls lit, the line so far
     private readonly Dictionary<string, List<Mesh>> _floors = [];      // a room's floor in triangles
     private readonly Dictionary<string, List<Fill>> _drawn = [];       // by level, made on the first draw
 
@@ -51,6 +53,15 @@ internal sealed class PlanPreview : IDirectContext3DServer
 
     private static readonly string Accent = Look.Hex(PanelTokens.Accent);
 
+    /// <summary>Step 03: the outline each story's area was measured inside, drawn as a band on its plan; none to take it away.</summary>
+    internal void Outline(UIDocument ui, Dictionary<string, List<List<XYZ>>> outlines)
+        => Drawn(ui, false, () => _outlines = outlines);
+
+    /// <summary>Step 03, while the architect draws a story's outline: every wall that can be picked lit up, and the outline
+    /// of those picked so far; null when done.</summary>
+    internal void Tracing(UIDocument ui, string? level, List<List<XYZ>>? walls, List<List<XYZ>>? picked)
+        => Drawn(ui, false, () => _tracing = level is null ? null : (level, walls ?? [], picked ?? []));
+
     private void Drawn(UIDocument ui, bool moved, Action put)
     {
         lock (_lock)
@@ -70,7 +81,7 @@ internal sealed class PlanPreview : IDirectContext3DServer
         lock (_lock)
         {
             Drop(true);
-            (_doc, _shades, _open) = (null, [], []);
+            (_doc, _shades, _open, _outlines, _tracing) = (null, [], [], [], null);
         }
     }
 
@@ -99,7 +110,7 @@ internal sealed class PlanPreview : IDirectContext3DServer
     }
 
     public bool CanExecute(View view) => view is ViewPlan { GenLevel: { } level } && _doc is { IsValidObject: true }
-        && view.Document.Equals(_doc) && _shades.Concat(_open).Any(s => s.Level == level.UniqueId);
+        && view.Document.Equals(_doc) && (_shades.Concat(_open).Any(s => s.Level == level.UniqueId) || _outlines.ContainsKey(level.UniqueId) || _tracing?.Level == level.UniqueId);
 
     public void RenderScene(View view, DisplayStyle style)
     {
@@ -125,7 +136,56 @@ internal sealed class PlanPreview : IDirectContext3DServer
             foreach (var part in same.Chunk(200))                         // a buffer's points are numbered in 16 bits
                 if (One(part.SelectMany(s => _floors.GetValueOrDefault(s.Room) ?? []).ToList(), same.Key.Colour, same.Key.Approved) is { } fill)
                     fills.Add(fill);
+        if (_tracing is { } t && t.Level == level)
+        {
+            foreach (var part in t.Walls.Chunk(400))                    // a buffer's points are numbered in 16 bits
+                if (Band([.. part], 0.35, new Color(0xFF, 0xB0, 0x60), 0.35) is { } lit)
+                    fills.Add(lit);
+            if (Band(t.Picked, 0.5, new Color(0xF0, 0x6A, 0x00), 0.1) is { } line)
+                fills.Add(line);
+        }
+        else if (_outlines.TryGetValue(level, out var loops) && Band(loops, 0.5, new Color(0xF0, 0x6A, 0x00), 0.1) is { } band)
+            fills.Add(band);
         return fills;
+    }
+
+    /// <summary>A loop drawn as a band 1 ft wide astride its line, in an orange no group or wall is drawn in, so the measured
+    /// outline reads at any plan scale.</summary>
+    private static Fill? Band(List<List<XYZ>> loops, double half, Color colour, double see)
+    {
+        var points = new List<XYZ>();
+        var triangles = new List<(int, int, int)>();
+        foreach (var loop in loops)
+            for (var i = 0; i < loop.Count; i++)
+            {
+                var (a, b) = (loop[i], loop[(i + 1) % loop.Count]);
+                if (a.DistanceTo(b) < 1e-6)
+                    continue;
+                var side = new XYZ(-(b - a).Normalize().Y, (b - a).Normalize().X, 0) * half;
+                var lift = new XYZ(0, 0, 0.2);
+                var n = points.Count;
+                points.AddRange([a + side + lift, a - side + lift, b + side + lift, b - side + lift]);
+                triangles.Add((n, n + 1, n + 2));
+                triangles.Add((n + 1, n + 3, n + 2));
+            }
+        if (triangles.Count == 0 || points.Count > short.MaxValue)
+            return null;
+        var vertices = new VertexBuffer(points.Count * VertexPosition.GetSizeInFloats());
+        vertices.Map(points.Count * VertexPosition.GetSizeInFloats());
+        using (var put = vertices.GetVertexStreamPosition())
+            foreach (var p in points)
+                put.AddVertex(new VertexPosition(p));
+        vertices.Unmap();
+        var indices = new IndexBuffer(triangles.Count * IndexTriangle.GetSizeInShortInts());
+        indices.Map(triangles.Count * IndexTriangle.GetSizeInShortInts());
+        using (var put = indices.GetIndexStreamTriangle())
+            foreach (var (x, y, z) in triangles)
+                put.AddTriangle(new IndexTriangle(x, y, z));
+        indices.Unmap();
+        var effect = new EffectInstance(VertexFormatBits.Position);
+        effect.SetColor(colour);
+        effect.SetTransparency(see);
+        return new Fill(vertices, points.Count, indices, triangles.Count, new VertexFormat(VertexFormatBits.Position), effect);
     }
 
     private static Fill? One(List<Mesh> meshes, string colour, bool approved)

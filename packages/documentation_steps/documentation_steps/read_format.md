@@ -16,6 +16,8 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `elsewhere` | array | Rooms with an area in other phases, counted by phase. Used only when no placed room was read | `[]` if there are none, or `phase` is null |
 | `levels` | array | The levels of the floor plans the architect ticked, lowest first | `[]` if there are none |
 | `rooms` | array | The rooms on those levels, and rooms on no level, in the phase read, from the main model and one option of each design option set | `[]` if there are none |
+| `unread_levels` | array | Names of the levels with rooms (in the phase read) whose plans weren't chosen. Asked for only by a read without `groups_elsewhere` | `[]` when every level with rooms was read; absent in an older read |
+| `groups_elsewhere` | array | Floor by floor: each room on a level whose plan wasn't chosen that has an occupancy group, as `{level, group, area_sf}` (level by name; `area_sf` null for a room with no area, whose area is then unknown). Step 03 counts these groups for the building (508.1), and each such level as another story; rooms there with no group don't count | `[]` when none; absent in an older read |
 | `empty_areas` | array | Enclosed areas with no room, on those levels. `[]` means none were found | Null if they could not be read: no phase, a read-only document, a transaction already open, or Revit refused a level. The checker then asks for another check |
 | `building` | object | Marks on Project Information | `{}` if the project has no Project Information |
 
@@ -33,6 +35,8 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `id` | string | Level id | Never |
 | `name` | string | Level name | Never |
 | `elevation_ft` | number | Elevation. The checker uses the order of the list, not this number | Never |
+| `floor_sf` | number | The story's building area as 202 defines it, "the area included within surrounding exterior walls": the footprint seen from above of every wall standing 4 ft above the level (length times thickness, as in plan; a curtain wall as 6 in thick), merged, and the area inside the outermost edge of each merged piece that holds one of the level's rooms. Step 03 uses it unless it is less than the rooms or over 1.5 times them; then the area is asked | No wall, no room inside the walls, a room outside them, a wall Revit won't merge on the edge, or Revit couldn't merge them: the area is then asked |
+| `drawn` | object | Only when an outline is saved for the level (`walls=` in `mixed_use`): `{sf, closed, missing, walls}`, the area inside the walls the architect picked (merged with the walls that lie wholly inside them, to their outside face), whether every piece closes around an area, how many picked walls this floor's plan no longer cuts, and how many were picked. Step 03 uses `sf` in place of `floor_sf`; where it is less than `floor_sf`, every pass becomes a person's check | `sf` null when it doesn't close or a wall is missing; absent with no outline saved |
 
 ## `rooms[]`
 
@@ -78,6 +82,8 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
 | `groups` | string | Gordium's building occupancy groups, separated by commas. Read only. Helps suggest uses. Unknown groups are ignored | Blank or absent |
 | `facts` | string | `Gordium: Group facts` on Project Information. See below | Nothing answered |
 | `not_rooms` | string | `Gordium: Not rooms`. See below | Nothing marked |
+| `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group, stated area and drawn outline, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120, walls=101/102/103; ...` (step 03; `story` is the level's number above grade plane; `walls` the element ids of the walls picked for its outline) | Nothing saved |
+| `setup` | object | Gordium Setup's own marks on Project Information, read only: `construction_type` and `sprinkler_system` (text), `stories_above_grade` (integer). They answer step 03's building questions first | `{}`, or a key left out, when Setup has no value |
 | `dwelling_units` | integer | Gordium's own dwelling unit count. Read only. If above 0, it answers the `dwelling_units` fact. If the two differ, the question is asked again | Absent, not set, or not an integer parameter |
 
 ## Example

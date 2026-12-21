@@ -16,7 +16,7 @@ internal static class Trial
     private static readonly Queue<JsonNode> Steps = new();
     private static readonly List<string> Said = [];
     private static DateTime _next, _since;
-    private static bool _running, _opening;
+    private static bool _running, _opening, _quitting;
     private static Timer? _wake;
 
     internal static void Start(UIControlledApplication app)
@@ -29,6 +29,12 @@ internal static class Trial
         _wake = new Timer(_ => { if (_running || File.Exists(Asked)) Screen.Wake(window); }, null, 1000, 250);
         app.DialogBoxShowing += (_, e) =>
         {
+            if (_quitting && e is TaskDialogShowingEventArgs)             // closing after a trial: the trial copy is never saved
+            {
+                Settings.Log($"trial quit: {e.DialogId} answered No");
+                e.OverrideResult((int)TaskDialogResult.No);
+                return;
+            }
             if (!_running)
                 return;
             Said.Add($"dialog: {e.DialogId} {(e as TaskDialogShowingEventArgs)?.Message}");
@@ -150,6 +156,97 @@ internal static class Trial
         doc.Close(false);
     }
 
+    /// <summary>Where on the screen an architect would click each of a story's exterior walls (those along the outline its
+    /// area was measured inside; with "all", every wall that can be picked), for a script that moves the real mouse. The
+    /// first call brings the story's plan to the front; the next, with it in front, zooms to fit and writes the points.</summary>
+    private static void Aim(UIDocument ui, string floor, string? to, bool every)
+    {
+        var doc = ui.Document;
+        var level = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().FirstOrDefault(l => l.Name == floor);
+        var plan = level is null ? null : DocJob.FloorPlans(doc).Where(v => v.GenLevel?.Id == level.Id).OrderBy(v => v.GetPrimaryViewId() != ElementId.InvalidElementId).ThenBy(v => v.Name != floor).FirstOrDefault();
+        if (level is null || plan is null)
+        {
+            Said.Add($"aim: no plan of {floor}");
+            return;
+        }
+        if (ui.ActiveView.Id != plan.Id)
+        {
+            ui.ActiveView = plan;
+            return;
+        }
+        var window = ui.GetOpenUIViews().First(v => v.ViewId == plan.Id);
+        var walls = RoomRead.CutWalls(doc, level, RoomRead.PhaseOf(doc));
+        if (to is null)                     // without "to": the walls zoomed to, so they are big enough to click; the points come next step
+        {
+            var ends = walls.SelectMany(w => new[] { ((LocationCurve)w.Location).Curve.GetEndPoint(0), ((LocationCurve)w.Location).Curve.GetEndPoint(1) }).ToList();
+            if (ends.Count > 0)
+            {
+                var pad = 0.15 * Math.Max(ends.Max(q => q.X) - ends.Min(q => q.X), ends.Max(q => q.Y) - ends.Min(q => q.Y)) + 4;    // clear of the view's own bars
+                window.ZoomAndCenterRectangle(new XYZ(ends.Min(q => q.X) - pad, ends.Min(q => q.Y) - pad, 0), new XYZ(ends.Max(q => q.X) + pad, ends.Max(q => q.Y) + pad, 0));
+            }
+            return;
+        }
+        List<List<XYZ>> outline;
+        lock (RoomRead.Outlines)
+            outline = RoomRead.Outlines.GetValueOrDefault(level.UniqueId) ?? [];
+        double Off(XYZ q) => outline.Count == 0 ? double.MaxValue : outline.Min(loop => loop.Select((a, i) =>
+        {
+            var b = loop[(i + 1) % loop.Count];
+            var d = b - a;
+            var t = d.GetLength() < 1e-9 ? 0 : Math.Clamp((q - a).DotProduct(d) / d.DotProduct(d), 0, 1);
+            return new XYZ(q.X, q.Y, 0).DistanceTo(new XYZ(a.X + d.X * t, a.Y + d.Y * t, 0));
+        }).Min());
+        var (r, up) = (plan.RightDirection, plan.UpDirection);
+        var corners = window.GetZoomCorners();
+        var box = window.GetWindowRectangle();
+        var (u0, u1, v0, v1) = (corners[0].DotProduct(r), corners[1].DotProduct(r), corners[0].DotProduct(up), corners[1].DotProduct(up));
+        var points = new JsonArray();
+        var feet = RoomRead.Footprints(walls, 0);
+        var covered = new HashSet<long>();              // one click for a wall built in layers: the tool picks its layers with it
+        foreach (var w in walls)
+        {
+            if (covered.Contains(w.Id.Value))
+                continue;
+            var c = ((LocationCurve)w.Location).Curve;
+            var doors = w.FindInserts(true, false, false, false).Select(doc.GetElement).Select(e => (e?.Location as LocationPoint)?.Point).OfType<XYZ>().ToList();
+            var at = new[] { 0.5, 0.3, 0.7, 0.15, 0.85 }.Select(t => c.Evaluate(t, true))       // clear of its doors and windows
+                .FirstOrDefault(q => doors.All(d => new XYZ(d.X - q.X, d.Y - q.Y, 0).GetLength() > 3.5)) ?? c.Evaluate(0.5, true);
+            if (!every && (!feet.TryGetValue(w.Id.Value, out var ring) || ring.Min(Off) > 1.0))
+                continue;                               // exterior: some of its footprint on the outline the area was measured inside
+            covered.UnionWith(RoomRead.Layers(walls, w.Id.Value));
+            var x = box.Left + (at.DotProduct(r) - u0) / (u1 - u0) * (box.Right - box.Left);
+            var y = box.Bottom - (at.DotProduct(up) - v0) / (v1 - v0) * (box.Bottom - box.Top);
+            points.Add(new JsonObject { ["wall"] = w.Id.Value, ["x"] = Math.Round(x), ["y"] = Math.Round(y) });
+        }
+        File.WriteAllText(to, new JsonObject { ["level"] = floor, ["points"] = points }.ToJsonString());
+        Said.Add($"aim {floor}: {points.Count} of {walls.Count} walls");
+    }
+
+    /// <summary>A story's walls as seen from above, the walls picked for its outline and the outline measured: for a picture
+    /// of where an outline is open.</summary>
+    private static void Dump(Document doc, string floor, string to)
+    {
+        var level = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().First(l => l.Name == floor);
+        var walls = RoomRead.CutWalls(doc, level, RoomRead.PhaseOf(doc));
+        static JsonArray Ring(IEnumerable<XYZ> ring) => new([.. ring.Select(q => (JsonNode)new JsonArray(Math.Round(q.X, 3), Math.Round(q.Y, 3)))]);
+        List<List<XYZ>> outline;
+        lock (RoomRead.Outlines)
+            outline = RoomRead.Outlines.GetValueOrDefault(level.UniqueId) ?? [];
+        var picked = RoomRead.DrawnWalls(doc, level) ?? [];
+        File.WriteAllText(to, new JsonObject
+        {
+            ["walls"] = new JsonObject(RoomRead.Footprints(walls, 0).Select(kv => KeyValuePair.Create(kv.Key.ToString(), (JsonNode?)Ring(kv.Value)))),
+            ["kinds"] = new JsonObject(walls.Select(w => KeyValuePair.Create(w.Id.Value.ToString(), (JsonNode?)$"{w.WallType.Kind} {w.WallType.Name} {w.Width:0.###}"))),
+            ["picked"] = new JsonArray([.. picked.Select(i => (JsonNode)i)]),
+            ["outline"] = new JsonArray([.. outline.Select(l => (JsonNode)Ring(l))]),
+            ["found"] = new JsonArray([.. (RoomRead.Found.GetValueOrDefault(level.UniqueId) ?? []).Select(l => (JsonNode)Ring(l))]),
+            ["rooms"] = new JsonArray([.. new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).Cast<Autodesk.Revit.DB.Architecture.Room>()
+                .Where(r => r.LevelId == level.Id && r.Area > 0 && r.Location is LocationPoint)
+                .Select(r => (JsonNode)new JsonObject { ["name"] = r.Name, ["area"] = Math.Round(r.Area), ["at"] = Ring([((LocationPoint)r.Location).Point]) })]),
+        }.ToJsonString());
+        Said.Add($"dump {floor}: {walls.Count} walls, {picked.Count} picked");
+    }
+
     private static void Run(UIApplication app, JsonNode s)
     {
         var pane = DocJob.Instance.Pane;
@@ -218,6 +315,16 @@ internal static class Trial
             File.WriteAllText(read, DocJob.Instance.Last?.ToJsonString(new() { WriteIndented = true }) ?? "null");
         if (Of("screen") is { } screen)
             Screen.Shot(app.MainWindowHandle, screen);
+        if (Of("aim") is { } floor && app.ActiveUIDocument is { } seen)
+            Aim(seen, floor, Of("to"), s["all"] is not null);
+        if (s["quit"] is not null)                                       // Revit closed, its models not saved
+        {
+            _quitting = true;
+            File.WriteAllLines(Path.Combine(Work, "trial_result.txt"), [.. Said, "quitting", "done"]);
+            app.PostCommand(RevitCommandId.LookupPostableCommandId(PostableCommand.ExitRevit));
+        }
+        if (Of("dump") is { } story && app.ActiveUIDocument?.Document is { } model)
+            Dump(model, story, Of("to")!);
         if (s["state"] is not null)
             Said.Add($"{app.ActiveUIDocument?.Document.Title}; view {app.ActiveUIDocument?.ActiveView?.Name}; selected {app.ActiveUIDocument?.Selection.GetElementIds().Count}");
     }

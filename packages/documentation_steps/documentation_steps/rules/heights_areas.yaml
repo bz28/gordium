@@ -1,0 +1,99 @@
+# Chapter 5's tables, as the Building Code rulebook's tests type them cell by cell from the page images
+# (packages/rule_format/tests/test_ny_building_chapter_5.py; test_tables checks they are the same). Each row: one cell
+# per type of construction, in `types` order. UL: unlimited; NP: not permitted.
+types: [IA, IB, IIA, IIB, IIIA, IIIB, IV-A, IV-B, IV-C, IV-HT, VA, VB]
+height_504_3:
+  'A, B, E, F, M, S, U': {NS: 'UL 160 65 55 65 55 65 65 65 65 50 40', S: 'UL 180 85 75 85 75 270 180 85 85 70 60'}
+  'H-1, H-2, H-3, H-5': {NS: 'UL 160 65 55 65 55 120 90 65 65 50 40', S: 'UL 160 65 55 65 55 120 90 65 65 50 40'}
+  'H-4': {NS: 'UL 160 65 55 65 55 65 65 65 65 50 40', S: 'UL 180 85 75 85 75 140 100 85 85 70 60'}
+  'I-1 Condition 1, I-3': {NS: 'UL 160 65 55 65 55 65 65 65 65 50 40', S: 'UL 180 85 75 85 75 180 120 85 85 70 60'}
+  'I-1 Condition 2, I-2': {NS: 'UL 160 65 55 65 55 65 65 65 65 50 40', S: 'UL 180 85 55 65 55 65 65 65 65 50 40'}
+  'I-4': {NS: 'UL 160 65 55 65 55 65 65 65 65 50 40', S: 'UL 180 85 75 85 75 180 120 85 85 70 60'}
+  'R': {NS: 'UL 160 65 55 65 55 65 65 65 65 50 40', S13D: '60 60 60 60 60 60 60 60 60 60 50 40', S13R: '60 60 60 60 60 60 60 60 60 60 60 60', S: 'UL 180 85 75 85 75 270 180 85 85 70 60'}
+stories_504_4:
+  'A-1': {NS: 'UL 5 3 2 3 2 3 3 3 3 2 1', S: 'UL 6 4 3 4 3 9 6 4 4 3 2'}
+  'A-2': {NS: 'UL 11 3 2 3 2 3 3 3 3 2 1', S: 'UL 12 4 3 4 3 18 12 6 4 3 2'}
+  'A-3': {NS: 'UL 11 3 2 3 2 3 3 3 3 2 1', S: 'UL 12 4 3 4 3 18 12 6 4 3 2'}
+  'A-4': {NS: 'UL 11 3 2 3 2 3 3 3 3 2 1', S: 'UL 12 4 3 4 3 18 12 6 4 3 2'}
+  'A-5': {NS: 'UL UL UL UL UL UL 1 1 1 UL UL UL', S: 'UL UL UL UL UL UL UL UL UL UL UL UL'}
+  'B': {NS: 'UL 11 5 3 5 3 5 5 5 5 3 2', S: 'UL 12 6 4 6 4 18 12 9 6 4 3'}
+  'E': {NS: 'UL 5 3 2 3 2 3 3 3 3 1 1', S: 'UL 6 4 3 4 3 9 6 4 4 2 2'}
+  'F-1': {NS: 'UL 11 4 2 3 2 3 3 3 4 2 1', S: 'UL 12 5 3 4 3 10 7 5 5 3 2'}
+  'F-2': {NS: 'UL 11 5 3 4 3 5 5 5 5 3 2', S: 'UL 12 6 4 5 4 12 8 6 6 4 3'}
+  'H-1': {NS: '1 1 1 1 1 1 NP NP NP 1 1 NP', S: '1 1 1 1 1 1 1 1 1 1 1 NP'}
+  'H-2': {NS: 'UL 3 2 1 2 1 1 1 1 2 1 1', S: 'UL 3 2 1 2 1 2 2 2 2 1 1'}
+  'H-3': {NS: 'UL 6 4 2 4 2 3 3 3 4 2 1', S: 'UL 6 4 2 4 2 4 4 4 4 2 1'}
+  'H-4': {NS: 'UL 7 5 3 5 3 5 5 5 5 3 2', S: 'UL 8 6 4 6 4 8 7 6 6 4 3'}
+  'H-5': {NS: '4 4 3 3 3 3 2 2 2 3 3 2', S: '4 4 3 3 3 3 3 3 3 3 3 2'}
+  'I-1 Condition 1': {NS: 'UL 9 4 3 4 3 4 4 4 4 3 2', S: 'UL 10 5 4 5 4 10 7 5 5 4 3'}
+  'I-1 Condition 2': {NS: 'UL 9 4 3 4 3 3 3 3 4 3 2', S: 'UL 10 5 3 4 3 10 6 4 4 3 2'}
+  'I-2': {NS: 'UL 4 2 1 1 NP NP NP NP 1 1 NP', S: 'UL 5 3 1 1 NP 7 5 1 1 1 NP'}
+  'I-3': {NS: 'UL 4 2 1 2 1 2 2 2 2 2 1', S: 'UL 5 3 2 3 2 7 5 3 3 3 2'}
+  'I-4': {NS: 'UL 5 3 2 3 2 3 3 3 3 1 1', S: 'UL 6 4 3 4 3 9 6 4 4 2 2'}
+  'M': {NS: 'UL 11 4 2 4 2 4 4 4 4 3 1', S: 'UL 12 5 3 5 3 12 8 6 5 4 2'}
+  'R-1': {NS: 'UL 11 4 4 4 4 4 4 4 4 3 2', S13R: '4 4 4 4 4 4 4 4 4 4 4 3', S: 'UL 12 5 5 5 5 18 12 8 5 4 3'}
+  'R-2': {NS: 'UL 11 4 4 4 4 4 4 4 4 3 2', S13R: '4 4 4 4 4 4 4 4 4 4 4 3', S: 'UL 12 5 5 5 5 18 12 8 5 4 3'}
+  'R-3': {NS: 'UL 11 4 4 4 4 4 4 4 4 3 3', S13D: '4 4 4 4 4 4 4 4 4 4 3 3', S13R: '4 4 4 4 4 4 4 4 4 4 4 4', S: 'UL 12 5 5 5 5 18 12 5 5 4 4'}
+  'R-4': {NS: 'UL 11 4 4 4 4 4 4 4 4 3 2', S13D: '4 4 4 4 4 4 4 4 4 4 3 2', S13R: '4 4 4 4 4 4 4 4 4 4 4 3', S: 'UL 12 5 5 5 5 18 12 5 5 4 3'}
+  'S-1': {NS: 'UL 11 4 2 3 2 4 4 4 4 3 1', S: 'UL 12 5 4 4 4 10 7 5 5 4 2'}
+  'S-2': {NS: 'UL 11 5 3 4 3 4 4 4 5 4 2', S: 'UL 12 6 4 5 4 12 8 5 6 5 3'}
+  'U': {NS: 'UL 5 4 2 3 2 4 4 4 4 2 1', S: 'UL 6 5 3 4 3 9 6 5 5 3 2'}
+area_506_2:
+  'A-1': {NS: 'UL UL 15500 8500 14000 8500 45000 30000 18750 15000 11500 5500', S1: 'UL UL 62000 34000 56000 34000 180000 120000 75000 60000 46000 22000', SM: 'UL UL 46500 25500 42000 25500 135000 90000 56250 45000 34500 16500'}
+  'A-2': {NS: 'UL UL 15500 9500 14000 9500 45000 30000 18750 15000 11500 6000', S1: 'UL UL 62000 38000 56000 38000 180000 120000 75000 60000 46000 24000', SM: 'UL UL 46500 28500 42000 28500 135000 90000 56250 45000 34500 18000'}
+  'A-3': {NS: 'UL UL 15500 9500 14000 9500 45000 30000 18750 15000 11500 6000', S1: 'UL UL 62000 38000 56000 38000 180000 120000 75000 60000 46000 24000', SM: 'UL UL 46500 28500 42000 28500 135000 90000 56250 45000 34500 18000'}
+  'A-4': {NS: 'UL UL 15500 9500 14000 9500 45000 30000 18750 15000 11500 6000', S1: 'UL UL 62000 38000 56000 38000 180000 120000 75000 60000 46000 24000', SM: 'UL UL 46500 28500 42000 28500 135000 90000 56250 45000 34500 18000'}
+  'A-5': {NS: 'UL UL UL UL UL UL UL UL UL UL UL UL', S1: 'UL UL UL UL UL UL UL UL UL UL UL UL', SM: 'UL UL UL UL UL UL UL UL UL UL UL UL'}
+  'B': {NS: 'UL UL 37500 23000 28500 19000 108000 72000 45000 36000 18000 9000', S1: 'UL UL 150000 92000 114000 76000 432000 288000 180000 144000 72000 36000', SM: 'UL UL 112500 69000 85500 57000 324000 216000 135000 108000 54000 27000'}
+  'E': {NS: 'UL UL 26500 14500 23500 14500 76500 51000 31875 25500 18500 9500', S1: 'UL UL 106000 58000 94000 58000 306000 204000 127500 102000 74000 38000', SM: 'UL UL 79500 43500 70500 43500 229500 153000 95625 76500 55500 28500'}
+  'F-1': {NS: 'UL UL 25000 15500 19000 12000 100500 67000 41875 33500 14000 8500', S1: 'UL UL 100000 62000 76000 48000 402000 268000 167500 134000 56000 34000', SM: 'UL UL 75000 46500 57000 36000 301500 201000 125625 100500 42000 25500'}
+  'F-2': {NS: 'UL UL 37500 23000 28500 18000 151500 101000 63125 50500 21000 13000', S1: 'UL UL 150000 92000 114000 72000 606000 404000 252500 202000 84000 52000', SM: 'UL UL 112500 69000 85500 54000 454500 303000 189375 151500 63000 39000'}
+  'H-1': {NS: '21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 NP', S1: '21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 NP'}
+  'H-2': {NS: '21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 3000', S1: '21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 3000', SM: '21000 16500 11000 7000 9500 7000 10500 10500 10500 10500 7500 3000'}
+  'H-3': {NS: 'UL 60000 26500 14000 17500 13000 25500 25500 25500 25500 10000 5000', S1: 'UL 60000 26500 14000 17500 13000 25500 25500 25500 25500 10000 5000', SM: 'UL 60000 26500 14000 17500 13000 25500 25500 25500 25500 10000 5000'}
+  'H-4': {NS: 'UL UL 37500 17500 28500 17500 72000 54000 40500 36000 18000 6500', S1: 'UL UL 150000 70000 114000 70000 288000 216000 162000 144000 72000 26000', SM: 'UL UL 112500 52500 85500 52500 216000 162000 121500 108000 54000 19500'}
+  'H-5': {NS: 'UL UL 37500 23000 28500 19000 72000 54000 40500 36000 18000 9000', S1: 'UL UL 150000 92000 114000 76000 288000 216000 162000 144000 72000 36000', SM: 'UL UL 112500 69000 85500 57000 216000 162000 121500 108000 54000 27000'}
+  'I-1': {NS: 'UL 55000 19000 10000 16500 10000 54000 36000 18000 18000 10500 4500', S1: 'UL 220000 76000 40000 66000 40000 216000 144000 72000 72000 42000 18000', SM: 'UL 165000 57000 30000 49500 30000 162000 108000 54000 54000 31500 13500'}
+  'I-2': {NS: 'UL UL 15000 11000 12000 NP 36000 24000 12000 12000 9500 NP', S1: 'UL UL 60000 44000 48000 NP 144000 96000 48000 48000 38000 NP', SM: 'UL UL 45000 33000 36000 NP 108000 72000 36000 36000 28500 NP'}
+  'I-3': {NS: 'UL UL 15000 10000 10500 7500 36000 24000 12000 12000 7500 5000', S1: 'UL UL 60000 40000 42000 30000 144000 96000 48000 48000 30000 20000', SM: 'UL UL 45000 30000 31500 22500 108000 72000 36000 36000 22500 15000'}
+  'I-4': {NS: 'UL 60500 26500 13000 23500 13000 76500 51000 25500 25500 18500 9000', S1: 'UL 121000 106000 52000 94000 52000 306000 204000 102000 102000 74000 36000', SM: 'UL 181500 79500 39000 70500 39000 229500 153000 76500 76500 55500 27000'}
+  'M': {NS: 'UL UL 21500 12500 18500 12500 61500 41000 26625 20500 14000 9000', S1: 'UL UL 86000 50000 74000 50000 246000 164000 102500 82000 56000 36000', SM: 'UL UL 64500 37500 55500 37500 184500 123000 76875 61500 42000 27000'}
+  'R-1': {NS: 'UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000', S13R: 'UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000', S1: 'UL UL 96000 64000 96000 64000 246000 164000 102500 82000 48000 28000', SM: 'UL UL 72000 48000 72000 48000 184500 123000 76875 61500 36000 21000'}
+  'R-2': {NS: 'UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000', S13R: 'UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000', S1: 'UL UL 96000 64000 96000 64000 246000 164000 102500 82000 48000 28000', SM: 'UL UL 72000 48000 72000 48000 184500 123000 76875 61500 36000 21000'}
+  'R-3': {NS: 'UL UL UL UL UL UL UL UL UL UL UL UL', S13D: 'UL UL UL UL UL UL UL UL UL UL UL UL', S13R: 'UL UL UL UL UL UL UL UL UL UL UL UL', S1: 'UL UL UL UL UL UL UL UL UL UL UL UL', SM: 'UL UL UL UL UL UL UL UL UL UL UL UL'}
+  'R-4': {NS: 'UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000', S13R: 'UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000', S1: 'UL UL 96000 64000 96000 64000 246000 164000 102500 82000 48000 28000', SM: 'UL UL 72000 48000 72000 48000 184500 123000 76875 61500 36000 21000', S13D: 'UL UL 24000 16000 24000 16000 61500 41000 25625 20500 12000 7000'}
+  'S-1': {NS: 'UL 48000 26000 17500 26000 17500 76500 51000 31875 25500 14000 9000', S1: 'UL 192000 104000 70000 104000 70000 306000 204000 127500 102000 56000 36000', SM: 'UL 144000 78000 52500 78000 52500 229500 153000 95625 76500 42000 27000'}
+  'S-2': {NS: 'UL 79000 39000 26000 39000 26000 115500 77000 48125 38500 21000 13500', S1: 'UL 316000 156000 104000 156000 104000 462000 308000 192500 154000 84000 54000', SM: 'UL 237000 117000 78000 117000 78000 346500 231000 144375 115500 63000 40500'}
+  'U': {NS: 'UL 35500 19000 8500 14000 8500 54000 36000 22500 18000 9000 5500', S1: 'UL 142000 76000 34000 56000 34000 216000 144000 90000 72000 36000 22000', SM: 'UL 106500 57000 25500 42000 25500 162000 108000 67500 54000 27000 16500'}
+# Table 508.4 (p.148), typed from the page: hours between two groups, S (NFPA 13 throughout, 903.3.1.1) then NS. Each
+# row lists its own column and those after it; test_quotes reads every row back from the code's text. N: no separation.
+separation_508_4:
+  order: ['A, E', 'I-1, I-3, I-4', 'I-2', 'R', 'F-2, S-2, U', 'B, F-1, M, S-1', 'H-1', 'H-2', 'H-3, H-4', 'H-5']
+  rows:
+    'A, E': 'N N 1 2 2 NP 1 2 N 1 1 2 NP NP 3 4 2 3 2 NP'
+    'I-1, I-3, I-4': 'N N 2 NP 1 NP 1 2 1 2 NP NP 3 NP 2 NP 2 NP'
+    'I-2': 'N N 2 NP 2 NP 2 NP NP NP 3 NP 2 NP 2 NP'
+    'R': 'N N 1 2 1 2 NP NP 3 NP 2 NP 2 NP'
+    'F-2, S-2, U': 'N N 1 2 NP NP 3 4 2 3 2 NP'
+    'B, F-1, M, S-1': 'N N NP NP 2 3 1 2 1 NP'
+    'H-1': 'N NP NP NP NP NP NP NP'
+    'H-2': 'N NP 1 NP 1 NP'
+    'H-3, H-4': '1 NP 1 NP'
+    'H-5': 'N NP'
+# The code's words for each check, under each section's own heading. 508's from its text (test_quotes); 504's and 506's
+# as the Building Code rulebook quotes them (chapter_05.yaml; test_tables checks they are its words).
+quotes:
+  '504.2': 'no individual occupancy shall exceed the height and number of story limits specified in this section for the applicable occupancies.'
+  '504.3': 'The maximum height, in feet, of a building shall not exceed the limits specified in Table 504.3.'
+  '504.4': 'The maximum number of stories above grade plane of a building shall not exceed the limits specified in Table 504.4.'
+  '506.2.2': 'The allowable area of each story of a mixed-occupancy building shall be determined in accordance with the applicable provisions of, Section 508.3.2 for nonseparated occupancies and Section 508.4.2 for separated occupancies.'
+  '508.1': 'Where a building contains more than one occupancy group, the building or portion thereof shall comply with the applicable provisions of Section 508.2, 508.3, 508.4 or 508.5, or a combination of these sections.'
+  '508.2.2': 'The allowable height and number of stories of the building containing accessory occupancies shall be in accordance with Section 504 for the main occupancy of the building.'
+  '508.2.3': 'Aggregate accessory occupancies shall not occupy more than 10 percent of the floor area of the story in which they are located and shall not exceed the tabular values for nonsprinklered buildings in Table 506.2 for each such accessory occupancy.'
+  '508.2.3 main': 'The allowable area of the building shall be based on the applicable provisions of Section 506 for the main occupancy of the building.'
+  '508.2.4': 'Group H-2, H-3, H-4 and H-5 occupancies shall be separated from all other occupancies in accordance with Section 508.4.'
+  '508.3.2': 'The allowable building area, height and number of stories of the building or portion thereof shall be based on the most restrictive allowances for the occupancy groups under consideration for the type of construction of the building in accordance with Section 503.1.'
+  '508.3.3': 'Group H-2, H-3, H-4 and H-5 occupancies shall be separated from all other occupancies in accordance with Section 508.4.'
+  '508.4.2': 'In each story, the building area shall be such that the sum of the ratios of the actual building area of each separated occupancy divided by the allowable building area of each separated occupancy shall not exceed 1.'
+  '508.4.3': 'Each separated occupancy shall comply with the building height limitations and story limitations based on the type of construction of the building in accordance with Section 503.1.'
+  '508.4.4': 'Individual occupancies shall be separated from adjacent occupancies in accordance with Table 508.4.'

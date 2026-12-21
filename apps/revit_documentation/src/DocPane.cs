@@ -2,6 +2,8 @@ using System.Text.Json.Nodes;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
+using System.Windows.Shapes;
 using System.Windows.Input;
 using System.Windows.Media;
 using Gordium.Revit.Reading;
@@ -20,9 +22,11 @@ internal interface IDocActions
     void Act(JsonObject action);
     void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at);
     void Place(string space);
-    void Preview(IReadOnlyList<Shade> shades);
+    void Preview(IReadOnlyList<Shade> shades, bool outlines = false);
     /// <summary>The level's plan brought to the front; `any`: only when none of the plans looked at is there already.</summary>
     void Plan(string level, bool any);
+    /// <summary>Step 03: the architect picks the walls around a story's area on its plan (<see cref="DocJob.DrawOutline"/>).</summary>
+    void DrawOutline(string level);
 }
 
 /// <summary>A room's shade on the plan: its group's colour, lighter while it is only suggested.</summary>
@@ -31,7 +35,7 @@ internal sealed record Shade(string Room, string Level, string Colour, bool Appr
 /// <summary>A floor plan the architect can have looked at: its level, and how many rooms that level has.</summary>
 internal sealed record FloorPlan(string Id, string Name, string Level, string LevelName, int Rooms);
 
-/// <summary>The Documentation pane: step 01 (confirm room use) and step 02 (occupancy group). It shows the
+/// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group) and step 03 (mixed uses). It shows the
 /// checker's answer and decides nothing: every word of a result, count and group is the answer's.</summary>
 internal sealed class DocPane : UserControl
 {
@@ -53,6 +57,7 @@ internal sealed class DocPane : UserControl
     private readonly System.Windows.Threading.DispatcherTimer _wait = new() { Interval = TimeSpan.FromMilliseconds(350) };
     private int _projects;                                              // counts the projects shown: a box is of one only
     private bool _picking = true;                                       // the list is the floor plans, not an answer
+    private readonly HashSet<string> _math = [];                        // step 03: the approaches whose math is shown, by level and approach
 
     internal int Step { get; private set; } = 1;
     internal bool Checked => _answer is not null;
@@ -88,6 +93,7 @@ internal sealed class DocPane : UserControl
     {
         (_project, _answer, _problem, _open, _level, _checked, _acted) = (title ?? "", null, null, null, null, null, null);
         _typed.Clear();
+        _math.Clear();
         _projects++;
         (_stale, _busy, Step) = (false, false, 1);
         (_plans, _looked, _picking, _asked) = ([], [], true, false);
@@ -162,6 +168,8 @@ internal sealed class DocPane : UserControl
         if (_asked)                                     // the last answer may be of other floor plans than those now chosen
             (_answer, _asked) = (null, false);
         _picking |= _answer is null;
+        if (_answer is null)
+            Shades();                                   // nothing of the last answer stays drawn on the plans
         Draw();
     }
 
@@ -318,6 +326,7 @@ internal sealed class DocPane : UserControl
         (_picking, Step) = (true, 1);
         _ticked.Clear();
         _ticked.UnionWith(_looked);
+        Shades();                           // step 03's outline and the groups' shading off the plans while plans are picked
         Draw();
         _list.ToTop();
         _do.Plans();
@@ -371,7 +380,7 @@ internal sealed class DocPane : UserControl
         if (open is not null && Find(open) is { } it && _level is not null && !Strs(it["level"]).Contains(_level))
             _level = Level(it);
         Draw();
-        if (step == 2)
+        if (step is 2 or 3)
             OnAPlan();
         Shades();
         if (open is null)
@@ -401,8 +410,8 @@ internal sealed class DocPane : UserControl
             return;
         }
         var code = _answer!["code"] is not null;
-        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(1); }));
-        if (code)
+        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(Step - 1); }));
+        if (code || Step == 3)
             return;
         if (Shown().Count(Left) is > 0 and var left)
         {
@@ -416,11 +425,15 @@ internal sealed class DocPane : UserControl
         {
             var mine = on is not null && ready(on);
             if (mine)
-                Right(Look.Button(one, true, () => act([on!])));
+            {
+                var b = Look.Button(one, true, () => act([on!]));
+                (b.Content, b.ToolTip) = (one.Split(' ')[0] is var word && Step == 2 ? word : one, one);     // step 02 has Next beside it: its first word fits
+                Right(b);
+            }
             if (Shown().Where(ready).ToList() is not { Count: > 0 } many || mine && many.Count == 1)
                 return;
             var says = $"{does} {many.Count} suggested {what}{(many.Count == 1 ? "" : "s")}";
-            var all = Look.Button(mine ? $"All {many.Count}" : Step == 1 ? $"{does} all {many.Count}" : says, !mine, () => act(many));
+            var all = Look.Button(mine ? $"All {many.Count}" : $"{does} all {many.Count}", !mine, () => act(many));
             all.ToolTip = says;
             AutomationProperties.SetName(all, says);
             Right(all);
@@ -431,7 +444,10 @@ internal sealed class DocPane : UserControl
             Right(Look.Button("Next", _answer!["steps"]!["1"]!["done"]!.GetValue<bool>(), () => GoTo(2)));
         }
         else
+        {
             Ready(Suggested, "Approve", "group", "Approve group", r => Approve(r));
+            Right(Look.Button("Next", _answer!["steps"]?["2"]?["done"]?.GetValue<bool>() == true, () => GoTo(3)));
+        }
     }
 
     private void Rows()
@@ -448,7 +464,13 @@ internal sealed class DocPane : UserControl
                 rows.Add(Legend);
             string? on = null;
             _at.Clear();
-            foreach (var i in Shown())
+            if (code is null && Step == 3)
+            {
+                if (Arr(_answer["mixed"]?["building"]).Any())
+                    rows.Add(Building);
+                rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
+            }
+            foreach (var i in Step == 3 ? [] : Shown())
             {
                 // a heading where a level's rooms begin, while every level is listed
                 if (_level is null && i["level"] is JsonArray { Count: 1 } && Str(i, "id") != "spaces:bare" && Level(i) is { } level && level != on)
@@ -812,6 +834,182 @@ internal sealed class DocPane : UserControl
     private List<Choice> GroupChoices() => [.. Groups.Where(g => Str(g, "value") is not "none")
         .Select(g => new Choice(Str(g, "value")!, Str(g, "label")!, Heading(Str(g, "value")!), Planned().Any(p => Str(p, "group") == Str(g, "value")), Str(g, "colour")))];
 
+    // ---- step 03: the building, and each story's mixed uses -----------------------------------------------------------
+
+    private static double? Num(JsonNode? n) => n is JsonValue v && v.TryGetValue<double>(out var d) ? d : null;
+
+    /// <summary>What the height and area limits turn on: asked here, or shown as Gordium Setup already answers it.</summary>
+    private Border Building()
+    {
+        var body = new StackPanel { Children = { Look.Words("Building", Look.Title) } };
+        foreach (var f in Arr(_answer!["mixed"]!["building"]))
+        {
+            if (Str(f, "setup") is not { } setup)
+            {
+                body.Children.Add(Fact(f, null));
+                continue;
+            }
+            var row = Look.Row(Str(f, "label")!, Look.Words(Str(f, "value") ?? ""), 8);
+            row.ToolTip = $"From Gordium Setup ({setup}); change it there";
+            body.Children.Add(row);
+        }
+        return Look.Card(body);
+    }
+
+    private string? _drawing;
+
+    /// <summary>The story whose outline is being drawn on its plan, or null once done.</summary>
+    internal void Drawing(string? level)
+    {
+        _drawing = level;
+        Rows();
+    }
+
+    /// <summary>A click of step 03 on one story: its approach saved or taken back, its main group, its floor area.</summary>
+    private static JsonObject Mixed(JsonNode level, string key, string? value) =>
+        new() { ["do"] = "mixed", ["level"] = Id(level), ["key"] = key, ["value"] = value };
+
+    /// <summary>A story: its area, its groups by share of it, and the three approaches of 508 once they are worked out.</summary>
+    private Border Story(JsonNode l)
+    {
+        var project = _projects;
+        var name = Str(l, "name")!;
+        var (mark, edge, ink) = Mark(Str(l, "filter")!);
+        var m = Look.Mark(mark, edge);
+        m.Margin = new Thickness(8, 0, 0, 0);
+        m.ToolTip = Str(l, "filter") switch { "pass" => "Done", "needs_input" => "Needs an answer", "architect_review" => "Yours to decide", _ => "Not allowed" };
+        DockPanel.SetDock(m, Dock.Right);
+        var body = new StackPanel { Children = { new DockPanel { Children = { m, Look.Words(name).Bold() } } } };
+        var area = Num(l["area"]?["sf"]);
+        body.Children.Add(Look.Words(area is null ? "Floor area not known" : $"{area:N0} sf", top: 1));    // the floor area alone (Luke, 2026-12-20)
+        // the architect's own outline of what is the story's area: walls picked on the plan (Luke, 2026-12-20)
+        var drawn = l["area"]?["drawn"]?.GetValue<bool>() == true;
+        var draw = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
+        draw.Children.Add(Look.Link(_drawing == name ? "Drawing: click the walls around the area on the plan (Shift+click takes one off), Esc when done" : drawn ? "Redraw the outline" : "Draw the outline",
+            $"Draw the outline: {name}", () => _do.DrawOutline(Id(l))));
+        if (drawn)
+        {
+            var clear = Look.Link("Use the walls Gordium found", $"Clear the outline: {name}", () => Act([], Mixed(l, "walls", null)));
+            clear.Margin = new Thickness(12, 0, 0, 0);
+            draw.Children.Add(clear);
+        }
+        body.Children.Add(draw);
+        if (Str(l, "reason") is { } reason && !reason.StartsWith("Pick an approach"))    // the switches below say it (Luke, 2026-12-20)
+            body.Children.Add(Look.Words(reason, Look.Caption, ink, 1));
+
+        var groups = Arr(l["groups"]).ToList();
+        var of = Num(l["area"]?["share_sf"]) ?? area ?? Num(l["area"]?["rooms_sf"]) ?? 0;          // each group's share of the story's floor area, as the math takes it
+        foreach (var g in groups)
+        {
+            var sf = Num(g["sf"]) ?? 0;
+            var share = Look.Muted($"{sf:N0} sf" + (of > 0 ? $" · {Share(sf / of)}" : ""));
+            share.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(share, Dock.Right);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 4, 0, 0), Children = { share, Look.Swatch(Str(g, "colour")!, true), Look.Words(Str(g, "label")!, wrap: false) } });
+        }
+        if (groups.Count > 1)
+            body.Children.Add(Field("Main group", Controls.TickList($"Main group: {name}", "Choose",
+                [.. groups.Select(g => new Choice(Str(g, "group")!, Str(g, "label")!, "", Colour: Str(g, "colour")))], Str(l, "main"),
+                v => Act([], Mixed(l, "main", v)))));
+        if (l["story"]?["ask"]?.GetValue<bool>() == true)
+        {
+            var stated = l["story"]?["stated"]?.GetValue<bool>() == true ? Num(l["story"]?["number"]) : null;
+            var box = Controls.Number($"Story above grade plane: {name}", stated is { } n ? $"{n:0}" : null,
+                (v, now) => Typed([], Mixed(l, "story", v), project, now));
+            var label = Look.Words("Story above grade plane", ink: PanelTokens.TextMuted);
+            label.ToolTip = "Which story above grade plane this level is (202); 0 for a basement. Asked when the building has more than one story or level";
+            label.Margin = new Thickness(0, 0, 8, 0);
+            DockPanel.SetDock(box, Dock.Right);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { box, label } });
+        }
+        if (l["area"]?["ask"]?.GetValue<bool>() == true)
+        {
+            var box = Controls.Number($"Floor area, sf: {name}", Num(l["area"]?["stated_sf"]) is { } stated ? $"{stated:0}" : null,
+                (v, now) => Typed([], Mixed(l, "area", v), project, now));
+            var label = Look.Words("Floor area, sf", ink: PanelTokens.TextMuted);
+            label.Margin = new Thickness(0, 0, 8, 0);
+            DockPanel.SetDock(box, Dock.Right);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { box, label } });
+        }
+        foreach (var way in Arr(l["approaches"]))
+            body.Children.Add(Approach(l, way));
+        var card = Look.Card(body);
+        AutomationProperties.SetName(card, name);
+        return card;
+    }
+
+    /// <summary>An on/off switch, drawn as Gordium's other switch is: the track filled when on, the knob to that side.</summary>
+    private static ToggleButton Switch(bool on, bool enabled, string name, Action click)
+    {
+        const double w = 34, h = 18, knob = 12;
+        var track = new Rectangle { Width = w, Height = h, RadiusX = h / 2, RadiusY = h / 2, StrokeThickness = 1.2 };
+        track.SetResourceReference(Shape.StrokeProperty, on ? PanelTokens.Accent : PanelTokens.TextMuted);
+        track.SetResourceReference(Shape.FillProperty, on ? PanelTokens.Accent : PanelTokens.BgSurface);
+        var dot = new Ellipse { Width = knob, Height = knob, HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Center,
+                                Margin = new Thickness(on ? w - knob - 3 : 3, 0, 0, 0) };
+        dot.SetResourceReference(Shape.FillProperty, on ? PanelTokens.AccentInk : PanelTokens.TextMuted);
+        var b = new ToggleButton { Content = new Grid { Width = w, Height = h, Children = { track, dot } }, IsChecked = on, IsEnabled = enabled,
+                                   Template = Plain.Value, Cursor = enabled ? Cursors.Hand : Cursors.Arrow, VerticalAlignment = VerticalAlignment.Center,
+                                   Opacity = enabled ? 1 : 0.4, ToolTip = enabled ? null : "Fails: it can't be used" };
+        AutomationProperties.SetName(b, name);
+        b.Click += (_, _) => click();
+        return b;
+    }
+
+    private static readonly Lazy<ControlTemplate> Plain = new(() =>
+    {
+        var frame = new FrameworkElementFactory(typeof(Border));
+        frame.SetValue(Border.BackgroundProperty, Brushes.Transparent);
+        frame.AppendChild(new FrameworkElementFactory(typeof(ContentPresenter)));
+        var template = new ControlTemplate(typeof(ToggleButton)) { VisualTree = frame };
+        template.Seal();
+        return template;
+    });
+
+    /// <summary>One of the three approaches on a story: whether it passes, the click that saves it (or takes it back), and
+    /// its math, notes and the code's words, shown when asked for.</summary>
+    private Border Approach(JsonNode l, JsonNode way)
+    {
+        var (id, title, passes) = (Id(way), Str(way, "title")!, way["passes"]?.GetValue<bool>() == true);
+        var status = Str(way, "status") ?? (passes ? "pass" : "fail");          // "review": a person checks it; never shown as a pass
+        var of = $"{title}, {Str(l, "name")}";
+        var (_, edge, ink) = Mark(status switch { "pass" => "pass", "review" => "needs_input", _ => "fail" });
+        var verdict = Look.Tag(Str(way, "verdict") ?? (passes ? "Passes" : "Fails"));
+        verdict.SetResourceReference(Border.BackgroundProperty, _stale ? PanelTokens.BgSurface
+            : status switch { "pass" => PanelTokens.StatusPassFill, "review" => PanelTokens.StatusReviewFill, _ => PanelTokens.StatusFailFill });
+        verdict.SetResourceReference(Border.BorderBrushProperty, edge);
+        ((TextBlock)verdict.Child).SetResourceReference(TextBlock.ForegroundProperty, ink);
+        DockPanel.SetDock(verdict, Dock.Right);
+        var body = new StackPanel { Children = { new DockPanel { Children = { verdict, Look.Words(title).Bold() } } } };
+
+        var key = $"{Id(l)}|{id}";
+        var open = _math.Contains(key);
+        var line = new DockPanel { Margin = new Thickness(0, 6, 0, 0), LastChildFill = false };
+        // one switch per approach, one on at a time (Luke, 2026-12-20): on saves it, and the one on before goes off; on again
+        // takes it back. An approach that fails can't be switched on.
+        var chosen = Str(l, "chosen") == id;
+        var toggle = Switch(chosen, chosen || status != "fail", $"Use {of}", () => Act([], Mixed(l, "approach", chosen ? null : id)));
+        DockPanel.SetDock(toggle, Dock.Right);
+        line.Children.Add(toggle);
+        line.Children.Add(Look.Link($"Show the math {(open ? "▴" : "▾")}", $"Show the math: {of}", () =>
+        {
+            if (!_math.Remove(key))
+                _math.Add(key);
+            Rows();
+        }));
+        body.Children.Add(line);
+        if (open)
+        {
+            foreach (var (step, n) in Strs(way["math"]).Select((step, n) => (step, n)))
+                body.Children.Add(Look.Words(step, top: n == 0 ? 6 : 2));
+            foreach (var note in Strs(way["notes"]))
+                body.Children.Add(Look.Muted(note, 4));
+            if (Str(way, "section") is { } section)
+                body.Children.Add(Look.Words($"2025 BCNYS §{section}" + (Str(way, "quote") is { Length: > 0 } quote ? $" “{quote}”" : ""), Look.Caption, PanelTokens.TextMuted, 6));
+        }
+        return Look.Card(body, 8);
+    }
+
     // ---- the legend and the plan --------------------------------------------------------------------------------------
 
     private List<JsonNode> Planned() => [.. Arr(_answer?["plan"]).Where(p => _level is null || Str(p, "level") == _level)];
@@ -823,8 +1021,9 @@ internal sealed class DocPane : UserControl
             _do.Plan(level, _level is null);
     }
 
-    private void Shades() => _do.Preview(Step != 2 || !_onPlan ? [] : [.. Arr(_answer?["plan"]).Where(p => Str(p, "level") is not null && Str(p, "group") != "none")
-        .Select(p => new Shade(Str(p, "room")!, Str(p, "level")!, Str(p, "colour")!, p["approved"]!.GetValue<bool>(), Str(p, "group")!))]);
+    private void Shades() => _do.Preview(Step is not (2 or 3) || !_onPlan ? [] : [.. Arr(_answer?["plan"]).Where(p => Str(p, "level") is not null && Str(p, "group") != "none")
+        .Select(p => new Shade(Str(p, "room")!, Str(p, "level")!, Str(p, "colour")!, p["approved"]!.GetValue<bool>(), Str(p, "group")!))],
+        Step == 3 && _answer is not null && _answer["code"] is null);   // what step 03 measured, while its cards speak of it
 
     private Border Legend()
     {
@@ -858,5 +1057,17 @@ internal sealed class DocPane : UserControl
     {
         if (_open is not null && _at.TryGetValue(_open, out var at))
             _list.To(at);
+    }
+
+    /// <summary>A share to two places, more where two would put it on the other side of 0.10, as the math shows it.</summary>
+    private static string Share(double x)
+    {
+        foreach (var places in new[] { 2, 3, 4, 6 })
+        {
+            var r = Math.Round(x, places);
+            if (r <= 0.10 == x <= 0.10)
+                return r.ToString("0." + new string('0', places), System.Globalization.CultureInfo.InvariantCulture);
+        }
+        return x.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
     }
 }

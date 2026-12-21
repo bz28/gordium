@@ -19,6 +19,8 @@
   </PropertyGroup>
   <ItemGroup>
     <EmbeddedResource Include="src\gordium_look\PanelStyles.xaml" LogicalName="GordiumDocs.PanelStyles.xaml" />
+    <EmbeddedResource Include="src\icons\gordium_file_16.png" LogicalName="GordiumDocs.gordium_file_16.png" />
+    <EmbeddedResource Include="src\icons\gordium_file_32.png" LogicalName="GordiumDocs.gordium_file_32.png" />
     <Page Remove="src\gordium_look\PanelStyles.xaml" />
     <!-- tools\ builds on its own (the pane renderer is its own program) -->
     <Compile Remove="tools\**" />

@@ -12,7 +12,7 @@ def room(name="Office", number=None, use=None, area=200.0, **more):
 def read(*rooms, facts=None, groups=None, units=None, spaces=(), not_rooms=None):
     return {"format": "gordium_docs_read/1", "project": "Test", "phase": "New Construction",
             "levels": [{"id": "L1", "name": "Level 1", "elevation_ft": 0}, {"id": "L2", "name": "Level 2", "elevation_ft": 10}],
-            "rooms": list(rooms), "empty_areas": None if spaces is None else list(spaces),
+            "rooms": list(rooms), "empty_areas": None if spaces is None else list(spaces), "unread_levels": [],
             "building": {"groups": groups, "facts": facts, "dwelling_units": units, "not_rooms": not_rooms}}
 
 

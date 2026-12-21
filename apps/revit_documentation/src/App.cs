@@ -22,11 +22,11 @@ public sealed class App : IExternalApplication
         {
             var job = DocJob.Instance;
             job.Start();
-            app.RegisterDockablePane(PaneId, "Gordium Documentation", new Provider());
+            app.RegisterDockablePane(PaneId, "Gordium File", new Provider());
             try { app.CreateRibbonTab("Gordium"); }
             catch (Autodesk.Revit.Exceptions.ArgumentException) { }      // Gordium's own add-in made the tab
-            var button = (PushButton)app.CreateRibbonPanel("Gordium", "Documentation").AddItem(
-                new PushButtonData("GordiumDocsShow", "Rooms and\ngroups", Assembly.GetExecutingAssembly().Location, typeof(ShowPane).FullName)
+            var button = (PushButton)app.CreateRibbonPanel("Gordium", "Gordium File").AddItem(
+                new PushButtonData("GordiumDocsShow", "File", Assembly.GetExecutingAssembly().Location, typeof(ShowPane).FullName)
                 { ToolTip = "Confirm each room's use and its occupancy group" });
             button.Image = Icon(16);
             button.LargeImage = Icon(32);
@@ -48,9 +48,10 @@ public sealed class App : IExternalApplication
         return Result.Succeeded;
     }
 
+    /// <summary>The Gordium File logo, drawn by hand at the two sizes Revit's ribbon shows (src/icons).</summary>
     private static BitmapFrame Icon(int size)
     {
-        using var png = new MemoryStream(RibbonIcons.Png(RibbonIcons.Summary, size, PanelTheme.Light));
+        using var png = Assembly.GetExecutingAssembly().GetManifestResourceStream($"GordiumDocs.gordium_file_{size}.png")!;
         var i = BitmapFrame.Create(png, BitmapCreateOptions.None, BitmapCacheOption.OnLoad);
         i.Freeze();
         return i;

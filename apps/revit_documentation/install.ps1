@@ -44,4 +44,4 @@ $utf8 = New-Object System.Text.UTF8Encoding $false
   </AddIn>
 </RevitAddIns>
 "@, $utf8)
-Write-Host "Installed. Open Revit: the Gordium Documentation panel, and Rooms and groups on the Gordium tab."
+Write-Host "Installed. Open Revit: on the Gordium tab, Gordium File, then File."
