@@ -381,9 +381,10 @@ public sealed class SetupStepsTests
         var src = Path.Combine(Env.Repo, "apps", "revit_addin", "src");
         foreach (var f in new[] { "Gordium.Revit.Addin/SetupFlow.cs", "Gordium.Revit.Reading/AddressLookup.cs", "Gordium.Revit.Reading/BuildingChecklist.cs", "Gordium.Revit.Reading/MakerClearOpenings.cs" })
         {
-            // the words in quotes only (a comment may still say how something was typed)
-            var said = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(src, f)), @"""(?:[^""\\\n]|\\.)*""")
-                                                          .Select(m => m.Value).Where(q => q.Contains("by hand", StringComparison.OrdinalIgnoreCase)).ToList();
+            // the words in quotes only (a comment may still say how something was typed), less a .Replace's first
+            // argument: the worker's own words, which the form replaces (AddressLookup.InForm)
+            var said = System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Path.Combine(src, f)), @"(\.Replace\()?(""(?:[^""\\\n]|\\.)*"")")
+                                                          .Where(m => !m.Groups[1].Success).Select(m => m.Groups[2].Value).Where(q => q.Contains("by hand", StringComparison.OrdinalIgnoreCase)).ToList();
             Assert.True(said.Count == 0, $"{f}: {string.Join(" | ", said)}");
         }
         Assert.Equal("The lookup gave no answer: set the facts yourself.", AddressFinding.Read(System.Text.Json.JsonDocument.Parse("[]").RootElement).Message);

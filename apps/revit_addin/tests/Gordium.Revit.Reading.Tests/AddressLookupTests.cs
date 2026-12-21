@@ -423,7 +423,8 @@ public sealed class AddressLookupTests
         Assert.Contains("Draft.ForgetZoneConfirmed();", flow, StringComparison.Ordinal);
         Assert.Contains("ScreenOne.Confirm(Screen(), Draft, zone)", flow, StringComparison.Ordinal);
         var step = Addin("ProjectStep.cs");
-        Assert.Contains("ScreenOne.Doubt(_screen, _draft) is { } doubt", step, StringComparison.Ordinal);
+        Assert.Contains("var doubted = step.Field?.Mark == Marks.Zone ? ScreenOne.Doubt(_screen, _draft) : null;", step, StringComparison.Ordinal);
+        Assert.Contains("if (doubted is { } doubt)", step, StringComparison.Ordinal);
         Assert.Contains("body.Children.Add(ZoneDoubtRow(doubt));", step, StringComparison.Ordinal);
     }
 

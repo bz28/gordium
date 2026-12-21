@@ -223,15 +223,15 @@ public sealed class SetupPagesTests
         Assert.False(SetupSummary.ProjectDone(bare, null));
         Assert.EndsWith(" · optional", SetupSummary.MoreLine(bare, null), StringComparison.Ordinal);
         Assert.False(SetupSummary.MoreDone(bare, null));
-        // every fact of step 1 saved: done; the books that apply ticked: done, none ticked: partly
+        // every fact of step 1 saved: done; the books that apply ticked: done (the last one can never be unticked)
         var placed = Options with { Place = PlaceInfo.Ithaca };
         var apartment = SetupScreen.Build(Model(Saved(AllFive)), [], placed);
         Assert.True(SetupSummary.ProjectDone(apartment, null));
         Assert.True(SetupSummary.BooksDone(apartment, null));
         var off = new SetupDraft();
         off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, BC, false)!);
-        off.Choose(Marks.CodeBooks, CodeBookTicks.Tick(apartment, off, "zoning", false)!);
-        Assert.False(SetupSummary.BooksDone(apartment, off));
+        Assert.Null(CodeBookTicks.Tick(apartment, off, "zoning", false));       // at least one book stays ticked
+        Assert.True(SetupSummary.BooksDone(apartment, off));
         // a Code books row to confirm again is never a filled dot
         var books = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "CodeBooksStep.cs"));
         Assert.Contains("public bool Done => SetupSummary.BooksDone(_screen, _draft) && !NeedsConfirm;", books, StringComparison.Ordinal);
