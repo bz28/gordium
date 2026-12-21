@@ -302,10 +302,10 @@ public sealed class PaneJobsTests
             Assert.Equal(summary.Title, pane.Title);
             Assert.Equal(summary.Status, pane.Status);
             Assert.Equal(CalmPane.CountLine(m.Views!.Work), summary.Line);
-            // (GOD-20: the law sections of rules to check by hand said apart, each once)
-            Assert.Contains($"{jobs.Items} to do", pane.Line, StringComparison.Ordinal);
-            if (jobs.Sections > 0)
-                Assert.Contains(PaneJobs.SectionsWords(jobs.Sections), pane.Line, StringComparison.Ordinal);
+            // the counts add up on screen (Ben, 2026-12-20): "N to do" is exactly Needs input's and Architect review's
+            // buttons added, the law sections of rules to check by hand among them, never said apart
+            Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
+            Assert.DoesNotContain(" to review", pane.Line, StringComparison.Ordinal);   // never the sections said apart ("N sections to review": counted twice)
             if (m.Views.Work.Fails.Count > 0)
                 Assert.StartsWith($"{m.Views.Work.Fails.Count} fail", pane.Line, StringComparison.Ordinal);
             Assert.DoesNotContain("wait on you", pane.Line, StringComparison.Ordinal);
@@ -316,7 +316,7 @@ public sealed class PaneJobsTests
     /// <summary>Review round 1 of A4, kept by GOD-20: a rule is counted once under Architect review, however many places
     /// and asks; ticked Reviewed at every place it stays in the count (GOD-30, the pane design pass: a Reviewed tick never
     /// changes a count), its results stay under the filter (in their section's "Reviewed by you"), and the line says it
-    /// ("N rules checked by you"), never left out of it.</summary>
+    /// ("N rules reviewed by you"), never left out of it.</summary>
     [Fact]
     public void A_rule_ticked_reviewed_stays_in_the_count_and_stays_listed_and_said()
     {
@@ -338,7 +338,7 @@ public sealed class PaneJobsTests
                          after.RowJobs.OrderBy(kv => kv.Key).Select(kv => (kv.Key, string.Join(",", kv.Value.Order()))));
             var ticked = CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0), checks, jobs: true);
             Assert.Equal(CalmPane.Verdict(m, new DateTime(2026, 12, 15, 9, 0, 0)).Title, ticked.Title);
-            Assert.Contains($"{RuleCounts.RulesWords(done.Count)} checked by you", ticked.Line, StringComparison.Ordinal);
+            Assert.Contains($"{RuleCounts.RulesWords(done.Count)} reviewed by you", ticked.Line, StringComparison.Ordinal);
             // under Architect review, opened, every place ticked is still listed (in "Checked by you")
             var open = AllOpen(m, PaneFilter.Review);
             var lay = CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false, null, null, checks)!;
@@ -359,24 +359,28 @@ public sealed class PaneJobsTests
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 rules checked by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 2));
-        Assert.Equal("1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 1));
+        Assert.Equal("2 rules reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 2));
+        Assert.Equal("1 rule reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Pass = 11 }, reviewDone: 1));
         // one left to review and one done: both said
-        Assert.Equal("1 to do · 1 rule checked by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
+        Assert.Equal("1 to do · 1 rule reviewed by you", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }, reviewDone: 1));
     }
 
-    /// <summary>GOD-20 (Gordium's default, 2026-12-19): the law sections of rules to check by hand are said as sections,
-    /// each once, apart from the other things to do, never counted twice or left out.</summary>
+    /// <summary>The counts add up on screen (Ben, 2026-12-20; it replaces GOD-20's "N to do · M sections to check by
+    /// hand"): "N to do" is exactly the Needs input and Architect review buttons' counts added, the law sections of rules
+    /// to check by hand among them, each once, never said apart, counted twice or left out.</summary>
     [Fact]
-    public void The_line_says_the_sections_to_check_by_hand_apart_from_the_other_things_to_do()
+    public void The_lines_to_do_is_the_two_job_buttons_added()
     {
         var work = new RuleWork(new HashSet<string>(), 0, new HashSet<string>(), new HashSet<string> { "r1", "r2", "r3" }, new HashSet<string>(),
                                 [new RuleTally(Verdict.Complies, 11, 11)]);
-        Assert.Equal("2 to do · 3 sections to review", PaneJobs.Line(work, JobCounts.Zero with { Fixes = 1, Review = 4, Pass = 11, Sections = 3 }));
-        Assert.Equal("1 section to review", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11, Sections = 1 }));
+        Assert.Equal("5 to do", PaneJobs.Line(work, JobCounts.Zero with { Fixes = 1, Review = 4, Pass = 11, Sections = 3 }));
+        Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11, Sections = 1 }));
         Assert.Equal("1 to do", PaneJobs.Line(work, JobCounts.Zero with { Review = 1, Pass = 11 }));
-        Assert.Equal("2 sections to review · 1 rule checked by you",
+        Assert.Equal("2 to do · 1 rule reviewed by you",
                      PaneJobs.Line(work, JobCounts.Zero with { Review = 2, Pass = 11, Sections = 2 }, reviewDone: 1));
+        var buttons = JobCounts.Zero with { Checklist = 2, Questions = 3, Fixes = 4, Review = 9, Sections = 5 };
+        Assert.Equal($"{PaneTree.JobCount(PaneFilter.NeedsInput, buttons) + PaneTree.JobCount(PaneFilter.Review, buttons)} to do",
+                     PaneJobs.Line(work, buttons));
         var counts = JobCounts.Zero with { Checklist = 1, Questions = 2, Fixes = 3, Review = 9, Sections = 5 };
         Assert.Equal(counts.ToDo, counts.Items + counts.Sections);
         Assert.Equal(10, counts.Items);

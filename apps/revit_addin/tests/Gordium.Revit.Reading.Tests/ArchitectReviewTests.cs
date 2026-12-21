@@ -174,7 +174,9 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(sections.Count, jobs.Sections);
             Assert.Equal(reviewRules.Count(r => !hand.ByRule.ContainsKey(r)) + sections.Count, jobs.Review);
             var pane = CalmPane.Verdict(m, At, jobs: true);
-            Assert.Contains($"{jobs.NeedsInput + jobs.Review - jobs.Sections} to do · {jobs.Sections} sections to review", pane.Line, StringComparison.Ordinal);
+            // the counts add up on screen (Ben, 2026-12-20): "N to do" is the two job buttons' counts added, sections included
+            Assert.Matches($@"(^| · ){jobs.NeedsInput + jobs.Review} to do( · |$)", pane.Line);
+            Assert.DoesNotContain(" to review", pane.Line, StringComparison.Ordinal);   // never the sections said apart ("N sections to review": counted twice)
             Assert.DoesNotContain("below", pane.Line, StringComparison.Ordinal);
             Assert.Equal(CalmPane.Verdict(m, At).Title, pane.Title);
             Assert.Equal(CalmPane.Verdict(m, At).Status, pane.Status);
@@ -203,7 +205,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(PaneTree.Count(v).Total.Pass, PaneTree.Count(v, checks).Total.Pass);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
-            Assert.Contains("1 rule checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+            Assert.Contains("1 rule reviewed by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
             output.WriteLine($"{name}: {rule} ticked, {v.Work.ByHandPlaces[rule].Count} place(s)");
         }
     }
@@ -272,7 +274,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             Assert.Equal(before.Total with { Done = section.Rules.Count }, after.Total);
             Assert.Equal((CalmPane.Verdict(m, At).Title, CalmPane.Verdict(m, At).Status),
                          (CalmPane.Verdict(m, At, checks, jobs: true).Title, CalmPane.Verdict(m, At, checks, jobs: true).Status));
-            Assert.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} checked by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
+            Assert.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} reviewed by you", CalmPane.Verdict(m, At, checks, jobs: true).Line, StringComparison.Ordinal);
             // drawn: its tick done, every other section's not; its places still listed under Architect review, ticked
             var opened = Opened(m, PaneFilter.Review, checks);
             Assert.All(opened.OfType<HandSectionTickEntry>(), t => Assert.Equal(t.Section.Key == section.Key, t.Done));
@@ -489,7 +491,7 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
         var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
         Assert.Contains("ReviewIntroItem => \"list.opener\"", list, StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
-        Assert.Contains("or HandSectionTickItem or ReviewIntroItem,", view, StringComparison.Ordinal);
+        Assert.Contains("or HandSectionTickItem or ReviewIntroItem   // the explainer's words reached (GOD-30)", view, StringComparison.Ordinal);
         Assert.Contains("is not (HandSectionTickItem or ReviewIntroItem)", view, StringComparison.Ordinal);
     }
 }

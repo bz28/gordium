@@ -1085,6 +1085,14 @@ public static class ResultViewList
         BlockerEntry b => Blockers.Spoken(b),
         BlockersHeadEntry h => Blockers.HeadWords,
         DetailsTopEntry => DetailsTopEntry.Spoken,
+        // the fails' letter and a filter's grey lines (the pane redesign, 2026-12-20)
+        // a lettered number ("B2") says its book: the book's heading isn't a stop of its own (review round 2)
+        FailItemEntry f => (f.Stale ? "Last check: " : "") + $"Fail {f.Fail.Number}" + (char.IsLetter(f.Fail.Number[0]) ? $", {f.Fail.Book}" : "") + $": {f.Fail.Name}. "
+                           + string.Join(". ", new[] { f.Fail.Figure?.Words ?? f.Fail.Figures, f.Fail.Where }.Where(w => !string.IsNullOrWhiteSpace(w))),
+        FailHeadEntry h => (h.Stale ? "Last check: " : "") + h.Words,
+        NoFailsEntry n => (n.Stale ? "Last check: " : "") + n.Words,
+        OverlineEntry o => o.Words,
+        HiddenBookEntry h => (h.Stale ? "Last check: " : "") + "Hidden by the filter: " + h.Words,
 
         _ => null,
     };

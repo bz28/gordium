@@ -27,12 +27,12 @@ public sealed class ExportFootTests
         Assert.Contains("stale ? StaleTopic :", File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Reading/PaneWords.cs")), StringComparison.Ordinal);
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs"));
         Assert.Contains("said.TextWrapping = W.TextWrapping.NoWrap;", view, StringComparison.Ordinal);
-        Assert.Contains("said.ToolTip = words;", view, StringComparison.Ordinal);
+        Assert.Contains("said.ToolTip = label.Length > 0 ? PaneWords.ExportWords(sets, Stale, CheckRuns) : PaneWords.FootHint;", view, StringComparison.Ordinal);
         // the Summary button's tooltip says what it prints (review round 2): never "every result" with topics off
         Assert.DoesNotContain("every result", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.StartsWith("A printable summary stamped “Partial check”", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.Equal("A printable summary of every result, with the law's words", PaneWords.SummaryTip(Shown(CheckSetChoice.All)));
-        Assert.Contains("ToolTip = open ? PaneWords.SummaryTip(_content?.Model?.Views?.Sets) : PaneWords.CheckingFoot",
+        Assert.Contains("Header = PaneWords.SummaryItem, ToolTip = PaneWords.SummaryTip(sets)",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(null, stale: false));
         Assert.Equal("Summary and Excel wait for a fresh check: these results are stale.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: true));
@@ -63,8 +63,10 @@ public sealed class ExportFootTests
         Assert.Contains("f.Button.IsEnabled = n > 0 && PaneWords.ActionsOpen(CheckRuns);", view, StringComparison.Ordinal);
         Assert.Contains("f.Button.ToolTip = CheckRuns ? PaneWords.CheckingFoot : ProjectQuestions.SaveTip;", view, StringComparison.Ordinal);
         Assert.Contains("public bool CheckRuns => _checkAgainState.Busy;", view, StringComparison.Ordinal);
-        Assert.Contains("PaneWords.ExportLabel(_content?.Model?.Views?.Sets, Stale, CheckRuns)", view, StringComparison.Ordinal);
-        Assert.Contains("IsEnabled = open };", view, StringComparison.Ordinal);
+        Assert.Contains("PaneWords.ExportLabel(sets, Stale, CheckRuns)", view, StringComparison.Ordinal);
+        // the one Export ▾ button holds Summary and Excel: greyed as a whole, saying why on hover (GOD-28 over GOD-21's two buttons)
+        Assert.Contains("_exportButton.IsEnabled = open;", view, StringComparison.Ordinal);
+        Assert.Contains("_exportButton.ToolTip = open ? words : PaneWords.CheckingFoot;", view, StringComparison.Ordinal);
         // Busy(true), the first Progress of a check begun without a click, and EndProgress each redraw them
         Assert.True(Count(view, "ActionsFollowCheck();") >= 3);
         var flat = view.Replace("\r\n", "\n", StringComparison.Ordinal);

@@ -6,6 +6,7 @@ The eval: the Children's Odyssey day care (test_data/answer_keys/portland_me_19_
 come out grouped by cause, the rooms with no route as the 5 rooms of eval_comparison.yaml, by their element ids.
 """
 
+import math
 import ast
 import json
 import os
@@ -18,7 +19,7 @@ import pytest
 import yaml
 
 from design_checker import each_part, egress, grouping, panel_data, present, ui_data
-from rule_format import parts
+from rule_format import formula, parts
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "packages/model_measurement/tests"))
@@ -94,6 +95,138 @@ def test_a_dead_end_that_fails_says_how_far_over_and_one_that_complies_its_room(
     assert dead["status"] == present.FAILS and dead["how_far"] == "10 ft over"
     common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
     assert common["status"] == present.COMPLIES and common["how_far"].endswith(" ft to spare")
+
+
+P, F, R = present.COMPLIES, present.FAILS, present.REVIEW
+
+
+@pytest.mark.parametrize("values,limits,op,unit,status,want", [
+    ([33.5], [32.0], ast.GtE, "in", P, "33.5 in measured · ≥ 32 in needed"),
+    ([7.0], [7.75], ast.LtE, "in", P, "7 in measured · ≤ 7.75 in allowed"),
+    ([33.509], [32.0], ast.GtE, "in", P, "33.5 in measured · ≥ 32 in needed"),          # a least: measured rounds down
+    ([7.741], [7.75], ast.LtE, "in", P, "7.75 in measured · ≤ 7.75 in allowed"),        # a most: measured rounds up
+    ([40.0], [43.141], ast.GtE, "ft", F, "40 ft measured · ≥ 43.15 ft needed"),         # a worked-out least rounds up
+    ([36.0, 33.5, 35.0], [32.0] * 3, ast.GtE, "in", P, "worst 33.5 in measured · ≥ 32 in needed"),
+    ([6.0, 7.5], [7.75, 7.75], ast.LtE, "in", P, "worst 7.5 in measured · ≤ 7.75 in allowed"),
+    ([120.0], [70.0], ast.GtE, "sf", P, "120 sq ft measured · ≥ 70 sq ft needed"),
+    ([31.999], [32.0], ast.GtE, "in", F, "31.99 in measured · ≥ 32 in needed"),
+    # a pass whose rounding reads as missing: said to the places that read as meeting
+    ([32.006], [32.005], ast.GtE, "in", P, "32.006 in measured · ≥ 32.005 in needed"),
+    ([6.994], [6.995], ast.LtE, "in", P, "6.994 in measured · ≤ 6.995 in allowed"),
+    ([3.99996], [4.0], ast.Lt, "in", P, "3.99996 in measured · < 4 in allowed"),
+    ([0.00003], [0.0], ast.Gt, "sf", P, "0.00003 sq ft measured · > 0 sq ft needed"),
+    # two numbers the checker counts as equal (apart, within its AT_LIMIT, which grows with the number): "about" the
+    # limit, reading neither way, whatever the status (review rounds 4 to 6 re-decided meet or miss from the numbers;
+    # round 8: "just over" pointed the wrong way; round 10: rounding pushed noise a whole step, "31.99 in")
+    ([32 - 1e-12], [32.0], ast.GtE, "in", P, "about 32 in measured · ≥ 32 in needed"),
+    ([31.999999], [32.0], ast.GtE, "in", P, "about 32 in measured · ≥ 32 in needed"),
+    ([4.000001], [4.0], ast.LtE, "in", P, "about 4 in measured · ≤ 4 in allowed"),
+    ([3.999999], [4.0], ast.Lt, "in", F, "about 4 in measured · < 4 in allowed"),
+    ([3.9999999], [4.0], ast.Lt, "in", F, "about 4 in measured · < 4 in allowed"),
+    ([0.0000005], [0.0], ast.Gt, "in", F, "about 0 in measured · > 0 in needed"),
+    ([-0.000001], [0.0], ast.GtE, "in", P, "about 0 in measured · ≥ 0 in needed"),      # never "-0"
+    ([32 - 1e-8], [32.0], ast.GtE, "in", R, "about 32 in measured · ≥ 32 in needed"),     # in review too, never "31.99"
+    # a large limit sitting on a cent is said as that cent, never a cent stricter (round 10: x / 0.01 in floats is off
+    # by more than a fixed allowance above about 223,696)
+    ([333333.34], [333333.34], ast.GtE, "sf", R, "333,333.34 sq ft measured · ≥ 333,333.34 sq ft needed"),
+    ([84805464.07], [84805464.02], ast.LtE, "sf", P, "about 84,805,464.02 sq ft measured · ≤ 84,805,464.02 sq ft allowed"),
+    ([42906271.19], [42906271.19], ast.Lt, "ft", F, "42,906,271.19 ft measured · < 42,906,271.19 ft allowed"),
+    # exactly at the limit: said as it is
+    ([32.0], [32.0], ast.GtE, "in", P, "32 in measured · ≥ 32 in needed"),
+    ([4.0], [4.0], ast.Lt, "in", F, "4 in measured · < 4 in allowed"),
+    # a status the numbers can't give (no real path makes one): the true numbers, never a made-up figure
+    ([4.0], [4.0], ast.Lt, "in", P, "4 in measured · < 4 in allowed"),
+    ([32.0], [32.0], ast.GtE, "in", F, "32 in measured · ≥ 32 in needed"),
+    ([1297368.532], [1297368.533], ast.GtE, "in", P, "about 1,297,368.54 in measured · ≥ 1,297,368.54 in needed"),
+    ([1e6 / 3 + 0.0002], [1e6 / 3], ast.LtE, "sf", P, "about 333,333.33 sq ft measured · ≤ 333,333.33 sq ft allowed"),
+    # a fail's worst reading is one the checker fails, never a strict limit's reading it passes with less room (round 9:
+    # 95,614,155.9635 > 95,614,155.8818 fails within AT_LIMIT, 1,297,368.6052 > 1,297,368.533 passes)
+    ([1297368.6052, 95614155.9635], [1297368.533, 95614155.8818], ast.Gt, "ft", F,
+     "worst about 95,614,155.89 ft measured · > 95,614,155.89 ft needed"),
+    # a status and numbers far apart (no real path makes one): the true numbers, never a made-up "about 32"
+    ([30.0], [32.0], ast.GtE, "in", P, "30 in measured · ≥ 32 in needed"),
+    ([40.0], [32.0], ast.GtE, "in", F, "40 in measured · ≥ 32 in needed"),
+    # a row in review: the stricter rounding, no reading decided
+    ([31.999], [32.0], ast.GtE, "in", R, "31.99 in measured · ≥ 32 in needed"),
+])
+def test_a_figure_says_what_was_measured_against_its_limit_never_kinder(values, limits, op, unit, status, want):
+    """A pass card says what was measured (the pane redesign, 2026-12-20): the same numbers the comparison used, the
+    worst reading of several, rounded the stricter way, never a status word; and never reads against the row's own
+    status, which the checker decided (the figure decides nothing)."""
+    got = panel_data.figure(values, limits, op, unit, status)
+    assert got["words"] == want
+    assert not re.search(r"compl|pass|fail|-0\b", got["words"], re.I)
+    if _checker(op, got["measured"], got["limit"]) == status or status == present.REVIEW:
+        _reads_as(got, op, status)                                     # (a status the numbers can't give: said true)
+    worst = values.index(got["measured"])
+    assert got["measured"] == values[worst] and got["limit"] == limits[worst] and got["readings"] == len(values)
+
+
+def _reads_as(got: dict, op, status):
+    """The figure's words read as the status says: a pass's numbers meet, a fail's miss, as a reader compares them."""
+    head, need = got["words"].removeprefix("worst ").split(" measured · ")
+    need = need.split(" ", 1)[1].rsplit(" ", 1)[0]                     # past the sign, before "needed"/"allowed"
+    if status not in (present.COMPLIES, present.FAILS):
+        return
+    if head.startswith("about "):
+        return                                                         # reads neither way: the status says which
+    a, b = panel_data.said_number(head), panel_data.said_number(need)
+    met = {ast.GtE: a >= b, ast.Gt: a > b, ast.LtE: a <= b, ast.Lt: a < b}[op]
+    assert met == (status == present.COMPLIES), got["words"]
+
+
+def _checker(op, got: float, limit: float) -> str:
+    """The status the checker's own comparison gives (rule_format.formula, within its AT_LIMIT)."""
+    met = formula._ORDERING[op](formula._exact(got), formula._exact(limit))
+    return present.COMPLIES if met else present.FAILS
+
+
+def test_a_cent_is_said_as_that_cent_however_large():
+    """Every limit sitting on a cent, up to 1e8, rounds to itself both ways; noise a hair off it rounds to it too
+    (review round 10: a float x / 0.01 moved 14% of large cents a whole cent the strict way)."""
+    import random
+    rng = random.Random(10)
+    for _ in range(20000):
+        x = round(rng.uniform(0, 1e8), 2)
+        assert panel_data._floor(x) == x == panel_data._ceil(x), x
+    assert panel_data._floor(32 - 1e-12) == 32.0 == panel_data._ceil(32 + 1e-12)
+    assert panel_data._floor(32.019) == 32.01 and panel_data._ceil(32.011) == 32.02
+    assert panel_data._floor(-0.011) == -0.02 and panel_data._ceil(-0.011) == -0.01
+
+
+@pytest.mark.parametrize("op", [ast.GtE, ast.Gt, ast.LtE, ast.Lt])
+def test_a_figure_never_reads_against_its_status_however_close(op):
+    """Around every limit, at and within the checker's AT_LIMIT (which grows with the number), each side: the words
+    read the way the checker's status says, and a status the numbers can't give is said with the true numbers, never
+    a made-up figure. It fails if the figure decides meet or miss from the numbers itself (an exact comparison
+    disagrees with the checker's within AT_LIMIT)."""
+    for limit in (0.0, 4.0, 32.0, 32.005, 7.75, 1200.5, 600000.25, 1297368.533, 1e6 / 3, 529 / 13):
+        for d in (0.0, 1e-12, 1e-9, 1e-7, 1e-6, 1e-5, 0.004, 0.006, 0.01, 0.5):
+            for got in (limit - d, limit + d):
+                for status in (present.COMPLIES, present.FAILS):
+                    f = panel_data.figure([got], [limit], op, "in", status)
+                    if status == _checker(op, got, limit):
+                        _reads_as(f, op, status)
+                        # as the checker gives it: no float noise (round 9), never "just" one way or the other (round 8)
+                        assert not re.search(r"\bjust\b", f["words"]) and not re.search(r"\.\d{8}", f["words"]), f["words"]
+                    elif not f["words"].startswith("about "):
+                        # a status the numbers can't give: the true figure said, never a made-up one
+                        head = f["words"].split(" measured")[0]
+                        assert abs(float(panel_data.said_number(head)) - got) <= 0.01, f["words"]
+
+
+def test_a_door_that_complies_carries_its_measured_figure(maine):
+    """day_care(branch=26): its common path complies with room; its item carries the figure measured against the
+    limit, the numbers its how-far was worked from (the margin is limit minus measured, the room its how-far says)."""
+    items = _items(maine, day_care(branch=26))
+    common, = _of(items, "general.nfpa_16_2_5_3_2_common_path_not_sprinklered")
+    f = common["figure"]
+    assert common["status"] == present.COMPLIES and f["sign"] == "≤" and f["unit"] == "ft"
+    assert f["words"].endswith(" ft allowed") and " ft measured · ≤ " in f["words"]
+    room = float(common["how_far"].split(" ft to spare")[0])
+    assert room <= f["limit"] - f["measured"] + 1e-9
+    dead, = _of(items, "general.nfpa_16_2_5_2_dead_end")
+    assert dead["status"] == present.FAILS and dead["figure"]["measured"] > dead["figure"]["limit"]
 
 
 def test_the_remoteness_limit_is_said_as_a_length(maine):
@@ -786,3 +919,40 @@ def test_the_same_model_fix_on_several_parts_is_one_card_each_row_keeping_its_ow
     assert panel_data.same_fix(f"the door {door}'s type gives no Fire Rating", {"name": door}) == \
         "the door {part}'s type gives no Fire Rating"
     assert panel_data.same_fix(None, {"name": door}) == ""
+
+
+@pytest.mark.parametrize("check,values,want", [
+    ("ok and a <= 2", {"a": 3, "ok": True}, "a"),                        # an `and`: its one comparison decides
+    ("b >= 5 or a <= 2", {"a": 1, "b": 1}, "a"),                          # an `or`: the one branch not worked out false
+    ("a <= 2 and b <= 3", {"a": 1, "b": 1}, None),                       # two comparisons: no one margin
+])
+def test_a_compound_check_still_finds_its_one_comparison(check, values, want):
+    """GOD-28 review round 1: the figure's own helper once shadowed `_holds`, so every `and` / `or` check (Tables 504.4
+    and 506.2) lost its how-far and figure silently (the caller swallows the error)."""
+    got = panel_data._one_compare(check, values, {"a": "number", "b": "number", "x": "number", "ok": "boolean"})
+    assert (got[0] if got else None) == want
+
+
+def test_every_figure_on_a_real_check_reads_as_its_status(maine):
+    """Every figure the day care's check carries (passes and fails, several branches) reads the way its item's status,
+    the checker's, says (GOD-28 review round 7: the figure decides nothing)."""
+    signs = {v: k for k, v in panel_data.SIGNS.items()}
+    seen = 0
+    for branch in (26, 0):
+        for item in _items(maine, day_care(branch=branch)):
+            if (f := item.get("figure")) is not None:
+                _reads_as(f, signs[f["sign"]], item["status"])
+                seen += 1
+    assert seen > 0
+
+
+@pytest.mark.parametrize("bad", [math.inf, -math.inf, math.nan])
+def test_no_figure_of_a_measure_that_isnt_a_real_number(bad):
+    """A measure that isn't a real number (the checker treats it as missing: the row is in review) has no figure, and
+    nothing raises (review round 11: _floor raised on inf); a real one beside it still has its figure."""
+    rule = {"id": "s1", "for_each": "stair", "check": "stair_riser_height <= 7.75"}
+    for riser, figured in ((bad, False), (7.5, True)):
+        part = {"measures": {"stair_riser_height": riser}}
+        row = {"outcome": "needs_review" if not figured else "pass", "part": "stair", "id": "s"}
+        got = panel_data.figures(rule, row, part, {}, {}, None)
+        assert ("figure" in got) == figured, got

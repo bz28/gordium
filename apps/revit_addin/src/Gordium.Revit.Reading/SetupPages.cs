@@ -131,6 +131,8 @@ public static class SetupPages
             open.Remove(k);
         open.Remove(FromSummaryKey);
         ListPages.Clear(open);                                  // a list's page is never kept behind another screen
+        open.Remove(FlatTicks.SaveCheckConfirmKey);               // nor Save and check's confirmation (review round 3 of #546)
+        open.Remove(FlatTicks.ZoningOnlyConfirmKey);
         if (Key(page) is { } key)
             open.Add(key);
         if (fromSummary && page != SetupPage.Summary)

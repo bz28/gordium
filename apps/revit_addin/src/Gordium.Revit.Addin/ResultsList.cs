@@ -12,6 +12,9 @@ internal interface IListHost
 {
     void Toggle(ListSection section);
     void ShowRow(RowItem row);
+
+    /// <summary>A numbered fail's Show: every element of its failing results (the pane redesign, 2026-12-20).</summary>
+    void ShowFail(FailItem fail);
     void FoldChanged(FoldItem fold);
 
     /// <summary>Whether a row is ticked "looked at" (the architect's note, never a verdict).</summary>
@@ -338,6 +341,48 @@ internal sealed class BlockersHeadItem(IListHost host, BlockersHeadEntry entry) 
     internal override string? Spoken => Blockers.HeadWords;
 }
 
+// ---- the fails' letter and a filter's grey lines (the pane redesign, 2026-12-20: FailLetter) -------------------
+
+/// <summary>One numbered fail, with Show.</summary>
+internal sealed class FailItemItem(IListHost host, FailItemEntry entry) : ListItem(host)
+{
+    internal FailItemEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>A book's heading over its fails, where two books fail.</summary>
+internal sealed class FailHeadItem(IListHost host, FailHeadEntry entry) : ListItem(host)
+{
+    internal FailHeadEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>"No rules fail.".</summary>
+internal sealed class NoFailsItem(IListHost host, NoFailsEntry entry) : ListItem(host)
+{
+    internal NoFailsEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>An overline: "Fails, in section order", "By code book · counts are rules".</summary>
+internal sealed class OverlineItem(IListHost host, OverlineEntry entry) : ListItem(host)
+{
+    internal OverlineEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
+/// <summary>A book the filter shows nothing of, its grey line.</summary>
+internal sealed class HiddenBookItem(IListHost host, HiddenBookEntry entry) : ListItem(host)
+{
+    internal HiddenBookEntry Entry { get; } = entry;
+
+    internal override string? Spoken => ResultViewList.Spoken(Entry);
+}
+
 /// <summary>"› Details: counts and facts".</summary>
 internal sealed class DetailsItem(IListHost host, DetailsEntry entry) : ListItem(host)
 {
@@ -411,6 +456,7 @@ internal sealed class EntryStyles : C.StyleSelector
             HandSectionTickItem => "list.opener",                                  // a section's "I checked the by-hand rules here" (GOD-20)
             IssueGroupItem => "list.opener",                                       // a rule's repeated results, one row (GOD-17)
             BlockerItem => "list.opener",                                          // a blocker, opening its filter (GOD-18)
+            FailItemItem or NoFailsItem or HiddenBookItem => "list.opener",       // the fails' letter, a filter's grey lines
             ReviewIntroItem => "list.opener",                                      // Architect review's explainer: its words reached (GOD-30)
             // and its words a keyboard and a screen reader must reach: a clause's detail, a chapter's parts not checked,
             // a code's chapters not checked (never a chapter read as passed for want of them)
@@ -476,6 +522,11 @@ public sealed class EntryView : C.Border
             BlockerItem b => BlockerView(b),
             BlockersHeadItem h => BlockersHeadView(h),
             DetailsTopItem t => DetailsTopView(t),
+            FailItemItem f => FailItemView(f),
+            FailHeadItem h => FailHeadView(h),
+            NoFailsItem n => NoFailsView(n),
+            OverlineItem o => OverlineView(o),
+            HiddenBookItem h => HiddenBookView(h),
             CodeBookItem b => ChapterEntries.Book(b),
             ChapterItem c => ChapterEntries.Chapter(c),
             ClauseItem c => ChapterEntries.Clause(c),
@@ -1372,6 +1423,139 @@ public sealed class EntryView : C.Border
     internal const string BlockerOwnerTag = "pane.blocker_owner";
     internal const string BlockerOpenTag = "pane.blocker_open";
 
+    // ---- the fails' letter and a filter's grey lines (the pane redesign, 2026-12-20: FailLetter) ---------------
+
+    /// <summary>The tags of a numbered fail's card, its number, its figure, its Show and a filter's grey line (the renders
+    /// find them by them).</summary>
+    internal const string FailCardTag = "pane.fail_card";
+    internal const string FailNumberTag = "pane.fail_number";
+    internal const string FailFigureTag = "pane.fail_figure";
+    internal const string FailShowTag = "pane.fail_show";
+    internal const string HiddenBookTag = "pane.hidden_book";
+    internal const string OverlineTag = "pane.overline";
+
+    /// <summary>One numbered fail, as a plan reviewer's comment letter says it: its number, the rule, Show; the figure
+    /// first, measured · allowed · how far off with the measured value and how far off in bold; then its section and
+    /// place. A red edge (a fail); once stale, muted and its words "Last check", never current.</summary>
+    private static W.UIElement FailItemView(FailItemItem item)
+    {
+        var f = item.Entry.Fail;
+        var stale = item.Entry.Stale;
+        var text = new C.StackPanel { Margin = new W.Thickness(8, 6, 8, 6), Tag = FailCardTag };
+        var head = new C.DockPanel();
+        var number = Typed(new C.TextBlock { Text = f.Number, Tag = FailNumberTag, FontWeight = W.FontWeights.SemiBold, Margin = new W.Thickness(0, 0, 8, 0),
+                                             VerticalAlignment = W.VerticalAlignment.Center }, Caption);
+        Ink(number, PanelTokens.TextMuted);
+        C.DockPanel.SetDock(number, C.Dock.Left);
+        head.Children.Add(number);
+        var show = new C.Button
+        {
+            Content = f.ShowWords, Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(8, 0, 0, 0), Tag = FailShowTag, Focusable = false,
+            VerticalAlignment = W.VerticalAlignment.Top, IsEnabled = f.Elements.Count > 0,
+            ToolTip = f.Elements.Count > 0 ? (f.Rows.Count > 1 ? $"Select the {f.Place} in the model and zoom to them" : "Select it in the model and zoom to it")
+                                           : "This names no element in the model to show",
+        };
+        C.ToolTipService.SetShowOnDisabled(show, true);
+        W.Automation.AutomationProperties.SetName(show, $"{f.ShowWords}: fail {f.Number}, {f.Name}");
+        show.Click += (_, a) =>
+        {
+            a.Handled = true;
+            item.Host.ShowFail(f);
+        };
+        C.DockPanel.SetDock(show, C.Dock.Right);
+        head.Children.Add(show);
+        head.Children.Add(Typed(new C.TextBlock { Text = (stale ? PaneTree.StaleIcon + " Last check: " : "") + f.Name, FontWeight = W.FontWeights.SemiBold,
+                                                   TextWrapping = W.TextWrapping.Wrap }, Body));
+        text.Children.Add(head);
+        if (f.Figure is { } fig)
+        {
+            var line = Typed(new C.TextBlock { TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 0), Tag = FailFigureTag }, Body);
+            var strong = stale ? PanelTokens.TextMuted : PaneTree.Ink(RowStatus.Fail);
+            line.Inlines.Add(new W.Documents.Run(fig.Lead));
+            var got = new W.Documents.Run(fig.Measured) { FontWeight = W.FontWeights.SemiBold };
+            got.SetResourceReference(W.Documents.TextElement.ForegroundProperty, strong);
+            line.Inlines.Add(got);
+            line.Inlines.Add(new W.Documents.Run(fig.Rest));
+            if (fig.HowFar is { } far)
+            {
+                line.Inlines.Add(new W.Documents.Run(" · "));
+                var off = new W.Documents.Run(far) { FontWeight = W.FontWeights.SemiBold };
+                off.SetResourceReference(W.Documents.TextElement.ForegroundProperty, strong);
+                line.Inlines.Add(off);
+            }
+            text.Children.Add(line);
+        }
+        else if (f.Figures is { Length: > 0 } said)
+            text.Children.Add(Typed(new C.TextBlock { Text = said, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 0), Tag = FailFigureTag }, Body));
+        if (f.Where.Length > 0)
+        {
+            var where = Muted(f.Where, top: 2);
+            where.TextTrimming = W.TextTrimming.CharacterEllipsis;
+            where.TextWrapping = W.TextWrapping.NoWrap;
+            where.ToolTip = f.Where;
+            text.Children.Add(where);
+        }
+        var card = Edged(text, RowStatus.Fail, stale);
+        card.SetResourceReference(C.Panel.BackgroundProperty, PanelTokens.BgSurface);
+        card.Margin = new W.Thickness(0, 2, 0, 2);
+        // the card is never selected (its Show acts); Space on it shows it, as a row's
+        card.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return card;
+    }
+
+    /// <summary>A book's heading over its fails (two books fail): its name and count, in the fail red.</summary>
+    private static W.UIElement FailHeadView(FailHeadItem item)
+    {
+        var line = new C.DockPanel { Margin = new W.Thickness(0, 8, 0, 2) };
+        var count = Typed(new C.TextBlock { Text = item.Entry.Count == 1 ? "1 fail" : $"{item.Entry.Count} fail", FontWeight = W.FontWeights.SemiBold }, Caption);
+        Ink(count, item.Entry.Stale ? PanelTokens.TextMuted : PaneTree.Ink(RowStatus.Fail));
+        C.DockPanel.SetDock(count, C.Dock.Right);
+        line.Children.Add(count);
+        line.Children.Add(Ink(Typed(new C.TextBlock { Text = item.Entry.Book, FontWeight = W.FontWeights.SemiBold, TextTrimming = W.TextTrimming.CharacterEllipsis }, Caption),
+                              PanelTokens.TextMuted));
+        line.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return line;
+    }
+
+    /// <summary>"No rules fail.": the Fail filter's one line where nothing fails (plain: never the pass green).</summary>
+    private static W.UIElement NoFailsView(NoFailsItem item)
+    {
+        var t = Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(8, 6, 8, 6) }, Body);
+        Ink(t, PanelTokens.Text);
+        t.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return t;
+    }
+
+    /// <summary>An overline ("Fails, in section order", "By code book · counts are rules"), never selected.</summary>
+    private static W.UIElement OverlineView(OverlineItem item)
+    {
+        var t = Typed(new C.TextBlock { Text = item.Entry.Words.ToUpperInvariant(), TextWrapping = W.TextWrapping.Wrap, Tag = OverlineTag,
+                                        Margin = new W.Thickness(0, 10, 8, 2) }, "type.overline");
+        Ink(t, PanelTokens.TextMuted);
+        t.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return t;
+    }
+
+    /// <summary>A book the filter shows nothing of: "– Hidden" and its grey line ("City of Ithaca Zoning: no fails · 14
+    /// rules under other filters"), in the not-checked grey (never a status colour: it says nothing passes or fails).</summary>
+    private static W.UIElement HiddenBookView(HiddenBookItem item)
+    {
+        var line = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 2), Tag = HiddenBookTag };
+        var chip = Typed(new C.TextBlock { Text = PaneTree.NotCheckedMark + " Hidden", FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
+        Ink(chip, PanelTokens.StatusNa);
+        var face = new C.Border { Child = chip, CornerRadius = new W.CornerRadius(8), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };
+        face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+        C.DockPanel.SetDock(face, C.Dock.Left);
+        line.Children.Add(face);
+        line.Children.Add(Ink(Typed(new C.TextBlock { Text = item.Entry.Words, TextWrapping = W.TextWrapping.Wrap }, Caption), PanelTokens.TextMuted));
+        var box = new C.Border { Child = line, Padding = new W.Thickness(8, 6, 8, 6), BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(4),
+                                 Margin = new W.Thickness(0, 4, 0, 2) };
+        box.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgPane);
+        box.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        box.MouseLeftButtonDown += (_, a) => a.Handled = true;
+        return box;
+    }
+
     /// <summary>"What holds most results back": an overline over the blockers, never selected.</summary>
     private static W.UIElement BlockersHeadView(BlockersHeadItem item)
     {
@@ -1651,7 +1835,7 @@ public sealed class EntryView : C.Border
         var words = ResultList.SecondLine(r, mark?.Ask);           // a Question says its answer comes first (GOD-21 walkthrough)
         if (words.Length > 0)
         {
-            var figures = r.Figures is not null || r.HowFar is not null;
+            var figures = r.Figures is not null || r.HowFar is not null || r.Figure is not null;
             var cause = Typed(new C.TextBlock { Text = words, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(mark is null ? 20 : 0, 2, 0, 0) },
                               figures ? "type.figure" : Caption);
             if (!figures)

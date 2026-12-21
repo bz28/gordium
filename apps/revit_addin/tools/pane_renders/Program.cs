@@ -681,7 +681,7 @@ internal static class Program
                                 Check(said.Contains(RoomsMarks.NeedsHeading(needs)), $"05e: the NEEDS YOU heading ({RoomsMarks.NeedsHeading(needs)})");
                                 // a chip or menu list's card says its page's count (walkthrough test16), or its own count words (the exits, a room
                                 // to clear), as the add-in works it out; any other, its own line
-                                string CardSays(ChecklistLine l) => l.OnePick.Count > 0 ? OnePicks.CardLine(l, marksDraft)
+                                string CardSays(ChecklistLine l) => FlatTicks.Applies(l) ? FlatTicks.CardLine(l, marksDraft)
                                     : l.YesNo.Count > 0 || l.Picks.Count > 0 ? ListPages.CardLine(marksScreen, marksDraft, l)
                                     : RoomsMarks.NeedsLine(l);
                                 var missing = expected.Where(l => !l.Done).SelectMany(l => new[] { RoomsMarks.PlainName(l), CardSays(l) })
@@ -763,28 +763,14 @@ internal static class Program
                                       $"05f: Accept all in each page's foot ({accepts})");
                                 Check(notes == reviews.Count, "05f: each Review says one with no suggestion stays needs review");
                             });
-                            // GOD-21 idea 2 for the escape windows (Ben, 2026-12-19): the line's drop-down, its face in short,
-                            // each window a box under the room it serves; a suggestion shown, tagged, and never counted answered
+                            // the escape windows as one flat tick list (Ben, 2026-12-20): every window asked one tick box saying
+                            // its room and apartment, Gordium's pre-ticks looking like ticks, nothing written before the page's Save
                             if (whyScreen.Lines.FirstOrDefault(l => l.Key == "escape_opening") is { YesNo.Count: > 0 } escape)
                                 Step(make(theme, []), "05h_setup_escape_windows_ticks_apartment", 900, dark, p =>
                                 {
                                     p.Setup("Four-unit apartment", whyScreen, whyDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("escape_opening")]);
                                     Settle(p.View);
-                                    var list = TickBoxes.Of(escape, whyDraft);
-                                    var rows = FindAll<CheckBox>(p.View).Where(d => d.IsVisible && Equals(d.Tag, RoomsStep.RoomTag)).ToList();
-                                    Check(rows.Count == list.Boxes.Count && list.Boxes.Count == escape.YesNo.Count,
-                                          $"05h: each window asked a box, none folded away ({rows.Count} of {escape.YesNo.Count})");
-                                    var pendingNo = list.Boxes.Count(b => b.Pending && b.Answer == TickAnswer.No);
-                                    var noTags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.NoTag) && TextOf(t) == TickBoxes.NoWord);
-                                    Check(noTags == list.Boxes.Count(b => b.Answer == TickAnswer.No && !b.Pending),
-                                          $"05h: the grey No only for a real No, never a suggestion ({noTags}; {pendingNo} suggested No)");
-                                    var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                    Check(list.NotAnswered == 0 || said.Contains(ListPages.ChipsWhy),
-                                          "05h: the amber line says what a window not answered leaves");
-                                    Check(said.Contains(ListPages.TapOpenings) && !said.Contains(TickBoxes.TapWords),
-                                          "05h: the chips' key speaks of windows and doors, never rooms");
-                                    Check(escape.Suggestions.Count == 0 || FindAll<Button>(p.View).Count(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Accept", StringComparison.Ordinal)) == 1,
-                                          $"05h: one Accept on the page ({escape.Suggestions.Count} suggestions)");
+                                    FlatPage(p, "05h", whyScreen, whyDraft, escape);
                                 }, width: 680);
                             // GOD-21's menus (Ben, 2026-12-19): Room use as the tick lists, a menu per room in place of the
                             // tick; a suggestion pre-chosen and tagged, never counted answered; Not set never written
@@ -814,62 +800,61 @@ internal static class Program
                             flatDraft.Choose(Marks.OccupancyGroups, "R-2");
                             var flatScreen = SetupScreen.Build(flats, flatSides, real, flatDraft);
                             var escapeLine = flatScreen.Lines.Single(l => l.Key == "escape_opening");
-                            Step(make(theme, []), "05j_setup_escape_one_pick_flats", 1100, dark, p =>
+                            Step(make(theme, []), "05j_setup_escape_flat_ticks_flats", 1100, dark, p =>
                             {
                                 p.Setup("Four flats", flatScreen, flatDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("escape_opening")]);
                                 Settle(p.View);
+                                FlatPage(p, "05j", flatScreen, flatDraft, escapeLine);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                var rows = OnePicks.Rows(escapeLine, flatDraft);
-                                var drawn = FindAll<StackPanel>(p.View).Where(x => x.IsVisible && Equals(x.Tag, RoomsStep.OnePickTag)).ToList();
-                                Check(drawn.Count == 6 && rows.Count == 6, $"05j: a row per bedroom ({drawn.Count})");
-                                Check(new[] { "Apartment 101", "Apartment 102", "Apartment 103", "Apartment 104" }.All(said.Contains),
-                                      "05j: the bedrooms under their apartments, in normal case");
-                                var card = OnePicks.CardLine(escapeLine, flatDraft);
-                                // the card's line on step 3's cards (05m); on the page, its header counts what is not answered
-                                var (need, total) = ListPages.Counts(flatScreen, flatDraft, "escape_opening");
-                                Check(card == "6 bedrooms · 2 picked by Gordium, 3 already in your model, 1 needs you, 6 other windows and doors not answered"
-                                      && need == 2 + 1 + 6 && total == 6 + 6 && said.Contains(ListPages.Progress(need, total)) && !said.Contains(card),
-                                      $"05j: the card counts add up to the bedrooms ({card}); the page says {ListPages.Progress(need, total)}");
-                                var states = rows.Select(r => r.State).ToList();
-                                Check(states.SequenceEqual([PickState.GordiumsPick, PickState.GordiumsPick, PickState.InModel, PickState.InModel, PickState.NeedsYou, PickState.InModel]),
-                                      "05j: 101's picked by Gordium, 102's and 104's in the model, 103's needs you");
-                                var menus = drawn.Select(d => FindAll<ComboBox>(d).Single()).ToList();
-                                var bed2 = menus[1].Items.Cast<ComboBoxItem>().Select(i => (string)i.Content).ToList();
-                                Check(bed2.SequenceEqual(["WN02 · 3'-0\" × 5'-0\" · largest", "WN03 · 2'-0\" × 3'-0\"", OnePicks.None]),
-                                      $"05j: a bedroom's menu its own windows that open, the largest said, then None of these ({string.Join(" | ", bed2)})");
-                                Check(((ComboBoxItem)menus[5].SelectedItem).Content is string two && two.EndsWith("+1", StringComparison.Ordinal),
-                                      "05j: a bedroom with two windows marked Yes shows the first, +1");
-                                Check(((ComboBoxItem)menus[4].SelectedItem).Content as string == OnePicks.Choose
-                                      && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, RoomsStep.PickReasonTag)),
-                                      "05j: the bedroom whose only window is fixed needs you, saying why");
-                                Check(said.Contains(OnePicks.Question("escape_opening")) && said.Contains(OnePicks.WhyPicks("escape_opening")),
-                                      "05j: one question and one why line");
-                                Check(FindAll<Button>(p.View).Any(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag) && b.Content as string == OnePicks.AcceptWords(2, PendingOthers(escapeLine)))
-                                      && OnePicks.Accepts(escapeLine, flatDraft).Count(x => x.Value.Integer == 1) == 2,
-                                      "05j: Accept 2 picks, writing exactly Gordium's two Yes");
-                                Check(TickBoxes.AllWrites(flatScreen, flatDraft).Count == 0 && FindAll<System.Windows.Controls.Primitives.Popup>(p.View).All(x => x.TemplatedParent is ComboBox),
-                                      "05j: nothing shown is written by Save; no drop-down");
-                                // In model's outlined chip the same size as the others (review: its 1 px outline inside the padding)
-                                var chips = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.PickStateTag)).ToList();
-                                Check(chips.Count == 6 && chips.Select(b => Math.Round(b.ActualHeight, 1)).Distinct().Count() == 1,
-                                      $"05j: every pick chip one height ({string.Join(", ", chips.Select(b => Math.Round(b.ActualHeight, 1)))})");
+                                var labels = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, RoomsStep.FlatLabelTag)).Select(TextOf).ToList();
+                                Check(new[] { "101", "102", "103", "104" }.All(u => labels.Any(t => t.Contains($", Apt {u}", StringComparison.Ordinal)))
+                                      && !said.Any(t => t.StartsWith("Apartment ", StringComparison.Ordinal)),
+                                      "05j: one flat list, no headings: each row says its room and apartment (\"Bedroom 2, Apt 304\")");
+                                Check(FlatTicks.Bedrooms(escapeLine, flatDraft).Count == 6 && said.Contains(FlatTicks.Header(escapeLine, flatDraft)!),
+                                      $"05j: the head counts the bedrooms with one ticked ({FlatTicks.Header(escapeLine, flatDraft)})");
+                            }, width: 680);
+                            // its Save's confirmation: what will be No, Gordium's ticks never touched, every bedroom left with none
+                            Step(make(theme, []), "05n_setup_escape_confirm_flats", 1100, dark, p =>
+                            {
+                                p.Setup("Four flats", flatScreen, flatDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("escape_opening"), ListPages.ConfirmKey("escape_opening")]);
+                                Settle(p.View);
+                                var c = FlatTicks.Confirm(escapeLine, flatDraft, FlatTicks.Seen(FlatTicks.Rows(escapeLine, flatDraft)));
+                                var text = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ConfirmTextTag));
+                                var nos = c.Writes.Where(w => w.Value.Integer == 0).Select(w => FlatTicks.NoName(escapeLine.YesNo.Single(e => e.Id == w.Element))).ToList();
+                                // live check of build 19: what fails first; more Nos than 3 counted, each named in the
+                                // list folded under the words; the room said one way ("Apt")
+                                var noList = FindAll<Expander>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, RoomsStep.NoListTag));
+                                // in a scroll of capped height: open, Go back and Save stay in view (review round 7)
+                                var listed = noList?.Content is ScrollViewer { MaxHeight: RoomsStep.NoListMaxHeight, Content: StackPanel sp } ? sp.Children.OfType<TextBlock>().Select(TextOf).ToList() : [];
+                                Check(text is not null && TextOf(text) == c.Text && c.Without.Count > 0
+                                      && c.Text.StartsWith(c.Without.Count == 1 ? "1 bedroom has no escape window ticked (" : $"{c.Without.Count} bedrooms", StringComparison.Ordinal)
+                                      && c.Without.All(g => c.Text.Contains(g.Name, StringComparison.Ordinal))
+                                      && c.Folded && noList is { IsExpanded: false } && listed.SequenceEqual(nos)
+                                      && c.No > 3 && c.Text.Contains($"{c.No} ", StringComparison.Ordinal) && !c.Text.Contains("Apartment", StringComparison.Ordinal),
+                                      $"05n: what fails first, every bedroom with none named, every No in the folded list ({(text is null ? "none" : TextOf(text))})");
+                                var amber = ((SolidColorBrush)p.View.FindResource(PanelTokens.StatusReview)).Color;
+                                Check(c.Without.Count == 0 || text!.Foreground is SolidColorBrush b && b.Color == amber, "05n: amber when a bedroom is left with none");
+                                Check(FindAll<Button>(p.View).Count(x => x.IsVisible && (Equals(x.Tag, RoomsStep.ConfirmSaveTag) || Equals(x.Tag, RoomsStep.GoBackTag))) == 2
+                                      && !FindAll<Button>(p.View).Any(x => x.IsVisible && Equals(x.Tag, RoomsStep.PageSaveTag)),
+                                      "05n: Save and Go back, the page's Save gone");
+                                // something fails: Go back the primary and first, Save plain (live check of build 19)
+                                var footButtons = FindAll<Button>(p.View).Where(x => x.IsVisible && (Equals(x.Tag, RoomsStep.ConfirmSaveTag) || Equals(x.Tag, RoomsStep.GoBackTag))).ToList();
+                                var primaryStyle = (Style)p.View.FindResource("button.primary");
+                                Check(footButtons.Count == 2 && Equals(footButtons[0].Tag, RoomsStep.GoBackTag)
+                                      && footButtons[0].Style == primaryStyle && footButtons[1].Style != primaryStyle,
+                                      "05n: Go back first and the primary (accent), Save plain, when a bedroom is left with none");
+                                Check(TickBoxes.AllWrites(flatScreen, flatDraft).Count == 0, "05n: nothing written until its Save");
                             }, width: 680);
                             var exitLine = flatScreen.Lines.Single(l => l.Key == "exit_door");
-                            Step(make(theme, []), "05k_setup_unit_doors_one_pick_flats", 900, dark, p =>
+                            Step(make(theme, []), "05k_setup_unit_doors_flat_ticks_flats", 900, dark, p =>
                             {
                                 p.Setup("Four flats", flatScreen, flatDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("exit_door")]);
                                 Settle(p.View);
+                                FlatPage(p, "05k", flatScreen, flatDraft, exitLine);
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-                                var rows = OnePicks.Rows(exitLine, flatDraft);
-                                Check(rows.Select(r => r.Row.Name).SequenceEqual(["Apartment 101", "Apartment 104"]),
-                                      $"05k: a row per apartment with a door out ({string.Join(", ", rows.Select(r => r.Row.Name))})");
-                                var (need, total) = ListPages.Counts(flatScreen, flatDraft, "exit_door");
-                                // the head counts what is not answered, once; the amber line says only what that leaves
-                                Check(rows.All(r => r.State == PickState.GordiumsPick) && said.Contains(ListPages.Progress(need, total))
-                                      && said.Count(t => t.Contains("not answered yet", StringComparison.Ordinal)) == 1,
-                                      $"05k: each apartment's door picked by Gordium; one not-answered count on the page, the head's");
-                                Check(said.Contains(OnePicks.Question("exit_door")) && said.Contains(ListPages.OthersHeading("exit_door", TickBoxes.Of(exitLine, flatDraft).Boxes.Count)),
-                                      "05k: the question, and the corridor's door as a chip under Other doors");
+                                Check(exitLine.NeedsOne.Select(g => g.Name).SequenceEqual(["Apt 101", "Apt 104"])
+                                      && said.Contains(FlatTicks.Header(exitLine, flatDraft)!),
+                                      $"05k: the units needing an exit door counted in the head ({FlatTicks.Header(exitLine, flatDraft)})");
                             }, width: 680);
                             // GOD-21's list pages (Ben, 2026-12-19): step 3 a short list of cards; a card opens its list's own page
                             // in place of them; Back (and Esc) closes it keeping every pick, the card counting those not saved;
@@ -897,50 +882,139 @@ internal static class Program
                                 Check(ListPages.Open(open) == "escape_opening" && title is not null && TextOf(title) == "Escape windows" && Cards().Count == 0
                                       && Tagged(RoomsStep.PageBackTag) is not null,
                                       "05m: a card opens its list's page in place of step 3's cards, Back and its name on top");
-                                var accept = Tagged(RoomsStep.AcceptAllTag);
                                 var foot = FindAll<Border>(p.View).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, SetupView.FootTag));
-                                Check(accept?.Content as string == OnePicks.AcceptWords(2, PendingOthers(navEscape)) && foot is not null && FindAll<Button>(foot).Contains(accept)
-                                      && !FindAll<Button>(foot).Any(b => Equals(b.Tag, SetupView.BackTag)) && !FindAll<SetupView>(p.View).Single().IsAncestorOf(foot),
-                                      "05m: the page's Accept pinned in the foot, outside the scrolling page; Back the head's alone (walkthrough test16)");
+                                var save = Tagged(RoomsStep.PageSaveTag);
+                                Check(save is not null && foot is not null && FindAll<Button>(foot).Contains(save)
+                                      && !FindAll<SetupView>(p.View).Single().IsAncestorOf(foot),
+                                      "05m: the page's Save pinned in the foot, outside the scrolling page");
+                                // live check of build 19: the release of the card's click lands on the row drawn under the
+                                // cursor; a release with no press on the row shows nothing, a press and release on it zooms
+                                var rowFace = FindAll<Border>(p.View).First(x => x.IsVisible && Equals(x.Tag, RoomsStep.FlatRowTag));
+                                void Mouse(RoutedEvent ev) => rowFace.RaiseEvent(new MouseButtonEventArgs(System.Windows.Input.Mouse.PrimaryDevice, 0, MouseButton.Left) { RoutedEvent = ev });
+                                var zoomed = p.Zooms;
+                                Mouse(UIElement.MouseLeftButtonUpEvent);
+                                Check(p.Zooms == zoomed, "05m: a release with no press on the row (the card's click) shows nothing in the model");
+                                Mouse(UIElement.MouseLeftButtonDownEvent);
+                                Mouse(UIElement.MouseLeftButtonUpEvent);
+                                Check(p.Zooms == zoomed + 1, "05m: a click on the row shows it in the model");
                                 var progress = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ProgressTag));
-                                var (need, total) = ListPages.Counts(navScreen, navDraft, "escape_opening");
-                                Check(progress is not null && TextOf(progress) == ListPages.Progress(need, total),
-                                      $"05m: the header counts what is not answered ({(progress is null ? "none" : TextOf(progress))})");
-                                // the architect's own pick on the first bedroom, then Back: kept, counted on the card, nothing written
-                                var first = OnePicks.Rows(navEscape, navDraft).First(r => r.State == PickState.GordiumsPick && r.Row.Options.Count > 1);
-                                var other = first.Row.Options.First(o => o.Id != first.Shown).Id;
-                                navDraft.Pick(Marks.EscapeOpening, first.Row.Key, first.Row.Name, other);
+                                Check(progress is not null && TextOf(progress) == FlatTicks.Header(navEscape, navDraft),
+                                      $"05m: the header counts the bedrooms with one ticked ({(progress is null ? "none" : TextOf(progress))})");
+                                // the architect unticks Gordium's first pre-tick, then Back: kept, counted on the card, nothing written
+                                var first = FlatTicks.Rows(navEscape, navDraft).First(r => r.Source == FlatSource.PreTicked);
+                                var box = FindAll<CheckBox>(p.View).First(b => b.IsVisible && Equals(b.Tag, RoomsStep.FlatBoxTag)
+                                    && System.Windows.Automation.AutomationProperties.GetName(b) == FlatTicks.AccessibleName(navEscape, first));
+                                box.IsChecked = false;
+                                box.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, box));
+                                Settle(p.View);
+                                Check(FlatTicks.Rows(navEscape, navDraft).Single(r => r.E.Id == first.E.Id) is { Ticked: false, Source: FlatSource.Yours } && p.Saved.Count == 0,
+                                      "05m: a click unticks it, the architect's own, nothing written");
                                 Click(Tagged(RoomsStep.PageBackTag));
                                 Settle(p.View);
                                 var unsaved = ListPages.Unsaved(navScreen, navDraft, "escape_opening");
                                 var unsavedLine = CardOf("Escape windows") is { } card ? FindAll<TextBlock>(card).FirstOrDefault(t => Equals(t.Tag, RoomsStep.UnsavedTag)) : null;
-                                Check(ListPages.Open(open) is null && navDraft.Picked(Marks.EscapeOpening, first.Row.Key, first.Row.Name) == other && unsaved > 0
-                                      && unsavedLine is not null && TextOf(unsavedLine) == ListPages.UnsavedWords(unsaved, "pick"),
-                                      $"05m: Back keeps the pick, the card saying {ListPages.UnsavedWords(unsaved, "pick")}");
-                                // Esc closes the page too (its menus' own lists closed)
+                                Check(ListPages.Open(open) is null && unsaved == 1 && unsavedLine is not null && TextOf(unsavedLine) == ListPages.UnsavedWords(navScreen, navDraft, "escape_opening"),
+                                      $"05m: Back keeps the untick, the card saying {ListPages.UnsavedWords(navScreen, navDraft, "escape_opening")}");
+                                // Esc closes the page too
                                 Click(CardOf("Escape windows"));
                                 Settle(p.View);
                                 var inPage = FindAll<TextBlock>(p.View).First(t => t.IsVisible && Equals(t.Tag, RoomsStep.PageTitleTag));
                                 inPage.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(inPage)!, 0, Key.Escape) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
                                 Settle(p.View);
                                 Check(ListPages.Open(open) is null && CardOf("Escape windows") is not null, "05m: Esc closes the page, back to step 3's cards");
-                                // Accept: written whole, back to step 3, which says what was saved
+                                // Save: first the confirmation, nothing written; Go back writes nothing; Save then writes what it said
                                 Click(CardOf("Escape windows"));
                                 Settle(p.View);
-                                var n = OnePicks.AcceptRows(navEscape, navDraft).Count;
-                                var more = PendingOthers(navEscape);
-                                var (ownPicks, ownAnswers) = ListPages.UnsavedParts(navScreen, navDraft, "escape_opening");
-                                var acceptButton = Tagged(RoomsStep.AcceptAllTag);
-                                Check(ownPicks + ownAnswers > 0 && (acceptButton?.Content as string ?? "").EndsWith(" and save " + ListPages.PartsWords(ownPicks, ownAnswers), StringComparison.Ordinal)
-                                      && Tagged(RoomsStep.SaveListTag) is null,
-                                      $"05m: with the architect's own pick unsaved, the one Accept says it saves it too ({acceptButton?.Content})");
-                                Click(acceptButton);
+                                Click(Tagged(RoomsStep.PageSaveTag));
+                                Settle(p.View);
+                                var c = FlatTicks.Confirm(navEscape, navDraft, FlatTicks.Seen(FlatTicks.Rows(navEscape, navDraft)));
+                                var text = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.ConfirmTextTag));
+                                Check(text is not null && TextOf(text) == c.Text && p.Saved.Count == 0 && c.Without.Count > 0,
+                                      "05m: the page's Save shows its confirmation first, nothing written; the unticked bedroom named");
+                                Click(Tagged(RoomsStep.GoBackTag));
+                                Settle(p.View);
+                                Check(p.Saved.Count == 0 && Tagged(RoomsStep.PageSaveTag) is not null, "05m: Go back writes nothing, back to the list");
+                                Click(Tagged(RoomsStep.PageSaveTag));
+                                Settle(p.View);
+                                Click(Tagged(RoomsStep.ConfirmSaveTag));
                                 Settle(p.View);
                                 var savedLine = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, RoomsStep.SavedLineTag));
-                                Check(ListPages.Open(open) is null && Cards().Count > 0 && savedLine is not null
-                                      && TextOf(savedLine) == ListPages.SavedWords(n + ownPicks, more + ownAnswers, "Escape windows")
+                                Check(p.Saved.Count == 1 && p.Saved[0].Writes.Select(w => (w.Element, w.Value.Integer)).SequenceEqual(c.Writes.Select(w => (w.Element, w.Value.Integer)))
+                                      && ListPages.Open(open) is null && savedLine is not null && TextOf(savedLine) == FlatTicks.SavedWords(c.Writes, "Escape windows")
                                       && ListPages.Unsaved(navScreen, navDraft, "escape_opening") == 0,
-                                      $"05m: Accept returns to step 3, saying {(savedLine is null ? "nothing" : TextOf(savedLine))}");
+                                      $"05m: Save writes exactly what it said and returns to step 3, saying {(savedLine is null ? "nothing" : TextOf(savedLine))}");
+                            }, width: 680);
+                            // Save and check is a save (coordinator, 2026-12-20): every window of a bedroom unticked by the
+                            // architect, then Save and check: its confirmation first, nothing saved or checked; Go back
+                            // saves nothing; "Save anyway and check" goes ahead
+                            Step(make(theme, []), "05o_setup_save_and_check_confirm_flats", 900, dark, p =>
+                            {
+                                // the five facts chosen, on the summary, where Save and check is offered and can be clicked
+                                var scDraft = new SetupDraft();
+                                scDraft.Choose(Marks.Zone, "R-3a");
+                                scDraft.Choose(Marks.Use, "multiple_family");
+                                scDraft.Choose(Marks.OccupancyGroups, "R-2");
+                                scDraft.Choose(Marks.StoriesAboveGradePlane, "3");
+                                scDraft.Choose(Marks.SprinklerSystem, "None");
+                                scDraft.Choose(Marks.ProjectWork, "New building");
+                                var scScreen = SetupScreen.Build(flats, flatSides, real, scDraft, setsAsked: true);
+                                var scEscape = scScreen.Lines.Single(l => l.Key == "escape_opening");
+                                var bed = FlatTicks.Bedrooms(scEscape, scDraft).First(g => g.Members.Count > 0);
+                                foreach (var id in bed.Members)
+                                    scDraft.TickMark(Marks.EscapeOpening, id, scEscape.YesNo.Single(e => e.Id == id).Name, false);
+                                var open = new HashSet<string> { SetupPages.SummaryKey, SetupSummary.ConfirmedKey(scScreen, scDraft) };
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Button? Shown(string tag) => FindAll<Button>(p.View).FirstOrDefault(b => b.IsVisible && b.IsEnabled && Equals(b.Tag, tag));
+                                void Click(Button? b) => b?.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, b));
+                                Check(Shown(SetupView.SaveTag) is not null,
+                                      $"05o: Save and check offered and clickable (left: {string.Join(", ", SetupSteps.Of(scScreen, scDraft).Where(st => !st.Done).Select(st => st.Key))})");
+                                var warning = FlatTicks.SaveAndCheckWarning(scScreen, scDraft);
+                                Check(warning is not null && warning.Contains(bed.Name, StringComparison.Ordinal), $"05o: the warning names the bedroom ({warning})");
+                                Click(Shown(SetupView.SaveTag));
+                                Settle(p.View);
+                                var text = FindAll<TextBlock>(p.View).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag));
+                                Check(text is not null && TextOf(text) == warning && p.SaveAndChecks == 0 && Shown(SetupView.SaveTag) is null,
+                                      "05o: Save and check shows the confirmation first, nothing saved or checked, its button gone");
+                                Click(Shown(SetupView.SaveCheckBackTag));
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 0 && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag)),
+                                      "05o: Go back saves nothing and checks nothing");
+                                Click(Shown(SetupView.SaveTag));
+                                Settle(p.View);
+                                // leaving the summary drops it: never kept behind another screen (review round 3)
+                                SetupPages.Show(open, SetupPage.Project);
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Check(!FindAll<TextBlock>(p.View).Any(t => t.IsVisible && Equals(t.Tag, SetupView.SaveCheckConfirmTextTag)) && p.SaveAndChecks == 0,
+                                      "05o: another screen never keeps the confirmation");
+                                SetupPages.Show(open, SetupPage.Summary);
+                                open.Add(SetupSummary.ConfirmedKey(scScreen, scDraft));
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Click(Shown(SetupView.SaveTag));
+                                Settle(p.View);
+                                Click(Shown(SetupView.SaveAnywayTag));
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 1, "05o: Save anyway and check goes ahead");
+                                // review round 4: opened from Check zoning only on step 1, then the last fact typed (no
+                                // redraw): zoning only is no longer offered, so its Save anyway neither shows enabled nor acts
+                                scDraft.Forget(Marks.StoriesAboveGradePlane);
+                                SetupPages.Show(open, SetupPage.Project);
+                                open.Add(FlatTicks.ZoningOnlyConfirmKey);
+                                p.Setup("Four flats", scScreen, scDraft, open, null, live: true);
+                                Settle(p.View);
+                                Check(SetupSteps.ZoningOnly(scScreen, scDraft) && Shown(SetupView.SaveAnywayTag) is not null,
+                                      "05o: from Check zoning only, its Save anyway offered while zoning only is");
+                                var anyway = FindAll<Button>(p.View).Single(b => b.IsVisible && Equals(b.Tag, SetupView.SaveAnywayTag));
+                                var stories = FindAll<TextBox>(p.View).Single(t => t.IsVisible
+                                    && System.Windows.Automation.AutomationProperties.GetName(t).StartsWith("Stories above grade plane", StringComparison.Ordinal));
+                                stories.Text = "3";                     // a keystroke: the draft follows, no redraw
+                                Settle(p.View);
+                                Check(!SetupSteps.ZoningOnly(scScreen, scDraft) && !anyway.IsEnabled, "05o: the last fact typed greys its Save anyway at once");
+                                anyway.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, anyway));
+                                Settle(p.View);
+                                Check(p.SaveAndChecks == 1, "05o: and a click on it then saves and checks nothing (the gate asked again at the click)");
                             }, width: 680);
                             var passLine = flatScreen.Lines.Single(l => l.Key == "pass_through");
                             Check(passLine.YesNo.Any(e => e.Id == "c1") && passLine.NotAsked == 0,
@@ -1647,13 +1721,21 @@ internal static class Program
                         }
                         Check(Save() is { IsEnabled: true }, "16w: an answer chosen, Save is on before the check");
                         p.Click();
+                        Settle(p.View);
+                        // clicked, before Revit takes the check: the results and their foot are still drawn, so Export ▾ is
+                        // there, greyed (GOD-28 review round 13: after Progress it is gone with the results, which proves nothing)
+                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, ResultsView.ExportButtonTag)).ToList() is [_, ..] exports
+                              && exports.All(b => !b.IsEnabled),
+                              "16w: Export ▾ is there and greyed once the check is clicked");
                         p.Progress(CheckStage.Checking, DateTime.Now.AddSeconds(-20));
                         Settle(p.View);
                         // the redesign's "Check running" (PR #544): the results, and their questions card's Save, give way to the progress
                         // card; whatever is still drawn is greyed. Either way it can't be clicked during the check
                         Check(Save() is not { IsEnabled: true }, "16w: Save can't be clicked while the check runs (gone with the results, or greyed)");
-                        Check(FindAll<Button>(p.View).Where(b => b.IsVisible && b.Content as string is "Summary" or "Export to Excel").All(b => !b.IsEnabled),
-                              "16w: Summary and Excel greyed while the check runs");
+                        // Summary and Excel are in the one Export ▾ menu (GOD-28): gone with the results, or its button greyed
+                        Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && b.IsEnabled
+                                                                && (b.Content as string == PaneWords.ExportButton || b.Content as string is "Summary" or "Export to Excel")),
+                              "16w: Export ▾ (Summary, Excel) can't be clicked while the check runs (gone with the results, or greyed)");
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == CheckWords.Waiting)
                               && !FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t) == PaneWords.StaleTopic),
                               "16w: the foot says Checking…, never Stale: run the check again");
@@ -2100,7 +2182,7 @@ internal static class Program
                         Settle(p.View);
                         // the calm pane: the verdict's line says the counts are the last check's
                         Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && (TextOf(t).Contains("needed review", StringComparison.Ordinal)
-                                                                               || TextOf(t).StartsWith("Before the model changed: ", StringComparison.Ordinal))),
+                                                                               || TextOf(t).Contains(" · Before the model changed: ", StringComparison.Ordinal))),
                               "27: counts in the past tense");
                         NoComplies(p.View, "27 stale slim");
                         OutOfDate(p.View, "27 stale slim");
@@ -2315,7 +2397,8 @@ internal static class Program
                                 // the compact lines (2026-12-14): the words above the first fail (188 before), said apart:
                                 // the header, verdict and filter buttons above the tree, and the tree's lines
                                 var said = WordsBeforeFirstFail(p);
-                                var aboveTree = WordsAbove(p, i => i is CodeNodeItem);
+                                // (the Fail filter's list is the numbered letter since GOD-28: its first item is the "tree")
+                                var aboveTree = WordsAbove(p, i => i is CodeNodeItem or FailItemItem);
                                 Console.WriteLine($"40 {tag}: {said} words before the first fail ({aboveTree} above the tree, {said - aboveTree} in its lines)");
                                 // pinned at the compact lines' 94 (50 above the tree, 44 in its 3 lines: 17 names' words, 27
                                 // count marks and numbers); the sub-lines back give 191 (141 in the tree)
@@ -2324,7 +2407,7 @@ internal static class Program
                             }
                             // every book, chapter and section line is ONE line: its name, nothing under it, never wrapped
                             var (treeLines, tall) = NotOneLine(p);
-                            Check(treeLines > 0 && tall.Count == 0,
+                            Check((treeLines > 0 || failing) && tall.Count == 0,
                                   $"40 {tag}: each of the {treeLines} tree lines is one line ({(tall.Count == 0 ? "all" : "not: " + string.Join("; ", tall.Take(3)))})");
                         }
                     });
@@ -2622,8 +2705,12 @@ internal static class Program
                                 var lineSaid = PaneJobs.Line(views.Work, before, section.Rules.Count);
                                 var verdictBox = FindAll<StackPanel>(p.View).FirstOrDefault(b => Equals(b.Tag, ResultsView.VerdictTag));
                                 var shown = verdictBox is null ? "" : string.Join(" | ", FindAll<TextBlock>(verdictBox).Select(TextOf));
-                                Check(shown.Contains(lineSaid, StringComparison.Ordinal) && lineSaid.Contains(PaneJobs.SectionsWords(before.Sections), StringComparison.Ordinal),
-                                      $"40m {tag}: the line still says {PaneJobs.SectionsWords(before.Sections)}, its rules reviewed beside them ({lineSaid} / {shown})");
+                                // and its "N to do" is still the two job buttons added, from before the tick (GOD-28: the
+                                // counts add up on screen; GOD-30: the section's rules said reviewed beside it)
+                                Check(shown.Contains(lineSaid, StringComparison.Ordinal)
+                                      && (before.ToDo == 0 || lineSaid.Contains($"{before.ToDo} to do", StringComparison.Ordinal))
+                                      && lineSaid.Contains($"{RuleCounts.RulesWords(section.Rules.Count)} reviewed by you", StringComparison.Ordinal),
+                                      $"40m {tag}: the line still says {before.ToDo} to do, its rules reviewed beside them ({lineSaid} / {shown})");
                                 list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
                                 // its rows still Architect review, each "Reviewed by you · still open" (GOD-30 review rounds 2
                                 // and 3: read off what the pane drew, every place of the section, never an empty list): its
@@ -2765,8 +2852,8 @@ internal static class Program
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 // the line under the verdict says the rules done (GOD-20: the fold at the foot that said them is gone)
-                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules checked by you", StringComparison.Ordinal)),
-                                      $"40g {tag}: the line says the 2 rules checked by you");
+                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules reviewed by you", StringComparison.Ordinal)),
+                                      $"40g {tag}: the line says the 2 rules reviewed by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
@@ -2875,11 +2962,12 @@ internal static class Program
                         Step(make(theme, groupAsked), $"41a_issue_groups_{tag}", 900, dark, p =>
                         {
                             p.Show(title, when, rows, labels, facts: facts);
-                            if (!failGroup)
-                                p.Toggle(PaneTree.FilterKey(PaneFilter.NeedsInput));
+                            // a group of fails is in the tree under All (the Fail filter's list is the numbered letter
+                            // since GOD-28: a rule failing in several places one item there, Show N)
+                            p.Toggle(PaneTree.FilterKey(failGroup ? PaneFilter.All : PaneFilter.NeedsInput));
                             Settle(p.View);
                             var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
-                            for (var i = 0; i < 40 && !list.Items.OfType<IssueGroupItem>().Any(); i++)
+                            for (var i = 0; i < 40 && !list.Items.OfType<IssueGroupItem>().Any(g => !failGroup || g.Entry.Group.Status == RowStatus.Fail); i++)
                             {
                                 var shut = list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.CanOpen && !n.Entry.Open);
                                 if (shut is null)
@@ -2922,6 +3010,11 @@ internal static class Program
                                   && under.All(r => r.Mark is { InGroup: true } && r.Mark.Status == g.Status),
                                   $"41a {tag}: Show lists its {g.Rows.Count} results right under it, each its own row");
                             Check(Equals(Bar(), countsBefore), $"41a {tag}: the counts the same, folded or open");
+                            if (opened is not null)
+                            {
+                                list.ScrollIntoView(opened);                         // drawn (a long list under All)
+                                Settle(p.View);
+                            }
                             if (opened is not null && list.ItemContainerGenerator.ContainerFromItem(opened) is ListBoxItem ob
                                 && FindAll<Button>(ob).FirstOrDefault(b => Equals(b.Tag, EntryView.IssueSelectTag)) is { } all)
                             {
@@ -3429,7 +3522,7 @@ internal static class Program
         p.Setup(title, screen, new SetupDraft(), [SetupPages.RoomsKey]);
         Settle(p.View);
         var form = FindAll<SetupView>(p.View).Single();
-        var status = line.OnePick.Count > 0 ? OnePicks.CardLine(line, null)
+        var status = FlatTicks.Applies(line) ? FlatTicks.CardLine(line, null)
             : line.YesNo.Count > 0 || line.Picks.Count > 0 ? ListPages.CardLine(screen, null, line) : RoomsMarks.NeedsLine(line);
         var said = SetupSteps.SuggestsLine(line)!;
         var card = FindAll<DockPanel>(form).FirstOrDefault(d => d.IsVisible && Equals(d.Tag, RoomsStep.NeedsTag)
@@ -3440,33 +3533,51 @@ internal static class Program
         p.Setup(title, screen, new SetupDraft(), [SetupPages.RoomsKey, RoomsStep.OpenKey(line.Key)]);
         Settle(p.View);
         var shown = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
-        if (line.OnePick.Count > 0)
+        if (FlatTicks.Applies(line))
         {
-            // one pick per bedroom or apartment (Ben, 2026-12-19): Accept N picks for Gordium's, and why it picked them
-            // said once under the rows
-            var n = OnePicks.Rows(line, null).Count(r => r.State == PickState.GordiumsPick);
-            var words = OnePicks.AcceptWords(n, PendingOthers(line));
-            var accepts = FindAll<Button>(p.View).Where(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Accept", StringComparison.Ordinal)).ToList();
-            Check(shown.Contains(OnePicks.WhyPicks(line.Key)) && (n + PendingOthers(line) == 0 || accepts.Count == 1 && accepts[0].Content as string == words),
-                  $"{what}: the “{RoomsMarks.PlainName(line)}” page says why its picks, and its one {words}");
-            var others = TickBoxes.Of(line, null).Boxes.Count;
-            Check(others == 0 || shown.Contains(ListPages.OthersHeading(line.Key, others)) && shown.Contains(ListPages.OthersWhy(line.Key)),
-                  $"{what}: the other windows and doors a section of their own, saying why ({others})");
+            // a flat tick list (Ben, 2026-12-20): no Accept, one Save (its confirmation first), the pre-ticks said once on top
+            Check(!FindAll<Button>(p.View).Any(b => b.IsVisible && (b.Content as string ?? "").StartsWith("Accept", StringComparison.Ordinal))
+                  && (FlatTicks.PreTickLine(line, null) is not { } pre || shown.Contains(pre)),
+                  $"{what}: the “{RoomsMarks.PlainName(line)}” page has no Accept, and says Gordium pre-ticked");
             return;
         }
         // a chip page's one Accept counts its chips' suggestions ("Accept 72"); a review or menu page's, "Accept all N"
-        var acceptSays = line.YesNo.Count > 0 ? OnePicks.AcceptWords(0, PendingOthers(line)) : RoomsMarks.AcceptAll(line.Suggestions.Count);
+        var acceptSays = line.YesNo.Count > 0 ? $"Accept {PendingOthers(line)}" : RoomsMarks.AcceptAll(line.Suggestions.Count);
         var all = FindAll<Button>(p.View).SingleOrDefault(b => b.IsVisible && Equals(b.Tag, RoomsStep.AcceptAllTag)
             && b.Content is string c && c == acceptSays);
         Check(all is not null && (line.YesNo.Count > 0 || all.ToolTip is string tip && tip.Contains(said, StringComparison.Ordinal)),
               $"{what}: on the “{RoomsMarks.PlainName(line)}” page, its “{acceptSays}”" + (line.YesNo.Count > 0 ? "" : $" says “{said}”") + (all is null ? " (no Accept)" : ""));
     }
 
-    /// <summary>Gordium's suggestions on a pick page's other chips, which its one Accept takes with the picks.</summary>
+    /// <summary>Gordium's suggestions on a chip page's chips, which its one Accept takes.</summary>
     private static int PendingOthers(ChecklistLine line)
     {
         var shown = TickBoxes.Of(line, null).Boxes.Where(b => b.Pending).Select(b => b.Id).ToHashSet(StringComparer.Ordinal);
         return line.Suggestions.Count(x => !x.OnType && shown.Contains(x.Element));
+    }
+
+    /// <summary>A flat tick list's page (Ben, 2026-12-20): every window (or door) asked one row, its tick box as the model and
+    /// the draft say (a pre-tick a plain tick, never "suggested"), its mark, size and room; "not answered" on each blank;
+    /// the pre-tick line once on top; no menu; nothing written; one Save, the primary.</summary>
+    private static void FlatPage(Pane p, string what, SetupScreen screen, SetupDraft draft, ChecklistLine line)
+    {
+        var rows = FlatTicks.Rows(line, draft);
+        var drawn = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.FlatRowTag)).ToList();
+        Check(drawn.Count == rows.Count && rows.Count == line.YesNo.Count, $"{what}: each one asked a row ({drawn.Count} of {line.YesNo.Count})");
+        var labels = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, RoomsStep.FlatLabelTag)).Select(TextOf).ToList();
+        Check(labels.SequenceEqual(rows.Select(FlatTicks.Label)), $"{what}: each row its mark, size and room, in the page's order");
+        var boxes = FindAll<CheckBox>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.FlatBoxTag)).ToList();
+        Check(boxes.Select(b => b.IsChecked == true).SequenceEqual(rows.Select(r => r.Ticked)), $"{what}: each box ticked as its row ({rows.Count(r => r.Ticked)} ticked)");
+        var blanks = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.BlankTag) && TextOf(t) == FlatTicks.NotAnsweredWord);
+        Check(blanks == rows.Count(r => r.Source == FlatSource.NotAnswered), $"{what}: \"not answered\" on each blank ({blanks})");
+        var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+        Check(!said.Any(t => t.Contains("suggest", StringComparison.OrdinalIgnoreCase)), $"{what}: no \"suggested\" on the page");
+        var pre = FlatTicks.PreTickLine(line, draft);
+        Check(pre is null || said.Count(t => t == pre) == 1, $"{what}: the pre-tick line once ({pre})");
+        Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible), $"{what}: no menu");
+        Check(TickBoxes.AllWrites(screen, draft).Count == 0 && ListPages.Writes(screen, draft, line.Key).Count == 0, $"{what}: nothing written before Save");
+        var primary = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.PageSaveTag)).ToList();
+        Check(primary.Count == 1 && primary[0].Content as string == FlatTicks.SaveWord, $"{what}: one Save, in the foot");
     }
 
     /// <summary>On a form with nothing set, the review colour only on what waits on the architect (Decision 4, Ben
@@ -3550,7 +3661,11 @@ internal static class Program
         Settle(p.View);
         var verdict = CalmPane.Verdict(rows, new DateTime(2026, 12, 1, 9, 30, 0));
         var box = FindAll<StackPanel>(p.View).FirstOrDefault(b => b.IsVisible && Equals(b.Tag, ResultsView.VerdictTag));
-        Check(box is not null && FindAll<TextBlock>(box).Any(t => TextOf(t) == verdict.Title), $"{tag}: the verdict at the top ({verdict.Title})");
+        // the verdict ONE line (Ben, 2026-12-20): its title, then its counts, what isn't checked among them, all drawn
+        var oneLine = CalmPane.OneLine(CalmPane.Verdict(rows, new DateTime(2026, 12, 1, 9, 30, 0), jobs: true), CalmPane.Showing(rows, verdict));
+        var drawnLine = box is null ? null : FindAll<TextBlock>(box).FirstOrDefault(t => Equals(t.Tag, ResultsView.VerdictLineTag));
+        Check(drawnLine is not null && TextOf(drawnLine) == oneLine && drawnLine.TextWrapping == TextWrapping.Wrap && drawnLine.TextTrimming == TextTrimming.None,
+              $"{tag}: the verdict at the top, one line, nothing cut ({(drawnLine is null ? "none" : TextOf(drawnLine))})");
         var work = rows.Views!.Work;
         // GOD-20: the rules left to the architect's own check are Architect review's, counted on its button: those to check
         // against the code's words one per law section (each section with an open place once), every other rule under
@@ -3587,24 +3702,36 @@ internal static class Program
         var jobs = PaneJobs.Of(rows.Views!).Counts;
         Check(bar is not null && PaneTree.Filters.All(f => FindAll<TextBlock>(bar).Any(t => TextOf(t) == PaneTree.ChipWords(f, counts, jobs))),
               $"{tag}: the filter buttons say the verdict line's counts ({counts.Short}; jobs {jobs})");
-        // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart
-        // (GOD-20: the law sections of rules to check by hand said apart, each once: "N to do · M sections to check by hand")
-        Check(!work.Told || jobs.Items == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains($"{jobs.Items} to do", StringComparison.Ordinal)),
-              $"{tag}: the line under the verdict says the {jobs.Items} things to do");
-        Check(!work.Told || jobs.Sections == 0 || FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(PaneJobs.SectionsWords(jobs.Sections), StringComparison.Ordinal)),
-              $"{tag}: the line under the verdict says the {jobs.Sections} sections to check by hand");
-        var failRows = Results(FindAll<ListBox>(p.View).First(l => l.IsVisible)).Count(r => r.Status == RowStatus.Fail);
+        // the pane's line counts jobs (plan A4): its things to do said, never "wait on you" where jobs are told apart; the
+        // counts add up on screen (Ben, 2026-12-20): "N to do" is the Needs input and Architect review buttons added
+        var toDo = PaneTree.JobCount(PaneFilter.NeedsInput, jobs) + PaneTree.JobCount(PaneFilter.Review, jobs);
+        Check(!work.Told || toDo == 0 || (drawnLine is not null && TextOf(drawnLine).Contains($" · {toDo} to do", StringComparison.Ordinal)
+                                          && !TextOf(drawnLine).Contains(" to review", StringComparison.Ordinal)),
+              $"{tag}: the verdict's line says the {toDo} things to do, the two job buttons added");
+        // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)
+        var shownList = FindAll<ListBox>(p.View).First(l => l.IsVisible);
+        var failRows = Results(shownList).Count(r => r.Status == RowStatus.Fail) + shownList.Items.OfType<FailItemItem>().Count();
         Check(failRows > 0 == failing, $"{tag}: a fail shown at first exactly when something fails ({failing}, {failRows})");
+        Check(shownList.Items.OfType<FailItemItem>().Count() == FailLetter.Of(rows.Views!).Count,
+              $"{tag}: every failing rule numbered in the letter ({FailLetter.Of(rows.Views!).Count})");
         Check(!FindAll<ComboBox>(p.View).Any(c => c.IsVisible && Equals(c.Tag, ResultsView.CodeMenuTag)), $"{tag}: the code menu folded under Details");
         Check(!FindAll<DockPanel>(p.View).Any(d => d.IsVisible && Equals(d.Tag, EntryView.TopicTag)), $"{tag}: no topics (GOD-7: by code book)");
         var list = FindAll<ListBox>(p.View).First(l => l.IsVisible);
         var books = list.Items.OfType<CodeNodeItem>().Where(i => i.Entry.Depth == 0).Select(i => i.Entry.Node.Title).ToList();
-        // under the filter a check opens on (Fail when anything fails), the books holding a fail; else every book
+        // under the filter a check opens on: All, every book its line; Fail (when anything fails), the letter alone, each
+        // book holding no fail said in a grey line (a filter never hides a book silently)
         var opensOn = PaneTree.OpensOn(rows.Views!);
         var tally = PaneTree.Count(rows.Views!);
-        var wantBooks = rows.Views!.Code.Where(c => opensOn == PaneFilter.All || tally.Holds(c, RowStatus.Fail)).Select(c => c.Title).ToList();
-        Check(books.Count > 0 && books.SequenceEqual(wantBooks),
-              $"{tag}: each code book its one line, in the code's order, under {opensOn} ({string.Join(" | ", books)})");
+        if (opensOn == PaneFilter.All)
+            Check(books.Count > 0 && books.SequenceEqual(rows.Views!.Code.Select(c => c.Title)),
+                  $"{tag}: each code book its one line, in the code's order, under All ({string.Join(" | ", books)})");
+        else
+        {
+            var hiddenBooks = list.Items.OfType<HiddenBookItem>().Select(h => h.Entry.Book).ToList();
+            var wantHidden = rows.Views!.Code.Where(c => !tally.Holds(c, RowStatus.Fail) || c.Greyed).Select(c => FailLetter.BookName(c.Title)).ToList();
+            Check(books.Count == 0 && hiddenBooks.SequenceEqual(wantHidden),
+                  $"{tag}: under {opensOn} the letter alone, a grey line for each book with no fail ({string.Join(" | ", hiddenBooks)})");
+        }
         var inOthers = CalmPane.BookOf(rows.Views!).Where(b => b.Value == ResultViews.Unplaced).Select(b => b.Key).ToList();
         // no row in a catch-all of no book: every line is in its code book (the coordinator's final pass, 2026-12-08)
         Check(inOthers.Count == 0, $"{tag}: every line in its own code book, none in {ResultViews.Unplaced} ({string.Join(", ", inOthers.Take(5))})");
@@ -3982,7 +4109,8 @@ internal static class Program
 
     /// <summary>The first failing line the list shows: a fail's row, or a group of fails (GOD-17), whichever is first.</summary>
     internal static object? FirstFail(ListBox list) =>
-        list.Items.Cast<object>().FirstOrDefault(i => i is RowItem { Mark.Status: RowStatus.Fail } || i is IssueGroupItem { Entry.Group.Status: RowStatus.Fail });
+        list.Items.Cast<object>().FirstOrDefault(i => i is RowItem { Mark.Status: RowStatus.Fail } || i is IssueGroupItem { Entry.Group.Status: RowStatus.Fail }
+                                                      || i is FailItemItem);
 
     /// <summary>The words drawn above the first failing row (the verdict, the buttons, the lines down to it): how much an
     /// architect reads before the first fail.</summary>
