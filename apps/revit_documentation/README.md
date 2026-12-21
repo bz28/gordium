@@ -30,7 +30,13 @@ It installs to `%LOCALAPPDATA%\GordiumDocs`, for your Windows user only, and run
 3. Step 1: confirm the suggested uses, one by one or all at once. Choose a use where the panel has none. For an enclosed space with no room, choose **Place room** or **Not a room**.
 4. Click **Next**.
 5. Step 2: answer the questions, then approve the groups. The plan shows each room's group in colour. This is a preview, not part of the model. Click **Next**.
-6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why.
+6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why. Click **Next**.
+7. Step 7, Connect rooms (2025 BCNYS §1016.2): Gordium lists every door once with the room on each side, and follows every room through doors, corridors and other rooms to the exits. You answer only what the model can't say, all on this page:
+   - **Exits.** Gordium suggests the doors that lead outside or into a stair. Only your **Yes** makes one an exit.
+   - **Who can pass each door:** public, staff only, or can be locked. **All public, none lockable** answers every unanswered door at once; then change the exceptions. "Staff only" is Gordium's reading of Iwo's deck, not the code's wording.
+   - **For each room a way out crosses:** can it be locked, and may a way out pass through it.
+
+   A room **connects** when it reaches a confirmed exit through doors its people can pass and rooms a way out may cross. A way never counts through a kitchen, storage room, closet, elevator, another dwelling unit, or (from a home) a bedroom or bathroom, whatever is answered. Anything unanswered is "needs input", never a pass. An open room's ways are drawn on the plan (green: counts; amber: something to answer; grey with a red cross: ruled out) with every door's number; **Whole floor** shows every room's. The lines show which doors a way uses; they are not measured paths. This is a preview, not part of the model.
 
 Clicking a row shows its room in Revit. Selecting a room in Revit opens its row. If the panel says the model changed, click **Check again**.
 
@@ -45,7 +51,7 @@ Clicking a row shows its room in Revit. Selecting a room in Revit opens its row.
 
 ## What is written into the model
 
-The first click that confirms, answers or approves adds five text parameters to the project.
+The first click that confirms, answers or approves adds six text parameters to the project.
 
 | Mark | Kept on | Holds |
 |---|---|---|
@@ -54,6 +60,7 @@ The first click that confirms, answers or approves adds five text parameters to 
 | `Gordium: Occupancy group` | Room | The approved group |
 | `Gordium: Not rooms` | Project Information | Spaces you said are not rooms |
 | `Gordium: Mixed use` | Project Information | Each story's saved mixed-use approach, main group, story number and stated floor area |
+| `Gordium: Connect rooms` | Door and Room | Step 7's answers: on a door, whether it is an exit and who can pass it; on a room, whether it can be locked and whether a way out may pass through it |
 
 Approving a group also fills in the room's own **Occupancy** field, if it is blank or holds the last approved group. Other text there is left alone. Revit may not let the field be filled in for rooms in repeated groups or key schedules. The approval is still kept, and the panel says how many rooms were affected.
 
@@ -64,5 +71,6 @@ Approving a group also fills in the room's own **Occupancy** field, if it is bla
 | Path | Contents |
 |---|---|
 | `src\` | The panel: `DocPane.cs` (the pane), `RoomRead.cs` (what is read from the model), `DocJob.cs` (writes, one undo per click), `DocMarks.cs` (the marks), `Checker.cs` (the Python checker, kept running) |
+| `src\DocPane.Connect.cs`, `ConnectRead.cs`, `RoutePreview.cs` | Step 7: its page, the doors and what they join as read from the model, and the routes drawn over the plan |
 | `src\gordium_look\` | Copies of Gordium's pane look (colours, fonts, styles), so the two panels look alike |
 | `tools\pane_render\` | Draws the pane off-screen from a sample read, with no Revit (`render.sh <script.json> <out dir> [python.exe]`; the Python given, else `GORDIUM_PYTHON`, else this repo's `.venv`) |

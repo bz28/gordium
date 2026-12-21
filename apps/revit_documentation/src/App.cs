@@ -36,6 +36,7 @@ public sealed class App : IExternalApplication
                 job.Changed(e.GetDocument(), e.Operation is UndoOperation.TransactionUndone or UndoOperation.TransactionRedone, e.GetTransactionNames()));
             app.ControlledApplication.DocumentClosed += (_, _) => job.Guard(() => { if (!job.Open) job.Seen(null); });
             PlanPreview.Register();
+            RoutePreview.Register();
             Trial.Start(app);
         }
         catch (Exception x) { Settings.Log("startup: " + x); }

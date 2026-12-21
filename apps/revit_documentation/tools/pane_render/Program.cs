@@ -95,7 +95,8 @@ internal static class Program
                 foreach (var one in w["writes"]!.AsArray().Select(x => x!))
                 {
                     var (element, mark) = (one["element"]!.GetValue<string>(), one["mark"]!.GetValue<string>());
-                    var on = element == "project" ? Read["building"]! : Read["rooms"]!.AsArray().First(r => r!["id"]!.GetValue<string>() == element)!;
+                    var on = mark == "connect" ? Read["connect"]!["doors"]!.AsArray().Concat(Read["connect"]!["rooms"]!.AsArray()).First(e => e!["id"]!.GetValue<string>() == element)!
+                        : element == "project" ? Read["building"]! : Read["rooms"]!.AsArray().First(r => r!["id"]!.GetValue<string>() == element)!;
                     on[mark] = one["text"]!.GetValue<string>();
                 }
                 Check(false);
@@ -106,5 +107,6 @@ internal static class Program
         public void Place(string space) => Said.Add("place " + space);
         public void Plan(string level, bool any) => Said.Add($"plan {level}{(any ? " if none" : "")}");
         public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}");
+        public void Routes(RouteDrawing drawing) => Said.Add($"routes {drawing.Routes.Count} ({string.Join(", ", drawing.Routes.GroupBy(r => r.State).Select(g => $"{g.Count()} {g.Key}"))}), doors {drawing.Doors.Count}");
     }
 }

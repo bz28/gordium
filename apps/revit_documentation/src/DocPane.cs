@@ -23,6 +23,8 @@ internal interface IDocActions
     void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at);
     void Place(string space);
     void Preview(IReadOnlyList<Shade> shades, bool outlines = false);
+    /// <summary>Step 07's routes and door numbers drawn over the plans; none to take them off.</summary>
+    void Routes(RouteDrawing drawing);
     /// <summary>The level's plan brought to the front; `any`: only when none of the plans looked at is there already.</summary>
     void Plan(string level, bool any);
 }
@@ -35,7 +37,7 @@ internal sealed record FloorPlan(string Id, string Name, string Level, string Le
 
 /// <summary>The Documentation pane: step 01 (confirm room use), step 02 (occupancy group) and step 03 (mixed uses). It shows the
 /// checker's answer and decides nothing: every word of a result, count and group is the answer's.</summary>
-internal sealed class DocPane : UserControl
+internal sealed partial class DocPane : UserControl
 {
     private readonly IDocActions _do;
     private readonly StackPanel _band = new() { Margin = new Thickness(12, 8, 12, 8) };      // the header: the project, and when
@@ -213,6 +215,7 @@ internal sealed class DocPane : UserControl
     private static string? Use(JsonNode i) => Str(i, "use");
 
     private IEnumerable<JsonNode> Items() => _answer?["code"] is { } code ? Arr(code["rooms"])
+        : Step == 7 ? Arr(_answer?["connect"]?["items"])                // step 07's rows are its own (DocPane.Connect.cs)
         : Arr(_answer?["view"]?["items"]).Where(i => i["step"]!.GetValue<int>() == Step);
     private JsonNode? Find(string id) => Items().FirstOrDefault(i => Id(i) == id);
     /// <summary>The level picked, and what belongs to no one level: rooms not placed, say, stay to be settled.</summary>
@@ -378,7 +381,7 @@ internal sealed class DocPane : UserControl
         if (open is not null && Find(open) is { } it && _level is not null && !Strs(it["level"]).Contains(_level))
             _level = Level(it);
         Draw();
-        if (step is 2 or 3)
+        if (step is 2 or 3 or 7)
             OnAPlan();
         Shades();
         if (open is null)
@@ -408,14 +411,25 @@ internal sealed class DocPane : UserControl
             return;
         }
         var code = _answer!["code"] is not null;
-        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(Step - 1); }));
-        if (code || Step == 3)
+        line.Children.Add(Look.Button("Back", false, () => { if (code || Step == 1) Pick(); else GoTo(StepBefore(Step)); }));
+        if (code)
             return;
+        if (Step == 3)
+        {
+            if (StepAfter(3) is { } after)
+                Right(Look.Button("Next", _answer!["steps"]?["3"]?["done"]?.GetValue<bool>() == true, () => GoTo(after)));
+            return;
+        }
         if (Shown().Count(Left) is > 0 and var left)
         {
             var next = Look.Link($"{left} left", "Next one left", Next);
             next.Margin = new Thickness(8, 0, 0, 0);
             line.Children.Add(next);
+        }
+        if (Step == 7)
+        {
+            Right(Look.Button("Next room", true, NextRoom));
+            return;
         }
         var on = _open is null ? null : Find(_open);
         // the open room's own button, and beside it the one for every room ready
@@ -468,7 +482,9 @@ internal sealed class DocPane : UserControl
                     rows.Add(Building);
                 rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
             }
-            foreach (var i in Step == 3 ? [] : Shown())
+            if (code is null && Step == 7)
+                rows.AddRange(ConnectTop());
+            foreach (var i in Step == 3 ? [] : code is null && Step == 7 ? Filtered() : Shown())
             {
                 // a heading where a level's rooms begin, while every level is listed
                 if (_level is null && i["level"] is JsonArray { Count: 1 } && Str(i, "id") != "spaces:bare" && Level(i) is { } level && level != on)
@@ -481,12 +497,15 @@ internal sealed class DocPane : UserControl
             }
         }
         _list.Fill(rows);
+        Routed();                                   // step 07's routes follow what is listed and open
     }
 
     // ---- a row and its card ------------------------------------------------------------------------------------------
 
     private Border Row(JsonNode i)
     {
+        if (Step == 7)
+            return ConnectRow(i);
         var open = _open == Id(i);
         var (mark, edge, ink) = Mark(Str(i, "filter")!);
         var line = new DockPanel();

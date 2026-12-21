@@ -77,12 +77,15 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
                 Plans();                    // a plan just made, or rooms just placed
             if (_shades.Count > 0 && doc is not null)
                 On(ui => PlanBadges.Show(ui, _shades));      // another view of it may be in front
+            if (RoutePreview.Instance.Any && doc is not null)
+                On(RoutePreview.Instance.Seen);
             return;
         }
         _doc = doc;
         Working = false;
         PlanPreview.Instance.Clear();
         PlanBadges.Clear();
+        RoutePreview.Instance.Clear();
         _shades = [];
         _plans = [];
         Pane.Project(doc?.Title);
@@ -306,6 +309,7 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
                     "group" => on?.get_Parameter(DocMarks.OccupancyGroup.Guid),
                     "not_rooms" => on?.get_Parameter(DocMarks.NotRooms.Guid),
                     "mixed_use" => on?.get_Parameter(DocMarks.MixedUse.Guid),
+                    "connect" => on?.get_Parameter(DocMarks.Connect.Guid),
                     "occupancy" => on?.get_Parameter(BuiltInParameter.ROOM_OCCUPANCY),
                     _ => throw new InvalidOperationException("the checker named a mark this add-in doesn't know: " + mark),
                 };
@@ -380,6 +384,12 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
                 PlanPreview.Instance.Outline(ui, outlines ? new(RoomRead.Outlines) : []);
             PlanBadges.Show(ui, shades);
         }
+    });
+
+    public void Routes(RouteDrawing drawing) => Do(app =>
+    {
+        if (app.ActiveUIDocument is { } ui && Open && ui.Document.Equals(_doc))
+            RoutePreview.Instance.Set(ui, drawing);
     });
 
     public void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at) => On(ui =>

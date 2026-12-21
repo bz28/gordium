@@ -28,7 +28,11 @@ internal static class DocMarks
         "Each story's mixed-use approach (accessory, nonseparated or separated, 2025 BCNYS 508), its main group and its stated floor area, as the architect saved them (Documentation, step 03).",
         BuiltInCategory.OST_ProjectInformation);
 
-    internal static readonly IReadOnlyList<DocMark> All = [Use, Answers, OccupancyGroup, NotRooms, MixedUse];
+    internal static readonly DocMark Connect = new("Gordium: Connect rooms", new("5b62a177-4c7a-41e3-9c9b-45f6ecd16085"),
+        "What the architect answered for a way out (Documentation, step 07, 2025 BCNYS 1016.2). On a door: whether it is an exit, and who can pass it. On a room: whether it can be locked, and whether a way out may pass through it.",
+        BuiltInCategory.OST_Doors, BuiltInCategory.OST_Rooms);
+
+    internal static readonly IReadOnlyList<DocMark> All = [Use, Answers, OccupancyGroup, NotRooms, MixedUse, Connect];
 
     // Gordium's own room marks, read only (Marks.cs): the Table 1004.5 row, and the egress use
     internal static readonly Guid Function = new("de595662-5386-4cab-9245-600eefb9462d");

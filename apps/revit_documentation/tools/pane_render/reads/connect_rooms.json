@@ -1,0 +1,453 @@
+{
+ "format": "gordium_docs_read/1",
+ "project": "Connect rooms (sample)",
+ "phase": "New Construction",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "Level 1",
+   "elevation_ft": 0
+  }
+ ],
+ "rooms": [
+  {
+   "id": "main",
+   "name": "Main corridor",
+   "number": "100",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 600.0,
+   "use": "Corridor or hall",
+   "facts": null,
+   "group": "none"
+  },
+  {
+   "id": "side",
+   "name": "Side corridor",
+   "number": "101",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 180.0,
+   "use": "Corridor or hall",
+   "facts": null,
+   "group": "none"
+  },
+  {
+   "id": "dining",
+   "name": "Dining",
+   "number": "102",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 1200.0,
+   "use": "Dining, tables and chairs",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "bar",
+   "name": "Bar",
+   "number": "103",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 540.0,
+   "use": "Bar or tavern, standing",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "apt",
+   "name": "Apartment",
+   "number": "104",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 192.0,
+   "use": "Dwelling unit, whole",
+   "facts": null,
+   "group": "R-2"
+  },
+  {
+   "id": "mech",
+   "name": "Mechanical",
+   "number": "105",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 168.0,
+   "use": "Mechanical or electrical room",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "banq",
+   "name": "Banquet",
+   "number": "106",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 720.0,
+   "use": "Banquet hall, chairs only",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "shop",
+   "name": "Shop",
+   "number": "107",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 528.0,
+   "use": "Retail sales floor",
+   "facts": null,
+   "group": "M"
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "number": "108",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 624.0,
+   "use": "Commercial kitchen",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "staff",
+   "name": "Staff room",
+   "number": "109",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 336.0,
+   "use": "Common room or lounge, tables and chairs",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "lounge",
+   "name": "Lounge",
+   "number": "110",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 480.0,
+   "use": "Common room or lounge, tables and chairs",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "cloak",
+   "name": "Cloak room",
+   "number": "111",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 432.0,
+   "use": "Locker or changing room",
+   "facts": null,
+   "group": "A-2"
+  }
+ ],
+ "unread_levels": [],
+ "groups_elsewhere": [],
+ "empty_areas": [],
+ "building": {
+  "groups": null,
+  "facts": "governing_code=Building Code",
+  "not_rooms": null,
+  "dwelling_units": null
+ },
+ "connect": {
+  "doors": [
+   {
+    "id": "door1",
+    "level": "L1",
+    "at": [
+     6.0,
+     30.0
+    ],
+    "sides": [
+     "dining",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door2",
+    "level": "L1",
+    "at": [
+     34.0,
+     30.0
+    ],
+    "sides": [
+     "dining",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door3",
+    "level": "L1",
+    "at": [
+     46.0,
+     3.0
+    ],
+    "sides": [
+     "bar",
+     "side"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door4",
+    "level": "L1",
+    "at": [
+     54.0,
+     30.0
+    ],
+    "sides": [
+     "apt",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door5",
+    "level": "L1",
+    "at": [
+     69.0,
+     30.0
+    ],
+    "sides": [
+     "mech",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door6",
+    "level": "L1",
+    "at": [
+     80.0,
+     30.0
+    ],
+    "sides": [
+     "banq",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door7",
+    "level": "L1",
+    "at": [
+     5.0,
+     36.0
+    ],
+    "sides": [
+     "shop",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door8",
+    "level": "L1",
+    "at": [
+     28.0,
+     36.0
+    ],
+    "sides": [
+     "kitchen",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door9",
+    "level": "L1",
+    "at": [
+     48.0,
+     48.0
+    ],
+    "sides": [
+     "staff",
+     "kitchen"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door10",
+    "level": "L1",
+    "at": [
+     72.0,
+     36.0
+    ],
+    "sides": [
+     "lounge",
+     "main"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door11",
+    "level": "L1",
+    "at": [
+     82.0,
+     48.0
+    ],
+    "sides": [
+     "cloak",
+     "lounge"
+    ],
+    "mark": null,
+    "connect": "access=Public"
+   },
+   {
+    "id": "door12",
+    "level": "L1",
+    "at": [
+     0.0,
+     33.0
+    ],
+    "sides": [
+     "main",
+     null
+    ],
+    "mark": null,
+    "connect": "exit=Yes; access=Public"
+   },
+   {
+    "id": "door13",
+    "level": "L1",
+    "at": [
+     100.0,
+     33.0
+    ],
+    "sides": [
+     "main",
+     null
+    ],
+    "mark": null,
+    "connect": "exit=Yes; access=Public"
+   }
+  ],
+  "joins": [
+   {
+    "id": "join1",
+    "level": "L1",
+    "at": [
+     43.0,
+     30.0
+    ],
+    "sides": [
+     "side",
+     "main"
+    ]
+   }
+  ],
+  "rooms": [
+   {
+    "id": "main",
+    "at": [
+     50.0,
+     33.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "side",
+    "at": [
+     43.0,
+     15.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "dining",
+    "at": [
+     20.0,
+     15.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "bar",
+    "at": [
+     61.0,
+     9.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "apt",
+    "at": [
+     54.0,
+     24.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "mech",
+    "at": [
+     69.0,
+     24.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "banq",
+    "at": [
+     88.0,
+     15.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "shop",
+    "at": [
+     11.0,
+     48.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "kitchen",
+    "at": [
+     35.0,
+     48.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "staff",
+    "at": [
+     55.0,
+     48.0
+    ],
+    "connect": null
+   },
+   {
+    "id": "lounge",
+    "at": [
+     72.0,
+     48.0
+    ],
+    "connect": "lockable=No"
+   },
+   {
+    "id": "cloak",
+    "at": [
+     91.0,
+     48.0
+    ],
+    "connect": null
+   }
+  ]
+ }
+}

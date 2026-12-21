@@ -74,6 +74,7 @@ internal static class RoomRead
             ["unread_levels"] = new JsonArray(unread),
             ["groups_elsewhere"] = elsewhere,
             ["empty_areas"] = EmptyAreas(doc, phase, levels),
+            ["connect"] = ConnectRead.Read(doc, rooms, levels, phase),      // step 07: the doors and what they join
             ["building"] = doc.ProjectInformation is { } p ? new JsonObject
             {
                 ["groups"] = DocMarks.Text(p, DocMarks.BuildingGroups), ["facts"] = DocMarks.Text(p, DocMarks.Answers.Guid),
