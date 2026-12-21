@@ -282,3 +282,29 @@ def test_no_where_provided_feature_helps_a_pass(book):
         read = set().union(*(formula.names(t) for t in [rule.get("check"), rule.get("met_when")]
                              + [r.get("when") for r in rule.get("review_when") or []] if isinstance(t, str)))
         assert not read & set(code_scope.WHERE_PROVIDED), (rule["id"], sorted(read & set(code_scope.WHERE_PROVIDED)))
+
+
+@pytest.mark.parametrize("shows, interior", [
+    ({"horizontal_exits": True}, None),                                    # the architect's own answer
+    ({"building_has_atrium": True}, None),
+    ({}, {"doors": [{"id": "h", "name": "h", "exit_kind": "horizontal_exit", "exit_id": "x"}]}),   # the model's door
+])
+def test_a_stated_no_other_separation_beside_a_horizontal_exit_or_an_atrium_is_not_read(book, ctx, shows, interior):
+    # review round 3 of GOD-95: a horizontal exit's (1026.2) or an atrium's (404.6) separation is a fire barrier, so a
+    # No to other fire separations beside one is contradicted: never a pass resting on it
+    building = {"occupancy_groups": ["R-2"], "fire_walls": False, "other_fire_separations": False, **shows}
+    values = code_scope.building_measures(building, interior)
+    assert "other_fire_separations" not in values
+    assert "other_fire_separations" in values[code_scope.FEATURE_CLASHES]
+    rule = book["general.bc_table_716_1_2__corridor_doors_rating"]
+    door = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": 1, "moe_door_in_exit_enclosure": False,
+            "moe_door_exterior": False, "moe_door_corridor_unit_wall": True, "moe_door_wall_rating_hours": 1,
+            "moe_door_fire_rating_minutes": 20, "moe_door_fire_rating_hours": 0.3333}
+    [row] = parts.rows(rule, {"means_of_egress_door": [{"id": "p1", "name": "p1", "measures": door}]}, values,
+                       ctx.allowed())
+    assert row["outcome"] == "needs_review"
+    plain = code_scope.building_measures({"occupancy_groups": ["R-2"], "fire_walls": False,
+                                          "other_fire_separations": False})
+    [row] = parts.rows(rule, {"means_of_egress_door": [{"id": "p1", "name": "p1", "measures": door}]}, plain,
+                       ctx.allowed())
+    assert row["outcome"] == "pass"                                       # and without either, it passes

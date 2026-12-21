@@ -926,6 +926,9 @@ def building_measures(building: dict | None, interior=None) -> dict:
             out[fact] = True
         elif fact not in out:
             unread[fact] = words            # may show: no answer settles its rows, so none is asked
+    if out.get("other_fire_separations") is False and (why := _separation_shown(out, shown)):
+        del out["other_fire_separations"]       # a stated No the model or another answer contradicts isn't read
+        clashes["other_fire_separations"] = why  # (review round 3 of GOD-95: the door's pass never rests on it)
     ramps, clash = _ramps(interior, shown)
     if ramps is not None:
         out[RAMPS] = ramps
@@ -948,6 +951,21 @@ def building_measures(building: dict | None, interior=None) -> dict:
     elif isinstance(interior, dict) and interior.get("has_none") and (ask := stories_connected_ask(interior)):
         out["stories_connected_ask"] = ask        # one tick stated, the other not: the panel asks the one left
     return out
+
+
+# the where-provided features whose showing is another fire separation (code_scope's other_fire_separations, GOD-95):
+# a horizontal exit's separation is a fire barrier (1026.2), an atrium's is one (404.6)
+SEPARATION_SHOWN = {"horizontal_exits": "a horizontal exit, whose separation is a fire barrier (1026.2)",
+                    "building_has_atrium": "an atrium, whose separation is a fire barrier (404.6)"}
+
+
+def _separation_shown(out: dict, shown: dict) -> str | None:
+    """Why a stated No to other fire separations can't be taken: the building is stated or shown (surely, or it may
+    be) to have a feature whose separation is one (SEPARATION_SHOWN), or None. Never a reading kinder than the No."""
+    for fact, words in SEPARATION_SHOWN.items():
+        if out.get(fact) is True or fact in shown:
+            return f"{MARK['other_fire_separations']} is No, but the building has, or may have, {words}"
+    return None
 
 
 # part d2: which way a stated change of occupancy goes by Table 1011.5 (change_of_occupancy.direction), as the two
