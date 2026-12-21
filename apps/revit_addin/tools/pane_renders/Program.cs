@@ -1545,6 +1545,26 @@ internal static class Program
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "apartment: both views have entries");
                     Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix));
+                    // GOD-32: a result's page where its reading sits at or within a hair of its limit (the near-limit
+                    // answer: make_near_limit_answer.py, made by CI), its figure and how-far words this commit's
+                    // checker's: a render of main's beside a pull request's shows only how those words changed
+                    var nearPath = Path.Combine(answers, "near_limit_check_answer.json");
+                    if (File.Exists(nearPath))
+                    {
+                        var near = Load(nearPath);
+                        var nearRows = ResultRows.Build(near, "New Construction", [], null);
+                        foreach (var item in near.Items)
+                            Step(make(theme, []), $"47_how_far_{item.Id.Replace("near.", "", StringComparison.Ordinal)}", 900, dark, p =>
+                            {
+                                p.Show(title, when, nearRows, Labels(near));
+                                p.OpenResult(item.Id);
+                                Settle(p.View);
+                                Check(FindAll<Border>(p.View).Any(b => b.IsVisible && Equals(b.Tag, DetailView.CalloutTag)),
+                                      $"47 {item.Id}: its result's page is open");
+                            });
+                    }
+                    else if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                        Check(false, "no near-limit answer (make_near_limit_answer.py), so its renders are left out");
                     // ST-16 (Ben's rule of 2026-12-17): elements only their names say are no stair keep the stairs in
                     // review, and the pane asks "Is this a stair?" of them, "not a stair" pre-ticked, never cleared
                     // without the architect's click (the check's own read, as InteriorReader gives it)
