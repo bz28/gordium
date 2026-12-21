@@ -191,7 +191,9 @@ public sealed class CalmSetupTests
         Assert.Contains("if (!ReferenceEquals(child, _tabs))\n                    child.IsEnabled = !value;", setup, StringComparison.Ordinal);
         Assert.DoesNotContain("_setup.IsEnabled = false", view, StringComparison.Ordinal);
         Assert.Contains("_setup.ReadOnly = true;", view, StringComparison.Ordinal);
-        Assert.Contains("open, checkedBefore: _everShown) { ReadOnly = _checkAgainState.IsRunning };", view, StringComparison.Ordinal);
+        // (GOD-45 adds Waiting beside it: the foot alone greyed while a check is asked for, never the tabs nor the form)
+        Assert.Contains("open, checkedBefore: _everShown) { ReadOnly = _checkAgainState.IsRunning, Waiting = CheckRuns };", view, StringComparison.Ordinal);
+        Assert.Contains("_waiting = value;\n            Footer.IsEnabled = !value;", setup, StringComparison.Ordinal);
         // item 3: the form stays in view while the check runs, on every tab
         Assert.Equal(SetupHolds.Form, CheckPreview.Holds(running: true, card: false, codesTab: false));
         // item 5: the kept scroll applied when the form is shown anew
