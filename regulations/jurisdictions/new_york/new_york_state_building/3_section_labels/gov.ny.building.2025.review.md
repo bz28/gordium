@@ -56,7 +56,7 @@ Never checked: a rule wrongly put here could let a design pass that should fail.
 | 2902 | MINIMUM PLUMBING FACILITIES | not_for_checking | draft | A heading only: its title, with no requirement of its own. | SECTION 2902—MINIMUM PLUMBING FACILITIES |
 | 2903 | INSTALLATION OF FIXTURES | not_for_checking | draft | A heading only: its title, with no requirement of its own. | [P] SECTION 2903—INSTALLATION OF FIXTURES |
 
-## Labeled reference but using requirement words (146)
+## Labeled reference but using requirement words (145)
 
 Only rules become formulas: check each is really only a definition or pointer, not a requirement.
 
@@ -207,7 +207,6 @@ Only rules become formulas: check each is really only a definition or pointer, n
 | 1030.14 | Assembly aisle walking surfaces | reference | draft | A pointer: ramped aisles comply with 1030.14.1 to 1030.14.1.3, stepped aisles with 1030.14.2 to 1030.14.2.4; quoted by 1030.14.1's flag. | 1030.14 Assembly aisle walking surfaces. Ramped aisles shall comply with Sections 1030.14.1 through 1030.14.1.3. Stepped aisles shall comply with Sections 1030.14.2 through 1030.14.2.4. | shall comply |
 | 1031.1 | General | reference | draft | Says emergency escape and rescue openings comply with Section 1031: no requirement of its own, the sections after it are checked. | 1031.1 General. Emergency escape and rescue openings shall comply with the requirements of this section. | shall comply |
 | 1031.3 | Emergency escape and rescue openings | reference | draft | Says escape openings comply with 1031.3.1 to 1031.3.3: no requirement of its own, the three after it are checked. | 1031.3 Emergency escape and rescue openings. Emergency escape and rescue openings shall comply with Sections 1031.3.1 through 1031.3.3. | shall comply |
-| 2902.1.1 | Fixture calculations | reference | draft | How the fixture count is worked out: the occupant load halved for each sex, fractions rounded up, mixed occupancies' fractions summed first; its exceptions change the method, not the requirement. | Fractional numbers resulting from applying the fixture ratios of Table 2902.1 shall be | shall not, minimum |
 
 ## Open questions for the architects (0)
 

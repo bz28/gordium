@@ -29788,17 +29788,18 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   2902.1.1:
-    label: reference
+    label: flag
     topic: plumbing_fixtures
-    reason: 'How the fixture count is worked out: the occupant load halved for each sex, fractions rounded up, mixed occupancies''
-      fractions summed first; its exceptions change the method, not the requirement.'
+    reason: 'How the fixture count is worked out (the occupant load halved for each sex, fractions rounded up, mixed occupancies''
+      fractions summed first), which Table 2902.1''s rule reads; and exception 2 adds a requirement a person checks: in
+      multiple-user facilities for all genders, each fixture type meets ICC A117.1.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 663
       lines:
-      - 5
-      - 5
-      quote: Fractional numbers resulting from applying the fixture ratios of Table 2902.1 shall be
+      - 12
+      - 12
+      quote: In such multiple-user facilities, each fixture type shall be in accordance with
     piece_sha256: 869882f2cb606531592a67838ff03713dbc5a459db3d8746b083e77657a470dd
     notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5

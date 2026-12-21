@@ -4855,6 +4855,10 @@ pieces:
     label: rule
     heading: Minimum number of required plumbing fixtures
     rules: []
+  2902.1.1:
+    label: flag
+    heading: Minimum number of fixtures › Fixture calculations
+    rules: []
   2902.1.2:
     label: flag
     heading: Minimum number of fixtures › Fixtures in single-user toilet facilities and bathing rooms
@@ -5099,6 +5103,7 @@ not_checked_yet:
 - 603.1.3
 - '2902.1'
 - Table 2902.1
+- 2902.1.1
 - 2902.1.2
 - 2902.1.3
 - 2902.1.4

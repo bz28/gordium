@@ -31430,7 +31430,7 @@ pieces:
       "none".'
     - '''7500 gross square foot'' (the third, "for every 7500 gross square feet (697 m2) or portion thereof") is a ratio (so
       many fixtures for so many people or square feet), recorded "none" as Table 2902.1''s ratio cells are; the minimum is
-      in 2902.1''s words. The recorded words are right.'
+      in this section''s own words ("not less than one ... for every"). The recorded words are right.'
   2902.1.4.3:
     piece_sha256: cff87b43087a193f8eb445f638bb6e3c9a858e8493d908009accf4eadb3c507f
     numbers:
@@ -31671,8 +31671,8 @@ pieces:
     - '>='
     flags:
     - '''one'' and ''100'' are printed "One such fixture shall be provided for each 100 occupants": a ratio (so many fixtures
-      for so many people or square feet), recorded "none" as Table 2902.1''s ratio cells are; the minimum is in 2902.1''s
-      words. The recorded words are right.'
+      for so many people or square feet), recorded "none" as Table 2902.1''s ratio cells are; the minimum is in this section''s
+      own words ("shall be provided for each"). The recorded words are right.'
   2902.8.3:
     piece_sha256: 25633c6126a2ef1848941dfc84de9454da211086681d859912328ec4c7c5d990
     numbers:
