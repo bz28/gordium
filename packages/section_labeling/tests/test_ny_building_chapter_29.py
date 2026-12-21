@@ -18,3 +18,11 @@ def test_fixture_calculations_with_its_a117_requirement_is_a_flag():
     assert label["label"] in {"rule", "flag"}
     assert "ICC A117.1" in label["reason"]
     assert label["sources"][0]["quote"].startswith("In such multiple-user facilities")
+
+
+def test_scope_requiring_section_1210_is_a_flag():
+    """2901.1 is the chapter's scope, but it also requires toilet and bathing rooms built by Section 1210 (not brought
+    in), which no other piece carries: a flag, as 716.1's NFPA 80 and 713.1 are (review round 3, 2026-12-21)."""
+    label = yaml.safe_load(LABELS.read_text(encoding="utf-8"))["labels"]["2901.1"]
+    assert label["label"] in {"rule", "flag"}
+    assert "Section 1210" in label["sources"][0]["quote"]

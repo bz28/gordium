@@ -4847,6 +4847,10 @@ pieces:
     heading: Bars, grilles, covers and screens
     rules:
     - general.bc_1031_6_bars_grilles_covers_screens
+  '2901.1':
+    label: flag
+    heading: General › Scope
+    rules: []
   '2902.1':
     label: rule
     heading: Minimum plumbing facilities › Minimum number of fixtures
@@ -5101,6 +5105,7 @@ not_checked_yet:
 - 603.1.1
 - 603.1.2
 - 603.1.3
+- '2901.1'
 - '2902.1'
 - Table 2902.1
 - 2902.1.1

@@ -29724,18 +29724,18 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   '2901.1':
-    label: reference
+    label: flag
     topic: plumbing_fixtures
-    reason: 'The chapter''s scope: this chapter and the Plumbing Code of New York State (not brought in) govern plumbing, toilet
-      and bathing rooms are built by Section 1210 (not brought in): pointers, no requirement of its own.'
+    reason: 'The chapter''s scope, and two requirements no other piece carries, a person''s check: plumbing designed and installed
+      by this chapter and the Plumbing Code of New York State, and toilet and bathing rooms built by Section 1210 (neither
+      brought in).'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 658
       lines:
-      - 10
-      - 10
-      quote: '[NY] 2901.1 Scope. The provisions of this chapter and the Plumbing Code of New York State shall govern the design,
-        construction,'
+      - 12
+      - 12
+      quote: Toilet and bathing rooms shall be constructed in accordance with Section 1210.
     piece_sha256: f26af8869f223e8aeb3f903d111661a51cc3e61d75866fed1d50b8f79d2582e3
     notes: Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. Chapter 29 (docs/decisions/2026-12-21_ny_building_chapter_29.md).
     drafted_by: claude_code/claude-opus-5-5
@@ -30187,8 +30187,8 @@ labels:
   '2902.9':
     label: flag
     topic: plumbing_fixtures
-    reason: 'New grease interceptors comply with Section 1003.3 of the Plumbing Code of New York State (not brought in): a person
-      checks.'
+    reason: 'New grease interceptors comply with Section 1003.3 of the Plumbing Code of New York State, a separate book Gordium
+      hasn''t read in: a person checks.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 665
