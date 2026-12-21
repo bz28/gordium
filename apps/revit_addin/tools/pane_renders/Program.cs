@@ -851,6 +851,21 @@ internal static class Program
                                                                          && !w.Contains("R318.2", StringComparison.Ordinal)
                                                                          && !w.Contains("main one", StringComparison.Ordinal)),
                                       $"05k: each pre-ticked door's hover cites BCNYS 1006.3.3, never R318.2 ({preWhy.FirstOrDefault()})");
+                                // the first row's hover drawn to its own picture beside the pane's (a hover is its own window, as
+                                // a drop-down is), its words exactly as the row holds them, so a PR can show what the architect reads
+                                if (FindAll<FrameworkElement>(p.View).FirstOrDefault(e => e.IsVisible && Equals(e.Tag, RoomsStep.FlatRowTag) && e.ToolTip is TextBlock)?.ToolTip is TextBlock hover)
+                                {
+                                    var tip = new Border
+                                    {
+                                        Background = Brushes.White, BorderBrush = Brushes.Gray, BorderThickness = new Thickness(1), Padding = new Thickness(6, 4, 6, 4),
+                                        Child = new TextBlock { Text = TextOf(hover), TextWrapping = TextWrapping.Wrap, MaxWidth = hover.MaxWidth, Foreground = Brushes.Black },
+                                    };
+                                    var host = new Window { Content = tip, SizeToContent = SizeToContent.WidthAndHeight, WindowStyle = WindowStyle.None, ShowInTaskbar = false,
+                                                            Left = -20000, Top = -20000, ShowActivated = false };
+                                    host.Show();
+                                    Render(tip, Path.Combine(_out, $"05k_setup_unit_doors_flat_ticks_flats_built_900{(dark ? "_dark" : "")}_hover.png"));
+                                    host.Close();
+                                }
                             }, width: 680);
                             // GOD-21's list pages (Ben, 2026-12-19): step 3 a short list of cards; a card opens its list's own page
                             // in place of them; Back (and Esc) closes it keeping every pick, the card counting those not saved;
