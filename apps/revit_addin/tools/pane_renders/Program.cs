@@ -1454,7 +1454,10 @@ internal static class Program
                                 Check(summaryRows.Count == 4 && dots.All(d => d is not null && (Equals(d.Tag, SetupFrame.DoneDotTag) || Equals(d.Tag, SetupFrame.PartlyDotTag)))
                                       && dots.All(d => !(d!.Fill is SolidColorBrush f && f.Color == pass) && !(d.Stroke is SolidColorBrush k && k.Color == pass))
                                       && dots.Zip(new[] { SetupSummary.ProjectDone(returning, all5), SetupSummary.BooksDone(returning, all5), SetupSummary.RoomsDone(returning, all5), SetupSummary.MoreDone(returning, all5) })
-                                             .All(x => Equals(x.First!.Tag, x.Second ? SetupFrame.DoneDotTag : SetupFrame.PartlyDotTag)),
+                                             .All(x => Equals(x.First!.Tag, x.Second ? SetupFrame.DoneDotTag : SetupFrame.PartlyDotTag))
+                                      // a filled dot really drawn (review round 3 of #569): a done one filled, a partly one hollow
+                                      && dots.Any(d => Equals(d!.Tag, SetupFrame.DoneDotTag))
+                                      && dots.All(d => Equals(d!.Tag, SetupFrame.DoneDotTag) ? d.Fill is SolidColorBrush : d.Fill is null),
                                       $"02n: a dot per row, filled done or hollow partly, never green ({string.Join(", ", dots.Select(d => d?.Tag))})");
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                 Check(said.Any(t => t.EndsWith(" answered · " + SetupSummary.Optional, StringComparison.Ordinal)), "02n: More facts says its count is optional");
@@ -1959,7 +1962,7 @@ internal static class Program
                         var items = exportMenu?.Items.OfType<MenuItem>().ToList() ?? [];
                         string Said(MenuItem? m) => m?.Header is DependencyObject h ? string.Join(" | ", FindAll<TextBlock>(h).Select(TextOf)) : m?.Header as string ?? "";
                         MenuItem? Item(string tag) => items.FirstOrDefault(m => Equals(m.Tag, tag));
-                        Check(Said(Item(ResultsView.ExportSummaryTag)) == $"{PaneWords.SummaryItem} | {PaneWords.SummaryCaption}" && Item(ResultsView.ExportSummaryTag)!.IsEnabled
+                        Check(Said(Item(ResultsView.ExportSummaryTag)) == $"{PaneWords.SummaryItem} | {PaneWords.SummaryCaption(null)}" && Item(ResultsView.ExportSummaryTag)!.IsEnabled
                               && Said(Item(ResultsView.ExportExcelTag)) == $"{PaneWords.ExcelItem} | {PaneWords.ExcelCaption}"
                               && Said(Item(ResultsView.ExportPermitTag)) == $"{PaneWords.PermitSheetsItem} | {PaneWords.Later}" && !Item(ResultsView.ExportPermitTag)!.IsEnabled
                               && items.IndexOf(Item(ResultsView.ExportPermitTag)!) == 2,

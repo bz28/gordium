@@ -402,7 +402,10 @@ public static class PaneWords
 
     /// <summary>Each Export item's caption under its name (the design pass, screen 14), and the item not built yet,
     /// shown greyed with "later" so the menu says what is coming without offering it.</summary>
-    public const string SummaryCaption = "Verdict, every result and the code's words. Not a permit or an approval.";
+    public static string SummaryCaption(CheckSetsShown? sets) =>
+        sets is { IsAll: false }
+            ? "Verdict, the topics on and every fail, with the code's words. Stamped “Partial check”. Not a permit or an approval."
+            : "Verdict, every result and the code's words. Not a permit or an approval.";
     public const string ExcelCaption = "The zoning worksheet where zoning is checked, one tab per code chapter, one row per result.";
     public const string PermitSheetsItem = "Permit sheets", Later = "later";
 

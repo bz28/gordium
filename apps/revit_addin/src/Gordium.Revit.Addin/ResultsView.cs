@@ -158,7 +158,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var open = PaneWords.ActionsOpen(CheckRuns);
         var menu = new C.ContextMenu();
         // each item its name over a caption (the design pass, screen 14), then Permit sheets greyed, "later"
-        var summary = new C.MenuItem { Header = ExportHeader(PaneWords.SummaryItem, PaneWords.SummaryCaption), ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
+        var summary = new C.MenuItem { Header = ExportHeader(PaneWords.SummaryItem, PaneWords.SummaryCaption(sets)), ToolTip = PaneWords.SummaryTip(sets), Tag = ExportSummaryTag };
         W.Automation.AutomationProperties.SetName(summary, PaneWords.SummaryItem);
         summary.Click += (_, _) => SaveSummary();
         var excel = new C.MenuItem { Header = ExportHeader(PaneWords.ExcelItem, PaneWords.ExcelCaption), ToolTip = "The check's workbook: the City's zoning worksheet, one tab per code chapter, every result",

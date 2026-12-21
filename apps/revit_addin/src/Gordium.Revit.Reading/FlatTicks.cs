@@ -179,7 +179,7 @@ public static class FlatTicks
     /// <summary>The line under the list: what Save does with an unticked box, and what a blank leaves until then.</summary>
     public static string SaveRule(string key) => key == TickBoxes.ExitDoorKey
         ? "When you save, every door left unticked is saved as No. Until then a door marked “not answered” is blank in the model, so its rules need review."
-        : "When you save, every window or door left unticked is saved as No. Until then one marked “not answered” is blank in the model, so its rules need review.";
+        : "When you save, every window or door left unticked is saved as No. Until then a pre-tick, and one marked “not answered”, is blank in the model, so its rules need review.";
 
     /// <summary>The rows as the page shows them now, for the confirmation to hold (<see cref="SaveWrites"/>).</summary>
     public static IReadOnlyList<SeenRow> Seen(IReadOnlyList<FlatRow> rows)

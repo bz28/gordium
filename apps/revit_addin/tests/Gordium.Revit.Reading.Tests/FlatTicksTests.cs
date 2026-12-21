@@ -102,6 +102,8 @@ public sealed class FlatTicksTests
         // the two boxes add up to the page head's count (review round 2 of #569: a pre-tick in one, not the other)
         Assert.Equal(FlatTicks.Counts(escape, draft).Need, lists.Sum(x => x.Rows.Count(r => r.Needs)));
         Assert.Equal("4 not answered", FlatTicks.ListBlank(lists[1].Rows));
+        // the count holds the pre-tick, so the line under the lists says a pre-tick is blank too (review round 3 of #569)
+        Assert.Contains("a pre-tick, and one marked “not answered”, is blank in the model", FlatTicks.SaveRule(FlatTicks.EscapeKey), StringComparison.Ordinal);
         // None of these on Windows: every tick in that list, the pre-tick and the model's Yes alike
         var none = FlatTicks.NoneOf(lists[0].Rows);
         Assert.Equal(["wn01", "wn07", "wn08"], none.Select(x => x.Id));
