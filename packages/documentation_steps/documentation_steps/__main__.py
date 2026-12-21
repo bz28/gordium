@@ -1,4 +1,4 @@
-"""python -m documentation_steps serve: one JSON question a line in, one JSON answer a line out (revit_button/src/Checker.cs).
+"""python -m documentation_steps serve: one JSON question a line in, one JSON answer a line out (apps/revit_documentation/src/Checker.cs).
 {"read": ...} is checked; {"read": ..., "action": ...} says what a click writes. python -m documentation_steps check <read.json> prints."""
 import json
 import sys

@@ -1,6 +1,6 @@
 # Read format: `gordium_docs_read/1`
 
-This is the JSON the add-in hands the checker. `revit_button\src\RoomRead.cs` writes it and `stage1.py` reads it. It holds facts from the model; the add-in decides nothing.
+This is the JSON the add-in hands the checker. `apps/revit_documentation/src/RoomRead.cs` writes it and `stage1.py` reads it. It holds facts from the model; the add-in decides nothing.
 
 The add-in sends one JSON object per line. `{"read": <this>}` asks for a check. `{"read": <this>, "action": {...}}` asks what a click should write.
 
