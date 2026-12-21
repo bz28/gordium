@@ -104,10 +104,13 @@ def _mixed(read, action):
     all_ = mixed_use.picks((read.get("building") or {}).get(MIXED))
     name = level["name"].replace(";", ",").replace(":", " ").strip()
     mine = all_.setdefault(name, {})
-    if key == "basement":                   # the tests of 202 ticked for a floor given as 0 ("floor+6ft"; null: none)
-        value = None if value is None else mixed_use._ticked(str(value))
-        if mine.get("story") != 0 or value is None and action.get("value") is not None:
+    if key == "basement":
+        # one test of 202 ticked (on: true) or unticked (on: false) for a floor given as 0. The other ticks are the mark's
+        # own as it is read now, never the pane's: a click on a pane not yet redrawn can't bring back a tick taken off
+        ids = [t["id"] for t in mixed_use.basement_tests()]
+        if mine.get("story") != 0 or value not in ids or not isinstance(action.get("on"), bool):
             raise ValueError("basement: that isn't an answer for this floor")
+        value = [i for i in ids if (action["on"] if i == value else i in (mine.get("basement") or []))] or None
     elif key == "story" and (None if value is None else int(value)) != mine.get("story"):
         mine.pop("basement", None)          # another number, or none: the tests ticked for a basement don't carry over
     mine[key] = int(value) if key in ("area", "story") and value is not None else value

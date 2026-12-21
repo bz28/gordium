@@ -550,13 +550,14 @@ def test_a_level_not_ticked_is_never_a_basement_on_a_number_alone():
         rd["building"]["mixed_use"] = mixed
         non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
         assert non["status"] == "fail" and any("18,000" in m for m in non["math"])           # the multistory column
-        assert any("Basement has rooms with a group and its floor plan isn't ticked" in n and "tick its tests" in n for n in non["notes"])
+        assert any("2 floors with rooms count as stories above grade plane and the building is given as 1" in n and "tick the floor plan of Basement" in n for n in non["notes"])
     rd["groups_elsewhere"] = []                                                              # no group there: one level, S1
     non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
-    assert non["status"] == "pass" and any("24,000" in m for m in non["math"]) and not any("isn't ticked" in n for n in non["notes"])
+    assert non["status"] == "pass" and any("24,000" in m for m in non["math"]) and not any("floors with rooms count" in n for n in non["notes"])
 
 
 def test_a_room_with_no_area_on_a_floor_not_ticked_says_to_tick_it():
     rd = read(room("Shop", use="retail", area=2000, group="M"), facts=IIA_13.replace("=2;", "=1;"))
     rd["groups_elsewhere"] = [{"level": "Level 2", "group": "A-2", "area_sf": None}]
-    assert "tick its floor plan" in stage1.check(rd)["mixed"]["levels"][0]["reason"]
+    c = stage1.check(rd)["mixed"]["levels"][0]
+    assert c["filter"] == NEEDS and "tick its floor plan" in c["reason"]        # its group counts, its area isn't known: never a pass

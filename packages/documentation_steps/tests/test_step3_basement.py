@@ -48,7 +48,7 @@ def test_202s_definitions_are_the_codes_words(term, lines):
 
 
 def test_what_a_basement_turns_on_is_the_codes_words():
-    assert after("506.1.3 Basements. ", 2) == plain("506.1.3 Basements. " + T["turns_on"]["506.1.3"])
+    assert after("506.1.3 Basements. ", 2) == plain("506.1.3 Basements. " + mixed_use.quote("506.1.3"))
     rows = code_lines()
     legend = plain(" ".join(r["text"] for r in rows if r["page"] == 143 and 16 <= r["line"] <= 19))
     assert plain(T["turns_on"]["Table 506.2 S1"]) in legend and plain(T["turns_on"]["Table 506.2 SM"]) in legend
@@ -71,9 +71,12 @@ def test_each_way_to_be_a_story_above_grade_plane_has_its_test():
     assert words.count("More than") == 3 and "entirely above grade plane, or" in words
     floor, six, twelve, half = (t["text"] for t in T["tests"])
     assert "not entirely above grade plane" in floor
-    assert "6 ft or less above grade plane" in six and "floor next above" in six
-    assert "12 ft or less above the finished ground at every point" in twelve
-    assert "more than 6 ft above the finished ground along half the building's perimeter or less" in half
+    # each says what is true of a basement, in the same shape ("... or less"): none opens with what makes a story above
+    # grade plane and turns it round at its end (review round 1)
+    assert six == "The finished surface of the floor next above is 6 ft or less above grade plane"
+    assert twelve == "The finished surface of the floor next above is 12 ft or less above the finished ground at every point"
+    assert half == "Along at least half of the building's perimeter, the finished surface of the floor next above is 6 ft or less above the finished ground"
+    assert not any("more than" in t["text"] for t in T["tests"])
 
 
 # ---- a 0 alone is never a basement ----------------------------------------------------------------------------------------
@@ -138,7 +141,7 @@ def test_ticks_are_kept_only_beside_a_zero():
     none, aren't kept, so a floor given 0 again starts with none."""
     assert mixed_use.picks(f"L: story=0, basement={ALL}")["L"] == {"story": 0, "basement": ALL.split("+")}
     assert mixed_use.picks("L: story=0, basement=half+floor")["L"]["basement"] == ["floor", "half"]
-    for junk in ("yes", "floor+floor", "floor+6ft+12ft+half+more", "", "all", "FLOOR"):
+    for junk in ("yes", "floor+floor", "floor+6ft+12ft+half+more", "", "all", "FLOOR", f"{ALL}, basement=x", f"{ALL}, basement="):
         assert mixed_use.picks(f"L: story=0, basement={junk}")["L"] == {"story": 0}, junk
     assert not mixed_use.is_basement(mixed_use.picks(f"L: story=1, basement={ALL}")["L"])
     assert not mixed_use.is_basement(mixed_use.picks(f"L: basement={ALL}")["L"])
@@ -148,17 +151,30 @@ def test_ticks_are_kept_only_beside_a_zero():
 
 
 def test_the_clicks():
-    rd, _ = two("Level 1: story=0; Level 2: story=1")
-    tick = lambda value, level="L1": actions.writes(rd, {"do": "mixed", "level": level, "key": "basement", "value": value})
-    got = tick("6ft+floor")
-    assert got == {"undo": "Basement tests (202)", "writes": [{"element": "project", "mark": "mixed_use", "text": "Level 1: story=0, basement=floor+6ft; Level 2: story=1"}]}
-    assert tick(None)["writes"][0]["text"] == "Level 1: story=0; Level 2: story=1"
-    for bad in ("yes", "floor+floor", "", 1):
+    """A click ticks or unticks one test; the others are the mark's own as it is read then, never sent by the pane (review
+    round 1: a click on a pane not yet redrawn sent the old ticks back, and could bring back one just taken off)."""
+    rd, _ = two("Level 1: story=0, basement=6ft+12ft; Level 2: story=1")
+    def tick(test, on=True, level="L1"):
+        return actions.writes(rd, {"do": "mixed", "level": level, "key": "basement", "value": test, "on": on})
+    got = tick("half")
+    assert got == {"undo": "Basement tests (202)", "writes": [{"element": "project", "mark": "mixed_use", "text": "Level 1: story=0, basement=6ft+12ft+half; Level 2: story=1"}]}
+    assert tick("floor")["writes"][0]["text"] == "Level 1: story=0, basement=floor+6ft+12ft; Level 2: story=1"
+    assert tick("6ft")["writes"][0]["text"] == "Level 1: story=0, basement=6ft+12ft; Level 2: story=1"                 # ticked already: as it is
+    assert tick("6ft", False)["writes"][0]["text"] == "Level 1: story=0, basement=12ft; Level 2: story=1"
+    assert tick("floor", False)["writes"][0]["text"] == "Level 1: story=0, basement=6ft+12ft; Level 2: story=1"         # not ticked: as it is
+    for bad in ("yes", "floor+6ft", ALL, "", None, 1):
         with pytest.raises(ValueError):
             tick(bad)
+    for on in (None, "true", 1):                                            # on or off is said, never taken for granted
+        with pytest.raises(ValueError):
+            tick("half", on)
     with pytest.raises(ValueError):                                         # only a floor given as 0 has tests to tick
-        tick(ALL, "L2")
-    rd["building"]["mixed_use"] = tick(ALL)["writes"][0]["text"]
+        tick("half", True, "L2")
+    rd["building"]["mixed_use"] = "Level 1: story=0, basement=12ft; Level 2: story=1"
+    assert tick("12ft", False)["writes"][0]["text"] == "Level 1: story=0; Level 2: story=1"
+    for test in ALL.split("+"):                                             # four clicks, each from what the one before wrote
+        rd["building"]["mixed_use"] = tick(test)["writes"][0]["text"]
+    assert rd["building"]["mixed_use"] == f"Level 1: story=0, basement={ALL}; Level 2: story=1"
     assert stage1.check(rd)["mixed"]["levels"][0]["basement"]["confirmed"]
     # another number takes the ticks away; 0 again starts with none
     again = actions.writes(rd, {"do": "mixed", "level": "L1", "key": "story", "value": "1"})["writes"][0]["text"]
@@ -208,3 +224,85 @@ def test_random_marks_never_make_a_basement_of_a_bare_zero():
             else:
                 assert card == same, text
     assert seen > 100
+
+
+def test_levels_whose_names_read_the_same_are_never_basements():
+    """Two levels read under one name where answers are kept ("Lower:A", "Lower A") can't each be told a basement: both
+    need renaming, and until then both count as stories, so a third floor never takes the one-story column from them."""
+    rd = read(*rooms_on("L1"), *rooms_on("L2"), *rooms_on("L3"))
+    rd["levels"] = [{"id": "L1", "name": "Lower:A", "elevation_ft": -10, "floor_sf": 2100}, {"id": "L2", "name": "Lower A", "elevation_ft": -5, "floor_sf": 2100},
+                    {"id": "L3", "name": "Level 1", "elevation_ft": 0, "floor_sf": 2100}]
+    rd["building"]["facts"], rd["building"]["mixed_use"] = ONE_13, f"Lower A: story=0, basement={ALL}; Level 1: story=1"
+    a, b, up = stage1.check(rd)["mixed"]["levels"]
+    assert a["filter"] == b["filter"] == NEEDS and "rename one" in a["reason"]
+    assert "A-2, 18,000 sf" in column(up)
+
+
+# ---- the floors that count as stories, against the stories the building is given (504.4) ----------------------------------
+
+SCHOOL = "construction_type=VB; sprinkler_system=None; stories_above_grade=1; building_height_ft=20"        # E: one story in VB
+
+
+def school(mixed, facts=SCHOOL):
+    rd = read(*(room(n, use=u, area=1000, group=g, level=l) for l in ("L1", "L2") for n, u, g in (("Class", "classroom", "E"), ("Office", "office", "B"))))
+    return two(mixed, facts, rd)[1]
+
+
+def test_a_floor_that_still_counts_holds_the_other_floors_story_limit():
+    """Review round 1: a bare 0 "still counts as a story" for Table 504.4 too, not only for Table 506.2's column. Group E
+    is allowed one story in Type VB: with two floors that count and the building given as one, no card passes."""
+    m = school("Level 1: story=0; Level 2: story=1, approach=separated")
+    up = m["levels"][1]
+    assert up["filter"] != PASS and [a["status"] for a in up["approaches"]].count("pass") == 0
+    assert all("2 floors with rooms count as stories above grade plane and the building is given as 1 (504.4)" in a["notes"][0] for a in up["approaches"])
+    # no numbers at all: the same (before, both cards passed at "stories 1 ≤ 1" and the step was done)
+    m = school("Level 1: approach=separated; Level 2: approach=separated")
+    assert not m["done"] and all(c["filter"] != PASS for c in m["levels"])
+    # the lower floor a basement by its tests: one story above grade plane, as the building is given
+    m = school(f"Level 1: story=0, basement={ALL}, approach=separated; Level 2: story=1, approach=separated")
+    assert [c["filter"] for c in m["levels"]] == [PASS, PASS] and m["done"]
+    assert not any("floors with rooms count" in n for c in m["levels"] for a in c["approaches"] for n in a["notes"])
+
+
+def test_floors_of_one_story_count_once_and_more_stories_given_is_no_mismatch():
+    m = school("Level 1: story=1; Level 2: story=1")                         # one story on two levels: its own person's check
+    assert not any("floors with rooms count" in n for c in m["levels"] for a in c["approaches"] for n in a["notes"])
+    assert all(c["filter"] != PASS and any("shared with" in n for a in c["approaches"] for n in a["notes"]) for c in m["levels"])
+    m = school("Level 1: story=1; Level 2: story=2", SCHOOL.replace("stories_above_grade=1", "stories_above_grade=2"))
+    assert not any("floors with rooms count" in n for c in m["levels"] for a in c["approaches"] for n in a["notes"])
+
+
+# ---- 506.1.3: basements' area in all ----------------------------------------------------------------------------------------
+
+def big(group, use, area, mixed, facts):
+    rd = read(*(room(n, use=u, area=a, group=g, level=l) for l in ("L1", "L2") for n, u, g, a in ((group, use, group, area - 1100), ("Office", "office", "B", 1000))))
+    rd["levels"][0]["floor_sf"] = rd["levels"][1]["floor_sf"] = area
+    rd["building"]["facts"], rd["building"]["mixed_use"] = facts, mixed
+    return stage1.check(rd)["mixed"]
+
+
+def test_two_basements_over_a_one_story_buildings_area_are_a_persons_check():
+    """506.1.3 is of the basements' total: 20,100 sf each is within A-2's 24,000 (VB, S1), 40,200 in all is not."""
+    m = big("A-2", "dining", 20100, f"Level 1: story=0, basement={ALL}, approach=nonseparated; Level 2: story=0, basement={ALL}, approach=nonseparated", ONE_13)
+    assert not m["done"]
+    for c in m["levels"]:
+        non = c["approaches"][1]
+        assert c["filter"] != PASS and non["status"] == "review"
+        assert "2 basements, 40,200 sf in all, over the 24,000 sf a one-story building may have" in non["notes"][0]
+        assert mixed_use.quote("506.1.3") in non["notes"][0]
+    # one basement under one story: its own card holds it to the one-story area, nothing more to say
+    m = big("A-2", "dining", 20100, f"Level 1: story=0, basement={ALL}, approach=nonseparated; Level 2: story=1, approach=nonseparated", ONE_13)
+    assert [c["filter"] for c in m["levels"]] == [PASS, PASS] and not any("506.1.3" in n for c in m["levels"] for a in c["approaches"] for n in a["notes"])
+
+
+def test_a_basement_over_the_one_story_area_where_that_is_the_smaller_is_a_persons_check():
+    """Group I-4, Type IB: a one-story building may have 121,000 sf, a taller one 181,500 a story. A 140,100 sf basement
+    is within this building's own area and over the one 506.1.3 names."""
+    two_ib = "construction_type=IB; sprinkler_system=NFPA 13; stories_above_grade=2; building_height_ft=30"
+    marks = f"Level 1: story=0, basement={ALL}, approach=nonseparated; Level 2: story=1, approach=nonseparated"
+    low, up = big("I-4", "day_care", 140100, marks, two_ib)["levels"]
+    assert low["filter"] != PASS and low["approaches"][1]["status"] == "review"
+    assert "over the 121,000 sf a one-story building may have, which for I-4 is less" in low["approaches"][1]["notes"][0]
+    assert not any("506.1.3" in n for a in up["approaches"] for n in a["notes"])
+    low, _ = big("I-4", "day_care", 120000, marks, two_ib)["levels"]
+    assert not any("506.1.3" in n for a in low["approaches"] for n in a["notes"])

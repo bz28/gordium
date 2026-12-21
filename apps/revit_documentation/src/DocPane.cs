@@ -925,18 +925,18 @@ internal sealed class DocPane : UserControl
         body.Children.Add(Look.Muted(Str(basement, "hint") ?? "", 2));         // shown, not only in the tip (Luke, 2026-12-21)
         if (basement["asked"]?.GetValue<bool>() != true)
             return;
-        var tests = Arr(basement["tests"]).ToList();
         body.Children.Add(Look.Words(Str(basement, "ask") ?? "", top: 6));
-        foreach (var t in tests)
+        foreach (var t in Arr(basement["tests"]))
         {
             // the box beside its words, which wrap: every word of a test is read before it is ticked
             var tick = new CheckBox { IsChecked = t["confirmed"]?.GetValue<bool>() == true, Margin = new Thickness(0, 2, 6, 0), VerticalAlignment = VerticalAlignment.Top };
             AutomationProperties.SetName(tick, $"{Str(t, "text")}: {name}");
             tick.Click += (_, _) =>
             {
-                // the ticks as they are after this click; none left is no answer (null)
-                var now = tests.Where(x => Id(x) == Id(t) ? tick.IsChecked == true : x["confirmed"]?.GetValue<bool>() == true).Select(Id).ToList();
-                Act([], Mixed(l, "basement", now.Count == 0 ? null : string.Join("+", now)));
+                // this test alone, on or off: the checker takes the other ticks from the model as it is then, not from this pane
+                var click = Mixed(l, "basement", Id(t));
+                click["on"] = tick.IsChecked == true;
+                Act([], click);
             };
             DockPanel.SetDock(tick, Dock.Left);
             body.Children.Add(new DockPanel { Margin = new Thickness(0, 4, 0, 0), Children = { tick, Look.Words(Str(t, "text")!) } });
