@@ -9,10 +9,11 @@ using S = System.Windows.Shapes;
 
 namespace Gordium.Revit.Addin;
 
-/// <summary>Step 4, More facts (GOD-21): first the optional facts (<see cref="MoreFacts"/>), each saying how many rules
-/// it settles, the most first, the top few shown and the rest under "N more facts", a map's answer with its source chip,
-/// and each yes/no a <see cref="YesNoSwitch"/> that starts unanswered; then the building checklist, and the facts only
-/// topics turned off use. Drawn through <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
+/// <summary>Step 4, More facts (GOD-21; design pass section 5, Ben 2026-12-20): the optional facts
+/// (<see cref="MoreFacts"/>) grouped by topic (<see cref="FactTopics"/>), the building checklist one of them, with a
+/// search over every fact; each saying how many rules it settles, a map's answer with its source chip, each yes/no a
+/// toggle that starts blank and any other single answer a "Choose… ▾" menu (<see cref="AnswerSwitch"/>); then the facts
+/// only topics turned off use. Drawn through <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
 internal sealed class MoreFactsStep : ISetupStep
 {
     private readonly SetupControls _c;
@@ -48,11 +49,184 @@ internal sealed class MoreFactsStep : ISetupStep
         if (!_drawn)
         {
             _drawn = true;
-            More();
-            Checklist();
+            Topics();
             OffTopicFacts();
+            Filter();
         }
         return _body;
+    }
+
+    // ---- the topics and the search (design pass section 5, Ben 2026-12-20) ---------------------------------------
+
+    /// <summary>The search typed, kept in the form's open set across redraws (an answer draws the form again).</summary>
+    private const string SearchKey = "facts.search:";
+
+    /// <summary>A topic's open key; the first topic is open until closed (its own closed key).</summary>
+    internal static string TopicKey(string topic) => "facts.topic:" + topic;
+    internal static string TopicShutKey(string topic) => "facts.topic.shut:" + topic;
+
+    /// <summary>The tags the renders find the parts by.</summary>
+    internal const string TopicTag = "setup.facts.topic";
+    internal const string SearchTag = "setup.facts.search";
+    internal const string NoMatchTag = "setup.facts.no_match";
+
+    private string Search => _open.FirstOrDefault(k => k.StartsWith(SearchKey, StringComparison.Ordinal))?[SearchKey.Length..] ?? "";
+
+    /// <summary>Every row a search can hide, with its words, and the topic it sits in.</summary>
+    private readonly List<(W.FrameworkElement Row, string Title, C.Expander Topic)> _rows = [];
+    private readonly List<(C.Expander Topic, string Key, bool Default)> _topics = [];
+    private readonly List<W.UIElement> _noneParts = [];
+    private C.Expander? _checklistFold;
+    private C.TextBlock? _noneHidden, _noMatch;
+    private bool _filtering;
+
+    /// <summary>The note, the search box, then one fold per topic (the building checklist's among them), the first open.</summary>
+    private void Topics()
+    {
+        var items = MoreFacts.Items(_screen, _draft);
+        var checklist = BuildingChecklist.Items(_screen);
+        if (items.Count == 0 && checklist.Count == 0)
+            return;
+        var top = new C.StackPanel { Tag = MoreFactsTag };
+        var note = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 6), Tag = MoreNoteTag };
+        note.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        note.Child = Words(MoreFacts.Note, Caption, wrap: true);
+        top.Children.Add(note);
+        if (MoreFacts.CountsLaterWords(_screen, items) is { } later)
+        {
+            top.Children.Add(Muted(later, top: 6, wrap: true));
+            _countsLaterSaid = true;
+        }
+        top.Children.Add(SearchBox());
+        _noMatch = Muted(FactTopics.NoMatchWords, top: 8);
+        _noMatch.Tag = NoMatchTag;
+        _noMatch.Visibility = W.Visibility.Collapsed;
+        top.Children.Add(_noMatch);
+        Children.Add(top);
+        var groups = FactTopics.Group(items).ToDictionary(g => g.Name, StringComparer.Ordinal);
+        var first = true;
+        foreach (var name in FactTopics.Order)
+        {
+            if (name == FactTopics.Building)
+            {
+                if (checklist.Count == 0)
+                    continue;
+                var answered = checklist.Count(i => FactTopics.Answered(i.Field, _draft));
+                var (fold, inside) = Topic(name, answered, checklist.Count, first);
+                Checklist(inside, fold, checklist);
+                first = false;
+                continue;
+            }
+            if (!groups.TryGetValue(name, out var g))
+                continue;
+            var (topic, body) = Topic(name, g.Facts.Count(f => FactTopics.Answered(f.Field, _draft)), g.Facts.Count, first);
+            foreach (var f in g.Facts)
+            {
+                var row = (W.FrameworkElement)FactRow(f);
+                body.Children.Add(row);
+                _rows.Add((row, f.Title, topic));
+            }
+            first = false;
+        }
+        var info = CauseCardsView.Link("Open Project Information", () => _do.ProjectInformation());
+        info.Margin = new W.Thickness(0, 12, 0, 0);
+        info.HorizontalAlignment = W.HorizontalAlignment.Left;
+        Children.Add(info);
+    }
+
+    /// <summary>A topic's fold: its name and "N answered" (or how many facts it holds), the facts inside.</summary>
+    private (C.Expander Fold, C.StackPanel Inside) Topic(string name, int answered, int facts, bool first)
+    {
+        var head = new C.DockPanel { LastChildFill = true };
+        var count = Muted(FactTopics.CountWords(answered, facts));
+        count.VerticalAlignment = W.VerticalAlignment.Center;
+        C.DockPanel.SetDock(count, C.Dock.Right);
+        head.Children.Add(count);
+        head.Children.Add(Words(name, Body, semibold: true));
+        var inside = new C.StackPanel { Margin = new W.Thickness(0, 0, 0, 6) };
+        var open = first ? !_open.Contains(TopicShutKey(name)) : _open.Contains(TopicKey(name));
+        var fold = new C.Expander
+        {
+            Header = head, Content = inside, IsExpanded = open, Margin = new W.Thickness(0, 10, 0, 0), Tag = TopicTag,
+            HorizontalContentAlignment = W.HorizontalAlignment.Stretch,
+        };
+        W.Automation.AutomationProperties.SetName(fold, $"{name}, {FactTopics.CountWords(answered, facts)}{(answered > 0 ? "" : " facts")}");
+        fold.Expanded += (_, _) =>
+        {
+            if (_filtering)
+                return;
+            _open.Add(TopicKey(name));
+            _open.Remove(TopicShutKey(name));
+        };
+        fold.Collapsed += (_, _) =>
+        {
+            if (_filtering)
+                return;
+            _open.Remove(TopicKey(name));
+            _open.Add(TopicShutKey(name));
+        };
+        _topics.Add((fold, name, first));
+        Children.Add(Card(fold, top: 10));
+        return (fold, inside);
+    }
+
+    /// <summary>The search over every fact's question: typed, the topics with a match open and the rest hide, the form
+    /// not drawn again (the keyboard stays in the box).</summary>
+    private W.UIElement SearchBox()
+    {
+        var box = new C.TextBox { Text = Search, Margin = new W.Thickness(0, 8, 0, 0), Tag = SearchTag };
+        W.Automation.AutomationProperties.SetName(box, FactTopics.SearchHint);
+        var hint = Muted(FactTopics.SearchHint);
+        hint.IsHitTestVisible = false;
+        hint.Margin = new W.Thickness(6, 11, 0, 0);
+        hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        box.TextChanged += (_, _) =>
+        {
+            _open.RemoveWhere(k => k.StartsWith(SearchKey, StringComparison.Ordinal));
+            if (box.Text.Length > 0)
+                _open.Add(SearchKey + box.Text);
+            hint.Visibility = box.Text.Length == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+            Filter();
+        };
+        var grid = new C.Grid();
+        grid.Children.Add(box);
+        grid.Children.Add(hint);
+        return grid;
+    }
+
+    /// <summary>The search applied: a row shows when its question matches; a topic shows (open) when any of its rows
+    /// does; "None of the others" hides while a search is typed (it states only lines on screen). No search: every row,
+    /// and each topic opened or closed as the architect left it.</summary>
+    private void Filter()
+    {
+        var search = Search;
+        var any = search.Trim().Length > 0;
+        _filtering = true;
+        try
+        {
+            foreach (var (row, title, _) in _rows)
+                row.Visibility = FactTopics.Matches(title, search) ? W.Visibility.Visible : W.Visibility.Collapsed;
+            var shown = 0;
+            foreach (var (topic, name, first) in _topics)
+            {
+                var hits = _rows.Count(r => ReferenceEquals(r.Topic, topic) && r.Row.Visibility == W.Visibility.Visible);
+                shown += hits;
+                ((W.FrameworkElement)topic.Parent).Visibility = !any || hits > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+                topic.IsExpanded = any ? hits > 0 : first ? !_open.Contains(TopicShutKey(name)) : _open.Contains(TopicKey(name));
+            }
+            if (_checklistFold is not null)
+                _checklistFold.IsExpanded = any || _open.Contains(ChecklistMoreKey);
+            foreach (var p in _noneParts)
+                p.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
+            if (_noneHidden is not null)
+                _noneHidden.Visibility = any && _noneParts.Count > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+            if (_noMatch is not null)
+                _noMatch.Visibility = any && shown == 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
+        }
+        finally
+        {
+            _filtering = false;
+        }
     }
 
     private C.UIElementCollection Children => _body.Children;
@@ -62,13 +236,10 @@ internal sealed class MoreFactsStep : ISetupStep
     /// <summary>The building checklist's card (BuildingChecklist): each "does the building have it?" line with its
     /// answers, the first few shown and the rest folded, then "None of the others", the architect's own statement for
     /// the lines left blank. Nothing is answered for them: a blank line stays blank.</summary>
-    private void Checklist()
+    private void Checklist(C.StackPanel inside, C.Expander topic, IReadOnlyList<ChecklistItem> items)
     {
-        var items = BuildingChecklist.Items(_screen);
-        if (items.Count == 0)
-            return;
+        // its topic's fold is its heading ("What's in the building": design pass section 5)
         var card = new C.StackPanel { Tag = ChecklistTag };
-        card.Children.Add(Words(BuildingChecklist.Heading, Caption, semibold: true));
         card.Children.Add(Muted(BuildingChecklist.Intro, top: 2, wrap: true));
         // no counts held (none checked yet, Revit restarted, or the use or a core fact changed since): said, never a
         // card order that looks ranked (U7)
@@ -92,12 +263,20 @@ internal sealed class MoreFactsStep : ISetupStep
             card.Children.Add(use);
         }
         foreach (var i in items.Take(BuildingChecklist.Shown))
-            card.Children.Add(ChecklistRow(i));
+        {
+            var row = (W.FrameworkElement)ChecklistRow(i);
+            card.Children.Add(row);
+            _rows.Add((row, i.Title, topic));
+        }
         if (items.Count > BuildingChecklist.Shown)
         {
             var rest = new C.StackPanel();
             foreach (var i in items.Skip(BuildingChecklist.Shown))
-                rest.Children.Add(ChecklistRow(i));
+            {
+                var row = (W.FrameworkElement)ChecklistRow(i);
+                rest.Children.Add(row);
+                _rows.Add((row, i.Title, topic));
+            }
             var more = items.Count - BuildingChecklist.Shown;
             var fold = new C.Expander
             {
@@ -105,8 +284,9 @@ internal sealed class MoreFactsStep : ISetupStep
                 Margin = new W.Thickness(0, 6, 0, 0),
             };
             // drawn again on open or close: what "None of the others" covers, and its count, are the lines on screen
-            fold.Expanded += (_, _) => { if (_open.Add(ChecklistMoreKey)) _do.Redraw(); };
-            fold.Collapsed += (_, _) => { if (_open.Remove(ChecklistMoreKey)) _do.Redraw(); };
+            fold.Expanded += (_, _) => { if (!_filtering && _open.Add(ChecklistMoreKey)) _do.Redraw(); };
+            fold.Collapsed += (_, _) => { if (!_filtering && _open.Remove(ChecklistMoreKey)) _do.Redraw(); };
+            _checklistFold = fold;
             card.Children.Add(fold);
         }
         // ticked while the statement still answers a line (its choices pending: unticking takes them back); with no
@@ -132,8 +312,18 @@ internal sealed class MoreFactsStep : ISetupStep
             var said = Muted(words, top: 2, wrap: true);
             said.Margin = new W.Thickness(20, 2, 0, 0);
             card.Children.Add(said);
+            _noneParts.Add(box);
+            _noneParts.Add(said);
             if (stated > 0 && blank > 0)
-                card.Children.Add(Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2));
+            {
+                var since = Muted($"{blank} more blank since (shown or changed after the tick): untick and tick again to cover them too.", top: 2);
+                card.Children.Add(since);
+                _noneParts.Add(since);
+            }
+            // a search hides lines: "None of the others" states only lines on screen, so it hides with them, said
+            _noneHidden = Muted(FactTopics.NoneHiddenWords, top: 10);
+            _noneHidden.Visibility = W.Visibility.Collapsed;
+            card.Children.Add(_noneHidden);
         }
         else if (folded == 0 && BuildingChecklist.AllAnsweredWords(items, _draft) is { } answered)
             card.Children.Add(Muted(answered, top: 8));
@@ -145,7 +335,7 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         if (folded > 0)
             card.Children.Add(Muted(BuildingChecklist.FoldedBlankWords(folded, items.Count - BuildingChecklist.Shown), top: 4, wrap: true));
-        Children.Add(Card(card, top: 18));
+        inside.Children.Add(card);
     }
 
     /// <summary>A checklist line: its title (the law on hover) and its answers; none chosen is blank.</summary>
@@ -163,7 +353,7 @@ internal sealed class MoreFactsStep : ISetupStep
     private W.UIElement ChecklistLine(ChecklistItem i)
     {
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = ChecklistRowTag };
-        var control = _c.Segmented(i.Field, i.Choices, stretch: false, name: i.Title);
+        var control = _c.Answer(i.Field, i.Choices, i.Title);
         ((W.FrameworkElement)control).Margin = new W.Thickness(8, 0, 0, 0);
         C.DockPanel.SetDock(control, C.Dock.Right);
         row.Children.Add(control);
@@ -212,50 +402,6 @@ internal sealed class MoreFactsStep : ISetupStep
 
     // ---- More facts (GOD-21) ----------------------------------------------------------------------------------
 
-    /// <summary>The screen's own facts (<see cref="MoreFacts"/>): the note that blank is fine, then every optional fact
-    /// with how many rules its answer settles, the most first (the last check's own counts: a fact it gave none for shows
-    /// none), a fact filled from a map with its source; the top few shown and the rest under "N more facts". The marks
-    /// inside the building (exit doors, escape openings...) are step 3's, Rooms &amp; marks (RoomsMarks.Marks), never
-    /// listed here again (live Revit test of GOD-21, 2026-12-19: they showed twice).</summary>
-    private void More()
-    {
-        var items = MoreFacts.Items(_screen, _draft);
-        if (items.Count == 0)
-            return;                                       // nothing to ask: no note promising rules to settle
-        var card = new C.StackPanel { Tag = MoreFactsTag };
-        var note = new C.Border { CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(10, 6, 10, 6), Tag = MoreNoteTag };
-        note.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
-        note.Child = Words(MoreFacts.Note, Caption, wrap: true);
-        card.Children.Add(note);
-        if (MoreFacts.CountsLaterWords(_screen, items) is { } later)
-        {
-            card.Children.Add(Muted(later, top: 6, wrap: true));
-            _countsLaterSaid = true;
-        }
-        foreach (var i in items.Take(MoreFacts.Shown))
-            card.Children.Add(FactRow(i));
-        if (items.Count > MoreFacts.Shown)
-        {
-            var rest = new C.StackPanel();
-            foreach (var i in items.Skip(MoreFacts.Shown))
-                rest.Children.Add(FactRow(i));
-            var fold = new C.Expander
-            {
-                Header = Words(MoreFacts.FoldWords(items.Count - MoreFacts.Shown), Body), IsExpanded = _open.Contains(MoreKey),
-                Content = rest, Margin = new W.Thickness(0, 10, 0, 0), Tag = MoreFoldTag,
-            };
-            fold.Header = Ink((C.TextBlock)fold.Header, PanelTokens.Accent);
-            fold.Expanded += (_, _) => _open.Add(MoreKey);
-            fold.Collapsed += (_, _) => _open.Remove(MoreKey);
-            card.Children.Add(fold);
-        }
-        var info = CauseCardsView.Link("Open Project Information", () => _do.ProjectInformation());
-        info.Margin = new W.Thickness(0, 12, 0, 0);
-        info.HorizontalAlignment = W.HorizontalAlignment.Left;
-        card.Children.Add(info);
-        Children.Add(Card(card, top: 12));
-    }
-
     /// <summary>One fact: its question (the law on hover) over what it settles and where its answer came from; its answer
     /// on the right (a Yes / No switch, a number box), or under it where it needs the width (a list, a text).</summary>
     private W.UIElement FactRow(MoreFact i)
@@ -285,10 +431,11 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         if (under.Children.Count > 0)
             said.Children.Add(under);
-        var inline = f.Kind is FieldKind.YesNo or FieldKind.Number or FieldKind.Feet;
+        var picked = f.Kind == FieldKind.YesNo || f.Kind == FieldKind.Choice && !f.Many;
+        var inline = picked || f.Kind is FieldKind.Number or FieldKind.Feet;
         if (inline)
         {
-            var control = (W.FrameworkElement)(f.Kind == FieldKind.YesNo ? _c.Segmented(f, SetupSteps.Choices(f), stretch: false) : _c.Control(f, shown, chosen));
+            var control = (W.FrameworkElement)(picked ? _c.Answer(f, f.Kind == FieldKind.YesNo ? SetupSteps.Choices(f) : f.Choices, i.Title) : _c.Control(f, shown, chosen));
             if (control is C.TextBox box)
                 box.Width = 64;
             control.Margin = new W.Thickness(8, 0, 0, 0);
