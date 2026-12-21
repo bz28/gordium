@@ -56,7 +56,9 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      checks: read                 # whether a full run on the head is already going or passed (a label put on again)
+      checks: read                 # whether a full run on the head already passed (a label put on again)
+      issues: read                 # the PR's labels now (a push run's payload has them as they were at the push)
+      pull-requests: read
     outputs:
       mode: ${{ steps.decide.outputs.mode }}
     steps:
@@ -77,18 +79,19 @@ jobs:
           LABEL: ${{ github.event.label.name }}
           LABELS: ${{ toJSON(github.event.pull_request.labels.*.name) }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           mode=full
           # a PR's checkout is its test merge (two parents); without one, everything
           if [ "$EVENT" != pull_request ] || git rev-parse -q --verify HEAD^2 >/dev/null; then
-            mode=$(python tests/affected.py "$EVENT" "$ACTION" "$LABEL" "$LABELS" HEAD^1 HEAD "$HEAD_SHA") || mode=full
+            mode=$(python tests/affected.py "$EVENT" "$ACTION" "$LABEL" "$LABELS" HEAD^1 HEAD "$HEAD_SHA" "$PR") || mode=full
           fi
           case "$mode" in full|addin|none) ;; *) mode=full ;; esac
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
           case "$mode" in
             full)  say="the full suite runs" ;;
             addin) say="only the add-in's C# files changed: the Python test parts and checks are skipped; the full suite runs once the PR is labelled merge-ready, before any merge" ;;
-            none)  say="nothing to run: a label that starts no run, or the full suite already ran or is running on this commit" ;;
+            none)  say="nothing to run: a label that starts no run, or the full suite already passed on this commit" ;;
           esac
           echo "$mode: $say"
           echo "**Test scope: $mode**: $say" >> "$GITHUB_STEP_SUMMARY"
