@@ -312,7 +312,7 @@ def test_a_ramp_or_ladder_not_ruled_out_compares_no_door():
                 desc[key] = given
             got = _parts(desc)["d"]
             assert "moe_door_floor_step" not in got["measures"], (key, given)
-            assert "may stand at the door d, which isn't ruled out" in got["not_measured"]["moe_door_floor_step"], (
+            assert "may stand at the door d" in got["not_measured"]["moe_door_floor_step"], (
                 key, given)
 
 
@@ -321,3 +321,21 @@ def test_a_door_with_no_id_is_paired_with_its_own_sides():
     desc["doors"][0].pop("id")
     got = measure(desc)["parts"]["means_of_egress_door"][0]
     assert got["measures"]["moe_door_floor_step"] == 0
+
+
+def test_a_drawn_ramp_says_its_place_isnt_read_not_tick_none():
+    """Review round 4: a ramp drawn is Gordium's gap (where it stands isn't read yet), never "tick no ramps"."""
+    desc = _flat()
+    desc["ramps"] = [{"id": "w"}]
+    why = _parts(desc)["d"]["not_measured"]["moe_door_floor_step"]
+    assert why == STOPS["door_step_way_drawn"].format(name="d", ways="a ramp drawn (where it stands isn't read yet)")
+    assert "This house has no ramps" not in why
+
+
+def test_a_door_naming_no_level_says_so():
+    desc = _flat()
+    desc["doors"][0].pop("level")
+    got = _parts(desc)["d"]
+    assert "moe_door_floor_step" not in got["measures"]
+    assert got["not_measured"]["moe_door_floor_step"] in (STOPS["door_level_not_given"].format(name="d"),
+                                                          STOPS["door_sides_not_read"].format(name="d"))

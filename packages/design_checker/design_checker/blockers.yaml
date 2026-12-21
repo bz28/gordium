@@ -63,6 +63,7 @@ gordium:
   - door_step_stairs_unplaced
   - door_step_stair_room
   - door_step_floor_not_level
+  - door_step_way_drawn
 
 # route reasons that are the architect's: a room, door, level, ground or mark missing, unreadable or contradicting
 # another, or the model drawn so a route can't be read ("isn't read", "doesn't say", "not stated", "no room drawn")
@@ -276,6 +277,7 @@ you:
   - door_step_stairs_floor_unconfirmed
   - door_unit_side_off_story
   - door_step_way_unplaced
+  - door_level_not_given
   - door_hardware_not_given
   - door_hardware_not_read
   - door_fire_rating_not_given

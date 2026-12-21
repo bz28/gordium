@@ -23138,7 +23138,8 @@ labels:
     topic: means_of_egress
     reason: 'A floor or landing at the same elevation on each side of a door, level (an exterior landing at most 2 percent),
       with six exceptions: measured per door since GOD-106 from the two rooms'' confirmed floors; a door to the outside or
-      beside a stair''s room, or a step the exceptions may allow, is a person''s check.'
+      beside a stair''s room, any door while a ramp, alternating tread device or ship''s ladder isn''t ruled out,
+      or a step the exceptions may allow, is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 323

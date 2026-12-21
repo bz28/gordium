@@ -43,7 +43,9 @@ Each part says:
   sides are, each a room on the door's own level whose one floor elevation the host confirmed against the slab top
   under the whole room (`floor_elevation`, sent only then), level (no `floor_slope`), with no floor on no slab
   (`floor_unconfirmed` empty) and no change in level read in it (`level_change_reading`), and no flight of stairs
-  standing in it (the door may open onto a stair's step or landing: 1010.1.4 exception 1); 0 where within 1/16 in.
+  standing in it (the door may open onto a stair's step or landing: 1010.1.4 exception 1; where the flights stand
+  not known, none is compared), and no ramp, alternating tread device or ship's ladder not ruled out (one may stand
+  at the door: its list given empty, or the house's Gordium: This house has no ... tick); 0 where within 1/16 in.
   A door to the outside isn't measured: the ground or landing outside a door isn't read yet.
 
 Lengths in inches, as interior/ reads them. Plain code, no AI.
@@ -239,8 +241,9 @@ def floor_steps(doors: list, description: dict, floor, holding, ways=()) -> None
     landing shall be at the same elevation on each side of the door. Landings shall be level"), once the routes have
     read the floors: the inches between the floors either side, each a room read on the door's own level, its one
     elevation confirmed by the host against the slab under the whole room, level, every part of it on a slab, no
-    change in level read in it, and no flight standing in it (`holding`: stair_rooms.rooms_holding_stairs; None, not
-    known, measures none). 0 where the two are within 1/16 in (SAME). Anything else: not measured, with why: a side's
+    change in level read in it, no ramp, alternating tread device or ship's ladder not ruled out (`ways`: each one's
+    words and whether it is drawn), and no flight standing in it (`holding`: stair_rooms.rooms_holding_stairs; None,
+    not known, measures none). 0 where the two are within 1/16 in (SAME). Anything else: not measured, with why: a side's
     own floor first, then where the flights stand (review round 1: one room's floor not confirmed leaves every
     flight unplaced, which is the architect's to fix, so said so, naming that room)."""
     items = {r["id"]: r for r in (description.get("rooms") if isinstance(description.get("rooms"), list) else [])
@@ -278,7 +281,9 @@ def floor_steps(doors: list, description: dict, floor, holding, ways=()) -> None
         if stop is None and ways:                        # a ramp, alternating tread device or ship's ladder not
             # ruled out may stand at the door, its floor there the way's, not the room's (review round 3: as the routes'
             # loads read them, routes._ways_not_ruled_out)
-            stop = Stop("door_step_way_unplaced", name=name, ways=", ".join(ways)).reason
+            drawn = [w for w, d in ways if d]
+            stop = (Stop("door_step_way_drawn", name=name, ways=", ".join(drawn)) if drawn else
+                    Stop("door_step_way_unplaced", name=name, ways=", ".join(w for w, _ in ways))).reason
         if stop is None:
             stop = next((w for w in (_stair_beside(side, items, holding, name, unplaced(name)) for side in sides)
                          if w is not None), None)
@@ -295,6 +300,8 @@ def _floor_of(side, item, items, read, reader, name):
     if raw is None or room is None or reader is None:
         return Stop("door_step_room_not_read", name=name, room=name_of(raw) if raw else side).reason
     rname = name_of(raw)
+    if not isinstance(item.get("level"), str):
+        return Stop("door_level_not_given", name=name).reason
     if raw.get("level") != item.get("level"):
         return Stop("door_step_other_level", name=name, room=rname).reason
     if raw.get("floor_elevation") is None:

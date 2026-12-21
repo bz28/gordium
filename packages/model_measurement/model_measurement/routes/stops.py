@@ -533,6 +533,9 @@ STOPS = {
                                 "door is within one dwelling unit isn't known",
     "door_step_way_unplaced": "{ways} may stand at the door {name}, which isn't ruled out, so the floor at the door "
                               "may be its, not the room's",
+    "door_step_way_drawn": "{ways}: one may stand at the door {name}, so the floor at the door may be its, not the "
+                           "room's",
+    "door_level_not_given": "the door {name} names no level it stands on, so the floors either side aren't compared",
     "door_step_other_level": "the room {room}, beside the door {name}, is on another level than the door, so its "
                              "floor isn't compared",
     "door_step_stairs_unplaced": "where the flights of stairs stand isn't worked out, so whether the door {name} opens "

@@ -16355,7 +16355,8 @@ rules:
   - when: moe_door_floor_step > 0 and moe_door_floor_step <= 7.75
     reason: 'The floors either side of the door are drawn at different heights, 7 3/4 inches or less apart: exception 4 allows
       up to 1/2 inch from different finish materials, exception 6 up to 7 inches at a door serving an equipment space (not
-      required to be accessible, five occupants or fewer), and exceptions 2 and 3 up to 7 and 7 3/4 inches at an exterior
+      required to be accessible, five occupants or fewer), exception 5 up to 4 inches to a Type B unit''s deck, patio or
+      balcony, and exceptions 2 and 3 up to 7 and 7 3/4 inches at an exterior
       door, where the room beyond may be a porch, balcony or stoop Gordium can''t tell is outdoors; whether one applies isn''t
       in the model, so a person checks.'
   for_each: means_of_egress_door
@@ -16466,7 +16467,8 @@ rules:
     within 1/16 inch: the floors as drawn are read as the finished floors (as every ceiling height and sill is). It fails
     only where they are more than 7 3/4 inches apart (exception 3''s most, at an exterior door of a dwelling unit: a room
     beyond the door may be a porch or stoop the outdoor reading can''t tell, review round 1; exception 1 needs a flight in
-    one of the rooms, which then isn''t measured). Every other door needs review: a door to
+    one of the rooms, which then isn''t measured). Every other door needs review: any door while a ramp, alternating tread device or ship''s ladder isn''t
+    ruled out (one may stand at it) or where the flights stand isn''t known, a door to
     the outside (the ground or landing outside a door isn''t read yet, so exceptions 2 and 3 and the 2 percent exterior
     slope are a person''s check), a door beside a stair''s room (it may open onto a step or landing), or a floor not so
     read. 1103.2.9 (Chapter 11) isn''t brought in: whether an equipment space must be accessible is part of the person''s
