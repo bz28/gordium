@@ -1159,6 +1159,8 @@ def test_a_building_code_quote_opens_its_pdf_at_its_page():
     assert len(r["quotes"]) > 1 and [c["citation"] for c in r["cited"]] == ["1011.5.2, PDF p.332"]   # said once
     assert r["cited"][0]["link"] == r["quotes"][0]["link"] != r["quotes"][1]["link"]
     assert "horizontal" in d["quotes"][0]["text"] and "horizon- tal" in rule["sources"][0]["quote"]
+    # the book's own words stay word for word where they are checked against the rulebook (permit_sheets.source)
+    assert item["code"]["quote"] == " ".join(rule["sources"][0]["quote"].split())
     house = laws["new_york/new_york_state"]
     rule = house["rules"][0]
     item = egress._decorated(each_part._item("h", rule["id"], "r", present.REVIEW, ""), house, rule)

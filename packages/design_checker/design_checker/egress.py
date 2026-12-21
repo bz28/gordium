@@ -1344,11 +1344,11 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
         section = law["section_of"](s.get("file"), s.get("page"), lines[0]) if law["section_of"] and lines else ""
         quote = " ".join(str(s.get("quote", "")).split())
         where.append({"section": section, "document": doc(s), "page": s.get("page"),
-                      "quote": unbroken(quote, _quote_words(law)),
+                      "quote": unbroken(quote, _quote_words(law)), "exact": quote,
                       "link": present.law_link(s.get("file"), s.get("page"), quote,
                                                (law.get("documents") or {}).get(s.get("file")),
                                                law.get("folder") or REPO)})
-    first = where[0] if where else {"section": "", "document": "", "page": None, "quote": ""}
+    first = where[0] if where else {"section": "", "document": "", "page": None, "quote": "", "exact": ""}
     citation = ", ".join(str(x) for x in (first["section"], first["document"],
                                           f"PDF p.{first['page']}" if first["page"] is not None else "") if x)
     # "Open the law": each section and page the quotes are on, once (at its first quote), the rule's own first (a
@@ -1360,7 +1360,9 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
     cited = list(cited.items())
     return {**item, "name": f"{item['name']} · {title}", "group": present.LAW_GROUP, "law": law["title"],
             "law_short": law["short"], "law_key": law["key"],
-            "code": {"section": first["section"], "quote": first["quote"]},
+            # the book's words exactly (the permit sheets check them against the rulebook word for word); the
+            # quotes shown below read as the architect reads them (unbroken)
+            "code": {"section": first["section"], "quote": first["exact"]},
             "detail": {**item["detail"], "citation": citation,
                        **({"links": list(dict.fromkeys(u for _, u in cited)),
                            "cited": [{"citation": c, "link": u} for c, u in cited]} if cited else {}),
