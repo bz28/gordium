@@ -1019,6 +1019,8 @@ results:
   # no openings, so none is read: each needs review, never a pass
   general.bc_1014_1_handrails_strength: needs_review
   general.bc_1014_2_handrail_height: needs_review
+  # GOD-101: each flight's handrail height (1014.2) from the handrails' drawn tops: the description sends no handrails
+  general.bc_1014_2_stair_handrail_height: needs_review
   general.bc_1014_3_handrail_lateral_location: needs_review
   general.bc_1014_4_handrail_graspability: needs_review
   general.bc_1014_4_1_type_i_handrails: needs_review

@@ -25930,7 +25930,7 @@ rules:
     - part: s1
       outcome: pass
     expect: pass
-    note: 'Every handrails top 34 1/2 to 36 in over the nosings, uniform: within 34 to 38 in.'
+    note: 'Every handrail''s top 34 1/2 to 36 in over the nosings, uniform: within 34 to 38 in.'
   - given:
       occupancy_group: R-2
     parts:
@@ -25960,7 +25960,7 @@ rules:
     - part: s1
       outcome: fail
     expect: fail
-    note: 'Even the highest top of every handrail over the flight is 31 in, under 34 in: no exception lowers it (30 to 34 in is for alternating tread devices and ships ladders, which a flight of the stairs isnt).'
+    note: 'Even the highest top of every handrail over the flight is 31 in, under 34 in: no exception lowers it (30 to 34 in is for alternating tread devices and ship''s ladders, which a flight of stairs isn''t).'
   - given:
       occupancy_group: R-2
     parts:

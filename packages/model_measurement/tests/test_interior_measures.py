@@ -724,6 +724,35 @@ def test_handrail_height_is_read_where_the_line_of_nosings_bends():
     assert got["stair_handrail_height_uniform"] is False
 
 
+def test_handrail_height_is_uniform_only_along_a_whole_side():
+    """Review round 1: one side's handrail drawn as two railings end to end, each level with the nosings but 4 in
+    apart, isn't uniform (each alone is): a side's handrails are judged together."""
+    d = base()
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34, s0=0, s1=15), _rail("left", 34, 38, s0=15, s1=30)]
+    got, _ = heights(d)
+    assert (got["stair_handrail_height_least"], got["stair_handrail_height_most"]) == (34.0, 38.0)
+    assert got["stair_handrail_height_uniform"] is False
+    # a handrail on each side at its own uniform height: each side uniform
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34), _rail("right", 2, 37)]
+    assert heights(d)[0]["stair_handrail_height_uniform"] is True
+
+
+def test_handrail_height_is_read_over_both_lines_a_nosing_allows():
+    """Review round 1: each nosing's right end 1/16 in higher than its left (within LEVEL): the line connecting the
+    nosings may be anywhere between, so the greatest is read over the lowest it can be and the least over the
+    highest. A rail 38.05 in over the lower ends reads its greatest 38.05 (over 38: never a pass), and a rail 34 in
+    over the higher ends reads its greatest at least 34 (never a fail)."""
+    d = base()
+    d["stairs"][0]["nosings"] = [[[10 * j, 0, 7 * (j + 1) + 0.0625], [10 * j, 36, 7 * (j + 1)]] for j in range(4)]
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 38.05)]
+    got, _ = heights(d)
+    assert got["stair_handrail_height_most"] == pytest.approx(38.05, abs=1e-9)
+    assert got["stair_handrail_height_least"] == pytest.approx(38.05 - 0.0625, abs=1e-9)
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34.0625)]
+    got, _ = heights(d)
+    assert got["stair_handrail_height_most"] >= 34
+
+
 def test_handrail_height_counts_a_lower_upward_face_as_a_top():
     """A rail with a ledge (a second upward face 2 in under its top): the least read is the ledge's, an understatement
     the rule never fails on; the greatest is the top's."""

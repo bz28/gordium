@@ -257,22 +257,38 @@ def widths(st: dict, flight: Flight, reader) -> tuple[float, float | None, int |
     return above, low, sum(1 for side in handrails.values() if side), None
 
 
+def _on(line, s):
+    """The height of a line [(s, z)] at s; past either end of it, level with that end."""
+    if s <= line[0][0]:
+        return line[0][1]
+    for (s1, z1), (s2, z2) in zip(line, line[1:]):
+        if s <= s2:
+            return z1 if s2 == s1 else z1 + (s - s1) / (s2 - s1) * (z2 - z1)
+    return line[-1][1]
+
+
 def handrail_heights(st: dict, flight: Flight, reader) -> tuple[float, float, bool]:
-    """(the least height of a handrail's top over the line connecting the nosings, the greatest, whether each
-    handrail's top is uniform: varies at most HANDRAIL_UNIFORM) over the flight, from each handrail's `top_faces`: its
-    upward-facing flat faces over the flight's plan, each a loop of corners (x, y, z) in a plane (BCNYS 1014.2: "measured
-    from a line connecting the nosings"). The height of a face over the line is linear between the line's breaks (its
-    nosings), so its least and greatest are at a corner or where an edge crosses a break: those points are read. The
-    greatest is the highest top anywhere; the least is at most the lowest top (an upward face lower than the top, a
-    ledge of the rail's profile, counts as a top here), so it may only understate it: a review, never a fail, on it.
+    """(the least height of a handrail's top over the line connecting the nosings, the greatest, whether each side's
+    handrails are uniform: their tops vary at most HANDRAIL_UNIFORM, all of a side's together) over the flight, from
+    each handrail's `top_faces`: its upward-facing flat faces over the flight's plan, each a loop of corners (x, y, z)
+    in a plane (BCNYS 1014.2: "measured from a line connecting the nosings"). Where a nosing's ends differ (in height
+    or along the run, within LEVEL), the line may lie anywhere between the one through each nosing's higher end at
+    its end nearer the foot and the one through its lower end at its farther end: the least is read over the first
+    (the highest the line can be), the greatest over the second (the lowest), so neither is ever overstated nor
+    understated. A face's height over a line is linear between the line's bends, so its least and greatest are at a
+    corner or where an edge crosses a bend: those points are read. The greatest is the highest top anywhere; the
+    least is at most the lowest top (an upward face lower than the top, a ledge of the rail's profile or a rail's
+    end cut square to its slope, counts as a top here), so it may only understate it: a review, never a fail, on it.
     Stop where none is drawn, or a handrail's top faces aren't given."""
     given = st.get("handrails")
     if not isinstance(given, list):
         raise Stop("missing", what="the stair's handrails (an empty list for none)")
     if not given:
         raise Stop("handrails_none")
-    breaks = [s for s, _ in flight.line()]
-    least, most, uniform = math.inf, -math.inf, True
+    high = flight.line()
+    low = [(hi, z_lo) for (_, hi), (_, _, (z_lo, _)) in zip(flight.s_ends, flight.nosings)]
+    breaks = sorted({s for s, _ in high + low})
+    sides = {}
     for n, h in enumerate(given, 1):
         if not isinstance(h, dict):
             raise Stop("not_a_mapping", what="handrail", n=n)
@@ -281,21 +297,19 @@ def handrail_heights(st: dict, flight: Flight, reader) -> tuple[float, float, bo
             raise Stop("handrail_top_not_sent", n=n)
         if not isinstance(faces, list):
             raise Stop("not_a_list", key=f"handrail {n}'s top faces")
-        heights = []
+        tops = []
         for f, face in enumerate(faces, 1):
-            pts = reader.points(face, 3, f"handrail {n}'s top face {f}", 3)
-            at = [(flight.s_of(x, y), z) for x, y, z in pts]
+            at = [(flight.s_of(x, y), z) for x, y, z in reader.points(face, 3, f"handrail {n}'s top face {f}", 3)]
             for (s1, z1), (s2, z2) in zip(at, at[1:] + at[:1]):
-                heights.append(z1 - flight.nosing_z(s1))
-                for b in breaks:
-                    if min(s1, s2) < b < max(s1, s2):
-                        z = z1 + (b - s1) / (s2 - s1) * (z2 - z1)
-                        heights.append(z - flight.nosing_z(b))
-        if not heights:
+                tops.append((s1, z1))
+                tops += [(b, z1 + (b - s1) / (s2 - s1) * (z2 - z1)) for b in breaks if min(s1, s2) < b < max(s1, s2)]
+        if not tops:
             raise Stop("handrail_top_not_over", n=n)
-        least, most = min(least, min(heights)), max(most, max(heights))
-        uniform = uniform and max(heights) - min(heights) <= HANDRAIL_UNIFORM
-    return least, most, uniform
+        side = sides.setdefault(h.get("side"), [math.inf, -math.inf])
+        side[0] = min(side[0], min(z - _on(high, s) for s, z in tops))
+        side[1] = max(side[1], max(z - _on(low, s) for s, z in tops))
+    least, most = min(v[0] for v in sides.values()), max(v[1] for v in sides.values())
+    return least, most, all(hi - lo <= HANDRAIL_UNIFORM for lo, hi in sides.values())
 
 
 def headroom(st: dict, flight: Flight, reader) -> float:
