@@ -109,6 +109,13 @@ def _basement(description: dict, ft: float) -> str | None:
             "(BCNYS 202: a basement is a story not above grade plane)")
 
 
+# what each device is, said after the stairs' reading (review round 3: a ship's ladder isn't defined by an angle)
+_DEVICE_WORDS = {
+    "alternating_tread_device": f"BCNYS 202: an alternating tread device is {ATD_LEAST_DEGREES:g} to 70 degrees",
+    "ships_ladder": "a ship's ladder's treads may be 5 in, under a stairway's least, RCNYS R318.7.13.1",
+}
+
+
 def _stairs(description: dict) -> str | None:
     from model_measurement.interior.stairs import Flight
     from model_measurement.interior.read import Reader
@@ -135,8 +142,7 @@ def _stairs(description: dict) -> str | None:
     n = len(stairs)
     return (f"each of the {n} {'flight' if n == 1 else 'flights'} drawn (every stair, as stated) is a stairway: risers "
             f"at most {RISER_MOST:g} in, treads at least {TREAD_LEAST:g} in, at most {steepest:.0f} degrees "
-            f"(a stairway's limits, RCNYS R318.7.5; BCNYS 202: an alternating tread device is {ATD_LEAST_DEGREES:g} to 70 "
-            "degrees)")
+            "(a stairway's limits, RCNYS R318.7.5")
 
 
 def _ramp(description: dict) -> str | None:
@@ -172,7 +178,7 @@ def readings(description) -> dict:
         out["ramp"] = why
     open_stairs = [k for k in ("alternating_tread_device", "ships_ladder") if k not in claimed and _taken(description, k)]
     if open_stairs and (why := _stairs(description)):
-        out.update({k: why for k in open_stairs})
+        out.update({k: f"{why}; {_DEVICE_WORDS[k]})" for k in open_stairs})
     return out
 
 

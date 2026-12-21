@@ -39,6 +39,9 @@ def test_the_sample_shape_offers_all_four_and_never_claims_them():
     assert got["ramp"].startswith("each of the 2 rooms has its floor read on its slab")
     assert "outside 2 openings" in got["basement"] and "3.0 in or more" in got["basement"]
     assert "each of the 1 flight" in got["ships_ladder"]
+    # review round 3: each device's reading says what that device is
+    assert "R318.7.13.1" in got["ships_ladder"] and "alternating tread device" not in got["ships_ladder"]
+    assert "BCNYS 202: an alternating tread device is 50 to 70 degrees)" in got["alternating_tread_device"]
     # a reading is never a claim: the description, and what the rules read of it, are as they were
     before = copy.deepcopy(d)
     readings(d)
