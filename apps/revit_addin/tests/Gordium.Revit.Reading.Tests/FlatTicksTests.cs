@@ -78,6 +78,53 @@ public sealed class FlatTicksTests
         Assert.Equal("WN01 · 3'-0\" × 5'-0\" · Bedroom, Apt 101: escape opening", FlatTicks.AccessibleName(escape, rows["wn01"]));
     }
 
+    /// <summary>Ben, 2026-12-21 (the design pass, screen 4): one Escape openings page, two drop-down tick lists, Windows on
+    /// top and Doors below, whole-model; each closed box says what is ticked; "None of these" unticks every tick in its
+    /// list (a pre-tick and a Yes saved in the model too) and writes nothing: Save then says each as No and every bedroom
+    /// left with none, and a No never passes. Unit entry doors keep their own page (a separate mark, Exit door).</summary>
+    [Fact]
+    public void Escape_openings_are_two_lists_windows_then_doors_and_none_of_these_clears_one_list_writing_nothing()
+    {
+        var (lines, escape, exit) = Build();
+        Assert.True(FlatTicks.Split(escape));
+        Assert.False(FlatTicks.Split(exit));                                  // Unit entry doors: their own page, one list
+        var draft = new SetupDraft();
+        var rows = FlatTicks.Rows(escape, draft);
+        var lists = FlatTicks.Lists(rows);
+        Assert.Equal([FlatTicks.WindowsList, FlatTicks.DoorsList], lists.Select(x => x.Name));
+        Assert.Equal(["wn01", "wn02", "wn07", "wn08"], lists[0].Rows.Select(r => r.E.Id));
+        Assert.Equal(["d101", "d104a", "d104b", "d101c"], lists[1].Rows.Select(r => r.E.Id));
+        Assert.Equal(rows.Count, lists.Sum(x => x.Rows.Count));             // every row in exactly one list
+        Assert.Equal("WN01, WN07, WN08", FlatTicks.ListSays(lists[0].Rows));  // a pre-tick and two saved Yes
+        Assert.Equal(FlatTicks.NoneTicked, FlatTicks.ListSays(lists[1].Rows));
+        // None of these on Windows: every tick in that list, the pre-tick and the model's Yes alike
+        var none = FlatTicks.NoneOf(lists[0].Rows);
+        Assert.Equal(["wn01", "wn07", "wn08"], none.Select(x => x.Id));
+        Assert.Empty(FlatTicks.NoneOf(lists[1].Rows));
+        foreach (var (id, name) in none)
+            draft.TickMark(Marks.EscapeOpening, id, name, false);
+        Assert.DoesNotContain(TickBoxes.AllWrites(Screen([.. lines]), draft), w => w.Value.Integer == 1);
+        Assert.All(FlatTicks.Lists(FlatTicks.Rows(escape, draft))[0].Rows, r => Assert.False(r.Ticked));
+        // nothing written before Save; Save's confirmation names both bedrooms left with none, and the Nos
+        var confirm = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
+        Assert.Equal(2, confirm.Without.Count);                              // both bedrooms (101 and 104) left with none
+        Assert.Contains(confirm.Writes, w => w.Element == "wn07" && w.Value.Integer == 0);
+        Assert.Contains("Save anyway?", confirm.Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>The design pass, screen 4 (Ben, 2026-12-21): a setup row's click opens the opening's level plan first, as
+    /// the results' Show does (ResultsPane.OpenViewShowing), then selects and zooms; the 19 Dec walkthrough's Revit search
+    /// of its closed views never again.</summary>
+    [Fact]
+    public void A_setup_row_click_opens_the_level_plan_before_it_selects_and_zooms()
+    {
+        var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
+        var zoom = flow[flow.IndexOf("private static void Zoom(IReadOnlyList<string> uids)", StringComparison.Ordinal)..];
+        var plan = zoom.IndexOf("ResultsPane.OpenViewShowing(uidoc, doc, ids);", StringComparison.Ordinal);
+        var show = zoom.IndexOf("uidoc.ShowElements(ids);", StringComparison.Ordinal);
+        Assert.True(plan > 0 && plan < show, "the plan opened before ShowElements");
+    }
+
     [Fact]
     public void A_room_in_no_apartment_is_said_by_its_name_and_number_and_its_level_to_a_screen_reader()
     {
@@ -381,11 +428,12 @@ public sealed class FlatTicksTests
     [Fact]
     public void A_flat_row_acts_only_on_its_own_single_click_and_a_real_move_and_its_list_of_nos_stays_open()
     {
-        // review round 6 of #546 (WPF can't fake a double click's count or a real mouse move in a render): a double
-        // click's second press is never a row's; the hover's move is measured on the window, so a scroll isn't one;
-        // the folded list of Nos kept open across redraws in the open set
+        // review round 6 of #546 (WPF can't fake a double click's count in a render): a double click's second press is
+        // never a row's; the folded list of Nos kept open across redraws in the open set. The design pass, screen 4 (Ben,
+        // 2026-12-21): a hover greys the row and nothing else, never a selection in Revit
         Assert.Contains("pressed = !SetupPages.SecondClick(e.ClickCount);", Env.SetupUi, StringComparison.Ordinal);
-        Assert.Contains("(e.GetPosition(null) - at).Length >= HoverMoved", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("face.MouseEnter += (_, _) => face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);", Env.SetupUi, StringComparison.Ordinal);
+        Assert.DoesNotContain("Highlight", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("IsExpanded = _open.Contains(listKey),", Env.SetupUi, StringComparison.Ordinal);
         Assert.True(SetupPages.SecondClick(2));
         // the words of both confirmations scroll within a capped height: Go back and Save stay in view (review round 8)

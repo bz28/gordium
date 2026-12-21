@@ -370,6 +370,54 @@ public static class FlatTicks
         return Header(line, draft) is { } head ? need > 0 ? $"{head} · {need} not answered yet" : head : progress;
     }
 
+    // ---- the Escape openings page's two drop-down tick lists (Ben, 2026-12-21; the design pass, screen 4: "Review on
+    // Escape openings opens two tick-list drop-downs, styled like Groups: Windows on top, Doors below, each with its size,
+    // and 'None of these'"). Whole-model lists, never per room: the line's own rows (Setup: every window and door asked,
+    // the ones between two rooms left out, MootMarks.EscapeWhy), split by kind. Unit entry doors keep their own page.
+
+    /// <summary>The two lists' names, and the row that clears a list's ticks.</summary>
+    public const string WindowsList = "Windows", DoorsList = "Doors", NoneOfThese = "None of these";
+
+    /// <summary>Whether a line's page is drawn as the two drop-down lists: the escape openings only.</summary>
+    public static bool Split(ChecklistLine? line) => Applies(line) && line!.Key == EscapeKey;
+
+    /// <summary>The escape openings' rows as the two lists, Windows then Doors, each in the line's order (by apartment and
+    /// room); a list with no row left out. Every row is in exactly one list.</summary>
+    public static IReadOnlyList<(string Name, IReadOnlyList<FlatRow> Rows)> Lists(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var lists = new List<(string, IReadOnlyList<FlatRow>)>();
+        if (rows.Where(r => !r.E.Door).ToList() is { Count: > 0 } windows)
+            lists.Add((WindowsList, windows));
+        if (rows.Where(r => r.E.Door).ToList() is { Count: > 0 } doors)
+            lists.Add((DoorsList, doors));
+        return lists;
+    }
+
+    /// <summary>A list's closed box, as the Groups box says its ticks: the marks ticked, joined ("WN32, WN33"), else
+    /// "None ticked".</summary>
+    public static string ListSays(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var ticked = rows.Where(r => r.Ticked).Select(r => Mark(r.E)).ToList();
+        return ticked.Count == 0 ? NoneTicked : string.Join(", ", ticked);
+    }
+
+    /// <summary>A list's box with nothing ticked.</summary>
+    public const string NoneTicked = "None ticked";
+
+    /// <summary>What "None of these" unticks: every row of the list shown ticked (the architect's own tick, a pre-tick, or a
+    /// Yes saved in the model), each by its id and the name it is shown under. Nothing is written: Save says it first, as
+    /// any untick (every one then No, and every bedroom left with none named).</summary>
+    public static IReadOnlyList<(string Id, string Name)> NoneOf(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        return [.. rows.Where(r => r.Ticked).Select(r => (r.E.Id, r.E.Name))];
+    }
+
+    /// <summary>"None of these"' hover.</summary>
+    public const string NoneOfTheseTip = "Unticks every one in this list. Nothing is saved yet: Save says first what becomes No, and any bedroom left with none.";
+
     /// <summary>The page's Save button: one word, the confirmation saying the rest.</summary>
     public const string SaveWord = "Save";
 

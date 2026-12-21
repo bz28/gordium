@@ -391,7 +391,7 @@ public sealed class ListPagesTests
     public void Polish_from_the_walkthrough()
     {
         var line = EscapeWithOthers();
-        Assert.StartsWith("Gordium: Escape opening (Escape windows). ", RoomsMarks.MarkTip(line), StringComparison.Ordinal);
+        Assert.StartsWith("Gordium: Escape opening (Escape openings). ", RoomsMarks.MarkTip(line), StringComparison.Ordinal);
         Assert.StartsWith("Gordium: Escape opening. ", RoomsMarks.MarkTip(line with { Title = "Escape opening" }), StringComparison.Ordinal);   // never "Gordium: Gordium:"
         Assert.Equal("Residential", RoomFunctions.Menu[0]);                                                  // a home's uses first
         Assert.Equal(RoomFunctions.Words.Count, RoomFunctions.Menu.Count);
@@ -415,7 +415,7 @@ public sealed class ListPagesTests
     {
         var line = EscapeWithOthers();
         var screen = new SetupScreen("building", [], [line], [], []);
-        Assert.Contains("Needs you: Escape windows", SetupSummary.RoomsLine(screen), StringComparison.Ordinal);
+        Assert.Contains("Needs you: Escape openings", SetupSummary.RoomsLine(screen), StringComparison.Ordinal);
     }
 
     // review of the walkthrough fixes
