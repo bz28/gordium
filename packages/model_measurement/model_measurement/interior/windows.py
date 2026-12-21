@@ -78,9 +78,9 @@ STAIR_IN_ROOM = ("a stair, ramp or ladder may stand in the window's room (one is
 FLOOR_UNCONFIRMED = ("the window's room has no floor elevation confirmed by the slab under the whole room, so how high its "
                      "floor stands above the ground outside isn't known")
 FLOOR_SLOPES = "the window's room has a sloping floor, so how high its floor stands at the window isn't known"
-LOFT_MAY_STAND = ("a floor may stand within the window's room above its floor (the description doesn't say there are no "
-                  "sleeping lofts, a room is drawn within another's height, or a thing with a flat top over 4 ft "
-                  "stands in the room), so the walking surface below the window may be higher than the room's floor")
+LOFT_MAY_STAND = ("a floor may stand within the window's room above its floor ({why}), so the walking surface below the "
+                  "window may be higher than the room's floor")
+HIGH_TOP = "a thing with a flat top over 4 ft stands in the room"
 WELL_STATED = ("the window's area well marks are set (or a well is given without its floor), and a well's floor may be "
                "lower than the ground read outside, so how high the floor stands above the surface below the window isn't known")
 LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
@@ -280,7 +280,7 @@ def _floor_above_grade_most(o, rooms, reader, stairs, lofts) -> float:
     if _stair_in(o.get("room"), rooms, reader, stairs):
         raise _Unknown(STAIR_IN_ROOM)
     if lofts is not None or room.get("high_top_reading") is not None:
-        raise _Unknown(LOFT_MAY_STAND)
+        raise _Unknown(LOFT_MAY_STAND.format(why=lofts if lofts is not None else HIGH_TOP))
     if o.get("stated_well") not in (None, {}):
         raise _Unknown(WELL_STATED)
     below = grounds(o, reader)
@@ -301,7 +301,7 @@ def lofts_may_stand(description) -> str | None:
     house's claim beside them)."""
     if description.get("sleeping_lofts") != []:
         return "sleeping lofts not said to be none"
-    if description.get("unknown_spaces"):
+    if description.get("unknown_spaces") not in (None, []):
         return "an enclosed space has no room drawn in it"
     for r in description.get("rooms") or []:
         if not isinstance(r, dict) or r.get("on_plan") is False:

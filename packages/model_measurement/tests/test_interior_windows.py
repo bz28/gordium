@@ -339,17 +339,17 @@ def test_the_floor_bound_is_never_taken_where_a_floor_may_stand_within_the_room(
     from model_measurement.interior.windows import LOFT_MAY_STAND, LOW_FLOOR
     d = _low()
     del d["sleeping_lofts"]                                              # not said to be none
-    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
     d = _low()
     d["sleeping_lofts"] = [{"id": "L"}]
-    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
     d = _low()
     d["rooms"][0]["high_top_reading"] = "a generic model box with a flat top 8 ft up"
-    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
     d = _low()
     loft = dict(d["rooms"][0], id="loft", name="Loft", floor_elevation=180, sleeping=False)
     d["rooms"].append(loft)                                              # drawn within the room's height
-    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
 
 
 def test_a_floor_below_the_ground_outside_is_at_most_0_in_above_it():
@@ -371,7 +371,7 @@ def test_a_floor_partly_unconfirmed_or_any_high_top_given_gives_no_bound():
     assert p["measures"]["window_floor_proved_within_36"] is False
     d = _low()
     d["rooms"][0]["high_top_reading"] = ""
-    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+    assert one(d)["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
 
 
 def test_a_room_with_no_floor_read_or_a_space_with_no_room_gives_no_bound():
@@ -385,5 +385,22 @@ def test_a_room_with_no_floor_read_or_a_space_with_no_room_gives_no_bound():
         d = _low()
         change(d)
         p = one(d)
-        assert p["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND
+        assert p["more"][LOW_FLOOR + "_not_known"].startswith(LOFT_MAY_STAND.split("{")[0])
         assert p["measures"]["window_floor_proved_within_36"] is False
+
+
+
+def test_the_loft_reason_says_which_and_a_garbled_spaces_list_refuses_the_bound():
+    """Review round 4 of GOD-99: the reason names what was found; `unknown_spaces` given as anything but a list of
+    none refuses the bound, as has_none refuses its claim."""
+    from model_measurement.interior.windows import HIGH_TOP, LOFT_MAY_STAND, LOW_FLOOR
+    d = _low()
+    d["unknown_spaces"] = [{"id": "u"}]
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND.format(why="an enclosed space has no room drawn in it")
+    d = _low()
+    d["rooms"][0]["high_top_reading"] = "a box"
+    assert one(d)["more"][LOW_FLOOR + "_not_known"] == LOFT_MAY_STAND.format(why=HIGH_TOP)
+    for garbled in ({}, "", 0, False):
+        d = _low()
+        d["unknown_spaces"] = garbled
+        assert one(d)["measures"]["window_floor_proved_within_36"] is False, garbled
