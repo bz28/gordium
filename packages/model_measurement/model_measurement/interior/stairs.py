@@ -419,8 +419,7 @@ def measure_stair(st: dict, reader) -> tuple[dict, dict, dict, Flight | None]:
     measures, more, stopped = {}, {}, {}
     names = ("stair_riser_height", "stair_riser_variation", "stair_total_rise", "stair_risers", "stair_tread_depth",
              "stair_tread_variation", "stair_headroom", "stair_clear_width", "stair_clear_width_at_handrail",
-             "stair_handrail_sides", "stair_handrail_height_least", "stair_handrail_height_most",
-             "stair_handrail_height_uniform")
+             "stair_handrail_sides")
 
     def stop(which, reason):                                   # every measure not yet measured
         for n in which:
@@ -467,11 +466,5 @@ def measure_stair(st: dict, reader) -> tuple[dict, dict, dict, Flight | None]:
                 more["stair_handrail_sides"] = measures["stair_handrail_sides"] = rails
     except Stop as s:
         stop(["stair_clear_width", "stair_clear_width_at_handrail", "stair_handrail_sides"], s.reason)
-    rails = ("stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform")
-    try:                                     # BCNYS 1014.2: each handrail's top over the line connecting the nosings
-        least, most, uniform = handrail_heights(st, flight, reader)
-        measures.update(zip(rails, (tidy(least), tidy(most), uniform)))
-    except Stop as s:
-        stop(rails, s.reason)
     return measures, more, stopped, flight
 

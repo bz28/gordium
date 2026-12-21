@@ -10930,7 +10930,8 @@
        "coverage": "flag",
        "id": "1014.2",
        "rules": [
-        "general.bc_1014_2_handrail_height"
+        "general.bc_1014_2_handrail_height",
+        "general.bc_1014_2_stair_handrail_height"
        ],
        "title": "Height"
       },

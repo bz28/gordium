@@ -3888,6 +3888,7 @@ pieces:
     heading: Handrails › Height
     rules:
     - general.bc_1014_2_handrail_height
+    - general.bc_1014_2_stair_handrail_height
   '1014.3':
     label: flag
     heading: Handrails › Lateral location
