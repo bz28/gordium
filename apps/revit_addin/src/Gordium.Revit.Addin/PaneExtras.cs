@@ -302,9 +302,10 @@ public sealed class SaveSummaryCommand : IExternalCommand
     private static Result Run(ref string message)
     {
         var state = PaneExtras.State;
-        if (state.SummaryRefusal is { } why || state.Check is not { } check)
+        var refused = state.SummaryRefusal(ResultsPane.CheckRuns);   // a check waiting or running: never the previous one's
+        if (refused is not null || state.Check is not { } check)
         {
-            Autodesk.Revit.UI.TaskDialog.Show(SummaryTitle, state.SummaryRefusal ?? "Nothing to summarise.");
+            Autodesk.Revit.UI.TaskDialog.Show(SummaryTitle, refused ?? "Nothing to summarise.");
             return Result.Succeeded;
         }
         var path = Ask(check.Project, check.When, check.Model?.Views?.Sets);
@@ -370,7 +371,7 @@ public sealed class ExportExcelCommand : IExternalCommand
         var check = PaneExtras.State.Check;
         var folder = ExcelExport.Folder(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData));
         var written = check is not null ? ExcelExport.ReportPath(folder, check.When) : null;
-        var why = ExcelExport.Refusal(check?.Model, check?.When ?? default, written is not null && File.Exists(written),
+        var why = ExcelExport.Refusal(check?.Model, check?.When ?? default, ResultsPane.CheckRuns, written is not null && File.Exists(written),
                                       written is null ? null : ExcelExport.ErrorOf(written));
         if (why is not null || check is null || written is null)
         {

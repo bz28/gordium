@@ -382,6 +382,12 @@ public static class PaneWords
     /// <summary>The foot's words on hover while a check runs: Summary, Excel and Save wait for it.</summary>
     public const string CheckingFoot = "A check is running: Summary, Excel and saving answers wait for its results.";
 
+    /// <summary>Said when the ribbon's Summary or Excel workbook is clicked while a check runs (the design pass, screen 14:
+    /// never the previous check's results while a new one is on its way): <paramref name="action"/> is what waits
+    /// ("save the summary", "Export to Excel"). Nothing is saved.</summary>
+    public static string ExportWhileChecking(string action) =>
+        $"A check is running: {action} once it ends, from its results. Nothing was saved.";
+
     /// <summary>Said when an answer is saved (Enter on the card's foot) while a check runs: nothing is written.</summary>
     public const string SaveWhileChecking = "A check is running: save your answers once it ends. Nothing was written.";
 
