@@ -300,3 +300,13 @@ def test_r3s_name_is_true_of_every_use_the_tables_give_it():
     gives_r3 = {t for t, rows in tables._read("decisions")["tables"].items() if any("R-3" in (r.get("groups") or [r.get("group")]) for r in rows)}
     assert gives_r3 > {"dwelling"}
     assert not re.search(r"\b(one|two|units?)\b", tables.group_label("R-3"), re.I)
+
+
+def test_a_stage_or_platform_takes_its_halls_group_not_always_a1():
+    """§410 sets a stage's rules but names no group: a platform in a church or lecture hall is part of that hall's A-3,
+    so the architect picks (A-1 or the group it serves), and approving the hall's group never fails."""
+    hall = room("Sanctuary", use="worship", area=3000, group="A-3", facts="accessory=No; tenant_load=400")
+    platform = room("Platform", use="stage", area=1000, group="A-3", facts="accessory=No; tenant_load=400; serves=A-3")
+    i = one(platform, hall, facts="hazard_any=No")
+    assert i["filter"] != "fail", i
+    assert "A-3" in (i.get("suggested") or []) + (i.get("allowed") or []) or i["filter"] in ("pass", "review"), i

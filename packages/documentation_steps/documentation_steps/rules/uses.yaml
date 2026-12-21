@@ -38,7 +38,7 @@ uses:
 - {id: rink, label: Skating rink, list: Assembly, table: sport, assembly: true, load: rink_pool, names: [rink, ice rink, skating]}
 - {id: bowling, label: Bowling alley, list: Assembly, table: assembly_other, assembly: true, load: bowling_center, names: [bowling, bowling alley, bowling lanes]}
 - {id: waiting, label: Transportation waiting area, list: Assembly, table: assembly_other, assembly: true, load: airport_waiting, names: [departure lounge, bus waiting, train waiting, terminal waiting]}
-- {id: stage, label: Stage or platform, list: Assembly, table: theater, assembly: true, load: stage_platform, names: [stage, platform]}
+- {id: stage, label: Stage or platform, list: Assembly, table: stage, assembly: true, load: stage_platform, names: [stage, platform]}
 - {id: outdoor_sport, label: Grandstand or bleachers, list: Assembly, table: outdoor_sport, load: seats, names: [bleachers, grandstand, stadium]}
 # Education and care
 - {id: classroom, label: Classroom, list: Education and care, table: classroom, load: classroom, names: [instruction, instructional, computer lab, computer classroom, language lab, science lab, classroom, class room, class, seminar, kindergarten, teaching]}

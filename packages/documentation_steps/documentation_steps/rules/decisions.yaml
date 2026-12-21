@@ -31,6 +31,9 @@ assembly:          # put before every assembly table (uses.yaml: assembly: true)
    quote: A building or tenant space used for assembly purposes with an occupant load of less than 50 persons shall be classified as a Group B occupancy.}
 
 tables:
+  stage:      # a stage or platform takes the group of the space it is in (a theater's, a church's, a lecture hall's): §410 sets
+              # its rules but names no group, so the architect picks, never settled as A-1
+  - {groups: [A-1, served], review: true, section: '302.1', quote: 'Where a structure is proposed for a purpose that is not specified in this section, such structure shall be classified in the occupancy it most nearly resembles based on the fire safety and relative hazard.'}
   theater:
   - {group: A-1, section: '303.2', quote: 'Group A-1 occupancy includes assembly uses, usually with fixed seating, intended for the production and viewing of the performing arts or motion pictures'}
   dining:
