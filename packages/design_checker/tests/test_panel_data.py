@@ -11,6 +11,7 @@ import ast
 import json
 import os
 import random
+from fractions import Fraction
 import re
 import sys
 from pathlib import Path
@@ -59,6 +60,9 @@ def test_a_how_far_is_never_larger_than_the_margin_under_any_reading():
         margins = [round(rng.uniform(-40, 40), rng.choice((0, 2, 4, 6))) for _ in range(rng.randint(1, 4))]
         for status in (present.COMPLIES, present.REVIEW, present.FAILS):
             words = panel_data.how_far_words(status, margins, "ft", rng.random() < 0.5)
+            if status == present.COMPLIES and min(margins) < 0:
+                assert words is None, (margins, words)            # a pass never says short (GOD-32)
+                continue
             assert DIRECTION.search(words), (margins, words)
             assert not re.search(r"(^|\s)[+−-]\d", words), words           # never a bare signed number
             amount = float(re.search(r"[\d,]+(?:\.\d+)?", words.replace(",", "")).group()) \
@@ -213,6 +217,61 @@ def test_a_figure_never_reads_against_its_status_however_close(op):
                         # a status the numbers can't give: the true figure said, never a made-up one
                         head = f["words"].split(" measured")[0]
                         assert abs(float(panel_data.said_number(head)) - got) <= 0.01, f["words"]
+
+
+@pytest.mark.parametrize("op", [ast.GtE, ast.Gt, ast.LtE, ast.Lt])
+def test_how_far_never_reads_against_its_status_however_close(op):
+    """GOD-32: the how-far words follow the checker's status, as the figure does. Around every limit, at and within
+    the checker's AT_LIMIT, each side: a pass never says short or over; a reading the checker counts equal (apart,
+    within AT_LIMIT) is said "about at the limit", never a distance either way; a fail outside it says its true
+    shortfall, at least a cent. It fails if the margin is taken from the numbers alone ("0.01 in short" of a pass
+    1e-7 under a 32 in least)."""
+    maximum = op in (ast.LtE, ast.Lt)
+    gap = "over" if maximum else "short"
+    for limit in (0.0, 4.0, 32.0, 32.005, 7.75, 1200.5, 600000.25, 1297368.533, 1e6 / 3, 529 / 13):
+        for d in (0.0, 1e-12, 1e-9, 1e-7, 1e-6, 1e-5, 0.004, 0.006, 0.01, 0.5):
+            for got in (limit - d, limit + d):
+                status = _checker(op, got, limit)
+                words = panel_data.how_far_words(status, [panel_data._margin(got, op, limit)], "in", maximum,
+                                                 [panel_data._near(got, limit)])
+                near = panel_data._near(got, limit)
+                if status == present.COMPLIES:
+                    assert words is not None and gap not in words, (op, limit, got, words)
+                if near:
+                    assert words.startswith("about at the limit"), (op, limit, got, words)
+                    assert not re.search(r"\d", words), words                # never a made-up distance
+                elif status == present.FAILS and DIRECTION.search(words) and gap in words:
+                    amount = float(re.search(r"[\d,]+(?:\.\d+)?", words).group().replace(",", ""))
+                    true = abs(formula._exact(got) - formula._exact(limit))
+                    assert amount >= max(true, Fraction(1, 100)) - Fraction(1, 10 ** 9), (op, limit, got, words)
+                    assert amount <= true + Fraction(1, 100), (op, limit, got, words)
+
+
+def test_how_far_is_worked_out_exactly_however_large():
+    """GOD-32, from GOD-28's review round 11: in floats 262,518.34 - 262,518.3 is a hair over 0.04, said "0.05 sq ft
+    short" beside a figure that shows 0.04; worked out on the decimal digits it is 0.04. And room to spare isn't
+    said a cent too small."""
+    margin = panel_data._margin(262518.3, ast.GtE, 262518.34)
+    assert margin == Fraction(-4, 100)
+    assert panel_data.how_far_words(present.FAILS, [margin], "sf", False) == "0.04 sq ft short"
+    assert panel_data.how_far_words(present.COMPLIES, [panel_data._margin(262518.37, ast.GtE, 262518.34)], "sf",
+                                    False) == "0.03 sq ft to spare"
+    rng = random.Random(32)
+    for _ in range(2000):
+        a, b = (rng.randint(10 ** 6, 10 ** 8) / 100 for _ in range(2))
+        m = panel_data._margin(a, ast.GtE, b)
+        assert m == Fraction(round(a * 100) - round(b * 100), 100), (a, b, m)
+        assert panel_data._floor(m) == float(m) == panel_data._ceil(m), (a, b)
+
+
+def test_a_pass_whose_margin_reads_short_says_nothing():
+    """GOD-32: a pass never says "short" or "over", even where its margin isn't the checker's own (a length worked
+    out from the ratio it compared)."""
+    assert panel_data.how_far_words(present.COMPLIES, [-0.02], "ft", False) is None
+    assert panel_data.how_far_words(present.COMPLIES, [-0.02, 3.0], "ft", True) is None
+    assert panel_data.how_far_words(present.COMPLIES, [0.0], "ft", False, [True]) == "about at the limit"
+    assert panel_data.how_far_words(present.FAILS, [0.0], "ft", False, [True]) == "about at the limit here; see why"
+    assert panel_data.how_far_words(present.COMPLIES, [0.0], "ft", False) == "at the limit"
 
 
 def test_a_door_that_complies_carries_its_measured_figure(maine):

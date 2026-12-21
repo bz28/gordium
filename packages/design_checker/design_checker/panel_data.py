@@ -161,15 +161,15 @@ def field_of_why(measure: str, why: str) -> str | None:
 _CENT = Fraction(1, 100)                         # STEP, exactly
 
 
-def _to_step(x: float, up: bool) -> float:
+def _to_step(x, up: bool) -> float:
     """<paramref x> rounded to a STEP (a cent of its unit) up or down, worked on its exact decimal digits: x / STEP in
     floats is off by more than any fixed allowance above about 223,696, which pushed a limit sitting on a cent
     (333,333.34) a whole cent (review round 10 of GOD-28). Within 1e-11 of a cent, or a few of its last float digits,
     it is that cent: float noise (32 - 1e-12) is never said as a step."""
-    exact = Fraction(repr(float(x)))
+    exact = x if isinstance(x, Fraction) else Fraction(repr(float(x)))   # a margin worked out exactly: as it is
     cents = exact / _CENT
     near = round(cents)
-    if abs(cents - near) * _CENT <= Fraction(1, 10 ** 11) + 4 * Fraction(math.ulp(x)):
+    if abs(cents - near) * _CENT <= Fraction(1, 10 ** 11) + 4 * Fraction(math.ulp(float(x))):
         return float(near * _CENT)
     return float((math.ceil(cents) if up else math.floor(cents)) * _CENT)
 
@@ -189,22 +189,35 @@ def _amount(x: float, unit: str) -> str:
     return f"{text} {UNIT_WORDS.get(unit, unit)}".rstrip() if unit else text
 
 
-def how_far_words(status: str, margins: list[float], unit: str, maximum: bool) -> str | None:
+def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: list | None = None) -> str | None:
     """How far off, from the margin under each reading (room to spare positive), in words with their direction:
     `maximum`: the rule is a most (≤, <), so a shortfall is "over"; else "short". Never overstated: room rounds
     down (the least over the readings), "at least" short rounds down, "up to" and one reading's shortfall round up
     (as zoning's delta, present.delta_words). Never kinder than the status: room on a row in review says "if
     confirmed", on a row that fails another way "room here; see why"; a shortfall on a row not failing says "see
-    why"."""
-    if not margins or any(not isinstance(m, (int, float)) or m != m or abs(m) == math.inf for m in margins):
+    why".
+
+    It follows the checker's status, never contradicts it (GOD-32): a reading within the checker's AT_LIMIT of its
+    limit, apart (`near`, each reading's _near), is counted at the limit, as the checker counts it, and said "about at the
+    limit", never a made-up distance either way ("0.01 in short" of a pass 1e-7 under); and a pass whose margins still
+    read short (a length worked out from the ratio the checker compared) says nothing rather than "short"."""
+    if not margins or any(not isinstance(m, (int, float, Fraction)) or m != m or abs(m) == math.inf for m in margins):
         return None
+    near = list(near or [False] * len(margins))
+    if len(near) != len(margins):
+        return None
+    margins = [0 if n else m for m, n in zip(margins, near)]     # within AT_LIMIT: the checker's equal
+    if status == present.COMPLIES and min(margins) < 0:
+        return None                                              # a pass never says "short" or "over"
     gap = "over" if maximum else "short"
     low, high = min(margins), max(margins)
     one = low == high
     if low >= 0:
         room = _floor(low)
+        # "about": every reading at the worst within AT_LIMIT, apart (none of them exactly at the limit)
+        about = "about " if low == 0 and all(n for m, n in zip(margins, near) if m == low) else ""
         if room <= 0:
-            words = "at the limit" if one else "at the limit at worst"
+            words = about + ("at the limit" if one else "at the limit at worst")
         else:
             words = ("" if one else "at least ") + _amount(room, unit) + " to spare"
         if status == present.REVIEW:
@@ -326,7 +339,8 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
     out = {"limit_length": {"measure": FRONTAGE_MEASURE, "measured": high, "limit": at, "unit": "sq ft",
                             "words": words}}
     if high <= at:
-        said = how_far_words(status, [at - v for v in values], "sf", True)
+        said = how_far_words(status, [_margin(v, ast.LtE, at) for v in values], "sf", True,
+                             [_near(v, at) for v in values])
     elif low > at and high <= most and status == present.REVIEW:
         def need(v: float) -> str:
             return f"{math.ceil((v - at) / ns * 100 - 1e-9) / 100:.2f}"
@@ -345,14 +359,30 @@ def _frontage_figures(status: str, values: list, split: tuple) -> dict:
         said = (f"{over} the most a frontage increase allows ({_amount(most, 'sf')})"
                 + ("" if low == high else " under every reading") + ("" if status == present.FAILS else "; see why"))
     else:
-        said = how_far_words(status, [at - v for v in values], "sf", True)
+        said = how_far_words(status, [_margin(v, ast.LtE, at) for v in values], "sf", True,
+                             [_near(v, at) for v in values])
     if said:
         out["how_far"] = said
     return out
 
 
-def _margin(value: float, op, limit: float) -> float:
-    return value - limit if op in (ast.GtE, ast.Gt) else limit - value
+def _margin(value: float, op, limit: float):
+    """The room to spare (positive) of value against limit under op, worked out exactly on the numbers' decimal digits
+    (formula._exact, as the checker compares them: in floats it is a cent off above about 10,000, GOD-32); a number
+    that isn't finite keeps its float margin (how_far_words says nothing of it)."""
+    if not (math.isfinite(float(value)) and math.isfinite(float(limit))):
+        return value - limit if op in (ast.GtE, ast.Gt) else limit - value
+    v, l = formula._exact(float(value)), formula._exact(float(limit))
+    return v - l if op in (ast.GtE, ast.Gt) else l - v
+
+
+def _near(value: float, limit: float) -> bool:
+    """Whether value and limit are apart but within the checker's AT_LIMIT (formula._at_limit): the checker counts
+    them equal, so the words say "about at the limit", never a distance."""
+    if not (math.isfinite(float(value)) and math.isfinite(float(limit))):
+        return False
+    v, l = formula._exact(float(value)), formula._exact(float(limit))
+    return 0 < abs(v - l) <= formula._at_limit(v, l)
 
 
 def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: dict,
@@ -387,10 +417,12 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
     lengths = _ratio_lengths(name, values, [g[2] for g in got], (more or {}).get(name))
     if lengths is not None:
         margins = [_margin(lengths["measured"], op, lim) for lim in lengths["_limits"]]
+        near = [_near(lengths["measured"], lim) for lim in lengths["_limits"]]
         unit = "ft"
         out["limit_length"] = {k: v for k, v in lengths.items() if not k.startswith("_")}
     elif unit in UNIT_WORDS or (unit == "count" and not name.endswith("_ratio")):
         margins = [_margin(v, op, g[2]) for v, g in zip(values, got)]
+        near = [_near(v, g[2]) for v, g in zip(values, got)]
         # never a figure of a measure that isn't a real number (review round 11: _floor raised on inf); the checker
         # treats one as missing, so the row is in review and says why
         if unit in UNIT_WORDS and all(math.isfinite(float(x)) for x in [*values, *(g[2] for g in got)]):
@@ -398,7 +430,7 @@ def figures(rule: dict, row: dict, part: dict | None, building: dict, allowed: d
         unit = "" if unit == "count" else unit
     else:                                            # a ratio with no lengths beside it, yes/no, text: no how-far
         return out
-    words = how_far_words(OUTCOME_STATUS[row["outcome"]], margins, unit, maximum)
+    words = how_far_words(OUTCOME_STATUS[row["outcome"]], margins, unit, maximum, near)
     if words:
         out["how_far"] = words
     return out
