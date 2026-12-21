@@ -405,6 +405,8 @@ internal static class Program
                         held.Choose(Marks.ElevatorsOrLifts, "No");
                         held.Choose(Marks.NoRamps, "Yes");          // the ticks always on the card (never hidden by a check),
                         held.Choose(Marks.NoBasements, "Yes");      // answered too, so only the shafts line is left blank
+                        held.Choose(Marks.NoAlternatingTreadDevices, "Yes");   // (on the card since GOD-97)
+                        held.Choose(Marks.NoShipLadders, "Yes");
                         var takenMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks);
                         // the fields of the form as filled (the Building Code's, so the checklist's lines among them)
                         var (heldWrites, heldProblems) = held.Writes(SetupScreen.Build(model, sides, options, held).Fields);
