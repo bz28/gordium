@@ -33,5 +33,8 @@ topics:
   fire_separation:         Fire-resistance-rated separations between occupancies or rooms (and the sprinkler
                            protection that replaces or reduces them), from a building or life-safety code such as the
                            IBC's 508 or NFPA 101's 6.1.14.
+  plumbing_fixtures:       How many plumbing fixtures a building needs (water closets, lavatories, bathtubs and
+                           showers, drinking fountains, service sinks) and where its toilet facilities go, from a
+                           building code such as the IBC's Chapter 29.
   definitions:             What words mean.
   administration:          Enforcement, appeals, penalties.
