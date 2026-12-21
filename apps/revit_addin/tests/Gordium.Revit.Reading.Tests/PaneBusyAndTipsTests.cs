@@ -52,6 +52,18 @@ public sealed class PaneBusyAndTipsTests
     }
 
     [Fact]
+    public void The_tips_look_runs_at_the_pane_s_step_priority_never_background()
+    {
+        // review round 1: at Background, Revit can leave it unrun for minutes (ResultsPane.StepPriority's note), and a
+        // dialog's own loop is just when it would: the tip stayed on the dialog, the bug this fixes
+        var tips = Source("PaneTips.cs");
+        Assert.Contains("internal const W.Threading.DispatcherPriority TickPriority = W.Threading.DispatcherPriority.Loaded;", tips, StringComparison.Ordinal);
+        Assert.Contains("new W.Threading.DispatcherTimer(TickPriority)", tips, StringComparison.Ordinal);
+        Assert.DoesNotContain("DispatcherPriority.Background", tips, StringComparison.Ordinal);
+        Assert.Contains("StepPriority = System.Windows.Threading.DispatcherPriority.Loaded;", Source("ResultsPane.cs"), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Save_and_check_makes_the_pane_busy_from_the_click_and_ends_it_on_every_path()
     {
         var flow = Source("SetupFlow.cs");

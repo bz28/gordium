@@ -20,6 +20,9 @@ internal static class PaneTips
     /// opened over it is never covered for long, and only while a tip is open.</summary>
     internal static readonly TimeSpan Every = TimeSpan.FromMilliseconds(250);
 
+    /// <summary>The look's priority: ResultsPane.StepPriority's (Loaded), the lowest WPF queues at once.</summary>
+    internal const W.Threading.DispatcherPriority TickPriority = W.Threading.DispatcherPriority.Loaded;
+
     private static bool _registered;
     private static readonly List<WeakReference<W.FrameworkElement>> Panes = [];   // weak: a pane let go is never kept
     private static readonly Dictionary<C.ToolTip, W.FrameworkElement> Open = [];   // each tip open, with its pane
@@ -100,17 +103,21 @@ internal static class PaneTips
         }
         if (_watch is null)
         {
-            _watch = new W.Threading.DispatcherTimer(W.Threading.DispatcherPriority.Background) { Interval = Every };
+            // at Loaded, as the pane's steps (ResultsPane.StepPriority): never Background or lower, which Revit can leave
+            // unrun for minutes while it finds input pending (live on Europa, 2026-12-07), and a dialog's own loop is
+            // just when it would (review round 1 of GOD-45)
+            _watch = new W.Threading.DispatcherTimer(TickPriority) { Interval = Every };
             _watch.Tick += (_, _) => Tick();
         }
         _watch.Start();
     }
 
-    /// <summary>The attached pane a tip's element is in, or null (a tip of Revit's own, or of another window): its
-    /// placement target, else what the mouse is over as it opens (a tip opened by hover).</summary>
+    /// <summary>The attached pane a tip's element is in, or null (a tip of Revit's own, or of another window), by its
+    /// placement target: WPF sets it to the element even for a tip it makes from a string (PopupControlService coerces
+    /// it to the tip's owner before the tip opens; review round 1 of GOD-45).</summary>
     private static W.FrameworkElement? PaneOf(C.ToolTip tip)
     {
-        for (var d = tip.PlacementTarget as W.DependencyObject ?? W.Input.Mouse.DirectlyOver as W.DependencyObject; d is not null; d = Parent(d))
+        for (var d = tip.PlacementTarget as W.DependencyObject; d is not null; d = Parent(d))
             if (d is W.FrameworkElement f && Panes.Any(w => w.TryGetTarget(out var p) && ReferenceEquals(p, f)))
                 return f;
         return null;

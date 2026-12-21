@@ -1056,9 +1056,18 @@ internal static class Program
                                     Check(!tip.IsOpen && PaneTips.OpenIn(p.View) == 0,
                                           $"05p: Revit's window left (a dialog over it): the pane's tip closes (open {tip.IsOpen}, followed {PaneTips.OpenIn(p.View)})");
                                     otherTip.IsOpen = false;
+                                    // review round 1: the look every PaneTips.Every closes it by itself (never Tick by hand):
+                                    // in Revit it is the only thing that does, a dialog open
                                     left = false;
                                     tip.IsOpen = true;
                                     Settle(p.View);
+                                    left = true;
+                                    Wait(PaneTips.Every * 4);
+                                    Check(!tip.IsOpen && PaneTips.OpenIn(p.View) == 0, $"05p: the look every {PaneTips.Every.TotalMilliseconds:0} ms closes the tip by itself once Revit is left (open {tip.IsOpen})");
+                                    left = false;
+                                    tip.IsOpen = true;
+                                    Wait(PaneTips.Every * 4);
+                                    Check(tip.IsOpen, "05p: and leaves it open while Revit is in use");
                                     p.View.Visibility = Visibility.Collapsed;   // the pane hidden (its tab closed)
                                     Settle(p.View);
                                     Check(!tip.IsOpen && PaneTips.OpenIn(p.View) == 0, "05p: the pane hidden: its tip closes");
@@ -3932,6 +3941,16 @@ internal static class Program
         var below = lookAt.Y >= box.TranslatePoint(new Point(0, box.ActualHeight), view).Y;
         var beside = lookAt.X >= right;            // never over the box (a squeezed box at its MinWidth runs under Look up)
         Check(oneLine ? beside && !below : below, $"{name}: Look up {(oneLine ? "beside" : "under")} the address box, never over it");
+    }
+
+    /// <summary>The dispatcher run for <paramref name="time"/>, its timers ticking as in the pane.</summary>
+    internal static void Wait(TimeSpan time)
+    {
+        var frame = new System.Windows.Threading.DispatcherFrame();
+        var stop = new System.Windows.Threading.DispatcherTimer(time, System.Windows.Threading.DispatcherPriority.Send,
+                                                                (_, _) => frame.Continue = false, System.Windows.Threading.Dispatcher.CurrentDispatcher);
+        System.Windows.Threading.Dispatcher.PushFrame(frame);
+        stop.Stop();
     }
 
     internal static void Settle(FrameworkElement v)
