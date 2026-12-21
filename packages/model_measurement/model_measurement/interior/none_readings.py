@@ -24,6 +24,12 @@ agrees, so the offer is worth a click:
   so none is an alternating tread device by its definition (BCNYS 202: "A device that has a series of steps between 50
   and 70 degrees ... from horizontal"). Neither code defines a ship's ladder by its angle, so that reading rests on the
   limits. A device the model doesn't draw as a stair (to a roof hatch, a loft) is what the architect's click confirms.
+- ramp (BCNYS 202 RAMP: "A walking surface that has a running slope steeper than 1 unit vertical in 20 units
+  horizontal"): the claim has_none.read would take; every room's floor read on its slab (`floor_elevation` given: the
+  host reads it only where the slab tops under the room are found and none is steeper than 1:20, a ramp) and sloped
+  1:20 or less (`floor_slope`), and no enclosed space without a room. What isn't a room (a walk or an entrance ramp
+  outside) isn't read: the host's own read of its Ramp elements is said beside it (the Revit checklist offers this
+  reading only where that read is sure and finds none), and the click confirms the rest.
 """
 
 from __future__ import annotations
@@ -40,7 +46,10 @@ RISER_MOST = 7.75       # in
 TREAD_LEAST = 10.0      # in
 ATD_LEAST_DEGREES = 50.0
 
-KINDS = ("basement", "alternating_tread_device", "ships_ladder")
+# BCNYS 202 RAMP and RCNYS R202 RAMP: "steeper than 1 unit vertical in 20 units horizontal"
+WALKING_SLOPE_MOST = 1 / 20
+
+KINDS = ("basement", "ramp", "alternating_tread_device", "ships_ladder")
 
 
 def _feet(description: dict) -> float | None:
@@ -56,10 +65,14 @@ def _claimed(description: dict) -> set:
     return {e.get("kind") for e in given if isinstance(e, dict)} if isinstance(given, list) else set()
 
 
+def _taken(description: dict, kind: str) -> bool:
+    """Whether has_none.read would take a claim of `kind` beside the description (what may hide one, said nowhere)."""
+    claims, _ = has_none.read({**description, has_none.KEY: [{"kind": kind, "source": "a reading (not stated)"}]})
+    return kind in claims
+
+
 def _basement(description: dict, ft: float) -> str | None:
-    probe = {**description, has_none.KEY: [{"kind": "basement", "source": "a reading (not stated)"}]}
-    claims, _ = has_none.read(probe)
-    if "basement" not in claims:
+    if not _taken(description, "basement"):
         return None                                    # the claim wouldn't be taken: nothing to offer
     floors = has_none.room_floors(description)
     if not floors:
@@ -122,6 +135,21 @@ def _stairs(description: dict) -> str | None:
             "degrees)")
 
 
+def _ramp(description: dict) -> str | None:
+    rooms = has_none._rooms(description)
+    if not rooms or not _taken(description, "ramp") or description.get("unknown_spaces"):
+        return None
+    for r in rooms:
+        if r.get("floor_elevation") is None:
+            return None                                # its floor not read on a slab (one steeper than 1:20 among why)
+        slope = has_none._value(r.get("floor_slope", 0))
+        if slope is None or slope < 0 or slope > WALKING_SLOPE_MOST + 1e-12:
+            return None
+    n = len(rooms)
+    return (f"each of the {n} {'room' if n == 1 else 'rooms'} has its floor read on its slab, none sloped more than 1:20 "
+            "(BCNYS 202: a ramp is steeper than 1 in 20)")
+
+
 def readings(description) -> dict:
     """{kind: why the model shows none} for each kind of KINDS the description claims nothing of and the model's
     contents agree with none of; {} where none can be offered. Never a claim (module docstring)."""
@@ -133,10 +161,12 @@ def readings(description) -> dict:
     claimed, out = _claimed(description), {}
     if "basement" not in claimed and (why := _basement(description, ft)):
         out["basement"] = why
+    if "ramp" not in claimed and (why := _ramp(description)):
+        out["ramp"] = why
     open_stairs = [k for k in ("alternating_tread_device", "ships_ladder") if k not in claimed]
     if open_stairs and (why := _stairs(description)):
         out.update({k: why for k in open_stairs})
     return out
 
 
-__all__ = ["ATD_LEAST_DEGREES", "KINDS", "RISER_MOST", "TREAD_LEAST", "readings"]
+__all__ = ["ATD_LEAST_DEGREES", "KINDS", "RISER_MOST", "TREAD_LEAST", "WALKING_SLOPE_MOST", "readings"]

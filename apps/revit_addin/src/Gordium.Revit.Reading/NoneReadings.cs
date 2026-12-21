@@ -12,6 +12,7 @@ public static class NoneReadings
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark)> Kinds =
     [
         ("basement", Marks.NoBasements),
+        ("ramp", Marks.NoRamps),
         ("alternating_tread_device", Marks.NoAlternatingTreadDevices),
         ("ships_ladder", Marks.NoShipLadders),
     ];

@@ -250,12 +250,13 @@ internal sealed class MoreFactsStep : ISetupStep
             note.Tag = ChecklistCountsLaterTag;
             card.Children.Add(note);
         }
-        // what the model shows, taken only with this click (plan A2): each drawn line still blank, its suggestion
+        // what the model shows, taken only with this click (plan A2): each drawn line still blank, its suggestion, and
+        // each reading of none (GOD-97)
         var fromModel = ChecklistFromModel.Suggested(items, _draft);
         if (fromModel.Count > 0)
         {
             var use = Button(ChecklistFromModel.UseWords(fromModel.Count), primary: false,
-                             "Answers Yes on each line the model draws one on (it says what it found). Nothing is saved until Save.");
+                             "Answers each line the model draws one on (Yes: it says what it found), and each line the last check read none of (No: it says why, yours to confirm). Nothing is saved until Save.");
             use.Tag = UseModelTag;
             use.HorizontalAlignment = W.HorizontalAlignment.Left;
             use.Margin = new W.Thickness(0, 6, 0, 0);

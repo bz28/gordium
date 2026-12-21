@@ -541,6 +541,11 @@ public sealed class ChecklistFromModelTests
         Assert.True(got.ReadNone);
         Assert.Equal("none; none found: no Ramp in this model", got.Words);
         Assert.Same(none, ChecklistFromModel.WithReading(Marks.NoRamps, none, new Dictionary<Guid, string>(), "Yes"));
+        // the model's features not read: the Ramps line gets no reading (the checker's sees floors, not Ramp elements);
+        // a line this read doesn't cover (Basements) gets one without a hint
+        Assert.Null(ChecklistFromModel.WithReading(Marks.NoRamps, null, readings, "Yes"));
+        var basements = new Dictionary<Guid, string> { [Marks.NoBasements.Guid] = "above the ground" };
+        Assert.True(ChecklistFromModel.WithReading(Marks.NoBasements, null, basements, "Yes")!.ReadNone);
     }
 
     [Fact]

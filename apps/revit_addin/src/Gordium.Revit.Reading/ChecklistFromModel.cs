@@ -198,6 +198,9 @@ public static class ChecklistFromModel
         return shown;
     }
 
+    /// <summary>Whether this read covers <paramref name="mark"/>'s line (elevators, ramps, shafts).</summary>
+    public static bool Reads(MarkDefinition mark) => Lines.Any(l => l.Mark.Guid == (mark ?? throw new ArgumentNullException(nameof(mark))).Guid);
+
     /// <summary>The value that states a line none: "No" on a line whose Yes says the building has one (Elevators, Shafts),
     /// "Yes" on a "has none" tick (No ramps, and every other has-none mark).</summary>
     public static string NoneValue(MarkDefinition mark) =>
@@ -276,13 +279,15 @@ public static class ChecklistFromModel
             .Where(i => i.Hint is { Drawn: true } or { ReadNone: true } && i.Blank(draft)).Select(i => (i.Mark, i.Hint!.Value!)).ToList();
 
     /// <summary>The line's hint with the last check's reading of none where the model's own read draws none and is sure
-    /// (<see cref="ChecklistHint.ReadNone"/>): a drawn or unsure hint is never overruled, and a line with no reading
-    /// keeps its hint. <paramref name="readings"/>: <see cref="NoneReadings.Read"/>'s.</summary>
+    /// (<see cref="ChecklistHint.ReadNone"/>): a drawn or unsure hint is never overruled, a line this read covers (Ramps)
+    /// gets a reading only beside its own sure "none found" (never where the model's features weren't read: the
+    /// checker's reading of a ramp sees the rooms' floors, not the Ramp elements), and a line with no reading keeps its
+    /// hint. <paramref name="readings"/>: <see cref="NoneReadings.Read"/>'s.</summary>
     public static ChecklistHint? WithReading(MarkDefinition mark, ChecklistHint? hint, IReadOnlyDictionary<Guid, string> readings, string noneValue)
     {
         ArgumentNullException.ThrowIfNull(mark);
         ArgumentNullException.ThrowIfNull(readings);
-        if (hint is { LeftToYou: true } || !readings.TryGetValue(mark.Guid, out var why))
+        if (hint is { LeftToYou: true } || hint is null && Reads(mark) || !readings.TryGetValue(mark.Guid, out var why))
             return hint;
         return new(mark, noneValue, hint is null ? why : $"{why}; {hint.Words}") { ReadNone = true };
     }

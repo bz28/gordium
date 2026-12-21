@@ -280,6 +280,26 @@ internal static class Program
                                   "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
                             scrollTo(p, card);
                         });
+                        // GOD-97: what the twelve-unit's check read the model to show none of, offered on its lines as readings
+                        // to confirm, taken only by "Use what the model shows"
+                        var readings = NoneReadings.Read(twelveRaw);
+                        var readScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules,
+                                                           noneReadings: readings);
+                        Step(make(theme, []), "03g_setup_building_checklist_readings_apartment", 1150, dark, p =>
+                        {
+                            p.Setup(title, readScreen, new SetupDraft(), [SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var card = FindAll<StackPanel>(form).SingleOrDefault(x => Equals(x.Tag, SetupView.ChecklistTag));
+                            var said = card is null ? [] : FindAll<TextBlock>(card).Where(t => t.IsVisible).Select(TextOf).ToList();
+                            var offered = BuildingChecklist.Items(readScreen).Count(i => i.Hint is { ReadNone: true });
+                            Check(readings.Count > 0 && offered > 0
+                                  && said.Count(t => t.StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal)) == offered,
+                                  $"03g: each reading of none said on its line, to confirm ({offered} of {readings.Count} read)");
+                            Check(BuildingChecklist.Items(readScreen).All(i => i.Blank(null) && !i.ModelUsed),
+                                  "03g: nothing answered or used without the click");
+                            scrollTo(p, card);
+                        });
                         // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check
                         // counted it, the most first, the top few shown and the rest under "N more facts"; each Yes / No
                         // switch with neither side selected (nothing answered yet)

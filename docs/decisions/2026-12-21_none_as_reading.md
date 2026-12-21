@@ -45,9 +45,19 @@ be drawn. So:
 The two device ticks join the checklist's lines (they were in More facts), beside Ramps and Basements, so the reading
 has a line to sit on.
 
-**Not read here (yet):** ramps (the add-in's own read says "none found"; a sloped walk outside isn't drawn as a Ramp,
-so the add-in's read isn't proof), habitable attics and sleeping lofts (no room says what an attic is used for), and
-the roof level "not a story" (a Level mark, asked on another screen: GOD-97's follow-up).
+- **Ramps** (BCNYS 202 and RCNYS R202 RAMP: "a running slope steeper than 1 unit vertical in 20 units horizontal"):
+  the claim `has_none.read` would take; every room's floor read on its slab (the add-in sends `floor_elevation` only
+  where it finds the slab tops under the room and none is steeper than 1:20) and sloped 1:20 or less; no enclosed
+  space without a room; and, on the Revit card, the add-in's own read of Ramp elements sure and finding none (the
+  reading is never shown where that read didn't run). A walk or an entrance ramp outside isn't a room: the click
+  confirms it.
+
+**Why the four together.** On the twelve-unit building the device ticks alone settle nothing: each door's swing
+(1010.1.2.1) stays in review while any of ramps, alternating tread devices or ship's ladders isn't ruled out, since one
+could bring another story's occupants through the door (README finding 7).
+
+**Not read here (yet):** habitable attics and sleeping lofts (no room says what an attic is used for), and the roof
+level "not a story" (a Level mark, asked on another screen: GOD-97's follow-up).
 
 **How we know.** `packages/model_measurement/tests/test_none_readings.py` (each condition fails its reading when taken
 out); `ChecklistFromModelTests` (offered, taken only by the click, never over a drawn or unsure line, the kinds the

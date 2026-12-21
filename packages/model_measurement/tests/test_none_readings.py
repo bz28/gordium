@@ -6,7 +6,7 @@ part of the reading is taken out."""
 import copy
 
 from model_measurement.interior import has_none
-from model_measurement.interior.none_readings import ATD_LEAST_DEGREES, RISER_MOST, TREAD_LEAST, readings
+from model_measurement.interior.none_readings import ATD_LEAST_DEGREES, RISER_MOST, TREAD_LEAST, WALKING_SLOPE_MOST, readings
 
 L1 = {"id": "L1", "name": "Level 1", "elevation": 0}
 L2 = {"id": "L2", "name": "Level 2", "elevation": 10}
@@ -32,10 +32,11 @@ def model(**more):
     return d
 
 
-def test_the_sample_shape_offers_all_three_and_never_claims_them():
+def test_the_sample_shape_offers_all_four_and_never_claims_them():
     d = model()
     got = readings(d)
-    assert set(got) == {"basement", "alternating_tread_device", "ships_ladder"}
+    assert set(got) == {"basement", "ramp", "alternating_tread_device", "ships_ladder"}
+    assert got["ramp"].startswith("each of the 2 rooms has its floor read on its slab")
     assert "outside 2 openings" in got["basement"] and "3.0 in or more" in got["basement"]
     assert "each of the 1 flight" in got["ships_ladder"]
     # a reading is never a claim: the description, and what the rules read of it, are as they were
@@ -104,3 +105,17 @@ def test_the_constants_are_the_codes_and_below_the_devices_angle():
 def test_nothing_is_offered_from_what_cant_be_read():
     assert readings(None) == {} and readings([]) == {}
     assert readings(model(units="cubits")) == {}
+
+
+def test_no_ramp_needs_every_rooms_floor_read_and_none_steeper_than_1_in_20():
+    rooms = model()["rooms"]
+    unread = model(rooms=[rooms[0], {k: v for k, v in rooms[1].items() if k != "floor_elevation"}])
+    assert "ramp" not in readings(unread)                       # a floor not read on its slab (a steep top among why)
+    gentle = model(rooms=[{**rooms[0], "floor_slope": WALKING_SLOPE_MOST}, rooms[1]])
+    assert "ramp" in readings(gentle)                            # 1:20 is a walking surface
+    steep = model(rooms=[{**rooms[0], "floor_slope": WALKING_SLOPE_MOST + 0.001}, rooms[1]])
+    assert "ramp" not in readings(steep)
+    assert "ramp" not in readings(model(rooms=[{**rooms[0], "floor_slope": "flat"}, rooms[1]]))
+    assert "ramp" not in readings(model(unknown_spaces=[{"id": "u1"}]))   # an enclosed space no room says the use of
+    assert "ramp" not in readings(model(rooms=[]))                         # nothing read: never "none" from nothing
+    assert "ramp" not in readings(model(has_none=[{"kind": "ramp", "source": "ticked"}]))
