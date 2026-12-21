@@ -940,10 +940,17 @@ rules:
     CBD-100 is a business district (§325-4: "CBD Central Business"), so §325-19A and B apply. Gordium doesn't know yet whether
     a lot next to this one is in a residential district, so every CBD lot gets this flag: where it abuts a residential lot,
     the yard along that line must be the residential district's (chart note 8 keeps such a yard out of the 100% coverage);
-    where the street frontage is partly residential, the front yard is half the residential one for at least 50 ft. Check
-    by hand (the City's zoning map shows the neighbours).
+    where the street frontage is partly residential, the front yard is half the residential one for at least 50 ft. Review
+    it (the City's zoning map shows the neighbours).
   drafted_by: claude
   status: draft
+  revised:
+  - field: notes
+    by: Claude for Ben (GOD-35)
+    date: 2026-12-20
+    why: >-
+      Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+      No quote, formula, threshold or result changes.
 - id: CBD-100.stream_setback
   kind: rule
   topic: dimensions
@@ -1091,9 +1098,16 @@ rules:
       FAMILY — One or more persons occupying a dwelling unit, all of whom are related by blood, marriage or adoption.
   notes: >-
     Four or more unrelated persons in a unit, or more than two roomers, make the building a multiple dwelling (§325-3B), which
-    is permitted here (chart p.4) with no lot size of its own in the CBD column; check by hand.
+    is permitted here (chart p.4) with no lot size of its own in the CBD column; review it.
   drafted_by: claude
   status: draft
+  revised:
+  - field: notes
+    by: Claude for Ben (GOD-35)
+    date: 2026-12-20
+    why: >-
+      Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+      No quote, formula, threshold or result changes.
 - id: CBD-100.home_occupation_size
   kind: rule
   topic: uses
@@ -1303,6 +1317,13 @@ rules:
     fronts the Commons or the street must hold an active use (a store, a restaurant, a theater, a hotel, a bank, light hand
     fabrication; others by the Planning Board's special approval). No residential use and no blocked windows there. Gordium
     knows neither the storefronts nor what each floor is used for, so every CBD lot gets this flag, whatever the building's
-    main use: check by hand.
+    main use: review it.
   drafted_by: claude
   status: draft
+  revised:
+  - field: notes
+    by: Claude for Ben (GOD-35)
+    date: 2026-12-20
+    why: >-
+      Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+      No quote, formula, threshold or result changes.

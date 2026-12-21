@@ -1260,8 +1260,8 @@ pieces:
       status: flag
       rules:
       - motel_standards
-      mapped: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked
-        by hand with them.
+      mapped: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed
+        with them.
       quote: C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained
       page: 64
   325-22D:
@@ -1290,8 +1290,8 @@ pieces:
       status: flag
       rules:
       - motel_standards
-      mapped: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked
-        by hand with them.
+      mapped: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed
+        with them.
       quote: E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.
       page: 64
   325-22F:
@@ -1319,8 +1319,8 @@ pieces:
       status: flag
       rules:
       - motel_standards
-      mapped: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked
-        by hand with them.
+      mapped: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed
+        with them.
       quote: G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting
       page: 64
   325-22H:
