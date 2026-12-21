@@ -59,7 +59,7 @@ MAY_BE_OUTSIDE = re.compile(r"porch|balcon|deck|terrac|patio|lanai|veranda|loggi
 # the claims a room marked not sleeping needs beside it before its openings' marks are moot (R319.1's other spaces)
 NONE_OF = ("basement", "habitable_attic", "sleeping_loft")
 # the Building Code's (GOD-94): BCNYS 1031.2 asks escape openings only of "Basements and sleeping rooms below the fourth
-# story above grade plane" (gov.ny.building.2025.pdf p.363), so a room marked not sleeping needs the basement claim alone
+# story above grade plane" (gov.ny.building.2025.pdf p.360), so a room marked not sleeping needs the basement claim alone
 # (an attic or a loft is no space 1031.2 names: R319.1's are the house code's)
 NONE_OF_BUILDING = ("basement",)
 

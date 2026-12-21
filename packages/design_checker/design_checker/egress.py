@@ -598,7 +598,8 @@ def _stairs_and_guards(interior, stated_stories=None) -> dict:
 
 
 # the interior measuring's sleeping rooms and escape openings the Building Code reads (section group 8a: 1031,
-# emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims
+# emergency escape and rescue openings), from the description's own rooms and openings alone, no house claims (but
+# the building's stated no-basement claim, which decides which blank escape marks are moot: _moot_claims, GOD-94)
 BUILDING_ESCAPE_KINDS = ("sleeping_room", "emergency_escape_opening")
 # and every window of the openings (section group 7f: 1015.8, window openings), measured on its own
 # (model_measurement/interior/windows.py), read with them
@@ -615,7 +616,9 @@ def _reads_escape(law: dict) -> bool:
 def _escape_openings(interior, stated_stories=None) -> dict:
     """The interior measuring of the description's rooms and escape openings alone (BUILDING_ESCAPE_KINDS): run on
     the description with its doors given as none, its stairs and guards left out, and no `has_none` (a house's
-    claims, never a building's), so its only parts and problems are the sleeping rooms' and openings' own (the
+    claims, never a building's: none makes a part; only the whole description's stated no-basement claim decides
+    which blank escape marks are moot, _moot_claims, GOD-94), so its only parts and problems are the sleeping rooms'
+    and openings' own (the
     measuring's "weren't read" for the stairs and guards left out is dropped: _stairs_and_guards reads those). Never
     "stairs: []" forced in: an empty list of stairs says the building has none, which the measuring checks against
     its floors (#279), a needs-review line about stairs this reading never gives. A sleeping room is only a room

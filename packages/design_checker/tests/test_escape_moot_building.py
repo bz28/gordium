@@ -1,7 +1,7 @@
 """The Building Code's escape openings (egress._escape_openings, BCNYS 1031.2): a blank escape mark on a window of a
 room marked not sleeping is moot only where the model states the building has no basement (GOD-94). 1031.2 asks
 escape openings of "Basements and sleeping rooms below the fourth story above grade plane" (gov.ny.building.2025.pdf
-p.363), no habitable attic or sleeping loft (the house code's R319.1 names those). Expected values by hand from 1031.2."""
+p.360), no habitable attic or sleeping loft (the house code's R319.1 names those). Expected values by hand from 1031.2."""
 
 import pytest
 
