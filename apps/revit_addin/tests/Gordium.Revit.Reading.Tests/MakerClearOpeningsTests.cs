@@ -455,7 +455,7 @@ public sealed class MakerClearOpeningsTests
         var raw = ClearPrefills.Head(0, "Autodesk.Revit.Exceptions.ModificationForbiddenException: boom; nothing was written");
         var onScreen = read.After(ClearPrefills.StatusLine(0, raw), wrote: false).Done!;
         Assert.DoesNotContain("boom", onScreen, StringComparison.Ordinal);
-        Assert.StartsWith("Gordium couldn't write the makers' clear openings: fill them by hand", onScreen, StringComparison.Ordinal);
+        Assert.StartsWith("Gordium couldn't write the makers' clear openings: fill them in", onScreen, StringComparison.Ordinal);
         // in the read (ReadAndSend), the words kept outside its try (GOD-21's KeptContext, above it in the file, has its own)
         var readAndSend = check[check.IndexOf("internal static void ReadAndSend(UIApplication ui, Document doc, CheckRun check)", StringComparison.Ordinal)..];
         Assert.InRange(readAndSend.IndexOf("var clear = \"\";", StringComparison.Ordinal), 0, readAndSend.IndexOf("        try", StringComparison.Ordinal));
@@ -474,7 +474,7 @@ public sealed class MakerClearOpeningsTests
     {
         const string why = "Revit's transaction ended RolledBack";
         Assert.Equal("Added 3 Gordium marks to this project. Gordium couldn't write the makers' clear openings (" + why +
-                     "): fill them by hand from the maker's tables; until then their clear opening needs review.",
+                     "): fill them in from the maker's tables; until then their clear opening needs review.",
                      ClearPrefills.StatusLine(3, ClearPrefills.Head(0, why)));
         Assert.StartsWith("Gordium filled the maker's clear opening of 1 window type", ClearPrefills.StatusLine(0, ClearPrefills.Head(1, null)));
         Assert.Equal("Added 3 Gordium marks to this project.", ClearPrefills.StatusLine(3, ClearPrefills.Head(0, null)));

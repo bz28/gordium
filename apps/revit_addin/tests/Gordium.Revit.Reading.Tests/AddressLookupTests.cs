@@ -440,7 +440,7 @@ public sealed class AddressLookupTests
         Assert.Equal(ScreenOne.LookUpFirst, ScreenOne.ContinueWaits(none, draft, SetupSteps.Of(none, draft)));
         var running = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", "Reading the map…", null));
         Assert.False(ScreenOne.Settled(running, draft));
-        var failed = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, AddressFinding.Failed("The lookup failed: set the facts by hand.")));
+        var failed = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, AddressFinding.Failed("The lookup failed: set the facts yourself.")));
         Assert.True(ScreenOne.Settled(failed, draft));                     // failed: the rows open to type the answers
         var found = SetupScreen.Build(model, [], options, draft, lookup: new AddressLookupState("106 Ithaca Rd", null, Looked("106 Ithaca Rd", "106_ithaca_rd")));
         Assert.True(ScreenOne.Settled(found, draft));
