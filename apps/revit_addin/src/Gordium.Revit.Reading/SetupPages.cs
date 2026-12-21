@@ -229,6 +229,16 @@ public static class SetupSummary
         if (screen.Edition.Blocked)
             return PaneWords.Capital(screen.Governing?.BlockedChecks ?? "nothing yet: the edition isn't one Gordium checks");
         var rows = CodeBookRows.Of(screen, draft ?? new SetupDraft());
+        var parts = Checked(screen, rows);
+        // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
+        return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
+            : rows.Any(r => !r.LeftOut) ? "None ticked that applies" : "None ticked";
+    }
+
+    /// <summary>The books the check will run, as step 2's summary line names them: ticked, and applying or decided at the
+    /// check (one of R101.2's pair, by the law's scope words or the code that governs).</summary>
+    private static List<string> Checked(SetupScreen screen, IReadOnlyList<CodeBookRow> rows)
+    {
         var parts = new List<string>();
         // the two codes R101.2 decides between (the law's scope words; an older worker's state codes by the code that
         // governs): named once, as the code that governs, or as the check's decision while it still decides
@@ -259,9 +269,7 @@ public static class SetupSummary
                 parts.Add(open.All(p => !p.LeftOut) ? "the state code, decided at the check"
                                                     : "the state code, decided at the check, if it is one ticked");
         }
-        // a book still ticked that doesn't apply is no book checked (skeptic of the fix: "None ticked" over a tick)
-        return parts.Count > 0 ? PaneWords.Capital(string.Join(" · ", parts))
-            : rows.Any(r => !r.LeftOut) ? "None ticked that applies" : "None ticked";
+        return parts;
     }
 
     /// <summary>Step 3's line: the sleeping rooms ticked, then the lists that still need the architect, named as step 3's
@@ -323,12 +331,14 @@ public static class SetupSummary
         return (address ?? screen.ProjectAddress) is { Length: > 0 } && SetupSteps.Of(screen, draft).Where(SetupSteps.IsFact).All(x => x.Done);
     }
 
-    /// <summary>Step 2 done: the books are listed, the edition is one Gordium checks, and a book that applies is ticked.</summary>
+    /// <summary>Step 2 done: the books are listed, the edition is one Gordium checks, and a book that applies is ticked:
+    /// the same books its line names (<see cref="BooksLine"/>; review round 4 of #569: a dot filled beside "None ticked
+    /// that applies").</summary>
     public static bool BooksDone(SetupScreen screen, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
-        return screen.Codes is not null && !screen.Edition.Blocked
-               && CodeBookRows.Of(screen, draft ?? new SetupDraft()).Any(r => !r.LeftOut && r.Applies != BookApplies.No);
+        return screen.Codes is not null && !screen.Edition.Blocked && CodeBookTicks.Books(screen).Count > 0
+               && Checked(screen, CodeBookRows.Of(screen, draft ?? new SetupDraft())).Count > 0;
     }
 
     /// <summary>Step 3 done: rooms drawn, every room's sleeping room answer set, and every list set.</summary>
