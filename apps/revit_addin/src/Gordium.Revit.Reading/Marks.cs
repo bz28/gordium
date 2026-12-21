@@ -844,7 +844,7 @@ public static class Marks
         "Gordium: Fire walls", new("b9518224-d15b-4516-af95-fbbc5b8cfc28"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.fire_walls",
         "Yes when the building has a fire wall (BCNYS 202 and Section 706: a fire-resistance-rated wall that extends from the foundation to or through the roof and divides the building into separate buildings). " +
-        "Read only where it would change a row: No, with Other fire separations No, lets a door between a rated corridor and a dwelling unit's room alone be held to the corridor's 20 minutes (Table 716.1(2)), in a building of one Group R where the wall's rating is stated no more than the corridor's. " +
+        "Read only where it would change a row: No, with Other fire separations No, lets a door between a rated corridor and a dwelling unit's room alone be held to the corridor's 20 minutes (Table 716.1(2)), in a building of one Group R where the wall's rating is stated no more than the corridor's and no more than 1 hour. " +
         "Yes or blank: such a door needs review.");
 
     /// <summary>Whether the building has a fire barrier or fire partition other than its exit enclosures, shafts,
@@ -854,7 +854,7 @@ public static class Marks
         "Gordium: Other fire separations", new("6f967bb2-bfa7-4db8-8cc5-1f0b06689e2e"), MarkValueKind.YesNo,
         MarkBinding.Instance, [ProjectInformation], "building.other_fire_separations",
         "Yes when the building has a fire barrier (BCNYS 707) or fire partition (708) other than the enclosures of its interior exit stairways and ramps, shafts and exit passageways, its corridor walls and the walls between its dwelling or sleeping units (420.2): one separating occupancies (508.4), fire areas (707.3.10) or incidental uses (509), a control area (414.2), an atrium (404.6), a horizontal exit (1026), an enclosed elevator lobby (3006.3), a discharge vestibule (1028.2), or units' 1-hour separations from public or common areas taken for 907.2.8.1's or 907.2.9.1's exception 1 in place of a fire alarm (708.1 item 7). " +
-        "Read only where it would change a row: No, with Fire walls No, lets a door between a rated corridor and a dwelling unit's room alone be held to the corridor's 20 minutes (Table 716.1(2)), in a building of one Group R where the wall's rating is stated no more than the corridor's. " +
+        "Read only where it would change a row: No, with Fire walls No, lets a door between a rated corridor and a dwelling unit's room alone be held to the corridor's 20 minutes (Table 716.1(2)), in a building of one Group R where the wall's rating is stated no more than the corridor's and no more than 1 hour. " +
         "Yes or blank: such a door needs review.");
 
     /// <summary>Which interior exit stairways and ramps are smokeproof enclosures per BCNYS 909.20 and 1023.12, one of

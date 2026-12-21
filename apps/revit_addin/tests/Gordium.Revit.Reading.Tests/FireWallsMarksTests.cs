@@ -51,7 +51,7 @@ public sealed class FireWallsMarksTests
         {
             Assert.Contains("20 minutes", m.Description, StringComparison.Ordinal);
             Assert.Contains("Yes or blank: such a door needs review.", m.Description, StringComparison.Ordinal);
-            Assert.Contains("in a building of one Group R where the wall's rating is stated no more than the corridor's", m.Description, StringComparison.Ordinal);
+            Assert.Contains("in a building of one Group R where the wall's rating is stated no more than the corridor's and no more than 1 hour", m.Description, StringComparison.Ordinal);
         }
     }
 }

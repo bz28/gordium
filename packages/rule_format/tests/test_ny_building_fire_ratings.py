@@ -230,7 +230,7 @@ def _corridor_unit_law(minutes, groups, corridor, wall, fire_walls, separations)
     if minutes is None:
         return {"needs_review"}
     if minutes >= 20:
-        sure = (wall is not None and wall <= corridor and fire_walls is False and separations is False
+        sure = (wall is not None and wall <= min(corridor, 1) and fire_walls is False and separations is False
                 and groups is not None and len(groups) == 1 and groups[0].startswith("R-"))
         return {"pass"} if sure else {"needs_review"}
     return _corridor_door_law(minutes, groups, corridor, wall)
