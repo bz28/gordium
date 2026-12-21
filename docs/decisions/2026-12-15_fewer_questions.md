@@ -156,7 +156,8 @@ place and never moves a verdict or a pass), and the renders 40g and 40i.
 2. **The card asks the biggest first** (`BuildingChecklist.Items`), by what a line's answer settles on its own: the
    lines that settle rules alone, the most first, each saying its count ("29 rules", or "9 rules; 13 more with Shafts
    or floor openings"); then the lines that settle rules only beside another answer ("13 rules with Elevators or
-   lifts": shown, never hidden as moot); then the lines that can move the whole check ("can change results across the
+   lifts": shown, never hidden as moot); the count a line settles alone beside its answers, the rest under its title
+   (since 2026-12-21: beside the answers a long count left a title a letter wide); then the lines that can move the whole check ("can change results across the
    check"); then the lines not counted, in the card's order: the "has none" ticks, and the lines already answered (the
    checker counts the facts left to answer; an answered line keeps its answer shown). A stable order: two of one count
    keep the card's. A choice of the use or a core fact not yet checked again drops the counts (the card's own order)

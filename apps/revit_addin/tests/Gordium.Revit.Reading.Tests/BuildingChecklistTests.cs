@@ -256,7 +256,8 @@ public sealed class BuildingChecklistTests
         }
         Assert.Equal(("29 rules", null), Split(Marks.FireRatedGlazing));
         Assert.Equal(("9 rules", "13 more with Shafts or floor openings"), Split(Marks.ElevatorsOrLifts));
-        Assert.Equal(("13 rules", "all with Elevators or lifts"), Split(Marks.ShaftsOrFloorOpenings));
+        Assert.Equal((null, "13 rules with Elevators or lifts"), Split(Marks.ShaftsOrFloorOpenings));   // none alone: the
+        // column beside the answers holds only what each settles alone, so it reads biggest first (review round 1)
         Assert.Equal(("2 rules", "17 more with other answers"), Split(Marks.SmokeproofEnclosures));
         Assert.Equal((null, BuildingChecklist.WholeWords), Split(Marks.AssemblySpaces));
         Assert.Equal((null, null), Split(Marks.NoRamps));                                   // a "has none" tick: not counted
