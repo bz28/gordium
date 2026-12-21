@@ -382,6 +382,27 @@ public static class PaneWords
     /// (they would act on results the check is about to replace, or start a second check).</summary>
     public static bool ActionsOpen(bool checking) => !checking;
 
+    /// <summary>The results' foot's one button (the pane redesign, 2026-12-20: Export as one menu).</summary>
+    public const string ExportButton = "Export ▾";
+
+    /// <summary>The Export menu's items, as the ribbon's pull-down names them (RibbonPlan).</summary>
+    public const string SummaryItem = "Summary (print or save as PDF)";
+    public const string ExcelItem = "Excel workbook";
+
+    /// <summary>The foot's hint, where a second button was (one primary a screen: the header's): "Fixed something? Run the
+    /// check again." (CheckWords.RunAgain: no words but the button's own label name it).</summary>
+    public static string FootHint { get; } = $"Fixed something? {Capital(CheckWords.RunAgain)}.";
+
+    /// <summary>The Export menu's last line, which check it exports: "From the check at 21:24 · Does not comply"; once
+    /// stale, "From the check at 21:20, before the model changed" (its files then refuse, saying why: never exported as
+    /// current).</summary>
+    public static string ExportFrom(DateTime checkedAt, string verdict, bool stale, StaleReason reason = StaleReason.ModelChanged)
+    {
+        ArgumentNullException.ThrowIfNull(verdict);
+        var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+        return stale ? $"From the check at {at}, {StaleBefore(reason)}" : $"From the check at {at} · {verdict}";
+    }
+
     /// <summary>The foot's Summary button's tooltip, as the summary prints it (review round 2: it promised every result with
     /// topics off, where the summary lists the topics on and every fail, stamped "Partial check").</summary>
     public static string SummaryTip(CheckSetsShown? sets) =>
