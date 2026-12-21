@@ -518,6 +518,8 @@ def rows(rule: dict, parts, values: dict, allowed: dict) -> list[dict]:
             result, reason, waits, question_first = _under_readings(rule, known, allowed, combos)
         elif result == "needs_review" and (unknown := fails_whatever(rule, known, allowed)):
             result = "fail"                      # fails whatever the measures not given are (2026-10-21)
+        elif result == "needs_review" and (tried := passes_whatever(rule, known, allowed)):
+            result, reason = "pass", tried       # passes under every value its classification can take (GOD-92)
         elif result == "needs_review" and (got := under_bounds(rule, part, own, known, allowed)) is not None:
             if got[0] == "proven":               # the same answer for every value up to the measure's ceiling
                 result, reason = got[1], got[2]
@@ -755,10 +757,19 @@ def _under_readings(rule: dict, known: dict, allowed: dict, combos: list) -> tup
     building fact not stated decided them under either answer). Words only: the result is the same in every case."""
     if not combos:
         return "needs_review", "its measures' readings can't be combined", [], False
-    got = [(answer, part_outcome(rule, {**known, **values}, allowed)) for answer, values in combos]
+    proofs = {}
+
+    def one(answer, values):                     # a reading's result, with the classification proof (GOD-92)
+        got = part_outcome(rule, {**known, **values}, allowed)
+        if got == "needs_review" and (why := passes_whatever(rule, {**known, **values}, allowed)):
+            proofs[id(answer)] = why
+            return "pass"
+        return got
+
+    got = [(answer, one(answer, values)) for answer, values in combos]
     results = {r for _, r in got}
     if results in ({"pass"}, {"fail"}, {"not_applicable"}):
-        return results.pop(), None, [], False
+        return results.pop(), "; ".join(dict.fromkeys(proofs.values())) or None, [], False
     if results == {"needs_review"} and (own := _own_reviews(rule, known, allowed, combos)):
         return "needs_review", "; ".join(own), [], False   # the rule's own review holds whatever the answers: its
     #                                     reason, never the question (check.py's _why does the same for a site's rows)
@@ -1005,6 +1016,53 @@ def fails_whatever(rule: dict, values: dict, allowed: dict) -> list[str] | None:
     settings = unknown_settings(rule, unknown, MEASURE_KINDS | measure_kinds(rule.get("for_each")))
     if settings and all(part_outcome(rule, {**values, **s}, allowed) == "fail" for s in settings):
         return unknown
+    return None
+
+
+# A classification the architect states, left blank, that a rule may still be settled without: the rule is tried
+# under every value it can take, and passes only where it passes under each one (GOD-92, the read-everything plan's
+# A1). Each value a building statement rules out, with the statement: a stated No only, never a blank (a blank is
+# never a No). BCNYS 602.1 (p.154): a building "shall be classified in one of the five construction types"; 503.1
+# (p.136): "each portion of a building separated by one or more fire walls complying with Section 706 shall be
+# considered to be a separate building", and 510's special provisions (510.2 to 510.9) let one building hold portions
+# of different types (510.2, p.151: its horizontal building separation). So a building stated to have no fire wall (706) and to
+# use none of Chapters 4 and 5's special provisions, 510's among them, is of one type: never "mixed".
+TRIED_WHEN_BLANK = {
+    "construction_type": {"mixed": ("fire_walls", "special_height_area_provisions")},
+}
+TRIED_WORDS = {
+    "construction_type": "it passes whatever the building's construction type, which isn't stated: under each of "
+                         "602's types ({values}); the building is stated to have no fire wall and none of Chapter 5's "
+                         "special provisions, so it is of one type (602.1, 503.1, 510)",
+}
+
+
+def passes_whatever(rule: dict, values: dict, allowed: dict) -> str | None:
+    """The "passes whatever the classification is" proof (GOD-92), beside fails_whatever: where a classification in
+    TRIED_WHEN_BLANK that the rule reads isn't given, the rule is tried under every value the classification lists
+    (`allowed`, its proposed measure's `values`), less those a stated No rules out; the reason, in words, if the part
+    passes under every one, else None. A value not ruled out (a statement blank or Yes) is tried like the rest, and a
+    rule that sends it to review (as every rule does "mixed") never passes. Only ever turns needs review into pass
+    where every value the law allows passes (principle 4); any other measure left blank stays blank under each."""
+    try:
+        names = formula_names(rule)
+    except FormulaError:
+        return None
+    blank = sorted(n for n in names & TRIED_WHEN_BLANK.keys() if values.get(n) is None)
+    if not blank:
+        return None
+    settings = [{}]
+    for n in blank:
+        listed = allowed.get(n)
+        if not isinstance(listed, (set, frozenset)) or not listed or not all(isinstance(v, str) for v in listed):
+            return None
+        ruled_out = {v for v, by in TRIED_WHEN_BLANK[n].items() if all(values.get(f) is False for f in by)}
+        tried = sorted(listed - ruled_out)
+        if not tried:
+            return None
+        settings = [{**s, n: v} for s in settings for v in tried]
+    if all(part_outcome(rule, {**values, **s}, allowed) == "pass" for s in settings):
+        return "; ".join(TRIED_WORDS[n].format(values=", ".join(sorted({s[n] for s in settings}))) for n in blank)
     return None
 
 

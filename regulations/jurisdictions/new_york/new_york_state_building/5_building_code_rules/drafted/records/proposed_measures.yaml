@@ -1186,7 +1186,9 @@ construction_type:
     IA, IB, IIA, IIB, IIIA, IIIB, IV-A, IV-B, IV-C, IV-HT, VA, VB), as the architect states it on the drawings, never
     worked out from the model; mixed where the architect states more than one type (503.1''s portions separated by fire
     walls, 706.1; 510.2), and then every rule that reads it is a person''s check, never one type''s limits for the whole
-    building; left out where none is stated, and then every rule that reads it needs review (Chapters 5 and 6,
+    building; left out where none is stated, and then a rule that reads it passes only where it passes under every
+    type (and where "mixed" is ruled out by fire_walls and special_height_area_provisions stated No, GOD-92), else
+    needs review (Chapters 5 and 6,
     docs/decisions/2026-12-15_ny_building_chapters_5_6.md: B3 and B4 add the rules that read it)'
   unit: text
   stated: true

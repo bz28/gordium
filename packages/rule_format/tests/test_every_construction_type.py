@@ -1,0 +1,125 @@
+"""GOD-92 (the read-everything plan's A1): a rule that reads the building's construction type, left blank, is tried
+under every type 602 allows and passes only where it passes under each one. "Mixed" (portions of different types,
+503.1's fire walls or 510's special provisions) is ruled out only by the architect's stated No to both, never by a
+blank, and every rule sends "mixed" to review, so without both Nos the proof never passes.
+
+Walked over every rule that reads the construction type, each of its own worked examples (the rule's story counts,
+heights, areas and sprinkler facts, each a real cell of its table) with the type taken out, under each state of the
+two statements, against an oracle written from the law: pass only if the rule, given each type stated in turn, passes
+under every one the statements leave possible."""
+
+import itertools
+
+import pytest
+
+from rule_format import parts
+from rule_format.rulebook import REPO, Context, load
+
+NY = REPO / "regulations/jurisdictions/new_york/new_york_state_building"
+RULEBOOK = NY / "5_building_code_rules/drafted/general.yaml"
+TYPES = ("IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB")   # 602.2 to 602.5
+STATED = (None, False, True)
+
+
+@pytest.fixture(scope="module")
+def allowed():
+    return Context.for_jurisdiction(NY, use_cache=False).allowed()
+
+
+@pytest.fixture(scope="module")
+def typed_rules():
+    return [r for r in load(RULEBOOK)["rules"] if r.get("kind") == "rule" and r.get("for_each")
+            and "construction_type" in parts.formula_names(r)]
+
+
+def _outcomes(rule, ex, given, allowed):
+    return [row["outcome"] for row in parts.rows(rule, ex["parts"], given, allowed)]
+
+
+def _law(rule, ex, given, allowed, fire_walls, special):
+    """Pass on a row only where it passes with each type the statements leave possible stated in turn ("mixed"
+    possible unless both are stated No: 503.1, 510)."""
+    possible = TYPES if (fire_walls is False and special is False) else TYPES + ("mixed",)
+    each = [_outcomes(rule, ex, {**given, "construction_type": t}, allowed) for t in possible]
+    return [all(o[i] == "pass" for o in each) for i in range(len(each[0]))]
+
+
+def test_the_construction_types_tried_are_the_ones_602_lists(allowed):
+    assert set(allowed["construction_type"]) == set(TYPES) | {"mixed"}
+
+
+def test_a_blank_type_passes_only_where_every_possible_type_passes(typed_rules, allowed):
+    wrong, passed, kept = [], 0, 0
+    for rule in typed_rules:
+        for ex in rule.get("examples") or []:
+            if not isinstance(ex.get("parts"), dict):
+                continue
+            base = {k: v for k, v in (ex.get("given") or {}).items()
+                    if k not in ("construction_type", "fire_walls", "special_height_area_provisions")}
+            for fw, sp in itertools.product(STATED, STATED):
+                given = {**base, **{k: v for k, v in (("fire_walls", fw), ("special_height_area_provisions", sp))
+                                    if v is not None}}
+                got = _outcomes(rule, ex, given, allowed)
+                law = _law(rule, ex, given, allowed, fw, sp)
+                for o, may in zip(got, law):
+                    if (o == "pass") != may:
+                        wrong.append((rule["id"], ex.get("note", "")[:60], fw, sp, o, may))
+                    passed += o == "pass"
+                    kept += o != "pass" and fw is False and sp is False
+    assert not wrong, wrong[:10]
+    assert passed and kept                    # the walk proves both ways: some rows pass, some don't
+
+
+def test_mixed_is_ruled_out_only_by_both_statements_no(typed_rules, allowed):
+    # a two-story Group R-2 building sprinklered with NFPA 13 throughout: Table 504.4 allows it under every type
+    # (Type VB's S cell, 3 stories, the least)
+    rule = next(r for r in typed_rules if r["id"] == "general.bc_table_504_4_r2")
+    ex = {"parts": {"story": [{"id": "p1", "name": "Level 1", "measures": {}}]}}
+    base = {"occupancy_group": "R-2", "sprinklered_903_3_1_1": True, "sprinklered_903_3_1_2": False,
+            "sprinklered_903_3_1_3": False, "nfpa_13r_stated": False, "stories_above_grade_plane": 2}
+    for t in TYPES:
+        assert _outcomes(rule, ex, {**base, "construction_type": t, "special_height_area_provisions": False},
+                         allowed) == ["pass"], t
+    for fw, sp in itertools.product(STATED, STATED):
+        given = {**base, **{k: v for k, v in (("fire_walls", fw), ("special_height_area_provisions", sp))
+                            if v is not None}}
+        got = _outcomes(rule, ex, given, allowed)
+        assert (got == ["pass"]) == (fw is False and sp is False), (fw, sp, got)
+    over = {**base, "stories_above_grade_plane": 4, "fire_walls": False, "special_height_area_provisions": False}
+    assert _outcomes(rule, ex, over, allowed) == ["needs_review"]      # 4 stories: Type VB's 3 fails, VA's 4 passes
+
+
+def test_the_pass_says_why():
+    rule = {"id": "x", "kind": "rule", "for_each": "story", "check": 'construction_type in ["IA", "IB", "IIA", '
+            '"IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", "VA", "VB"]',
+            "review_when": [{"when": 'construction_type in ["mixed"]', "reason": "mixed"}]}
+    allowed = {"construction_type": set(TYPES) | {"mixed"}, "fire_walls": "boolean",
+               "special_height_area_provisions": "boolean"}
+    values = {"fire_walls": False, "special_height_area_provisions": False}
+    why = parts.passes_whatever(rule, values, allowed)
+    assert why and "IA" in why and "VB" in why and "mixed" not in why and "503.1" in why
+    assert parts.passes_whatever(rule, {**values, "fire_walls": None}, allowed) is None
+    assert parts.passes_whatever(rule, {**values, "construction_type": "VB"}, allowed) is None   # stated: no proof
+    assert parts.passes_whatever(rule, values, {**allowed, "construction_type": "text"}) is None  # no listed values
+
+
+def test_under_an_open_questions_readings_each_reading_is_tried_under_every_type():
+    # Table 506.2's story area is read two ways (question 3: inside the exterior walls or to their outer faces):
+    # the proof runs under each reading, and passes only where every reading passes under every type
+    rule = {"id": "x", "kind": "rule", "for_each": "story", "when_none": "not_applicable",
+            "check": 'construction_type in ["IA", "IB", "IIA", "IIB", "IIIA", "IIIB", "IV-A", "IV-B", "IV-C", "IV-HT", '
+                     '"VA", "VB"] and story_building_area <= (7000 if construction_type in ["VB"] else 12000)',
+            "review_when": [{"when": 'construction_type in ["mixed"]', "reason": "mixed"}]}
+    allowed = {"construction_type": set(TYPES) | {"mixed"}}
+    stated = {"fire_walls": False, "special_height_area_provisions": False}
+
+    def story(inside, outer):
+        return {"story": [{"id": "p1", "name": "Level 1", "readings": {"story_building_area": [
+            {"named": {"question 3": "inside"}, "value": inside}, {"named": {"question 3": "outer"}, "value": outer}]}}]}
+
+    [row] = parts.rows(rule, story(6800, 6950), stated, allowed)
+    assert row["outcome"] == "pass" and "602" in row["reason"]
+    [row] = parts.rows(rule, story(6800, 7100), stated, allowed)          # Type VB under the outer reading: over
+    assert row["outcome"] == "needs_review"
+    [row] = parts.rows(rule, story(6800, 6950), {"fire_walls": False}, allowed)   # "mixed" not ruled out
+    assert row["outcome"] == "needs_review"
