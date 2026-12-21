@@ -99,8 +99,11 @@ public sealed class CalmPaneTests
     }
 
     /// <summary>The results the list shows as rows of the tree with <paramref name="status"/>.</summary>
+    // (a fail is shown as its row in the tree or in the numbered letter: under the Fail filter, the letter alone, GOD-28)
     private static List<string> Shown(IReadOnlyList<ListEntry> entries, RowStatus status) =>
-        [.. entries.OfType<ListRowEntry>().Where(e => e.Mark?.Status == status).Select(e => e.Row.Row.Id)];
+        [.. entries.OfType<ListRowEntry>().Where(e => e.Mark?.Status == status).Select(e => e.Row.Row.Id)
+                   .Concat(status == RowStatus.Fail ? entries.OfType<FailItemEntry>().SelectMany(f => f.Fail.Rows).Select(r => r.Id) : [])
+                   .Distinct(StringComparer.Ordinal)];
 
     // a fail in zoning (turned off in design development) beside a question and many rules to check by hand
     private static CheckResult Mixed(int byHand = 40) => Answer("does_not_comply",
@@ -250,10 +253,13 @@ public sealed class CalmPaneTests
         var vDone = CalmPane.Verdict(doneOnly, At);
         Assert.Equal(CalmPane.ZoningOnlyWords, vDone.Line);
         Assert.Null(CalmPane.Showing(doneOnly, vDone));
-        // drawn under the count line in the pane's top, and said to a screen reader with it
+        // said on the verdict's one line (Ben, 2026-12-20), after its counts, which stay as they are, and to a screen
+        // reader with it
+        Assert.Equal($"{vOnly.Title} · {vOnly.Line} · {CalmPane.ShowingZoningOnly}", CalmPane.OneLine(vOnly, CalmPane.Showing(only, vOnly)));
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("var showing = CalmPane.Showing(model, verdict);", view, StringComparison.Ordinal);
-        Assert.Contains("{verdict.Line}{(showing is null ? \"\" : \". \" + showing)}", view, StringComparison.Ordinal);
+        Assert.Contains("var said = CalmPane.OneLine(verdict, showing);", view, StringComparison.Ordinal);
+        Assert.Contains("W.Automation.AutomationProperties.SetName(box, _content?.Coverage is { } c ? $\"{said}. {c}\" : said);", view, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -720,6 +726,33 @@ public sealed class CalmPaneTests
         var m = Model(r, CheckSetChoice.All);
         Assert.Single(m.Views!.Work.LawsDown);
         Assert.Equal("1 law didn't run", CalmPane.Verdict(m, At).Line);
+    }
+
+    /// <summary>Review rounds 6 and 7 of GOD-28: a law that didn't run, in a book a filter hides, is said on its grey
+    /// line as the verdict says it, never left out (no filter shows it).</summary>
+    [Fact]
+    public void A_law_that_didnt_run_is_said_on_its_hidden_books_grey_line()
+    {
+        const string Bc = "2025 Building Code of New York State (BCNYS)";
+        JsonObject Law(JsonObject item, bool placed)
+        {
+            item["law_key"] = "new_york/new_york_state_building";
+            if (placed)
+                item["in_code"] = new JsonObject { ["document"] = Bc, ["chapter"] = "10", ["chapter_title"] = "Means of Egress", ["section"] = "1006" };
+            return item;
+        }
+        var waiting = Law(UxAnswers.Item("egress.waiting", "not_checked"), false);
+        waiting["rule"] = "—";
+        var zoned = UxAnswers.Item("z1", "does_not_comply");
+        zoned["in_code"] = new JsonObject { ["document"] = "City of Ithaca Zoning Ordinance", ["chapter"] = "325", ["chapter_title"] = "Zoning", ["section"] = "325-8" };
+        var r = Answer("does_not_comply", In(null, waiting), In(null, Law(UxAnswers.Item("e2", "complies"), true)), In("zoning", zoned));
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Single(m.Views!.Work.LawsDown);
+        Assert.Contains("1 law didn't run", CalmPane.Verdict(m, At).Line, StringComparison.Ordinal);
+        var fail = new HashSet<string>();
+        PaneTree.Choose(fail, PaneFilter.Fail);
+        var line = Assert.Single(CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false)!.OfType<HiddenBookEntry>());
+        Assert.Equal("BCNYS: no fails · 1 rule under other filters · 1 law didn't run", line.Words);
     }
 
     [Fact]

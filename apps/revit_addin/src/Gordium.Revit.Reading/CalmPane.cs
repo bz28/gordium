@@ -126,6 +126,15 @@ public static class CalmPane
         return new PaneVerdict(ComplyTitle, RuleCounts.Line(work.Settled) + ". " + ComplyCaveat, PanelStatus.Complies);
     }
 
+    /// <summary>The verdict as the Results tab says it, ONE line (Ben, 2026-12-20): "Does not comply · 2 fail · 227 to do ·
+    /// 8 not checked", its title then its counts (the filters' counts added: PaneJobs.Line), then what a partial check
+    /// shows ("Showing zoning only"). Always drawn, never left out (the verdict stays visible).</summary>
+    public static string OneLine(PaneVerdict verdict, string? showing = null)
+    {
+        ArgumentNullException.ThrowIfNull(verdict);
+        return string.Join(" · ", new[] { verdict.Title, verdict.Line, showing }.Where(w => !string.IsNullOrWhiteSpace(w)));
+    }
+
     /// <summary>A check of part of the code, said with how to finish it. Since GOD-7 the only one is "Check zoning only"
     /// (some of the five facts left blank): fill them in and check again. Never a control the pane no longer has (round 3
     /// of GOD-7: it said "turn every topic on under Details", and Details has no topics now).</summary>
@@ -227,7 +236,7 @@ public static class CalmPane
                                                    string? query, IReadOnlyDictionary<string, string>? labels, bool stale,
                                                    IReadOnlyList<SetupField>? fields = null, SetupDraft? draft = null,
                                                    HandChecks? checks = null, bool grouped = true,
-                                                   IReadOnlyDictionary<string, ElementFacts>? facts = null)
+                                                   IReadOnlyDictionary<string, ElementFacts>? facts = null, bool checkerFails = false)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(placed);
@@ -251,15 +260,56 @@ public static class CalmPane
             entries.Add(new ReviewIntroEntry(stale));
         // what holds most results back, said once with its reach and whose fix it is (GOD-18), under All
         Blockers.Entries(entries, model, filter, stale);
-        // every filter prunes the one tree, by book and chapter (GOD-12 item 7: no flat list of questions and fixes)
+        // the fails as a numbered comment letter (the pane redesign, 2026-12-20), above the tree under All and alone under
+        // Fail: every failing rule once, the letter's count the verdict's
+        if (filter is PaneFilter.All or PaneFilter.Fail)
+            Letter(entries, model, filter, stale, checkerFails);
+        // every other filter prunes the one tree, its results under flat "Book · section" headings, and a grey line for
+        // each book it shows nothing of; under All the full tree, by book, chapter and section (GOD-12 item 7: no flat
+        // list of questions and fixes)
         // (grouped false: every result its own row, as before GOD-17: what the eval compares the groups with)
         // (facts: what Revit read of the results' elements, their types and levels, that splits a group: GOD-17)
-        PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts, checks);
+        if (filter == PaneFilter.All)
+            entries.Add(new OverlineEntry(OverlineEntry.TreeWords));
+        if (filter == PaneFilter.Fail)
+        {
+            // the letter is the Fail filter's list: of the tree, only the grey lines of the books holding no fail
+            var tree = new List<ListEntry>();
+            PaneTree.Entries(tree, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts, checks);
+            entries.AddRange(tree.OfType<HiddenBookEntry>());
+        }
+        else
+            PaneTree.Entries(entries, model, tally, filter, open, byId, stale, fields, draft, jobs, grouped, facts, checks);
         var detailsOpen = open.Contains(DetailsKey);
         entries.Add(new DetailsEntry(DetailsKey, detailsOpen));
         if (detailsOpen)
             entries.Add(new DetailsTopEntry());
         return entries;
+    }
+
+    /// <summary>The fails' letter (FailLetter): its overline, then each item, under a book heading where two books fail;
+    /// under the Fail filter with nothing failing, "No rules fail.".</summary>
+    private static void Letter(List<ListEntry> entries, ResultViewsModel model, PaneFilter filter, bool stale, bool checkerFails)
+    {
+        var fails = FailLetter.Of(model);
+        if (fails.Count == 0)
+        {
+            if (filter == PaneFilter.Fail)
+                entries.Add(new NoFailsEntry(NoFailsEntry.WordsFor(checkerFails, model.Sets?.OffFailsWords), stale));
+            return;
+        }
+        entries.Add(new OverlineEntry(OverlineEntry.FailsWords));
+        var headed = FailLetter.Headed(fails);
+        string? book = null;
+        foreach (var f in fails)
+        {
+            if (headed && f.Book != book)
+            {
+                book = f.Book;
+                entries.Add(new FailHeadEntry(f.Book, fails.Count(x => x.Book == f.Book), stale));
+            }
+            entries.Add(new FailItemEntry(f, stale));
+        }
     }
 
     private static IEnumerable<ResultRow> RowsUnder(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(RowsUnder));

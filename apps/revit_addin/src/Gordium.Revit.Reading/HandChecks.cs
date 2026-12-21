@@ -12,7 +12,7 @@ namespace Gordium.Revit.Reading;
 //      2026-12-14: never Complies while anything is open; one verdict everywhere); the line under it says how many are
 //      done (CalmPane.Verdict, CountLine);
 //   3. the counts stay one set: the pane's "left" plus "done" is the by-hand count the badge, the Summary and Excel say
-//      (which never read the ticks); since GOD-20 the pane says them in the line ("2 rules checked by you"), and
+//      (which never read the ticks); since GOD-20 the pane says them in the line ("2 rules reviewed by you"), and
 //      Architect review's count leaves them out (a section's rules to check by hand counted as one, done once all are);
 //   4. a tick on one result never ticks another: its fingerprint is the rule, where it applies (the worker's result id:
 //      rule, the part it sits in and the part), its words and, where it asks more than a confirm, its asks; when any of

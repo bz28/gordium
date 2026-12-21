@@ -27,6 +27,32 @@ public sealed record LawLink(string Citation, string Url);
 /// <param name="Limit">What the law allows or needs ("≥ 24 in", "≤ 25%").</param>
 public sealed record FigureLine(string? What, string? Measured, string How, string Limit);
 
+/// <summary>A part's row's measured figure against its limit, as the checker worked them out for its comparison (the
+/// worker's <c>figure</c>: design_checker panel_data.figure), on a pass as on a fail: the numbers, the rule's sign
+/// ("≥", "≤") and its words ("33.5 in measured · ≥ 32 in needed", rounded never kinder; "worst …" over several
+/// readings). Words and numbers only: never a status (the row's verdict is the checker's).</summary>
+public sealed record RowFigure(double Measured, double Limit, string Unit, string Sign, int Readings, string Words)
+{
+    /// <summary>The room to spare (positive) or the shortfall (negative), in the rule's unit: how a worst figure of
+    /// several places is picked (the least room).</summary>
+    public double Margin => Sign is "≥" or ">" ? Measured - Limit : Limit - Measured;
+
+    /// <summary>The worker's <c>figure</c>, or null unless it holds finite numbers, a sign and its words.</summary>
+    public static RowFigure? Of(JsonElement raw)
+    {
+        if (raw.ValueKind != JsonValueKind.Object || !raw.TryGetProperty("figure", out var f) || f.ValueKind != JsonValueKind.Object)
+            return null;
+        static double? Num(JsonElement o, string k) =>
+            o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.Number && v.TryGetDouble(out var d) && double.IsFinite(d) ? d : null;
+        static string? Str(JsonElement o, string k) =>
+            o.TryGetProperty(k, out var v) && v.ValueKind == JsonValueKind.String && v.GetString() is { Length: > 0 } s ? s : null;
+        if (Num(f, "measured") is not { } m || Num(f, "limit") is not { } l || Str(f, "sign") is not ("≥" or ">" or "≤" or "<") || Str(f, "words") is not { } w)
+            return null;
+        var readings = f.TryGetProperty("readings", out var r) && r.ValueKind == JsonValueKind.Number && r.TryGetInt32(out var n) && n > 0 ? n : 1;
+        return new RowFigure(m, l, Str(f, "unit") ?? "", Str(f, "sign")!, readings, w);
+    }
+}
+
 /// <summary>
 /// One row of a check as the text file and the results panel both say it (the one place its words are made):
 /// its verdict, its name, how far off it is, the checker's reason, the law's section and quotes, and the Revit
@@ -88,6 +114,10 @@ public sealed record ResultRow(string Id, string Name, Verdict Verdict, string V
 
     /// <summary>The measured-vs-limit bar, from the worker's <c>limit_length</c> (two lengths in one unit), or null.</summary>
     public MeasureBar? Bar { get; init; }
+
+    /// <summary>The figure measured against its limit (the worker's <c>figure</c>: <see cref="RowFigure"/>), on a pass as
+    /// on a fail, or null where the checker sends none (a zoning row says its figures as proposed and required).</summary>
+    public RowFigure? Figure { get; init; }
 
     /// <summary>Whether the reason already says the figures (an egress row's figures are read from its reason): the
     /// text file then says them once, in the reason; the panel shows the reason only when it says more.</summary>
@@ -421,7 +451,7 @@ public static class ResultRows
         return new ResultRow(row.Id, row.Name, row.Status, ResultText.RowWords(row), ToneOf(row.Status, row.StatusWord),
                              figures, howFar, reason, Section(raw), Quotes(raw), ResultText.Elements(raw))
         {
-            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw),
+            Hint = Text(raw, "hint"), Rule = Text(raw, "rule"), Asks = [.. ResultViews.Asks(raw).Select(a => new RowAsk(a.Kind, a.Key))], Part = PartKind(raw), FixedOn = Text(raw, "fixed_on"), Links = Links(raw), FigureLines = lines, Bar = MeasureBar.Of(raw), Figure = RowFigure.Of(raw),
         };
     }
 
