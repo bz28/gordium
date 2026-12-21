@@ -2384,8 +2384,8 @@ rules:
     expect: needs_review
     note: '20 minutes or more by its type''s Fire Rating, what the corridor row asks, but the wall it is in may also be
       a shaft''s (1 1/2 hours where it must be 2, 713.4), a horizontal exit''s or a fire barrier''s or fire wall''s (up
-      to 3 hours), which no stated fact rules out, and which wall the door is in is read from the model''s rooms, which
-      no pass rests on yet (a later step): a person checks.'
+      to 3 hours): the door isn''t read as joining a rated corridor to a dwelling unit''s room alone, and the building''s
+      fire walls and other fire separations aren''t stated, so a person checks.'
   - given:
       occupancy_group: R-2
       fire_walls: false

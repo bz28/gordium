@@ -287,7 +287,8 @@ def _corridor_unit_wall(part, sides, space_by, corridor_by, exit_rooms, stair_ro
     elif not isinstance(unit, str):
         reason = Stop("door_not_corridor_unit", name=name,
                       what=f"{named} isn't marked a dwelling unit's room (Gordium: Unit)").reason
-    elif other in exit_rooms or p["measures"].get("space_is_exit") is not False or other in stair_rooms             or other in not_occupied:
+    elif (other in exit_rooms or p["measures"].get("space_is_exit") is not False or other in stair_rooms
+          or other in not_occupied):
         reason = Stop("door_not_corridor_unit", name=name,
                       what=f"{named} may be an exit, holds a flight or is stated not occupied").reason
     else:

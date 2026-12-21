@@ -417,18 +417,30 @@ def _corridor_an_exit(d):
 def _unit_room_on_another_story(d):
     d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
     d["rooms"][0].update(level="L2", floor_elevation=10)                         # r drawn on the story above
+    d["stairs"] = [{"id": "f1", "level": "L1", "nosings": [[[45, 17, 1], [45, 22, 1]]]},    # the stairs worked out,
+                   {"id": "f2", "level": "L2", "nosings": [[[45, 17, 11], [45, 22, 11]]]}]  # so the story guard decides
+    return d
+
+
+def _unit_room_exit_unknown(d):
+    d.setdefault("unknown_spaces", []).append({"id": "u", "name": "u", "level": "L1",
+                                               "outline": [[0, 30], [5, 30], [5, 35], [0, 35]]})
+    d["doors"].append({"id": "ux", "name": "ux", "level": "L1", "sides": ["u", "r"]})   # r's exit not known
     return d
 
 
 @pytest.mark.parametrize("change, door_id", [
     (_flight_in_unit_room, "d"), (_unit_room_an_exit, "d"), (_unit_mark_on_the_stair, "e"),
-    (_corridor_holds_a_flight, "d"), (_corridor_an_exit, "d"), (_unit_room_on_another_story, "d")])
+    (_corridor_holds_a_flight, "d"), (_corridor_an_exit, "d"), (_unit_room_on_another_story, "d"),
+    (_unit_room_exit_unknown, "d")])
 def test_an_exit_a_flight_or_another_story_on_either_side_leaves_it_not_measured(change, door_id):
     # review round 1 of GOD-95: each guard pinned on its own (a stair enclosure's door never reads as a unit's)
     d = change(_unit_door())
     _, doors = _parts(d)
     assert KEY not in doors[door_id]["measures"], change.__name__
     assert doors[door_id]["not_measured"][KEY], change.__name__
+    if change is _unit_room_on_another_story:                       # review round 3: the story guard itself
+        assert "door's story" in doors[door_id]["not_measured"][KEY]
 
 
 def test_a_corridor_carrying_a_unit_mark_is_a_units_own_hall():
