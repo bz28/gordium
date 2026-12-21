@@ -33,6 +33,11 @@ internal sealed class ResultsPane : IDockablePaneProvider
         };
     }
 
+    /// <summary>Whether a check waits for Revit or runs: the pane's own busy state (from Save and check's or Check
+    /// again's click) or the one check flow (a check begun from the ribbon). The ribbon's Export items are greyed and
+    /// refuse then (<see cref="NotWhileChecking"/>, SaveSummaryCommand, ExportExcelCommand), as the pane's Export is.</summary>
+    internal static bool CheckRuns => CheckRun.Flow.Running || _view?.CheckRuns == true;
+
     private static ResultsView View() => _view ??= new ResultsView(Zoom, Select, CheckAgain, OpenProjectInformation, Card, SetUp, _theme, SaveAnswers, MoreTime)
     {
         SaveSets = SaveSets, ConfirmReadings = ConfirmReadings, ConfirmNotStairs = ConfirmNotStairs, SaveTicks = SaveTicks, SaveTickSet = SaveTickSet, EditTypeOf = EditType,
