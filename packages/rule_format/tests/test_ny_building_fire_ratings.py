@@ -347,7 +347,11 @@ def test_a_building_stated_of_more_than_one_type_never_reads_a_no_to_fire_walls(
     ({"construction_type": "mixed"}, {}, None),
     ({}, {}, {"doors": [{"id": "h", "name": "h", "exit_kind": "horizontal_exit", "exit_id": "x"}]}),
     ({}, None, None),                                                    # nothing contradicts: the Nos hold
-], ids=["block_horizontal_exit", "values_mixed", "model_horizontal_exit", "no_clash"])
+    ({}, {"other_fire_separations": "x", "horizontal_exits": True}, None),   # round 11: the block's unreadable
+    ({}, {"fire_walls": 2, "other_fire_separations": 2, "construction_type": "mixed"}, None),   # answer outranks
+    ({}, {"fire_walls": "x"}, None),                                     # the values' No
+], ids=["block_horizontal_exit", "values_mixed", "model_horizontal_exit", "no_clash", "block_unreadable_beside_exit",
+        "block_unreadable_mixed", "block_unreadable"])
 def test_a_no_sent_in_the_values_is_set_aside_as_in_the_block(book, ctx, values, building, interior):
     # review round 10 of GOD-95: the state-law path sends the facts in the check's values (code_books.stated_values);
     # a No building_measures sets aside must not be read back from them
@@ -360,5 +364,9 @@ def test_a_no_sent_in_the_values_is_set_aside_as_in_the_block(book, ctx, values,
     [row] = parts.rows(book["general.bc_table_716_1_2__corridor_doors_rating"],
                        {"means_of_egress_door": [{"id": "p1", "name": "p1", "measures": door}]}, got, allowed)
     clashed = got.get(code_scope.FEATURE_CLASHES) or {}
-    assert row["outcome"] == ("pass" if not clashed else "needs_review")
+    unread = isinstance(building, dict) and any(not isinstance(building.get(k, False), bool)
+                                                for k in code_scope.STATEMENTS_A_PASS_RESTS_ON)
+    assert row["outcome"] == ("pass" if not clashed and not unread else "needs_review")
     assert not (set(clashed) & {k for k, v in got.items() if v is False})
+    if unread:
+        assert not any(got.get(k) is False for k in code_scope.STATEMENTS_A_PASS_RESTS_ON if k in building)
