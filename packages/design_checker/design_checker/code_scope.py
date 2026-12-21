@@ -958,7 +958,12 @@ def building_measures(building: dict | None, interior=None) -> dict:
 SEPARATION_SHOWN = {"horizontal_exits": "a horizontal exit, whose separation is a fire barrier (1026.2)",
                     "building_has_atrium": "an atrium, whose separation is a fire barrier (404.6)",
                     "discharge_vestibule_fire_partition": "a discharge vestibule separated by a fire partition "
-                                                          "(1028.2 exception 2.3, 708.1 item 8)"}
+                                                          "(1028.2 exception 2.3, 708.1 item 8)",
+                    # an exit passageway's walls are fire barriers (1024.3) whose doors are rated more (Table
+                    # 716.1(2)); the rooms show one only through a door marked as entering it, so one stated or shown
+                    # may be a room drawn as a corridor (review round 5: simple and safe, never a pass beside one)
+                    "exit_passageways": "an exit passageway, whose walls are fire barriers (1024.3), which the doors "
+                                        "may not show"}
 
 
 def _separation_shown(out: dict, shown: dict) -> str | None:
