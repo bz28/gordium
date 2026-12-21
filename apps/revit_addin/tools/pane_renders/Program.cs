@@ -1576,7 +1576,9 @@ internal static class Program
                             {
                                 // what is said Checked: the part before "Not checked:" (none when every book is down)
                                 var ran = said.StartsWith("Checked: ", StringComparison.Ordinal) ? said.Split(" · Not checked: ")[0] : "";
-                                Check(!ran.Contains("Building Code", StringComparison.Ordinal) && !ran.Contains("Residential Code", StringComparison.Ordinal)
+                                // zoning ran in every scene: the line starts at Checked (never passes on an empty part)
+                                Check(ran.StartsWith("Checked: ", StringComparison.Ordinal) && ran.Contains("Zoning", StringComparison.Ordinal)
+                                      && said.Contains(" · Not checked: ", StringComparison.Ordinal) && !ran.Contains("Building Code", StringComparison.Ordinal) && !ran.Contains("Residential Code", StringComparison.Ordinal)
                                       && said.Contains("didn't run: no rooms drawn yet", StringComparison.Ordinal),
                                       $"{scene}: a law waiting on the rooms is never said Checked, but not checked with why ({said})");
                             }
@@ -4034,9 +4036,12 @@ internal static class Program
     private const string ResidentialCode = "new_york/new_york_state";
 
     /// <summary>The answer at <paramref name="path"/> as if each law of <paramref name="laws"/> waited on the rooms (GOD-31's
-    /// renders): its results taken out and its one "waiting" line in their place, as design_checker/egress.py words it
-    /// (_waiting_item: rule "—", status not checked, waiting "no rooms drawn yet"); a second law's line made its own by
-    /// its key ("egress.waiting#&lt;key&gt;"), as the checker makes it; each book said ran, as the checker says it.</summary>
+    /// renders of the line under the verdict): its results taken out and a "waiting" line in their place with the fields
+    /// that line reads as design_checker/egress.py's _waiting_item gives them (rule "—", status not checked, law_key,
+    /// waiting "no rooms drawn yet"; a second law's id made its own by its key, "egress.waiting#&lt;key&gt;"), each book said
+    /// ran. Not a whole waiting answer: the line sits in the not-checked group (the checker gives the law its own), its
+    /// reason is short, and where both laws run (the governing code undecided) the checker's "which code governs" review
+    /// line is left out; the summaries keep the answer's own words. None of these is read by the coverage line.</summary>
     private static CheckResult LawsWaiting(string path, string[] laws)
     {
         var root = System.Text.Json.Nodes.JsonNode.Parse(File.ReadAllText(path, Encoding.UTF8))!.AsObject();
@@ -4064,6 +4069,8 @@ internal static class Program
                 ["id"] = id, ["rule"] = "—", ["name"] = "Egress: waiting, no rooms drawn yet", ["group"] = "not_checked",
                 ["status"] = "not_checked", ["mark"] = "–", ["proposed"] = "", ["required"] = "", ["margin"] = "", ["sign"] = "",
                 ["objects"] = new System.Text.Json.Nodes.JsonArray(), ["law_key"] = laws[n], ["waiting"] = "no rooms drawn yet",
+                ["law"] = laws[n] == BuildingCode ? "2025 Building Code of New York State (BCNYS)" : "2025 Residential Code of New York State (RCNYS)",
+                ["law_short"] = "Egress",
                 ["reason"] = "Escape windows, stairs and the exit door are checked once the rooms are drawn. Until then this is not a pass",
                 ["detail"] = new System.Text.Json.Nodes.JsonObject
                 {
