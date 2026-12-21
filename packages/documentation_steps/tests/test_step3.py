@@ -617,6 +617,9 @@ def test_a_basement_not_ticked_leaves_a_one_story_building_on_its_column():
     rd["building"]["mixed_use"] = "Level 1: approach=nonseparated"
     rd["groups_elsewhere"] = [{"level": "Basement", "elevation_ft": -10, "group": "B", "area_sf": 1000}]
     non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
+    assert non["status"] == "fail"                                           # where grade plane is isn't known: it counts
+    rd["building"]["mixed_use"] = "Level 1: approach=nonseparated, story=1"  # Level 1 is story 1: the level below is a basement
+    non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
     assert non["status"] == "pass" and any("24,000" in m for m in non["math"])
     rd["groups_elsewhere"][0]["elevation_ft"] = 12                              # above it: another story
     non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")

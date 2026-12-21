@@ -395,6 +395,7 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
         void Show() => PlanPreview.Instance.Tracing(ui, level.UniqueId, [.. lit.Values],
             picked.Count == 0 ? [] : RoomRead.Enclosed(doc, level, picked, walls).Loops);
         Pane.Drawing(level.Name);
+        Settings.Log($"tracing {level.Name}: {can.Count} walls lit");
         try
         {
             Show();

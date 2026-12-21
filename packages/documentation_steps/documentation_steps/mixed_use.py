@@ -284,8 +284,10 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
     # the groups the architect assigned are the building's: only a grouped room with no area leaves a story unknown
     waiting = [lv["name"] for lv, on, lost, _ in stories if lost or any(_grouped(r) and r.area is None for r in on)] + sorted(unknown)
     # a level not ticked with rooms given a group is another story above grade plane (its number isn't asked), unless it is
-    # lower than every ticked story above it: a basement (a level with no elevation given counts, the stricter)
-    floor = min((lv.get("elevation_ft") for lv in above if isinstance(lv.get("elevation_ft"), (int, float))), default=None)
+    # lower than the lowest ticked story and the architect gave that one as story 1: then it is below grade plane. Where
+    # grade plane isn't known that way it counts, the stricter (a level with no elevation given counts too)
+    first = min((lv for lv in above if isinstance(lv.get("elevation_ft"), (int, float))), key=lambda lv: lv["elevation_ft"], default=None)
+    floor = first["elevation_ft"] if first is not None and _n(first) == 1 else None
     b["one_level"] = len(above) + len([n for n in elsewhere if n not in {lv["name"] for lv, *_ in stories}
                                        and not (floor is not None and n in low and low[n] < floor - 0.01)]) <= 1
     shared = defaultdict(list)                  # levels given one story number: one story's area, split
