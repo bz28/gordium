@@ -76,6 +76,9 @@ internal sealed class MoreFactsStep : ISetupStep
     private readonly List<(W.FrameworkElement Row, string Title, C.Expander Topic)> _rows = [];
     private readonly List<(C.Expander Topic, string Key, bool Default)> _topics = [];
     private readonly List<W.UIElement> _noneParts = [];
+    // "Use what the model shows" when it answers a reading of none, and what's said in its place while a search hides
+    // lines (GOD-97 review round 3)
+    private W.UIElement? _useNone, _useHidden;
     private C.Expander? _checklistFold;
     private C.TextBlock? _noneHidden, _noMatch;
     private bool _filtering;
@@ -218,6 +221,11 @@ internal sealed class MoreFactsStep : ISetupStep
                 _checklistFold.IsExpanded = any || _open.Contains(ChecklistMoreKey);
             foreach (var p in _noneParts)
                 p.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
+            if (_useNone is not null && _useHidden is not null)
+            {
+                _useNone.Visibility = any ? W.Visibility.Collapsed : W.Visibility.Visible;
+                _useHidden.Visibility = any ? W.Visibility.Visible : W.Visibility.Collapsed;
+            }
             if (_noneHidden is not null)
                 _noneHidden.Visibility = any && _noneParts.Count > 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
             if (_noMatch is not null)
@@ -263,6 +271,15 @@ internal sealed class MoreFactsStep : ISetupStep
             use.Margin = new W.Thickness(0, 6, 0, 0);
             use.Click += (_, _) => _do.UseModel(fromModel);
             card.Children.Add(use);
+            // a search hides lines: a reading of none is stated only over lines on screen, so the button hides with
+            // them, said (lines the model draws one on answer Yes, the safe side, but one click takes every line)
+            if (fromModel.Any(x => items.Any(i => i.Mark == x.Mark && i.Hint is { ReadNone: true })))
+            {
+                _useNone = use;
+                _useHidden = Muted(FactTopics.UseHiddenWords, top: 6);
+                _useHidden.Visibility = W.Visibility.Collapsed;
+                card.Children.Add(_useHidden);
+            }
         }
         foreach (var i in items.Take(BuildingChecklist.Shown))
         {

@@ -298,6 +298,19 @@ internal static class Program
                                   $"03g: each reading of none said on its line, to confirm ({offered} of {readings.Count} read)");
                             Check(BuildingChecklist.Items(readScreen).All(i => i.Blank(null) && !i.ModelUsed),
                                   "03g: nothing answered or used without the click");
+                            // review round 3: a search hides lines, so the button that would state a reading's "none"
+                            // hides with them, said; cleared, it is back
+                            bool UseShown() => card is not null && FindAll<Button>(card).Any(b => Equals(b.Tag, SetupView.UseModelTag) && b.IsVisible);
+                            bool HiddenSaid() => card is not null && FindAll<TextBlock>(card).Any(t => t.IsVisible && TextOf(t) == FactTopics.UseHiddenWords);
+                            var search = FindAll<TextBox>(form).Single(b => Equals(b.Tag, MoreFactsStep.SearchTag));
+                            var before = UseShown();
+                            search.Text = "glazing";
+                            Settle(p.View);
+                            var searching = (UseShown(), HiddenSaid());
+                            search.Text = "";
+                            Settle(p.View);
+                            Check(before && searching == (false, true) && UseShown() && !HiddenSaid(),
+                                  $"03g: Use what the model shows hides while a search hides lines (shown {before}, searching {searching})");
                             scrollTo(p, card);
                         });
                         // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check
