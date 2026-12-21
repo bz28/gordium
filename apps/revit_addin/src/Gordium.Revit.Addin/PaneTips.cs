@@ -83,9 +83,9 @@ internal static class PaneTips
             return;
         Open[tip] = pane;
         Watch();
-        // asked at once, not only a look later: with another program in front WPF still shows a hovered tip, which then
-        // flashed for up to Every on each control crossed (review round 2); one dispatcher turn on, as a close inside the
-        // tip's own Opened doesn't hold
+        // asked as it opens, not only a look later: with another program in front WPF still shows a hovered tip, which
+        // then stayed up to Every on each control crossed (review round 2). Asked one dispatcher turn on (a close inside
+        // the tip's own Opened doesn't hold), so it may still show for a frame, never for a look's time (round 3)
         tip.Dispatcher.BeginInvoke(TickPriority, () =>
         {
             if (Open.ContainsKey(tip) && HostLeft(pane))
