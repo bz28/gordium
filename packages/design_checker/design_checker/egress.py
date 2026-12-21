@@ -1342,19 +1342,66 @@ def _decorated(item: dict, law: dict, rule: dict | None) -> dict:
     for s in sources:
         lines = s.get("lines") if isinstance(s.get("lines"), list) else []
         section = law["section_of"](s.get("file"), s.get("page"), lines[0]) if law["section_of"] and lines else ""
+        quote = " ".join(str(s.get("quote", "")).split())
         where.append({"section": section, "document": doc(s), "page": s.get("page"),
-                      "quote": " ".join(str(s.get("quote", "")).split())})
+                      "quote": unbroken(quote, _quote_words(law)),
+                      "link": present.law_link(s.get("file"), s.get("page"), quote,
+                                               (law.get("documents") or {}).get(s.get("file")),
+                                               law.get("folder") or REPO)})
     first = where[0] if where else {"section": "", "document": "", "page": None, "quote": ""}
     citation = ", ".join(str(x) for x in (first["section"], first["document"],
                                           f"PDF p.{first['page']}" if first["page"] is not None else "") if x)
+    # "Open the law": each section and page the quotes are on, once (at its first quote), the rule's own first (a
+    # rule lists its own quote first: own_section.py); every quote keeps its own link
+    cited = {}
+    for w in where:
+        if w["link"]:
+            cited.setdefault(", ".join(str(x) for x in (w["section"], f"PDF p.{w['page']}") if x), w["link"])
+    cited = list(cited.items())
     return {**item, "name": f"{item['name']} · {title}", "group": present.LAW_GROUP, "law": law["title"],
             "law_short": law["short"], "law_key": law["key"],
             "code": {"section": first["section"], "quote": first["quote"]},
             "detail": {**item["detail"], "citation": citation,
-                       "quotes": [{"text": w["quote"], "where": ", ".join(
+                       **({"links": list(dict.fromkeys(u for _, u in cited)),
+                           "cited": [{"citation": c, "link": u} for c, u in cited]} if cited else {}),
+                       "quotes": [{"text": w["quote"], "section": w["section"], "link": w["link"], "where": ", ".join(
                            str(x) for x in (w["section"], w["document"],
                                             f"PDF p.{w['page']}" if w["page"] is not None else "") if x)}
                            for w in where]}}
+
+
+# a word a code book's PDF broke across two lines, as its quote keeps it ("mini- mum", "fire-resis- tance";
+# "12.5- percent"), never a suspended hyphen ("1-inch- to 2-inch")
+_BROKEN = re.compile(r"(?<![\w.])([A-Za-z0-9][\w.]*?)- (?!(?:to|and|or|nor|through)\b)([a-z]+)\b")
+_GROUP = re.compile(r"\b([A-Z]{1,2})- (\d+)\b")   # an occupancy group broken at its hyphen ("Group R- 1": R-1)
+_WORDS: dict = {}               # id of a law's rules -> (the rules, the words of their quotes): read once per rulebook
+_WORDS_LOCK = threading.Lock()
+
+
+def _quote_words(law: dict) -> frozenset:
+    """Every word (lower case) the law's quotes write whole: what a word broken across a line is read against."""
+    rules = law.get("rules") or []
+    with _WORDS_LOCK:
+        got = _WORDS.get(id(rules))
+        if got is not None and got[0] is rules:
+            return got[1]
+    words = frozenset(w.lower() for r in rules if isinstance(r, dict) for s in r.get("sources") or []
+                      if isinstance(s, dict) for w in re.findall(r"(?<![\w-])[A-Za-z]+(?![\w-])", str(s.get("quote", ""))))
+    with _WORDS_LOCK:
+        _WORDS[id(rules)] = (rules, words)
+        while len(_WORDS) > 8:
+            _WORDS.pop(next(iter(_WORDS)))
+    return words
+
+
+def unbroken(text: str, words) -> str:
+    """A quote as the architect reads it: a word the PDF broke at a line end ("mini- mum") joined where the law writes
+    it whole elsewhere ("minimum"), else kept a hyphenated word with no space ("12.5-percent", "self-closing"): never
+    a word made up. Display only: the rule's quote stays word for word as the book has it."""
+    def join(m):
+        whole = m[1] + m[2]
+        return whole if whole.lower() in words and m[1].isalpha() else f"{m[1]}-{m[2]}"
+    return _GROUP.sub(r"\1-\2", _BROKEN.sub(join, text))
 
 
 def _own_item(law: dict, item_id: str, name: str, status: str, reason: str, **more) -> dict:
