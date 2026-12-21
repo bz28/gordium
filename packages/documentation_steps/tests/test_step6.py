@@ -403,7 +403,8 @@ def test_a_room_reached_only_through_another():
     got = card(rd, inner)
     assert got["k"] == "input" and "only through Open office" in got["why"]
     got = card(rd, outer)
-    assert got["people"] == 55 and got["k"] == "doors" and "55 people is over the 49" in got["why"]
+    assert got["people"] == 55 and got["doors"] == 1 and "55 people is over the 49" in got["why"]
+    assert got["k"] == "fail"                 # the door to the back office is no way out: never "Two doors: see Step 09"
     inner["use"] = None                                    # its people aren't known: the outer room can't pass on its own 40
     assert card(rd, outer)["people"] is None and card(rd, outer)["k"] == "input"
 
@@ -499,3 +500,86 @@ def test_a_read_that_isnt_as_written_never_crashes_or_passes(floors):
 
 def test_one_person_is_not_one_people():
     assert "1 person within 49" in verdict(group="B", people=1, system="NFPA 13", used_ft=10, doors=1, confirmed=True)["why"]
+
+
+# ---- review round 1 ---------------------------------------------------------------------------------------------------
+
+def test_a_floor_not_read_may_hold_another_group():
+    """Note e frees Group R-3 from the path limit only in a building that isn't mixed: not known while a floor is unread."""
+    flat = room("Flat", use="office", area=300.0, group="R-3")
+    rd, flat, c = on_a_corridor(flat, room_loops=[rect(0, -150, 20, 15)])
+    for r in rd["rooms"]:
+        r["group"] = "R-3"
+    click(rd, room=flat["id"], key="confirmed", value=True)
+    assert card(rd, flat)["used_ft"] > 125 and card(rd, flat)["k"] == "exempt"
+    for unread in (["Level 2"], None):
+        rd["unread_levels"] = unread
+        assert card(rd, flat)["k"] == "input" and "mixed" in card(rd, flat)["why"]
+    rd["unread_levels"] = []
+    del rd["groups_elsewhere"]
+    assert card(rd, flat)["k"] == "input"
+
+
+def test_people_leave_through_the_outer_room_however_the_inner_rooms_join():
+    """1004.2.1: the back office has a closet of its own, and still leaves through the open office."""
+    outer, inner, closet = office("Open office", people=40), office("Back office", people=15), office("Closet", people=1)
+    rd, outer, c = on_a_corridor(outer, extra_rooms=[inner, closet])
+    rd["floors"][0]["rooms"] += [geo(inner, rect(0, -12.5, 20, -0.5)), geo(closet, rect(0, -20, 20, -13))]
+    rd["floors"][0]["doors"] += [door("i", (10, -0.25), inner, outer), door("k", (10, -12.75), closet, inner)]
+    got = card(rd, outer)
+    assert got["people"] == 56 and got["k"] == "fail" and "Back office" in got["note"] and "Closet" in got["note"]
+    assert card(rd, inner)["filter"] == NEEDS and card(rd, closet)["filter"] == NEEDS
+
+
+def test_two_doors_into_one_stair_are_one_way_out():
+    rd, r, c = on_a_corridor()
+    stair = room("Stair A", use="stair", area=100.0, group="none")
+    rd["rooms"].append(stair)
+    rd["floors"][0]["rooms"].append(geo(stair, rect(-20, 24, 40, 34)))
+    rd["floors"][0]["doors"] = [d for d in rd["floors"][0]["doors"] if d["id"] == "d"] + \
+        [door("w", (-15, 23.75), c, stair), door("e", (35, 23.75), c, stair)]
+    got = card(rd, r)
+    assert got["filter"] == NEEDS and got["k"] == "input" and "one way out" in got["why"].lower() and not got["can_confirm"]
+    rd["floors"][0]["doors"].append(door("x", (40.25, 19.5), c, None))          # a second, different way: now there is a choice
+    assert card(rd, r)["k"] == "confirm" and "Stair A" in card(rd, r)["stops_at"]
+
+
+def test_the_tick_of_a_room_with_two_corridor_doors_is_for_both_doors_ways():
+    rd, r, c = on_a_corridor()
+    rd["floors"][0]["doors"].append(door("d2", (4, 15.25), r, c))
+    click(rd, room=r["id"], key="confirmed", value=True)
+    got = card(rd, r)
+    assert got["k"] == "pass" and "each of its 2 corridor doors" in got["note"]
+    rd["floors"][0]["doors"][-1]["id"] = "d3"                 # another door: its ways were never ticked
+    assert card(rd, r)["k"] == "confirm"
+
+
+def test_a_floor_with_a_list_missing_blocks():
+    for key in ("fixed", "doors", "rooms"):
+        for missing in (None, "gone"):
+            rd, r, _ = on_a_corridor()
+            click(rd, room=r["id"], key="confirmed", value=True)
+            if missing is None:
+                rd["floors"][0][key] = None
+            else:
+                del rd["floors"][0][key]
+            assert card(rd, r)["k"] == "input" and "missing from the read" in card(rd, r)["why"]
+
+
+def test_the_seam_takes_step_05s_entry():
+    seam = exit_limits.people_and_group
+    assert seam({"people": 12, "group": "B", "scheduled": 20}) == (20, "B", False)            # the larger of the two
+    assert seam({"people": 12, "group": "B", "scheduled": 8, "scheduled_over": True}) == (12, "B", True)
+    assert seam({"people": None, "group": "B", "scheduled": 8}) == (None, "B", False)         # no count is no count
+    assert seam({"people": 3, "group": "none"}) == (3, None, False) and seam(None) == (None, None, False)
+    assert seam({"people": 3, "group": "B", "review": True})[2] and seam({"people": True, "group": "B"})[0] is None
+    ok = dict(group="B", people=10, system="NFPA 13", used_ft=10, doors=1, confirmed=True)
+    assert verdict(**ok)["k"] == "pass" and verdict(**ok, review=True)["k"] == "person"
+    rd, r, _ = on_a_corridor()
+    click(rd, room=r["id"], key="confirmed", value=True)
+    rooms = stage1_rooms(rd)
+    with_ = lambda rows: exit_limits.check(rd, rd["levels"], rooms, occupants=rows)["rooms"][0]
+    assert with_([{"room": r["id"], "people": 2, "group": "B"}])["k"] == "pass"
+    assert with_([{"room": r["id"], "people": 2, "group": "B", "review": True}])["k"] == "person"
+    assert with_([{"room": r["id"], "people": 2, "group": "B", "scheduled": 60}])["k"] == "fail"
+    assert with_([])["k"] == "input" and with_([{"room": r["id"], "people": None, "group": "B"}])["k"] == "input"   # no row: reported, not passed

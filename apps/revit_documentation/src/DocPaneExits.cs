@@ -14,6 +14,7 @@ namespace GordiumDocs;
 internal sealed partial class DocPane
 {
     private string? _exitOpen, _exitFilter;       // the room open; the result shown alone (none: all)
+    private bool _pathsShown;                     // whether any path is on the plans now
     private bool _pathsOn = true;                 // the one switch for every path on the plan
     private int _exitAsks, _exitProject = -1;     // checks asked for by the page itself while rooms are still being measured
 
@@ -69,6 +70,9 @@ internal sealed partial class DocPane
                         lines.Add(new PathLine(level, [.. Arr(l["line"]).Select(P)], l["from"] is JsonArray f ? P(f) : null, l["stop"] is JsonArray s ? P(s) : null,
                             [.. Arr(l["ways"]).Select(w => (IReadOnlyList<(double, double)>)[.. Arr(w).Select(P)])], open && n == 0));
             }
+        if (lines.Count == 0 && !_pathsShown)
+            return;                              // nothing drawn and nothing to draw: the other steps cost Revit no redraw
+        _pathsShown = lines.Count > 0;
         Plan6?.Paths(lines);
     }
 

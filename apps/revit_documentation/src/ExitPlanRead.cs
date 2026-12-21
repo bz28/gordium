@@ -14,6 +14,8 @@ internal static class ExitPlanRead
     [
         BuiltInCategory.OST_Casework, BuiltInCategory.OST_SpecialityEquipment, BuiltInCategory.OST_MechanicalEquipment,
         BuiltInCategory.OST_PlumbingFixtures, BuiltInCategory.OST_Columns, BuiltInCategory.OST_StructuralColumns,
+        BuiltInCategory.OST_Stairs, BuiltInCategory.OST_Ramps, BuiltInCategory.OST_StairsRailing,
+        BuiltInCategory.OST_Walls,                  // those that bound no room: a room's outline doesn't show them
     ];
     private const double Reach = 6.0 + 8.0 / 12;      // ft above the floor: what stands lower than a door's head is in the way
 
@@ -102,14 +104,26 @@ internal static class ExitPlanRead
         return doors;
     }
 
+    /// <summary>A straight wall as its own rectangle (a wall running at an angle would else fill the box round it).</summary>
+    private static JsonArray? Footprint(Element e)
+    {
+        if (e is not Wall { Width: > 0, Location: LocationCurve { Curve: Line line } } wall)
+            return null;
+        var (a, b) = (line.GetEndPoint(0), line.GetEndPoint(1));
+        var side = new XYZ(-line.Direction.Y, line.Direction.X, 0) * wall.Width;      // its whole width each side: never thinner than it is
+        return new JsonArray(Point(a + side), Point(b + side), Point(b - side), Point(a - side));
+    }
+
     /// <summary>What is fixed in place on the level and stands in a person's way: each as the rectangle it fits in, seen
     /// from above (never smaller than the thing, so a path round it is never shorter than the walk).</summary>
     private static JsonArray Things(Document doc, Level level, Phase? phase)
     {
         var things = new JsonArray();
         var floor = level.ProjectElevation;
-        foreach (var e in new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(Fixed)).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>())
+        foreach (var e in new FilteredElementCollector(doc).WherePasses(new ElementMulticategoryFilter(Fixed)).WhereElementIsNotElementType())
         {
+            if (e is Wall && e.get_Parameter(BuiltInParameter.WALL_ATTR_ROOM_BOUNDING)?.AsInteger() != 0)
+                continue;                           // a wall that bounds rooms is in their outlines already
             if (!Stands(e, phase) || e.get_BoundingBox(null) is not { } box || box.Max.Z <= floor + 0.1 || box.Min.Z >= floor + Reach)
                 continue;
             if (box.Max.X - box.Min.X < 0.05 || box.Max.Y - box.Min.Y < 0.05)
@@ -118,7 +132,7 @@ internal static class ExitPlanRead
             {
                 ["id"] = e.UniqueId,
                 ["name"] = e.Name,
-                ["outline"] = new JsonArray(Point(box.Min), Point(new XYZ(box.Max.X, box.Min.Y, 0)), Point(box.Max), Point(new XYZ(box.Min.X, box.Max.Y, 0))),
+                ["outline"] = Footprint(e) ?? new JsonArray(Point(box.Min), Point(new XYZ(box.Max.X, box.Min.Y, 0)), Point(box.Max), Point(new XYZ(box.Min.X, box.Max.Y, 0))),
             });
         }
         return things;

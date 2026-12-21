@@ -83,7 +83,7 @@ Step 06 alone asks for this (the pane reads it only on that step). Absent: every
 | `level` | string | Level id |
 | `rooms[]` | array | For each placed room of the level: `id`; `loops` (its boundary at the walls' finish faces, each loop a list of `[x, y]` corners, the outer loop and any islands); `curved` (true when any side is not straight: not measured); `open` (the sides that are room separation lines, each `[[x, y], [x, y]]`: not measured) |
 | `doors[]` | array | `id`; `name` (`Door <mark>`, or `A door`); `at` (`[x, y]`, the door's location point); `width_ft` (the door's width as the model states it, null if it states none); `wall_ft` (its wall's thickness, null if not in a wall); `rooms` (`[from, to]`: the ids of the rooms Revit says it opens from and to in the phase read, null where there is no listed room) |
-| `fixed[]` | array | What stands fixed on the floor and is walked round (casework, specialty, mechanical and plumbing equipment, columns): `id`, `name`, `outline` (the rectangle it fits in, four `[x, y]` corners). Loose furniture is not read |
+| `fixed[]` | array | What stands fixed on the floor and is walked round (casework, specialty, mechanical and plumbing equipment, columns, stairs, ramps, railings, and walls that bound no room): `id`, `name`, `outline` (the rectangle it fits in, four `[x, y]` corners). Loose furniture is not read |
 
 The checker never trusts these: a room whose outline, door or surroundings it can't make sense of is "needs input", never passed.
 

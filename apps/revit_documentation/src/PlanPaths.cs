@@ -31,10 +31,10 @@ internal sealed partial class PlanPreview
             yield break;
         foreach (var strong in new[] { false, true })
         {
-            var quads = new List<(XYZ A, XYZ B, double Half)>();
-            var fans = new List<(XYZ At, double From, double To)>();
             foreach (var p in _paths.Where(p => p.Level == level && p.Strong == strong))
             {
+                var quads = new List<(XYZ A, XYZ B, double Half)>();        // each path its own: a floor of many rooms never outgrows one buffer
+                var fans = new List<(XYZ At, double From, double To)>();
                 XYZ At((double X, double Y) q) => new(q.X, q.Y, z + 0.3);
                 Dashes(quads, [.. p.Line.Select(At)], 1.5, 0.9, 0.14);
                 foreach (var way in p.Ways.Where(w => w.Count > 1))
@@ -50,9 +50,9 @@ internal sealed partial class PlanPreview
                     fans.Add((At(from), 0, 0.55));                                   // the point: a dot
                 if (p.Stop is { } stop)
                     fans.Add((At(stop), 0.75, 1.05));                                // the decision point: an open ring
+                if (Filled(quads, fans, Ink, strong ? 0.0 : 0.6) is { } fill)
+                    yield return fill;
             }
-            if (Filled(quads, fans, Ink, strong ? 0.0 : 0.6) is { } fill)
-                yield return fill;
         }
     }
 

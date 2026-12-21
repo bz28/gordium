@@ -59,16 +59,30 @@ def rows() -> dict:
 
 # ---- the one place Step 05 plugs in -----------------------------------------------------------------------------------
 
-def people_and_group(r) -> tuple:
-    """A room's people and its occupancy group: (people or None, group or None).
+def people_and_group(o: dict | None) -> tuple:
+    """A room's people and its occupancy group from Step 05's entry for it: (people or None, group or None, review).
 
-    THE SEAM. Step 05 (Count occupants) will give each room its people; until it is wired in here, this reads what the
-    room already states: the occupant load Step 02 works out from its confirmed use and area (Table 1004.5; a load
-    that is a range, or not known, is None), and the group the architect approved in Step 02 ("none" is no group).
-    The people are the room's own: `check` adds those of rooms that open only through it (1004.2.1)."""
-    group = r.approved if r.approved and r.approved != "none" else None
-    people = r.load[0] if r.load and r.load[0] is not None and r.load[0] == r.load[1] else None
-    return people, group
+    THE SEAM. `o` is one entry of stage1.check(read)["occupants"]["rooms"] (Step 05): people (None: no count),
+    people_low, people_high, group, basis, review, scheduled, scheduled_over. A room with no entry has no count.
+    The most-people limit is held against the larger of `people` and `scheduled`; `review` (the count stands on a
+    person's check) or `scheduled_over` means this step's pass can't stand on the count alone.
+    The people are the room's own: `check` adds those of rooms that leave through it (1004.2.1)."""
+    if not isinstance(o, dict):
+        return None, None, False
+    whole = lambda v: v if isinstance(v, int) and not isinstance(v, bool) and v >= 0 else None
+    people, scheduled = whole(o.get("people")), whole(o.get("scheduled"))
+    if people is not None and scheduled is not None:
+        people = max(people, scheduled)
+    group = o.get("group") if o.get("group") in rows() else None
+    return people, group, bool(o.get("review") or o.get("scheduled_over"))
+
+
+def _occupant(r) -> dict:
+    """Until Step 05 is stacked under this branch: the same entry from what the room already states (the load Step 02
+    works out from its confirmed use and area, Table 1004.5; a range or an unknown load is no count; the approved group)."""
+    return {"people": r.load[0] if r.load and r.load[0] is not None and r.load[0] == r.load[1] else None,
+            "group": r.approved if r.approved and r.approved != "none" else None, "review": False, "scheduled": None,
+            "scheduled_over": False}
 
 
 # ---- the table ---------------------------------------------------------------------------------------------------------
@@ -109,7 +123,7 @@ def _ft(x: float) -> int:
     return math.ceil(round(x, 6))
 
 
-def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, confirmed=False, mixed=None, use=None,
+def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, confirmed=False, mixed=None, use=None, review=False,
             area=None, problem=None, setup_problem=None) -> dict:
     """The room's answer: `k` (pass, exempt, fail, doors, confirm, input, person), its words and why. `mixed`: whether
     the building holds more than one group (None: not known yet). `problem`: why no path was measured. Never a pass on
@@ -148,6 +162,9 @@ def verdict(*, group, people, system, used_ft=None, doors=0, unoccupied=False, c
     def passed(k, why):
         if lim.check and lim.worst is NP:
             return out("person", f"{lim.check}. Without it, one way out is not permitted for Group {group}.", lim)
+        if review:
+            return out("person", "Within the limits, but the room's people count stands on a person's check (Step 05): "
+                                 "this can't pass until that count is settled.", lim)
         if big_plant:
             return out("person", f"Over {_t()['boiler_room_sf']} sq ft: a boiler, incinerator or furnace room this size may need "
                                  "two doorways whatever the table says (§1006.2.2.1), and a refrigeration machinery room "
@@ -375,6 +392,8 @@ class _Floor:
     between them and out of them (the same for every room), and each room's own doors."""
 
     def __init__(self, floor: dict, uses: dict, names: dict):
+        if not all(isinstance(floor.get(k), list) for k in ("rooms", "doors", "fixed")):
+            raise ValueError("its rooms, doors or fixed things are missing from the read")   # missing is never "none there"
         self.names = names
         self.geo = {g["id"]: g for g in floor.get("rooms") or [] if isinstance(g, dict) and g.get("id")}
         self.shapes, self.why = {}, {}
@@ -414,10 +433,10 @@ class _Floor:
                     self.notes.append(f"{self._door(d)}: {x}")
                     continue
                 door = {"id": d["id"], "name": self._door(d), "level": "L", "plan": plan, "sides": [rid, other if link else "outside"]}
-                if away:
-                    door.update(exit_kind="exterior_at_discharge", exit_id=d["id"])
-                    self.ways[d["id"]] = f"{self._door(d)}, to {names.get(other, 'a stair')}" if other else \
-                        f"{self._door(d)}, with no room beyond"
+                if away:                               # two doors into one stair are one way out: the stair
+                    way = f"stair:{other}" if other else d["id"]
+                    door.update(exit_kind="exterior_at_discharge", exit_id=way)
+                    self.ways[way] = names.get(other, "a stair") if other else f"{self._door(d)}, with no room beyond"
                 self.net_doors.append(door)
         self.passages = []
         open_ = {rid: [s for s in self.geo[rid].get("open") or [] if isinstance(s, list) and len(s) == 2] for rid in self.crossed}
@@ -436,6 +455,22 @@ class _Floor:
 
     def _door(self, d) -> str:
         return (d.get("name") or "").strip() or "A door"
+
+    def out(self, rid) -> bool:
+        """Whether the room has a door of its own to a corridor or lobby, a stair, or no room (outside)."""
+        return any(o is None or o in self.crossed or self.uses.get(o) in BEYOND for _, o in self.of.get(rid, []))
+
+    def through(self, rid) -> set:
+        """The rooms whose people leave through this one (1004.2.1): every room with no door of its own to a corridor,
+        a stair or outside that is reached from this room's doors, straight or through others like it. A room that
+        could leave through two rooms counts in both (the cautious side)."""
+        got, todo = set(), [rid]
+        while todo:
+            for _, o in self.of.get(todo.pop(), []):
+                if o and o != rid and o not in got and o not in self.crossed and self.uses.get(o) not in BEYOND and not self.out(o):
+                    got.add(o)
+                    todo.append(o)
+        return got
 
     def only_through(self, rid) -> str | None:
         """The one room this room opens into, when every door it has leads there and nowhere else (and that room is
@@ -487,7 +522,7 @@ def _measure(room: dict, doors: list, floor: _Floor, point) -> dict:
             nearest = min(walks, key=walks.get)
             return nearest, walks[nearest], decision_point.to_decision_point(whole[nearest], p)
 
-        tails = {}
+        tails, ways = {}, []                           # each door's two ways: what the architect's tick is for
         for d in doors:                                # what each door adds beyond itself, the same from any point
             path = decision_point.to_decision_point(whole[d["id"]], far.at)
             if path.stop is None:
@@ -495,13 +530,14 @@ def _measure(room: dict, doors: list, floor: _Floor, point) -> dict:
                                    f"({floor.ways.get(path.exits[0], 'a door') if path.exits else 'none'}): the first place with two ways to go "
                                    "isn't found."}
             tails[d["id"]] = max(0.0, path.length - alone.travel(far.at, [d["id"]]))
+            ways.append([d["id"], *sorted(map(str, path.exits))])
         door, _, path = out_of(far.at)
-        got = {"far_ft": float(far.figure + max(tails.values())) / IN, "far": _line(path, far.at, floor), "mine": None, "mine_note": None}
+        got = {"far_ft": float(far.figure + max(tails.values())) / IN, "far": _line(path, far.at, floor, ways), "mine": None, "mine_note": None}
         if point is not None:
             p = (point[0] * IN, point[1] * IN)
             try:
                 _, _, mine = out_of(p)
-                got["mine"] = {**_line(mine, p, floor), "ft": float(mine.length) / IN}
+                got["mine"] = {**_line(mine, p, floor, ways), "ft": float(mine.length) / IN}
             except Stop as s:
                 got["mine_note"] = ("Your point is within 1 ft of a corner or of something fixed: the farthest point is used."
                                     if s.key == "inside_ring" else "Your point isn't on the room's floor: the farthest point is used."
@@ -513,11 +549,11 @@ def _measure(room: dict, doors: list, floor: _Floor, point) -> dict:
         return {"problem": f"Gordium couldn't measure it ({type(x).__name__}: {x})."}
 
 
-def _line(path, start, floor: _Floor) -> dict:
+def _line(path, start, floor: _Floor, ways) -> dict:
     ft = lambda p: [round(float(p[0]) / 12.0, 3), round(float(p[1]) / 12.0, 3)]
     names = [floor.ways.get(e, "a door") for e in path.exits]
     return {"from": ft(start), "line": [ft(p) for p in path.line], "stop": ft(path.stop) if path.stop else None,
-            "ways": [[ft(p) for p in w] for w in path.ways], "to": _hash(sorted(map(str, path.exits)))[:8],
+            "ways": [[ft(p) for p in w] for w in path.ways], "to": _hash(sorted(ways))[:8],
             "at": "Where the ways part: one to " + " and one to ".join(names) if len(names) == 2 else None}
 
 
@@ -539,15 +575,16 @@ def _is_measured(room, doors, floor, point) -> bool:
 def _building_mixed(read, rooms) -> bool | None:
     """Whether the building holds more than one occupancy group: True as soon as two are approved; False only when
     every room read has its group and no floor is left unread."""
-    groups = {people_and_group(r)[1] for r in rooms} - {None}
+    groups = {r.approved for r in rooms if r.approved and r.approved != "none"}
     groups |= {str(e.get("group")).strip() for e in read.get("groups_elsewhere") or [] if str(e.get("group") or "").strip() in tables.groups()}
     if len(groups) > 1:
         return True
-    everyone = all(r.approved for r in rooms) and "groups_elsewhere" in read
+    unread = read.get("unread_levels")              # a floor not read may hold another group: not known, never "not mixed"
+    everyone = all(r.approved for r in rooms) and isinstance(read.get("groups_elsewhere"), list) and unread == []
     return False if everyone and groups else None
 
 
-def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict:
+def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupants: list | None = None) -> dict:
     """Step 06's answer: the sprinkler system, and one card for each room on the ticked floors."""
     b, shown = mixed_use.building(read)
     system = b.get("sprinkler_system")
@@ -568,29 +605,22 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict
     level_names = {l["id"]: l["name"] for l in levels}
     mine = [r for r in rooms if r.raw["state"] == "placed" and r.raw.get("level") in level_ids]
     listed = [r for r in mine if not (r.use and r.use.id in LEFT_OUT)]
-    own = {r.id: people_and_group(r) for r in mine}
-    hosts = {}                                         # room -> the rooms reached only through it (1004.2.1)
+    counted = {o.get("room") or o.get("id"): o for o in occupants if isinstance(o, dict)} if occupants is not None else None
+    own = {r.id: people_and_group(_occupant(r) if counted is None else counted.get(r.id)) for r in mine}
+    hosts = {}                                         # room -> the rooms whose people leave through it (1004.2.1)
     for r in mine:
         f = floors.get(r.raw.get("level"))
-        host = f.only_through(r.id) if f else None
-        if host:
-            hosts.setdefault(host, []).append(r.id)
+        if f:
+            hosts[r.id] = sorted(f.through(r.id))
 
-    def everyone(rid, seen=()):
-        """The room's people with those of the rooms that open only through it; None when one isn't known."""
-        n = own.get(rid, (None, None))[0]
-        if n is None or rid in seen:
-            return None
-        for other in hosts.get(rid, []):
-            more = everyone(other, (*seen, rid))
-            if more is None:
-                return None
-            n += more
-        return n
+    def everyone(rid):
+        """The room's people with those of the rooms that leave through it; None when one isn't known."""
+        each = [own.get(x, (None, None, False))[0] for x in (rid, *hosts.get(rid, []))]
+        return None if any(n is None for n in each) else sum(each)
 
     started, more, cards = time.monotonic(), False, []
     for r in listed:
-        people, group = own[r.id]
+        people, group, review = own[r.id]
         f = floors.get(r.raw.get("level"))
         pick = saved.get(r.id, {})
         card = {"id": f"exit:{r.id}", "room": r.id, "name": r.name, "level": r.raw.get("level"), "level_name": level_names.get(r.raw.get("level")),
@@ -610,10 +640,11 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict
                 xs, ys = [p[0] for p in shape[0]], [p[1] for p in shape[0]]
                 card["box"] = [min(xs), min(ys), max(xs), max(ys)]
                 mine_doors = f.of.get(r.id, [])
-                card["doors"] = len(mine_doors)
+                card["doors"] = sum(1 for _, o in mine_doors if o is None or o in f.crossed or f.uses.get(o) in BEYOND)   # its own ways out
                 serves = hosts.get(r.id, [])
                 if serves:
                     people = everyone(r.id)
+                    review = review or any(own.get(x, (None, None, False))[2] for x in serves)
                     card["people"] = people
                     card["note"] = ("With the people of " + ", ".join(names.get(s, "a room") for s in serves) + ", reached only through it (§1004.2.1)"
                                     if people is not None else None)
@@ -669,12 +700,15 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET) -> dict
                                                      and math.dist(ok, decides["stop"]) <= NEAR)
                             if len(doors) < len(mine_doors):
                                 card["note"] = card["note"] or f"{len(mine_doors)} doors: measured out the {'door' if len(doors) == 1 else 'doors'} to the corridor."
+                            if len(doors) > 1:
+                                card["note"] = (card["note"] + " " if card["note"] else "") + \
+                                    f"The path out of each of its {len(doors)} corridor doors was measured; the longest decides, and the tick is for all of them."
         except Exception as x:                         # never a crash, and never a pass, on a plan the code didn't expect
             problem, used = f"Gordium couldn't measure it ({type(x).__name__}: {x}).", None
             card.update(used_ft=None, far_ft=None, mine_ft=None, stop=None, to=None, stops_at=None, lines=[], confirmed=False, start="far")
         card["unoccupied"] = bool(card["mechanical"] and pick.get("un"))
         v = verdict(group=group, people=people, system=system, used_ft=used, doors=card["doors"], unoccupied=card["unoccupied"],
-                    confirmed=card["confirmed"], mixed=mixed, use=r.use, area=r.area, problem=problem, setup_problem=setup_problem)
+                    confirmed=card["confirmed"], mixed=mixed, use=r.use, review=review, area=r.area, problem=problem, setup_problem=setup_problem)
         lim = v.pop("limit")
         card.update(v)
         card["can_confirm"] = card["stop"] is not None
