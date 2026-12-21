@@ -155,10 +155,16 @@ def test_needs_input_for_what_isnt_known():
         assert r["status"] == "needs_review" and r["asks"]
 
 
-def test_a_room_not_enclosed_or_not_placed_is_no_space():
-    rd = floor({"hall": "corridor", "a": "office"}, [("a", "hall", PUB), ("hall", OUT, EXIT)])
+def test_a_room_not_enclosed_is_no_space_and_keeps_the_step_open():
+    rd = floor({"hall": "corridor", "a": "office", "b": "office"}, [("a", "hall", PUB), ("b", "hall", PUB), ("hall", OUT, EXIT)])
+    assert stage1.check(rd)["steps"]["7"]["done"]
     rd["rooms"][1]["state"] = "not_enclosed"
-    assert rows(rd) == {}
+    got = rows(rd)
+    assert got["a"]["verdict"] == cr.NEEDS and "isn't enclosed" in got["a"]["reason"] and got["b"]["verdict"] == cr.CONNECTS
+    assert not stage1.check(rd)["steps"]["7"]["done"]               # every other room connects, and the step still isn't done
+    rd["connect"]["doors"][0]["sides"] = [None, "hall"]             # Revit gives no room on the side of one not enclosed: a door to confirm, never an exit by itself
+    got = rows(rd)
+    assert got["a"]["verdict"] == cr.NEEDS and got["b"]["reaches"] == ["Door 3 to the outside"] and not stage1.check(rd)["steps"]["7"]["done"]
 
 
 # ---- the answer key's worked examples on intervening rooms (answer_keys/egress.md, examples 11 to 14) ---------------------

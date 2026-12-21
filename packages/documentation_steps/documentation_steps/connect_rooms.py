@@ -532,9 +532,17 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
                               "unanswered": [d.id for d in doors if d.access is None],
                               "exits": [_door_view(f, d) for d in doors if d.leads],
                               "marks": [_door_view(f, d) for d in doors if d.at]})
-        for o in f.spaces.values():
-            if not any(_is(o.use, k) for k in ("corridor", "stair", "elevator", "not_traced")):
+        for r in rooms:
+            if r.raw.get("level") != lv["id"]:
+                continue
+            o = f.spaces.get(r.id)
+            if o is not None and not any(_is(o.use, k) for k in ("corridor", "stair", "elevator", "not_traced")):
                 out["items"].append(_room(f, o))
+            elif r.raw["state"] == "not_enclosed":      # no area, so no sides to its doors: never left out of the count of rooms that connect
+                out["items"].append(item(f"connect:{r.id}", STEP, "connect_rooms", r.name, REVIEW, *_cite("1016.2"), verdict=NEEDS,
+                                         reason="It isn't enclosed, so the doors that lead out of it can't be told.", room=r.id, level=[lv["id"]],
+                                         elements=[r.id], asks=[ask(FIX, "connect:not_enclosed", "Rooms not enclosed: close their walls", [r.id])],
+                                         used_by="Staff" if _is(r.use, "staff") else "The public", ways=[], doors=[], crossed=[], reaches=[]))
     out["done"] = bool(out["items"]) and all(i["filter"] == PASS for i in out["items"])
     return out
 
