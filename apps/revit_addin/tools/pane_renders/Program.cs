@@ -25,7 +25,7 @@ internal static class Program
 {
     private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
     private static readonly StringBuilder Numbers = new();
-    // the least width a checklist line's title keeps at the pane's narrowest (about two words a line)
+    // the least width a checklist line's title keeps at the default 340 px pane (render 03f; about two words a line)
     private const double TitleLeast = 80;
     private static string _out = "";
 
