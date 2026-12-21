@@ -20,6 +20,7 @@ each room is, what is asked, and what passes. A click asks it what to write; the
 | `documentation_steps/rules/facts.yaml` | The questions a group can turn on, each with its section |
 | `documentation_steps/rules/groups.yaml`, `steps.yaml` | Groups and their colours, the steps. Table 1004.5's factors are read from the Building Code rulebook (`regulations/.../records/occupant_load_factors.yaml`) |
 | `documentation_steps/stage1.py` | Steps 01 and 02 |
+| `documentation_steps/occupant_count.py`, `rules/occupants.yaml` | Step 05, Count occupants (1004): each room's occupant load by Table 1004.5, each floor's total, the occupant load schedule compared and written. Its docstring says what step 06 reads: `check(...)["occupants"]["rooms"]`, each room's `people` and `group` |
 | `documentation_steps/room_use.py`, `group.py` | The suggested use from a room's name; the group from a use and its facts |
 | `documentation_steps/actions.py` | What a click writes |
 | `tests/` | The tests; `test_quotes.py` checks every quote letter for letter against the code's text, kept outside the repo (skipped without it: `$GORDIUM_DOCS_CODE_BOOK`) |

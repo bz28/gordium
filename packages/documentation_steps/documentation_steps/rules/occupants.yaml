@@ -1,0 +1,98 @@
+# Step 05, Count occupants (2025 BCNYS Section 1004). Table 1004.5's factors are not typed here: they are the Building
+# Code rulebook's own record (regulations/.../5_building_code_rules/drafted/records/occupant_load_factors.yaml, read by
+# tables.load_factors()), each quoted from its row of the table. tests/test_step5.py reads every row, every quote and
+# every number below back from the code's text.
+
+# Each row of Table 1004.5, by the record's id: its words on the pane, in the table's own words (a row printed indented
+# under a heading is "Heading: row"; the text extraction flattens the indents, so they are from the page's picture:
+# "Storage, stock, shipping areas" is under Mercantile across the page break, "Shops and other vocational room areas"
+# is an Educational row, not a retail shop). The architect picks one of these where a room's use doesn't settle its row (facts.yaml,
+# load_function: its answers are these, and `none` below).
+functions:
+  accessory_storage_mechanical: Accessory storage areas, mechanical equipment room
+  agricultural: Agricultural building
+  aircraft_hangar: Aircraft hangars
+  airport_baggage_claim: 'Airport terminal: Baggage claim'
+  airport_baggage_handling: 'Airport terminal: Baggage handling'
+  airport_concourse: 'Airport terminal: Concourse'
+  airport_waiting: 'Airport terminal: Waiting areas'
+  gaming_floor: 'Assembly: Gaming floors (keno, slots, etc.)'
+  exhibit_gallery_museum: 'Assembly: Exhibit gallery and museum'
+  assembly_fixed_seats: Assembly with fixed seats
+  assembly_concentrated: 'Assembly without fixed seats: Concentrated (chairs only, not fixed)'
+  assembly_standing: 'Assembly without fixed seats: Standing space'
+  assembly_unconcentrated: 'Assembly without fixed seats: Unconcentrated (tables and chairs)'
+  bowling_center: Bowling centers
+  business: Business areas
+  concentrated_business: 'Business areas: Concentrated business use areas'
+  courtroom: Courtrooms, other than fixed seating areas
+  day_care: Day care
+  dormitory: Dormitories
+  classroom: 'Educational: Classroom area'
+  vocational_shop: 'Educational: Shops and other vocational room areas'
+  exercise_room: Exercise rooms
+  h5_fabrication: Group H-5 fabrication and manufacturing areas
+  industrial: Industrial areas
+  information_technology: Information technology equipment facilities
+  inpatient_treatment: 'Institutional areas: Inpatient treatment areas'
+  outpatient: 'Institutional areas: Outpatient areas'
+  institutional_sleeping: 'Institutional areas: Sleeping areas'
+  commercial_kitchen: Kitchens, commercial
+  library_reading_room: 'Library: Reading rooms'
+  library_stack: 'Library: Stack area'
+  locker_room: Locker rooms
+  mall: Mall buildings, covered and open
+  mercantile: Mercantile
+  storage_stock_shipping: 'Mercantile: Storage, stock, shipping areas'
+  parking_garage: Parking garages
+  residential: Residential
+  rink_pool: 'Skating rinks, swimming pools: Rink and pool'
+  pool_deck: 'Skating rinks, swimming pools: Decks'
+  stage_platform: Stages and platforms
+  warehouse: Warehouses
+
+# The answer that is no row: a room that holds no occupants of its own (202, FLOOR AREA, NET). Its floor is still in
+# the gross floor area, so a gross room's second reading counts it.
+none: No occupants of its own
+
+# Uses (uses.yaml) that hold no occupants of their own: the accessory areas 202's net floor area leaves out, and
+# shafts. Their area is counted in the second reading of the floor's gross rooms (202, FLOOR AREA, GROSS).
+no_occupants: [corridor, stair, elevator, toilet, closet, janitor, shaft]
+# Uses whose row of the table the use alone doesn't settle: the architect picks (a lobby may only be passed through, or
+# be a waiting area). A live/work unit holds two functions, each counted by its own floor area (1004.3): one row picked
+# for the whole unit is a person's check, never a pass.
+ask_function: [lobby, laundry, live_work]
+# Uses that are outdoor areas: their load is the building official's to assign (1004.7), stated by the architect.
+outdoor: [roof_deck]
+
+two_functions: [live_work]
+
+# Gordium's readings: what the code's words don't say outright (shown on the page as readings, with the words they
+# rest on). Chapter 10 has no rounding rule for an occupant load; 2902.1.1's (add, then round) is for plumbing fixtures.
+readings:
+  rounding: "Gordium's reading: part of a person counts as a whole one, since the load 'shall be not less than' the area divided by the factor (1004.5). Each room is rounded up, then the rooms are added: never fewer than adding first."
+
+# 1004.8 [NY]: a concentrated business use area is the actual occupant load as approved, and never less than this.
+concentrated_business: {sq_ft_per_occupant: 50, area: gross}
+
+# The code's own words, by the key the checker cites them with: "<section>" or "<section> <which part>".
+quotes:
+  '202 gross': 'The floor area within the inside perimeter of the exterior walls of the building under consideration, exclusive of vent shafts and courts, without deduction for corridors, stairways, ramps, closets, the thickness of interior walls, columns or other features.'
+  '202 net': 'The actual occupied area not including unoccupied accessory areas such as corridors, stairways, ramps, toilet rooms, mechanical rooms and closets.'
+  '1004.2.2': 'That portion of the occupant load of a mezzanine with required egress through a room, area or space on an adjacent level shall be added to the occupant load of that room, area or space.'
+  '1004.2.3': 'Other than for the egress components designed for convergence in accordance with Section 1005.6, the occupant load from separate stories shall not be added.'
+  '1004.3': 'Where an area under consideration contains multiple functions having different occupant load factors, the design occupant load for such area shall be based on the floor area of each function calculated independently.'
+  '1004.5': 'For areas without fixed seating, the occupant load shall be not less than that number determined by dividing the floor area under consideration by the occupant load factor assigned to the function of the space as set forth in Table 1004.5.'
+  '1004.5 unlisted': 'Where an intended function is not listed in Table 1004.5, the building official shall establish a function based on a listed function that most nearly resembles the intended function.'
+  '1004.5 exception': 'Where approved by the building official, the actual number of occupants for whom each occupied space, floor or building is designed, although less than those determined by calculation, shall be permitted to be used in the determination of the design occupant load.'
+  '1004.5.1': 'the occupant load does not exceed one occupant per 7 square feet (0.65 m2) of occupiable floor space'
+  '1004.6': 'For areas having fixed seats and aisles, the occupant load shall be determined by the number of fixed seats installed therein. The occupant load for areas in which fixed seating is not installed, such as waiting spaces, shall be determined in accordance with Section 1004.5 and added to the number of fixed seats.'
+  '1004.6 wheelchair': 'The occupant load of wheelchair spaces and the associated companion seat shall be based on one occupant for each wheelchair space and one occupant for the associated companion seat'
+  '1004.6 benches': 'the occupant load shall be not less than the number of seats based on one person for each 18 inches (457 mm) of seating length'
+  '1004.6 booths': 'The occupant load of seating booths shall be based on one person for each 24 inches (610 mm) of booth seat length measured at the backrest of the seating booth.'
+  '1004.7': 'The occupant load of such outdoor areas shall be assigned by the building official in accordance with the anticipated use.'
+  '1004.7 through': 'Where outdoor areas are to be used by persons in addition to the occupants of the building, and the path of egress travel from the outdoor areas passes through the building, means of egress requirements for the building shall be based on the sum of the occupant loads of the building plus the outdoor areas.'
+  '1004.8': 'The occupant load for concentrated business use areas shall be the actual occupant load as approved, but not less than one occupant per 50 square feet'
+  '1004.9': 'Every room or space that is an assembly occupancy shall have the occupant load of the room or space posted in a conspicuous place, near the main exit or exit access doorway from the room or space, for the intended configurations.'
+  'Table 1004.5 bowling': 'Bowling centers, allow 5 persons for each lane including 15 feet of runway, and for additional areas 7 net'
+  'Table 1004.5 mall': 'Mall buildings—covered and open See Section 402.8.2'

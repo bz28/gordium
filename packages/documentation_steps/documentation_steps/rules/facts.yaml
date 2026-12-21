@@ -232,3 +232,70 @@ facts:
     short: Building height, feet
     number: {min: 1}
     section: '504.3'
+  # Step 05 (count occupants): asked on the room's card there. load_function's answers are occupants.yaml's rows.
+  load_function:
+    scope: room
+    ask: Which function of Table 1004.5 is it?
+    short: Function
+    answers:
+    - 'Accessory storage areas, mechanical equipment room'
+    - 'Agricultural building'
+    - 'Aircraft hangars'
+    - 'Airport terminal: Baggage claim'
+    - 'Airport terminal: Baggage handling'
+    - 'Airport terminal: Concourse'
+    - 'Airport terminal: Waiting areas'
+    - 'Assembly: Gaming floors (keno, slots, etc.)'
+    - 'Assembly: Exhibit gallery and museum'
+    - 'Assembly with fixed seats'
+    - 'Assembly without fixed seats: Concentrated (chairs only, not fixed)'
+    - 'Assembly without fixed seats: Standing space'
+    - 'Assembly without fixed seats: Unconcentrated (tables and chairs)'
+    - 'Bowling centers'
+    - 'Business areas'
+    - 'Business areas: Concentrated business use areas'
+    - 'Courtrooms, other than fixed seating areas'
+    - 'Day care'
+    - 'Dormitories'
+    - 'Educational: Classroom area'
+    - 'Educational: Shops and other vocational room areas'
+    - 'Exercise rooms'
+    - 'Group H-5 fabrication and manufacturing areas'
+    - 'Industrial areas'
+    - 'Information technology equipment facilities'
+    - 'Institutional areas: Inpatient treatment areas'
+    - 'Institutional areas: Outpatient areas'
+    - 'Institutional areas: Sleeping areas'
+    - 'Kitchens, commercial'
+    - 'Library: Reading rooms'
+    - 'Library: Stack area'
+    - 'Locker rooms'
+    - 'Mall buildings, covered and open'
+    - 'Mercantile'
+    - 'Mercantile: Storage, stock, shipping areas'
+    - 'Parking garages'
+    - 'Residential'
+    - 'Skating rinks, swimming pools: Rink and pool'
+    - 'Skating rinks, swimming pools: Decks'
+    - 'Stages and platforms'
+    - 'Warehouses'
+    - 'No occupants of its own'
+    section: '1004.5'
+  no_seat_floor:
+    scope: room
+    ask: Any floor in it without fixed seats (standing or waiting space)?
+    short: Floor without fixed seats
+    answers: ['No', 'Yes']
+    section: '1004.6'
+  official_load:
+    scope: room
+    ask: Occupant load approved by the building official, if any
+    short: Approved by the building official
+    number: {min: 1}
+    section: '1004.5'
+  outdoor_areas:
+    scope: building
+    ask: Any yards, patios, courts or roofs the occupants use that aren't drawn as rooms?
+    short: Outdoor areas not drawn as rooms
+    answers: ['No', 'Yes']
+    section: '1004.7'

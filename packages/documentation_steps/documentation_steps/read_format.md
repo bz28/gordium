@@ -20,6 +20,7 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `groups_elsewhere` | array | Floor by floor: each room on a level whose plan wasn't chosen that has an occupancy group, as `{level, elevation_ft, group, area_sf}` (level by name; `area_sf` null for a room not enclosed, whose area is then unknown; a redundant room is left out). A level lower than the lowest ticked story is taken as a basement only when that story is given as story 1. Step 03 counts these groups for the building (508.1), and each such level as another story; rooms there with no group don't count | `[]` when none; absent in an older read |
 | `empty_areas` | array | Enclosed areas with no room, on those levels. `[]` means none were found | Null if they could not be read: no phase, a read-only document, a transaction already open, or Revit refused a level. The checker then asks for another check |
 | `building` | object | Marks on Project Information | `{}` if the project has no Project Information |
+| `occupant_schedule` | object | The project's occupant load schedule (step 05). See below | Null when the project has none: step 05 then offers to make one. Absent in an older read: step 05 then offers nothing |
 
 ## `elsewhere[]`
 
@@ -54,6 +55,8 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `facts` | string | `Gordium: Group facts` on the room. See below | Nothing answered |
 | `group` | string | `Gordium: Occupancy group`: a group in `rules\groups.yaml` or `none` (no group needed). Must match exactly. Unknown text counts as not approved | Not approved |
 
+| `occupants` | object | Step 05: what the room's own fields say now, as text: `function`, `factor` and `load` (Gordium's own three room fields, which its schedule shows), and `schedule` (the room's count as the project's occupant load schedule shows it: the parameter's value, or the formula's result) | A key is null when the field is blank or absent; `schedule` is null when there is no schedule or its count can't be read for the room |
+
 `state` is one of:
 
 | Value | Meaning |
@@ -73,6 +76,21 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `at` | array `[x, y]` | A point inside the space, in feet | Revit gives no inside point, as with a sliver |
 
 The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq ft are grouped by level. A space with no point cannot be marked "Not a room".
+
+## `occupant_schedule`
+
+A room schedule whose name has "occupan" in it (any letter case). The one Gordium made is taken first, then the first by name.
+
+| Field | Type | Meaning | Null when |
+|---|---|---|---|
+| `name` | string | The schedule's name | Never |
+| `ours` | boolean | True for the schedule Gordium made (its count column is Gordium's own room field). Step 05 keeps it exactly up to date, on a click | Never |
+| `count` | string | `parameter`: the count column shows a room parameter that can be written. `formula`: it is a calculated column, never written. `unknown`: no count column was found, or one that can't be read | Never |
+| `field` | string | The count column's heading | No count column |
+| `formula` | string | The calculated column's formula, as Revit shows it | Not a formula, or Revit doesn't give it |
+| `others` | array | Names of other schedules that matched and aren't compared | `[]` or absent when none |
+
+The checker writes a count into the architect's own parameter only when it is blank or lower than the count; a higher one, and text that isn't a whole number, are left as they are.
 
 ## `building`
 
