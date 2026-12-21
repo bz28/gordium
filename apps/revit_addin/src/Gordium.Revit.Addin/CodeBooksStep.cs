@@ -10,7 +10,7 @@ using S = System.Windows.Shapes;
 namespace Gordium.Revit.Addin;
 
 /// <summary>
-/// Step 2, Code books (Linear GOD-21; Ben's redesign of 2026-12-19): "Codes we'll check", only the books that apply, a
+/// Step 2, Code books (Linear GOD-21; Ben's redesign of 2026-12-19): no heading (the step label says it), only the books that apply, a
 /// tick each (ticked from the building's facts on step 1: <see cref="CodeBookRows"/>), why it applies in a line under
 /// each name (design pass section 3, Ben 2026-12-20); then "+ Add
 /// another code", every other book Gordium has loaded here and the other editions, code and year as one entry. The
@@ -55,6 +55,8 @@ internal sealed class CodeBooksStep : ISetupStep
     /// <see cref="CodeBookRows"/>): never a book that doesn't apply (a new R-2 building's Residential Code).</summary>
     public string SummaryLine => SetupSummary.BooksLine(_screen, _draft);
 
+    public bool Done => SetupSummary.BooksDone(_screen, _draft);
+
     public bool NeedsConfirm => SetupSummary.BooksNeedConfirm(_screen, _draft, _open);
 
     W.UIElement ISetupStep.Body()
@@ -96,7 +98,10 @@ internal sealed class CodeBooksStep : ISetupStep
             return;
         }
         var rows = CodeBookRows.Of(_screen, _draft);
-        Children.Add(Words(CodeBookRows.WeCheckHeading, Body, semibold: true, top: said is null ? 0 : 12));
+        // no heading over the books (the design pass, screen 3: "No heading: the step label says it"; Ben, 2026-12-20:
+        // the setup question headings removed), only a little room under a banner
+        if (said is not null)
+            Children.Add(new C.Border { Height = 6 });
         // an edition Gordium has no rules for: its books are said not checked on the edition's line, never listed ticked
         var ticked = rows.Where(r => (r.Ticked || Added(r)) && !(_screen.Edition.Blocked && CodeBookRows.HasEdition(r.Book))).ToList();
         if (ticked.Count > 0)

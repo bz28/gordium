@@ -199,13 +199,13 @@ public sealed class SetupPagesTests
         Assert.Equal("1 of 2 rooms ticked as sleeping rooms", SetupSummary.RoomsLine(rooms));
         var screen = SetupScreen.Build(Model(), [], Options);
         var more = SetupSummary.MoreLine(screen, null);
-        Assert.Matches(@"^\d+ of \d+ answered$", more);
+        Assert.Matches(@"^\d+ of \d+ answered · optional$", more);
         var answered = int.Parse(more.Split(' ')[0], System.Globalization.CultureInfo.InvariantCulture);
         var total = int.Parse(more.Split(' ')[2], System.Globalization.CultureInfo.InvariantCulture);
         Assert.True(answered < total);
         // one more answered in the form (not saved yet) counts at once
         var corner = Draft((Marks.CornerLot, "Yes"));
-        Assert.Equal($"{answered + 1} of {total} answered", SetupSummary.MoreLine(SetupScreen.Build(Model(), [], Options, corner), corner));
+        Assert.Equal($"{answered + 1} of {total} answered · optional", SetupSummary.MoreLine(SetupScreen.Build(Model(), [], Options, corner), corner));
     }
 
     [Fact]

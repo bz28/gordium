@@ -298,8 +298,43 @@ public static class SetupSummary
         var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
-        return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered";
+        return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered · {Optional}";
     }
+
+    /// <summary>Said after step 4's count (the design pass, screen 6: "2 of 94 answered · optional"): its facts are never
+    /// needed to check, so a low count never reads as overdue.</summary>
+    public const string Optional = "optional";
+
+    // ---- the summary rows' dots (the design pass, screen 6: "A dot per row: filled = done, hollow = partly; neutral
+    // colours, never a pass mark"). Done is the form's own bookkeeping, never a result: a step done says nothing passes.
+
+    /// <summary>Step 1 done: an address given and every one of its facts set (a doubted district is not set: SetupSteps).</summary>
+    public static bool ProjectDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        var address = screen.Fields.FirstOrDefault(f => f.Mark == Marks.Address) is { } a ? Held(a, draft) : null;
+        return (address ?? screen.ProjectAddress) is { Length: > 0 } && SetupSteps.Of(screen, draft).Where(SetupSteps.IsFact).All(x => x.Done);
+    }
+
+    /// <summary>Step 2 done: the books are listed, the edition is one Gordium checks, and a book that applies is ticked.</summary>
+    public static bool BooksDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        return screen.Codes is not null && !screen.Edition.Blocked
+               && CodeBookRows.Of(screen, draft ?? new SetupDraft()).Any(r => !r.LeftOut && r.Applies != BookApplies.No);
+    }
+
+    /// <summary>Step 3 done: rooms drawn, every room's sleeping room answer set, and every list set.</summary>
+    public static bool RoomsDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        return screen.Rooms.Count > 0 && RoomsMarks.SleepingDone(screen.Rooms, draft) && RoomsMarks.Marks(screen).All(l => l.Done);
+    }
+
+    /// <summary>Step 4 done: every fact it counts answered (none left blank); else partly, which is fine: it is optional.</summary>
+    public static bool MoreDone(SetupScreen screen, SetupDraft? draft) =>
+        MoreLine(screen, draft) is var line && (line == "Nothing else to answer"
+            || line.Split(' ') is [var a, "of", var b, ..] && a == b);
 
     /// <summary>Step 4's summary line until the list of code books is known (<see cref="MoreLine"/>).</summary>
     public const string MoreWaits = "Counted once the code books are listed";
