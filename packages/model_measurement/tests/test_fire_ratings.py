@@ -469,4 +469,4 @@ def test_a_horizontal_exit_door_is_never_a_corridors():
 def test_the_new_reason_is_in_plain_words():
     assert not any(w in STOPS["door_not_corridor_unit"] for w in ("fire_rating_hours", "space_is_exit", "_"))
     assert "on this" not in STOPS["door_required_rating_unread"]          # review round 5: says what it means
-    assert "unit's door onto a rated corridor" in STOPS["door_required_rating_unread"]
+    assert "unit" not in STOPS["door_required_rating_unread"]   # round 6: shown on exit-enclosure doors too

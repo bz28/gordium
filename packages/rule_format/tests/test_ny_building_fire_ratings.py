@@ -230,7 +230,7 @@ def _corridor_unit_law(minutes, groups, corridor, wall, fire_walls, separations)
     if minutes is None:
         return {"needs_review"}
     if minutes >= 20:
-        sure = (wall is not None and wall <= min(corridor, 1) and fire_walls is False and separations is False
+        sure = (wall is not None and wall <= corridor <= 1 and fire_walls is False and separations is False
                 and groups is not None and len(groups) == 1 and groups[0].startswith("R-"))
         return {"pass"} if sure else {"needs_review"}
     return _corridor_door_law(minutes, groups, corridor, wall)
@@ -311,3 +311,11 @@ def test_a_stated_no_other_separation_beside_a_horizontal_exit_or_an_atrium_is_n
     [row] = parts.rows(rule, {"means_of_egress_door": [{"id": "p1", "name": "p1", "measures": door}]}, plain,
                        ctx.allowed())
     assert row["outcome"] == "pass"                                       # and without either, it passes
+
+
+def test_the_other_separations_question_covers_exit_passageways():
+    # review round 6 of GOD-95: an exit passageway drawn as a corridor, no door marked entering it, shows nowhere,
+    # so the architect's No must cover it (its walls are fire barriers, 1024.3, whose doors are rated more)
+    from design_checker import ui_data
+    asked = ui_data.FIELD_HEADLINES["building.other_fire_separations"]
+    assert "an exit passageway (1024)" in asked and "shafts and exit passageways" not in asked

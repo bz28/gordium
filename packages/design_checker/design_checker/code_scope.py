@@ -92,7 +92,7 @@ FACTS = {
     "discharge_vestibule_fire_partition": "yes_no",
     # GOD-95: the rating Table 716.1(2) asks of a door in a corridor's wall rests on that wall having no other role.
     # The building has a fire wall (706); and it has another fire separation: a fire barrier (707.3) or fire partition
-    # (708.1) other than the enclosures of its interior exit stairways and ramps, shafts and exit passageways (which the
+    # (708.1) other than the enclosures of its interior exit stairways and ramps, shafts (which the
     # rooms show), its corridor walls and the walls between its units (420.2): an occupancy, fire area or incidental use
     # separation, a control area, an atrium, a horizontal exit, an enclosed elevator lobby (3006.3), a discharge
     # vestibule (1028.2), or units' 1-hour separations from common areas taken for 907.2.8.1's or 907.2.9.1's exception
