@@ -390,7 +390,10 @@ def _panic_wrong(out, group, swinging, latched, panic, exterior, load, outdoor, 
         ok = swinging is True and latched is True and not exception_3 and (h or e)
         return None if ok else "fails within the loosest reading"
     if out == "not_applicable":
-        return "set aside: it applies to every door"
+        # results correctness (2026-12-21, GOD-103): 1010.2.8 reaches only Group H and Groups A and E (p.326 lines
+        # 31-33), so a building of one stated other group is set aside, never passed; nothing else is
+        other = group is not U and group != "mixed" and group not in A_GROUPS + H_GROUPS + ("E",)
+        return None if other else "set aside where 1010.2.8 may apply"
     return None
 
 
@@ -450,11 +453,13 @@ def test_an_electric_lock_on_panic_hardware_never_passes_where_group_h_may_be_se
     """Review round 1 of group 6e (P0): an electric lock the panic hardware releases is a lock other than panic
     hardware (1010.2.8, p.326 lines 31-33); exception 2 allows it only for Groups A and E (lines 36-37), and 1010.2.10
     is "any occupancy except Group H" (p.327 lines 5-6). In Group H it fails; two or more groups, or not stated, need
-    review; Groups A and E at 50 or more need review (1010.2.10's conditions aren't shown); any other one group passes."""
+    review; Groups A and E at 50 or more need review (1010.2.10's conditions aren't shown); any other one group isn't
+    asked (not applicable: results correctness, 2026-12-21)."""
     rule = {r["id"]: r for r in rules}[PANIC_RULE]
     part = _panic_part(True, True, True, False, 120, electric=True)
     for g, want in [(h, "fail") for h in H_GROUPS] + [("mixed", "needs_review"), (U, "needs_review"),
-                                                       ("E", "needs_review"), ("A-3", "needs_review"), ("B", "pass")]:
+                                                       ("E", "needs_review"), ("A-3", "needs_review"),
+                                                       ("B", "not_applicable")]:
         assert _row(rule, part, _given(g, U) | {"occupied_outdoor_areas": False}, ctx) == want, g
     assert _row(rule, _panic_part(True, True, True, False, 30, electric=True), _given("E", U), ctx) == "pass"
 

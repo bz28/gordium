@@ -191,16 +191,20 @@ def test_a_pass_is_met_only_where_the_statement_alone_settles_it(book, ctx):
 
 
 def test_a_pass_a_classification_settles_stays_complies(book, ctx):
-    """1010.2.8 asks panic or fire exit hardware only in Groups A, E and H: a door of a building stated Group R-2 passes
-    on its group, a classification (what kind of building it is), which decides whether the rule reaches it and never
-    meets it. The code's own words: "complies", never "Met (as you stated)" (the coordinator, 2026-11-30)."""
+    """1010.2.8 asks panic or fire exit hardware only in Groups A, E and H: a door of a building stated Group R-2 is
+    settled on its group, a classification (what kind of building it is), which decides whether the rule reaches it and
+    never meets it: it doesn't apply (since the results correctness audit, 2026-12-21; it read "complies" before),
+    never "Met (as you stated)" (the coordinator, 2026-11-30)."""
     rule = book["general.bc_1010_2_8_panic_hardware"]
     kind = rule["for_each"]
     for groups in (["R-2"], ["B"], ["R-1"]):
         values = code_scope.building_measures({"occupancy_groups": groups, "sprinkler_system": "nfpa_13"})
         got = each_part.check_parts([rule], {kind: [{"id": "d1", "name": "Door 1", "measures": {}}]}, values,
                                     ctx.allowed())
-        assert {i["status"] for i in got["items"]} == {present.COMPLIES}, groups
+        # results correctness (2026-12-21, GOD-103): the rule doesn't reach a door of another group, so it is set
+        # aside (doesn't apply), never a pass, and never "Met (as you stated)"
+        assert got["results"][rule["id"]] == "not_applicable", groups
+        assert all(i["status"] == present.NOT_APPLICABLE for i in got["items"]), groups   # (none listed, or set aside)
         assert all("Met (as you stated)" not in (i.get("reason") or "") for i in got["items"]), groups
     # the fact registry: occupancy_group is a classification; the systems are provided
     assert "occupancy_group" in code_scope.STATED and "occupancy_group" not in code_scope.PROVIDED

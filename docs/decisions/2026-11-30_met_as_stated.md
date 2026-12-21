@@ -94,8 +94,10 @@ stated fact stays "Complies", with the stated fact in its reasons.
     the building and never meets it.
 
   A flag's met_when must read a provided fact. A pass that a classification settles stays "Complies", because the
-  exemption is the code's own words. For example, 1010.2.8 doesn't ask panic hardware of Group R-2, so an R-2
-  apartment's doors still read "complies".
+  exemption is the code's own words. For example, a door stated under 50 in Group A or E still reads "complies"
+  under 1010.2.8. (Since 2026-12-21, a rule a classification doesn't reach at all says so: 1010.2.8 doesn't ask
+  panic hardware of Group R-2, so an R-2 apartment's doors read "doesn't apply", never "complies": the results
+  correctness audit, GOD-103.)
 - **Decided result by result, not rule by rule.** Each part's pass is checked again (`each_part._met`): would the
   rule's check hold on the stated facts alone, with every measured value and every other fact unknown? (Unknown is
   handled as everywhere else, by three-valued logic: true whatever those are.) The stated facts are those marked
@@ -106,7 +108,7 @@ stated fact stays "Complies", with the stated fact in its reasons.
     rating not measured.
   - **Stays "Complies":**
     - A classification settles it: the pass holds on the groups, the measured values and the facts not stated, with
-      no provided fact. For example, 1010.2.8 on a Group R-2 building.
+      no provided fact. For example, 1010.2.8 on a Group A building's door stated under 50.
     - The pass needs a measured value. For example, the I-4 row with no sprinkler system and a measured 1-hour rating.
     - The model proves the pass on its own: the part's measured values and the facts not stated settle it. For
       example, the I-4 row with NFPA 13 stated and a measured 1-hour rating (review round 2).
