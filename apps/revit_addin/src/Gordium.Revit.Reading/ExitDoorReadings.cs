@@ -23,3 +23,38 @@ public static class ExitDoorReadings
         return read;
     }
 }
+
+/// <summary>The doors the architect picked Not an exit on, by project, while Revit is open (review round 1 of GOD-98: the
+/// pick writes nothing over a blank Exit, so once a Save forgot it the door was suggested again, and an Accept could
+/// write it an exit). Kept from the pick itself, saved or not (a pick discarded still keeps the suggestion away: never
+/// the unsafe side); a later pick of an exit kind, or taking the pick back, ends it. Moved here from the add-in's flow
+/// in review round 3, so its behaviour is tested, not its source text.</summary>
+public sealed class ExitRefusals
+{
+    private readonly Dictionary<string, HashSet<string>> _refused = new(StringComparer.Ordinal);
+
+    /// <summary>Keeps or ends the refusal of <paramref name="door"/> in <paramref name="project"/>, from the word the
+    /// architect picked on its Exits menu (null: the pick taken back).</summary>
+    public void Picked(string project, string door, string? word)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        ArgumentNullException.ThrowIfNull(door);
+        if (word == PickLists.NotAnExit)
+        {
+            if (!_refused.TryGetValue(project, out var set))
+                _refused[project] = set = new HashSet<string>(StringComparer.Ordinal);
+            set.Add(door);
+        }
+        else if (_refused.TryGetValue(project, out var set))
+            set.Remove(door);
+    }
+
+    /// <summary>The project's doors out to suggest: <paramref name="read"/> (the last check's), less any refused.</summary>
+    public IReadOnlyDictionary<string, string>? Offered(string project, IReadOnlyDictionary<string, string>? read)
+    {
+        ArgumentNullException.ThrowIfNull(project);
+        if (read is null || !_refused.TryGetValue(project, out var refused) || refused.Count == 0)
+            return read;
+        return read.Where(kv => !refused.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal);
+    }
+}

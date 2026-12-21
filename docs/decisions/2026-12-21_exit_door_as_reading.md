@@ -49,6 +49,10 @@ to the same lesson: the simple, safe superset with an honest "to confirm".
   still the architect's click on a visible suggestion with its reason.
 - The suggestion is the last check's reading ("the last check's reading: …"), kept until the next check: a ground or
   floor changed since shows the reason as it was until then.
+- A stair whose door straight outside is offered is never a candidate for 1028.2 exception 1's discharge through the
+  level (it may have a door out of its own), also after the architect refuses that door (a blank is all the worker
+  sees): its figures stay needs review. The safe side; the credit is switched off for now anyway
+  (`discharge_level.CREDIT`).
 - A building whose lowest level is a level with nothing drawn on it, or whose doors out are on two levels (a
   hillside), gets no reading: the architect marks the door.
 - Stair 2 of the twelve-unit test building empties into the corridor (1028.2 exception 1): still one decision, not

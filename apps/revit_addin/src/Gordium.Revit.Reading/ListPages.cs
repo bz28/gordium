@@ -291,7 +291,8 @@ public static class ListPages
     {
         var set = Writes(screen, draft, list).Select(w => (w.Element, w.Mark.Guid)).ToHashSet();
         if (draft is not null && screen.Lines.FirstOrDefault(l => l.Key == list) is { Picks.Count: > 0 } line)
-            foreach (var e in line.Picks.Where(e => draft.HasPick(line.Mark, e.Id)))
+            // a pick as its box shows it, under the name it was picked (round 3: a renamed element's old pick counted)
+            foreach (var e in line.Picks.Where(e => draft.Picked(line.Mark, e.Id, e.Name) is not null))
                 set.Add((e.Id, line.Mark.Guid));
         return set;
     }

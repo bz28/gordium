@@ -210,34 +210,15 @@ internal static class SetupRun
     /// <summary>The stairs' doors out each project's last check read, not marked (GOD-98), by project.</summary>
     private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> ExitDoors = new(StringComparer.Ordinal);
 
-    /// <summary>The doors the architect picked Not an exit on, by project, while Revit is open (review round 1 of GOD-98:
-    /// the pick writes nothing over a blank Exit, so once a Save forgot it the door was suggested again, and an Accept
-    /// could write it an exit). Kept from the pick itself, saved or not (a pick discarded still keeps the suggestion
-    /// away: never the unsafe side); a later pick of an exit kind, or taking the pick back, ends it.</summary>
-    private static readonly Dictionary<string, HashSet<string>> RefusedExitDoors = new(StringComparer.Ordinal);
+    /// <summary>The doors the architect refused as exits, by project (<see cref="ExitRefusals"/>).</summary>
+    private static readonly ExitRefusals Refused = new();
 
     /// <summary>The project's doors out to suggest: the last check's, less any the architect refused.</summary>
-    internal static IReadOnlyDictionary<string, string>? ExitDoorsOffered(Document doc)
-    {
-        if (!ExitDoors.TryGetValue(Key(doc), out var outs))
-            return null;
-        return RefusedExitDoors.TryGetValue(Key(doc), out var refused)
-            ? outs.Where(kv => !refused.Contains(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value, StringComparer.Ordinal)
-            : outs;
-    }
+    internal static IReadOnlyDictionary<string, string>? ExitDoorsOffered(Document doc) =>
+        Refused.Offered(Key(doc), ExitDoors.TryGetValue(Key(doc), out var outs) ? outs : null);
 
-    /// <summary>Keeps or ends the architect's refusal of a door as an exit (<see cref="RefusedExitDoors"/>).</summary>
-    internal static void ExitPicked(Document doc, string door, string? word)
-    {
-        if (word == PickLists.NotAnExit)
-        {
-            if (!RefusedExitDoors.TryGetValue(Key(doc), out var set))
-                RefusedExitDoors[Key(doc)] = set = new HashSet<string>(StringComparer.Ordinal);
-            set.Add(door);
-        }
-        else if (RefusedExitDoors.TryGetValue(Key(doc), out var set))
-            set.Remove(door);
-    }
+    /// <summary>Keeps or ends the architect's refusal of a door as an exit (<see cref="ExitRefusals.Picked"/>).</summary>
+    internal static void ExitPicked(Document doc, string door, string? word) => Refused.Picked(Key(doc), door, word);
 
     /// <summary>The kept facts nothing the last check would run reads, only while the core facts and every fact the code
     /// choice reads are as they were when it was made (Follows Building Code, the use, the units changed in Revit since:

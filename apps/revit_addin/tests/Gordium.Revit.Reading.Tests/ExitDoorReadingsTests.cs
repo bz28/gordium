@@ -98,10 +98,30 @@ public sealed class ExitDoorReadingsTests
         // the card's own Accept takes none the architect picked either
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("SetupWrites.Accept([.. accepted.Where(s => !Draft.HasPick(s.Mark, s.Element))])", flow, StringComparison.Ordinal);
-        // a Save forgets the pick (it writes nothing over a blank): the refusal is kept by project, from the pick, and the
-        // suggestions shown leave it out, so it never comes back to be accepted (round 1)
+        // the flow keeps each Exit pick's refusal and suggests only the doors not refused (ExitRefusals, tested below)
         Assert.Contains("ExitPicked(_doc, id, word);", flow, StringComparison.Ordinal);
         Assert.Contains("_doc is null ? null : ExitDoorsOffered(_doc));", flow, StringComparison.Ordinal);
-        Assert.Contains("outs.Where(kv => !refused.Contains(kv.Key))", flow, StringComparison.Ordinal);
+        Assert.Contains("Refused.Offered(Key(doc), ExitDoors.TryGetValue(Key(doc), out var outs) ? outs : null)", flow, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_refusal_outlives_the_saves_that_forget_the_pick_until_the_architect_takes_it_back()
+    {
+        // round 1: a Save forgets the pick (it writes nothing over a blank), so the refusal is kept apart, by project
+        var refusals = new ExitRefusals();
+        var read = new Dictionary<string, string> { ["d22"] = Why, ["d23"] = Why };
+        Assert.Same(read, refusals.Offered("p1", read));                            // nothing refused: as read
+        refusals.Picked("p1", "d22", PickLists.NotAnExit);
+        Assert.Equal(["d23"], refusals.Offered("p1", read)!.Keys);                  // the refused door never offered
+        Assert.Equal(["d22", "d23"], refusals.Offered("p2", read)!.Keys.Order());   // another project's own
+        // the line built from what is offered: no suggestion on the refused door, the other still suggested
+        var line = Exits(refusals.Offered("p1", read), Door("d22"), Door("d23"));
+        Assert.Equal(["d23"], line.Suggestions.Select(x => x.Element));
+        refusals.Picked("p1", "d22", "Exit stair enclosure");                       // another word picked: ends it
+        Assert.Equal(["d22", "d23"], refusals.Offered("p1", read)!.Keys.Order());
+        refusals.Picked("p1", "d23", PickLists.NotAnExit);
+        refusals.Picked("p1", "d23", null);                                         // the pick taken back: ends it
+        Assert.Equal(2, refusals.Offered("p1", read)!.Count);
+        Assert.Null(refusals.Offered("p1", null));
     }
 }
