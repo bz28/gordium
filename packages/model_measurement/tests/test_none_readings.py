@@ -119,6 +119,12 @@ def test_no_ramp_needs_every_rooms_floor_read_and_none_steeper_than_1_in_20():
     assert "ramp" not in readings(model(unknown_spaces=[{"id": "u1"}]))   # an enclosed space no room says the use of
     assert "ramp" not in readings(model(rooms=[]))                         # nothing read: never "none" from nothing
     assert "ramp" not in readings(model(has_none=[{"kind": "ramp", "source": "ticked"}]))
+    # review round 2: something the host doesn't read may be a ramp (a generic model named one): the stairs aren't
+    # given as every stair, so no reading
+    found = model(stairs_found=[flight()], stairs_not_complete=["a Generic Model could be a ramp"])
+    del found["stairs"]
+    assert "ramp" not in readings(found)
+    assert "ramp" not in readings(model(stairs_not_complete=["a Generic Model could be a ramp"]))
 
 
 def test_a_new_york_legal_steep_stair_is_read_and_a_device_listed_never_is():

@@ -30,13 +30,15 @@ def test_the_statement_covers_only_what_the_request_leaves_blank():
     assert building["smoke_barriers"] is False
     assert all(building[k] is False for k in tool.BUILDING if k not in ("elevators",))
     claims = got["interior"]["has_none"]
-    assert [c["kind"] for c in claims] == ["ramp", "basement"]  # a claim made already is kept as it was
+    assert [c["kind"] for c in claims] == ["ramp", "basement", "alternating_tread_device", "ships_ladder"]  # kept as it was
     assert claims[0]["source"] == "the architect's own"
     assert claims[1]["source"].startswith("ticked by the architect (Gordium: This house has no basements: Yes")
+    assert claims[3]["source"].startswith("ticked by the architect (Gordium: This house has no ship ladders: Yes")
     assert request["interior"]["building"] == {"elevators": True, "smoke_barriers": False}   # the request isn't changed
 
 
-def test_a_blank_request_gets_every_fact_and_both_claims():
+def test_a_blank_request_gets_every_fact_and_every_claim():
     got = tool.stated({"interior": {}})
     assert got["interior"]["building"] == {k: False for k in tool.BUILDING}
-    assert sorted(c["kind"] for c in got["interior"]["has_none"]) == ["basement", "ramp"]
+    assert sorted(c["kind"] for c in got["interior"]["has_none"]) == sorted(tool.HAS_NONE)
+    assert sorted(tool.HAS_NONE) == ["alternating_tread_device", "basement", "ramp", "ships_ladder"]

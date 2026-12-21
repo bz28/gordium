@@ -27,7 +27,8 @@ agrees, so the offer is worth a click:
 - ramp (BCNYS 202 RAMP: "A walking surface that has a running slope steeper than 1 unit vertical in 20 units
   horizontal"): the claim has_none.read would take; every room's floor read on its slab (`floor_elevation` given: the
   host reads it only where the slab tops under the room are found and none is steeper than 1:20, a ramp) and sloped
-  1:20 or less (`floor_slope`), and no enclosed space without a room. What isn't a room (a walk or an entrance ramp
+  1:20 or less (`floor_slope`), no enclosed space without a room, and the stairs given as every stair (`stairs`, no
+  `stairs_not_complete`: the host's reasons a ramp, ladder or device may be drawn where it doesn't read one). What isn't a room (a walk or an entrance ramp
   outside) isn't read: the host's own read of its Ramp elements is said beside it (the Revit checklist offers this
   reading only where that read is sure and finds none), and the click confirms the rest.
 """
@@ -142,6 +143,9 @@ def _ramp(description: dict) -> str | None:
     rooms = has_none._rooms(description)
     if not rooms or not _taken(description, "ramp") or description.get("unknown_spaces"):
         return None
+    if not isinstance(description.get("stairs"), list) or description.get("stairs_not_complete"):
+        return None                                    # what may be a ramp the host doesn't read (a generic model, a
+                                                       # link): its stairs aren't every stair, so neither is this sure
     for r in rooms:
         if r.get("floor_elevation") is None:
             return None                                # its floor not read on a slab (one steeper than 1:20 among why)

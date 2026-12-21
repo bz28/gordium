@@ -252,7 +252,8 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         // what the model shows, taken only with this click (plan A2): each drawn line still blank, its suggestion, and
         // each reading of none (GOD-97)
-        var fromModel = ChecklistFromModel.Suggested(items, _draft);
+        // (a reading of none only on a line shown: never over the closed "N more", review round 2)
+        var fromModel = ChecklistFromModel.Suggested(items, _draft, BuildingChecklist.OnScreen(items, _open.Contains(SetupView.ChecklistMoreKey)));
         if (fromModel.Count > 0)
         {
             var use = Button(ChecklistFromModel.UseWords(fromModel.Count), primary: false,

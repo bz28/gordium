@@ -62,7 +62,7 @@ PASS = ("complies", "met_as_stated")
 
 def stated(request: dict) -> dict:
     """The request with the checklist's "None of the others" stated: each checklist fact it leaves unstated set false,
-    and the ramps and basements claims added (a fact the request states keeps its answer: the statement covers only
+    and the "has none" claims (HAS_NONE) added (a fact the request states keeps its answer: the statement covers only
     the lines left blank)."""
     r = copy.deepcopy(request)
     building = r["interior"].setdefault("building", {})

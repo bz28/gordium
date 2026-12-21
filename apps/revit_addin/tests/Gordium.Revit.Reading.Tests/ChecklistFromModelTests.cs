@@ -517,6 +517,13 @@ public sealed class ChecklistFromModelTests
         Assert.Contains((Marks.NoBasements, "Yes"), use);
         Assert.Contains((Marks.NoShipLadders, "Yes"), use);
         Assert.DoesNotContain(use, x => x.Mark == Marks.NoAlternatingTreadDevices);   // no reading: nothing offered
+        // review round 2: a "none" is never stated over a line folded away unseen (the fold closed: the first few only)
+        var shown = BuildingChecklist.OnScreen(items, foldOpen: false);
+        var folded = items.Where(i => i.Hint is { ReadNone: true } && !shown.Contains(i)).ToList();
+        var seenOnly = ChecklistFromModel.Suggested(items, draft, shown);
+        Assert.All(folded, i => Assert.DoesNotContain(seenOnly, x => x.Mark == i.Mark));
+        Assert.Equal(use.Count - folded.Count, seenOnly.Count);
+        Assert.Equal(use, ChecklistFromModel.Suggested(items, draft, BuildingChecklist.OnScreen(items, foldOpen: true)));
         // never taken without it: nothing chosen, nothing the check uses from the model
         Assert.All(items, i => Assert.True(i.Blank(draft)));
         Assert.All(items, i => Assert.False(i.ModelUsed));

@@ -111,7 +111,7 @@ public static class BuildingChecklist
     /// <summary>The checklist's facts, in the card's order: each a building-wide "does it have X?" fact the Building
     /// Code's rules read (design_checker/code_scope.py FACTS of kind yes_no, the where-provided features of
     /// docs/decisions/2026-12-01_where_provided_features.md and their like), and the "has none" ticks of the rules the
-    /// twelve-unit test building waits on (ramps, basements). Each with its title where the mark's name isn't one.</summary>
+    /// twelve-unit test building waits on (ramps, alternating tread devices, ship's ladders, basements: GOD-97). Each with its title where the mark's name isn't one.</summary>
     public static IReadOnlyList<(MarkDefinition Mark, string? Title)> Facts { get; } =
     [
         (Marks.FireRatedGlazing, "Fire-rated glazing"),

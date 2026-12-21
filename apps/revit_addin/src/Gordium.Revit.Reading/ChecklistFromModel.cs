@@ -277,10 +277,14 @@ public static class ChecklistFromModel
     }
 
     /// <summary>The suggestions the card's "Use what the model shows" takes: each line still blank the model draws one on,
-    /// or reads none of (<see cref="ChecklistHint.ReadNone"/>), its value.</summary>
-    public static IReadOnlyList<(MarkDefinition Mark, string Value)> Suggested(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
+    /// its value (Yes, the safe side, folded or not), and each reading of none (<see cref="ChecklistHint.ReadNone"/>) on
+    /// a line the architect can see (<paramref name="seen"/>: <see cref="BuildingChecklist.OnScreen"/>'s; null, every
+    /// line): a "none" is never stated over a line folded away unseen (review round 2, as "None of the others").</summary>
+    public static IReadOnlyList<(MarkDefinition Mark, string Value)> Suggested(IReadOnlyList<ChecklistItem> items, SetupDraft? draft,
+                                                                             IReadOnlyList<ChecklistItem>? seen = null) =>
         (items ?? throw new ArgumentNullException(nameof(items)))
-            .Where(i => i.Hint is { Drawn: true } or { ReadNone: true } && i.Blank(draft)).Select(i => (i.Mark, i.Hint!.Value!)).ToList();
+            .Where(i => (i.Hint is { Drawn: true } || i.Hint is { ReadNone: true } && (seen is null || seen.Contains(i))) && i.Blank(draft))
+            .Select(i => (i.Mark, i.Hint!.Value!)).ToList();
 
     /// <summary>The line's hint with the last check's reading of none where the model's own read draws none and is sure
     /// (<see cref="ChecklistHint.ReadNone"/>): a drawn or unsure hint is never overruled, a line this read covers (Ramps)
