@@ -1,6 +1,6 @@
 # What the model shows none of: a reading to confirm, never a statement (2026-12-21)
 
-**Purpose:** why Gordium offers "the model shows none" on a building checklist line as a reading the architect confirms with one click, never as an answer of its own; which lines it reads, and the proof each needs.\
+**Purpose:** why Gordium offers "the model shows none" on a building checklist line as a reading to confirm, stated only by the architect's one click, never as an answer of its own; which lines it reads, and the proof each needs.\
 **For:** engineers changing the building checklist (`BuildingChecklist.cs`, `ChecklistFromModel.cs`, `NoneReadings.cs`) or the readings (`model_measurement/interior/none_readings.py`); Ben; reviewers of GOD-97.\
 **Kept current by:** the engineer who adds a reading or changes what one needs, in that same PR.
 
@@ -34,7 +34,7 @@ be drawn. So:
   the ground read outside at least one opening, every value
   at or below the lowest floor of rooms; no level and no stair foot below that floor (a basement drawn without rooms).
   Where the ground isn't read anywhere, nothing is offered. Grade plane is an average Gordium doesn't measure here;
-  the ground at the openings read is what the architect confirms the rest against.
+  the click weighs the rest against the ground at the openings read.
 - **Alternating tread devices and ship's ladders**: every stair stated drawn (`stairs`, the architect's "these are all
   the stairs"; never `stairs_found`), no list of the devices given, each flight measured, risers at most 8 1/4 in and
   treads at least 9 in ([NY] RCNYS R318.7.5.1 and R318.7.5.2, the steepest stairway either New York code permits:
