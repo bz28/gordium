@@ -238,6 +238,11 @@ public sealed class SetupPagesTests
         // a rooms step with a sleeping room left blank: partly
         var rooms = empty with { Rooms = [new("a", "Bedroom", "Level 1", true, null, "named Bedroom", false)] };
         Assert.False(SetupSummary.RoomsDone(rooms, null));
+        // every room's sleeping room answer saved, and no list left to answer: done (review round 2 of #569: never
+        // shown true before)
+        var decided = empty with { Rooms = [new("a", "Bedroom", "Level 1", true, true, "named Bedroom", false), new("b", "Kitchen", "Level 1", false, false, "", false)] };
+        Assert.Empty(RoomsMarks.Marks(decided));
+        Assert.True(SetupSummary.RoomsDone(decided, null));
     }
 
     [Fact]

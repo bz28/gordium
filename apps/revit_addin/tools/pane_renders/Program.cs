@@ -1002,8 +1002,8 @@ internal static class Program
                                 var before = FlatTicks.Lists(FlatTicks.Rows(noneEscape, noneDraft));
                                 var doorsBefore = before.FirstOrDefault(x => x.Name == FlatTicks.DoorsList).Rows?.Select(r => r.Ticked).ToList() ?? [];
                                 var none = FindAll<Button>(p.View).First(b => b.IsVisible && Equals(b.Tag, RoomsStep.NoneOfTheseTag));
-                                Check(before[0].Name == FlatTicks.WindowsList && before[0].Rows.Any(r => r.Ticked) && none.IsEnabled,
-                                      "05q: the Windows list has ticks, its None of these usable");
+                                Check(before[0].Name == FlatTicks.WindowsList && before[0].Rows.Any(r => r.Ticked) && none.IsEnabled && doorsBefore.Count > 0,
+                                      "05q: the Windows list has ticks, its None of these usable, and a Doors list to stay as it was");
                                 none.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, none));
                                 Settle(p.View);
                                 var after = FlatTicks.Lists(FlatTicks.Rows(noneEscape, noneDraft));
@@ -1453,7 +1453,8 @@ internal static class Program
                                 var pass = ((SolidColorBrush)p.View.FindResource(PanelTokens.StatusPass)).Color;
                                 Check(summaryRows.Count == 4 && dots.All(d => d is not null && (Equals(d.Tag, SetupFrame.DoneDotTag) || Equals(d.Tag, SetupFrame.PartlyDotTag)))
                                       && dots.All(d => !(d!.Fill is SolidColorBrush f && f.Color == pass) && !(d.Stroke is SolidColorBrush k && k.Color == pass))
-                                      && Equals(dots[^1]!.Tag, SetupSummary.MoreDone(returning, all5) ? SetupFrame.DoneDotTag : SetupFrame.PartlyDotTag),
+                                      && dots.Zip(new[] { SetupSummary.ProjectDone(returning, all5), SetupSummary.BooksDone(returning, all5), SetupSummary.RoomsDone(returning, all5), SetupSummary.MoreDone(returning, all5) })
+                                             .All(x => Equals(x.First!.Tag, x.Second ? SetupFrame.DoneDotTag : SetupFrame.PartlyDotTag)),
                                       $"02n: a dot per row, filled done or hollow partly, never green ({string.Join(", ", dots.Select(d => d?.Tag))})");
                                 var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                 Check(said.Any(t => t.EndsWith(" answered · " + SetupSummary.Optional, StringComparison.Ordinal)), "02n: More facts says its count is optional");
@@ -3886,11 +3887,16 @@ internal static class Program
             var lists = FlatTicks.Lists(FlatTicks.Rows(line, draft));
             var names = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, RoomsStep.DropLabelTag)).Select(TextOf).ToList();
             var nones = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.NoneOfTheseTag)).ToList();
-            var boxSays = FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, RoomsStep.DropTag))
-                                                     .Select(s => FindAll<TextBlock>(s).Where(t => Equals(t.Tag, RoomsStep.DropSaysTag)).Select(TextOf).FirstOrDefault()).ToList();
+            var drops = FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, RoomsStep.DropTag)).ToList();
+            var boxSays = drops.Select(s => FindAll<TextBlock>(s).Where(t => Equals(t.Tag, RoomsStep.DropSaysTag)).Select(TextOf).FirstOrDefault()).ToList();
+            var boxBlank = drops.Select(s => FindAll<TextBlock>(s).FirstOrDefault(t => Equals(t.Tag, RoomsStep.DropBlankTag))).ToList();
+            // the count of rows not answered drawn whole, however many marks are ticked (round 2 of #569: the live page cut it off)
+            Check(boxBlank.Zip(lists).All(x => x.First is null ? FlatTicks.ListBlank(x.Second.Rows) is null
+                                                               : TextOf(x.First) == FlatTicks.ListBlank(x.Second.Rows) && x.First.ActualWidth + 0.5 >= MeasureText(x.First)),
+                  $"{what}: each box's count of rows not answered drawn whole ({string.Join(" / ", boxBlank.Select(b => b is null ? "none" : TextOf(b)))})");
             Check(names.SequenceEqual(lists.Select(x => x.Name)) && names.FirstOrDefault() == FlatTicks.WindowsList
                   && nones.Count == lists.Count && nones.All(b => FindAll<TextBlock>(b).Any(t => TextOf(t) == FlatTicks.NoneOfThese))
-                  && boxSays.SequenceEqual(lists.Select(x => FlatTicks.ListSays(x.Rows))),
+                  && boxSays.SequenceEqual(lists.Select(x => FlatTicks.ListTicked(x.Rows))),
                   $"{what}: two drop-down lists, {string.Join(" then ", names)}, each saying its ticks and ending \"None of these\"");
         }
         Check(drawn.Count == rows.Count && rows.Count == line.YesNo.Count, $"{what}: each one asked a row ({drawn.Count} of {line.YesNo.Count})");

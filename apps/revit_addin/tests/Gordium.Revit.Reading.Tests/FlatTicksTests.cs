@@ -95,8 +95,13 @@ public sealed class FlatTicksTests
         Assert.Equal(["wn01", "wn02", "wn07", "wn08"], lists[0].Rows.Select(r => r.E.Id));
         Assert.Equal(["d101", "d104a", "d104b", "d101c"], lists[1].Rows.Select(r => r.E.Id));
         Assert.Equal(rows.Count, lists.Sum(x => x.Rows.Count));             // every row in exactly one list
-        Assert.Equal("WN01, WN07, WN08 · 1 not answered", FlatTicks.ListSays(lists[0].Rows));  // a pre-tick, two saved Yes, WN02 blank
+        Assert.Equal("WN01, WN07, WN08 · 2 not answered", FlatTicks.ListSays(lists[0].Rows));  // WN01 pre-ticked (not saved yet), WN02 blank
         Assert.StartsWith(FlatTicks.NoneTicked, FlatTicks.ListSays(lists[1].Rows), StringComparison.Ordinal);
+        Assert.Equal("WN01, WN07, WN08", FlatTicks.ListTicked(lists[0].Rows));   // drawn apart: the marks, then the count
+        Assert.Equal("2 not answered", FlatTicks.ListBlank(lists[0].Rows));
+        // the two boxes add up to the page head's count (review round 2 of #569: a pre-tick in one, not the other)
+        Assert.Equal(FlatTicks.Counts(escape, draft).Need, lists.Sum(x => x.Rows.Count(r => r.Needs)));
+        Assert.Equal("4 not answered", FlatTicks.ListBlank(lists[1].Rows));
         // None of these on Windows: every tick in that list, the pre-tick and the model's Yes alike
         var none = FlatTicks.NoneOf(lists[0].Rows);
         Assert.Equal(["wn01", "wn07", "wn08"], none.Select(x => x.Id));

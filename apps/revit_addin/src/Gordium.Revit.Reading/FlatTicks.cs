@@ -400,11 +400,26 @@ public static class FlatTicks
     public static string ListSays(IReadOnlyList<FlatRow> rows)
     {
         ArgumentNullException.ThrowIfNull(rows);
+        return ListTicked(rows) + (ListBlank(rows) is { } blank ? $" · {blank}" : "");
+    }
+
+    /// <summary>The box's first part: the ticked marks ("WN01, WN07"), or "None ticked".</summary>
+    public static string ListTicked(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
         var ticked = rows.Where(r => r.Ticked).Select(r => Mark(r.E)).ToList();
-        var blank = rows.Count(r => r.Source == FlatSource.NotAnswered);
-        // a folded list still says its rows not answered: Save writes each as No, so they are never out of sight
-        // (review round 1 of #569)
-        return (ticked.Count == 0 ? NoneTicked : string.Join(", ", ticked)) + (blank > 0 ? $" · {blank} {NotAnsweredWord}" : "");
+        return ticked.Count == 0 ? NoneTicked : string.Join(", ", ticked);
+    }
+
+    /// <summary>The box's count of rows not answered ("12 not answered"), or null: counted as the page head and the card
+    /// count them (<see cref="Counts"/>: blank in the model, a pre-tick too, as it is not saved yet), so the two boxes add
+    /// up to the head (review round 2 of #569). A folded list still says them (round 1: Save writes each, unseen),
+    /// drawn apart from the marks so a long list of them never cuts it off (round 2: "WN01, WN02, … WN1…" live).</summary>
+    public static string? ListBlank(IReadOnlyList<FlatRow> rows)
+    {
+        ArgumentNullException.ThrowIfNull(rows);
+        var blank = rows.Count(r => r.Needs);
+        return blank > 0 ? $"{blank} {NotAnsweredWord}" : null;
     }
 
     /// <summary>A list's box with nothing ticked (then " · 3 not answered" while any is).</summary>

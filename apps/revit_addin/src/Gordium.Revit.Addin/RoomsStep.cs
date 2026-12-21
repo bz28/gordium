@@ -695,6 +695,9 @@ internal sealed class RoomsStep : ISetupStep
 
     /// <summary>A drop-down list's closed-box words: what is ticked in it, or "None ticked".</summary>
     internal const string DropSaysTag = "setup.flat_drop_says";
+
+    /// <summary>A drop-down list's closed-box count of rows not answered ("12 not answered"), drawn whole.</summary>
+    internal const string DropBlankTag = "setup.flat_drop_blank";
     internal const string DropListTag = "setup.flat_drop_list";
     internal const string NoneOfTheseTag = "setup.flat_none_of_these";
     internal const string BedroomsTag = "setup.flat_bedrooms";
@@ -759,17 +762,28 @@ internal sealed class RoomsStep : ISetupStep
         W.Automation.AutomationProperties.SetHeadingLevel(label, W.Automation.AutomationHeadingLevel.Level3);
         part.Children.Add(label);
         var says = FlatTicks.ListSays(all);
-        var said = Words(says, Body);
+        var ticks = FlatTicks.ListTicked(all);
+        var said = Words(ticks, Body);
         said.Tag = DropSaysTag;
         said.TextTrimming = W.TextTrimming.CharacterEllipsis;
         said.VerticalAlignment = W.VerticalAlignment.Center;
-        said.Opacity = says.StartsWith(FlatTicks.NoneTicked, StringComparison.Ordinal) ? 0.7 : 1;          // as the Groups box says none ticked
+        said.Opacity = ticks == FlatTicks.NoneTicked ? 0.7 : 1;          // as the Groups box says none ticked
         var arrow = Words(open ? "▴" : "▾", Body);
         arrow.Margin = new W.Thickness(6, 0, 0, 0);
         arrow.VerticalAlignment = W.VerticalAlignment.Center;
         var inBox = new C.DockPanel { LastChildFill = true };
         C.DockPanel.SetDock(arrow, C.Dock.Right);
         inBox.Children.Add(arrow);
+        // the count of rows not answered, in the review colour as on each row, docked apart: never cut off by the marks
+        if (FlatTicks.ListBlank(all) is { } blankWords)
+        {
+            var blank = Ink(Words(blankWords, Caption), PanelTokens.StatusReview);
+            blank.Tag = DropBlankTag;
+            blank.VerticalAlignment = W.VerticalAlignment.Center;
+            blank.Margin = new W.Thickness(8, 0, 0, 0);
+            C.DockPanel.SetDock(blank, C.Dock.Right);
+            inBox.Children.Add(blank);
+        }
         inBox.Children.Add(said);
         var box = new C.Border
         {
