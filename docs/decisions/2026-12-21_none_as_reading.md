@@ -56,34 +56,32 @@ has a line to sit on.
 
 ## The building checklist's facts (GOD-96)
 
-The same reading, offered as **No** on two lines of "What's in the building" (each fact `building.<fact>`), only
+The same reading, offered as **No** on one line of "What's in the building" (the fact `building.<fact>`), only
 where nothing is stated of the fact, no door's exit mark shows or may show one (a mark that can't be read may be one:
 a word typed that isn't one of Gordium's, sent as typed in `exit_word_not_read`, or an exit named with no kind), and
 what the reading rests on is given whole.
 
-Each is a **superset rule**: after four review rounds each found a new case a cleverer reading got wrong (a blank
+It is a **superset rule**: after five review rounds each found a new case a cleverer reading got wrong (a blank
 rating, a curtain wall, a porch by name, a ceiling over another part of the room, a stair-only room, an exit
-enclosure's door), only the simple, certain building is read, and anything unusual offers nothing, so the line stays
-for the architect to answer.
+enclosure's door, open parking), only the simple, certain building is read, and anything unusual offers nothing, so
+the line stays for the architect to answer.
 
-- **Horizontal exits** (BCNYS 1026.2: "The minimum fire-resistance rating of the separation shall be 2 hours"):
-  every wall's type rating given (`fire_ratings`, which the add-in sends only when no closed workset, link or in-place
-  wall can hold one), each one, a curtain wall's too, typed and read as a duration under 2 hours; no tall Generic
-  Model or Mass that may stand for a wall (`generic_or_mass` read and empty); no door marked a horizontal exit. A blank
-  rating (never a No: the rating may be in a type's name or a tag), one that can't be read, or one of 2 hours or more
-  offers nothing. 1026.2's exception (a horizontal exit onto a pedestrian walkway to a building more than 20 ft away
-  needs no rating) can't be told from walls, so the words name it for the click to confirm.
 - **Exterior exit stairways and ramps** (BCNYS 1027.3: open on at least one side): offered only where the architect
   states no stairs (`stairs: []`, which the add-in sends only on the "no stairs" tick with no stair drawn) and no
   ramps, and no door is marked one. Any stair drawn offers nothing: whether a flight is open to the outside isn't
   read.
+
+**Horizontal exits wait** (BCNYS 1026, GOD-96's follow-up). Review round 6 found that walls rated under 2 hours are
+no sign there is none: a horizontal exit whose walls are under 2 hours is the very failure 1026.2 ("The minimum
+fire-resistance rating of the separation shall be 2 hours") exists to catch, whether from a mistyped rating or a
+2-hour separation drawn as two 1-hour walls, and a "No" would hide it.
 
 **Accessory occupancies wait** (BCNYS 508.2, GOD-96's follow-up). Review round 5 found that rooms can't show what
 isn't one: open parking under a building, beside a lobby on the same story, is no room and no enclosed space, and a
 roof deck isn't a room either. No "No" read from the rooms is certain, so none is offered: the line stays for the
 architect.
 
-Two wait for GOD-96's follow-up, both on the doors being read whole (the add-in sends doors with a workset closed or a
+Two more wait for GOD-96's follow-up, both on the doors being read whole (the add-in sends doors with a workset closed or a
 link unloaded, since a missed escape door can only make a bedroom fail; a missed rolling fire door could hide one):
 **special fire protectives** (BCNYS 716: every door drawn as a door side-hinged, with shutters, curtains and doors
 drawn as something else for the click to confirm), and **special door hardware**, which also waits on a door hardware

@@ -33,12 +33,10 @@ agrees, so the offer is worth a click:
   reading only where that read is sure and finds none), and the click confirms the rest.
 
 The building checklist's facts (GOD-96), read "No" the same way, only where `building.<fact>` states nothing and no
-door's exit mark shows or may show one. Each is a superset rule (review round 5: the cases kept coming, so only the
-simple, certain building is read; anything else is left for the architect): horizontal exits (every wall's rating,
-curtain walls too, typed and under 2 hours, BCNYS 1026.2; the words name its walkway exception), exterior exit
-stairways (no stairs and no ramps, both stated by the architect, 1027.3). Special fire protectives (716) wait for a
-door list known whole, and accessory occupancies (508.2) for more than rooms can show. The decision note says what
-each needs and why.
+door's exit mark shows or may show one, and only where the case is simple and certain (review rounds 5 and 6: the
+cases kept coming, so anything else is left for the architect): exterior exit stairways (no stairs and no ramps, both
+stated by the architect, 1027.3). Horizontal exits (1026), special fire protectives (716) and accessory occupancies
+(508.2) wait for GOD-96's follow-ups. The decision note says what each needs and why.
 """
 
 from __future__ import annotations
@@ -175,26 +173,22 @@ def _ramp(description: dict) -> str | None:
 # Each is read only where the description states nothing of the fact (`building.<fact>`), nothing it gives shows or may
 # show one (a door marked one, a mark that can't be read), and everything it would rest on is given whole.
 
-# BCNYS 1026.2: "The minimum fire-resistance rating of the separation shall be 2 hours."
-HORIZONTAL_EXIT_LEAST_MINUTES = 120
 # what each door exit mark shows of these facts (rooms' doors: doors[].exit_kind, the format's words; routes/floor.py)
-EXIT_KIND_FACT = {"horizontal_exit": "horizontal_exits", "exterior_stair_or_ramp": "exterior_exit_stairways"}
+EXIT_KIND_FACT = {"exterior_stair_or_ramp": "exterior_exit_stairways"}
 # special fire protectives (BCNYS 716) wait for a door list known whole: the host sends doors even with a workset closed
 # or a link unloaded (InteriorReader.WorksetAndLinkBlockers), so a rolling fire door may go unread (review round 4)
 # accessory occupancies (BCNYS 508.2) wait too: rooms can't show what isn't one (open parking beside a lobby, a roof
 # deck), so no "No" read from the rooms is certain (review round 5; GOD-96's follow-up)
-BUILDING_KINDS = ("horizontal_exits", "exterior_exit_stairways")
+# horizontal exits (BCNYS 1026) wait as well: walls rated under 2 hours are no sign there is none, since a horizontal
+# exit with such walls is the very failure 1026.2 catches (a mistyped rating, a 2-hour wall drawn as two 1-hour ones),
+# and a "No" would hide it (review round 6; GOD-96's follow-up)
+BUILDING_KINDS = ("exterior_exit_stairways",)
 
 
 def _stated(description: dict, fact: str) -> bool:
     """Whether the description states anything of `fact` (`building.<fact>`, any value, or a block that can't be read)."""
     block = description.get("building")
     return block is not None and (not isinstance(block, dict) or block.get(fact) is not None)
-
-
-def _typed(text) -> bool:
-    """A Fire Rating with something typed in it (a blank is never a No)."""
-    return isinstance(text, str) and bool(text.strip()) or text is not None and not isinstance(text, str)
 
 
 def _doors(description: dict):
@@ -221,34 +215,6 @@ def _exit_marks_clear(doors: list, fact: str) -> bool:
     return True
 
 
-def _horizontal_exits(description: dict) -> str | None:
-    """Superset rule (review round 5, after four rounds of cases: blanks, Generic Models, curtain walls): every wall the
-    model holds has a Fire Rating typed that reads as a duration under 2 hours, a curtain wall too; anything else (a
-    blank, a rating that can't be read, a curtain wall with none typed, a tall Generic Model or Mass, a door marked one
-    or a mark that can't be read) offers nothing. The words name what walls can't show: 1026.2's exception, a horizontal
-    exit onto a pedestrian walkway needing no rating, which the architect's click confirms there's none of."""
-    from model_measurement.fire_rating import minutes
-    doors = _doors(description)
-    if doors is None or not _exit_marks_clear(doors, "horizontal_exits"):
-        return None
-    ratings = description.get("fire_ratings")
-    walls = ratings.get("walls") if isinstance(ratings, dict) else None
-    if not isinstance(walls, list) or not walls or not all(isinstance(w, dict) for w in walls):
-        return None                                    # every wall's rating not given (the host sends it whole or not)
-    if ratings.get("generic_or_mass") != []:
-        return None                                    # a tall Generic Model or Mass may stand for a wall, or the list
-                                                       # wasn't read (element_ratings.py)
-    for w in walls:
-        got = minutes(w.get("fire_rating")) if _typed(w.get("fire_rating")) else None
-        if got is None or got >= HORIZONTAL_EXIT_LEAST_MINUTES:
-            return None                                # a blank (never a No), unreadable, or 2 hours or more: may be one
-    n = len(walls)
-    rated = "the 1 wall's type gives" if n == 1 else f"each of the {n} walls' types gives"
-    return (f"{rated} a Fire Rating under 2 hours, and no door is marked a horizontal exit (BCNYS 1026.2: a horizontal "
-            "exit's separation is rated 2 hours, except one onto a pedestrian walkway to a building more than 20 ft "
-            "away: confirm there's none)")
-
-
 def _exterior_exit_stairways(description: dict) -> str | None:
     """Superset rule (review round 5, after three rounds of geometry: porches by name, ceilings over each nosing, sloped
     ceilings): offered only where the description states no stairs at all (`stairs: []`, which the host sends only on
@@ -266,7 +232,7 @@ def _exterior_exit_stairways(description: dict) -> str | None:
             "an exterior exit stairway or ramp is open on at least one side)")
 
 
-_BUILDING_READ = {"horizontal_exits": _horizontal_exits, "exterior_exit_stairways": _exterior_exit_stairways}
+_BUILDING_READ = {"exterior_exit_stairways": _exterior_exit_stairways}
 
 
 def readings(description) -> dict:
@@ -295,4 +261,4 @@ def readings(description) -> dict:
     return out
 
 
-__all__ = ["ATD_LEAST_DEGREES", "BUILDING_KINDS", "HORIZONTAL_EXIT_LEAST_MINUTES", "KINDS", "RISER_MOST", "TREAD_LEAST", "WALKING_SLOPE_MOST", "readings"]
+__all__ = ["ATD_LEAST_DEGREES", "BUILDING_KINDS", "KINDS", "RISER_MOST", "TREAD_LEAST", "WALKING_SLOPE_MOST", "readings"]

@@ -39,8 +39,9 @@ public sealed record ChecklistHint(MarkDefinition Mark, string? Value, string Wo
 /// lift, a ramp, or a shaft opening, the card suggests Yes on its line, with what was found; the architect confirms it
 /// (Use what the model shows), nothing is chosen without that click. Where none is drawn the line says so, and nothing
 /// more: a feature not drawn is never suggested "none". A line the model shows one on is never answered "none" by "None
-/// of the others" (<see cref="BuildingChecklist.NoneOfTheOthersChoices"/>). Exterior exit stairways aren't read: whether a
-/// stair is outside the building isn't known from Revit's stairs alone. Revit-free: the Revit layer only lists the
+/// of the others" (<see cref="BuildingChecklist.NoneOfTheOthersChoices"/>). Exterior exit stairways aren't read from the
+/// drawing: whether a stair is outside the building isn't known from Revit's stairs alone (the worker's "No" reading,
+/// <see cref="NoneReadings"/>, rests only on the architect's own "no stairs" and "no ramps", GOD-96). Revit-free: the Revit layer only lists the
 /// elements (RevitMarks.ReadDrawn).
 /// </summary>
 public static class ChecklistFromModel

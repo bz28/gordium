@@ -605,28 +605,28 @@ public sealed class ChecklistFromModelTests
         var draft = new SetupDraft();
         var readings = new Dictionary<Guid, string>
         {
-            [Marks.HorizontalExits.Guid] = "each of the 214 walls' types gives a Fire Rating under 2 hours",
             [Marks.ExteriorExitStairways.Guid] = "you stated no stairs and no ramps",
         };
         var items = Read(Model(), draft, readings);
-        var exits = items.Single(i => i.Mark == Marks.HorizontalExits);
-        Assert.True(exits.Hint!.ReadNone);
-        Assert.False(exits.Hint.Drawn);
-        Assert.Equal("No", exits.Hint.Value);                                      // the line's own "has none"
-        Assert.Equal(exits.NoneValue, exits.Hint.Value);
-        Assert.Equal($"{ChecklistFromModel.ReadNoneWords}: No · each of the 214 walls' types gives a Fire Rating under 2 hours",
-                     ChecklistFromModel.HintWords(exits, draft));
+        var outside = items.Single(i => i.Mark == Marks.ExteriorExitStairways);
+        Assert.True(outside.Hint!.ReadNone);
+        Assert.False(outside.Hint.Drawn);
+        Assert.Equal("No", outside.Hint.Value);                                    // the line's own "has none"
+        Assert.Equal(outside.NoneValue, outside.Hint.Value);
+        Assert.Equal($"{ChecklistFromModel.ReadNoneWords}: No · you stated no stairs and no ramps",
+                     ChecklistFromModel.HintWords(outside, draft));
         var use = ChecklistFromModel.Suggested(items, draft);
-        Assert.Contains((Marks.HorizontalExits, "No"), use);
         Assert.Contains((Marks.ExteriorExitStairways, "No"), use);
-        Assert.DoesNotContain(use, x => x.Mark == Marks.AccessoryOccupancies);       // no reading: nothing offered
+        Assert.DoesNotContain(use, x => x.Mark == Marks.HorizontalExits);           // no reading: nothing offered
         Assert.All(items, i => Assert.True(i.Blank(draft)));                        // never taken without the click
-        draft.Choose(Marks.HorizontalExits, "Yes");                                 // the architect's answer stands
-        Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft, readings), draft), x => x.Mark == Marks.HorizontalExits);
-        using var answer = JsonDocument.Parse("""{"none_readings": {"exterior_exit_stairways": "you stated no stairs", "accessory_occupancies": "every room is R-2"}}""");
+        draft.Choose(Marks.ExteriorExitStairways, "Yes");                           // the architect's answer stands
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft, readings), draft), x => x.Mark == Marks.ExteriorExitStairways);
+        using var answer = JsonDocument.Parse("""{"none_readings": {"exterior_exit_stairways": "you stated no stairs", "horizontal_exits": "every wall under 2 hours", "accessory_occupancies": "every room is R-2"}}""");
         var sent = NoneReadings.Read(answer.RootElement);
         Assert.Equal("you stated no stairs", sent[Marks.ExteriorExitStairways.Guid]);
-        // review round 5: accessory occupancies aren't read (rooms can't show open parking or a roof deck): never offered
+        // review rounds 5 and 6: accessory occupancies (rooms can't show open parking or a roof deck) and horizontal
+        // exits (walls under 2 hours would hide the very failure 1026.2 catches) aren't read: never offered
         Assert.False(sent.ContainsKey(Marks.AccessoryOccupancies.Guid));
+        Assert.False(sent.ContainsKey(Marks.HorizontalExits.Guid));
     }
 }

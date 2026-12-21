@@ -16,7 +16,6 @@ public static class NoneReadings
         ("alternating_tread_device", Marks.NoAlternatingTreadDevices),
         ("ships_ladder", Marks.NoShipLadders),
         // the building checklist's facts (GOD-96): read "No" (the line's own NoneValue), the same way
-        ("horizontal_exits", Marks.HorizontalExits),
         ("exterior_exit_stairways", Marks.ExteriorExitStairways),
     ];
 

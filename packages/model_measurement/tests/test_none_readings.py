@@ -151,20 +151,11 @@ def test_no_basement_needs_the_levels_read_and_every_rooms_floor_placed():
 
 # ---- the building checklist's facts (GOD-96) -------------------------------------------------------------------------
 
-FLOOR = [[-1, -1], [20, -1], [20, 10], [-1, 10]]
-
 
 def building(**more):
-    """model() with every door side-hinged, a residential function on each room, the walls' ratings given whole, the
-    ramps ticked none and the occupancy stated R-2."""
+    """model() with every wall rated under 2 hours (what the dropped horizontal exits reading rested on), the ramps
+    ticked none and the occupancy stated R-2: the readings that wait must offer nothing even here."""
     d = model(**more)
-    for door in d["doors"] if isinstance(d["doors"], list) else []:
-        if isinstance(door, dict):
-            door.setdefault("operation", "side_hinged")
-    for r in d["rooms"] if isinstance(d["rooms"], list) else []:
-        if isinstance(r, dict):
-            r.setdefault("floor", FLOOR)
-            r.setdefault("function", "residential")
     d.setdefault("fire_ratings", {"walls": [{"id": "w1", "fire_rating": "1 hr"}, {"id": "w2", "fire_rating": "45 min"}],
                                   "floors": [], "generic_or_mass": []})
     d.setdefault("has_none", [{"kind": "ramp", "source": "ticked by the architect"}])
@@ -172,13 +163,12 @@ def building(**more):
     return d
 
 
-def test_the_building_facts_are_offered_as_no_and_never_claimed():
+def test_the_building_fact_is_offered_as_no_and_never_claimed():
     d = building(stairs=[])
     got = readings(d)
-    assert {"horizontal_exits", "exterior_exit_stairways"} == set(got) & set(BUILDING_KINDS) == set(BUILDING_KINDS)
-    assert "special_fire_protectives" not in got        # review round 4: waits for a door list known whole
-    assert got["horizontal_exits"].startswith("each of the 2 walls' types gives a Fire Rating under 2 hours, and")
-    assert "1026.2" in got["horizontal_exits"] and "pedestrian walkway" in got["horizontal_exits"]
+    assert BUILDING_KINDS == ("exterior_exit_stairways",)
+    assert set(got) & {"exterior_exit_stairways", "horizontal_exits", "accessory_occupancies",
+                       "special_fire_protectives"} == {"exterior_exit_stairways"}
     assert got["exterior_exit_stairways"].startswith("you stated no stairs and no ramps") and "1027.3" in got["exterior_exit_stairways"]
     before = copy.deepcopy(d)
     readings(d)
@@ -194,51 +184,31 @@ def test_a_building_fact_stated_is_never_read():
     # a building block that can't be read may state any of them
     assert not {"horizontal_exits", "exterior_exit_stairways", "accessory_occupancies",
                 "special_fire_protectives"} & set(readings(building(stairs=[], building="R-2")))
+    assert readings(building(stairs=[], building=None))["exterior_exit_stairways"]
 
 
-def test_horizontal_exits_need_every_wall_rated_under_2_hours_and_no_door_marked_one():
-    assert "horizontal_exits" in readings(building())
-    # a blank is never a No (no Fire Rating typed), nor a rating that can't be read or of 2 hours or more
-    for walls in ([{"id": "a", "fire_rating": None}], [{"id": "a", "fire_rating": " "}], [{"id": "a"}],
-                  [{"id": "a", "fire_rating": None, "curtain": False}],
-                  [{"id": "a", "fire_rating": "2 hr"}], [{"id": "a", "fire_rating": "3 hours"}],
-                  [{"id": "a", "fire_rating": "two hours"}], [{"id": "a", "fire_rating": 120}], [], "walls", ["a"]):
-        assert "horizontal_exits" not in readings(building(fire_ratings={"walls": walls, "floors": [], "generic_or_mass": []})), walls
-    assert "horizontal_exits" not in readings({**building(), "fire_ratings": None})
-    # review round 5's superset rule: a curtain wall is read as any wall, so one with no rating typed offers nothing
-    # (rounds 1 and 4 each found a curtain-wall case), and one rated 2 hours or more offers nothing
-    for curtain in (None, " ", "2 hr", "fire rated", 120):
-        d = building()
-        d["fire_ratings"]["walls"].append({"id": "c", "fire_rating": curtain, "curtain": True})
-        assert "horizontal_exits" not in readings(d), curtain
-    d = building()
-    d["fire_ratings"]["walls"].append({"id": "c", "fire_rating": "1 hr", "curtain": True})
-    assert readings(d)["horizontal_exits"].startswith("each of the 3 walls' types gives a Fire Rating under 2 hours, and")
-    # review round 3: a tall Generic Model or Mass may stand for a wall; the list not read may hold one
-    for tall in (["g1"], None):
-        d = building()
-        d["fire_ratings"]["generic_or_mass"] = tall
-        assert "horizontal_exits" not in readings(d), tall
-    d = building()
-    del d["fire_ratings"]["generic_or_mass"]
+def test_horizontal_exits_are_never_read():
+    # review round 6: walls rated under 2 hours are no sign there's no horizontal exit; a horizontal exit with such
+    # walls (a mistyped rating, a 2-hour wall drawn as two 1-hour ones) is the failure 1026.2 catches, so a "No" would
+    # hide it. Even every wall typed and under 2 hours, no door marked, offers nothing
+    d = building(stairs=[])
+    d["fire_ratings"]["walls"] = [{"id": "a", "fire_rating": "1 HR"}, {"id": "b", "fire_rating": "1 HR"}]
     assert "horizontal_exits" not in readings(d)
-    one = readings(building(fire_ratings={"walls": [{"id": "a", "fire_rating": "1 1/2 hr"}], "generic_or_mass": []}))["horizontal_exits"]
-    assert one.startswith("the 1 wall's type gives a Fire Rating under 2 hours, and")              # review round 2
-    for kind in ("horizontal_exit", "a door to somewhere", 3):
-        d = building()
-        d["doors"][0]["exit_kind"] = kind
-        assert "horizontal_exits" not in readings(d), kind
-    named = building(stairs=[])                         # an exit named with no kind: a mark that can't be read
-    named["doors"][0]["exit_id"] = "E1"
-    assert "horizontal_exits" not in readings(named) and "exterior_exit_stairways" not in readings(named)
-    # review round 5: a word typed that isn't one of Gordium's reaches here as typed, and may be either
-    typed = building(stairs=[])
-    typed["doors"][0]["exit_word_not_read"] = "Horizontal exit (2 HR)"
-    assert "horizontal_exits" not in readings(typed) and "exterior_exit_stairways" not in readings(typed)
-    d = building()
-    d["doors"][0]["exit_kind"] = "exit_enclosure"                 # another exit: not one
-    assert "horizontal_exits" in readings(d)
-    assert "horizontal_exits" not in readings(building(doors="none"))
+    assert "horizontal_exits" not in KINDS + BUILDING_KINDS
+
+
+def test_an_exit_mark_that_cant_be_read_offers_nothing():
+    assert "exterior_exit_stairways" in readings(building(stairs=[]))
+    for mark in ({"exit_id": "E1"},                          # an exit named with no kind (review round 1)
+                 {"exit_word_not_read": "Exterior stair"},   # a word typed that isn't Gordium's, as typed (round 5)
+                 {"exit_word_not_read": ""},
+                 {"exit_kind": "a door to somewhere"}, {"exit_kind": 3}, {"exit_kind": "exterior_stair_or_ramp"}):
+        d = building(stairs=[])
+        d["doors"][0].update(mark)
+        assert "exterior_exit_stairways" not in readings(d), mark
+    d = building(stairs=[])
+    d["doors"][0]["exit_kind"] = "exterior_at_discharge"               # another exit: not one
+    assert "exterior_exit_stairways" in readings(d)
 
 
 def test_exterior_exit_stairways_need_no_stairs_and_no_ramps_both_stated():
