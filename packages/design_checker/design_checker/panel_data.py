@@ -216,7 +216,11 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
         room = _floor(low)
         # "about": every reading at the worst within AT_LIMIT, apart (none of them exactly at the limit)
         about = "about " if low == 0 and all(n for m, n in zip(margins, near) if m == low) else ""
-        if room <= 0:
+        if room <= 0 and low > 0 and status != present.FAILS:
+            # room under a cent: said as room, never "at the limit", which reads as failing a strict limit (< or >) the
+            # checker passed (GOD-32 review round 1: 0.00088 of room under < 333,333.33)
+            words = "less than " + _amount(STEP, unit) + " to spare" + ("" if one else " at worst")
+        elif room <= 0:
             words = about + ("at the limit" if one else "at the limit at worst")
         else:
             words = ("" if one else "at least ") + _amount(room, unit) + " to spare"

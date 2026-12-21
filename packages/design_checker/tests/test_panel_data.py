@@ -67,7 +67,9 @@ def test_a_how_far_is_never_larger_than_the_margin_under_any_reading():
             assert not re.search(r"(^|\s)[+−-]\d", words), words           # never a bare signed number
             amount = float(re.search(r"[\d,]+(?:\.\d+)?", words.replace(",", "")).group()) \
                 if re.search(r"\d", words) else 0.0
-            if min(margins) >= 0:
+            if min(margins) >= 0 and "less than" in words:
+                assert 0 < min(margins) < 0.01, (margins, words)              # room under a cent, said so
+            elif min(margins) >= 0:
                 assert amount <= min(margins) + 1e-9, (margins, words)
             elif max(margins) < 0 and "at least" in words:
                 assert amount <= -max(margins) + 1e-9, (margins, words)
@@ -82,7 +84,9 @@ def test_a_how_far_is_never_larger_than_the_margin_under_any_reading():
     (present.FAILS, [-2.501], False, "2.51 ft short"),                         # one reading's shortfall: up
     (present.REVIEW, [-3.0, -5.0], True, "at least 3 ft over; see why"),
     (present.REVIEW, [-3.0, 4.0], True, "up to 3 ft over under some reading; see why"),
-    (present.COMPLIES, [0.004], True, "at the limit"),                         # rounds to nothing: no "0 ft"
+    (present.COMPLIES, [0.004], True, "less than 0.01 ft to spare"),           # rounds to nothing: no "0 ft", and
+    (present.COMPLIES, [0.0], True, "at the limit"),                           # never "at the limit" (GOD-32)
+    (present.REVIEW, [0.004, 1.0], False, "less than 0.01 ft to spare at worst if confirmed"),
     (present.FAILS, [6.0], True, "6 ft room here; see why"),                  # room on a row failing another way
     (present.FAILS, [-0.005, -5.0], True, "over under every reading"),         # review round 1: never "less than
     (present.FAILS, [-0.004], True, "0.01 ft over"),                           # 0.01 over" beside a 5 ft one
@@ -1044,3 +1048,13 @@ def test_equation_5_1s_area_counts_what_the_checker_counts_equal():
     assert "over the most" not in at_most["how_far"] and "frontage increase (I_f) of at least 0.75" in at_most["how_far"], at_most
     over = panel_data._frontage_figures(present.FAILS, [40400.0], split)
     assert over["how_far"] == "25 sq ft over the most a frontage increase allows (40,375 sq ft)", over
+
+
+def test_a_strict_pass_with_under_a_cent_of_room_never_says_at_the_limit():
+    """GOD-32 review round 1: under a strict limit (< or >), "at the limit" reads as failing; a pass with room under a
+    cent says it has room. Exactly at a non-strict limit it is at the limit."""
+    v, lim = 333333.3324487708, 333333.3333333333          # < lim: passes (room 0.00088, past AT_LIMIT's 0.00033)
+    assert _checker(ast.Lt, v, lim) == present.COMPLIES
+    words = panel_data.how_far_words(present.COMPLIES, [panel_data._margin(v, ast.Lt, lim)], "in", True,
+                                     [panel_data._near(v, lim)])
+    assert words == "less than 0.01 in to spare"
