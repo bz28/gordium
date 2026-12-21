@@ -667,7 +667,7 @@ public sealed class CheckFlowTests(RealWorker real) : IClassFixture<RealWorker>
         // the first-time screen (GOD-21 ribbon, review round 3) is the fourth redraw: the last project's line cleared,
         // said again only when its words are new
         Assert.Contains("ifChanged: true", Between(view, "    internal void FirstTime(string project, string key, Action fill)", "\n    }\n"), StringComparison.Ordinal);
-        var save = Between(view, "    public void SaveAnswers(IReadOnlyList<ProjectQuestion> questions)", "\n    }\n");
+        var save = Between(view, "    private void SaveFields(IReadOnlyList<SetupField> fields)", "\n    }\n");   // the foot's one Save (GOD-29)
         Assert.Contains("Say(\"Nothing to save yet: choose an answer first.\");", save, StringComparison.Ordinal);
         Assert.Contains("Say(string.Join(\" \", problems));", save, StringComparison.Ordinal);
         Assert.Contains("Say(\"The clipboard is in use by another program: try Copy details again.\");", view, StringComparison.Ordinal);

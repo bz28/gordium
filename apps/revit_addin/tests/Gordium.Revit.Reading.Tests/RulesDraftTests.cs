@@ -26,5 +26,9 @@ public sealed class RulesDraftTests
         var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
         Assert.Contains("var draft = Small(RulesDraft.Line, top: 4);", view, StringComparison.Ordinal);
         Assert.Contains("draft.Tag = RulesDraftTag;", view, StringComparison.Ordinal);
+        // on Project details' Summary step (GOD-29 review round 7: a second copy of the sentence had crept in there)
+        var setup = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFrame.cs"), Encoding.UTF8);
+        Assert.Contains("Muted(RulesDraft.Line,", setup, StringComparison.Ordinal);
+        Assert.Null(typeof(PaneWords).GetField("RulesAreDrafts"));
     }
 }

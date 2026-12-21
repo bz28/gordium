@@ -22,8 +22,14 @@ internal interface IDetailHost
     /// <summary>Check the project again.</summary>
     void CheckAgain();
 
-    /// <summary>Go to the questions card ("Answer N questions about the project") in What to fix.</summary>
-    void Answer();
+    /// <summary>The questions the result asks, each with its field (ResultViews.QuestionsOf): answered on its page.</summary>
+    IReadOnlyList<ProjectQuestion> QuestionsOf(string resultId);
+
+    /// <summary>The pane's answers chosen in place and not saved (one draft for the question cards and the pages).</summary>
+    SetupDraft Answers { get; }
+
+    /// <summary>A question answered in the draft: the pane foot's "Save N answers and check" follows.</summary>
+    void Answered(MarkDefinition answered);
 
     /// <summary>How many elements the open result's page asks "Is this a stair?" of (NotAStairReadings.AskedOn), 0 for none.</summary>
     int NotAStairAsked(string resultId);
@@ -109,12 +115,14 @@ internal static class DetailView
             // the saved "Done, I checked it" (GOD-12 item 2a): the row's own tick in the tree, never a pass
             if (p.Done is { } done)
                 inside.Children.Add(DoneTick(done, d.Stale is not null, d.Name, host));
+            // the result's questions answered here (design pass section 12, Decision 6): each its own control, saved by
+            // the pane foot's one "Save N answers and check"; never a button that sends the architect elsewhere
+            if (p.Action == CalloutAction.Answer)
+                inside.Children.Add(Answers(d, host));
             var buttons = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0) };
-            if (p.ActionWords is { } words)
+            if (p.ActionWords is { } words && p.Action == CalloutAction.Show)
             {
-                var act = Primary(Button(words, p.Action == CalloutAction.Answer
-                    ? PaneWords.AnswerTip
-                    : "Zoom to them in the model (Space)", p.Action == CalloutAction.Answer ? host.Answer : () => host.ShowElements(null)));
+                var act = Primary(Button(words, "Zoom to them in the model (Space)", () => host.ShowElements(null)));
                 act.Padding = new W.Thickness(12, 3, 12, 3);
                 act.Margin = new W.Thickness(0, 0, 10, 0);
                 buttons.Children.Add(act);
@@ -533,6 +541,40 @@ internal static class DetailView
         };
         W.Automation.AutomationProperties.SetName(scroll, $"Detail: {StatusLook.Word(d.Status)}: {d.Name}");
         return scroll;
+    }
+
+    /// <summary>The tag of the page's answers box (the renders find it by it).</summary>
+    internal const string AnswersTag = "detail.answers";
+
+    /// <summary>"To decide this, Gordium needs", then each question the result asks with its control (the Yes / No toggle
+    /// that starts blank, "Choose… ▾", the groups' ticks or a box), as the question cards draw it; a question Revit holds
+    /// no field for says so.
+    /// Out of date, the controls are left out: an answer is chosen against the current check only.</summary>
+    private static W.UIElement Answers(ResultDetail d, IDetailHost host)
+    {
+        var box = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0), Tag = AnswersTag };
+        box.Children.Add(Body(DetailPages.NeedsWords, semi: true));
+        foreach (var q in host.QuestionsOf(d.Id))
+        {
+            var line = new C.StackPanel { Margin = new W.Thickness(0, 6, 0, 0) };
+            line.Children.Add(Body(q.Card.Headline));
+            if (q.Field is not { } f)
+                line.Children.Add(EntryView.Muted(ProjectQuestions.NoField, top: 2));
+            else if (d.Stale is not null)
+                line.Children.Add(EntryView.Muted(DetailPages.StaleAnswerWords, top: 2));
+            else
+            {
+                // its own control, as its card draws it (a toggle, a menu, the groups' ticks, a box): one draft, one Save
+                var chosen = host.Answers.Chosen(f.Mark);
+                line.Children.Add(EntryView.AnswerControl(q.Card.Headline, f, chosen ?? f.CurrentChoice?.Value ?? f.Current, host.Answers,
+                                                          () => host.Answered(f.Mark)));
+                // the problem its field holds and why it is asked again, as its card says them
+                foreach (var note in EntryView.QuestionNotes(q, f, host.Answers, stale: false))
+                    line.Children.Add(note);
+            }
+            box.Children.Add(line);
+        }
+        return box;
     }
 
     /// <summary>A step's button, where the panel can do the step (none for words only, or a link not sent).</summary>
