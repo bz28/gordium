@@ -229,6 +229,8 @@ public sealed class ArchitectReviewTests(ITestOutputHelper output)
             var v = m.Views!;
             if (Lay(m, new HashSet<string>()) is null)
                 MadeAnswers.NotLeftOut(name, "the tree draws nothing of it");
+            if (!v.Work.Told)
+                MadeAnswers.NotLeftOut(name, "it tells no work apart (no result in review sends its asks)");
             if (Lay(m, new HashSet<string>()) is null || !v.Work.Told)
                 continue;
             var hand = HandSections.Of(v);
