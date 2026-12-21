@@ -649,27 +649,91 @@ def _meshed_house(n):
     return site(RECT, {"id": "house", "faces": faces, "problems": []})
 
 
+# The meshed-house timing test (GOD-40). The big mesh is 3 times as fine each way: 9 times the faces.
+SMALL_MESH, BIG_MESH = 8, 24
+# In step with the faces the big house takes about 9 times as long (measured 9.0 to 9.2 on a Windows laptop). Every
+# face against every other is about 81 times in the limit. Two real ones, put into _open_to_the_sky_now by hand
+# (GOD-40): every sample point against every face's outline in one vectorised shapely call measured 29 to 30 times;
+# the pure-Python loop over every face that the spatial index replaced (commit 8b5064f4b) measured 77 times. 18 is
+# twice "in step": a busy runner must make every big run at least twice as slow as the fastest small run to fail
+# it, and the vectorised quadratic still clears it by 1.6 times. (The old check, 4 times the faces under 8 times as
+# long, passed that one in some runs: 7.4 to 9.6 times.)
+TIMES_AS_LONG_LIMIT = 18
+# Best of up to 5 big runs: a busy shared runner (pytest-xdist on every core) only ever adds time, so the fastest
+# run is the truest one. The test stops at the first big run under the limit; only a slow-looking one is retried.
+BIG_RUNS = 5
+SMALL_RUNS_FIRST = 3        # the small house is cheap: its best of several is the yardstick from the start
+HANG_CEILING_S = 60         # no more retries past this: a hang, or something far worse than quadratic
+
+
+def _best_runs(clock):
+    """Times the small and the big house, interleaved, as the meshed-house test does; returns how many times as
+    long the big one took at best, and every run (seconds). `clock(n)` measures the house with an n x n mesh."""
+    clock(SMALL_MESH)                                       # warm up (imports, first-call caches)
+    clock(BIG_MESH)                                         # the first big run alone is slower (about 13x, not 9x)
+    small = [clock(SMALL_MESH) for _ in range(SMALL_RUNS_FIRST)]
+    big = []
+    for _ in range(BIG_RUNS):
+        big.append(clock(BIG_MESH))
+        small.append(clock(SMALL_MESH))                     # around each big one: the same machine load
+        if min(big) < TIMES_AS_LONG_LIMIT * min(small) or big[-1] > HANG_CEILING_S:
+            break
+    return min(big) / min(small), small, big
+
+
 def test_a_meshed_building_is_measured_quickly():
     """Measuring time grows about in step with a mesh's faces, never with their square (an imported house has
-    thousands of faces: a step that compares every face with every other would take minutes). Timed against the
-    same work on a mesh a quarter the size, in the same run and around it, so a slow or busy machine doesn't
-    matter: four times the faces must take under 8 times as long (in step: about 4; every face against every
-    other: about 16). 60 s is only a ceiling for a hang. (A fixed 10 s limit failed on a slow Windows runner.)"""
+    thousands of faces: a step that compares every face with every other would take minutes). The same house with
+    9 times the faces must take under 18 times as long (in step: about 9; every face against every other: 29 times
+    or more, see TIMES_AS_LONG_LIMIT). Wall time on a busy runner is noisy, and noise only ever adds time, so each size is timed several
+    times, interleaved, and the fastest run of each is compared. (A fixed 10 s limit failed on a slow Windows runner;
+    one big run against two small ones failed at 9x for 4x the faces on a busy Linux runner, GOD-40.)"""
+    import gc
     import time
 
     def clock(n):
+        house = _meshed_house(n)
+        gc.collect()                                        # no garbage left over from the last run is timed
         start = time.perf_counter()
-        m = measure(_meshed_house(n), FACTS)
+        m = measure(house, FACTS)
         took = time.perf_counter() - start
         assert m["building_height"]["value"] == 30.0
         return took
 
-    clock(10)                                               # warm up (imports, first-call caches)
-    before = clock(10)
-    big = clock(20)
-    small = (before + clock(10)) / 2                        # around the big one: the same machine load
-    assert big < 8 * small, f"4x the faces took {big / small:.1f}x as long ({small:.2f}s -> {big:.2f}s)"
-    assert big < 60
+    ratio, small, big = _best_runs(clock)
+    assert ratio < TIMES_AS_LONG_LIMIT, (
+        f"9x the faces took {ratio:.1f}x as long at best (limit {TIMES_AS_LONG_LIMIT}x): small runs "
+        f"{', '.join(f'{t:.2f}' for t in small)} s; big runs {', '.join(f'{t:.2f}' for t in big)} s")
+    assert min(big) < HANG_CEILING_S
+
+
+def _scripted_clock(small_runs, big_runs):
+    """A clock that answers with set times (the small warm-up run first, then the small runs; the big warm-up run
+    repeats the first big time), so the meshed-house test's decision is checked without timing anything."""
+    times = {SMALL_MESH: iter(small_runs), BIG_MESH: iter([big_runs[0], *big_runs])}
+    return lambda n: next(times[n])
+
+
+def test_the_meshed_house_timing_rides_out_a_busy_runner_but_still_catches_a_quadratic():
+    """GOD-40: the decision the meshed-house test takes on its runs. Times are those measured on a Windows laptop
+    (small house 0.07 s; big house 0.63 s in step, 2.74 s with the vectorised every-face-against-every-face step)."""
+    in_step, quadratic, small = 0.63, 2.74, 0.07
+    # a busy runner: the first big runs, and one small one, were slowed; the fastest runs still read "in step"
+    ratio, _, big = _best_runs(_scripted_clock([0.3, small, 0.2, small] + [small] * 5,
+                                               [3 * in_step, 2.5 * in_step, in_step]))
+    assert ratio < TIMES_AS_LONG_LIMIT and len(big) == 3
+    # a quiet runner: one big run is enough
+    assert _best_runs(_scripted_clock([small] * 5, [in_step]))[0] < TIMES_AS_LONG_LIMIT
+    # quadratic: every retry is taken and it still fails, even with every big run at its fastest
+    ratio, _, big = _best_runs(_scripted_clock([small] * 9, [quadratic] * BIG_RUNS))
+    assert ratio >= TIMES_AS_LONG_LIMIT and len(big) == BIG_RUNS
+    # quadratic with most small runs slowed (noise on the yardstick): the fastest small one still shows it
+    ratio, _, _ = _best_runs(_scripted_clock([small, 2 * small, small, 3 * small] + [2 * small] * 5,
+                                             [quadratic] * BIG_RUNS))
+    assert ratio >= TIMES_AS_LONG_LIMIT
+    # far past the hang ceiling: no more retries
+    ratio, _, big = _best_runs(_scripted_clock([small] * 9, [HANG_CEILING_S + 1] * BIG_RUNS))
+    assert ratio >= TIMES_AS_LONG_LIMIT and len(big) == 1
 
 
 def meshed_box_top(n, z, x0=10, y0=25, x1=35, y1=65):
