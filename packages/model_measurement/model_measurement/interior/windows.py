@@ -36,6 +36,12 @@ from model_measurement.interior.rooms import floor_elevation
 from model_measurement.interior.stops import Stop
 
 SPHERE = 4.0            # in: 1015.8 items 1.1 and 2.2, "a 4-inch-diameter (102 mm) sphere"
+# in: the most a floor finish not drawn may raise the finished floor over the slab top the room's floor elevation is
+# read from (GOD-99). A thick tile mortar bed runs to 2 in at most (ANSI A108.1A's thick-bed method, 1 1/4 in least and
+# 2 in most, as JLC's "Q&A: Reinforcing Mud-Bed Tile Floors" reads it,
+# https://www.jlconline.com/how-to/interiors/q-a-reinforcing-mud-bed-tile-floors_o/, read 2026-12-21), with the tile
+# or stone on it about 3/4 in more; taken as 6 in, more than twice that, so a finish never closes the margin
+FLOOR_FINISH_MOST = 6.0
 BELOW = 1 / 16          # in: a clear opening's bottom this far under its room's floor is drawing noise (read as 0)
 # the description's `fall_prevention` (what the architect states of the window), and the measures each sets true
 FALL_PREVENTION = {
@@ -48,6 +54,7 @@ STATED = ("window_fall_prevention_device_f2090", "window_opening_control_device_
           "window_fall_prevention_device_f2006")
 CLEAR = ("window_sill_above_floor", "window_sill_above_grade", "window_sill_above_grade_least",
          "window_admits_4_in_sphere")
+LOW_FLOOR = "window_floor_above_grade_most"     # GOD-99: the most the room's floor stands over the surface below outside
 NOT_STATED = ("the window's fall prevention isn't stated (an ASTM F2090 window fall prevention device or window "
               "opening control device, an ASTM F2006 window fall prevention device, or none)")
 NOT_A_LIST = "the windows weren't read: the model's openings aren't given as a list"
@@ -63,6 +70,11 @@ STAIR_IN_ROOM = ("a stair, ramp or ladder may stand in the window's room (one is
                  "so the floor below the window may be a landing or a step, not the room's floor: its sill above the "
                  "floor it stands over isn't known (Gordium's reading: a sill's height is from the walking surface below "
                  "the window)")
+FLOOR_UNCONFIRMED = ("the window's room has no floor elevation confirmed by the slab under the whole room, so how high its "
+                     "floor stands above the ground outside isn't known")
+FLOOR_SLOPES = "the window's room has a sloping floor, so how high its floor stands at the window isn't known"
+WELL_STATED = ("the window's marks state an area well (or one is given without its floor), whose floor may be lower than "
+               "the ground read outside, so how high the floor stands above the surface below the window isn't known")
 LEAST_HIGH = ("the least the window's bottom stands above the ground is 75 feet or more, but a roof, deck or balcony "
               "below it would make it less, and the model doesn't say nothing stands between")
 SPHERE_UNKNOWN = ("the window's clear opening is under 4 in one way, seen straight on, but a 4 in sphere may "
@@ -87,7 +99,8 @@ def measure_windows(description, stated_stories=None) -> dict:
         if not isinstance(o, dict):
             problems.append(f"opening {n} isn't a mapping: no window of it is measured")
             parts.append({"id": f"opening {n}", "name": f"opening {n}", "measures": {}, "more": {},
-                          "not_measured": {m: "it isn't a mapping" for m in ("window_operable", *CLEAR, *STATED)}})
+                          "not_measured": {m: "it isn't a mapping" for m in ("window_operable", *CLEAR, *STATED,
+                                                                                      LOW_FLOOR)}})
             continue
         try:
             operation = choice(o.get("operation"), OPERATIONS, "the opening's operation")
@@ -100,7 +113,8 @@ def measure_windows(description, stated_stories=None) -> dict:
     # claim of none), so only a list that holds some needs the statement that it holds every one
     if description["openings"] and description.get("openings_complete") is not True:
         parts.append({"id": COMPLETE_PART, "name": "Windows the model may leave out", "measures": {}, "more": {},
-                      "not_measured": {m: NOT_COMPLETE for m in ("window_operable", *CLEAR, *STATED)}})
+                      "not_measured": {m: NOT_COMPLETE for m in ("window_operable", *CLEAR, *STATED,
+                                                                                LOW_FLOOR)}})
     return {"parts": parts, "problems": problems}
 
 
@@ -208,6 +222,10 @@ def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
         except Stop as s:
             stopped["window_admits_4_in_sphere"] = s.reason
     stopped["window_room_basement"] = BASEMENT
+    try:
+        measures[LOW_FLOOR] = _floor_above_grade_most(o, rooms, reader, stairs)
+    except (Stop, _Unknown) as s:
+        stopped[LOW_FLOOR] = s.reason
     stated = o.get("fall_prevention")
     if stated is None:
         stopped.update({m: NOT_STATED for m in STATED})
@@ -223,6 +241,34 @@ def _window(o: dict, operation, reader, rooms, stairs=()) -> dict:
     part = {"id": o.get("id"), "name": name_of(o)}
     part.update(measures=measures, not_measured=stopped, more=more)
     return part
+
+
+def _floor_above_grade_most(o, rooms, reader, stairs) -> float:
+    """The most the finished floor of the window's room can stand above the lowest finished grade or other surface
+    below the window outside (GOD-99, 1015.8): the room's floor elevation (the slab top the host confirmed under the
+    whole room) plus FLOOR_FINISH_MOST for a finish not drawn, less the lowest ground given outside the window (or an
+    area well's floor drawn there, where lower). Where this is 36 in or less, the window's bottom can't be both under
+    36 in above the floor and over 72 in above the surface outside, whatever its clear opening: 1015.8 doesn't apply,
+    with no sill measured at all. Not known where the room's floor isn't one confirmed level elevation (not given, or
+    sloping), a stair, ramp or ladder may stand in the room (the walking surface below the window may be a landing
+    higher than the floor), no ground is given, or the window's own marks state an area well (its floor may be lower
+    than any ground read)."""
+    room = _room_of(o.get("room"), rooms)
+    if room.get("floor_elevation") is None:
+        raise _Unknown(FLOOR_UNCONFIRMED)
+    if room.get("floor_slope") not in (None, 0):
+        raise _Unknown(FLOOR_SLOPES)
+    if _stair_in(o.get("room"), rooms, reader, stairs):
+        raise _Unknown(STAIR_IN_ROOM)
+    if o.get("stated_well") not in (None, {}):
+        raise _Unknown(WELL_STATED)
+    below = grounds(o, reader)
+    well = o.get("area_well")
+    if isinstance(well, dict) and well.get("floor_elevation") is not None:
+        below.append(reader.length(well.get("floor_elevation"), "the area well's floor"))
+    elif well is not None:
+        raise _Unknown(WELL_STATED)
+    return tidy(floor_elevation(room, reader) + FLOOR_FINISH_MOST - min(below))
 
 
 def _sphere(o, operation, reader, width, height):
