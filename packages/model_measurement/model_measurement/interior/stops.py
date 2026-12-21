@@ -155,8 +155,8 @@ STOPS = {
                          "lowest nosing to above its top one, R320.5): whether that side has a handrail isn't "
                          "measured",
     "handrails_none": "no handrail is drawn on the flight (1011.11 may require them): there's no handrail height to measure",
-    "handrail_top_not_sent": "handrail {n}'s top faces weren't sent (the add-in couldn't clip them to the flight): its "
-                             "height isn't measured",
+    "handrail_top_not_sent": "handrail {n}'s top faces weren't sent (a model read before GOD-101, or a face the "
+                             "add-in couldn't clip to the flight): its height isn't measured",
     "handrail_top_not_over": "handrail {n} has no top face over the flight: its height isn't measured",
     # guards
     "guard_top_not_drawn": "the guard's members don't reach its stated top all along it (at its lowest the drawn "
