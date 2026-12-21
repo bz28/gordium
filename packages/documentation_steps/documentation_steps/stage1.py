@@ -5,7 +5,7 @@ import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 
-from . import finding, group, mixed_use, room_use, stated, tables
+from . import connect_rooms, finding, group, mixed_use, room_use, stated, tables
 from .finding import ARCHITECT, CONFIRM, DECIDE, FAILS, FIX, MARK, PASSES, REVIEW, ask, item, view
 
 PURPOSE = ("302.1", "Occupancy classification is the formal designation of the primary purpose of the building, structure or "
@@ -104,12 +104,15 @@ def check(read: dict) -> dict:
     second = _step2(read, rooms, building)
     items = first + second
     mixed = mixed_use.check(read, levels, rooms)          # the groups as the architect assigned them
+    connect = connect_rooms.check(read, levels, rooms)    # step 07: its rows are its own (connect.items), not the view's
     return {
         "view": view(items),
         "phase": read.get("phase"),
         "levels": _levels(levels, rooms, read),
-        "steps": {"1": _step(first), "2": _step(second), "3": {"done": mixed["done"]}},
+        "steps": {"1": _step(first), "2": _step(second), "3": {"done": mixed["done"]},
+                  "7": {"done": connect["done"]}},
         "mixed": mixed,
+        "connect": connect,
         "tree": tables.stages(),
         "plan": _plan(rooms),
         "uses": [{"id": u.id, "label": u.label, "list": u.list} for u in tables.uses().values()],

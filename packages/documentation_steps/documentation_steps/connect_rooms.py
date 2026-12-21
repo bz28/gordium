@@ -1,0 +1,570 @@
+"""Step 07, Connect rooms (2025 BCNYS 1016.2 items 2, 4, 5 and 6, and 1016.2.1; rules/connect_rooms.yaml).
+
+Every door of a ticked floor is one record with the two spaces it joins (the read's `connect`, read_format.md). From each
+room every way to every exit is followed at once, through doors, corridors and other rooms, and each way is judged:
+
+    ok    every door on it can be passed by the room's people and every space on it may be crossed
+    ask   the same, but for a room on it the architect hasn't answered for (can it be locked, may a way out pass through it)
+    hold  something else isn't known: a door's access, whether a door is an exit, a use, a case this version doesn't trace
+    cut   a door or a space on it rules it out, whatever is answered later
+
+A room connects only by an `ok` way to a door the architect confirmed as an exit. Nothing unanswered ever counts: taking
+an answer away, or saying a door or a room can be locked, can only take ways away (tests/test_step7.py).
+
+Step 07 stands apart from Gordium Setup and Gordium Check: it reads only the steps' own marks, and measures no lengths.
+"""
+import heapq
+import math
+from dataclasses import dataclass, field
+
+from . import tables
+from .finding import FAILS, FIX, MARK, PASS, PASSES, REVIEW, ask, item
+
+STEP = 7
+CONNECT = "connect"                  # the mark's name in a write (DocJob.cs: "Gordium: Connect rooms")
+OK, ASK, HOLD, CUT = "ok", "ask", "hold", "cut"
+OUTSIDE = "outside"
+PUBLIC, STAFF, LOCKED = "Public", "Staff only", "Can be locked"
+CONNECTS, CROSSES, NO_ROUTE, NEEDS = "Connects", "Answer for the room it crosses", "No permitted route", "Needs input"
+
+
+def _t() -> dict:
+    return tables._read("connect_rooms")
+
+
+def quote(key: str) -> str:
+    return _t()["quotes"][key]
+
+
+def _is(use, kind: str) -> bool:
+    return use is not None and use.id in _t()["uses"][kind]
+
+
+# ---- what the architect said ------------------------------------------------------------------------------------------
+
+def said(text, scope: str) -> dict:
+    """The answers kept on a door or a room, read strictly: an answer that isn't one of the listed ones, or a question
+    answered twice differently, is left out, so it is asked again and never taken for another."""
+    known, out, twice = _t()["answers"][scope], {}, set()
+    for part in (text if isinstance(text, str) else "").split(";"):
+        key, eq, value = part.partition("=")
+        key, value = key.strip(), value.strip()
+        if eq and key in known and value in known[key]["answers"] and out.setdefault(key, value) != value:
+            twice.add(key)
+    return {k: v for k, v in out.items() if k not in twice}
+
+
+def write_said(answers: dict, scope: str) -> str:
+    return "; ".join(f"{k}={answers[k]}" for k in _t()["answers"][scope] if answers.get(k) is not None)
+
+
+# ---- the floor as doors and spaces ------------------------------------------------------------------------------------
+
+def _point(p):
+    ok = isinstance(p, (list, tuple)) and len(p) == 2 and all(isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) for v in p)
+    return (float(p[0]), float(p[1])) if ok else None
+
+
+@dataclass
+class Space:
+    """A placed room of the floor, as a way out meets it."""
+    id: str
+    name: str
+    use: object                     # tables.Use, or None while Step 01 hasn't confirmed it
+    group: str | None               # its occupancy group as it stands (Step 02; "none": it needs none), None while not settled
+    at: tuple | None
+    said: dict
+
+    @property
+    def staff(self) -> bool:
+        return _is(self.use, "staff")
+
+
+@dataclass
+class Door:
+    """A door, or a place two rooms meet with no door (`join`), recorded once with the two spaces it joins."""
+    id: str
+    level: str
+    sides: tuple                    # a room's id, or None where no room is
+    at: tuple | None
+    said: dict
+    join: bool = False
+    n: int = 0                      # its number on the floor, 1 up; a join has none
+    mark: str | None = None
+    leads: str | None = None        # set for a door that may be an exit: OUTSIDE, or the stair's room id
+    broken: str | None = None       # why nothing is followed through it
+
+    @property
+    def label(self) -> str:
+        return "Opening" if self.join else f"Door {self.n}" + (f" ({self.mark})" if self.mark else "")
+
+    @property
+    def exit(self):
+        """Yes, No, or None while not confirmed; only a door that may be an exit has an answer."""
+        return self.said.get("exit") if self.leads else None
+
+    @property
+    def access(self):
+        return self.said.get("access")
+
+    def other(self, space: str):
+        return self.sides[1] if self.sides[0] == space else self.sides[0]
+
+
+@dataclass
+class Floor:
+    level: dict
+    spaces: dict = field(default_factory=dict)          # by room id
+    doors: list = field(default_factory=list)           # doors, then joins
+    of: dict = field(default_factory=dict)              # a space's doors and joins
+
+    def name(self, space) -> str:
+        return "outside" if space in (None, OUTSIDE) else self.spaces[space].name if space in self.spaces else "a room that wasn't read"
+
+    def open_stair(self, space: str) -> bool:
+        """A stair every door into which the architect said is no exit: crossed like any room. While one is an exit, or
+        not answered, nothing crosses it."""
+        return all(d.exit == "No" for d in self.of.get(space, []) if d.leads == space)
+
+
+def _group(r) -> str | None:
+    """The room's group as it stands: the one the architect approved, unless Step 02 works out that the code doesn't allow
+    it; else the one group the code gives; None while it isn't settled."""
+    o = r.decision.outcome if getattr(r, "decision", None) else None
+    if r.approved:
+        return r.approved if o is None or r.approved in o.groups else None
+    return o.groups[0] if o is not None and len(o.groups) == 1 and o.settled else None
+
+
+def floors(read: dict, levels: list[dict], rooms: list) -> dict | None:
+    """Each ticked level's doors and spaces; None when the read has no doors (an add-in from before Step 07)."""
+    got = read.get(CONNECT)
+    if not isinstance(got, dict):
+        return None
+    points = {r.get("id"): r for r in got.get("rooms") or [] if isinstance(r, dict)}
+    out = {}
+    for lv in levels:
+        f = Floor(lv)
+        for r in rooms:
+            if r.raw.get("level") == lv["id"] and r.raw["state"] == "placed":
+                mine = points.get(r.id) or {}
+                f.spaces[r.id] = Space(r.id, r.name, r.use, _group(r), _point(mine.get("at")), said(mine.get(CONNECT), "room"))
+        seen = set()
+        for join, listed in ((False, got.get("doors")), (True, got.get("joins"))):
+            for d in listed or []:
+                if not isinstance(d, dict) or d.get("level") != lv["id"] or not isinstance(d.get("id"), str) or d["id"] in seen:
+                    continue
+                seen.add(d["id"])
+                sides = d.get("sides") if isinstance(d.get("sides"), list) and len(d["sides"]) == 2 else [None, None]
+                sides = tuple(s if isinstance(s, str) and s else None for s in sides)
+                mark = d.get("mark").strip() if isinstance(d.get("mark"), str) and d.get("mark").strip() else None
+                f.doors.append(Door(d["id"], lv["id"], sides, _point(d.get("at")), {} if join else said(d.get(CONNECT), "door"), join, mark=mark))
+        doors = sorted((d for d in f.doors if not d.join), key=lambda d: (d.at or (math.inf, math.inf), d.id))
+        for n, d in enumerate(doors, 1):
+            d.n = n
+        for d in f.doors:
+            a, b = d.sides
+            unread = [s for s in d.sides if s is not None and s not in f.spaces]
+            if unread:
+                d.broken = "a room on one side of it wasn't read (it is on another floor, or not placed)"
+            elif a is None and b is None:
+                d.broken = "no room is on either side of it"
+            elif a == b:
+                d.broken = "the same room is on both sides of it"
+            elif d.join and None in d.sides:
+                d.broken = "a room is on one side of it only"
+            if d.broken:
+                continue
+            for s in d.sides:
+                if s is not None:
+                    f.of.setdefault(s, []).append(d)
+            if d.join:
+                continue
+            stairs = [s for s in d.sides if s is not None and _is(f.spaces[s].use, "stair")]
+            if None in d.sides:
+                d.leads = OUTSIDE
+            elif len(stairs) == 1:
+                d.leads = stairs[0]
+        out[lv["id"]] = f
+    return out
+
+
+# ---- judging a door and a space, for the room the way out starts in ----------------------------------------------------
+
+@dataclass(frozen=True)
+class Said:
+    """How a door or a space counts on a way out: its state, why in words, the code it stands on, and what to answer."""
+    state: str
+    why: str = ""
+    cite: str = "1016.2"
+    key: str | None = None          # the task that settles it (one answer settles it for every room that waits on it)
+    kind: str = MARK
+    room: str | None = None         # the room whose two answers decided it, or would
+    elements: tuple = ()
+
+
+GOOD = Said(OK)
+
+
+def judge_door(f: Floor, o: Space, d: Door) -> Said:
+    if d.join:
+        return GOOD
+    if d.access is None:
+        return Said(HOLD, f"who can pass {d.label} isn't answered yet", key="connect:access", elements=(d.id,))
+    if d.access == LOCKED:
+        return Said(CUT, f"{d.label} can be locked", "1010.2", elements=(d.id,))
+    if d.access == STAFF and not o.staff:
+        return Said(CUT, f"{d.label} is staff only, and the public use {o.name} (Gordium's reading)", elements=(d.id,))
+    return GOOD
+
+
+def judge_space(f: Floor, o: Space, x: Space) -> Said:
+    """Whether a way out from `o` may cross `x` (never asked of the room it starts in, nor of the exit it ends at)."""
+    e = (x.id,)
+    if x.use is None:
+        return Said(HOLD, f"{x.name}'s use isn't confirmed yet (step 01)", key=f"use:{x.id}", elements=e)
+    if _is(x.use, "corridor"):
+        return GOOD
+    if _is(x.use, "elevator"):
+        return Said(CUT, f"it crosses {x.name}, an elevator", "1003.7", elements=e)
+    if _is(x.use, "not_traced"):
+        return Said(HOLD, f"it crosses {x.name}: a way out through a shaft or void isn't followed in this version", key=f"connect:by_hand:{x.id}", elements=e)
+    if _is(x.use, "stair") and not f.open_stair(x.id):
+        return Said(HOLD, f"it crosses {x.name}: say of every door into this stair whether it is an exit", key=f"connect:stair:{x.id}", elements=e)
+    if _is(o.use, "home") and _is(x.use, "sleeping_or_bath"):
+        return Said(CUT, f"from {o.name} it leads through {x.name}, a sleeping area, toilet room or bathroom", "1016.2 item 5", elements=e)
+    if _is(x.use, "sleeping_or_bath") and _is(o.use, "unit_part"):
+        # item 5 has no exception, and an answer never overrides it: whether this room is part of a dwelling unit isn't known
+        return Said(HOLD, f"it leads through {x.name}, a sleeping area, toilet room or bathroom: not allowed from a room of a dwelling unit, and this "
+                          f"version can't tell whether {o.name} is one", "1016.2 item 5", key=f"connect:by_hand:{x.id}", elements=e)
+    if _is(x.use, "kitchen"):
+        if _is(o.use, "home"):
+            return Said(HOLD, f"it crosses {x.name}, a kitchen: allowed only inside the same dwelling or sleeping unit, which this version can't tell",
+                        "1016.2 item 6 exception 1", key=f"connect:by_hand:{x.id}", elements=e)
+        return Said(CUT, f"it crosses {x.name}, a kitchen", "1016.2 item 6", elements=e)
+    if _is(x.use, "storage"):
+        if "M" in (o.group, x.group) or None in (o.group, x.group):
+            return Said(HOLD, f"it crosses {x.name}, a storage room: a Group M stockroom may be crossed on four conditions, which this version doesn't check",
+                        "1016.2 item 6 exception 2", key=f"connect:by_hand:{x.id}", elements=e)
+        return Said(CUT, f"it crosses {x.name}, a storage room", "1016.2 item 6", elements=e)
+    if _is(x.use, "closet"):
+        return Said(CUT, f"it crosses {x.name}, a closet", "1016.2 item 6", elements=e)
+    if _is(x.use, "similar"):
+        return Said(HOLD, f"it crosses {x.name}: whether that is a space \"used for similar purposes\" to a kitchen, storage room or closet is a person's call",
+                    "1016.2 item 6", key=f"connect:by_hand:{x.id}", elements=e)
+    if _is(x.use, "unit") and not _is(o.use, "unit_part"):
+        return Said(CUT, f"it crosses {x.name}, a dwelling or sleeping unit", "1016.2.1", elements=e)
+    for s in (o, x):
+        if s.group is None:         # it may be Group H, which item 2 doesn't cover
+            return Said(HOLD, f"{s.name}'s occupancy group isn't settled yet (step 02)", "1016.2 item 2", key=f"group:{s.id}", elements=(s.id,))
+    if any(s.group.startswith("H-") for s in (o, x)):
+        return Said(HOLD, f"it crosses {x.name}: Group H rooms follow 1016.2 item 3, which this version doesn't trace", "1016.2 item 3",
+                    key=f"connect:by_hand:{x.id}", elements=e)
+    if x.said.get("lockable") == "Yes":
+        return Said(CUT, f"{x.name} can be locked", "1016.2 item 4", room=x.id, elements=e)
+    if x.said.get("pass_through") == "No":
+        return Said(CUT, f"a way out may not pass through {x.name}", "1016.2 item 2", room=x.id, elements=e)
+    if x.said.get("lockable") is None or x.said.get("pass_through") is None:
+        return Said(ASK, f"nobody has answered for {x.name} yet", "1016.2 item 2", key=f"connect:room:{x.id}", room=x.id, elements=e)
+    return Said(OK, room=x.id)
+
+
+# ---- tracing ----------------------------------------------------------------------------------------------------------
+
+_COST = {OK: (0, 0, 0, 1), ASK: (0, 0, 1, 1), HOLD: (0, 1, 0, 1), CUT: (1, 0, 0, 1)}
+_NONE = (0, 0, 0, 0)
+
+
+def _add(a: tuple, *more) -> tuple:
+    for b in more:
+        a = tuple(x + y for x, y in zip(a, b))
+    return a
+
+
+def _state(cost: tuple) -> str:
+    return CUT if cost[0] else HOLD if cost[1] else ASK if cost[2] else OK
+
+
+@dataclass
+class Way:
+    """The best way from a room to one exit door: fewest things that rule it out, then fewest things not known, then
+    fewest doors."""
+    exit: Door
+    cost: tuple
+    steps: list                     # (door, the space it leads into; None past the exit door), from the room outwards
+    said: list                      # what was said of each door and space on it that isn't plainly fine, in order
+
+    @property
+    def state(self) -> str:
+        return _state(self.cost)
+
+
+def _search(f: Floor, o: Space, start: str, cost0: tuple = _NONE, banned=frozenset()):
+    """Every space reached from `start`, and every exit door, each at its least cost (how many things on the way there
+    rule it out, aren't known, are asked; then how many doors). Doors and spaces that rule a way out are still followed,
+    at a cost, so that a room with no permitted way can be told why."""
+    dist, prev, exits = {start: cost0}, {}, {}
+    heap = [(cost0, start)]
+    while heap:
+        cost, s = heapq.heappop(heap)
+        if cost > dist[s]:
+            continue
+        for d in f.of.get(s, []):
+            through = _add(cost, _COST[judge_door(f, o, d).state])
+            if d.leads and d.leads != s and d.exit != "No":
+                # an exit, or a door that may be one: the way ends here, counted only once the architect confirms it
+                arrive = through if d.exit == "Yes" else _add(through, (0, 1, 0, 0))
+                if d.id not in exits or (arrive, s) < exits[d.id]:
+                    exits[d.id] = (arrive, s)
+                continue
+            t = d.other(s)
+            if t is None or t in banned:        # a door to the outside the architect said is no exit leads nowhere
+                continue
+            into = _add(through, (0, 0, 0, 0) if t == o.id else _COST[judge_space(f, o, f.spaces[t]).state][:3] + (0,))
+            if t not in dist or into < dist[t]:
+                dist[t], prev[t] = into, (s, d)
+                heapq.heappush(heap, (into, t))
+    return dist, prev, exits
+
+
+def _steps(prev: dict, start: str, end: str) -> list:
+    steps = []
+    while end != start:
+        s, d = prev[end]
+        steps.append((d, end))
+        end = s
+    return steps[::-1]
+
+
+def ways(f: Floor, o: Space) -> list[Way]:
+    """The best way from the room to each exit door it can reach at all, the doors in their order on the floor."""
+    dist, prev, exits = _search(f, o, o.id)
+    out = []
+    for d in (d for d in f.doors if d.id in exits):
+        cost, last = exits[d.id]
+        steps = _steps(prev, o.id, last) + [(d, None)]
+        notes = []
+        for door, into in steps:
+            notes.append(judge_door(f, o, door))
+            if into is None and door.exit != "Yes":
+                notes.append(Said(HOLD, f"{door.label} isn't confirmed as an exit yet", key=f"connect:exit:{door.id}", elements=(door.id,)))
+            if into is not None:
+                notes.append(judge_space(f, o, f.spaces[into]))
+        out.append(Way(d, cost, steps, [n for n in notes if n.state != OK]))
+    return out
+
+
+def reached(f: Floor, o: Space) -> list[Door]:
+    """The exit doors the room reaches by a way that counts."""
+    return [w.exit for w in ways(f, o) if w.state == OK]
+
+
+def _distinct(sets: list) -> bool:
+    """Whether one exit can be taken from each set, no exit twice."""
+    def pick(i, used):
+        return i == len(sets) or any(pick(i + 1, used | {e}) for e in sorted(sets[i] - used))
+    return pick(0, frozenset())
+
+
+def different_exits(f: Floor, room: str, space: str, leave: list[list[str]]) -> bool | None:
+    """THE SEAM FOR STEP 06. Step 06 stops a room's path at its first decision point and asks the architect to tick that
+    each way there leads to a different exit. Once the routes are traced this answers it, so Step 06's tick can be made
+    (True) or cleared (False) by Gordium; None while an unanswered door or room on those ways leaves it open (the tick
+    stays the architect's, and is never made).
+
+    `room`: the room the path starts in. `space`: the space the decision point is in (the room itself, or a corridor).
+    `leave`: for each way at the point, the ids of the doors or joins of `space` that way goes on through (a door that is
+    an exit counts as that exit). True only when each way reaches, by ways that count for this room and without coming
+    back through `space`, an exit the other ways don't need: one different exit for each way."""
+    if len(leave) < 2 or room not in f.spaces or space not in f.spaces:
+        raise ValueError("a decision point has a room, a space and two ways or more")
+    o = f.spaces[room]
+    to_space, _, _ = _search(f, o, o.id)
+    if space not in to_space:
+        return False
+    sure, may = [], []
+    for way in leave:
+        got = {}
+        for d in (d for d in f.of.get(space, []) if d.id in way):
+            through = _add(to_space[space], _COST[judge_door(f, o, d).state])
+            if d.leads and d.leads != space and d.exit != "No":
+                found = {d.id: (through if d.exit == "Yes" else _add(through, (0, 1, 0, 0)), space)}
+            else:
+                t = d.other(space)
+                if t is None:
+                    continue
+                into = through if t == o.id else _add(through, _COST[judge_space(f, o, f.spaces[t]).state][:3] + (0,))
+                found = _search(f, o, t, into, frozenset({space}))[2]
+            for e, (cost, _) in found.items():
+                if e not in got or cost < got[e]:
+                    got[e] = cost
+        sure.append({e for e, c in got.items() if _state(c) == OK})
+        may.append({e for e, c in got.items() if _state(c) != CUT})
+    return True if _distinct(sure) else None if _distinct(may) else False
+
+
+# ---- the answer -------------------------------------------------------------------------------------------------------
+
+def _names(words: list[str]) -> str:
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
+def _exit_name(f: Floor, d: Door) -> str:
+    return f"{d.label} to " + ("the outside" if d.leads == OUTSIDE else f.name(d.leads))
+
+
+def _door_view(f: Floor, d: Door) -> dict:
+    joins = " – ".join(f.name(s) for s in d.sides)
+    out = {"id": d.id, "n": d.n, "label": d.label, "joins": joins, "level": d.level, "at": list(d.at) if d.at else None,
+           "access": d.access, "broken": d.broken, "exit": None}
+    if d.leads:
+        out["exit"] = {"value": d.exit, "to": "Leads outside: no room on its far side" if d.leads == OUTSIDE else f"Opens into {f.name(d.leads)}"}
+    return out
+
+
+def _points(o: Space, w: Way) -> list:
+    return [list(p) for p in [o.at, *(d.at for d, _ in w.steps)] if p is not None]
+
+
+def _cite(key: str) -> tuple:
+    return key.split()[0], quote(key)
+
+
+def _room(f: Floor, o: Space) -> dict:
+    lv = f.level
+    more = {"room": o.id, "level": [lv["id"]], "elements": [o.id], "used_by": "Staff" if o.staff else "The public"}
+
+    def needs(reason, key, headline, kind=MARK, elements=(), cite="1016.2", **also):
+        section, words = _cite(cite)
+        return item(f"connect:{o.id}", STEP, "connect_rooms", o.name, REVIEW, section, words, reason=reason, verdict=also.pop("verdict", NEEDS),
+                    asks=[ask(kind, key, headline, elements or [o.id])], **more, **also)
+
+    if o.use is None:
+        return needs("Its use isn't confirmed yet (step 01).", f"use:{o.id}", "Confirm its use in step 01", ways=[], doors=[], crossed=[], reaches=[])
+    found = ways(f, o)
+    doors, crossed = {}, {}
+    for w in found:
+        for d, into in w.steps:
+            if not d.join:
+                doors.setdefault(d.id, _door_view(f, d))
+            if into is not None:
+                x = f.spaces[into]
+                s = judge_space(f, o, x)
+                crossed.setdefault(x.id, {"room": x.id, "name": x.name, "corridor": _is(x.use, "corridor"), "asked": s.room is not None,
+                                          "lockable": x.said.get("lockable"), "pass_through": x.said.get("pass_through"),
+                                          "state": s.state, "why": s.why or None})
+    shown = [{"exit": w.exit.id, "label": _exit_name(f, w.exit), "state": w.state, "points": _points(o, w),
+              "stops": [list(p) for n in w.said if n.state == CUT for p in [_at(f, n)] if p]} for w in found]
+    more.update(ways=shown, doors=list(doors.values()), crossed=list(crossed.values()))
+    good = [w for w in found if w.state == OK]
+    if good:
+        names = _names([_exit_name(f, w.exit) for w in good])
+        reason = f"Reaches {names}." if len(good) > 1 else f"Reaches {names} only. Step 09 checks how many exits are needed."
+        return item(f"connect:{o.id}", STEP, "connect_rooms", o.name, PASSES, *_cite("1016.2"), reason=reason, verdict=CONNECTS,
+                    reaches=[_exit_name(f, w.exit) for w in good], **more)
+    more["reaches"] = []
+    asking = [w for w in found if w.state == ASK]
+    if asking:
+        rooms = list(dict.fromkeys(n.room for w in asking for n in w.said if n.state == ASK))
+        names = _names([f.spaces[r].name for r in rooms])
+        return needs(f"Its way out crosses {names}: say whether it can be locked, and whether a way out may pass through it.",
+                     f"connect:room:{rooms[0]}", f"Answer for {names}", elements=rooms, cite="1016.2 item 2", verdict=CROSSES)
+    holding = [w for w in found if w.state == HOLD]
+    if holding:
+        first = min(holding, key=lambda w: w.cost)
+        n = next(n for n in first.said if n.state == HOLD)
+        headline = "Say who can pass each door" if n.key == "connect:access" else n.why[0].upper() + n.why[1:]
+        return needs(f"Its way out can't be counted yet: {n.why}.", n.key, headline, elements=n.elements, cite=n.cite)
+    if found:
+        first = min(found, key=lambda w: w.cost)
+        n = next(n for n in first.said if n.state == CUT)
+        section, words = _cite(n.cite)
+        return item(f"connect:{o.id}", STEP, "connect_rooms", o.name, FAILS, section, words, reason=f"Its way out doesn't count: {n.why}.",
+                    verdict=NO_ROUTE, **more)
+    return _no_way(f, o, needs)
+
+
+def _at(f: Floor, n: Said):
+    """Where on the plan a thing that rules a way out is: the door, or the room's own point."""
+    for e in n.elements:
+        if e in f.spaces:
+            return f.spaces[e].at
+        d = next((d for d in f.doors if d.id == e), None)
+        if d is not None:
+            return d.at
+    return None
+
+
+def _no_way(f: Floor, o: Space, needs) -> dict:
+    """No door of the floor that is, or may be, an exit is reached at all: never a fail on what the model may just not show."""
+    reach, _, _ = _search(f, o, o.id)
+    lv = f.level["name"]
+    if not f.of.get(o.id):
+        return needs("No door joins it to another space.", "connect:no_door", "Rooms with no door: give each one, or check its walls", FIX)
+    stairs = [f.spaces[s].name for s in reach if s != o.id and _is(f.spaces[s].use, "stair")]
+    if stairs:
+        return needs(f"It reaches {_names(stairs)}, which isn't an exit (an open stair), and no exit on this floor: this version doesn't follow a way out "
+                     "to another floor.", f"connect:by_hand:{o.id}", "A way out by an open stair isn't followed in this version")
+    may = [d for d in f.doors if d.leads]
+    if not may:
+        return needs(f"No door on {lv} leads outside or into a stair.", f"connect:no_exit:{f.level['id']}",
+                     f"{lv}: no door leads outside or into a stair", FIX, [])
+    if all(d.exit == "No" for d in may):
+        return needs(f"No door on {lv} is confirmed as an exit.", f"connect:no_exit:{f.level['id']}", f"{lv}: confirm which doors are exits",
+                     elements=[d.id for d in may])
+    return needs("No way from it to an exit was found.", f"connect:cut_off:{f.level['id']}", f"{lv}: rooms with no way to an exit", FIX)
+
+
+def check(read: dict, levels: list[dict], rooms: list) -> dict:
+    """Step 07's answer: a row for each room of each ticked floor, and each floor's doors."""
+    answers = _t()["answers"]
+    out = {"read": False, "items": [], "levels": [], "done": False, "note": _t()["staff_only_note"],
+           "answers": {scope: {k: {"ask": a["ask"], "answers": a["answers"]} for k, a in said_.items()} for scope, said_ in answers.items()}}
+    all_ = floors(read, levels, rooms)
+    if all_ is None:
+        return out
+    out["read"] = True
+    for lv in levels:
+        f = all_[lv["id"]]
+        doors = [d for d in f.doors if not d.join]
+        out["levels"].append({"id": lv["id"], "name": lv["name"], "doors": len(doors), "joins": len(f.doors) - len(doors),
+                              "unanswered": [d.id for d in doors if d.access is None],
+                              "exits": [_door_view(f, d) for d in doors if d.leads],
+                              "marks": [_door_view(f, d) for d in doors if d.at]})
+        for o in f.spaces.values():
+            if not any(_is(o.use, k) for k in ("corridor", "stair", "elevator", "not_traced")):
+                out["items"].append(_room(f, o))
+    out["done"] = bool(out["items"]) and all(i["filter"] == PASS for i in out["items"])
+    return out
+
+
+# ---- what a click writes ----------------------------------------------------------------------------------------------
+
+def element(read: dict, id_: str) -> tuple:
+    """The door or the room a mark is kept on, as the read lists it, and which of the two it is."""
+    got = read.get(CONNECT) if isinstance(read.get(CONNECT), dict) else {}
+    for scope, key in (("door", "doors"), ("room", "rooms")):
+        for e in got.get(key) or []:
+            if isinstance(e, dict) and e.get("id") == id_:
+                return e, scope
+    raise ValueError("that door or room isn't in the model any more: check again")
+
+
+def writes(read: dict, action: dict) -> tuple:
+    """One answer on one door or room (value null takes it back); or `all_public`: every door on the levels given that
+    has no answer yet is Public, the one click before the exceptions are changed."""
+    if action.get("all_public"):
+        on = action.get("levels")
+        doors = [d for d in (read.get(CONNECT) or {}).get("doors") or []
+                 if isinstance(d, dict) and (on is None or d.get("level") in on) and "access" not in said(d.get(CONNECT), "door")]
+        if not doors:
+            raise ValueError("every door already has an answer")
+        return "Doors: all public, none lockable", [(d["id"], CONNECT, write_said({**said(d.get(CONNECT), "door"), "access": PUBLIC}, "door")) for d in doors]
+    e, scope = element(read, action.get("element"))
+    key, value = action.get("key"), action.get("value")
+    known = _t()["answers"][scope].get(key)
+    if known is None or value is not None and value not in known["answers"]:
+        raise ValueError(f"{known['short'] if known else key}: {value} isn't an answer")
+    now = said(e.get(CONNECT), scope)
+    now[key] = value
+    return known["short"], [(e["id"], CONNECT, write_said(now, scope))]

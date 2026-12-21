@@ -1,0 +1,61 @@
+# Step 07, Connect rooms: 2025 BCNYS 1016.2 (egress through intervening spaces) items 2, 4, 5 and 6 and 1016.2.1.
+# Every quote is read back from the code's text by tests/test_step7.py (PDF pages 340 to 341; 1010.2 on 324, 1003.7 on 311).
+
+# What the architect answers here, kept as text in the mark "Gordium: Connect rooms" on the Door or the Room
+# ("exit=Yes; access=Public"). The first answer of each is the one that lets a way out count.
+answers:
+  door:
+    exit:
+      ask: Is this door an exit?
+      short: Exit door
+      answers: ['Yes', 'No']
+    access:
+      ask: Who can pass this door?
+      short: Door access
+      answers: [Public, Staff only, Can be locked]
+  room:
+    lockable:
+      ask: Can it be locked?
+      short: Room can be locked
+      answers: ['No', 'Yes']
+    pass_through:
+      ask: May a way out pass through it?
+      short: Way out through room
+      answers: ['Yes', 'No']
+
+# "Staff only" is Gordium's reading of Iwo's deck (page 23, "A restricted door removes that route"), not the code's wording.
+staff_only_note: '"Staff only" is Gordium''s reading of Iwo''s deck (page 23), not the code''s wording: a staff-only door is no way out for a room the public uses.'
+
+# What a room is, for the way out, by its confirmed use (Step 01; ids of rules/uses.yaml).
+uses:
+  corridor: [corridor]                       # crossed with no question
+  stair: [stair]                             # a door into one is suggested as an exit; never traced from
+  elevator: [elevator]                       # 1003.7: no part of a way out
+  not_traced: [shaft]                        # no way out is followed through one in this version
+  kitchen: [commercial_kitchen]              # item 6
+  storage: [storage, warehouse, hazard_storage, cold_storage]      # item 6
+  closet: [closet, janitor]                  # item 6
+  # item 6, "spaces used for similar purposes": not defined by the code, so a way through one is never passed nor failed here
+  similar: [mechanical, data_center, laundry, workroom]
+  unit: [dwelling_unit, live_work, guest_room, lodging_room, dormitory]      # 1016.2.1: a whole dwelling or sleeping unit
+  # item 5: "from dwelling units or sleeping areas" ... "through other sleeping areas, toilet rooms or bathrooms"
+  home: [dwelling_unit, dwelling_sleeping, dwelling_living, home_office, live_work, guest_room, lodging_room, dormitory]
+  sleeping_or_bath: [dwelling_sleeping, guest_room, lodging_room, dormitory, toilet]
+  # a room that may be part of a dwelling or sleeping unit: crossing the unit from it is asked, not refused (1016.2.1), and
+  # a way from it through a sleeping area, toilet room or bathroom is never passed (item 5), since which unit it is in isn't known
+  unit_part: [dwelling_sleeping, dwelling_living, home_office, toilet, closet, laundry, storage, corridor, lobby, stair]
+  # who uses a room is taken from its use (Gordium's reading): these are staff's, every other room the public's
+  staff: [commercial_kitchen, storage, cold_storage, hazard_storage, mechanical, data_center, janitor]
+
+quotes:
+  '1016.2': Egress through intervening spaces shall comply with this section.
+  1016.2 item 2: In other than Group H occupancies, egress from a room or space is allowed to pass through adjoining or intervening rooms or areas provided that such adjoining rooms or areas and the area served are accessory to one or the other and provide a discernible path of egress travel to an exit.
+  1016.2 item 3: In Group H occupancies, egress from a room or space is allowed to pass through adjoining or intervening rooms or areas provided that such adjoining rooms or areas are the same or lesser hazard occupancy group and provide a discernible path of egress travel to an exit.
+  1016.2 item 4: An exit access shall not pass through a room that can be locked to prevent egress.
+  1016.2 item 5: Means of egress from dwelling units or sleeping areas shall not lead through other sleeping areas, toilet rooms or bathrooms.
+  1016.2 item 6: Egress shall not pass through kitchens, storage rooms, closets or spaces used for similar purposes.
+  1016.2 item 6 exception 1: Means of egress are not prohibited through a kitchen area serving adjoining rooms constituting part of the same dwelling unit or sleeping unit.
+  1016.2 item 6 exception 2: 'Means of egress are not prohibited through stockrooms in Group M occupancies where all of the following are met:'
+  1016.2.1: Where more than one tenant occupies any one floor of a building or structure, each tenant space, dwelling unit and sleeping unit shall be provided with access to the required exits without passing through adjacent tenant spaces, dwelling units and sleeping units.
+  '1010.2': Except as specifically permitted by this section, egress doors shall be readily openable from the egress side without the use of a key or special knowledge or effort.
+  '1003.7': Elevators, escalators and moving walks shall not be used as a component of a required means of egress from any other part of the building.

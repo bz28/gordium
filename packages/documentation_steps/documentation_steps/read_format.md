@@ -20,6 +20,7 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `groups_elsewhere` | array | Floor by floor: each room on a level whose plan wasn't chosen that has an occupancy group, as `{level, elevation_ft, group, area_sf}` (level by name; `area_sf` null for a room not enclosed, whose area is then unknown; a redundant room is left out). A level lower than the lowest ticked story is taken as a basement only when that story is given as story 1. Step 03 counts these groups for the building (508.1), and each such level as another story; rooms there with no group don't count | `[]` when none; absent in an older read |
 | `empty_areas` | array | Enclosed areas with no room, on those levels. `[]` means none were found | Null if they could not be read: no phase, a read-only document, a transaction already open, or Revit refused a level. The checker then asks for another check |
 | `building` | object | Marks on Project Information | `{}` if the project has no Project Information |
+| `connect` | object | Step 07: the doors of those levels, the places two rooms meet with no door, and each room's point and answers (below) | Absent in a read from before Step 07: no room is then said to connect |
 
 ## `elsewhere[]`
 
@@ -84,6 +85,25 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
 | `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group and stated area, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120; ...` (step 03; `story` is the level's number above grade plane) | Nothing saved |
 | `setup` | object | Gordium Setup's own marks on Project Information, read only: `construction_type` and `sprinkler_system` (text), `stories_above_grade` (integer). They answer step 03's building questions first | `{}`, or a key left out, when Setup has no value |
 | `dwelling_units` | integer | Gordium's own dwelling unit count. Read only. If above 0, it answers the `dwelling_units` fact. If the two differ, the question is asked again | Absent, not set, or not an integer parameter |
+
+## `connect`
+
+Step 07 (Connect rooms) reads only this, the rooms' confirmed uses and their groups. `apps/revit_documentation/src/ConnectRead.cs` writes it and `connect_rooms.py` reads it. Every door is listed once, with the two spaces it joins.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `doors[]` | array | Each door of the ticked levels, in the phase read: `id`, `level` (level id), `at` (`[x, y]` in feet, the door's place on the plan), `sides` (two entries: the id of the room on each side, as Revit gives it, null where no room is), `mark` (the door's Mark, null if blank) and `connect` (the text of its `Gordium: Connect rooms` mark, null if blank) |
+| `joins[]` | array | Each place two rooms meet at a room separation line with no wall between them: `id`, `level`, `at`, `sides` (two room ids). Crossed like an open doorway; nothing is asked of it |
+| `rooms[]` | array | For each placed room: `id`, `at` (`[x, y]`, the room's own point) and `connect` (the text of its `Gordium: Connect rooms` mark, null if blank) |
+
+A door with a side that is not one of the read's placed rooms on its own level is followed nowhere. Points are used only to draw the routes and to number the doors; no length is measured.
+
+The mark text is `key=value` pairs separated by semicolons, read strictly (an answer that isn't listed in `rules/connect_rooms.yaml`, or a key given twice differently, counts as unanswered):
+
+```
+exit=Yes; access=Public              on a Door: exit Yes/No, access Public / Staff only / Can be locked
+lockable=No; pass_through=Yes        on a Room: lockable No/Yes, pass_through Yes/No
+```
 
 ## Example
 

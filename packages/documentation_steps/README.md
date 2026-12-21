@@ -21,6 +21,7 @@ each room is, what is asked, and what passes. A click asks it what to write; the
 | `documentation_steps/rules/groups.yaml`, `steps.yaml` | Groups and their colours, the steps. Table 1004.5's factors are read from the Building Code rulebook (`regulations/.../records/occupant_load_factors.yaml`) |
 | `documentation_steps/stage1.py` | Steps 01 and 02 |
 | `documentation_steps/room_use.py`, `group.py` | The suggested use from a room's name; the group from a use and its facts |
+| `documentation_steps/connect_rooms.py`, `rules/connect_rooms.yaml` | Step 07, Connect rooms (1016.2, 1016.2.1): every room traced through the floor's doors to each exit; `different_exits` answers Step 06's "each way leads to a different exit" |
 | `documentation_steps/actions.py` | What a click writes |
 | `tests/` | The tests; `test_quotes.py` checks every quote letter for letter against the code's text, kept outside the repo (skipped without it: `$GORDIUM_DOCS_CODE_BOOK`) |
 

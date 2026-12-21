@@ -2,14 +2,15 @@
 written but by a click, and each click is one undo."""
 import copy
 
-from . import mixed_use, stage1, stated, tables
+from . import connect_rooms, mixed_use, stage1, stated, tables
 
 USE, FACTS, GROUP, NOT_ROOMS, OCCUPANCY, MIXED = "use", "facts", "group", "not_rooms", "occupancy", "mixed_use"
 PROJECT = "project"
 
 
 def writes(read: dict, action: dict) -> dict:
-    do = {"use": _use, "fact": _fact, "group": _group, "not_rooms": _not_rooms, "mixed": _mixed, "several": _several}.get(action.get("do"))
+    do = {"use": _use, "fact": _fact, "group": _group, "not_rooms": _not_rooms, "mixed": _mixed, "several": _several,
+          "connect": connect_rooms.writes}.get(action.get("do"))
     if do is None:
         raise ValueError(f"no such action: {action.get('do')}")
     undo, got = do(read, action)
@@ -23,7 +24,8 @@ def _several(read, action):
         got = writes(read, one)
         name = got["undo"]
         for w in got["writes"]:
-            on = read.setdefault("building", {}) if w["element"] == PROJECT else next(r for r in read["rooms"] if r["id"] == w["element"])
+            on = connect_rooms.element(read, w["element"])[0] if w["mark"] == connect_rooms.CONNECT \
+                else read.setdefault("building", {}) if w["element"] == PROJECT else next(r for r in read["rooms"] if r["id"] == w["element"])
             on[w["mark"]] = last[w["element"], w["mark"]] = w["text"]
     return name, [(e, m, t) for (e, m), t in last.items()]
 
