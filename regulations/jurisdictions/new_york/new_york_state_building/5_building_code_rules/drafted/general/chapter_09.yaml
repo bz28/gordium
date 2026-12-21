@@ -5101,7 +5101,8 @@ rules:
   kind: flag
   topic: means_of_egress
   title: Group R-2's manual fire alarm system (BCNYS 907.2.9.1)
-  applies_when: occupancy_group in ["R-2", "mixed"]
+  applies_when: occupancy_group in ["R-2", "mixed"] and not (stories_above_lowest_at_most <= 2 and (stories_above_lowest_at_most
+    <= 1 or no_level_below_exit_discharge) and dwelling_units_at_most <= 16)
   met_when: manual_fire_alarm_system
   sources:
   - file: gov.ny.building.2025.pdf
@@ -5164,9 +5165,60 @@ rules:
     expect: met_as_stated
     note: 'Two or more groups with a manual fire alarm system throughout, as the building states it: every group''s
       portion has it: met as stated.'
+  - given:
+      occupancy_group: R-2
+      manual_fire_alarm_system: false
+      stories_above_lowest_at_most: 2
+      no_level_below_exit_discharge: true
+      dwelling_units_at_most: 12
+    expect: not_applicable
+    note: 'Three stories at most, every door out on the lowest (its one level of exit discharge), at most 12 dwelling units
+      and no sleeping units: no unit is three or more stories above the lowest level of exit discharge (condition 1),
+      none more than one story below the highest (condition 2: the lowest is the only one), and 16 or fewer units
+      (condition 3): no condition applies.'
+  - given:
+      occupancy_group: R-2
+      manual_fire_alarm_system: false
+      stories_above_lowest_at_most: 1
+      dwelling_units_at_most: 16
+    expect: not_applicable
+    note: 'Two stories at most, whatever their doors out: no unit can be three stories above the lowest level of exit
+      discharge, nor more than one story below any level of exit discharge; 16 units is not more than 16.'
+  - given:
+      occupancy_group: R-2
+      manual_fire_alarm_system: false
+      stories_above_lowest_at_most: 2
+      no_level_below_exit_discharge: true
+      dwelling_units_at_most: 17
+    expect: needs_review
+    note: 'Seventeen units may be in the building (condition 3: more than 16): a person''s check.'
+  - given:
+      occupancy_group: R-2
+      manual_fire_alarm_system: false
+      stories_above_lowest_at_most: 3
+      no_level_below_exit_discharge: true
+      dwelling_units_at_most: 12
+    expect: needs_review
+    note: 'Four stories may stand one above another: a unit may be three stories above the lowest level of exit
+      discharge (condition 1): a person''s check.'
+  - given:
+      occupancy_group: R-2
+      manual_fire_alarm_system: false
+      stories_above_lowest_at_most: 2
+      dwelling_units_at_most: 12
+    expect: needs_review
+    note: 'Three stories, and a door out may be on an upper one (a hillside''s second level of exit discharge): a unit on
+      the lowest may be two stories below the highest level of exit discharge (condition 2): a person''s check.'
   notes: '907.2.9.1: met as stated where the building states a manual fire alarm system throughout (Revit''s Gordium: Manual
     fire alarm system, the building facts'' marks PR B, 2026-11-28); otherwise a person checks the system; what the
-    model can''t show is a person''s check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.'
+    model can''t show is a person''s check. Hand-drafted in a Claude Code session (2026-11-27, Chapter 9 part d). Met as stated where the architect states it (2026-11-30): shown "Met (as you stated)", quoting the statement, never a pass.
+    Set aside (GOD-93, 2026-12-21) only where none of the three conditions can hold, each on its own measure: (1) no story
+    stands three or more stories above another, every level of the model counted (the lowest level of exit discharge is
+    no lower than the lowest story); (2) no unit more than one story below the highest level of exit discharge: with at
+    most two stories, or with every door to the outside on the lowest story, at its floor, so the lowest story is the
+    only level of exit discharge (never the highest exit door marked); (3) at most 16 units: a building of Group R-2
+    alone whose units are stated all dwelling units, counted from the dwelling units the project states or the rooms''
+    unit marks, never from Gordium''s own grouping of rooms.'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
 - id: general.bc_907_2_9_2_group_r2_smoke_alarms

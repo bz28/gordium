@@ -2169,6 +2169,7 @@ stories_above_lowest_at_most:
   unit: count
   needed_by:
   - general.bc_1009_2_1_elevators_required
+  - general.bc_907_2_9_1_group_r2_fire_alarm
 no_level_below_exit_discharge:
   meaning: 'Nothing of the building lies below its level of exit discharge (2025 BCNYS 202 LEVEL OF EXIT DISCHARGE: "The
     story at the point at which an exit terminates and an exit discharge begins"), as the model''s levels show it (measured,
@@ -2181,6 +2182,7 @@ no_level_below_exit_discharge:
   unit: yes_no
   needed_by:
   - general.bc_1023_8_barrier_at_exit_discharge
+  - general.bc_907_2_9_1_group_r2_fire_alarm
 no_intermediate_level:
   meaning: 'No level of the building has stories both above and below it (2025 BCNYS 1005.6: "the means of egress from
     stories above and below converge at an intermediate level"), as the model''s levels show it (measured,
@@ -2191,6 +2193,18 @@ no_intermediate_level:
   unit: yes_no
   needed_by:
   - general.bc_1005_6_convergence
+dwelling_units_at_most:
+  meaning: 'The most dwelling units and sleeping units the building can contain (2025 BCNYS 907.2.9.1 item 3: "The building
+    contains more than 16 dwelling units or sleeping units"), worked out by Gordium (design_checker/units_at_most.py) from
+    what the architect states: only for a building stated Group R-2 alone whose Group R-2 units are stated all dwelling
+    units (Gordium: R-2 sleeping units), so it contains no sleeping unit; the larger of the dwelling units the project
+    states (Gordium: Dwelling units, with no accessory dwelling unit stated) and each story''s units counted from the
+    rooms'' unit marks (Gordium: Unit) added over every level of the model (a unit on two stories counted twice), never
+    Gordium''s own grouping of rooms. Not measured where the building is stated a high-rise or underground.
+    An upper bound: a rule may be set aside on it, never failed'
+  unit: count
+  needed_by:
+  - general.bc_907_2_9_1_group_r2_fire_alarm
 story_occupant_loads_at_most:
   meaning: 'The most occupants any story of the building can hold (2025 BCNYS Table 1006.3.3: "1-500 2 501-1,000 3"; 1006.3.1:
     "the occupant load of each story ... considered individually"), worked out by Gordium (design_checker/occupant_load.py
