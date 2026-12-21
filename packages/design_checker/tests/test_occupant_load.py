@@ -616,6 +616,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "CORRIDOR_OTHER_LEVELS": (ol.CORRIDOR_OTHER_LEVELS, by_hand),
         # the statement the model's routes contradict (the 2026-12-21 correctness audit): worked out by hand
         "CORRIDOR_STATED_CONTRADICTED": (ol.CORRIDOR_STATED_CONTRADICTED.format(rooms="STAIR 2 (S2-1)"), by_hand),
+        "CORRIDOR_STAIR_IN_IT": (ol.CORRIDOR_STAIR_IN_IT, by_hand),
         "CORRIDOR_NO_STORY": (ol.CORRIDOR_NO_STORY, by_hand),
         # the egress UI audit's finding 5: a story waiting on its rooms' functions asks those, never by hand
         "CORRIDOR_NO_FUNCTION": (ol.CORRIDOR_NO_FUNCTION, function),
@@ -640,7 +641,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
-                                        "CORRIDOR_NO_FUNCTION", "CORRIDOR_STATED_CONTRADICTED")}
+                                        "CORRIDOR_NO_FUNCTION", "CORRIDOR_STATED_CONTRADICTED",
+                                        "CORRIDOR_STAIR_IN_IT")}
     for why, kind in corridor.values():
         heads = _asked_corridor(why)
         assert heads and not any(h.startswith(("Mark the", "Fix the model")) for h in heads), (why, heads)
@@ -768,12 +770,13 @@ def test_a_stated_no_the_model_contradicts_isnt_taken_for_that_corridor():
     a room with its own exterior exit door, or nothing placed leave the statement standing."""
     for kwargs, rooms in (({}, "STAIR (S-1)"), ({"passage": True}, "STAIR (S-1)"), ({"lobby": True}, "STAIR (S-1)"),
                           ({"stair_is_exit": True}, "STAIR (S-1)"),
-                          ({"placed": ("c",), "stair_is_exit": True}, "C")):
+                          ({"placed": ("c",), "stair_is_exit": True}, None)):
         parts, desc = _corridor_story(**kwargs)
         occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
         c = parts["corridor"][0]
-        assert c["not_measured"].get("corridor_occupant_load") == \
-            occupant_load.CORRIDOR_STATED_CONTRADICTED.format(rooms=rooms), kwargs
+        assert c["not_measured"].get("corridor_occupant_load") == (
+            occupant_load.CORRIDOR_STAIR_IN_IT if rooms is None else      # a stair standing in it (round 3)
+            occupant_load.CORRIDOR_STATED_CONTRADICTED.format(rooms=rooms)), kwargs
         assert "corridor_occupant_load" not in c.get("readings", {}), kwargs
     for kwargs in ({"own_door_out": True}, {"not_placed": True}, {"placed": ()}):   # the statement stands: bounded
         parts, desc = _corridor_story(**kwargs)
@@ -781,6 +784,16 @@ def test_a_stated_no_the_model_contradicts_isnt_taken_for_that_corridor():
         occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
         c = parts["corridor"][0]
         assert [r["value"] for r in c["readings"]["corridor_occupant_load"]][0] == 0, kwargs
+    # a corridor beyond one with no door out, joined by a room separation line (Revit's corridor in segments): the
+    # walk goes on through C into C2, where the door out is (review round 3)
+    parts, desc = _corridor_story()
+    parts["means_of_egress_door"][1]["more"]["sides"] = ["c2", "outside"]
+    parts["corridor"].append({"id": "c2", "name": "C2", "within": "L1", "measures": {}, "not_measured": {}, "more": {}})
+    desc["rooms"].append({"id": "c2", "use": "corridor"})
+    desc["passages"].append({"rooms": ["c", "c2"], "line": []})
+    occupant_load.apply(parts, desc, FACTORS, {occupant_load.OTHER_LEVELS: False})
+    assert [c["not_measured"].get("corridor_occupant_load") for c in parts["corridor"]] == \
+        [occupant_load.CORRIDOR_STATED_CONTRADICTED.format(rooms="STAIR (S-1)")] * 2
     parts, desc = _corridor_story()                                  # not stated: asked, as before
     occupant_load.apply(parts, desc, FACTORS, {})
     assert parts["corridor"][0]["not_measured"]["corridor_occupant_load"] == occupant_load.CORRIDOR_NOT_RULED_OUT

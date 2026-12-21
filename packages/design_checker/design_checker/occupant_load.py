@@ -125,6 +125,9 @@ CORRIDOR_STATED_CONTRADICTED = ("the building states that no other level's occup
                                 "there, with no exterior exit door of its own on this story: 1004.2.3, 1028.2), so the "
                                 "statement isn't taken for this corridor and the story's occupant load doesn't bound "
                                 "it: " + CORRIDOR_BY_HAND)
+CORRIDOR_STAIR_IN_IT = ("the building states that no other level's occupants reach its corridors, but the model's "
+                        "routes show a stair to another story standing in this corridor (1004.2.3), so the statement "
+                        "isn't taken for it and the story's occupant load doesn't bound it: " + CORRIDOR_BY_HAND)
 # the story's load waits on its rooms' functions (the model gives the rest): the corridor's ask is those functions, the
 # room mark Gordium: Function on the rooms that lack one (its `more`: FUNCTION_ROOMS), never a load worked out by hand
 CORRIDOR_NO_FUNCTION = ("the story's occupant load isn't worked out until its rooms' functions are set, so the "
@@ -793,8 +796,9 @@ def _others_through(corridors: list, doors: list, spaces: list, passages: list, 
               and len(x["rooms"]) == 2]
     for src in sorted(placed):
         if src in mine:                                          # placed in the corridor itself (in it, whatever its
-            out.setdefault(src, []).append(names.get(src, src))  # doors outside)
-            continue
+            out.setdefault(src, []).append(None)                 # doors outside): said so (None), not "from" it
+            if src in out_own:
+                continue
         if src in out_own:
             continue
         seen, todo = {src}, [src]
@@ -805,9 +809,9 @@ def _others_through(corridors: list, doors: list, spaces: list, passages: list, 
                 if there is None or there in seen:
                     continue
                 seen.add(there)
-                if there in mine:
-                    out.setdefault(there, []).append(names.get(src, src))   # reached: never walked on from
-                elif there not in exits and there not in out_own:
+                if there in mine:                                # reached; walked on from where it has no
+                    out.setdefault(there, []).append(names.get(src, src))   # door out (a corridor beyond: round 3)
+                if there not in exits and there not in out_own:
                     todo.append(there)
     return {k: list(dict.fromkeys(v)) for k, v in out.items()}
 
@@ -835,8 +839,9 @@ def _corridor_loads(story: dict, mine: list, building: dict | None, through: dic
     for c in mine:
         c["measures"].pop("corridor_occupant_load", None)
         if bounded and (through or {}).get(c["id"]):       # the statement the model contradicts: not taken here
-            c["not_measured"]["corridor_occupant_load"] = CORRIDOR_STATED_CONTRADICTED.format(
-                rooms=", ".join(through[c["id"]]))
+            c["not_measured"]["corridor_occupant_load"] = (    # a stair in it said first (None: _others_through)
+                CORRIDOR_STAIR_IN_IT if None in through[c["id"]] else
+                CORRIDOR_STATED_CONTRADICTED.format(rooms=", ".join(through[c["id"]])))
         elif not bounded:
             c["not_measured"]["corridor_occupant_load"] = (CORRIDOR_OTHER_LEVELS if isinstance(building, dict) and
                                                            building.get(OTHER_LEVELS) is True else
