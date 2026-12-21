@@ -93,11 +93,8 @@ public static class TickBoxes
         var suggested = line.Suggestions.Where(x => !x.OnType).GroupBy(x => x.Element, StringComparer.Ordinal)
                             .ToDictionary(g => g.Key, g => g.First(), StringComparer.Ordinal);
         var boxes = new List<TickBox>();
-        var picked = OnePicks.Members(line, draft);                     // decided by a row's one pick (OnePicks), never a box
         foreach (var e in openings ? line.YesNo.OrderBy(e => e.SleepingRoom ? 0 : string.IsNullOrEmpty(e.Room) ? 2 : 1).ToList() : line.YesNo)
         {
-            if (picked.Contains(e.Id))
-                continue;
             var mine = draft?.MarkTick(line.Mark, e.Id, e.Name);
             var stated = mine is null && e.Value is null && draft?.StatedMarkNo(line.Mark, e.Id, e.Name) == true;
             var offer = mine is null && !stated && e.Value is null && suggested.TryGetValue(e.Id, out var x) ? x : null;
@@ -144,22 +141,22 @@ public static class TickBoxes
 
     /// <summary>The writes Save makes for a per-room Yes / No line (never the sleeping rooms': SleepingRooms.Writes): a
     /// box the architect ticked or unticked, where its mark differs; a blank box their statement covers, No. Only for a
-    /// room still named as when they answered. Nothing else: a blank is never written.</summary>
+    /// room still named as when they answered. Nothing else: a blank is never written. (The Escape windows and Unit entry
+    /// doors pages' own Save writes their unticked boxes No too, after its confirmation: FlatTicks.SaveWrites; Save and
+    /// check never does.)</summary>
     public static IReadOnlyList<MarkWrite> Writes(ChecklistLine line, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(line);
         if (draft is null)
             return [];
         var writes = new List<MarkWrite>();
-        var picked = OnePicks.Members(line, draft);
-        foreach (var e in line.YesNo.Where(e => !picked.Contains(e.Id)))   // a row's members: its one pick's (below)
+        foreach (var e in line.YesNo)
         {
             var yes = draft.MarkTick(line.Mark, e.Id, e.Name)
                       ?? (e.Value is null && draft.StatedMarkNo(line.Mark, e.Id, e.Name) ? false : null);
             if (yes is { } y && y != e.Value)
                 writes.Add(new MarkWrite(e.Id, false, line.Mark, new MarkValue(true, y ? 1 : 0), e.Name));
         }
-        writes.AddRange(OnePicks.Writes(line, draft));
         return writes;
     }
 

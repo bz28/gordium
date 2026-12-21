@@ -395,6 +395,9 @@ public static class ResultList
                                              or IssueGroupEntry
                                              // and a blocker at the tree's top (GOD-18): Enter opens the filter that lists it
                                              or BlockerEntry
+                                             // and the fails' letter and a filter's grey lines (the pane redesign,
+                                             // 2026-12-20): each fail reached and shown by the keyboard, each hidden book heard
+                                             or FailItemEntry or NoFailsEntry or HiddenBookEntry
                                              // and Architect review's explainer (GOD-30 review round 1: its "Reviewed never
                                              // makes a rule pass" must reach a keyboard and a screen reader)
                                              or ReviewIntroEntry;
@@ -430,7 +433,11 @@ public static class ResultList
         var said = new List<string>();
         if (row.VerdictWords is not ("DOES NOT COMPLY" or "needs review" or "complies"))
             said.Add(row.VerdictWords);
-        if (row.Figures is not null)
+        // the figure measured against its limit, in the cards' words ("33.5 in measured · ≥ 32 in needed · 1.5 in to
+        // spare": the pane redesign, 2026-12-20), on a pass as on a fail, where the checker sends one
+        if (FailLetter.Figure(row) is { } figure)
+            said.Add(figure.Words);
+        else if (row.Figures is not null)
             said.Add(row.Figures + (row.HowFar is null ? "" : " · " + row.HowFar));
         else if (row.HowFar is not null)
             said.Add(row.HowFar);

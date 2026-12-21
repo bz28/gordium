@@ -61,24 +61,24 @@ public sealed class ListPagesTests
     }
 
     [Fact]
-    public void Back_keeps_every_pick_in_the_draft_and_the_card_counts_them_not_saved()
+    public void Back_keeps_every_tick_in_the_draft_and_the_card_counts_them_not_saved()
     {
         var screen = Flats();
         var escape = screen.Lines.Single(l => l.Key == "escape_opening");
         var draft = new SetupDraft();
         var open = new HashSet<string> { SetupPages.RoomsKey };
         ListPages.Show(open, "escape_opening");
-        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", "wn02");
+        draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, true);
+        draft.TickMark(Marks.EscapeOpening, "wn01", escape.YesNo.Single(e => e.Id == "wn01").Name, false);
         ListPages.Close(open);
         Assert.Null(ListPages.Open(open));
         Assert.Contains(ListPages.FocusCardPrefix + "escape_opening", open);  // the keyboard back on its card
         Assert.Equal(SetupPage.Rooms, SetupPages.Of(open));
-        // nothing forgotten: the pick still the row's, still written by Save, counted on the card
-        Assert.Equal(PickState.YourPick, OnePicks.Rows(escape, draft)[0].State);
-        // one pick is one answer, though Save writes two values for it (its Yes, the room's other window No)
+        // nothing forgotten: the ticks still the rows', still written by Save, counted on the card
+        Assert.All(FlatTicks.Rows(escape, draft).Where(r => r.E.Id is "wn01" or "wn02"), r => Assert.Equal(FlatSource.Yours, r.Source));
         Assert.Equal(2, ListPages.Writes(screen, draft, "escape_opening").Count);
-        Assert.Equal(1, ListPages.Unsaved(screen, draft, "escape_opening"));
-        Assert.Equal("1 unsaved pick", ListPages.UnsavedWords(screen, draft, "escape_opening"));     // the card's words
+        Assert.Equal(2, ListPages.Unsaved(screen, draft, "escape_opening"));
+        Assert.Equal("2 unsaved answers", ListPages.UnsavedWords(screen, draft, "escape_opening"));     // the card's words
         Assert.Null(ListPages.UnsavedWords(0, "pick"));
         Assert.Equal(2, TickBoxes.AllWrites(screen, draft).Count);          // Save and check would still write them
     }
@@ -108,7 +108,9 @@ public sealed class ListPagesTests
     {
         var screen = Flats();
         var draft = new SetupDraft();
-        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", "wn01");
+        var escapeLine = screen.Lines.Single(l => l.Key == "escape_opening");
+        draft.TickMark(Marks.EscapeOpening, "wn01", escapeLine.YesNo.Single(e => e.Id == "wn01").Name, true);
+        draft.TickMark(Marks.EscapeOpening, "wn02", escapeLine.YesNo.Single(e => e.Id == "wn02").Name, false);
         var pass = screen.Lines.Single(l => l.Key == "pass_through");
         draft.TickMark(Marks.PassThrough, "c1", pass.YesNo.Single(e => e.Id == "c1").Name, true);
         var escape = ListPages.Writes(screen, draft, "escape_opening");
@@ -124,20 +126,20 @@ public sealed class ListPagesTests
     }
 
     [Fact]
-    public void The_header_counts_what_is_not_answered_a_gordium_pick_included_until_accepted()
+    public void The_header_counts_what_is_not_answered_a_gordium_pre_tick_included_until_saved()
     {
         var screen = Flats();
         var escape = screen.Lines.Single(l => l.Key == "escape_opening");
         var draft = new SetupDraft();
-        var row = OnePicks.Rows(escape, draft).Single();
-        Assert.Equal(PickState.GordiumsPick, row.State);
-        Assert.True(ListPages.Needs(row));                                  // blank in the model until accepted
-        var others = TickBoxes.Of(escape, draft);
+        var row = FlatTicks.Rows(escape, draft).Single(r => r.E.Id == "wn01");
+        Assert.Equal(FlatSource.PreTicked, row.Source);
+        Assert.True(row.Needs);                                             // blank in the model until saved
+        var rows = FlatTicks.Rows(escape, draft);
         var (need, total) = ListPages.Counts(screen, draft, "escape_opening");
-        Assert.Equal(1 + others.Boxes.Count(ListPages.Needs), need);
-        Assert.Equal(1 + others.Boxes.Count, total);
-        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", "wn01");
-        Assert.False(ListPages.Needs(OnePicks.Rows(escape, draft).Single()));   // the architect's own pick
+        Assert.Equal(rows.Count(r => r.Needs), need);
+        Assert.Equal(escape.YesNo.Count, total);
+        draft.TickMark(Marks.EscapeOpening, "wn01", row.E.Name, true);
+        Assert.False(FlatTicks.Rows(escape, draft).Single(r => r.E.Id == "wn01").Needs);   // the architect's own tick
         Assert.Equal("1 of 6 not answered yet", ListPages.Progress(1, 6));
         Assert.Equal("9 of 12 not answered yet", ListPages.Progress(9, 12));
         Assert.Equal("All answered", ListPages.Progress(0, 21));
@@ -150,7 +152,8 @@ public sealed class ListPagesTests
         var screen = Flats();
         var pass = screen.Lines.Single(l => l.Key == "pass_through");
         var draft = new SetupDraft();
-        draft.Pick(Marks.EscapeOpening, "101-1", "Bedroom", "wn01");
+        var escape = screen.Lines.Single(l => l.Key == "escape_opening");
+        draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, true);
         draft.TickMark(Marks.PassThrough, "c1", pass.YesNo.Single(e => e.Id == "c1").Name, true);
         Assert.Equal(1, ListPages.Unsaved(screen, draft, "escape_opening"));
         // written whole: forgotten, so a Ctrl+Z (the model blank again, as this screen) shows nothing unsaved and Save and
@@ -208,31 +211,28 @@ public sealed class ListPagesTests
     [Fact]
     public void Room_names_show_in_normal_case_abbreviations_and_mixed_case_kept()
     {
-        Assert.Equal("Bedroom 1", OnePicks.NormalCase("BEDROOM 1"));
-        Assert.Equal("Primary bedroom (204)", OnePicks.NormalCase("PRIMARY BEDROOM (204)"));
-        Assert.Equal("MBR 2", OnePicks.NormalCase("MBR 2"));
+        Assert.Equal("Bedroom 1", RoomNames.NormalCase("BEDROOM 1"));
+        Assert.Equal("Primary bedroom (204)", RoomNames.NormalCase("PRIMARY BEDROOM (204)"));
+        Assert.Equal("MBR 2", RoomNames.NormalCase("MBR 2"));
         // review round 2: a short word with a vowel is a word, never kept in capitals
-        Assert.Equal("Bedroom off the hall", OnePicks.NormalCase("BEDROOM OFF THE HALL"));
-        Assert.Equal("Den", OnePicks.NormalCase("DEN"));
-        Assert.Equal("Bed 2", OnePicks.NormalCase("BED 2"));
-        Assert.Equal("Living RM", OnePicks.NormalCase("LIVING RM"));
-        Assert.Equal("WIC", OnePicks.NormalCase("WIC"));
+        Assert.Equal("Bedroom off the hall", RoomNames.NormalCase("BEDROOM OFF THE HALL"));
+        Assert.Equal("Den", RoomNames.NormalCase("DEN"));
+        Assert.Equal("Bed 2", RoomNames.NormalCase("BED 2"));
+        Assert.Equal("Living RM", RoomNames.NormalCase("LIVING RM"));
+        Assert.Equal("WIC", RoomNames.NormalCase("WIC"));
         // a unit's or room's letter and a Roman numeral kept (round 3)
-        Assert.Equal("Unit A", OnePicks.NormalCase("UNIT A"));
-        Assert.Equal("Bedroom 2B", OnePicks.NormalCase("BEDROOM 2B"));
-        Assert.Equal("Bedroom II", OnePicks.NormalCase("BEDROOM II"));
-        Assert.Equal("Bedroom 1", OnePicks.NormalCase("Bedroom 1"));
-        Assert.Equal("Den of McAllister", OnePicks.NormalCase("Den of McAllister"));
-        Assert.Equal("204", OnePicks.NormalCase("204"));
-        Assert.Equal("", OnePicks.NormalCase(""));
+        Assert.Equal("Unit A", RoomNames.NormalCase("UNIT A"));
+        Assert.Equal("Bedroom 2B", RoomNames.NormalCase("BEDROOM 2B"));
+        Assert.Equal("Bedroom II", RoomNames.NormalCase("BEDROOM II"));
+        Assert.Equal("Bedroom 1", RoomNames.NormalCase("Bedroom 1"));
+        Assert.Equal("Den of McAllister", RoomNames.NormalCase("Den of McAllister"));
+        Assert.Equal("204", RoomNames.NormalCase("204"));
+        Assert.Equal("", RoomNames.NormalCase(""));
     }
 
     [Fact]
-    public void A_pick_page_has_one_accept_counting_its_picks_and_the_other_openings_suggestions()
+    public void Saved_words_count_picks_and_answers_and_no_suggestion_has_a_button_of_its_own()
     {
-        Assert.Equal("Accept 2 picks and 15 more", OnePicks.AcceptWords(2, 15));
-        Assert.Equal("Accept 1 pick", OnePicks.AcceptWords(1, 0));
-        Assert.Equal("Accept 15", OnePicks.AcceptWords(0, 15));
         Assert.Equal("Saved 1 pick and 6 answers in Escape windows", ListPages.SavedWords(1, 6, "Escape windows"));
         Assert.Equal("Saved 2 picks in Escape windows", ListPages.SavedWords(2, 0, "Escape windows"));
         // the page builds one Accept: the chips' suggestions go in the same write, never a button of their own
@@ -251,47 +251,6 @@ public sealed class ListPagesTests
         Assert.Contains("back.Content = ListPages.Done;", Env.SetupUi, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void The_other_openings_are_a_section_saying_why_never_folded()
-    {
-        Assert.Equal("Other windows and doors (15) · not in a bedroom", ListPages.OthersHeading("escape_opening", 15));
-        Assert.Contains("basement", ListPages.OthersWhy("escape_opening"), StringComparison.Ordinal);
-        Assert.Contains("exit door", ListPages.OthersWhy(TickBoxes.ExitDoorKey), StringComparison.Ordinal);
-        // a unit's second door to the outside is one of the exit page's others: never said "not a way out" (round 2)
-        Assert.Equal("Other doors (2)", ListPages.OthersHeading(TickBoxes.ExitDoorKey, 2));
-        Assert.DoesNotContain("FoldedNos", Env.SetupUi, StringComparison.Ordinal);
-        // a not-bedroom window's suggested No is a box, counted in the page's head like any
-        var line = new ChecklistLine("escape_opening", Marks.EscapeOpening, "Escape windows", "window", 0, 1, ["W1"], false, false, "", "",
-                                     [new("W1", false, Marks.EscapeOpening, new MarkValue(true, 0), "No", "W1", "a living room")], [])
-        { YesNo = [new("W1", "W1", null, null) { Room = "Living" }] };
-        var list = TickBoxes.Of(line, new SetupDraft());
-        Assert.Equal(["W1"], list.Boxes.Select(b => b.Id));
-        Assert.Equal(1, list.NotAnswered);
-    }
-
-    // design audit, 2026-12-19
-    [Fact]
-    public void Step_three_s_done_marks_are_grey_never_the_pass_green()
-    {
-        Assert.Equal(PanelTokens.TextMuted, ListPages.DoneInk);
-        Assert.NotEqual(PanelTokens.TreePassInk, ListPages.DoneInk);
-        Assert.DoesNotContain("TreePassInk", Env.SetupUi, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void A_step_s_foot_says_only_what_is_missing_on_that_step()
-    {
-        Assert.True(SetupPages.FootSays(SetupPage.Project, false));
-        Assert.True(SetupPages.FootSays(SetupPage.CodeBooks, true));
-        Assert.False(SetupPages.FootSays(SetupPage.CodeBooks, false));
-        Assert.False(SetupPages.FootSays(SetupPage.Rooms, false));       // never step 1's "Choose the zoning district"
-        Assert.False(SetupPages.FootSays(SetupPage.Rooms, true));
-        Assert.False(SetupPages.FootSays(SetupPage.MoreFacts, false));
-        Assert.Contains("!SetupPages.FootSays(Page,", Env.SetupUi, StringComparison.Ordinal);
-    }
-
-    // review round 2 of the list pages
-    // a bedroom whose two windows open (Gordium picks one), a living room's window and a door out, each a chip with
     // Gordium's suggested No
     private static ChecklistLine EscapeWithOthers()
     {
@@ -307,30 +266,8 @@ public sealed class ListPagesTests
                 new("W3", "W3", null, null) { Room = "Living" },
                 new("D1", "D1", null, null) { Room = "Living" },
             ],
-            OnePick = [new PickGroup("bed", "Bedroom", "Apartment 1", ["W1", "W2"], [new("W1", "W1", null, true), new("W2", "W2", null, false)])],
+            NeedsOne = [new NeedsOne("bed", "Bedroom", "Apartment 1", ["W1", "W2"])],
         };
-    }
-
-    [Fact]
-    public void The_page_s_one_accept_takes_gordium_s_pick_and_the_chips_still_suggested_never_an_answered_one()
-    {
-        var line = EscapeWithOthers();
-        var draft = new SetupDraft();
-        var (take, picks, others, words) = ListPages.PageAccept(line, TickBoxes.Of(line, draft), draft);
-        Assert.Equal(1, picks);
-        Assert.Equal(["D1", "W3"], others.Select(x => x.Element).Order());
-        // the row's pick (W1 Yes, W2 No) and both chips' Nos, written as one
-        Assert.Equal(["D1:0", "W1:1", "W2:0", "W3:0"], SetupWrites.Accept(take).Select(w => $"{w.Element}:{w.Value.Integer}").Order());
-        Assert.Equal("Saved 1 pick and 2 answers in Escape windows", words);
-        // the architect answers W3 themselves: never taken, never counted
-        draft.TickMark(Marks.EscapeOpening, "W3", "W3", true);
-        (take, picks, others, words) = ListPages.PageAccept(line, TickBoxes.Of(line, draft), draft);
-        Assert.Equal(["D1"], others.Select(x => x.Element));
-        Assert.DoesNotContain(take, x => x.Element == "W3");
-        Assert.Equal("Saved 1 pick and 1 answer in Escape windows", words);
-        // and the page's button sends exactly this take
-        Assert.Contains("var (take, n, others, words) = ListPages.PageAccept(line, list, _draft);", Env.SetupUi, StringComparison.Ordinal);
-        Assert.Contains("_do.AcceptList(list.Key, take, ListPages.AcceptSaid(_screen, _draft, list.Key, take, n, SetupWrites.Accept(others).Count", Env.SetupUi, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -353,10 +290,8 @@ public sealed class ListPagesTests
         draft.TickMark(Marks.EscapeOpening, "D1", "D1", false);
         Assert.Equal((0, 2), ListPages.UnsavedParts(screen, draft, "escape_opening"));
         Assert.Equal("2 unsaved answers", ListPages.UnsavedWords(screen, draft, "escape_opening"));    // never "2 picks"
-        draft.Pick(Marks.EscapeOpening, "bed", "Bedroom", "W2");
-        Assert.Equal((1, 2), ListPages.UnsavedParts(screen, draft, "escape_opening"));
         Assert.Equal("1 pick and 2 answers", ListPages.PartsWords(1, 2));
-        Assert.Equal("Saved 1 pick and 2 answers in Escape windows", ListPages.SavedNow(screen, draft, "escape_opening", "Escape windows"));
+        Assert.Equal("Saved 2 answers in Escape windows", ListPages.SavedNow(screen, draft, "escape_opening", "Escape windows"));
         // the words counted from what is written when Save runs (after the model is read again), never at the click
         Assert.Contains("words = ListPages.SavedNow(Screen(), Draft, list, name);", File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs")), StringComparison.Ordinal);
     }
@@ -413,15 +348,14 @@ public sealed class ListPagesTests
         var screen = new SetupScreen("building", [], [line], [], []);
         var draft = new SetupDraft();
         draft.TickMark(Marks.EscapeOpening, "D1", "D1", true);                 // their own answer, over Gordium's No
-        var list = TickBoxes.Of(line, draft);
-        var (take, picks, others, _) = ListPages.PageAccept(line, list, draft);
+        var take = line.Suggestions;
         var writes = ListPages.AcceptWrites(screen, draft, "escape_opening", take);
         Assert.Contains(writes, w => w.Element == "D1" && w.Value.Integer == 1);   // theirs written, never Gordium's No
         Assert.DoesNotContain(writes, w => w.Element == "D1" && w.Value.Integer == 0);
         Assert.Contains(writes, w => w.Element == "W3" && w.Value.Integer == 0);
-        Assert.Equal("Saved 1 pick and 2 answers in Escape windows",
-                     ListPages.AcceptSaid(screen, draft, "escape_opening", take, picks, SetupWrites.Accept(others).Count, "Escape windows"));
-        Assert.Equal("Accept 1 pick and 1 more and save 1 answer", ListPages.AcceptLabel(OnePicks.AcceptWords(picks, others.Count), screen, draft, "escape_opening"));
+        Assert.Equal("Saved 4 answers in Escape windows",
+                     ListPages.AcceptSaid(screen, draft, "escape_opening", take, 0, SetupWrites.Accept(take).Count, "Escape windows"));
+        Assert.Equal("Accept 4 and save 1 answer", ListPages.AcceptLabel("Accept 4", screen, draft, "escape_opening"));
         // the flow writes them in the same undo step, then forgets them from the draft
         var flow = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "SetupFlow.cs"));
         Assert.Contains("() => (ListPages.AcceptWrites(Screen(), Draft, list, accepted), [])", flow, StringComparison.Ordinal);
@@ -430,7 +364,7 @@ public sealed class ListPagesTests
     [Fact]
     public void A_list_card_says_its_page_s_count()
     {
-        var line = EscapeWithOthers() with { OnePick = [] };
+        var line = EscapeWithOthers() with { NeedsOne = [] };
         var screen = new SetupScreen("building", [], [line], [], []);
         var draft = new SetupDraft();
         foreach (var id in new[] { "W1", "W2", "W3", "D1" })
@@ -466,7 +400,6 @@ public sealed class ListPagesTests
         Assert.False(SetupPages.SecondClick(1));
         Assert.Contains("b.PreviewMouseLeftButtonDown += SecondClickIgnored;", Env.SetupUi, StringComparison.Ordinal);
         Assert.Contains("line.Children.Remove(back);", Env.SetupUi, StringComparison.Ordinal);       // one Back on a page
-        Assert.Contains("new ColumnsPanel { Columns = 1, Tag = TwoColumnsTag }", Env.SetupUi, StringComparison.Ordinal);               // rows as tall as their own
     }
 
     [Fact]
@@ -500,7 +433,7 @@ public sealed class ListPagesTests
         Assert.DoesNotContain("All answered", ListPages.CardLine(screen, null, exits), StringComparison.Ordinal);
         Assert.Equal(RoomsMarks.OwnLine(exits), ListPages.CardLine(screen, null, exits));         // its own count words
         // the page answering every one, some not saved: "All answered"
-        var line = EscapeWithOthers() with { OnePick = [] };
+        var line = EscapeWithOthers() with { NeedsOne = [] };
         var screen2 = new SetupScreen("building", [], [line], [], []);
         var draft = new SetupDraft();
         foreach (var id in new[] { "W1", "W2", "W3", "D1" })
@@ -571,5 +504,26 @@ public sealed class ListPagesTests
         draft.TickMark(Marks.EscapeOpening, "D1", "D1", true);
         Assert.Contains("It also saves your 1 answer on this page", ListPages.AcceptTip("Writes.", screen, draft, "escape_opening"), StringComparison.Ordinal);
         Assert.Contains("accepting.ToolTip = ListPages.AcceptTip(plain, _screen, _draft, i.Key);", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    // design audit, 2026-12-19
+    [Fact]
+    public void Step_three_s_done_marks_are_grey_never_the_pass_green()
+    {
+        Assert.Equal(PanelTokens.TextMuted, ListPages.DoneInk);
+        Assert.NotEqual(PanelTokens.TreePassInk, ListPages.DoneInk);
+        Assert.DoesNotContain("TreePassInk", Env.SetupUi, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_step_s_foot_says_only_what_is_missing_on_that_step()
+    {
+        Assert.True(SetupPages.FootSays(SetupPage.Project, false));
+        Assert.True(SetupPages.FootSays(SetupPage.CodeBooks, true));
+        Assert.False(SetupPages.FootSays(SetupPage.CodeBooks, false));
+        Assert.False(SetupPages.FootSays(SetupPage.Rooms, false));       // never step 1's "Choose the zoning district"
+        Assert.False(SetupPages.FootSays(SetupPage.Rooms, true));
+        Assert.False(SetupPages.FootSays(SetupPage.MoreFacts, false));
+        Assert.Contains("!SetupPages.FootSays(Page,", Env.SetupUi, StringComparison.Ordinal);
     }
 }
