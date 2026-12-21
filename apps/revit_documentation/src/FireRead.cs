@@ -38,7 +38,8 @@ internal static class FireRead
         Try("The wall and door types", () =>
         {
             var used = new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>().Where(w => Standing(w, phase)).CountBy(w => w.GetTypeId()).ToDictionary();
-            foreach (var t in new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>().OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
+            // basic walls only: a curtain or stacked wall type isn't one to swap a wall to from here (DocJob.Retype refuses it)
+            foreach (var t in new FilteredElementCollector(doc).OfClass(typeof(WallType)).Cast<WallType>().Where(t => t.Kind == WallKind.Basic).OrderBy(t => t.Name, StringComparer.CurrentCultureIgnoreCase))
                 wallTypes.Add(new JsonObject { ["id"] = t.UniqueId, ["name"] = t.Name, ["rating"] = Typed(t.get_Parameter(BuiltInParameter.FIRE_RATING)), ["used"] = used.GetValueOrDefault(t.Id) });
             var hung = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>()
                 .Where(d => Standing(d, phase)).CountBy(d => d.GetTypeId()).ToDictionary();
@@ -75,7 +76,8 @@ internal static class FireRead
             var z = ((LocationPoint)r.Location).Point.Z + Up;
             foreach (var s in (r.GetBoundarySegments(options) ?? []).SelectMany(loop => loop))
             {
-                var e = doc.GetElement(s.ElementId);
+                // a linked model's wall comes as the link itself: not a wall of this model, its rating isn't read
+                var e = s.LinkElementId == ElementId.InvalidElementId ? doc.GetElement(s.ElementId) : null;
                 var curve = s.GetCurve();
                 if (curve is null || curve.Length < 0.05)
                     continue;
@@ -83,7 +85,13 @@ internal static class FireRead
                 // across something whose rating isn't read
                 var id = e?.UniqueId ?? $"unread:{r.UniqueId}:{s.LinkElementId.Value}:{s.ElementId.Value}";
                 var width = e is Wall wall ? wall.Width : e is null ? Unknown : 0;
-                foreach (var t in curve.Length > 3 ? new[] { 0.15, 0.5, 0.85 } : [0.5])
+                // a place every 2 ft or so along the stretch, and one just inside each end: a short length shared with a
+                // room that mostly stands elsewhere is still met
+                var n = Math.Clamp((int)Math.Ceiling(curve.Length / 2), 1, 40);
+                var places = Enumerable.Range(0, n).Select(i => (i + 0.5) / n).ToList();
+                if (curve.Length > 1)
+                    places.AddRange([0.25 / curve.Length, 1 - 0.25 / curve.Length]);
+                foreach (var t in places)
                 {
                     var at = curve.ComputeDerivatives(t, true);
                     var along = new XYZ(at.BasisX.X, at.BasisX.Y, 0);
@@ -150,13 +158,14 @@ internal static class FireRead
                 var (low, high) = other > mine ? (levels[mine], levels[other]) : (levels[other], levels[mine]);
                 foreach (var p in points)
                 {
-                    // the room at this place on the next level; where that is this room again (one room two stories high), the one past it
+                    // the room at this place on the next level that has one: past a level with no room here (a mezzanine
+                    // elsewhere on the plan, a level of another phase), and past this room again (one room two stories high)
                     Room? there = null;
                     var reached = other;
                     for (var n = other; n >= 0 && n < levels.Count; n += other > mine ? 1 : -1)
                     {
                         (there, reached) = (At(doc, new XYZ(p.X, p.Y, levels[n].ProjectElevation + Up), phase), n);
-                        if (there is null || there.Id != r.Id)
+                        if (there is not null && there.Id != r.Id)
                             break;
                     }
                     if (there is null || there.Id == r.Id)

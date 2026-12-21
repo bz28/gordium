@@ -182,13 +182,13 @@ internal sealed partial class DocPane
         var hi = Num(c["required"]?["hi"]);
         var shown = Arr(c[floor ? "floors" : "walls"]).ToList();
         foreach (var (e, n) in shown.Select((e, n) => (e, n)))
-            body.Children.Add(floor ? Fixed("Floor type", e, Str(c, "reason")) : TypeOf(fire, e, "Wall type" + (shown.Count > 1 ? $" {n + 1}" : ""), "wall_types", hi, name, Str(c, "reason")));
+            body.Children.Add(floor ? Fixed("Floor type", e, Str(c, "reason")) : TypeOf(fire, e, "Wall type" + (shown.Count > 1 ? $" {n + 1}" : ""), "wall_types", hi, Ok(c, "wall_types_ok"), name, Str(c, "reason")));
         if (c["door_required"] is JsonObject door)
         {
             body.Children.Add(Look.Row("Door required", Look.Words(Str(door, "text")!).Bold(), 8));
             var doors = Arr(c["doors"]).ToList();
             foreach (var (e, n) in doors.Select((e, n) => (e, n)))
-                body.Children.Add(TypeOf(fire, e, "Door type" + (doors.Count > 1 ? $" {n + 1}" : ""), "door_types", Num(door["hi"]), name, Str(c, "reason")));
+                body.Children.Add(TypeOf(fire, e, "Door type" + (doors.Count > 1 ? $" {n + 1}" : ""), "door_types", Num(door["hi"]), Ok(c, "door_types_ok"), name, Str(c, "reason")));
         }
         foreach (var note in Strs(c["notes"]))
             body.Children.Add(Look.Muted(note, 6));
@@ -215,7 +215,10 @@ internal sealed partial class DocPane
     /// <summary>A wall or door: its type in a drop-down of the model's types, those used in the project first, each with
     /// the rating typed on it and whether that meets what is required. A pick changes this one wall or door in the model
     /// (a room separation line: a wall of that type placed along it), as one undo.</summary>
-    private StackPanel TypeOf(JsonNode fire, JsonNode e, string label, string types, double? required, string of, string? above)
+    /// <summary>The types the checker says would meet what a card asks.</summary>
+    private static HashSet<string> Ok(JsonNode card, string key) => [.. Arr(card[key]).Select(t => t?.GetValue<string>() ?? "")];
+
+    private StackPanel TypeOf(JsonNode fire, JsonNode e, string label, string types, double? required, HashSet<string> ok, string of, string? above)
     {
         var (id, kind, status) = (Str(e, "id"), Str(e, "kind"), Str(e, "status"));
         var line = new StackPanel { Margin = new Thickness(0, 8, 0, 0) };
@@ -228,7 +231,7 @@ internal sealed partial class DocPane
             var choices = Arr(fire[types]).Select(t =>
             {
                 var minutes = Num(t["minutes"]);
-                var meets = required is null or <= 0 || minutes is null ? "" : minutes >= required ? " ✓" : " ✕";
+                var meets = required is null or <= 0 || minutes is null ? "" : ok.Contains(Id(t) ?? "") ? " ✓" : " ✕";
                 var used = t["used"]?.GetValue<int>() ?? 0;
                 return new Choice(Id(t), Str(t, "name")!, used > 0 ? "Used in this project" : types == "wall_types" ? "Other wall types in the model" : "Other door types in the model",
                     Note: Str(t, "says") + meets + (used > 0 ? $" · on {used}" : ""));

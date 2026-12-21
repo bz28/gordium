@@ -24,6 +24,9 @@ internal sealed partial class DocJob
             switch (e, to)
             {
                 case (Wall wall, WallType walls):
+                    // a basic wall made a curtain or stacked wall (or the other way) loses its doors and joins: not from here
+                    if (wall.WallType.Kind != walls.Kind)
+                        throw new InvalidOperationException($"{walls.Name} is another kind of wall (curtain, stacked or basic) than this one: change it in Revit. Nothing was changed");
                     InOneUndo(doc, "Gordium: Change wall type", () => wall.WallType = walls);
                     said = $"Wall changed in the model to {walls.Name}. Ctrl+Z in Revit undoes it.";
                     break;
@@ -37,6 +40,8 @@ internal sealed partial class DocJob
                     said = $"Door changed in the model to {doors.FamilyName}: {doors.Name}. Ctrl+Z in Revit undoes it.";
                     break;
                 case (ModelCurve { Category.BuiltInCategory: BuiltInCategory.OST_RoomSeparationLines } line, WallType walls):
+                    if (walls.Kind != WallKind.Basic)
+                        throw new InvalidOperationException($"{walls.Name} is a curtain or stacked wall: place it in Revit. Nothing was changed");
                     InOneUndo(doc, "Gordium: Place wall", () => Along(doc, line, walls));
                     said = $"Wall placed in the model as {walls.Name}, where the room separation line was. Ctrl+Z in Revit undoes it.";
                     break;

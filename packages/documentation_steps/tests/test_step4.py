@@ -259,10 +259,10 @@ def test_a_home_is_separated_under_every_approach(approach):
     """The second reader's examples 1 to 3 and 11."""
     a, b = dining(), flat(area=150)
     stood = 0
-    for ctype, system, want in (("VB", "None", 60), ("VB", "NFPA 13", 30), ("VA", "NFPA 13", 60), ("VB", "NFPA 13R", 60), ("IIB", "NFPA 13", 30), ("IIIB", "NFPA 13", 30)):
+    for ctype, system, want in (("VB", "None", 60), ("VB", "NFPA 13", 60), ("VA", "NFPA 13", 60), ("VB", "NFPA 13R", 60), ("IIB", "NFPA 13", 60), ("IIIB", "NFPA 13", 60)):
         rd = model(a, b, approach=approach, main="A-2", ctype=ctype, system=system, sides=[(a, b, wall("4 HR"))])
         c = card(rd)
-        if approach != "separated" and step3(rd) in (FAIL, NEEDS):         # the approach doesn't stand: nothing is taken from it
+        if approach != "separated" and step3(rd) != PASS:         # the approach doesn't stand: nothing is taken from it
             assert c["status"] == NEEDS and c["reason"].startswith("Settle step 03"), (ctype, system)
             continue
         stood += 1
@@ -481,7 +481,7 @@ def test_example_6_a_door_in_an_occupancy_separation():
     a, b = dining(), office()
     w = wall("2 HR")
     c = card(model(a, b, system="None", sides=[(a, b, w)], doors=[door(w, a, b, "1-1/2 hr")]))
-    assert c["status"] == PASS and c["door_required"]["text"] == "1½ hr" and c["code"][-1]["section"] == "707.6"
+    assert c["status"] == PASS and c["door_required"]["text"] == "1½ hr" and [x["section"] for x in c["code"]][-2:] == ["707.6", "716.2.2"]
     assert card(model(a, b, system="None", sides=[(a, b, w)], doors=[door(w, a, b, "1 HR")]))["status"] == FAIL
     w = wall("1 HR")
     assert card(model(a, b, sides=[(a, b, w)], doors=[door(w, a, b, "45 min")]))["status"] == PASS       # S: 1 hour, door 3/4, not 1
@@ -497,11 +497,14 @@ def test_a_door_with_no_rating_or_one_not_read_never_passes():
         assert c["status"] == NEEDS and said in c["reason"], typed
 
 
-def test_a_home_beside_a_corridor_takes_the_corridor_walls_door():
+def test_a_home_beside_a_corridor_never_takes_the_corridor_walls_lower_door():
     a, hall = flat(), room("Corridor", use="corridor", area=300, group="R-2")
     w = wall("1 HR")
     c = card(model(a, hall, approach=None, ctype="VA", sides=[(a, hall, w)], doors=[door(w, a, hall, "20 min")]))
-    assert c["status"] == PASS and c["door_required"]["text"] == "20 min" and c["code"][-1]["section"] == "708.6"
+    assert c["status"] == FAIL and c["door_required"]["text"] == "¾ hr" and [x["section"] for x in c["code"]][-2:] == ["708.6", "716.2.2"]
+    assert c["door_types_ok"] == [] and c["wall_types_ok"] == []
+    c = card(model(a, hall, approach=None, ctype="VA", sides=[(a, hall, w)], doors=[door(w, a, hall, "45 min")]))
+    assert c["status"] == PASS
     b = flat("Flat B")
     w2 = wall("1 HR")
     c = card(model(a, b, approach=None, ctype="VA", sides=[(a, b, w2)], doors=[door(w2, a, b, "20 min")]))
@@ -716,7 +719,7 @@ def test_random_models_never_pass_on_a_rating_missing_unread_or_too_low(seed):
             least = _least(rd, a, b, floor)
             if a["group"] != b["group"] and not any(w.startswith(("Separated", "Group H")) for w in c["why"]):
                 # passed on the accessory or nonseparated approach: step 03 must stand on both rooms' levels
-                assert all(l["filter"] not in (FAIL, NEEDS) for l in mixed if l["id"] in (a["level"], b["level"])), (seed, c["name"])
+                assert all(l["filter"] == PASS for l in mixed if l["id"] in (a["level"], b["level"])), (seed, c["name"])
             if c["status"] == NONE:
                 assert least == 0, (seed, c["name"], c["why"])
                 continue
@@ -731,3 +734,101 @@ def test_random_models_never_pass_on_a_rating_missing_unread_or_too_low(seed):
             mine = {w["id"] for w in shown}
             through = [d for d in rd["fire"]["doors"] if d["wall"] in mine and (set(x for x in d["rooms"] if x) in ({a["id"], b["id"]}, set()) or len([x for x in d["rooms"] if x]) < 2)]
             assert {d["id"] for d in through} <= {d["id"] for d in c["doors"]}, (seed, c["name"])
+
+
+# ---- review round 1 ----------------------------------------------------------------------------------------------------
+
+def test_an_approach_that_waits_on_a_persons_check_in_step_03_gives_nothing():
+    """One story split over two levels: step 03 leaves the approach saved to a person's check, so nothing is taken from it."""
+    a, b, c = dining(), office(), office("Office 2", level="L2")
+    rd = model(a, b, c, approach="nonseparated", sides=[(a, b, wall("4 HR"))])
+    rd["building"]["mixed_use"] = "Level 1: approach=nonseparated, story=1; Level 2: approach=nonseparated, story=1"
+    assert step3(rd) == "architect_review"
+    got = card(rd)
+    assert got["status"] == NEEDS and got["reason"].startswith("Settle step 03 for Level 1 first") and not fire(rd)["done"]
+
+
+@pytest.mark.parametrize("beside", ["stair", "nothing"])
+def test_a_marked_room_is_never_left_out(beside):
+    """An incinerator room (2 hours and sprinklers, Table 509.1) beside only a stair, or beside nothing found."""
+    o, s = office(), room("Stair", use="stair", area=120, group="B")
+    sides = [(o, s, wall("1 HR"))] if beside == "stair" else []
+    mark = f"incidental:{o['id']}=incinerator"
+    f = fire(model(o, s, approach=None, system="None", said=mark, sides=sides))
+    c = f["boundaries"][0]
+    assert not f["done"] and c["status"] == FAIL and c["why"] == ["Incidental use, Table 509.1"]
+    assert "asks for sprinklers in Office" in c["reason"] and "as well as the rating, and it has none" in c["reason"]
+    f = fire(model(o, s, approach=None, system="NFPA 13", said=mark, sides=sides))
+    c = f["boundaries"][0]
+    assert not f["done"] and [x["section"] for x in c["code"]][0] == "509.4"
+    if beside == "stair":                       # the wall to the stair is held to the 2 hours
+        assert c["status"] == FAIL and c["required"]["hi"] == 120 and c["walls"][0]["minutes"] == 60
+        f = fire(model(o, s, approach=None, system="NFPA 13", said=mark, sides=[(o, s, wall("2 HR"))]))
+        assert f["done"] and f["boundaries"][0]["status"] == PASS
+    else:
+        assert c["status"] == NEEDS and c["reason"].startswith("No wall or floor between Office") and "and another room was found" in c["reason"]
+    # with no room marked, a wall beside a stair is counted as not checked, as before
+    f = fire(model(o, s, approach=None, sides=[(o, s, wall("1 HR"))]))
+    assert f["boundaries"] == [] and any("next to a stair" in n for n in f["not_checked"])
+
+
+@pytest.mark.parametrize("gone", ["pairs", "stacks", "walls", "floors", "doors", "all", "none_values", "problems"])
+def test_a_read_with_a_list_missing_stops_the_page(gone):
+    a, b = dining(), office()
+    rd = model(a, b, approach="nonseparated", sides=[(a, b, wall("1 HR"))])
+    assert fire(rd)["done"]
+    if gone == "all":
+        rd["fire"] = {}
+    elif gone == "none_values":
+        rd["fire"].update(pairs=None, walls=None)
+    elif gone == "problems":
+        rd["fire"]["problems"] = "the walls couldn't be read"
+    else:
+        del rd["fire"][gone]
+    f = fire(rd)
+    assert not f["done"] and "weren't read as they should be" in f["blockers"][-1]
+
+
+def test_not_permitted_is_never_worded_as_a_rating():
+    a, b = flat(), room("Ward", use="dining", area=900, group="I-2")
+    rd = model(a, b, approach="separated", system="None", sides=[(a, b, wall("1 HR"))], doors=[])
+    w = rd["fire"]["walls"][0]
+    rd["fire"]["doors"] = [door(w, a, b, "45 min")]
+    assert mixed_use.separation("R-2", "I-2", False) is None
+    c = card(rd)
+    assert c["status"] == FAIL and c["doors"]
+    assert all(e["reason"].endswith("no rating is enough here") for e in c["walls"] + c["doors"])
+    rd["building"]["mixed_use"] = None                                                       # and where the approach isn't picked yet
+    c = card(rd)
+    assert c["status"] == NEEDS and all(e["reason"].endswith("what is needed here isn't settled yet") for e in c["walls"] + c["doors"])
+
+
+def test_a_doors_rating_cites_its_table():
+    a, b = dining(), office()
+    w = wall("2 HR")
+    c = card(model(a, b, approach="separated", system="None", sides=[(a, b, w)], doors=[door(w, a, b, "90 min")]))
+    assert c["doors"] and [x["section"] for x in c["code"]][-2:] == ["707.6", "716.2.2"]
+    assert "Table 716.1(2)" in c["code"][-1]["quote"]
+    assert "716.2.2" not in [x["section"] for x in card(model(a, b, approach="separated", system="None", sides=[(a, b, w)]))["code"]]
+
+
+def test_readings_are_said_as_readings():
+    a, f = dining(), flat(area=150)
+    c = card(model(a, f, approach="separated", ctype="VB", system="NFPA 13", sides=[(a, f, wall("4 HR"))]))
+    assert c["required"]["lo"] == 60 and any(n.startswith("Gordium's reading, to confirm: a unit's wall to another occupancy keeps the full hour") for n in c["notes"])
+    assert card(model(a, f, approach="separated", ctype="VB", system="NFPA 13", sides=[(a, f, wall("1/2 HR"))]))["status"] == FAIL
+    g = flat("Flat B")
+    two = card(model(f, g, approach=None, ctype="VB", system="NFPA 13", sides=[(f, g, wall("1/2 HR"))]))
+    assert two["status"] == PASS and not any(n.startswith("Gordium's reading") for n in two["notes"])                  # unit to unit: the exception's own words
+    hall = room("Hall", use="corridor", area=200, group="R-2")
+    c = card(model(f, hall, approach=None, system="NFPA 13R", sides=[(f, hall, wall("1 HR"))]))
+    assert any("a unit's wall to a corridor is held to 420.2" in n for n in c["notes"])
+
+
+def test_the_types_that_would_do_are_the_checkers_to_say():
+    a, b = dining(), office()
+    rd = model(a, b, approach="separated", system="None", sides=[(a, b, wall("1 HR"))])
+    rd["fire"]["wall_types"] = [{"id": "t1", "name": "One", "rating": "1 HR", "used": 2}, {"id": "t2", "name": "Two", "rating": "2 HR", "used": 0},
+                                {"id": "t3", "name": "Odd", "rating": "rated", "used": 0}, {"id": "t4", "name": "Bare", "rating": None, "used": 0}]
+    c = card(rd)
+    assert c["required"]["hi"] == 120 and c["wall_types_ok"] == ["t2"]
