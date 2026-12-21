@@ -781,6 +781,14 @@ occupancy_group:
   - general.bc_907_2_10_1_storage_fire_alarm
   - general.bc_907_2_11_1_group_r1_smoke_alarm_locations
   - general.bc_907_2_11_2_group_r_smoke_alarm_locations
+  - general.bc_907_2_11_2_item_1_smoke_alarms_outside_sleeping_areas
+  - general.bc_907_2_11_2_item_2_smoke_alarms_in_sleeping_rooms
+  - general.bc_907_2_11_2_item_3_smoke_alarms_each_story
+  - general.bc_907_2_11_2_item_4_smoke_alarms_bathroom_clearance
+  - general.bc_907_2_11_2_item_5_smoke_alarms_raised_ceiling_hallway
+  - general.bc_907_2_11_2_item_6_smoke_alarms_sleeping_loft
+  - general.bc_907_2_11_2_item_7_smoke_alarms_common_spaces
+  - general.bc_907_2_11_2_item_8_smoke_alarms_large_levels
   - general.bc_907_2_11_3_smoke_alarms_near_cooking
   - general.bc_907_2_11_4_smoke_alarms_near_bathrooms
   - general.bc_907_2_11_5_smoke_alarm_interconnection
