@@ -118,6 +118,8 @@ public static class BuildingChecklist
         (Marks.ElevatorsOrLifts, null),
         (Marks.SpecialRoomsOrUses, null),
         (Marks.NoRamps, "Ramps"),
+        (Marks.NoAlternatingTreadDevices, "Alternating tread devices"),
+        (Marks.NoShipLadders, "Ship's ladders"),
         (Marks.SpecialInteriorFinishes, null),
         (Marks.ShaftsOrFloorOpenings, null),
         (Marks.ExitPassageways, null),
@@ -146,7 +148,8 @@ public static class BuildingChecklist
     public static bool Covers(MarkDefinition m) => Facts.Any(f => f.Mark == m);
 
     /// <summary>A "has none" tick (Yes on the mark: the building has none).</summary>
-    private static bool IsNoneTick(MarkDefinition m) => m == Marks.NoRamps || m == Marks.NoBasements;
+    private static bool IsNoneTick(MarkDefinition m) =>
+        m == Marks.NoRamps || m == Marks.NoBasements || m == Marks.NoAlternatingTreadDevices || m == Marks.NoShipLadders;
 
     /// <summary>What a line's answer can settle, beside it (plan A3), or null when not counted: "29 rules"; "9 rules;
     /// 13 more with Shafts or floor openings" where some settle only beside another answer; "13 rules with Elevators or
@@ -205,7 +208,9 @@ public static class BuildingChecklist
             ChecklistItem Counted(ChecklistItem item)
             {
                 // what the model shows of it (plan A2)
-                item = item with { Hint = hints.TryGetValue(m.Guid, out var h) ? h : null };
+                // and what the last check read it to show none of (GOD-97): a reading, the architect's to confirm
+                item = item with { Hint = ChecklistFromModel.WithReading(m, hints.TryGetValue(m.Guid, out var h) ? h : null,
+                                                                         screen.NoneReadings, item.NoneValue) };
                 // taken from the model by the last check: no count, nothing to answer (review of #491)
                 if (Key(m) is { } used && screen.ModelSettled.Contains(used))
                     return item with { ModelUsed = item.Hint is { Drawn: true } };

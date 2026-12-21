@@ -1,0 +1,55 @@
+# What the model shows none of: a reading to confirm, never a statement (2026-12-21)
+
+**Purpose:** why Gordium offers "the model shows none" on a building checklist line as a reading the architect confirms with one click, never as an answer of its own; which lines it reads, and the proof each needs.\
+**For:** engineers changing the building checklist (`BuildingChecklist.cs`, `ChecklistFromModel.cs`, `NoneReadings.cs`) or the readings (`model_measurement/interior/none_readings.py`); Ben; reviewers of GOD-97.\
+**Kept current by:** the engineer who adds a reading or changes what one needs, in that same PR.
+
+The plan "Read everything from the model" (GOD-91, the coordinator's decision 1, 2026-12-21) asks the architect only
+what the model can't show. Some "has none" ticks wait on facts the model does show: the twelve-unit test building's
+lowest floor is above the ground read at every opening, and its eight flights are ordinary stairways. Leaving those
+ticks blank keeps their rules in review for nothing; answering them for the architect would break principle 4 (never a
+false pass): a model may hold only part of the building, and a basement or a roof hatch's ship's ladder may simply not
+be drawn. So:
+
+1. **A reading, never a claim.** The checker reads the description and, where nothing is stated of a kind, returns
+   `none_readings` (`{kind: why}`) beside its answer. No rule reads it. The Revit Setup checklist shows it on the line
+   ("Read from the model at the last check, to confirm: No · why") and includes it in "Use what the model shows (N
+   lines)". Only that click, or the architect's own answer, writes the tick; the next check reads the tick as the
+   architect's statement, exactly as one typed. The fewer-questions note's A2 rule 3 ("nothing found is never none")
+   still holds for what the add-in's own read finds: a reading needs the proof below, not only an absence.
+2. **Never over what the model draws or can't be sure of.** A line the model draws one on, or whose read is unsure,
+   keeps its hint (`ChecklistFromModel.WithReading`). A kind the description already states anything of (taken,
+   refused, said twice) is never read again.
+3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`). A reading rests on the
+   drawing; the tick it leads to is checked against the drawing again at every check (`has_none.read`).
+4. **"None of the others" still covers the line**: a reading is neither drawn nor unsure, and the statement is the
+   architect's either way.
+
+## What each reading needs
+
+- **Basements** (BCNYS 202 BASEMENT: "A story that is not a story above grade plane"; STORY ABOVE GRADE PLANE: "Any
+  story having its finished floor surface entirely above grade plane"): the claim `has_none.read` would take beside
+  the description (no room off the plan, no enclosed space of unknown use, no floor or stair foot below the ground
+  given, no floor of rooms more than 4 ft below the way in); the ground read outside at least one opening, every value
+  at or below the lowest floor of rooms; no level and no stair foot below that floor (a basement drawn without rooms).
+  Where the ground isn't read anywhere, nothing is offered. Grade plane is an average Gordium doesn't measure here;
+  the ground at the openings read is what the architect confirms the rest against.
+- **Alternating tread devices and ship's ladders**: every stair stated drawn (`stairs`, the architect's "these are all
+  the stairs"; never `stairs_found`), each flight measured, risers at most 7 3/4 in and treads at least 10 in (RCNYS
+  R318.7.5.1 and R318.7.5.2, the steepest stairway either code permits: 37.8 degrees). Each is then measured as a
+  stairway, held to more than either device (a ship's ladder's limits: treads 5 in, risers 9 1/2 in, RCNYS R318.7.13,
+  BCNYS 1011.15.2), and is under BCNYS 202's 50 degrees for an ALTERNATING TREAD DEVICE ("a series of steps between 50
+  and 70 degrees ... from horizontal"). Neither code defines a ship's ladder by its angle, so its reading rests on the
+  stairway's limits. A device the model doesn't draw as a stair (to a roof hatch, a loft) is what the click confirms.
+
+The two device ticks join the checklist's lines (they were in More facts), beside Ramps and Basements, so the reading
+has a line to sit on.
+
+**Not read here (yet):** ramps (the add-in's own read says "none found"; a sloped walk outside isn't drawn as a Ramp,
+so the add-in's read isn't proof), habitable attics and sleeping lofts (no room says what an attic is used for), and
+the roof level "not a story" (a Level mark, asked on another screen: GOD-97's follow-up).
+
+**How we know.** `packages/model_measurement/tests/test_none_readings.py` (each condition fails its reading when taken
+out); `ChecklistFromModelTests` (offered, taken only by the click, never over a drawn or unsure line, the kinds the
+worker's); the twelve-unit eval in the PR (the re-saved request with its four ticks removed: Setup offers three
+readings, and with them clicked the results equal the ticked request's).

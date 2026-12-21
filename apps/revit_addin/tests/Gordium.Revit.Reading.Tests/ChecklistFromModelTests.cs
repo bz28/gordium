@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Xunit;
 
 namespace Gordium.Revit.Reading.Tests;
@@ -486,5 +487,88 @@ public sealed class ChecklistFromModelTests
         Assert.Equal(["Elevator - Hydraulic : 3500 lb (Specialty Equipment)"], sent["elevator"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Equal(["Chute (Shaft Openings)"], sent["shaft"]!.AsArray().Select(x => x!.GetValue<string>()));
         Assert.Equal(["elevator", "shaft"], sent.Select(kv => kv.Key).Order(StringComparer.Ordinal));
+    }
+
+    // GOD-97: what the last check read the model to show none of, offered as a reading the architect confirms
+
+    private static readonly IReadOnlyDictionary<Guid, string> ReadNone = new Dictionary<Guid, string>
+    {
+        [Marks.NoBasements.Guid] = "the lowest floor of rooms is above the ground read outside 35 openings",
+        [Marks.NoShipLadders.Guid] = "each of the 8 flights drawn is a stairway",
+    };
+
+    private static IReadOnlyList<ChecklistItem> Read(RevitModel m, SetupDraft? draft = null,
+                                                     IReadOnlyDictionary<Guid, string>? readings = null) =>
+        BuildingChecklist.Items(SetupScreen.Build(m, [], null, draft, noneReadings: readings ?? ReadNone));
+
+    [Fact]
+    public void A_reading_of_none_is_offered_and_taken_only_by_the_click()
+    {
+        var draft = new SetupDraft();
+        var items = Read(Model(), draft);
+        var basements = items.Single(i => i.Mark == Marks.NoBasements);
+        Assert.True(basements.Hint!.ReadNone);
+        Assert.False(basements.Hint.Drawn);                                    // never "the model shows one"
+        Assert.Equal("Yes", basements.Hint.Value);                             // the tick's "has none"
+        Assert.Equal($"{ChecklistFromModel.ReadNoneWords}: No · the lowest floor of rooms is above the ground read outside 35 openings",
+                     ChecklistFromModel.HintWords(basements, draft));
+        // the click takes it: the readings, and only those, as suggestions
+        var use = ChecklistFromModel.Suggested(items, draft);
+        Assert.Contains((Marks.NoBasements, "Yes"), use);
+        Assert.Contains((Marks.NoShipLadders, "Yes"), use);
+        Assert.DoesNotContain(use, x => x.Mark == Marks.NoAlternatingTreadDevices);   // no reading: nothing offered
+        // never taken without it: nothing chosen, nothing the check uses from the model
+        Assert.All(items, i => Assert.True(i.Blank(draft)));
+        Assert.All(items, i => Assert.False(i.ModelUsed));
+        // answered by the architect: no longer offered
+        draft.Choose(Marks.NoBasements, "No");
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(Read(Model(), draft), draft), x => x.Mark == Marks.NoBasements);
+        // no check held: no reading
+        Assert.Null(Items(Model()).Single(i => i.Mark == Marks.NoBasements).Hint);
+    }
+
+    [Fact]
+    public void A_reading_never_overrules_what_the_model_draws_or_cant_be_sure_of()
+    {
+        var drawn = new ChecklistHint(Marks.NoRamps, "No", "1 Ramp element drawn: Ramp 1 (Ramps)");
+        var readings = new Dictionary<Guid, string> { [Marks.NoRamps.Guid] = "none" };
+        Assert.Same(drawn, ChecklistFromModel.WithReading(Marks.NoRamps, drawn, readings, "Yes"));
+        var unsure = new ChecklistHint(Marks.NoRamps, null, "none found in what Gordium could read, but …") { Unsure = true };
+        Assert.Same(unsure, ChecklistFromModel.WithReading(Marks.NoRamps, unsure, readings, "Yes"));
+        // a sure "none found" gains the reading, its words kept after the reading's
+        var none = new ChecklistHint(Marks.NoRamps, null, "none found: no Ramp in this model");
+        var got = ChecklistFromModel.WithReading(Marks.NoRamps, none, readings, "Yes")!;
+        Assert.True(got.ReadNone);
+        Assert.Equal("none; none found: no Ramp in this model", got.Words);
+        Assert.Same(none, ChecklistFromModel.WithReading(Marks.NoRamps, none, new Dictionary<Guid, string>(), "Yes"));
+    }
+
+    [Fact]
+    public void The_device_ticks_are_checklist_lines_and_none_of_the_others_still_covers_a_reading()
+    {
+        Assert.True(BuildingChecklist.Covers(Marks.NoAlternatingTreadDevices));
+        Assert.True(BuildingChecklist.Covers(Marks.NoShipLadders));
+        var draft = new SetupDraft();
+        var items = Read(Model(), draft);
+        Assert.Equal("Ship's ladders", items.Single(i => i.Mark == Marks.NoShipLadders).Title);
+        // a reading is neither drawn nor unsure: "None of the others" states it none, as the architect's statement
+        Assert.Contains((Marks.NoShipLadders, "Yes"), BuildingChecklist.NoneOfTheOthersChoices(items, draft));
+    }
+
+    [Fact]
+    public void The_readings_are_read_from_the_answer_and_the_kinds_are_the_workers()
+    {
+        using var answer = JsonDocument.Parse("""
+            {"none_readings": {"basement": "below", "ships_ladder": "", "alternating_tread_device": 3, "attic": "x"}}
+            """);
+        var read = NoneReadings.Read(answer.RootElement);
+        Assert.Equal("below", read[Marks.NoBasements.Guid]);
+        Assert.Single(read);                                                   // empty, not text or not known: left out
+        using var none = JsonDocument.Parse("{}");
+        Assert.Empty(NoneReadings.Read(none.RootElement));
+        var json = Env.RunCode("import json; from model_measurement.interior import none_readings as r; print(json.dumps(list(r.KINDS)))");
+        using var kinds = JsonDocument.Parse(json);
+        Assert.Equal(kinds.RootElement.EnumerateArray().Select(e => e.GetString()), NoneReadings.Kinds.Select(k => k.Kind));
+        Assert.All(NoneReadings.Kinds, k => Assert.Contains(HasNone.Claims, c => c.Kind == k.Kind && c.Mark == k.Mark));
     }
 }

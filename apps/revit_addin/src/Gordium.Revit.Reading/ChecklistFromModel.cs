@@ -13,7 +13,13 @@ public sealed record ChecklistHint(MarkDefinition Mark, string? Value, string Wo
 {
     /// <summary>The model shows one: "None of the others" never answers this line none (plan A2: never "none" where one
     /// is drawn).</summary>
-    public bool Drawn => Value is not null;
+    public bool Drawn => Value is not null && !ReadNone;
+
+    /// <summary>A reading that the model shows none (<see cref="NoneReadings"/>, GOD-97): <see cref="Value"/> states the
+    /// line none, offered with why and taken only by the architect's click (Use what the model shows), never by the
+    /// check by itself (not <see cref="ChecklistItem.ModelUsed"/>). Neither drawn nor unsure, so "None of the others"
+    /// covers it as before: either way the statement is the architect's.</summary>
+    public bool ReadNone { get; init; }
 
     /// <summary>None found, but the read can't be sure (eval 2026-12-15, S1 and S2: a linked model not loaded, a floor's
     /// outline not read, or only openings a stair stands in): nothing suggested, and "None of the others" never covers
@@ -263,10 +269,23 @@ public static class ChecklistFromModel
         return inside;
     }
 
-    /// <summary>The suggestions the card's "Use what the model shows" takes: each drawn line still blank, its value.</summary>
+    /// <summary>The suggestions the card's "Use what the model shows" takes: each line still blank the model draws one on,
+    /// or reads none of (<see cref="ChecklistHint.ReadNone"/>), its value.</summary>
     public static IReadOnlyList<(MarkDefinition Mark, string Value)> Suggested(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items)))
-            .Where(i => i.Hint is { Drawn: true } && i.Blank(draft)).Select(i => (i.Mark, i.Hint!.Value!)).ToList();
+            .Where(i => i.Hint is { Drawn: true } or { ReadNone: true } && i.Blank(draft)).Select(i => (i.Mark, i.Hint!.Value!)).ToList();
+
+    /// <summary>The line's hint with the last check's reading of none where the model's own read draws none and is sure
+    /// (<see cref="ChecklistHint.ReadNone"/>): a drawn or unsure hint is never overruled, and a line with no reading
+    /// keeps its hint. <paramref name="readings"/>: <see cref="NoneReadings.Read"/>'s.</summary>
+    public static ChecklistHint? WithReading(MarkDefinition mark, ChecklistHint? hint, IReadOnlyDictionary<Guid, string> readings, string noneValue)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        ArgumentNullException.ThrowIfNull(readings);
+        if (hint is { LeftToYou: true } || !readings.TryGetValue(mark.Guid, out var why))
+            return hint;
+        return new(mark, noneValue, hint is null ? why : $"{why}; {hint.Words}") { ReadNone = true };
+    }
 
     /// <summary>The words under a line (plan A2): "From the model: Yes · 21 shafts or floor openings drawn: …" where one is
     /// drawn, with "(Gordium uses this; nothing to answer)" while the check takes it from the model (<see
@@ -277,11 +296,16 @@ public static class ChecklistFromModel
         ArgumentNullException.ThrowIfNull(item);
         if (item.Hint is not { } h)
             return null;
+        if (h.ReadNone)
+            return $"{ReadNoneWords}: {item.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}";
         if (!h.Drawn)
             return h.Words;
         var said = $"From the model: {item.Choices.FirstOrDefault(c => c.Value == h.Value)?.Label ?? h.Value} · {h.Words}";
         return item.UsesModel(draft) ? $"{said} {UsedWords}" : said;
     }
+
+    /// <summary>How <see cref="HintWords"/> begins a reading of none: the architect's to confirm, as of the last check.</summary>
+    public const string ReadNoneWords = "Read from the model at the last check, to confirm";
 
     /// <summary>What <see cref="HintWords"/> adds on a line the check takes from the model.</summary>
     public const string UsedWords = "(Gordium uses this; nothing to answer)";

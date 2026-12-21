@@ -73,7 +73,8 @@ internal static class SetupRun
                                                              _doc is not null && CheckSetsMark.AsksFirst(_doc),
                                                              _doc is null ? null : Unread(_doc),
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
-                                                             _doc is null ? null : SettledRules(_doc));
+                                                             _doc is null ? null : SettledRules(_doc),
+                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null);
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -151,8 +152,14 @@ internal static class SetupRun
     internal static void Checked(Document doc, Lazy<RevitModel> marks, IReadOnlySet<string>? settles,
                                  IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null,
                                  IReadOnlySet<string>? unread = null, BasementShown? basement = null, bool answered = false,
-                                 SettleCounts? rules = null)
+                                 SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null)
     {
+        // what the model read to show none of (GOD-97), from a check that wasn't stale only: offered until the next check
+        // as a reading, taken only by the architect's click; an answer with none (or a stale one) keeps none
+        if (readings is { Count: > 0 })
+            Readings[Key(doc)] = readings;
+        else if (answered)
+            Readings.Remove(Key(doc));
         // a floor of rooms that may stand below the ground, kept until the next check whatever is typed since (it rests
         // on the drawing, not on Project Information; kept too long, it only keeps "None of the others" off Basements)
         if (basement is not null)
@@ -188,6 +195,9 @@ internal static class SetupRun
 
     /// <summary>The floor of rooms each project's last check said may stand below the ground (U2), by project.</summary>
     private static readonly Dictionary<string, BasementShown> Basements = new(StringComparer.Ordinal);
+
+    /// <summary>What each project's last check read the model to show none of (GOD-97), by project.</summary>
+    private static readonly Dictionary<string, IReadOnlyDictionary<Guid, string>> Readings = new(StringComparer.Ordinal);
 
     /// <summary>The kept facts nothing the last check would run reads, only while the core facts and every fact the code
     /// choice reads are as they were when it was made (Follows Building Code, the use, the units changed in Revit since:
