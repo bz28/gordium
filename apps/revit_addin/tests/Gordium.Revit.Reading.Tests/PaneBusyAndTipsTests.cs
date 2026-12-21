@@ -102,8 +102,8 @@ public sealed class PaneBusyAndTipsTests
 
         var setup = Source("SetupView.cs");
         Assert.Contains("Footer.IsEnabled = !value;", setup, StringComparison.Ordinal);
-        // review round 2: the greyed foot's tips say what each control does, never claimed to say why it is greyed
-        Assert.DoesNotContain("why each is greyed still said on hover", setup, StringComparison.Ordinal);
+        // the greyed foot's tips still shown on hover (what each control does: review rounds 2 and 4)
+        Assert.Contains("Footer.IsEnabled = !value;\n            if (value)\n                ShowTipsDisabled(Footer);", setup, StringComparison.Ordinal);
         // a click that lands anyway (queued before the foot greyed) does nothing: Save and check, Check zoning only and
         // the confirmation's Save anyway and check
         Assert.Contains("private void Confirmed(HashSet<string> open, string key, Action go)\n    {\n        if (Waiting)", setup, StringComparison.Ordinal);
