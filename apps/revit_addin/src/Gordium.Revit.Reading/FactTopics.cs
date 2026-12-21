@@ -1,0 +1,120 @@
+namespace Gordium.Revit.Reading;
+
+// Step 4's facts grouped by topic (design pass section 5, Ben 2026-12-20: "grouped by topic, with search"): each optional
+// fact under the topic an architect looks for it in, the building checklist its own topic ("What's in the building"),
+// and a search over every fact's question. Grouping only changes where a fact is drawn: every fact is in exactly one
+// topic, none is dropped, and a blank stays blank. Revit-free: decided and tested here; MoreFactsStep only draws it.
+
+/// <summary>One topic on step 4 and the facts drawn under it, in the More facts screen's order (most rules first).</summary>
+public sealed record FactTopic(string Name, IReadOnlyList<MoreFact> Facts);
+
+/// <summary>Which topic each step 4 fact sits under.</summary>
+public static class FactTopics
+{
+    public const string Lot = "Lot and site";
+    public const string Building = "What's in the building";
+    public const string Use = "Use and units";
+    public const string Parking = "Parking and garages";
+    public const string Fire = "Fire protection and construction";
+    public const string Existing = "Existing building work";
+    public const string Egress = "Exits and egress";
+    public const string Other = "Other facts";
+
+    /// <summary>The topics in the order drawn (the building checklist, <see cref="Building"/>, second, as the design's).</summary>
+    public static IReadOnlyList<string> Order { get; } = [Lot, Building, Use, Parking, Fire, Existing, Egress, Other];
+
+    /// <summary>Each fact's topic by the fact it feeds (the mark's Feeds, before any " (on …)" words). A fact named in
+    /// none falls to its prefix's topic: a zoning fact (<c>facts.</c>) to <see cref="Other"/>, a building one
+    /// (<c>building.</c>) to <see cref="Egress"/>: never dropped.</summary>
+    private static readonly Dictionary<string, string> ByFact = new(StringComparer.Ordinal)
+    {
+        // the lot and the site (zoning)
+        ["facts.corner_lot"] = Lot, ["facts.abuts_r1_district"] = Lot, ["facts.street_line"] = Lot, ["facts.stream_near_lot"] = Lot,
+        ["facts.stream_distance"] = Lot, ["facts.lot_surveyed"] = Lot, ["facts.grade_from"] = Lot, ["facts.primary_buildings"] = Lot,
+        ["facts.primary_buildings_same_use"] = Lot, ["facts.primary_floor_area"] = Lot,
+        // the use and its units
+        ["facts.dwelling_units"] = Use, ["facts.attached_units_in_building"] = Use, ["facts.accessory_dwelling_unit"] = Use,
+        ["facts.adu_bedrooms"] = Use, ["facts.adu_detached"] = Use, ["facts.adu_existing_building"] = Use, ["facts.adu_floor_area"] = Use,
+        ["facts.adus_on_parcel"] = Use, ["facts.functional_family_unit"] = Use, ["facts.unrelated_persons"] = Use,
+        ["facts.owner_occupied"] = Use, ["facts.home_occupation"] = Use, ["facts.home_occupation_area"] = Use,
+        ["facts.home_occupation_unit_area"] = Use, ["facts.rooms_let_for_profit"] = Use, ["facts.conversion"] = Use,
+        ["building.bed_and_breakfast"] = Use, ["building.townhouse_units"] = Use, ["building.r2_sleeping_units"] = Use,
+        ["building.care_facility"] = Use, ["building.ambulatory_care_facility"] = Use, ["building.occupancy_groups"] = Use,
+        ["building.aircraft_related_occupancy"] = Use, ["building.merchandise_pads"] = Use,
+        // parking
+        ["facts.garage_cars"] = Parking, ["facts.private_garages"] = Parking,
+        // fire protection and construction
+        ["building.sprinkler_system"] = Fire, ["building.standpipe_system"] = Fire, ["building.manual_fire_alarm_system"] = Fire,
+        ["building.emergency_voice_alarm_system"] = Fire, ["building.nfpa_13r_heights_within"] = Fire,
+        ["building.construction_type"] = Fire, ["building.high_rise_building"] = Fire, ["building.underground_building"] = Fire,
+        ["building.special_height_area_provisions"] = Fire, ["building.stories_above_grade_plane"] = Fire,
+        // work on an existing building
+        ["building.existing_building_work"] = Existing, ["building.existing_building_method"] = Existing,
+        ["building.alteration_level"] = Existing, ["building.change_of_occupancy"] = Existing,
+        ["building.previous_occupancy_groups"] = Existing, ["building.occupant_load_increased"] = Existing,
+    };
+
+    /// <summary>The fact a mark feeds: its Feeds up to the first space ("facts.use (on Project Information), …" is
+    /// "facts.use").</summary>
+    public static string FactOf(MarkDefinition mark)
+    {
+        ArgumentNullException.ThrowIfNull(mark);
+        var feeds = mark.Feeds;
+        var space = feeds.IndexOf(' ', StringComparison.Ordinal);
+        return space < 0 ? feeds : feeds[..space];
+    }
+
+    /// <summary>The topic a fact sits under (never <see cref="Building"/>: that topic is the checklist's own).</summary>
+    public static string Of(MarkDefinition mark)
+    {
+        var fact = FactOf(mark);
+        return ByFact.TryGetValue(fact, out var t) ? t : fact.StartsWith("building.", StringComparison.Ordinal) ? Egress : Other;
+    }
+
+    /// <summary>The More facts screen's facts by topic, in <see cref="Order"/>, each topic's facts in the screen's order;
+    /// topics with none left out. Every fact given is in exactly one topic.</summary>
+    public static IReadOnlyList<FactTopic> Group(IReadOnlyList<MoreFact> facts)
+    {
+        ArgumentNullException.ThrowIfNull(facts);
+        var by = facts.GroupBy(f => Of(f.Field.Mark)).ToDictionary(g => g.Key, g => (IReadOnlyList<MoreFact>)[.. g], StringComparer.Ordinal);
+        return [.. Order.Where(by.ContainsKey).Select(t => new FactTopic(t, by[t]))];
+    }
+
+    /// <summary>Whether a fact's question matches the search (every word typed found in it, case ignored); an empty
+    /// search matches every fact.</summary>
+    public static bool Matches(string title, string? search)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        if (string.IsNullOrWhiteSpace(search))
+            return true;
+        return search.Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                     .All(w => title.Contains(w, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>A topic's line: "2 answered" once something is answered, else how many facts it holds ("14"); never
+    /// "0 of 14", so optional facts never read as overdue.</summary>
+    public static string CountWords(int answered, int facts) =>
+        answered > 0 ? $"{answered} answered" : facts.ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>Whether a field holds an answer, chosen here or saved (a blank is not answered). A field with choices
+    /// holds one only as one of its choices (<see cref="ChooseMenu.Held"/>, what its toggle or menu shows: review round
+    /// 1, words Revit holds that match no choice counted as answered beside a toggle saying "Not answered"); a typed
+    /// field (a number, a length, words) holds what it says.</summary>
+    public static bool Answered(SetupField field, SetupDraft draft)
+    {
+        ArgumentNullException.ThrowIfNull(field);
+        ArgumentNullException.ThrowIfNull(draft);
+        var held = field.Choices.Count > 0 ? ChooseMenu.Held(field) : field.Current;
+        return (draft.Chosen(field.Mark) ?? held) is { Length: > 0 };
+    }
+
+    /// <summary>The search box's hint.</summary>
+    public const string SearchHint = "Search the facts";
+
+    /// <summary>Said while a search is typed and the building checklist's "None of the others" is hidden: it states only
+    /// lines on screen, and a search hides some.</summary>
+    public const string NoneHiddenWords = "Clear the search to use \"None of the others\".";
+
+    /// <summary>Said when no fact matches the search.</summary>
+    public const string NoMatchWords = "No fact matches the search.";
+}

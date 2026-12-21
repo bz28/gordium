@@ -104,7 +104,8 @@ internal static class Interaction
     {
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         var window = Host(view, 740);
-        var open = new HashSet<string> { SetupView.MoreKey, SetupPages.MoreFactsKey };   // step 4, its "N more facts" open (GOD-21)
+        // step 4 (GOD-21), every topic open (GOD-29: the facts by topic), so the form is long enough to scroll
+        var open = new HashSet<string>([SetupView.MoreKey, SetupPages.MoreFactsKey, .. FactTopics.Order.Select(MoreFactsStep.TopicKey)]);
         SetupHandlers? h = null;
         // as SetupFlow does it: the choice in the draft, the form made again; the banner of a check refused goes (here
         // always, to move everything above the More facts)
@@ -115,68 +116,60 @@ internal static class Interaction
                        "Gordium couldn't check yet: set what is missing below, then check again.", open);
         Program.Settle(view);
         var scroll = Program.FindAll<ScrollViewer>(view).First(v => v.Content is SetupView);
-        var more = Program.FindAll<Expander>((SetupView)scroll.Content).Single(e => e.IsExpanded);   // More facts (the others folded)
-        scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), (SetupView)scroll.Content).Y + 200);
+        // step 4's first topic, open (GOD-29: the facts by topic, the first open)
+        var more = Program.FindAll<Expander>((SetupView)scroll.Content).First(e => e.IsExpanded && Equals(e.Tag, MoreFactsStep.TopicTag));
+        scroll.ScrollToVerticalOffset(more.TranslatePoint(new Point(0, 0), (SetupView)scroll.Content).Y);
         Program.Settle(view);
+        // a toggle answered (Y, N: the keys that say their side): the form is made again, the toggle stays under the
+        // pointer and keeps the keyboard
+        static string Status(FrameworkElement e) => System.Windows.Automation.AutomationProperties.GetItemStatus(e);
+        IEnumerable<Button> Toggles() => Program.FindAll<Button>((SetupView)scroll.Content).Where(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag));
+        void Press(Button t, Key key) =>
+            t.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(t)!, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
         for (var click = 0; click < 3; click++)
         {
-            var form = (SetupView)scroll.Content;
-            var (target, top) = Program.FindAll<ToggleButton>(form).Where(t => t.IsVisible && t.IsChecked != true)
+            var (target, top) = Toggles().Where(t => Status(t) == YesNoToggle.NotAnswered)
                 .Select(t => (t, top: t.TranslatePoint(new Point(0, 0), scroll).Y)).First(x => x.top > 40 && x.top < scroll.ViewportHeight - 40);
             var name = System.Windows.Automation.AutomationProperties.GetName(target);
             var left = target.TranslatePoint(new Point(0, 0), scroll).X;
-            target.Focus();                                                   // a click gives it the keyboard
-            target.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, target));
+            target.Focus();
+            Press(target, click % 2 == 0 ? Key.Y : Key.N);
             Program.Settle(view);
-            var under = Program.FindAll<ToggleButton>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible
-                && t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y <= top + 5 && y + t.ActualHeight >= top + 5
+            var under = Toggles().FirstOrDefault(t => t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y <= top + 5 && y + t.ActualHeight >= top + 5
                 && t.TranslatePoint(new Point(0, 0), scroll).X is var x && Math.Abs(x - left) < 1);
             var focused = Keyboard.FocusedElement as FrameworkElement;
             Program.Check(under is not null && System.Windows.Automation.AutomationProperties.GetName(under) == name
-                          && ReferenceEquals(focused, under),
-                          $"setup click {click + 1}: “{name}” stays under the pointer and keeps the keyboard after the form is made again " +
-                          $"(under it now: {(under is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(under))}; keyboard on " +
+                          && ReferenceEquals(focused, under) && Status(under) == (click % 2 == 0 ? YesNoToggle.YesLabel : YesNoToggle.NoLabel),
+                          $"setup toggle {click + 1}: “{name}” answered, stays under the pointer and keeps the keyboard after the form is made again " +
+                          $"(under it now: {(under is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(under) + ", " + Status(under))}; keyboard on " +
                           $"{(focused is null ? "nothing" : System.Windows.Automation.AutomationProperties.GetName(focused) is { Length: > 0 } f ? f : focused.GetType().Name)})");
         }
-        // GOD-21 (round 4): a Yes / No side clicked, then clicked again to take it back: the switch is unanswered again,
-        // and the side keeps the keyboard in its dashed ring, never the accent outline the selected side wears
+        // Decision 5 (Ben, 2026-12-20): a toggle answered, then cleared (Delete, as its "Clear answer"): blank again, the
+        // keyboard on it; a click with no side (Space or Enter on a blank toggle) answers nothing
         {
-            var form = (SetupView)scroll.Content;
-            var side = Program.FindAll<ToggleButton>(form).FirstOrDefault(t => t.IsVisible && Equals(t.Tag, YesNoSwitch.SideTag)
-                && t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y > 20 && y < scroll.ViewportHeight - 40
-                && Program.FindAll<ToggleButton>((FrameworkElement)t.Parent).All(o => o.IsChecked != true));
-            if (side is null)
-            {
-                // scroll the first unanswered switch into view
-                var any = Program.FindAll<ToggleButton>(form).First(t => t.IsVisible && Equals(t.Tag, YesNoSwitch.SideTag)
-                    && Program.FindAll<ToggleButton>((FrameworkElement)t.Parent).All(o => o.IsChecked != true));
-                scroll.ScrollToVerticalOffset(scroll.VerticalOffset + any.TranslatePoint(new Point(0, 0), scroll).Y - 120);
-                Program.Settle(view);
-                side = any;
-            }
+            var side = Toggles().First(t => Status(t) == YesNoToggle.NotAnswered
+                && t.TranslatePoint(new Point(0, 0), scroll).Y is var y && y > 20 && y < scroll.ViewportHeight - 40);
             var name = System.Windows.Automation.AutomationProperties.GetName(side);
-            for (var click = 0; click < 2; click++)
-            {
-                var now = Program.FindAll<ToggleButton>((SetupView)scroll.Content).First(t => t.IsVisible && System.Windows.Automation.AutomationProperties.GetName(t) == name);
-                now.Focus();
-                now.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, now));
-                Program.Settle(view);
-            }
-            var back = Keyboard.FocusedElement as ToggleButton;
-            var ring = back?.Template.FindName(YesNoSwitch.FocusRing, back) as System.Windows.Shapes.Rectangle;
-            var frame = back?.Template.FindName("Frame", back) as Border;
-            var accent = (back?.TryFindResource(PanelTokens.Accent) as System.Windows.Media.SolidColorBrush)?.Color;
-            var edge = (frame?.BorderBrush as System.Windows.Media.SolidColorBrush)?.Color;
-            Program.Check(back is not null && System.Windows.Automation.AutomationProperties.GetName(back) == name
-                          && Program.FindAll<ToggleButton>((FrameworkElement)back.Parent).All(o => o.IsChecked != true)
-                          && ring is { IsVisible: true } && accent is not null && edge != accent,
-                          $"setup Yes / No “{name}” clicked twice: unanswered again, the keyboard on it in the dashed ring " +
-                          $"(ring {(ring?.IsVisible == true ? "shown" : "not shown")}), its edge not the accent (edge {edge}, accent {accent})");
+            Button Now() => Toggles().First(t => System.Windows.Automation.AutomationProperties.GetName(t) == name);
+            var chosenBefore = draft.Count;
+            Now().Focus();
+            Now().RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, Now()));
+            Program.Settle(view);
+            Program.Check(Status(Now()) == YesNoToggle.NotAnswered && draft.Count == chosenBefore,
+                          $"setup toggle “{name}”: a click with no side answers nothing ({Status(Now())})");
+            Now().Focus();
+            Press(Now(), Key.Y);
+            Program.Settle(view);
+            Press(Now(), Key.Delete);
+            Program.Settle(view);
+            var back = Keyboard.FocusedElement as Button;
+            Program.Check(back is not null && System.Windows.Automation.AutomationProperties.GetName(back) == name && Status(back) == YesNoToggle.NotAnswered,
+                          $"setup toggle “{name}” answered then cleared: blank again, the keyboard on it ({(back is null ? "nothing" : Status(back))})");
         }
         // a box with the keyboard, its cursor at the end: Enter draws the form again; the box keeps the keyboard and its
         // cursor stays at the end, so the next key typed goes after the value (review round 1: it went to the start)
         // (a fact's box: the address box's Enter looks the address up, drawing nothing until the lookup answers)
-        if (Program.FindAll<TextBox>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible && !Equals(t.Tag, SetupView.AddressTag)) is { } box)
+        if (Program.FindAll<TextBox>((SetupView)scroll.Content).FirstOrDefault(t => t.IsVisible && !Equals(t.Tag, SetupView.AddressTag) && !Equals(t.Tag, MoreFactsStep.SearchTag)) is { } box)
         {
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + box.TranslatePoint(new Point(0, 0), scroll).Y - 120);
             Program.Settle(view);
@@ -196,7 +189,7 @@ internal static class Interaction
         // arriving) keeps the view where it is (review round 1: putting the keyboard back scrolled the view to it)
         {
             var form = (SetupView)scroll.Content;
-            var toggle = Program.FindAll<ToggleButton>(form).First(t => t.IsVisible && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
+            var toggle = Program.FindAll<Button>(form).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
             toggle.Focus();
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + scroll.ViewportHeight + 200);
             Program.Settle(view);
@@ -210,7 +203,7 @@ internal static class Interaction
         // keyboard and all, rather than scrolling it into view (review round 3: giving the keyboard back did)
         {
             var form = (SetupView)scroll.Content;
-            var toggle = Program.FindAll<ToggleButton>(form).First(t => t.IsVisible && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
+            var toggle = Program.FindAll<Button>(form).First(t => t.IsVisible && Equals(t.Tag, AnswerSwitch.ToggleTag) && t.TranslatePoint(new Point(0, 0), scroll).Y is > 40 and < 300);
             var name = System.Windows.Automation.AutomationProperties.GetName(toggle);
             toggle.Focus();
             scroll.ScrollToVerticalOffset(scroll.VerticalOffset + toggle.TranslatePoint(new Point(0, 0), scroll).Y + toggle.ActualHeight / 2);

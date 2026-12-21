@@ -29,14 +29,8 @@ internal interface IListHost
     /// <summary>The questions card's answers, chosen and not saved (UI polish changes 22, 23).</summary>
     SetupDraft Answers { get; }
 
-    /// <summary>A question answered in the draft (<paramref name="answered"/>, its mark): the card's Save words follow.</summary>
+    /// <summary>A question answered in the draft (<paramref name="answered"/>, its mark): the pane foot's Save words follow.</summary>
     void Answered(MarkDefinition answered);
-
-    /// <summary>Save and check again.</summary>
-    void SaveAnswers(IReadOnlyList<ProjectQuestion> questions);
-
-    /// <summary>Whether a check waits or runs: Save and check again is greyed then (GOD-21 walkthrough, 53_recheck_64s).</summary>
-    bool CheckRuns { get; }
 
     /// <summary>Open Project Information (Revit's own dialog).</summary>
     void OpenProjectInformation();
@@ -711,83 +705,46 @@ public sealed class EntryView : C.Border
         if (q.Field is { } f)
         {
             var chosen = item.Host.Answers.Chosen(f.Mark);
-            box.Children.Add(AnswerControl(item, f, chosen ?? f.CurrentChoice?.Value ?? f.Current));
-            if (f.Problem is not null && (chosen is null || !item.Host.Answers.Changes(f)))
-                box.Children.Add(Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview));
-            // the field already holds a value and the checker still asks: its reason, under the question (GOD-12 item 4)
-            if (ProjectQuestions.StillAsked(q, changed: chosen is not null && item.Host.Answers.Changes(f), stale: e.Status == PanelStatus.Stale) is { } still)
-                box.Children.Add(Ink(Typed(new C.TextBlock { Text = still, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0), Tag = StillAskedTag }, Caption), PanelTokens.TextMuted));
+            box.Children.Add(AnswerControl(q.Card.Headline, f, chosen ?? f.CurrentChoice?.Value ?? f.Current, item.Host.Answers, () => item.Host.Answered(f.Mark)));
+            foreach (var note in QuestionNotes(q, f, item.Host.Answers, stale: e.Status == PanelStatus.Stale))
+                box.Children.Add(note);
         }
         else
             box.Children.Add(Muted(ProjectQuestions.NoField, top: 2));
         return box;
     }
 
-    /// <summary>A question's control, as the Setup form's (the same field, the same allowed values).</summary>
-    private static W.UIElement AnswerControl(QuestionItem item, SetupField f, string? shown)
+    /// <summary>The lines under a question's control, on its card and on its result's page alike: the problem its field
+    /// holds (until an answer chosen changes it), and, when the field already holds a value and the checker still asks,
+    /// why (GOD-12 item 4).</summary>
+    internal static IEnumerable<W.UIElement> QuestionNotes(ProjectQuestion q, SetupField f, SetupDraft answers, bool stale)
     {
-        var host = item.Host;
-        var name = item.Entry.Question.Card.Headline;
+        var chosen = answers.Chosen(f.Mark);
+        if (f.Problem is not null && (chosen is null || !answers.Changes(f)))
+            yield return Ink(Typed(new C.TextBlock { Text = f.Problem, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0) }, Caption), PanelTokens.StatusReview);
+        if (ProjectQuestions.StillAsked(q, changed: chosen is not null && answers.Changes(f), stale: stale) is { } still)
+            yield return Ink(Typed(new C.TextBlock { Text = still, TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 3, 0, 0), Tag = StillAskedTag }, Caption), PanelTokens.TextMuted);
+    }
+
+    /// <summary>A question's control, as the Setup form's (the same field, the same allowed values), on its card and on its
+    /// result's page alike: every choice goes to <paramref name="answers"/> (the pane's draft), then
+    /// <paramref name="answered"/> is told; nothing is written until the pane foot's Save.</summary>
+    internal static W.UIElement AnswerControl(string name, SetupField f, string? shown, SetupDraft answers, Action answered)
+    {
         switch (f.Kind)
         {
             case FieldKind.Choice when f.Many:
                 // the occupancy groups, ticked as in the Setup form (a list of groups, never one chosen for them all)
                 return SetupControls.GroupTicks(name, f.Choices, shown, (_, value) =>
                 {
-                    host.Answers.Choose(f.Mark, value);
-                    host.Answered(f.Mark);                  // #447: the question's other copies (another open topic) redrawn
+                    answers.Choose(f.Mark, value);
+                    answered();                             // #447: the question's other copies (another open topic) redrawn
                 });
             case FieldKind.Choice:
-            {
-                var combo = new C.ComboBox { Margin = new W.Thickness(0, 4, 0, 0), MaxDropDownHeight = SetupFacts.DropDownHeight(f.Choices.Count), IsEditable = false };
-                W.Automation.AutomationProperties.SetName(combo, name);
-                foreach (var c in f.Choices)
-                    combo.Items.Add(new C.ComboBoxItem { Content = c.Label, Tag = c.Value });
-                var at = f.SelectedIndex(host.Answers.Chosen(f.Mark));
-                combo.SelectedIndex = at;
-                var hint = Muted("Choose…");
-                hint.IsHitTestVisible = false;
-                hint.Margin = new W.Thickness(8, 9, 24, 0);
-                hint.Visibility = at < 0 ? W.Visibility.Visible : W.Visibility.Collapsed;
-                // only the architect's own pick is a choice: setting the shown value above is not
-                combo.SelectionChanged += (_, _) =>
-                {
-                    if (combo.SelectedItem is not C.ComboBoxItem { Tag: string value })
-                        return;
-                    host.Answers.Choose(f.Mark, value);
-                    hint.Visibility = W.Visibility.Collapsed;
-                    host.Answered(f.Mark);
-                };
-                var grid = new C.Grid();
-                grid.Children.Add(combo);
-                grid.Children.Add(hint);
-                return grid;
-            }
             case FieldKind.YesNo:
-            {
-                var row = new C.StackPanel { Orientation = C.Orientation.Horizontal, Margin = new W.Thickness(0, 4, 0, 0) };
-                var buttons = new List<C.Primitives.ToggleButton>();
-                foreach (var c in f.Choices)
-                {
-                    var t = new C.Primitives.ToggleButton
-                    {
-                        Content = c.Label, IsChecked = shown == c.Value, MinWidth = 48, Padding = new W.Thickness(10, 2, 10, 2),
-                        Margin = new W.Thickness(buttons.Count == 0 ? 0 : 2, 0, 0, 0),
-                    };
-                    W.Automation.AutomationProperties.SetName(t, $"{name}: {c.Label}");
-                    var value = c.Value;
-                    t.Click += (_, _) =>
-                    {
-                        host.Answers.Choose(f.Mark, value);
-                        foreach (var b in buttons)
-                            b.IsChecked = ReferenceEquals(b, t);
-                        host.Answered(f.Mark);
-                    };
-                    buttons.Add(t);
-                    row.Children.Add(t);
-                }
-                return row;
-            }
+                // answered in place (Decision 6): a Yes / No toggle that starts blank, or "Choose… ▾" with "Clear answer"
+                // for any other answers; drawn again from the draft after each click, nothing written until Save
+                return LiveAnswer(name, f, answers, answered);
             default:
             {
                 var number = f.Kind is FieldKind.Number or FieldKind.Feet;
@@ -806,10 +763,10 @@ public sealed class EntryView : C.Border
                     if (text.Tag is TypedAnswer { Syncing: true })
                         return;                                  // kept in step with the same question elsewhere: no choice
                     if (text.Text.Trim().Length == 0)
-                        host.Answers.Forget(f.Mark);
+                        answers.Forget(f.Mark);
                     else
-                        host.Answers.Choose(f.Mark, text.Text);
-                    host.Answered(f.Mark);
+                        answers.Choose(f.Mark, text.Text);
+                    answered();
                 };
                 if (unit is null)
                     return text;
@@ -822,6 +779,50 @@ public sealed class EntryView : C.Border
             }
         }
     }
+
+    /// <summary>A question's answer control drawn in place (Decision 6, Ben 2026-12-20): the Yes / No toggle that starts
+    /// blank (<see cref="AnswerSwitch.Toggle"/>), else the "Choose… ▾" menu (<see cref="AnswerSwitch.Menu"/>); a click
+    /// chooses into <paramref name="answers"/> (the pane's draft: nothing is written until "Save N answers and check"),
+    /// then <paramref name="answered"/> is told and the control is drawn again from the draft, the keyboard kept on it.
+    /// Used on the question cards and on a result's detail page alike.</summary>
+    internal static W.UIElement LiveAnswer(string name, SetupField f, SetupDraft answers, Action answered)
+    {
+        var box = new C.ContentControl { Focusable = false, Margin = new W.Thickness(0, 4, 0, 0), HorizontalAlignment = W.HorizontalAlignment.Left };
+        void Draw(bool focus)
+        {
+            var chosen = answers.Chosen(f.Mark);
+            var held = ChooseMenu.Held(f);
+            void Choose(W.FrameworkElement _, string value)
+            {
+                answers.Choose(f.Mark, value);
+                answered();
+                Draw(true);
+            }
+            void Forget(W.FrameworkElement _)
+            {
+                answers.Forget(f.Mark);
+                answered();
+                Draw(true);
+            }
+            W.FrameworkElement control = f.Kind == FieldKind.YesNo && YesNoToggle.Fits(f.Choices)
+                ? AnswerSwitch.Toggle(name, f.Choices, chosen, held, Choose, Forget)
+                : AnswerSwitch.Menu(name, f.Choices, chosen, held, Choose, Forget);
+            box.Content = control;
+            if (focus)
+                control.Dispatcher.BeginInvoke(() =>
+                {
+                    var target = control as C.Button ?? (control as C.Panel)?.Children.OfType<C.Button>().FirstOrDefault();
+                    target?.Focus();
+                }, W.Threading.DispatcherPriority.Loaded);      // as the pane's steps (ResultsPane.StepPriority): never Input
+        }
+        Draw(false);
+        box.Tag = new LiveAnswerBox(f.Mark, () => Draw(false));
+        return box;
+    }
+
+    /// <summary>A control drawn by <see cref="LiveAnswer"/>: its question's mark, and how to draw it again from the draft
+    /// (the same question answered in another copy, on a result's page or in another open topic, shows the same answer).</summary>
+    internal sealed record LiveAnswerBox(MarkDefinition Mark, Action Redraw);
 
     // ---- check sets (docs/decisions/2026-11-29_check_sets.md) --------------------------------------------------
 
@@ -1143,10 +1144,8 @@ public sealed class EntryView : C.Border
         return t;
     }
 
-    /// <summary>What Save and check again does, on its hover.</summary>
-    internal const string SaveTip = "Writes your answers to Project Information as one step (Ctrl+Z undoes it), then checks the project again";
-
-    /// <summary>The scope note (change 24), what Save does, Save and check again, Open Project Information.</summary>
+    /// <summary>The scope note (change 24), what Save does, Open Project Information. Save itself is the pane foot's
+    /// one button (Decision 6, Ben 2026-12-20).</summary>
     private static W.UIElement AnswerFootView(AnswerFootItem item)
     {
         var e = item.Entry;
@@ -1166,21 +1165,7 @@ public sealed class EntryView : C.Border
         if (e.Scope is { } scope)
             box.Children.Add(ScopeNote(scope));
         box.Children.Add(Muted(ProjectQuestions.NothingSaved, top: e.Scope is null ? 0 : 8));
-        var n = ProjectQuestions.Unsaved(e.Saving(item.Host.Answers), item.Host.Answers);
-        var save = new C.Button
-        {
-            Content = ProjectQuestions.SaveWords(n), IsEnabled = n > 0 && PaneWords.ActionsOpen(item.Host.CheckRuns), Tag = item,
-            Padding = new W.Thickness(12, 3, 12, 3), Margin = new W.Thickness(0, 6, 0, 0), HorizontalAlignment = W.HorizontalAlignment.Left,
-            ToolTip = item.Host.CheckRuns ? PaneWords.CheckingFoot : SaveTip,
-        };
-        C.ToolTipService.SetShowOnDisabled(save, true);                     // why it is greyed, while a check runs
-        save.SetResourceReference(StyleProperty, "button.primary");
-        save.Click += (_, a) =>
-        {
-            a.Handled = true;
-            item.Host.SaveAnswers(e.Saving(item.Host.Answers));
-        };
-        box.Children.Add(save);
+        // the one Save is the pane foot's ("Save N answers and check", Decision 6): none in the list
         var pi = CauseCardsView.Link("Open Project Information", item.Host.OpenProjectInformation);
         pi.HorizontalAlignment = W.HorizontalAlignment.Left;
         pi.Margin = new W.Thickness(0, 6, 0, 0);
@@ -1876,8 +1861,9 @@ public sealed class EntryView : C.Border
 
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it
         // the "looked at" tick of a row in review or to check by hand (the architect's note: never a verdict)
-        // a row with the Done tick has no "Looked at" box beside it: one checkbox a row (Ben, 2026-12-14)
-        var tickable = LookedAt.Tickable(p) && mark?.Done is null;
+        // a row with the Done tick has no "Looked at" box beside it: one checkbox a row (Ben, 2026-12-14); nor a question's
+        // row: its answer is its own progress (design pass section 10, Ben 2026-12-20)
+        var tickable = LookedAt.Offered(p, mark);
         var section = ResultList.SectionShown(r);                  // never the section the name already says
         if (section is not null || r.Elements.Count > 0 || tickable)
         {

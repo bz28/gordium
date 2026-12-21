@@ -542,7 +542,7 @@ public sealed class HandChecksTests
         Assert.Matches(@"if \(why is not null\)\s*\{\s*refused\(Kept\(doc, key\)\);\s*Say\(why\);\s*\}\s*\}, \(\) => refused\(null\)\);", pane);
         Assert.Contains("c.IsVisible && c.Focusable && c.IsEnabled)];", view, StringComparison.Ordinal);
         // one checkbox a row (Ben, 2026-12-14): a row with the Done tick has no "Looked at" beside it (the render 40g too)
-        Assert.Contains("var tickable = LookedAt.Tickable(p) && mark?.Done is null;", File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8), StringComparison.Ordinal);
+        Assert.Contains("var tickable = LookedAt.Offered(p, mark);", File.ReadAllText(Path.Combine(addin, "ResultsList.cs"), Encoding.UTF8), StringComparison.Ordinal);
         // the Summary and Excel never read them (Ben, 2026-12-14: not printed yet)
         var reading = Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Reading");
         foreach (var f in new[] { "ComplianceSummary.cs", "RibbonBadge.cs" })

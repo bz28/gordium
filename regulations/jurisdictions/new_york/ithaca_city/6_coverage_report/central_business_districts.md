@@ -336,11 +336,11 @@ Code can't prove that the law's words support a decision; it proves only that th
 | R66 | §325-21B: Loading for every other use (chart p.15 line 55, "Other use: See §325-21") | all 6 districts | not applicable: §325-21C: no off-street loading is required in any CBD district (and §325-21B excepts "properties located in any CBD district"), so there is nothing to check and no loading flag. | “There shall be no off-street loading requirement for any properties located in any CBD zoning district.” (Ch. 325 p.64 l.9) |
 | R67 | §325-21C: No loading in CBD districts | all 6 districts | not applicable: No off-street loading is required in a CBD district: nothing to check (no loading flag in its rulebook). | “in any CBD zoning district” (Ch. 325 p.64 l.9) |
 | R68 | §325-22B: Motels (parking) | all 6 districts | flag: motel_standards | “B. Parking. One car space per sleeping unit shall be provided.” (Ch. 325 p.64 l.14) |
-| R69 | §325-22C: Motels (paving) | all 6 districts | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. | “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15) |
+| R69 | §325-22C: Motels (paving) | all 6 districts | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. | “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15) |
 | R70 | §325-22D: Motels (driveway width) | all 6 districts | flag: motel_standards | “D. Driveway width. A minimum width of 22 feet for a driveway shall be provided for two-way traffic movement or two driveways of 12 feet minimum width each shall be provided for one-way traffic into and out from the guest parking area.” (Ch. 325 p.64 l.17–19) |
-| R71 | §325-22E: Motels (curb cuts) | all 6 districts | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. | “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20) |
+| R71 | §325-22E: Motels (curb cuts) | all 6 districts | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. | “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20) |
 | R72 | §325-22F: Motels (landscaping) | all 6 districts | flag: motel_standards | “F. Landscaping. All rear and side yards must be planted to a minimum of two feet in width with dense shrubbery or a combination of a decorative fence and shrubbery.” (Ch. 325 p.64 l.21–22) |
-| R73 | §325-22G: Motels (lighting) | all 6 districts | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. | “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23) |
+| R73 | §325-22G: Motels (lighting) | all 6 districts | flag (needs review) by mapping: motel_standards. Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. | “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23) |
 | R74 | §325-22H: Motels (uses) | all 6 districts | flag: motel_standards | “H. Uses. Motels constructed must be limited to guest accommodation and management offices and uses accessory thereto.” (Ch. 325 p.64 l.25–26) |
 | R75 | §325-24B: Industrial performance standards | all 6 districts | not applicable: Applies in districts whose regulations refer to §325-24; the commercial chart (pp.4, 5) never refers to §325-24. | “All uses in districts where reference is made to this section shall conform to performance standards herein” (Ch. 325 p.65 l.16–17) |
 | R76 | §325-24C: Industrial performance standards | all 6 districts | not applicable: Applies in districts whose regulations refer to §325-24; the commercial chart (pp.4, 5) never refers to §325-24. | “All uses in districts where reference is made to this section shall conform to performance standards herein” (Ch. 325 p.65 l.16–17) |
@@ -857,7 +857,7 @@ Code can't prove that the law's words support a decision; it proves only that th
 ### §325-22C Paving (rule, p.64)
 
 - **Motels (paving)**
-  - all 6 districts: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. The law: “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15).
+  - all 6 districts: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. The law: “C. Paving. Driveways and parking areas must be paved with hard-surface material and properly drained” (Ch. 325 p.64 l.15).
 
 ### §325-22D Driveway width (rule, p.64)
 
@@ -867,7 +867,7 @@ Code can't prove that the law's words support a decision; it proves only that th
 ### §325-22E Curb cuts (rule, p.64)
 
 - **Motels (curb cuts)**
-  - all 6 districts: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. The law: “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20).
+  - all 6 districts: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. The law: “E. Curb cuts. No more than two curb cuts on a major arterial street or highway shall be permitted.” (Ch. 325 p.64 l.20).
 
 ### §325-22F Landscaping (rule, p.64)
 
@@ -877,7 +877,7 @@ Code can't prove that the law's words support a decision; it proves only that th
 ### §325-22G Illumination (flag, p.64)
 
 - **Motels (lighting)**
-  - all 6 districts: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is checked by hand with them. The law: “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23).
+  - all 6 districts: flag (needs review): `motel_standards` (mapped). Gordium's mapping, not a citation: Every motel lot gets the motel_standards flag, which quotes §325-22's other paragraphs; this one is reviewed with them. The law: “G. Illumination. Driveways must be adequately lighted so as to provide safe access and egress. Lighting” (Ch. 325 p.64 l.23).
 
 ### §325-22H Uses (rule, p.64)
 

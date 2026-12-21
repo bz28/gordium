@@ -955,10 +955,17 @@ rules:
   notes: >-
     Gordium doesn't know yet whether a lot next to this one is in a residential district, so every B-4 lot gets this flag:
     where it abuts a residential lot, the yard along that line must be the residential district's; where the street frontage
-    is partly residential, the front yard is half the residential one for at least 50 ft. Check by hand (the City's zoning
-    map shows the neighbours).
+    is partly residential, the front yard is half the residential one for at least 50 ft. Review it (the City's zoning map
+    shows the neighbours).
   drafted_by: claude
   status: draft
+  revised:
+  - field: notes
+    by: Claude for Ben (GOD-35)
+    date: 2026-12-20
+    why: >-
+      Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+      No quote, formula, threshold or result changes.
 - id: B-4.stream_setback
   kind: rule
   topic: dimensions
@@ -1101,9 +1108,16 @@ rules:
   - *id006
   notes: >-
     Four or more unrelated persons in a unit, or more than two roomers, make the building a multiple dwelling (§325-3B),
-    which is permitted here but held to its own lot size; check by hand.
+    which is permitted here but held to its own lot size; review it.
   drafted_by: claude
   status: draft
+  revised:
+  - field: notes
+    by: Claude for Ben (GOD-35)
+    date: 2026-12-20
+    why: >-
+      Wording only, Ben's rule (2026-12-19): the architect sees "review", never "check by hand".
+      No quote, formula, threshold or result changes.
 - id: B-4.home_occupation_size
   kind: rule
   topic: uses

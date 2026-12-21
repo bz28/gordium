@@ -383,7 +383,7 @@
     "problems": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "red": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "rows": "784f7e4646636300bdb061315f909407b8a56e1cd1e63b8105d066c3df7bf98b",
+    "rows": "51abacdb2a9c0bbbf21279616123db4d86f17076acc0a4b4d1af42307ac682bd",
     "sections": "a0ba9cc10f5b42a4291652e96ec0d59b6b22b6511383522378f5e48e777d37f2",
     "setup_fact_rules": "67d884449359a66efca7141ecdaabdad061a617f46e44cc3e4c28560ea81a736",
     "setup_fact_rules_with": "d211c1294db2c09e263cf8736dfddf419f9e8beb10e66af60468fbf75ef10f07",
@@ -395,7 +395,7 @@
     "view": "9a3847c1d0db7a1b2e8cbefcfab0dea214e66404cdb1c02bb6be324830d9c6fc",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "d0a625df78c384022775ef7fdfe62cc3459fb69397a98dc0735c5267d87a1102"
+   "sha256": "06dec1761525b7bd124e6a21a6b15ecc919c6c67e05645caddbe1e3c09cf9396"
   },
   "permit_models/365_connecticut/as_received": {
    "parts": {
@@ -410,7 +410,7 @@
     "problems": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "red": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "rows": "1525624c66c1297723790439cbfe665666199f9808aa3c69d7cc48f2da6db581",
+    "rows": "25c5ef2634b092e19a7137ac2e0b8102a652fcaad5667268f76fd83bc406a522",
     "sections": "a0043ffefbff8bfa171c5f2fde7185e80b4ce2dedd893bbc55c048967561e2f0",
     "setup_fact_rules": "c206ec36bc74347751e3227b92940ca1f2d8fb642e19076e7f9ee2ac00657f8b",
     "setup_fact_rules_with": "a8b2e6c3ef4055de6f1196fbc2be7ea7a03d8f9868a4c3de28c074a742a08035",
@@ -422,7 +422,7 @@
     "view": "196a7749df34ad7696b797c905d7c5e390db93ac4bf5e01b3c0575b3ec5f8fef",
     "which_code": "251fa4c8ee39ee8954f86cf3e7ebfeb5b4f41bfc5d7c3a986bf17ca7bbceda2a"
    },
-   "sha256": "0a67bed46c8b842fc5c0b64ae024389cd65b0399a859f0f8e15570793a57ae1b"
+   "sha256": "d97a4703067f109ba08a8fa91c50fee8afd14d1b41d70bad256329336b34111b"
   },
   "permit_models/365_connecticut/round_3": {
    "parts": {
@@ -438,7 +438,7 @@
     "problems": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "red": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "rows": "784f7e4646636300bdb061315f909407b8a56e1cd1e63b8105d066c3df7bf98b",
+    "rows": "51abacdb2a9c0bbbf21279616123db4d86f17076acc0a4b4d1af42307ac682bd",
     "sections": "add97fa1c32d2d303d8f7b3c465bbf9a65fcebf548122536d4397a7d8b3f400f",
     "setup_fact_rules": "3e539a11aeea83eb21816c6f6cba60e5e063ae9b0a05f27e86b52a29e671be3a",
     "setup_fact_rules_with": "d737830f13add57b598fb7067aa4cb1f471e55f5ccef5e06645f718c2a94842f",
@@ -450,7 +450,7 @@
     "view": "f018d834d6cbb41a950a8dfe3ca1d9b24c2cb5b9a2ad27fc06595c31ea8fd226",
     "which_code": "1a4747ecea9617d1f54c15690e5d2f1522c22adcc2bf68425cb70c1f71782026"
    },
-   "sha256": "efb4a55bf16126cf64af0099c5f01a75a36ad8ec25ff9d9b3b73e729e380d2ce"
+   "sha256": "45ba1b6280c3f6981d1a22d766eb386dc5e03fa95a7c8624c1397dc3244ce809"
   },
   "scenarios/01_every_limit_at_the_line/check_as_drawn": {
    "parts": {
@@ -977,14 +977,14 @@
     "problems": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "red": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "rows": "465f7fc2f0f553840a562d46c94da746dc350757d404173a7fbdb1aa4f7c8dc8",
+    "rows": "9c50ca255e6af1afa0d70464cb6f3785c440d96a3fc99859e3f95c6f31c4a432",
     "sections": "2159bd51d8c9905a994b6b2fafced40cbc9c17fa3fe42b2d16c25a792c88cb7b",
     "statuses": "d284fd70c22d32394f4e2c4c6d5111f212044102342cfb72cc5c5046ad5c48a2",
     "summary": "a42e2f1aa823ed9a4ecbebbc1ca2214c8c13bd702ec1d8bf2bdb7434f1fb62d3",
     "view": "fa56dce9f9f2b5150cab1c547e56a4f36be45c5358086ad8fd574f849d42475b",
     "which_code": "0dd345e7e6719d499834278da7c9e86788290f6ba333d9583b87e37ec0038026"
    },
-   "sha256": "dad67343c4864a663e289f30f13b0ac4a3227e81b73061297cbadcc53f289ba5"
+   "sha256": "922d2c2ebf921c4587a22a88f6191cf0d636eae7b25cafc50cfe141a999b99ef"
   },
   "scenarios/13_b2a_two_story_retail_office/start": {
    "parts": {
@@ -1017,14 +1017,14 @@
     "problems": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "red": "f67673b171e243997c87f13c8dee00398d6ff2053ef8eb7123ac055529401566",
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "rows": "437cf031b2849157974c9a6093d8f766e9f46642de681e348fe98174de038b3c",
+    "rows": "3613fa36b0161310a24022edcb83f53b101fbf9dfa7c05a0e1b7c85eacbdba0f",
     "sections": "9b4bffd342a310d7cc225a8871095e48ac3603eb4d8be25151ba46af1210d004",
     "statuses": "03ec5a64e539bb5e6191a927aca37a472e9373c47daa45cfa26a9a25b9a7e626",
     "summary": "8313e2d196320a7830c451a34a21e5b58fb246f82de1ea863eb4dc9ac25e556c",
     "view": "41accc58abace38e4bbd8d563e7a76ac9382a8b8bfe55f42e6b7a6b414967280",
     "which_code": "40711aef0003a57b851e7cd51a53643b6f194b8b5c3dac72484940e4367a65d3"
    },
-   "sha256": "32dd5ee1044cb51540f6a0066cc0b460f9280f82611cadd0f2722c55dc447df9"
+   "sha256": "1d7e8581e19205319a9642750a694d76dfb2c559857ffe4694c2f83a9a01c5d8"
   },
   "scenarios/14_b1b_two_story_office_under_the_minimum_height/start": {
    "parts": {
@@ -1057,14 +1057,14 @@
     "problems": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
     "red": "7cda921530d33d136aa677be90e6218e01e8de05cb091685b96c6bbd66d5cd5d",
     "report_error": "74234e98afe7498fb5daf1f36ac2d78acc339464f950703b8c019892f982b90b",
-    "rows": "263e3617ad13526903242a0bd78a087b7e3a1c94dc14cb5240fe489168e66a55",
+    "rows": "37ae3fe8a5da02a09da1aa50f30237b6453a0aad38ff2619eea016718f06e382",
     "sections": "d8ce83c104ac073412d81b09e5058451bcdd95738283f88b209c5f303a25d212",
     "statuses": "9338d16e48fe34e0888d442e97c92d044a74c4795b54147b80064ee108b1b787",
     "summary": "34ce795dd3a3a7b1285f3bd4b4557e04b016c1f428f49de6dcf84bace881e120",
     "view": "49f4e398921702cf6f795016304000245b498d540100a26b329100a40c8da0c6",
     "which_code": "0dd345e7e6719d499834278da7c9e86788290f6ba333d9583b87e37ec0038026"
    },
-   "sha256": "6385c037584b80e093e5b8394e43bc6fc3a0d6408d367f7dcfa1681fde5155d0"
+   "sha256": "84a7649208c83639388e07e89cf624d1ed57515614c272346acee6b7682a10e7"
   },
   "scenarios/15_b2a_one_story_store_over_half_the_lot/start": {
    "parts": {

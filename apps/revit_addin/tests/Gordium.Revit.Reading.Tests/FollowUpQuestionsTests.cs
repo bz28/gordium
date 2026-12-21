@@ -170,7 +170,7 @@ public sealed class FollowUpQuestionsTests
     }
 
     /// <summary>Review round 1: a result's page offered the follow-ups the card held back ("Answer 5 questions" with one
-    /// question in the card).</summary>
+    /// question in the card). Since GOD-29 the page asks them in place: the same questions as the card.</summary>
     [Fact]
     public void A_results_page_offers_the_questions_the_card_shows()
     {
@@ -181,15 +181,55 @@ public sealed class FollowUpQuestionsTests
         DetailPage Page(SetupDraft? draft) =>
             DetailPages.Of(Details.Of(p, at, placed.Count, null, null), p, ResultViews.CardsOf(m.Views!, p.Row.Id, Fields(), draft));
         var held = Page(null);
-        Assert.Equal("Answer 1 question", held.ActionWords);
+        // answered on the page itself (design pass section 12, Decision 6): no button that sends the architect away, and
+        // the page's questions are the card's, follow-ups held back the same way
+        Assert.Equal(CalloutAction.Answer, held.Action);
+        Assert.Null(held.ActionWords);
+        int Asked(SetupDraft? draft) => ResultViews.QuestionsOf(m.Views!, p.Row.Id, Fields(), draft).Count;
+        Assert.Equal(1, Asked(null));
         // the page's asks: its headline and those listed in its box (GOD-12 item 3: no What to do steps)
         var said = held.Asks.Prepend(held.Headline!).ToList();
         Assert.Contains(said, s => s.StartsWith("Is there an ADU", StringComparison.Ordinal));
         Assert.DoesNotContain(said, s => s.StartsWith("Is the ADU detached", StringComparison.Ordinal));
-        Assert.Equal("Answer 2 questions", Page(Draft((Marks.AccessoryDwellingUnit, "Yes"))).ActionWords);
-        Assert.Equal("Answer 1 question", Page(Draft((Marks.AccessoryDwellingUnit, "No"))).ActionWords);
+        Assert.Equal(2, Asked(Draft((Marks.AccessoryDwellingUnit, "Yes"))));
+        Assert.Equal(1, Asked(Draft((Marks.AccessoryDwellingUnit, "No"))));
+        Assert.Null(Page(Draft((Marks.AccessoryDwellingUnit, "Yes"))).ActionWords);
         // without the fields (not read), the follow-ups are held back the same way
         Assert.Equal(1, ResultViews.CardsOf(m.Views!, p.Row.Id).Count(c => c.Kind == FixKind.Answer));
+    }
+
+    /// <summary>Review round 1 of GOD-29: the pane foot's one Save counted and wrote every answer in the draft, so a
+    /// follow-up answered, then hidden by its parent's new answer (ADU? Yes, detached? Yes, ADU? No), was still counted
+    /// ("Save 2 answers" with one question on screen) and written. The foot counts and writes the questions asked now.</summary>
+    [Fact]
+    public void The_foots_save_never_counts_or_writes_a_follow_up_its_parents_answer_hid()
+    {
+        var m = Apartment();
+        var fields = Fields();
+        var draft = Draft((Marks.AccessoryDwellingUnit, "Yes"), (AduDetachedMark, "Yes"));
+        var shown = ResultViews.AskedFields(m.Views!, fields, draft);
+        Assert.Contains(shown, f => f.Mark == AduDetachedMark);                  // asked while the ADU is Yes
+        Assert.Equal(2, ProjectQuestions.PendingCount(shown, draft));
+        draft.Choose(Marks.AccessoryDwellingUnit, "No");                       // the parent's answer makes it moot
+        var now = ResultViews.AskedFields(m.Views!, fields, draft);
+        Assert.DoesNotContain(now, f => f.Mark == AduDetachedMark);
+        Assert.Equal(1, ProjectQuestions.PendingCount(now, draft));
+        var (writes, problems) = draft.Writes(now);
+        Assert.Empty(problems);
+        Assert.Equal(Marks.AccessoryDwellingUnit, Assert.Single(writes).Mark);
+        // every field the foot counts is one the results ask now, each once
+        Assert.Equal(now.Count, now.DistinctBy(f => f.Mark.Guid).Count());
+        // and the pane counts and writes those, never every field of the project's facts
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"));
+        Assert.Contains("internal int PendingAnswers => ProjectQuestions.PendingCount(AskedFields(), _answers);", view, StringComparison.Ordinal);
+        Assert.Contains("SaveFields(AskedFields());", view, StringComparison.Ordinal);
+        Assert.Contains("ResultViews.AskedFields(views, fields, _answers)", view, StringComparison.Ordinal);
+        // review round 2: the Save bar is hidden until an answer is pending (never an empty band under Setup or the
+        // welcome), and sits after the body in the tree, so Tab reaches the results before Save
+        Assert.Contains("Visibility = W.Visibility.Collapsed };   // none before results (review round 2)", view, StringComparison.Ordinal);
+        var body = view.IndexOf("bodyAndSave.Children.Add(_bodyHost);", StringComparison.Ordinal);
+        Assert.True(body >= 0 && body < view.IndexOf("bodyAndSave.Children.Add(_saveBar);", StringComparison.Ordinal));
+        Assert.DoesNotContain("C.DockPanel.SetDock(_saveBar", view, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -240,11 +280,9 @@ public sealed class FollowUpQuestionsTests
         Assert.Contains("ResultViews.CardsOf(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("CalmPane.PathTo(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
         Assert.Contains("ResultViewList.WayTo(views, Calm ? ResultsViewKind.ByCode : _view, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
-        Assert.Contains("ResultViewList.AnswerWay(views, id, _content?.Questions, _answers)", view, StringComparison.Ordinal);
-        // review round 1 of PR 5: Answer goes where AnswerWay says (Topics where topics exist), never What to fix forced
-        Assert.Contains("_view = way.View;", view, StringComparison.Ordinal);
-        var answer = view[view.IndexOf("public void Answer()", StringComparison.Ordinal)..view.IndexOf("public SetupDraft Answers", StringComparison.Ordinal)];
-        Assert.DoesNotContain("ResultsViewKind.WhatToFix", answer, StringComparison.Ordinal);
+        // GOD-29: a result's page asks its questions itself, so the pane has no Answer route sending the architect away
+        Assert.DoesNotContain("public void Answer()", view, StringComparison.Ordinal);
+        Assert.DoesNotContain("ResultViewList.AnswerWay(", view, StringComparison.Ordinal);
     }
 
     private static ResultRow Row(string id) => new(id, id, Verdict.NeedsReview, "NEEDS REVIEW", Tone.Review, null, null, null, null, [], []);

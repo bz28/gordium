@@ -30,6 +30,9 @@ public sealed record SetupTask(string Key, string Title, string Section, SetupFi
 /// <summary>The steps, the "More facts" fold and the words of each, from a <see cref="SetupScreen"/>.</summary>
 public static class SetupSteps
 {
+    /// <summary>The word beside a needed fact on step 1 not answered yet, in the needs-input amber (Decision 4).</summary>
+    public const string NeededWord = "Needed";
+
     /// <summary>The five facts' heading (Ben's decision 1 of 2026-12-06), where the district is asked.</summary>
     public const string Facts = "5 FACTS DECIDE WHICH LAWS APPLY";
 

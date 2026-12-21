@@ -11,7 +11,8 @@ namespace Gordium.Revit.Addin;
 
 /// <summary>
 /// Step 2, Code books (Linear GOD-21; Ben's redesign of 2026-12-19): "Codes we'll check", only the books that apply, a
-/// tick each (ticked from the building's facts on step 1: <see cref="CodeBookRows"/>), why on each name's hover; then "+ Add
+/// tick each (ticked from the building's facts on step 1: <see cref="CodeBookRows"/>), why it applies in a line under
+/// each name (design pass section 3, Ben 2026-12-20); then "+ Add
 /// another code", every other book Gordium has loaded here and the other editions, code and year as one entry. The
 /// architect may untick a book that applies: it moves to the Add list, is left out (Gordium: Code books) and its rules say
 /// "left out by you, not checked", never pass. An earlier edition is kept as the edition list kept it (Gordium: Code
@@ -44,6 +45,7 @@ internal sealed class CodeBooksStep : ISetupStep
     internal const string LeftOutTag = "setup.book_left_out";
     internal const string OverrideTag = "setup.book_override";
     internal const string ReasonTag = "setup.book_reason";
+    internal const string WhyTag = "setup.book_why";
 
     public string Name => SetupPages.Name(SetupPage.CodeBooks);
 
@@ -223,8 +225,8 @@ internal sealed class CodeBooksStep : ISetupStep
         // an edition Gordium doesn't check said in the book's name ("NY Building Code 2020")
         var title = Words(CodeBookRows.Name(r.Book, CodeBookRows.HasEdition(r.Book) ? _screen.Edition.Earlier : null), Body, wrap: true);
         title.Tag = ReasonTag;
-        // why it applies or not, on its hover (Ben 2026-12-19: no reason line on screen); the code that governs adds
-        // its why and the law's own words
+        // why it applies or not, on screen under its name and on its hover; the code that governs adds its why and the
+        // law's own words on the hover
         var tip = new List<string> { r.Reason };
         if (_screen.Governing is { Code: { } gc } gov && gc.Title == r.Book.Title && !r.LeftOut)
         {
@@ -237,6 +239,13 @@ internal sealed class CodeBooksStep : ISetupStep
             tip.Add(CodeBookRows.LeftOutWords);
         title.ToolTip = Tip(string.Join(Environment.NewLine, tip));
         words.Children.Add(title);
+        // why it applies, in one line on screen (design pass section 3, Ben 2026-12-20: was on hover only)
+        if (r.Reason.Length > 0 && !added)            // an added book says it in its own line below
+        {
+            var reason = Muted(r.Reason, top: 1, wrap: true);
+            reason.Tag = WhyTag;
+            words.Children.Add(reason);
+        }
         if (r.Override && !r.Ticked)
         {
             // R101.2's exception from the Add list: said, never read as a second code added (review round 1)

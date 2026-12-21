@@ -19,7 +19,8 @@ public enum CalloutAction
     /// <summary>No button (a judgment, a hand check: the words are the action).</summary>
     None,
 
-    /// <summary>Go to "Answer N questions about the project" in What to fix, where the questions are asked.</summary>
+    /// <summary>The result's questions answered on the page itself (design pass section 12, Decision 6, Ben 2026-12-20):
+    /// each its own control under the headline, saved by the pane foot's one Save. No button: never sent elsewhere.</summary>
     Answer,
 
     /// <summary>Show the result's elements in the model.</summary>
@@ -86,6 +87,12 @@ public sealed record DetailPage(string Cite, string? Headline, CalloutAction Act
 
 public static class DetailPages
 {
+    /// <summary>Over the questions a result's page answers in place (design pass section 12).</summary>
+    public const string NeedsWords = "To decide this, Gordium needs";
+
+    /// <summary>A question on a page whose results are out of date: no answer is chosen against an old check.</summary>
+    public const string StaleAnswerWords = "Out of date: run the check again, then answer it here.";
+
     /// <summary>The callout's headline when the checker asks more than one thing for a result: what to do first, never
     /// that doing it decides the result (the checker's reason may name more: it is behind "Why?"). Then what to do, by
     /// what is asked (review round 4 of GOD-12 PR 5): every ask a question, the questions card's Save (which checks
@@ -147,7 +154,7 @@ public static class DetailPages
                         list.AddRange(asks.Select(a => Sentence(AskWords(a))));
                     var questions = asks.Count(a => a.Kind == FixKind.Answer);
                     if (questions > 0)
-                        (action, actionWords) = (CalloutAction.Answer, questions == 1 ? "Answer 1 question" : $"Answer {questions} questions");
+                        (action, actionWords) = (CalloutAction.Answer, null);   // answered on the page (section 12)
                 }
                 else
                 {
