@@ -78,10 +78,9 @@ def test_door_swing_as_sent_and_with_each_doors_swing_stated(got):
     stated = _check(desc, egress.measure_routes(desc, ground=FLAT))
     # review rounds 5 and 6 read the stairs' outside doors, unmarked, as not known; marked Exterior door at discharge
     # (the eval's marks), egress runs out through them and into the stairs through Level 1's corridor doors: every
-    # door complies, none resting on a door out worked out from the model (GOD-98 retired that derivation)
+    # door complies (unmarked, never: test_exit_door_reading_lines pins the swing rule there, GOD-98)
     rows = {r["id"]: r for r in stated["rows"] if r["rule"] == SWING}
     assert {k for k, r in rows.items() if r["outcome"] != "pass"} == set()
-    assert not any("worked out from the model, not marked" in str(r.get("rests_on")) for r in rows.values())
     assert stated["results"][SWING] == "pass"
     assert {k for k in got["results"] if stated["results"][k] != got["results"][k]} == {
         "general.bc_1004_7_outdoor_areas", "general.bc_903_2_1_6_assembly_on_roofs",     # Chapter 9 part b's too

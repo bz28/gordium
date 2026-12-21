@@ -249,9 +249,9 @@ def test_804_5_1_1_needs_review_on_the_apartment_whose_stairs_this_story_cant_sh
         rows.items = [i for i in got["items"] if i.get("rule") == "general.ebc_804_5_1_1_single_exit_buildings"]
         return {r["id"]: r["outcome"] for r in got["rows"] if r["rule"] == "general.ebc_804_5_1_1_single_exit_buildings"}
     assert rows(False) == {"L1": "pass", "L2": "needs_review"}
-    # the pass says what it rests on: the corridors read as shared; the doors out are marked, no reading of them
+    # the pass says what it rests on: the corridors read as shared (the doors out marked; unmarked, below, no pass)
     (l1,) = [i for i in rows.items if i["status"] == present.COMPLIES]
-    assert "counted as shared" in l1["reason"] and "worked out from the model, not marked" not in l1["reason"], l1["reason"]
+    assert "counted as shared" in l1["reason"], l1["reason"]
     assert rows(None) == {"L1": "needs_review", "L2": "needs_review"}
     for ground in (FLAT, None):                          # unmarked: offered to confirm, never traced by themselves
         assert rows(False, ground, marked=False) == {"L1": "needs_review", "L2": "needs_review"}, ground

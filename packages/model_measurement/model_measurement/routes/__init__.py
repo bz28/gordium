@@ -1728,8 +1728,9 @@ EXTERIOR_STEP_MOST = 7.0     # in
 OFFERED = ("{door} leads straight outside from {stair}'s floor on {level}, the lowest level, {source} "
            "{ground} (BCNYS 1010.1.4 exception 2 allows {most:g} in: this only tells a door at the ground, its landing "
            "is checked on its own)")
-OFFERED_WHY = ("{stair}'s door out ({door}) isn't marked an exterior exit door: Gordium reads it as one, to confirm in "
-               "Setup (Exits: Exterior door at discharge), so {stair} isn't traced to it until then")
+OFFERED_WHY = ("{stair}'s door out ({door}) isn't marked an exterior exit door: Gordium reads it as one; if it is "
+               "{stair}'s exit, mark it Exterior door at discharge in Setup's Exits (it may be offered there), so {stair} "
+               "isn't traced to it until then")   # (round 2: true after a refusal too, which the worker can't know)
 
 
 def _door_grounds(description) -> dict:
@@ -1780,8 +1781,10 @@ def _exit_doors_offered(story, stairs_here, own, lowest, floors_of, description,
                 continue                                 # no ground read at it, or ground above the floor or a step
             drop = at - min(here)                        # more below: a deck's, a balcony's or an areaway's door
             ground = "level with its floor" if drop <= SAME else f"{drop:.1f} in below its floor"
-            # round 1: the ground said "read" only where the door's own was read, else the stated flat ground
-            source = "the ground read outside it" if read else "the stated flat ground"
+            # rounds 1 and 2: the ground named by the value the figure comes from (the lowest): the door's own read
+            # one, or the stated flat ground
+            own = here[:len(read)]
+            source = "the ground read outside it" if own and min(own) <= min(here) else "the stated flat ground"
             offered[d.id] = OFFERED.format(door=d.name, stair=story.rooms[e].name, level=story.name, ground=ground,
                                            source=source, most=EXTERIOR_STEP_MOST)
             names.append(d.name)

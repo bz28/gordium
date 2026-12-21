@@ -1379,7 +1379,7 @@ def test_a_stairs_door_straight_outside_at_its_foot_is_offered_to_confirm_never_
     assert ("L1", "L1SW") not in _discharging(read(d).stories, d, {"flat": 0})          # never traced unmarked
     for s in got["parts"]["story"]:
         assert "story_exit_count" not in s["measures"], s["id"]
-        assert "isn't marked an exterior exit door: Gordium reads it as one, to confirm" in \
+        assert "isn't marked an exterior exit door: Gordium reads it as one; if it is" in \
             s["not_measured"]["story_exit_count"], (s["id"], s["not_measured"]["story_exit_count"])
     marked = measure(_mark(copy.deepcopy(d)), ground={"flat": 0})                         # the click: as #357 was
     assert [s["measures"].get("story_exit_count") for s in marked["parts"]["story"]] == [2, 2]
@@ -1504,3 +1504,7 @@ def test_an_offers_words_say_read_only_where_the_doors_own_ground_was_read():
     assert "the ground read outside it 6.0 in below its floor" in got["L1WO"], got["L1WO"]
     assert "the stated flat ground level with its floor" in got["L1EO"], got["L1EO"]
     assert "read outside" not in got["L1EO"]
+    # round 2: the door's own ground level, the stated ground lower: the figure is the stated ground's, and says so
+    d["openings"][-1]["ground_outside"] = [0]
+    got = measure(d, ground={"flat": -0.5})["exit_door_readings"]
+    assert "the stated flat ground 6.0 in below its floor" in got["L1WO"], got["L1WO"]

@@ -40,7 +40,8 @@ to the same lesson: the simple, safe superset with an honest "to confirm".
    the card's, writes over that pick, and the add-in keeps the refusal by project while Revit is open, so a Save that
    forgets the pick (it writes nothing over a blank) doesn't bring the suggestion back (review round 1).
 4. **Said where it matters.** Until it is marked, each story's withheld figures say why: "Stair 1's door out (D22)
-   isn't marked an exterior exit door: Gordium reads it as one, to confirm in Setup".
+   isn't marked an exterior exit door: Gordium reads it as one; if it is Stair 1's exit, mark it Exterior door at
+   discharge in Setup's Exits", worded to hold after a refusal too (a blank is all the worker sees).
 
 ## Limits
 

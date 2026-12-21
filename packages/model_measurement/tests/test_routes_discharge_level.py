@@ -474,7 +474,7 @@ def test_a_stair_whose_door_out_is_only_offered_is_neither_traced_nor_credited_t
     l1 = _l1(d)
     assert "story_exit_count" not in l1["measures"]
     why = l1["not_measured"]["story_exit_count"]
-    assert "isn't marked an exterior exit door: Gordium reads it as one, to confirm" in why, why
+    assert "isn't marked an exterior exit door: Gordium reads it as one; if it is" in why, why
     assert "no door out of its own" not in why, why
     marked = copy.deepcopy(d)
     for x in marked["doors"]:
