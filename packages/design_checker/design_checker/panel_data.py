@@ -236,8 +236,12 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
         if status == present.REVIEW:
             return words + " if confirmed"
         if status == present.FAILS:
-            return (words.replace(" to spare", "") + " room here; see why" if room > 0 or low > 0
-                    else words + " here; see why")
+            if room > 0 or low > 0:                  # room on a row failing another way
+                return ("less than " + _amount(STEP, unit) if room <= 0 else ("" if one else "at least ")
+                        + _amount(room, unit)) + " room here" + ("" if one or room > 0 else " at worst") + "; see why"
+            # "about": counted equal on the decimal the limit was read as, where the checker may hold the exact one
+            # (100 / 7) a hair the other way; never "here", which says this comparison is met (review round 4)
+            return words + ("; see why" if about else " here; see why")
         return words
     if high < 0:
         if one:

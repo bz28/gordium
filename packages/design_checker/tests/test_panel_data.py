@@ -277,7 +277,7 @@ def test_a_pass_whose_margin_reads_short_says_nothing():
     assert panel_data.how_far_words(present.COMPLIES, [-0.02], "ft", False) is None
     assert panel_data.how_far_words(present.COMPLIES, [-0.02, 3.0], "ft", True) is None
     assert panel_data.how_far_words(present.COMPLIES, [0.0], "ft", False, [True]) == "about at the limit"
-    assert panel_data.how_far_words(present.FAILS, [0.0], "ft", False, [True]) == "about at the limit here; see why"
+    assert panel_data.how_far_words(present.FAILS, [0.0], "ft", False, [True]) == "about at the limit; see why"
     assert panel_data.how_far_words(present.COMPLIES, [0.0], "ft", False) == "at the limit"
 
 
@@ -1079,3 +1079,16 @@ def test_room_under_a_cent_on_a_strict_limit_reads_as_met_in_both_lines(outcome,
                              {"measures": {"stair_riser_height": 7.746}}, {}, {}, None)
     assert got["how_far"] == want_far, got
     _reads_as(got["figure"], ast.Lt, present.COMPLIES)
+
+
+def test_a_fail_never_says_met_here_of_a_reading_counted_equal():
+    """GOD-32 review round 4: the limit is read as a decimal (100 / 7), the checker compares the exact one, so a
+    reading it fails can be counted equal here: said "about at the limit; see why", never "here" (met here). And
+    room under a cent over several readings on a row failing another way reads in order."""
+    check, r = "stair_riser_height <= 100 / 7", 14.285715285714286
+    assert formula.evaluate(check, {"stair_riser_height": r}, {"stair_riser_height": "number"}) is False
+    got = panel_data.figures({"id": "s1", "for_each": "stair", "check": check}, {"outcome": "fail", "part": "stair",
+                             "id": "s"}, {"measures": {"stair_riser_height": r}}, {}, {}, None)
+    assert "here" not in got["how_far"], got
+    assert panel_data.how_far_words(present.FAILS, [0.001, 0.0005], "in", True) ==         "less than 0.01 in room here at worst; see why"
+    assert panel_data.how_far_words(present.FAILS, [6.0, 8.0], "ft", True) == "at least 6 ft room here; see why"
