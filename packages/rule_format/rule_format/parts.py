@@ -1031,7 +1031,7 @@ TRIED_WHEN_BLANK = {
     "construction_type": {"mixed": ("fire_walls", "special_height_area_provisions")},
 }
 TRIED_WORDS = {
-    "construction_type": "it passes whatever the building's construction type, which isn't stated: under each of "
+    "construction_type": "complies whatever the building's construction type, which isn't stated: under each of "
                          "602's types ({values})",
 }
 # said after TRIED_WORDS where a statement ruled a value out, by value; else where the value was tried too

@@ -98,6 +98,7 @@ def test_the_pass_says_why():
     values = {"fire_walls": False, "special_height_area_provisions": False}
     why = parts.passes_whatever(rule, values, allowed)
     assert why and "IA" in why and "VB" in why and "mixed" not in why and "503.1" in why
+    assert why.startswith("complies whatever the building's construction type")   # the panel's word (round 3)
     assert parts.passes_whatever(rule, {**values, "fire_walls": None}, allowed) is None
     assert parts.passes_whatever(rule, {**values, "construction_type": "VB"}, allowed) is None   # stated: no proof
     assert parts.passes_whatever(rule, values, {**allowed, "construction_type": "text"}) is None  # no listed values
