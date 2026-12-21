@@ -460,11 +460,11 @@ public sealed class CodeBookRowsTests
                 item["waiting"] = waiting;
             return item;
         }
-        var zoned = CalmPaneTests.In("zoning", UxAnswers.Item("z1", "complies"));
+        System.Text.Json.Nodes.JsonObject Zoned() => CalmPaneTests.In("zoning", UxAnswers.Item("z1", "complies"));   // a node has one parent: a new one each answer
         // egress waiting on the rooms: its own line, no rule of its own, and none of its rules ran
         var waits = Law("egress.waiting", "not_checked", "no rooms drawn yet");
         waits["rule"] = "—";
-        var down = CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", zoned, waits));
+        var down = CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", Zoned(), waits));
         Assert.Equal("no rooms drawn yet", Assert.Single(down, d => d.Key == BC).Value);
         Assert.DoesNotContain(Zoning, down.Keys);
         var ran = new List<(string, string)> { (Zoning, "Zoning"), (BC, "2025 Building Code of New York State (BCNYS)") };
@@ -474,9 +474,9 @@ public sealed class CodeBookRowsTests
         // its rules refused (python -m rule_format): not run either, said so
         var refused = Law("egress.rules", "needs_review");
         refused["rule"] = "—";
-        Assert.Equal(CodeBookRun.RulesNotUsed, CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", zoned, refused))[BC]);
+        Assert.Equal(CodeBookRun.RulesNotUsed, CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", Zoned(), refused))[BC]);
         // the law ran (a rule of it with a result, no line saying it didn't): it stays under Checked
-        var ranDown = CodeBookRun.DownOf(CalmPaneTests.Answer("complies", zoned, Law("e1", "complies")));
+        var ranDown = CodeBookRun.DownOf(CalmPaneTests.Answer("complies", Zoned(), Law("e1", "complies")));
         Assert.Empty(ranDown);
         Assert.Equal("Checked: Ithaca Zoning (Ch. 325), NY Building Code 2025 (egress) · Not checked: plumbing, fire",
                      CodeBookRows.CoverageLine(ran, codes, null, ranDown));
@@ -487,14 +487,14 @@ public sealed class CodeBookRowsTests
         first["rule"] = "—";
         var second = Law("egress.waiting#" + BC, "not_checked", "no rooms drawn yet");
         second["rule"] = "—";
-        var both = CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", zoned, first, second));
+        var both = CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", Zoned(), first, second));
         Assert.Equal([RC, BC], both.Keys.Order(StringComparer.Ordinal).ToArray());
         var twoLine = CodeBookRows.CoverageLine([(Zoning, "Zoning"), (RC, "IRC"), (BC, "BCNYS")], codes, null, both);
         Assert.StartsWith("Checked: Ithaca Zoning (Ch. 325) · Not checked: ", twoLine, StringComparison.Ordinal);
         Assert.Contains("NY Building Code 2025 (egress didn't run: no rooms drawn yet)", twoLine, StringComparison.Ordinal);
         var refusedTwice = Law("egress.rules#" + BC, "needs_review");
         refusedTwice["rule"] = "—";
-        Assert.Equal(CodeBookRun.RulesNotUsed, CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", zoned, refusedTwice))[BC]);
+        Assert.Equal(CodeBookRun.RulesNotUsed, CodeBookRun.DownOf(CalmPaneTests.Answer("needs_review", Zoned(), refusedTwice))[BC]);
         // every book's law down: no "Checked:" with nothing after it
         Assert.Equal("Not checked: NY Building Code 2025 (egress didn't run: no rooms drawn yet), plumbing, fire",
                      CodeBookRows.CoverageLine([(BC, "BCNYS")], codes, null, down));
