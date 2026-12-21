@@ -486,4 +486,5 @@ def test_the_revit_recordings_handrails_are_their_drawn_height(name):
     for p in flights:
         got = {m: p["measures"].get(m) for m in HANDRAIL_HEIGHTS}
         assert got == {"stair_handrail_height_least": r.HANDRAIL_TOP * 12, "stair_handrail_height_most": r.HANDRAIL_TOP * 12,
-                       "stair_handrail_height_uniform": True}, (name, p["not_measured"])
+                       "stair_handrail_height_uniform": True,
+                       "stair_handrail_height_low_side": r.HANDRAIL_TOP * 12}, (name, p["not_measured"])

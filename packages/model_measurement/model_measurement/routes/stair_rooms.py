@@ -189,7 +189,8 @@ def apply(stairs, description, spaces) -> None:
             p["not_measured"].pop("stair_riser_count", None)
 
 
-HANDRAIL_HEIGHTS = ("stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform")
+HANDRAIL_HEIGHTS = ("stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform",
+                    "stair_handrail_height_low_side")
 
 
 def _handrail_heights(description: dict, p: dict) -> None:
@@ -204,8 +205,8 @@ def _handrail_heights(description: dict, p: dict) -> None:
         reader = Reader(description["units"])
         flight = Flight(same[0], reader)
         flight.plan()
-        least, most, uniform = handrail_heights(same[0], flight, reader)
-        p["measures"].update(zip(HANDRAIL_HEIGHTS, (tidy(least), tidy(most), uniform)))
+        least, most, uniform, low_side = handrail_heights(same[0], flight, reader)
+        p["measures"].update(zip(HANDRAIL_HEIGHTS, (tidy(least), tidy(most), uniform, tidy(low_side))))
     except (Stop, Unread) as s:
         for m in HANDRAIL_HEIGHTS:
             p["not_measured"][m] = s.reason

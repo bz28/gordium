@@ -25882,28 +25882,32 @@ rules:
   kind: rule
   topic: means_of_egress
   title: Handrail height over a flight (BCNYS 1014.2)
-  check: stair_handrail_height_most >= 34
+  check: stair_handrail_height_most >= 34 and stair_handrail_height_low_side >= 34
   review_when:
-  - when: stair_handrail_height_most > 38
+  - when: stair_handrail_height_low_side >= 34 and stair_handrail_height_most > 38
     reason: 'A handrail''s top is more than 38 inches over the line connecting the nosings somewhere over the flight: exceptions
       1 and 2 let fittings or bendings exceed it at a transition (between flights; within Group R-2 and R-3 dwelling units
       also at winders, to a guard or at the start of a flight), and where the high point stands isn''t read, so a person
       checks.'
-  - when: stair_handrail_height_most >= 34 and stair_handrail_height_least < 34
+  - when: stair_handrail_height_low_side >= 34 and stair_handrail_height_least < 34
     reason: 'The lowest top read is under 34 inches, but it may be a ledge of the rail''s profile below its top (every upward
       face of a handrail is read as a top), so a person checks the handrail''s top there.'
-  - when: stair_handrail_height_most >= 34 and not stair_handrail_height_uniform
+  - when: stair_handrail_height_low_side >= 34 and not stair_handrail_height_uniform
     reason: 'A handrail''s top over the line connecting the nosings varies more than the reading''s precision over the flight
       (or a ledge of its profile is read as a top): whether its height is uniform, as 1014.2 asks, a person checks.'
-  - when: stair_handrail_height_most < 34 and not stair_in_exit_enclosure
-    reason: 'Every top is under 34 inches, but 1014.1 holds to 1014.2 only the handrails 1011.11 requires, and a flight not
-      shown to stand in an exit stair enclosure may need none (1011.11 exceptions 2 and 4: a single change in elevation on
+  - when: stair_handrail_height_low_side < 34 and not stair_in_exit_enclosure
+    reason: 'Every top of a side''s handrails is under 34 inches, but 1014.1 holds to 1014.2 only the handrails 1011.11
+      requires, and a flight not shown to stand in an exit stair enclosure may need none (1011.11 exceptions 2 and 4: a single change in elevation on
       a deck, patio or walkway; three or fewer risers within a Group R-2 or R-3 dwelling unit) or be a stepped aisle: a
       person checks whether this handrail is a required one.'
-  - when: stair_handrail_height_most < 34 and stair_riser_count <= 2
-    reason: 'Every top is under 34 inches, but a flight of one or two risers may need no handrail (1011.11 exception 3, a
-      single riser at a Group R-3 entrance or egress door; exception 5, a platform lift''s floor as its upper landing), and
+  - when: stair_handrail_height_low_side < 34 and stair_riser_count <= 2
+    reason: 'Every top of a side''s handrails is under 34 inches, but a flight of one or two risers may need no handrail
+      (1011.11 exception 3, a single riser at a Group R-3 entrance or egress door; exception 5, a platform lift''s floor as its upper landing), and
       1014.1 holds to 1014.2 only the handrails 1011.11 requires: a person checks.'
+  - when: stair_handrail_height_low_side < 34 and stair_handrail_height_most >= 34 and stair_spiral
+    reason: 'Every top of one side''s handrails is under 34 inches while the other side''s reaches 34, but a spiral stairway
+      may have a handrail on one side only (1011.11 exception 1), and 1014.1 holds to 1014.2 only the handrails 1011.11
+      requires; the flight isn''t shown to be other than a spiral stairway, so a person checks.'
   for_each: stair
   fixed_on: placement
   when_none: not_applicable
@@ -25968,6 +25972,7 @@ rules:
         measures:
           stair_handrail_height_least: 34.5
           stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 34.5
           stair_handrail_height_uniform: true
     rows:
     - part: s1
@@ -25983,6 +25988,7 @@ rules:
         measures:
           stair_handrail_height_least: 36
           stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 36
           stair_handrail_height_uniform: true
     rows:
     - part: s1
@@ -25998,6 +26004,7 @@ rules:
         measures:
           stair_handrail_height_least: 29.5
           stair_handrail_height_most: 31
+          stair_handrail_height_low_side: 29.5
           stair_handrail_height_uniform: true
           stair_in_exit_enclosure: true
           stair_riser_count: 9
@@ -26015,6 +26022,7 @@ rules:
         measures:
           stair_handrail_height_least: 30
           stair_handrail_height_most: 31
+          stair_handrail_height_low_side: 30
           stair_handrail_height_uniform: true
           stair_in_exit_enclosure: false
           stair_riser_count: 2
@@ -26033,6 +26041,7 @@ rules:
         measures:
           stair_handrail_height_least: 32.5
           stair_handrail_height_most: 34
+          stair_handrail_height_low_side: 34
           stair_handrail_height_uniform: true
     rows:
     - part: s1
@@ -26048,6 +26057,7 @@ rules:
         measures:
           stair_handrail_height_least: 35
           stair_handrail_height_most: 37
+          stair_handrail_height_low_side: 36
           stair_handrail_height_uniform: false
     rows:
     - part: s1
@@ -26063,12 +26073,53 @@ rules:
         measures:
           stair_handrail_height_least: 36
           stair_handrail_height_most: 38.5
+          stair_handrail_height_low_side: 36
           stair_handrail_height_uniform: true
     rows:
     - part: s1
       outcome: needs_review
     expect: needs_review
     note: 'A top 38 1/2 in high somewhere: a fitting at a transition may exceed 38 in (exceptions 1 and 2), so a person checks.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 30
+          stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 30
+          stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: true
+          stair_riser_count: 9
+          stair_spiral: false
+    rows:
+    - part: s1
+      outcome: fail
+    expect: fail
+    note: 'In an exit stair enclosure, nine risers, a straight flight (not a spiral stairway): 1011.11 requires a handrail
+      on each side, and no exception reaches it. The right handrail is 36 in high, but every top of the left one is 30 in,
+      under 34 in: that side''s required handrail is too low, whatever the other side''s is.'
+  - given:
+      occupancy_group: R-2
+    parts:
+      stair:
+      - id: s1
+        name: Stair flight
+        measures:
+          stair_handrail_height_least: 30
+          stair_handrail_height_most: 36
+          stair_handrail_height_low_side: 30
+          stair_handrail_height_uniform: true
+          stair_in_exit_enclosure: true
+          stair_riser_count: 9
+    rows:
+    - part: s1
+      outcome: needs_review
+    expect: needs_review
+    note: 'The same flight, but not shown to be other than a spiral stairway, which may have a handrail on one side only
+      (1011.11 exception 1): the low side''s handrail may not be a required one, so a person checks.'
   - given:
       occupancy_group: R-2
     parts:
@@ -26090,10 +26141,12 @@ rules:
     expect: not_applicable
     note: 'No stair: no flight''s handrail to measure (a ramp''s stays the flag Handrail height''s check).'
   notes: GOD-101 (2026-12-21). 1014.1 holds to 1014.2 the handrails 1011.11 requires, so a low handrail fails only on a
-    flight shown in an exit stair enclosure with more than two risers, where no exception of 1011.11 reaches. Each flight's handrails, from the railings the add-in reads as its handrails (StairReader.cs
+    flight shown in an exit stair enclosure with more than two risers, where no exception of 1011.11 reaches; one side's
+    handrail alone fails there (1011.11 asks for one on each side) where the flight is shown not to be a spiral stairway,
+    whose exception 1 asks for one side only. Each flight's handrails, from the railings the add-in reads as its handrails (StairReader.cs
     Handrails, only on the tick that every guard and handrail is drawn as a railing), measured from their drawn top faces
     over the flight's plan (the stair measuring in Gordium's model reading). The least top read may understate the true least (a lower
-    upward face of the rail counts), so it never fails; only the greatest top under 34 inches fails. A stair flight in the
+    upward face of the rail counts), so it never fails; only a side whose greatest top is under 34 inches fails. A stair flight in the
     format's stairs list is a stair, never an alternating tread device or ship's ladder (their own lists), so 34 to 38
     inches applies. Ramps and landings between flights stay with the flag Handrail height (BCNYS 1014.2).
   drafted_by: claude_code/claude-opus-5-5

@@ -737,6 +737,26 @@ def test_handrail_height_is_uniform_only_along_a_whole_side():
     assert heights(d)[0]["stair_handrail_height_uniform"] is True
 
 
+def test_a_side_whose_every_top_is_low_is_its_own_low_side():
+    """Review round 4's to-do (the to-dos of PR #583): the lower of the sides' greatest tops. One side's handrail 30 in
+    all along, the other's 36: the greatest is 36, but the left side's greatest is 30 (1011.11 asks for one on each
+    side). A side of two railings counts its higher: a low second rail on a side with a 36 in one isn't that side's."""
+    d = base()
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 30), _rail("right", 2, 36)]
+    got, _ = heights(d)
+    assert (got["stair_handrail_height_least"], got["stair_handrail_height_most"]) == (30.0, 36.0)
+    assert got["stair_handrail_height_low_side"] == 30.0
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 30), _rail("left", 30, 36), _rail("right", 2, 35)]
+    assert heights(d)[0]["stair_handrail_height_low_side"] == 35.0
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 31)]           # one side drawn: its own greatest
+    assert heights(d)[0]["stair_handrail_height_low_side"] == 31.0
+    # each nosing's right end 1/16 in higher (within LEVEL): a side's greatest is read over the lowest line, as the
+    # greatest is, so a side 34 in over the higher ends is never read under 34
+    d["stairs"][0]["nosings"] = [[[10 * j, 0, 7 * (j + 1) + 0.0625], [10 * j, 36, 7 * (j + 1)]] for j in range(4)]
+    d["stairs"][0]["handrails"] = [_rail("left", 34, 34.0625), _rail("right", 2, 36)]
+    assert heights(d)[0]["stair_handrail_height_low_side"] >= 34
+
+
 def test_a_handrails_side_must_be_left_or_right_for_its_height():
     """Review round 2: a piece sent as "Left" (or no side) would be judged as its own side, its 4 in jump uniform; a
     list as its side crashed. Each stops: no height measured."""
@@ -780,7 +800,8 @@ def test_handrail_height_counts_a_lower_upward_face_as_a_top():
 def test_handrail_height_isnt_measured_without_every_handrails_top():
     d = base()                                            # none drawn
     got, stopped = heights(d)
-    for k in ("stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform"):
+    for k in ("stair_handrail_height_least", "stair_handrail_height_most", "stair_handrail_height_uniform",
+              "stair_handrail_height_low_side"):
         assert k not in got and "no handrail is drawn" in stopped[k]
     d["stairs"][0].pop("handrails")                      # not sent (the tick isn't set)
     got, stopped = heights(d)

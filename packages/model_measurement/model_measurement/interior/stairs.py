@@ -267,9 +267,11 @@ def _on(line, s):
     return line[-1][1]
 
 
-def handrail_heights(st: dict, flight: Flight, reader) -> tuple[float, float, bool]:
+def handrail_heights(st: dict, flight: Flight, reader) -> tuple[float, float, bool, float]:
     """(the least height of a handrail's top over the line connecting the nosings, the greatest, whether each side's
-    handrails are uniform: their tops vary at most HANDRAIL_UNIFORM, all of a side's together) over the flight, from
+    handrails are uniform: their tops vary at most HANDRAIL_UNIFORM, all of a side's together, and the lower of the
+    sides' greatest: each side's highest top, all its handrails read, the lower side's, so a side whose every top is
+    low is seen though the other side's is high; one side drawn: its greatest) over the flight, from
     each handrail's `top_faces`: its upward-facing flat faces over the flight's plan, each a loop of corners (x, y, z)
     in a plane (BCNYS 1014.2: "measured from a line connecting the nosings"). Where a nosing's ends differ (in height
     or along the run, within LEVEL), the line may lie anywhere between the one through each nosing's higher end at
@@ -311,7 +313,8 @@ def handrail_heights(st: dict, flight: Flight, reader) -> tuple[float, float, bo
         side[0] = min(side[0], min(z - _on(high, s) for s, z in tops))
         side[1] = max(side[1], max(z - _on(low, s) for s, z in tops))
     least, most = min(v[0] for v in sides.values()), max(v[1] for v in sides.values())
-    return least, most, all(hi - lo <= HANDRAIL_UNIFORM for lo, hi in sides.values())
+    return (least, most, all(hi - lo <= HANDRAIL_UNIFORM for lo, hi in sides.values()),
+            min(v[1] for v in sides.values()))
 
 
 def headroom(st: dict, flight: Flight, reader) -> float:
