@@ -165,6 +165,32 @@ public static class BuildingChecklist
              : $"{RuleCounts.RulesWords(n)}; {item.MoreRules} more with {with}";
     }
 
+    /// <summary>The short part of <see cref="RulesWords"/> said beside the line's answers ("9 rules"); the rest is said
+    /// under its title (<see cref="RulesUnder"/>): beside the answers, a long count ("9 rules; 13 more with Shafts or
+    /// floor openings") took the row's width and left the title a letter wide (the twelve-unit's Elevators line, renders
+    /// 03f and 03g). Null where nothing is counted, or the line moves the whole check (said under the title only).</summary>
+    public static string? RulesBeside(ChecklistItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Whole || item.Rules is not { } n)
+            return null;
+        return RuleCounts.RulesWords(n == 0 ? item.MoreRules : n);
+    }
+
+    /// <summary>The rest of <see cref="RulesWords"/>, said under the line's title: the rules it settles only beside another
+    /// answer ("13 more with Shafts or floor openings"; "all with Elevators or lifts" where every one does), or
+    /// <see cref="WholeWords"/>. Null where <see cref="RulesBeside"/> says it all.</summary>
+    public static string? RulesUnder(ChecklistItem item)
+    {
+        ArgumentNullException.ThrowIfNull(item);
+        if (item.Whole)
+            return WholeWords;
+        if (item.Rules is not { } n || item.MoreRules == 0)
+            return null;
+        var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
+        return n == 0 ? $"all with {with}" : $"{item.MoreRules} more with {with}";
+    }
+
     /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
     /// Revit restarts (the counts are kept for the session only), or with the use or a core fact changed since: the lines
     /// are then in the card's own order, said so, never an order that looks ranked. Null while counts are held, while a

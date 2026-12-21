@@ -25,6 +25,8 @@ internal static class Program
 {
     private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
     private static readonly StringBuilder Numbers = new();
+    // the least width a checklist line's title keeps at the pane's narrowest (about two words a line)
+    private const double TitleLeast = 80;
     private static string _out = "";
 
     [STAThread]
@@ -271,13 +273,20 @@ internal static class Program
                             var ranked = BuildingChecklist.Items(rankedScreen);
                             var said = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesTag)) is { } t ? TextOf(t) : null).ToList();
                             var alone = ranked.Where(i => i.Rules is > 0).Select(i => i.Rules!.Value).ToList();
-                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesWords))
+                            var saidUnder = rows.Select(r => FindAll<TextBlock>(r).FirstOrDefault(t => Equals(t.Tag, SetupView.ChecklistRulesUnderTag)) is { } t ? TextOf(t) : null).ToList();
+                            Check(rows.Count > 0 && said.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesBeside))
+                                  && saidUnder.Take(ranked.Count).SequenceEqual(ranked.Take(rows.Count).Select(BuildingChecklist.RulesUnder))
                                   && alone.Count > 0 && alone.SequenceEqual(alone.OrderByDescending(n => n))
                                   && ranked.TakeWhile(i => i.Rules is > 0).Count() == alone.Count,
                                   $"03f: the checklist's lines biggest first by what each settles alone, each saying it ({string.Join(" | ", said)})");
                             Check(rows.All(r => BuildingChecklist.Items(rankedScreen).Any(i => System.Windows.Automation.AutomationProperties.GetName(r).StartsWith(i.Title, StringComparison.Ordinal)
                                                                                           && (i.Rules is null || twelveSettles.Contains(i.Mark.Feeds["building.".Length..])))),
                                   "03f: every line one the twelve-unit's check said can still settle a row (moot ones hidden)");
+                            // each line's title keeps a readable width beside its count and answers (a long count once
+                            // left the Elevators line's title a letter wide)
+                            var titles = rows.SelectMany(r => FindAll<TextBlock>(r).Where(t => ranked.Any(i => i.Title == TextOf(t)))).ToList();
+                            Check(titles.Count == rows.Count && titles.All(t => t.ActualWidth >= TitleLeast),
+                                  $"03f: every line's title at least {TitleLeast} px wide ({string.Join(", ", titles.Where(t => t.ActualWidth < TitleLeast).Select(t => $"{TextOf(t)} {t.ActualWidth:0}"))})");
                             scrollTo(p, card);
                         });
                         // GOD-21 More facts: every optional fact with what its answer settles as the twelve-unit's check

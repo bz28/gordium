@@ -367,6 +367,7 @@ internal sealed class SetupView : C.StackPanel
     internal const string NoneOfTheOthersTag = "setup.checklist.none";
     internal const string ChecklistMoreKey = "checklist_more";
     internal const string ChecklistRulesTag = "setup.checklist.rules";
+    internal const string ChecklistRulesUnderTag = "setup.checklist.rules_under";
     internal const string ChecklistCountsLaterTag = "setup.checklist.counts_later";
 
     internal const string MoreKey = "more";
