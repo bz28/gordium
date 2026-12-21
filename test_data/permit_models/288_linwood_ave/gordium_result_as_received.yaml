@@ -54,6 +54,8 @@ egress_rows:
     needs_review: 1
   general.bc_1011_6_stair_landings:
     needs_review: 1
+  general.bc_1014_2_stair_handrail_height:
+    needs_review: 1
   general.bc_1015_3_guard_height:
     needs_review: 1
   general.bc_1015_4_guard_openings:
@@ -815,6 +817,7 @@ egress_results:
   general.bc_1014_10_intermediate_handrails: needs_review
   general.bc_1014_1_handrails_strength: needs_review
   general.bc_1014_2_handrail_height: needs_review
+  general.bc_1014_2_stair_handrail_height: needs_review
   general.bc_1014_3_handrail_lateral_location: needs_review
   general.bc_1014_4_1_type_i_handrails: needs_review
   general.bc_1014_4_2_type_ii_handrails: needs_review

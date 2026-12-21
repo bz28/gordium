@@ -17,7 +17,7 @@
 # single-exit tables' notes c and d; skeptic 2 found that a repair keeps the existing level of protection, 401.2 and
 # 404.1, and an alteration the existing safety, 701.2 and 704.1, under every method, so for work on an existing
 # building no Building Code pass stands at all: existing_work.py). Drafts: approval is deferred.
-# Walk of the 198 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, Table 504.4's 26, Table 506.2's 62 and Table 504.3's 11 since (Chapters 5 and 6's B3), Table 601's 3 (B4), none stricter) against the
+# Walk of the 199 measured BCNYS rules (905.3.1 since the marks line, #298's three fire ratings since, section group 7f's four guard and window rules since, 1003.2's two ceiling height rules since, Table 504.4's 26, Table 506.2's 62 and Table 504.3's 11 since (Chapters 5 and 6's B3), Table 601's 3 (B4), and GOD-101's 1014.2 handrail height, none stricter) against the
 # 2025 EBCNYS (all compliance methods, all work types): 42 stricter.
 # stricter = a design that passes the BCNYS rule could still fail an EBCNYS provision on the same subject.
 # Quotes are the book's own words (its text in the code cache); a quote spanning a printed line break is joined with one space (a word
@@ -702,6 +702,14 @@ rules:
     with a required egress width of more than 66 inches (1676 mm) shall have handrails on both sides. (804.13.1)
   why: The EBCNYS asks existing stairs for one handrail (both sides only above 66 in), looser than the rule's handrail
     on each side; 1203.9 relaxes further.
+- id: general.bc_1014_2_stair_handrail_height
+  verdict: not_stricter
+  ebcnys: []
+  quote: Handrails required in accordance with Section 804.13.1 shall be designed and installed in accordance with the
+    provisions of the Building Code of New York State. (804.13.2)
+  why: The EBCNYS sends required handrails to the BCNYS (804.13.2), so their height is the rule's 34 to 38 in; its one
+    exception (full extension where hazardous) is about extensions, not height, and 1203.9 lets existing handrails
+    remain (looser). No provision asks for another height (walked 2026-12-21, GOD-101).
 - id: general.bc_1015_3_guard_height
   verdict: not_stricter
   ebcnys: []
