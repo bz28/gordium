@@ -647,7 +647,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         sp["not_measured"][m] = Stop("stated_not_given", what=STATED[m]).reason
     # the rooms of a dwelling unit drawn as several rooms, by the architect's unit marks on a story read whole (GOD-93:
     # 1016.2's "a unit drawn as one room" never holds for them); only where the marks counted the story's units
-    apart = dwelling_units.drawn_apart(whole, items) if UNITS_FACT in sp["measures"] else frozenset()
+    unit_rooms = dwelling_units.drawn_apart(whole, items) if UNITS_FACT in sp["measures"] else frozenset()
     # the common path read them already (a dead end is one path): worked once, from the same rooms' uses, where every
     # stair on the story is traced; where one isn't (#355), worked again so its door ends no dead end (the common path,
     # which read them without that, is then withheld: UNTRACED_WITHHELD)
@@ -664,7 +664,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             continue
         parts["space"].append(_space_part(rid, name, story, routes, room, access.get(rid), figures,
                                           sp["not_measured"].get("common_path_of_travel"), uses, items, reader,
-                                          drawn_apart=apart))
+                                          drawn_apart=unit_rooms))
         _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
