@@ -250,6 +250,7 @@ def _low(**kw):
     stated (a window type with no maker's stamp)."""
     d = desc(frame=None, hinged=None, ground_outside=[114, 114, 114.5], **kw)
     del d["openings"][0]["frame"], d["openings"][0]["hinged"]
+    d["sleeping_lofts"] = []
     return d
 
 
@@ -329,3 +330,30 @@ def test_r321_2_1_doesnt_apply_on_a_floor_48_in_or_less_above_the_ground():
     assert outcome(d) == ["not_applicable"]
     d["openings"][0]["ground_outside"] = 120 - 43                    # 49: the sill could be 23 in up and 72 in over
     assert outcome(d) == ["needs_review"]
+
+
+def test_the_floor_bound_is_never_taken_where_a_floor_may_stand_within_the_room():
+    """A loft's or mezzanine's floor within the room would be the surface below a high window (review round 1 of
+    GOD-99: a window with no sill read was lifted under a loft)."""
+    from model_measurement.interior.windows import LOFT_MAY_STAND, LOW_FLOOR
+    d = _low()
+    del d["sleeping_lofts"]                                              # not said to be none
+    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+    d = _low()
+    d["sleeping_lofts"] = [{"id": "L"}]
+    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+    d = _low()
+    d["rooms"][0]["high_top_reading"] = "a generic model box with a flat top 8 ft up"
+    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+    d = _low()
+    loft = dict(d["rooms"][0], id="loft", name="Loft", floor_elevation=180, sleeping=False)
+    d["rooms"].append(loft)                                              # drawn within the room's height
+    assert one(d)["not_measured"][LOW_FLOOR] == LOFT_MAY_STAND
+
+
+def test_a_floor_below_the_ground_outside_is_at_most_0_in_above_it():
+    from model_measurement.interior.windows import LOW_FLOOR
+    d = _low()
+    d["openings"][0]["ground_outside"] = 140                            # uphill of a walk-out: 120 + 6 - 140 < 0
+    assert one(d)["measures"][LOW_FLOOR] == 0
+    assert _rule_rows(d) == ["not_applicable"]

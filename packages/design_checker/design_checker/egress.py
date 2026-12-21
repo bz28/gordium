@@ -661,6 +661,8 @@ WINDOW = "window"
 # (model_measurement/interior/windows.py stair_points: a ramp, alternating tread device or ship's ladder in a room puts
 # the floor below its window above the room's floor)
 NO_WALKING = ("ramp", "alternating_tread_device", "ships_ladder")
+# and the kind whose none leaves no floor within a room above its own (windows.py lofts_may_stand: GOD-99's bound)
+NO_FLOOR_WITHIN = ("sleeping_loft",)
 
 
 def _house_windows(interior, stated_stories=None) -> dict:
@@ -673,7 +675,7 @@ def _house_windows(interior, stated_stories=None) -> dict:
     whole = interior
     if isinstance(interior, dict):
         claims, _ = has_none.read(interior)
-        lists = {has_none.KINDS[k]["list"]: [] for k in NO_WALKING
+        lists = {has_none.KINDS[k]["list"]: [] for k in NO_WALKING + NO_FLOOR_WITHIN
                  if k in claims and not claims[k]["reading"] and has_none.KINDS[k]["list"] not in interior}
         whole = {**interior, **lists}
     got = measure_windows(whole, stated_stories)
