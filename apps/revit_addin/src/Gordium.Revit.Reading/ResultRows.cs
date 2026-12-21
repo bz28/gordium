@@ -227,6 +227,10 @@ public sealed record ResultModel(Verdict State, string Headline, string Checked,
     /// the Setup checklist, never sent by themselves.</summary>
     public IReadOnlyDictionary<Guid, string> NoneReadings { get; init; } = new Dictionary<Guid, string>();
 
+    /// <summary>The stairs' doors out the check read, not marked, by door UniqueId (<see cref="Reading.ExitDoorReadings"/>):
+    /// suggested on the Setup's Exits line, never sent by themselves.</summary>
+    public IReadOnlyDictionary<string, string> ExitDoorReadings { get; init; } = new Dictionary<string, string>();
+
     /// <summary>The worker's cause cards, in its order (<see cref="CauseCards.Read"/>): "Fix these first".</summary>
     public IReadOnlyList<CauseCard> Causes { get; init; } = [];
 
@@ -312,7 +316,7 @@ public static class ResultRows
             SetupFactRules = SetupSettles.ReadRules(result.Raw),
             SetupFactsUnread = SetupSettles.ReadUnread(result.Raw),
             BasementShown = Reading.BasementShown.Read(result.Raw), HasNoneNotUsed = HasNone.ReadNotUsed(result.Raw),
-            NoneReadings = Reading.NoneReadings.Read(result.Raw),
+            NoneReadings = Reading.NoneReadings.Read(result.Raw), ExitDoorReadings = Reading.ExitDoorReadings.Read(result.Raw),
             UseReadings = Reading.UseReadings.Read(result.Raw),
             NotAStairReadings = inside?.NotAStairSuggested ?? [],
             CountsSaid = PaneWords.CountsSaid(rows.Values.Select(r => (r.Verdict, r.RuleKey)), result.Summary),

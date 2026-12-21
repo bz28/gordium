@@ -397,7 +397,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
                                     BasementShown? basement = null, SettleCounts? settleRules = null,
-                                    IReadOnlyDictionary<Guid, string>? noneReadings = null)
+                                    IReadOnlyDictionary<Guid, string>? noneReadings = null,
+                                    IReadOnlyDictionary<string, string>? exitDoorReadings = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -430,7 +431,8 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         // the code the last check decided, while nothing that decides it has changed since: the step 3 suggestions cite its
         // sections where the form's own facts don't already say the Building Code (StepThreeLaw.Code)
         var checkedCode = checkedUnder is { Decided: true } && !decidingChangedSince ? checkedUnder.Code : null;
-        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use, checkedCode);
+        var lines = SetupChecklist.Build(model, sides ?? [], noun, routes, governs, draft?.Chosen(Marks.OccupancyGroups), use, checkedCode,
+                                         exitDoorReadings);
         var fixFirst = MarkReading.RoomBlockers(model).Concat(MarkReading.UnplacedMaybeSleeping(model)).Select(e =>
             $"Room {ElementNames.Of("Rooms", e.Name, e.Number, null, 0)} " + (e.Placement switch
             {
@@ -1722,6 +1724,23 @@ public static class SetupChecklist
         Marks.Text(MarkReading.Value(e, m)) is { } w && table.Of(w) is not null
             ? table.Words.First(x => string.Equals(x, w.Trim(), StringComparison.OrdinalIgnoreCase)) : null;
 
+    /// <summary>The Exits line's suggestions (GOD-98): each door the last check read as a stair's door straight out at
+    /// the level of exit discharge (<see cref="ExitDoorReadings"/>), suggested "Exterior door at discharge" with the
+    /// check's reason, written only by Accept. Only over a door whose Exit is blank: never over any word it holds (one
+    /// Gordium doesn't read included), nor where the architect's own note on the door says otherwise
+    /// (<see cref="RevitNotes.Contrary"/>). A blank may be a refusal (Save writes "Not an exit" blank), which is why it
+    /// is a suggestion and never sent unclicked.</summary>
+    internal static List<Suggestion> StairDoorsOut(IEnumerable<MarkedElement> doors, IReadOnlyDictionary<string, string>? read)
+    {
+        if (read is not { Count: > 0 })
+            return [];
+        var word = ExitKinds.Table.Words.First(w => ExitKinds.Table.Of(w) == ExitKinds.Discharge);
+        return [.. doors.Where(d => read.ContainsKey(d.UniqueId) && string.IsNullOrWhiteSpace(Marks.Text(MarkReading.Value(d, Marks.Exit)))
+                                    && RevitNotes.Contrary(d) is null)
+                        .Select(d => new Suggestion(d.UniqueId, false, Marks.Exit, new MarkValue(true, Text: word), word, OpeningName(d),
+                                                    $"the last check's reading: {read[d.UniqueId]}"))];
+    }
+
     /// <summary>Each room a menu of <paramref name="table"/>'s words, under its level (GOD-21's drop-downs).</summary>
     private static List<PickElement> Pick(IEnumerable<MarkedElement> rooms, MarkDefinition m, WordTable table) =>
         [.. rooms.Select(r => new PickElement(r.UniqueId, RoomName(r), TickBoxes.LevelOf(r.LevelName), Word(r, m, table), table.Words))];
@@ -1770,9 +1789,12 @@ public static class SetupChecklist
     /// <param name="checkedCode">The code the last check decided ("residential_code", "building_code"), while none of the
     /// facts that decide it has changed since; else null. With <paramref name="buildingCode"/>,
     /// it says which code's sections the suggestions cite (<see cref="StepThreeLaw.Code"/>).</param>
+    /// <param name="exitDoorReadings">The stairs' doors out the last check read, not marked, by UniqueId
+    /// (<see cref="ExitDoorReadings"/>): the Exits line suggests each (<see cref="StairDoorsOut"/>).</param>
     public static IReadOnlyList<ChecklistLine> Build(RevitModel model, IReadOnlyList<OpeningSides> sides, string noun, bool routes,
                                                      bool buildingCode = false, string? groupsTyped = null, string? projectUse = null,
-                                                     string? checkedCode = null)
+                                                     string? checkedCode = null,
+                                                     IReadOnlyDictionary<string, string>? exitDoorReadings = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(sides);
@@ -2130,7 +2152,7 @@ public static class SetupChecklist
             lines.Add(new("exit", Marks.Exit, "Exits", "doors", exits, doors.Count,
                           NotGiven(Marks.Exit, doors, ExitSet), false, false,
                           "Which doors are the building's exits, and which kind (IBC 1016.1's list), is the design's intent; " +
-                          "mark only the exits (every other door stays blank).", route, [], [])
+                          "mark only the exits (every other door stays blank).", route, StairDoorsOut(doors, exitDoorReadings), [])
             {
                 // each door a menu: the kinds, or "Not an exit" (Save writes it blank: not an exit is the blank's meaning)
                 Picks = [.. doors.Select(d => new PickElement(d.UniqueId, OpeningName(d), TickBoxes.LevelOf(LevelOfDoor(d)), Word(d, Marks.Exit, ExitKinds.Table), ExitKinds.Words))],

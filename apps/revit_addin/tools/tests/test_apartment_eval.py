@@ -42,14 +42,24 @@ def test_every_room_is_marked_as_the_building_says():
                                                                  "Gordium: Can be locked", "Gordium: Pass through"}
 
 
-def test_the_exits_are_the_stair_enclosure_doors_and_only_those():
+def test_the_exits_are_the_stair_enclosure_doors_and_the_stairs_doors_out_and_only_those():
+    """The stair enclosures' doors, and each stair's door out marked as the architect marks it by accepting Gordium's
+    reading (GOD-98: never traced unmarked): the routes' offer on the same building, unmarked, is exactly those two."""
     marks, data = load("eval_marks.yaml"), json.loads((FOLDER / "revit_build_data.json").read_text("utf-8"))
     exits = {e["door"]: e["exit"] for e in marks["exits"]}
-    enclosure = {f"D{k:02d}" for k, d in enumerate(data["doors"], start=1) if d["house_id"][2:] in ("W", "E")}
-    assert set(exits) == enclosure == {"D01", "D02", "D07", "D08"}
-    assert set(exits.values()) == {"Exit stair enclosure"}
+    tag = {f"D{k:02d}": d["house_id"] for k, d in enumerate(data["doors"], start=1)}
+    enclosure = {t for t, h in tag.items() if h[2:] in ("W", "E")}
+    out = {t for t, h in tag.items() if h[2:] in ("WO", "EO")}
+    assert set(exits) == enclosure | out and enclosure == {"D01", "D02", "D07", "D08"} and out == {"D05", "D06"}
+    assert {exits[t] for t in enclosure} == {"Exit stair enclosure"}
+    assert {exits[t] for t in out} == {"Exterior door at discharge"}
     interior = build.interior_of()
-    assert sorted(d["id"] for d in interior["doors"] if "exit_kind" in d) == ["L1E", "L1W", "L2E", "L2W"]
+    assert sorted(d["id"] for d in interior["doors"] if "exit_kind" in d) == ["L1E", "L1EO", "L1W", "L1WO", "L2E", "L2W"]
+    from model_measurement.routes import measure
+    for d in interior["doors"]:
+        if d["id"] in ("L1WO", "L1EO"):
+            d.pop("exit_kind"), d.pop("exit_id")
+    assert sorted(measure(interior, ground={"flat": 0})["exit_door_readings"]) == ["L1EO", "L1WO"]
 
 
 def test_the_project_marks_are_the_add_ins_and_state_the_building_block():
@@ -76,8 +86,8 @@ def test_the_real_workers_answer_compares_as_worked_out(tmp_path):
     site = json.loads((REPO / "test_data/host_conformance/expected/01_box_house.site.json").read_text(encoding="utf-8"))
     facts = {"jurisdiction": "regulations/jurisdictions/new_york/ithaca_city", "zone": "R-3a",
              "use": "multiple_family", "lot_surveyed": False, "street_line": [[[0, 0], [60, 0]]],
-             # the eval's ground (apartment.yaml: flat at 0), as the architect's Setup states it: each stair's door
-             # out is derived from the model (#357), never marked by hand (merge train 2)
+             # the eval's ground (apartment.yaml: flat at 0), as the architect's Setup states it; each stair's door
+             # out marked as the architect marks it by accepting Gordium's reading (GOD-98)
              "ground_is_flat": True, "grade_elevation": 0}
     got = answer({"id": 1, "cmd": "check_site", "protocol": "1.3", "site": site, "facts": facts,
                   "interior": build.interior_of()})

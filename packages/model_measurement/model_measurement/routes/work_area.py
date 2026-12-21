@@ -198,11 +198,6 @@ SHARED_HALLS = ("Gordium's reading, to confirm: the rooms marked corridor with n
                 "unit's space (BCNYS 1016.2.1); mark a tenant's or a unit's own corridor with Gordium: Unit if it isn't.")
 
 
-DERIVED_DOORS = ("Gordium's reading, to confirm: {names} taken to discharge by {its} worked out from the model, not "
-                 "marked (an unmarked door from the stair's room straight outside, its floor at the ground stated, "
-                 "{ground}); mark {each} Gordium: Exit, Exterior door at discharge, if it is one.")
-
-
 def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dict) -> None:
     """The story's STORY_EXITS, in place: the fewest separate and distinct exits any room on it reaches (EBCNYS
     804.5.1.1: "Only one exit is required from buildings and stories ... of the following occupancies"; 804.5.1: "Every
@@ -216,7 +211,7 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
     for p in parts.get("space") or []:
         if isinstance(p, dict) and isinstance(p.get("id"), str):
             spaces.setdefault(_base(p["id"]), []).append(p)
-    counts, derived, leans = [], [], []
+    counts, leans = [], []
     for rid in here:
         mine = spaces.get(rid) or []
         if mine and all(p["measures"].get("space_is_exit") is True for p in mine):
@@ -231,18 +226,11 @@ def _work_area_exits(sp: dict, here: list, parts: dict, marked: dict, rooms: dic
             _put(sp, STORY_EXITS, None, f"whether {name} reaches two separate exits isn't shown ({why})")
             return
         counts += [g["count"] for g in got]
-        derived += [(n, g.get("ground")) for g in got for n in g.get("derived") or []]
         leans += [w for g in got for w in g.get("readings") or []]
     if not counts:
         _put(sp, STORY_EXITS, None, f"no room other than corridors and exits is drawn on {sp.get('name') or sp['id']}")
         return
     sp["measures"][STORY_EXITS] = min(counts)
-    if derived:                                       # (merge train 2: resting on a stair's derived door out, said)
-        names = sorted({n for n, _ in derived})
-        sp.setdefault("rests_on", {})[STORY_EXITS] = DERIVED_DOORS.format(
-            names=(", ".join(names[:-1]) + " and " + names[-1] + " are") if len(names) > 1 else f"{names[0]} is",
-            its="their doors out" if len(names) > 1 else "its door out", each="each" if len(names) > 1 else "it",
-            ground=next((g for _, g in derived if g), "stated"))
     if leans:                                         # (1028 round 2, #370: resting on a reading of the trace, a
         said = (sp.get("rests_on") or {}).get(STORY_EXITS)   # stair through the level or by plan alone, said)
         sp.setdefault("rests_on", {})[STORY_EXITS] = "; ".join(x for x in (said, *sorted(set(leans))) if x)

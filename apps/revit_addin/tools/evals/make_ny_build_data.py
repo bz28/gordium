@@ -311,6 +311,20 @@ def _apartment_source() -> tuple[Path, dict]:
     return f, yaml.safe_load(f.read_text(encoding="utf-8"))
 
 
+def _accepted_doors_out() -> dict:
+    """{door id (its house id, "L1WO"): its Gordium: Exit} for each stair's door out eval_marks.yaml marks: the doors
+    apartment.yaml leaves unmarked (its discharge_doors), marked as the architect marks them by accepting Gordium's
+    reading on the Setup's Exits line (GOD-98: a door out is never traced unmarked). The marks file names doors by
+    their order in revit_build_data.json (D01 the first), as the Revit build numbers them."""
+    marks = yaml.safe_load((APARTMENT_DIR / "eval_marks.yaml").read_text(encoding="utf-8"))
+    data = json.loads((APARTMENT_DIR / "revit_build_data.json").read_text(encoding="utf-8"))
+    by_tag = {f"D{k:02d}": d["house_id"] for k, d in enumerate(data["doors"], start=1)}
+    _, a = _apartment_source()
+    out_ids = {d["id"] for d in a["discharge_doors"]}
+    return {by_tag[e["door"]]: e["exit"] for e in marks.get("exits") or []
+            if e["door"] in by_tag and by_tag[e["door"]][2:] in out_ids}
+
+
 def _rect(r) -> list:
     x0, y0, x1, y1 = r
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
@@ -406,6 +420,7 @@ def interior_of() -> dict:
     _, a = _apartment_source()
     x0, y0, x1, y1 = a["inside"]
     t = a["wall"]
+    accepted = _accepted_doors_out()
     words = {"Other": "other", "Corridor": "corridor", "Exit stair enclosure": "exit_enclosure",
              "Exterior door at discharge": "exterior_at_discharge"}
     rooms, doors = [], []
@@ -438,6 +453,10 @@ def interior_of() -> dict:
                 # the enclosure's room on this story (RouteReader.ExitId: the room every door of which is the exit's)
                 inside = d["sides"][1] if d["sides"][1] != "outside" else d["sides"][0]   # a door out: its room's
                 door["exit_kind"], door["exit_id"] = words[d["exit"]], f"{L}{inside}"     # exit, never a second
+            elif door["id"] in accepted:
+                # a stair's door out the architect marked by accepting Gordium's reading (eval_marks.yaml exits,
+                # GOD-98): RouteReader sends an exterior exit door's own id as its exit
+                door["exit_kind"], door["exit_id"] = words[accepted[door["id"]]], door["id"]
             doors.append(door)
     return {"format": "gordium.interior/1", "units": "ft",
             "levels": [{"id": lv["id"], "name": lv["name"], "elevation": lv["elevation"]} for lv in a["levels"]],

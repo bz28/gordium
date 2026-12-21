@@ -74,7 +74,8 @@ internal static class SetupRun
                                                              _doc is null ? null : Unread(_doc),
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc),
-                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null);
+                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null,
+                                                             _doc is not null && ExitDoors.TryGetValue(Key(_doc), out var outs) ? outs : null);
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -152,8 +153,15 @@ internal static class SetupRun
     internal static void Checked(Document doc, Lazy<RevitModel> marks, IReadOnlySet<string>? settles,
                                  IReadOnlyDictionary<string, IReadOnlySet<string>>? sets = null, CheckSetCatalog? catalog = null,
                                  IReadOnlySet<string>? unread = null, BasementShown? basement = null, bool answered = false,
-                                 SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null)
+                                 SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null,
+                                 IReadOnlyDictionary<string, string>? exitDoors = null)
     {
+        // the stairs' doors out read, not marked (GOD-98), from a check that wasn't stale only: suggested on Exits until
+        // the next check, written only by Accept; an answer with none (or a stale one) keeps none
+        if (exitDoors is { Count: > 0 })
+            ExitDoors[Key(doc)] = exitDoors;
+        else if (answered)
+            ExitDoors.Remove(Key(doc));
         // what the model read to show none of (GOD-97), from a check that wasn't stale only: offered until the next check
         // as a reading, taken only by the architect's click; an answer with none (or a stale one) keeps none
         if (readings is { Count: > 0 })
@@ -198,6 +206,9 @@ internal static class SetupRun
 
     /// <summary>What each project's last check read the model to show none of (GOD-97), by project.</summary>
     private static readonly Dictionary<string, IReadOnlyDictionary<Guid, string>> Readings = new(StringComparer.Ordinal);
+
+    /// <summary>The stairs' doors out each project's last check read, not marked (GOD-98), by project.</summary>
+    private static readonly Dictionary<string, IReadOnlyDictionary<string, string>> ExitDoors = new(StringComparer.Ordinal);
 
     /// <summary>The kept facts nothing the last check would run reads, only while the core facts and every fact the code
     /// choice reads are as they were when it was made (Follows Building Code, the use, the units changed in Revit since:

@@ -1,0 +1,82 @@
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-98: a stair's door straight outside, read by the check but not marked, is suggested on the Setup's Exits
+/// line as "Exterior door at discharge" and written only by Accept. The add-in writes "Not an exit" as a blank, so an
+/// unmarked door may be one the architect refused: never sent by itself, never suggested over any word the mark holds or
+/// over the architect's own contrary note.</summary>
+public sealed class ExitDoorReadingsTests
+{
+    private const string Why = "D22 leads straight outside from Stair 1's floor on Level 1, the lowest level";
+
+    private static MarkedElement Door(string id, string? exit = null, string? comments = null) => new()
+    {
+        UniqueId = id, BuiltInCategory = Marks.Doors, Name = "Single-Flush", Family = "Single-Flush", Number = id.ToUpperInvariant(),
+        LevelName = "Level 1", TypeUniqueId = "type-door", TypeWidth = 3, TypeHeight = 7, Comments = comments,
+        Instance = exit is null ? [] : new Dictionary<Guid, MarkValue> { [Marks.Exit.Guid] = new MarkValue(true, Text: exit) },
+    };
+
+    private static ChecklistLine Exits(IReadOnlyDictionary<string, string>? read, params MarkedElement[] doors)
+    {
+        var model = new RevitModel { Document = "flats", Marked = [.. doors], ProjectMarks = new Dictionary<Guid, MarkValue>() };
+        return SetupChecklist.Build(model, [], "building", routes: true, exitDoorReadings: read).Single(l => l.Key == "exit");
+    }
+
+    [Fact]
+    public void The_answers_readings_are_read_by_door_and_anything_else_is_left_out()
+    {
+        using var json = System.Text.Json.JsonDocument.Parse(
+            """{"exit_door_readings": {"d22": "why", "d23": 3, "": "no id", "d24": ""}}""");
+        var read = ExitDoorReadings.Read(json.RootElement);
+        Assert.Equal(["d22"], read.Keys);
+        Assert.Equal("why", read["d22"]);
+        using var none = System.Text.Json.JsonDocument.Parse("""{"exit_door_readings": ["d22"]}""");
+        Assert.Empty(ExitDoorReadings.Read(none.RootElement));
+        using var older = System.Text.Json.JsonDocument.Parse("""{"sections": []}""");
+        Assert.Empty(ExitDoorReadings.Read(older.RootElement));
+    }
+
+    [Fact]
+    public void A_door_read_is_suggested_exterior_door_at_discharge_with_its_reason_and_written_only_by_accept()
+    {
+        var line = Exits(new Dictionary<string, string> { ["d22"] = Why }, Door("d22"), Door("d23"));
+        var s = Assert.Single(line.Suggestions);
+        Assert.Equal(("d22", "Exterior door at discharge"), (s.Element, s.Value.Text));
+        Assert.Contains(Why, s.Basis, StringComparison.Ordinal);
+        Assert.Equal(ExitKinds.Discharge, ExitKinds.Table.Of(s.Value.Text));        // the word the checker reads
+        var draft = new SetupDraft();
+        var box = PickLists.Of(line, draft).Boxes.Single(b => b.Id == "d22");
+        Assert.True(box is { Shown: "Exterior door at discharge", Pending: true, Mine: false });
+        Assert.Empty(PickLists.Writes(line, draft));                                // Save never writes a suggestion
+        Assert.Equal(1, PickLists.Of(line, draft).NotAnswered);                     // it waits for the click
+    }
+
+    [Fact]
+    public void Never_suggested_over_a_word_the_mark_holds_or_the_architects_contrary_note()
+    {
+        var read = new Dictionary<string, string> { ["a"] = Why, ["b"] = Why, ["c"] = Why, ["d"] = Why };
+        var line = Exits(read, Door("a", exit: "Exit stair enclosure"), Door("b", exit: "Fire door"),
+                         Door("c", comments: "NOT EGRESS"), Door("d", exit: "Exterior door at discharge"));
+        Assert.Empty(line.Suggestions);
+    }
+
+    [Fact]
+    public void A_door_the_check_didnt_read_or_no_reading_at_all_suggests_nothing()
+    {
+        Assert.Empty(Exits(null, Door("d22")).Suggestions);
+        Assert.Empty(Exits(new Dictionary<string, string>(), Door("d22")).Suggestions);
+        Assert.Empty(Exits(new Dictionary<string, string> { ["elsewhere"] = Why }, Door("d22")).Suggestions);
+    }
+
+    [Fact]
+    public void The_architects_not_an_exit_pick_overrides_the_suggestion_and_writes_nothing_over_a_blank()
+    {
+        var line = Exits(new Dictionary<string, string> { ["d22"] = Why }, Door("d22"));
+        var draft = new SetupDraft();
+        draft.Pick(Marks.Exit, "d22", line.Picks.Single(p => p.Id == "d22").Name, PickLists.NotAnExit);
+        var box = PickLists.Of(line, draft).Boxes.Single(b => b.Id == "d22");
+        Assert.True(box is { Shown: PickLists.NotAnExit, Pending: false, Mine: true });
+        Assert.Empty(PickLists.Writes(line, draft));                                // blank already: not an exit
+    }
+}

@@ -825,6 +825,39 @@ internal static class Program
                                     Check(tags == list.Boxes.Count(b => b.Pending), $"05i: each suggestion says so ({tags})");
                                     Check(PickLists.Writes(useLine, whyDraft).Count == 0, "05i: nothing shown is written by Save, a suggestion included");
                                 }, width: 680);
+                            // GOD-98: each stair's door straight outside the last check read, not marked (D05, D06: the
+                            // eval's discharge doors), suggested "Exterior door at discharge" on the Exits menus with the
+                            // check's reason, never counted answered, never written by Save (a blank Exit may be a refusal)
+                            var outs = living.Marked.Where(e => e.Number is "D05" or "D06").ToDictionary(e => e.UniqueId,
+                                e => $"Door {e.Number} leads straight outside from {(e.Number == "D05" ? "STAIR WEST L1" : "STAIR EAST L1")}'s " +
+                                     "floor on Level 1, the lowest level, the ground read outside it 6.0 in below its floor (BCNYS 1010.1.4 " +
+                                     "exception 2 allows 7 in: this only tells a door at the ground, its landing is checked on its own)");
+                            var outsDraft = new SetupDraft();      // the apartment's facts chosen, as for 05f (the exits asked)
+                            outsDraft.Choose(Marks.Zone, "R-3a");
+                            outsDraft.Choose(Marks.Use, "multiple_family");
+                            outsDraft.Choose(Marks.OccupancyGroups, "R-2");
+                            outsDraft.Choose(Marks.StoriesAboveGradePlane, "3");
+                            outsDraft.Choose(Marks.SprinklerSystem, "None");
+                            outsDraft.Choose(Marks.ProjectWork, "New building");
+                            var outsScreen = SetupScreen.Build(living, flatsSides, real, outsDraft, exitDoorReadings: outs);
+                            var exitsLine = outsScreen.Lines.FirstOrDefault(l => l.Key == "exit");
+                            Check(exitsLine is { Picks.Count: > 0 }, "05q: the apartment's Exits line asked, a menu per door");
+                            if (exitsLine is { Picks.Count: > 0 })
+                                Step(make(theme, []), "05q_setup_exits_door_out_readings_apartment", 900, dark, p =>
+                                {
+                                    p.Setup("Four-unit apartment", outsScreen, outsDraft, [SetupView.RoomsTab, RoomsStep.OpenKey("exit")]);
+                                    Settle(p.View);
+                                    var list = PickLists.Of(exitsLine, outsDraft);
+                                    var pending = list.Boxes.Where(b => b.Pending).Select(b => b.Id).OrderBy(x => x, StringComparer.Ordinal).ToList();
+                                    Check(outs.Count == 2 && pending.SequenceEqual(outs.Keys.OrderBy(x => x, StringComparer.Ordinal)),
+                                          $"05q: the two stairs' doors out suggested, no other door ({pending.Count})");
+                                    Check(list.Boxes.Where(b => b.Pending).All(b => b.Shown == "Exterior door at discharge" && b.Why.Contains("1010.1.4 exception 2", StringComparison.Ordinal)),
+                                          "05q: each suggests Exterior door at discharge with the check's reason");
+                                    var tags = FindAll<TextBlock>(p.View).Count(t => t.IsVisible && Equals(t.Tag, RoomsStep.SuggestedTag));
+                                    Check(tags == 2, $"05q: each suggestion says so ({tags})");
+                                    Check(PickLists.Writes(exitsLine, outsDraft).Count == 0 && list.NotAnswered == 2,
+                                          "05q: nothing written by Save, the two waiting for Accept");
+                                }, width: 680);
                         }
                         // the step 3 redesign (Ben, 2026-12-19): escape windows one pick per bedroom, under its apartment, each
                         // tagged; unit entry doors one per apartment; Pass through asked of the corridor too
