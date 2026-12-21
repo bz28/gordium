@@ -11,6 +11,7 @@ import ast
 import json
 import os
 import random
+from fractions import Fraction
 import re
 import sys
 from pathlib import Path
@@ -59,11 +60,16 @@ def test_a_how_far_is_never_larger_than_the_margin_under_any_reading():
         margins = [round(rng.uniform(-40, 40), rng.choice((0, 2, 4, 6))) for _ in range(rng.randint(1, 4))]
         for status in (present.COMPLIES, present.REVIEW, present.FAILS):
             words = panel_data.how_far_words(status, margins, "ft", rng.random() < 0.5)
+            if status == present.COMPLIES and min(margins) < 0:
+                assert words is None, (margins, words)            # a pass never says short (GOD-32)
+                continue
             assert DIRECTION.search(words), (margins, words)
             assert not re.search(r"(^|\s)[+−-]\d", words), words           # never a bare signed number
             amount = float(re.search(r"[\d,]+(?:\.\d+)?", words.replace(",", "")).group()) \
                 if re.search(r"\d", words) else 0.0
-            if min(margins) >= 0:
+            if min(margins) >= 0 and "less than" in words:
+                assert 0 < min(margins) < 0.01, (margins, words)              # room under a cent, said so
+            elif min(margins) >= 0:
                 assert amount <= min(margins) + 1e-9, (margins, words)
             elif max(margins) < 0 and "at least" in words:
                 assert amount <= -max(margins) + 1e-9, (margins, words)
@@ -78,7 +84,9 @@ def test_a_how_far_is_never_larger_than_the_margin_under_any_reading():
     (present.FAILS, [-2.501], False, "2.51 ft short"),                         # one reading's shortfall: up
     (present.REVIEW, [-3.0, -5.0], True, "at least 3 ft over; see why"),
     (present.REVIEW, [-3.0, 4.0], True, "up to 3 ft over under some reading; see why"),
-    (present.COMPLIES, [0.004], True, "at the limit"),                         # rounds to nothing: no "0 ft"
+    (present.COMPLIES, [0.004], True, "less than 0.01 ft to spare"),           # rounds to nothing: no "0 ft", and
+    (present.COMPLIES, [0.0], True, "at the limit"),                           # never "at the limit" (GOD-32)
+    (present.REVIEW, [0.004, 1.0], False, "less than 0.01 ft to spare at worst if confirmed"),
     (present.FAILS, [6.0], True, "6 ft room here; see why"),                  # room on a row failing another way
     (present.FAILS, [-0.005, -5.0], True, "over under every reading"),         # review round 1: never "less than
     (present.FAILS, [-0.004], True, "0.01 ft over"),                           # 0.01 over" beside a 5 ft one
@@ -213,6 +221,64 @@ def test_a_figure_never_reads_against_its_status_however_close(op):
                         # a status the numbers can't give: the true figure said, never a made-up one
                         head = f["words"].split(" measured")[0]
                         assert abs(float(panel_data.said_number(head)) - got) <= 0.01, f["words"]
+
+
+@pytest.mark.parametrize("op", [ast.GtE, ast.Gt, ast.LtE, ast.Lt])
+def test_how_far_never_reads_against_its_status_however_close(op):
+    """GOD-32: the how-far words follow the checker's status, as the figure does. Around every limit, at and within
+    the checker's AT_LIMIT, each side: a pass never says short or over; a reading the checker counts equal (apart,
+    within AT_LIMIT) is said "about at the limit", never a distance either way; a fail outside it says its true
+    shortfall, at least a cent. It fails if the margin is taken from the numbers alone ("0.01 in short" of a pass
+    1e-7 under a 32 in least)."""
+    maximum = op in (ast.LtE, ast.Lt)
+    gap = "over" if maximum else "short"
+    for limit in (0.0, 4.0, 32.0, 32.005, 7.75, 1200.5, 600000.25, 1297368.533, 1e6 / 3, 529 / 13):
+        for d in (0.0, 1e-12, 1e-9, 1e-7, 1e-6, 1e-5, 0.004, 0.006, 0.01, 0.5):
+            for got in (limit - d, limit + d):
+                status = _checker(op, got, limit)
+                strict = op in (ast.Lt, ast.Gt)
+                words = panel_data.how_far_words(status, [panel_data._margin(got, op, limit)], "in", maximum,
+                                                 [panel_data._near(got, limit)], strict)
+                near = panel_data._near(got, limit)
+                if strict and (near or got == limit):            # a strict limit's miss is this comparison
+                    assert words.endswith(", not under it" if maximum else ", not over it"), (op, limit, got, words)
+                if status == present.COMPLIES:
+                    assert words is not None and gap not in words, (op, limit, got, words)
+                if near:
+                    assert words.startswith("about at the limit"), (op, limit, got, words)
+                    assert not re.search(r"\d", words), words                # never a made-up distance
+                elif status == present.FAILS and DIRECTION.search(words) and gap in words:
+                    amount = float(re.search(r"[\d,]+(?:\.\d+)?", words).group().replace(",", ""))
+                    true = abs(formula._exact(got) - formula._exact(limit))
+                    assert amount >= max(true, Fraction(1, 100)) - Fraction(1, 10 ** 9), (op, limit, got, words)
+                    assert amount <= true + Fraction(1, 100), (op, limit, got, words)
+
+
+def test_how_far_is_worked_out_exactly_however_large():
+    """GOD-32, from GOD-28's review round 11: in floats 262,518.34 - 262,518.3 is a hair over 0.04, said "0.05 sq ft
+    short" beside a figure that shows 0.04; worked out on the decimal digits it is 0.04. And room to spare isn't
+    said a cent too small."""
+    margin = panel_data._margin(262518.3, ast.GtE, 262518.34)
+    assert margin == Fraction(-4, 100)
+    assert panel_data.how_far_words(present.FAILS, [margin], "sf", False) == "0.04 sq ft short"
+    assert panel_data.how_far_words(present.COMPLIES, [panel_data._margin(262518.37, ast.GtE, 262518.34)], "sf",
+                                    False) == "0.03 sq ft to spare"
+    rng = random.Random(32)
+    for _ in range(2000):
+        a, b = (rng.randint(10 ** 6, 10 ** 8) / 100 for _ in range(2))
+        m = panel_data._margin(a, ast.GtE, b)
+        assert m == Fraction(round(a * 100) - round(b * 100), 100), (a, b, m)
+        assert panel_data._floor(m) == float(m) == panel_data._ceil(m), (a, b)
+
+
+def test_a_pass_whose_margin_reads_short_says_nothing():
+    """GOD-32: a pass never says "short" or "over", even where its margin isn't the checker's own (a length worked
+    out from the ratio it compared)."""
+    assert panel_data.how_far_words(present.COMPLIES, [-0.02], "ft", False) is None
+    assert panel_data.how_far_words(present.COMPLIES, [-0.02, 3.0], "ft", True) is None
+    assert panel_data.how_far_words(present.COMPLIES, [0.0], "ft", False, [True]) == "about at the limit"
+    assert panel_data.how_far_words(present.FAILS, [0.0], "ft", False, [True]) == "about at the limit; see why"
+    assert panel_data.how_far_words(present.COMPLIES, [0.0], "ft", False) == "at the limit"
 
 
 def test_a_door_that_complies_carries_its_measured_figure(maine):
@@ -956,3 +1022,116 @@ def test_no_figure_of_a_measure_that_isnt_a_real_number(bad):
         row = {"outcome": "needs_review" if not figured else "pass", "part": "stair", "id": "s"}
         got = panel_data.figures(rule, row, part, {}, {}, None)
         assert ("figure" in got) == figured, got
+
+
+@pytest.mark.parametrize("check,riser,outcome,want", [
+    ("stair_riser_height <= 7.75", 7.75 + 1e-7, "pass", "about at the limit"),          # never "0.01 in over"
+    ("stair_riser_height < 7.75", 7.75 - 1e-7, "fail", "about at the limit, not under it"),   # round 2: a strict
+    ("stair_riser_height < 7.75", 7.75 + 1e-7, "fail", "about at the limit, not under it"),   # miss is this one
+    ("stair_riser_height < 7.75", 7.75 + 1e-7, "needs_review", "about at the limit, not under it; see why"),
+    ("stair_riser_height < 7.75", 7.75, "fail", "at the limit, not under it"),     # never "if confirmed"/"here; see why"
+    ("stair_riser_height <= 7.75", 7.75 + 1e-7, "needs_review", "about at the limit if confirmed"),
+    ("stair_riser_height <= 7.75", 7.75 + 0.5, "fail", "0.5 in over"),
+])
+def test_a_rows_how_far_counts_what_the_checker_counts_equal(check, riser, outcome, want):
+    """GOD-32 review round 1: through figures(), as a row gets it, a reading the checker counts equal to its limit is
+    "about at the limit", never a distance (it fails if figures() stops passing each reading's _near)."""
+    rule = {"id": "s1", "for_each": "stair", "check": check}
+    got = panel_data.figures(rule, {"outcome": outcome, "part": "stair", "id": "s"},
+                             {"measures": {"stair_riser_height": riser}}, {}, {}, None)
+    assert got.get("how_far") == want, got
+
+
+def test_equation_5_1s_area_counts_what_the_checker_counts_equal():
+    """GOD-32 review round 1: an area the checker counts at Table 506.2's A_t, or at the most a frontage increase
+    allows, is said that way, never "0.01 sq ft over" (A_t 34,000, N_s 8,500, the most I_f 0.75: most 40,375)."""
+    split = (34000.0, 8500.0, 0.75)
+    at_table = panel_data._frontage_figures(present.REVIEW, [34000.00001], split)
+    assert at_table["how_far"] == "about at the limit if confirmed", at_table
+    two = panel_data._frontage_figures(present.REVIEW, [34000.00001, 36000.0], split)
+    assert not two["how_far"].startswith("0.01"), two
+    at_most = panel_data._frontage_figures(present.REVIEW, [40375.00001], split)
+    assert "over the most" not in at_most["how_far"] and "frontage increase (I_f) of at least 0.75" in at_most["how_far"], at_most
+    over = panel_data._frontage_figures(present.FAILS, [40400.0], split)
+    assert over["how_far"] == "25 sq ft over the most a frontage increase allows (40,375 sq ft)", over
+
+
+def test_a_strict_pass_with_under_a_cent_of_room_never_says_at_the_limit():
+    """GOD-32 review round 1: under a strict limit (< or >), "at the limit" reads as failing; a pass with room under a
+    cent says it has room. Exactly at a non-strict limit it is at the limit."""
+    v, lim = 333333.3324487708, 333333.3333333333          # < lim: passes (room 0.00088, past AT_LIMIT's 0.00033)
+    assert _checker(ast.Lt, v, lim) == present.COMPLIES
+    words = panel_data.how_far_words(present.COMPLIES, [panel_data._margin(v, ast.Lt, lim)], "in", True,
+                                     [panel_data._near(v, lim)])
+    assert words == "less than 0.01 in to spare"
+
+
+@pytest.mark.parametrize("outcome,want_far", [
+    ("needs_review", "less than 0.01 in to spare if confirmed"),
+    ("fail", "less than 0.01 in room here; see why"),
+])
+def test_room_under_a_cent_on_a_strict_limit_reads_as_met_in_both_lines(outcome, want_far):
+    """GOD-32 review round 3: < 7.75 at 7.746 is met (0.004 in of room). On a row in review, or failing another way,
+    the how-far says room and the figure reads as met (never "7.75 in measured · < 7.75 in allowed", nor "at the
+    limit here; see why", which read as this comparison's miss)."""
+    rule = {"id": "s1", "for_each": "stair", "check": "stair_riser_height < 7.75"}
+    got = panel_data.figures(rule, {"outcome": outcome, "part": "stair", "id": "s"},
+                             {"measures": {"stair_riser_height": 7.746}}, {}, {}, None)
+    assert got["how_far"] == want_far, got
+    _reads_as(got["figure"], ast.Lt, present.COMPLIES)
+
+
+def test_a_fail_never_says_met_here_of_a_reading_counted_equal():
+    """GOD-32 review round 4: the limit is read as a decimal (100 / 7), the checker compares the exact one, so a
+    reading it fails can be counted equal here: said "about at the limit; see why", never "here" (met here). And
+    room under a cent over several readings on a row failing another way reads in order."""
+    check, r = "stair_riser_height <= 100 / 7", 14.285715285714286
+    assert formula.evaluate(check, {"stair_riser_height": r}, {"stair_riser_height": "number"}) is False
+    got = panel_data.figures({"id": "s1", "for_each": "stair", "check": check}, {"outcome": "fail", "part": "stair",
+                             "id": "s"}, {"measures": {"stair_riser_height": r}}, {}, {}, None)
+    assert "here" not in got["how_far"], got
+    assert panel_data.how_far_words(present.FAILS, [0.001, 0.0005], "in", True) ==         "less than 0.01 in room here at worst; see why"
+    assert panel_data.how_far_words(present.FAILS, [6.0, 8.0], "ft", True) == "at least 6 ft room here; see why"
+
+
+def test_equation_5_1s_over_is_worked_out_exactly_however_large():
+    """GOD-32 review round 5: Table 506.2's large areas (153,000 sq ft): in floats 153,000.64 - 153,000 was said
+    "0.65 sq ft over"; exactly it is 0.64, over the table's area and over the most a frontage increase allows."""
+    split = (153000.0, 51000.0, 0.75)
+    assert panel_data._frontage_figures(present.REVIEW, [153000.64], split)["how_far"].startswith(
+        "0.64 sq ft over the table's 153,000 sq ft")
+    most = round(153000 + 0.75 * 51000 + 0.64, 2)
+    assert panel_data._frontage_figures(present.FAILS, [most], split)["how_far"].startswith("0.64 sq ft over the most")
+
+
+@pytest.mark.parametrize("op", [ast.Gt, ast.Lt, ast.GtE, ast.LtE])
+def test_a_reading_exactly_at_its_limit_is_said_as_the_same_number(op):
+    """GOD-32 review round 5: exactly at the limit, the figure says the one number twice (17.47 > 17.47, beside "at
+    the limit, not over it"), never a made-up gap of a cent (17.46 > 17.47)."""
+    status = _checker(op, 17.466, 17.466)
+    words = panel_data.figure([17.466], [17.466], op, "in", status)["words"]
+    head, need = words.split(" measured · ")
+    assert head == need.split(" ", 1)[1].rsplit(" ", 1)[0], words
+
+
+def test_equation_5_1s_area_line_says_about_where_the_words_do():
+    """GOD-32 review round 6: an area the checker counts at A_t or at the most a frontage increase allows is said
+    "about" it on the area line too, never a cent over beside "about at the limit"; the most is said rounded down."""
+    split = (9000.0, 3000.0, 0.75)
+    at_table = panel_data._frontage_figures(present.COMPLIES, [9000.000001], split)
+    assert at_table["how_far"] == "about at the limit"
+    assert at_table["limit_length"]["words"].startswith("building area about 9,000 sq ft, needs"), at_table
+    at_most = panel_data._frontage_figures(present.REVIEW, [11250.000001], split)
+    assert at_most["limit_length"]["words"].startswith("building area about 11,250 sq ft, needs"), at_most
+    odd = panel_data._frontage_figures(present.FAILS, [333333.706], (333333.33, 0.75, 0.5))
+    assert "(333,333.7 sq ft)" in odd["how_far"], odd                  # 333,333.705 said down, never 333,333.71
+
+
+def test_about_follows_the_worst_reading_as_the_figure_does():
+    """GOD-32 review round 6: one reading exactly at a ≤ limit and a worse one within AT_LIMIT over it: both lines
+    say "about" (the figure's worst is the one within AT_LIMIT)."""
+    values, limits = [7.75, 7.7500001], [7.75, 7.75]
+    margins = [panel_data._margin(v, ast.LtE, l) for v, l in zip(values, limits)]
+    near = [panel_data._near(v, l) for v, l in zip(values, limits)]
+    assert panel_data.how_far_words(present.COMPLIES, margins, "in", True, near).startswith("about at the limit")
+    assert panel_data.figure(values, limits, ast.LtE, "in", present.COMPLIES)["words"].startswith("worst about")

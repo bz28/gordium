@@ -1582,6 +1582,31 @@ internal static class Program
                     var views = rows.Views!;
                     Check(views.Fix.Count > 0 && views.Code.Count > 0, "apartment: both views have entries");
                     Step(make(theme, []), "13_what_to_fix_apartment", 900, dark, p => p.Show(title, when, rows, Labels(apartment), view: ResultsViewKind.WhatToFix));
+                    // GOD-32: a result's page where its reading sits at or within a hair of its limit (the near-limit
+                    // answer: make_near_limit_answer.py, made by CI), its figure and how-far words this commit's
+                    // checker's: a render of main's beside a pull request's shows only how those words changed
+                    var nearPath = Path.Combine(answers, "near_limit_check_answer.json");
+                    if (File.Exists(nearPath))
+                    {
+                        var near = Load(nearPath);
+                        var nearRows = ResultRows.Build(near, "New Construction", [], null);
+                        foreach (var item in near.Items)
+                            Step(make(theme, []), $"47_how_far_{item.Id.Replace("near.", "", StringComparison.Ordinal)}", 900, dark, p =>
+                            {
+                                p.Show(title, when, nearRows, Labels(near));
+                                p.OpenResult(item.Id);
+                                Settle(p.View);
+                                // its page open, its how-far words on it (every result's page says them; a pass has no callout)
+                                var howFar = item.Raw.GetProperty("how_far").GetString()!;
+                                var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
+                                // its own page (its id line, "near.… · section", shown only on a result's page), its words on it
+                                Check(said.Any(t => t.StartsWith(item.Id + " · ", StringComparison.Ordinal))
+                                      && said.Any(t => t.Contains(howFar, StringComparison.Ordinal)),
+                                      $"47 {item.Id}: its own page is open and says its how-far words ({howFar})");
+                            });
+                    }
+                    else if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                        Check(false, "no near-limit answer (make_near_limit_answer.py), so its renders are left out");
                     // GOD-31: the line under the verdict says a code book Checked only if its law ran: the apartment as
                     // checked (egress ran), egress waiting on the rooms, and both NY laws waiting (the governing code not
                     // decided: the second law's line "egress.waiting#<key>"), each made as CheckProject makes it

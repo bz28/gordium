@@ -47,6 +47,10 @@ jobs:
       # request: made here, never committed (apps/revit_addin/README.md); the tool's build needs it
       - name: Make the four-unit building's answer (the checker's answer to its Revit request)
         run: python apps/revit_addin/tools/evals/make_apartment_answer.py four_unit
+      # a few of its rules read at or within a hair of their limits, the words this commit's checker makes there
+      # (GOD-32: the four-unit building's readings sit nowhere near a limit)
+      - name: Make the near-limit answer
+        run: python apps/revit_addin/tools/evals/make_near_limit_answer.py
       # the pinned SDK (global.json); the tool is built for .NET 10 only
       - uses: actions/setup-dotnet@v4
         with:
