@@ -41,7 +41,7 @@ second_reading:
     1030.9, Table 1030.6.2 and 4 definitions, 2026-11-26), the 48 of section group 9i (1030's heading, 1030.10 to
     1030.17, Table 1030.13.2.1 and 5 definitions, 2026-11-26), one for the 52 of Chapter 7 part a (703.2.1.1, 703.5, 707, 713 and 20 definitions, 2026-11-26), one for the 42 of Chapter 7 part b (716.1, Tables 716.1(1) to 716.1(3), 716.2 to 716.2.4 and 14 definitions), one for the 39 of Chapter 7 part c (708, 709, 710 and 3 definitions), one for the 38 of Chapter 7 part d (711, 712, 714.1 to 714.4 and 15 definitions) and one for its 12 more (714.5 and 5 definitions), one for the 24 of Chapter 7 part e1 (705 and 3 definitions, 2026-11-28) and one for its 9 more (705.2's projections and 3 definitions, its review round 1) and one for 705.4 (its review round 2), one for the 49 of Chapter 7 part e2 (716.2.5 to 716.4 and 2 definitions) and one for its 2 more (716.2.7 and 716.2.8, its review round 1), one for the 29 of Chapter 9 part a (903.1, 903.2, 903.2.5, 903.2.6, 903.2.8, 903.3, 903.3.1, 903.3.1.2.2, 903.3.1.3 and 12 definitions, 2026-11-27), one for the 44 of Chapter 9 part b (903.2.1 to 903.2.4, 903.2.7, 903.2.9, 903.2.10 and 15 definitions), one for the 67 of Chapter 9 part c (903.2.11, Table 903.2.11.6, 903.2.12, 907.1, 907.2, 907.2.1 to 907.2.5 and 39 definitions), one for the 52 of Chapter 9 part d (907.2.6 to 907.2.11, 907.5.2.2 and 13 definitions), one for the 48 of Chapter 9 part e (905.3, 905.4, 909.1, 909.20, 911.1 and 17 definitions), one for the 20 of section group 7c (1011.1 to 1011.11 and 11 definitions, 2026-11-26), one for the 29 of Chapter 4 part a (402.1, 402.1.1, 402.8 whole, 404.1, 404.9 to 404.11 and 7 definitions, 2026-11-26), one for the 39 of Chapter 4 part b (403.1, 403.2.2, 403.5, 403.6, 405.1, 405.4, 405.7 and 15 definitions), one for the 45 of Chapter 4 part c (407.1 to 407.4 and 17 definitions; the last two in its review round 1), one for the 28 of Chapter 4 part d (407.5, 407.6, 407.10, 408.1 to 408.4 and 3 definitions), one for the 24 of Chapter 4 part e (408.6, 408.8, 420.1 to 420.3, 420.6 to 420.9, 422.1 to 422.3 and 1 definition), one for the 47 of Chapter 4 part f (406.4.3, 406.5.7, 410.5, 411.4, 412.2.2, 412.4.2, 412.6, Table 412.6, 412.7.3, 415.11.3.3, 415.11.3.4, 415.11.6.6, 415.11.6.7, 428.3.5 and 18 definitions, 2026-11-27), one for the 58 of Chapter 8 (801, 802.1, 802.2, 802.3, 802.5, 802.7,
     Section 803 with Table 803.13, Section 804, 806.1, 806.6 to 806.8 and 9 definitions, 2026-11-29) and one for its 6
-    more (Section 806's heading, 806.2 to 806.5 and FABRIC PARTITION, its review round 2), one for the 188 of Chapters 5 and 6 (501 to 510, 601 to 603, their eight
+    more (Section 806's heading, 806.2 to 806.5 and FABRIC PARTITION, its review round 2), one for Chapter 29's Table 2902.1 (its four sideways pages, row by row) and one for its other 47 pieces (2901 to 2903 and 12 definitions, 2026-12-21), one for the 188 of Chapters 5 and 6 (501 to 510, 601 to 603, their eight
     tables and 21 definitions, 2026-12-15), and a helper for the comparison words)
   'on': 2026-11-21
   how: 'Each brought-in page was rendered from the PDF at 170 dpi with a red box around every brought-in piece,
@@ -53,7 +53,7 @@ second_reading:
     marks on Table 509.1''s boiler row put right against the page image, its flag says so); p.47''s two and pp.42,
     55, 316-317''s seven on 2026-11-22); helpers that never saw the extracted text transcribed every line of every
     box from the images alone (tables row by row, raised characters written as sealed marks); the transcript went
-    through document_extraction/numbers.py: 1544 pieces, 6807 numbers, every piece agrees but Table 716.1(2), whose extracted text loses its stacked fractions, and HIGHLY TOXIC, whose extracted text reads the subscript 50 of LD50 and LC50 as a number (each flag says the second reading is right). The tables were also read
+    through document_extraction/numbers.py: 1592 pieces, 7258 numbers, every piece agrees but Table 716.1(2), whose extracted text loses its stacked fractions, and HIGHLY TOXIC, whose extracted text reads the subscript 50 of LD50 and LC50 as a number (each flag says the second reading is right), and Table 2902.1, whose two readings hold the same numbers in a different line order in two places (its flag says each was checked in its cell). Chapter 29''s pages (pp.35-65 for its 12 definitions, pp.658-665; 19 pages, 48 boxes, 2026-12-21, as ch29) were rendered the same way, the sideways pp.659-662 turned to read. The tables were also read
     a third way, by position: each cell''s characters with their sizes and x positions (pdfplumber, pp.315-317, p.341, and p.264 for Table 803.13''s A-3 note letter f, 2026-11-29), which shows each raised note letter (5.04-point beside 8.4-point digits) the plain text runs into its
     cell; sources.yaml brought_in.misread puts each right by line, and both readings agree with the cells so read.
     A third helper that saw only each piece''s transcribed text and its numbers'' values (and, for a table, the
@@ -31179,3 +31179,1702 @@ pieces:
     - none
     - none
     - none
+  202:boarding_house:
+    piece_sha256: 287a5d374a224e6ac5a6c8edf2d5409f879dda45dc33f5fef5d7011f1e47f7e3
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:clinic_outpatient:
+    piece_sha256: b8578c56e9c4023ca9ed890f923d96384b45c2da2217c59f9a1ef316df34582d
+    numbers:
+    - '24'
+    second_reading: agrees
+    second_reading_numbers:
+    - '24'
+    second_reading_comparisons:
+    - <
+    flags:
+    - '''24'' is printed "on a less than 24-hour basis": less than, ''<''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right.'
+  202:congregate_living_facilities:
+    piece_sha256: 17d9ecc08f0ca007ab3e438e369073ec98ca3280af2bbea2bffe0a26e19b64f3
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:foster_care_facilities:
+    piece_sha256: 8b597a8b36f30f143e99b7e70677b1c23c2c13044e511bac267b8da89614bef4
+    numbers:
+    - more than five
+    - 2 1/2
+    second_reading: agrees
+    second_reading_numbers:
+    - more than five
+    - 2 1/2
+    second_reading_comparisons:
+    - '>'
+    - <=
+    flags:
+    - '''2 1/2'' is printed "2½ years of age or less": ''<=''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. The helper wrote the stacked fraction
+      2½ as 2[1]/[2], read here as 2 1/2.'
+  202:gaming_area:
+    piece_sha256: bb7b438df5537cbff484fdc856b43e7dd7ae7541fe7164b8c4ec7feca45ae936
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:group_home:
+    piece_sha256: 578d8b5b1aa9717ed0f0e75877847056ca32aedc63f940d0919c93c8f3bb4118
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:medical_care:
+    piece_sha256: 25be003411ef9cbfa07ef0632eed39e6f3cec31806d3b11be74c84efed2fc076
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:outpatient_clinic:
+    piece_sha256: 0ce8a30c71c13d955fd3e821712704d1f089da078dc1e117c004ecf79dea12ec
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:standby_power_system:
+    piece_sha256: 8eaf43923cdaa1c0fa87d653a6d688bcc26d8341d6274a415ec85bed6b3af056
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:swimming_pool_public_public_pool:
+    piece_sha256: ebbc6fdf9294d2721fcf0850b7792e32910394ecb20c7981525ef1f3900fde6f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:swimming_pool_residential_residential_pool:
+    piece_sha256: 04dd166dbe8faf129283818627d4dc5ef0593d7ce6d1cba9418ab700991fbfa3
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:transient:
+    piece_sha256: 3d041f4d18844c7446e48a71f6bfc1853d4d101faad714cf13bb0f41395a7ac1
+    numbers:
+    - not more than 30
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than 30
+    second_reading_comparisons:
+    - <=
+  '2901':
+    piece_sha256: 891977979a1a97d2bbec6af9ebe46cf65ecdf16258b90eb5d30bb2d182615bbe
+    numbers:
+    - '2901'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2901'
+    second_reading_comparisons:
+    - none
+  '2901.1':
+    piece_sha256: f26af8869f223e8aeb3f903d111661a51cc3e61d75866fed1d50b8f79d2582e3
+    numbers:
+    - '2901.1'
+    - '1210'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2901.1'
+    - '1210'
+    second_reading_comparisons:
+    - none
+    - none
+  '2902':
+    piece_sha256: 41804c01ff4ec381b48eddafdd835c365d6616668abaa5ce5fd9a6b84d2b5af0
+    numbers:
+    - '2902'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902'
+    second_reading_comparisons:
+    - none
+  '2902.1':
+    piece_sha256: ed99f4fd0d3e60f67553ab559f85db30c87f240662f5dfed0364460447e77a5d
+    numbers:
+    - '2902.1'
+    - '2902.1'
+    - '2902.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.1'
+    - '2902.1'
+    - '2902.1'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  2902.1.1:
+    piece_sha256: 869882f2cb606531592a67838ff03713dbc5a459db3d8746b083e77657a470dd
+    numbers:
+    - half
+    - '2902.1'
+    - '2902.1'
+    - half
+    - 50 percent
+    - 100 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - half
+    - '2902.1'
+    - '2902.1'
+    - half
+    - 50 percent
+    - 100 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  2902.1.2:
+    piece_sha256: a8a68925883f5640dcd07e31af45bef1f2205fc6e2bc1088c85b4897d4e380f4
+    numbers:
+    - '2902.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.1'
+    second_reading_comparisons:
+    - none
+  2902.1.3:
+    piece_sha256: 51c6f23a92a22c73c3aac7ab6a0b06ff3cf5d2a21f01bbe3285577e762e91019
+    numbers:
+    - two or more
+    second_reading: agrees
+    second_reading_numbers:
+    - two or more
+    second_reading_comparisons:
+    - '>='
+  2902.1.4:
+    piece_sha256: 6c66df3eb7fe7002c6053dc8197b86ff3d50ee3090b131abb4b5addacabfe341
+    numbers:
+    - '10'
+    - '6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '10'
+    - '6'
+    second_reading_comparisons:
+    - none
+    - none
+  2902.1.4.1:
+    piece_sha256: 65c36f9e644bcc44889422b0c42a93a5ef1090cf8d6b7b6de6abb81c073b0b81
+    numbers:
+    - less than 7500 square foot
+    - less than 7500 gross square foot
+    - 697 m
+    - not less than one
+    - and one
+    second_reading: agrees
+    second_reading_numbers:
+    - less than 7500 square foot
+    - less than 7500 gross square foot
+    - 697 m
+    - not less than one
+    - and one
+    second_reading_comparisons:
+    - <
+    - <
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''and one'' is printed "not less than one cleansing shower for males and one cleansing shower for females": the "not
+      less than" carries to the second one, ''>=''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right.'
+  2902.1.4.2:
+    piece_sha256: c9789a0b31dba02c9a3c729241efc01427622fbac9778422904e8625432a94c8
+    numbers:
+    - 7500 square foot or more
+    - 7500 gross square foot or more
+    - 697 m or more
+    - not less than one
+    - and one
+    - 7500 gross square foot
+    - 697 m
+    second_reading: agrees
+    second_reading_numbers:
+    - 7500 square foot or more
+    - 7500 gross square foot or more
+    - 697 m or more
+    - not less than one
+    - and one
+    - 7500 gross square foot
+    - 697 m
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - none
+    flags:
+    - '''and one'' as in 2902.1.4.1: "not less than one cleansing shower for males, and one cleans-ing shower for females",
+      ''>=''; the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit).
+      The second reading is right.'
+    - '''697 m or more'' is the bracketed metric form of "7500 gross square feet (697 m2) or more": the "or more" is the area''s,
+      metric and imperial alike, so ''>='' as recorded. The recorded words are right; the second reading marked a conversion
+      "none".'
+    - '''7500 gross square foot'' (the third, "for every 7500 gross square feet (697 m2) or portion thereof") is a ratio (so
+      many fixtures for so many people or square feet), recorded "none" as Table 2902.1''s ratio cells are; the minimum is
+      in 2902.1''s words. The recorded words are right.'
+  2902.1.4.3:
+    piece_sha256: cff87b43087a193f8eb445f638bb6e3c9a858e8493d908009accf4eadb3c507f
+    numbers:
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+  '2902.2':
+    piece_sha256: c27b3582518567173275624af7d37921f2ffa0e20150d566bbaec7e7b3ff9de6
+    numbers:
+    - '2902.2'
+    - 15 or fewer
+    - 100 or fewer
+    - 25 or fewer
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.2'
+    - 15 or fewer
+    - 100 or fewer
+    - 25 or fewer
+    second_reading_comparisons:
+    - none
+    - <=
+    - <=
+    - <=
+  '2902.3':
+    piece_sha256: 2b6addb8b6504b5eb25735ec5d170f1f8d3278a670d25757cc6cc8a2135bf062
+    numbers:
+    - '2902.3'
+    - '2902'
+    - 300 square foot
+    - 28 m
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.3'
+    - '2902'
+    - 300 square foot
+    - 28 m
+    second_reading_comparisons:
+    - none
+    - none
+    - <=
+    - none
+    flags:
+    - '''300 square foot'' is printed "a public access area less than or equal to 300 square feet": ''<=''; the recorded words
+      miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right.'
+  2902.3.1:
+    piece_sha256: 385cdbbf7dc94be5356ff974072ff4d5d5c8f35accc577df99723433887e17ce
+    numbers:
+    - '2902.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.3'
+    second_reading_comparisons:
+    - none
+  2902.3.2:
+    piece_sha256: a9b47eb153cf4d2c35ec113ea22721e9bd843c213b2957123c85a186bb7b6d9e
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  2902.3.3:
+    piece_sha256: 1a996c88b3f6f41acf5aaecc189ba74cdf5d5b93f184b82a2bace8f17da0ae30
+    numbers:
+    - not more than one
+    - 500 foot
+    - 152 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than one
+    - 500 foot
+    - 152 m
+    second_reading_comparisons:
+    - <=
+    - <=
+    - none
+    flags:
+    - '''500 foot'' is printed "the path of travel to such facilities shall not exceed a distance of 500 feet": ''<=''; the
+      recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second
+      reading is right.'
+  2902.3.4:
+    piece_sha256: 249c272e7bf43416eaa43de0ee4f7b3b5ffba0059e2a31f6d55edadf08155c43
+    numbers:
+    - not more than one
+    - 300 foot
+    - 91 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than one
+    - 300 foot
+    - 91 m
+    second_reading_comparisons:
+    - <=
+    - <=
+    - none
+    flags:
+    - '''300 foot'' is printed "shall not exceed a distance of 300 feet": ''<=''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right.'
+  2902.3.5:
+    piece_sha256: ef75bbc3c258bd8ca05618fa409718c16bd3f1acc9c92ae5f218e2af7eeaac7d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  2902.3.6:
+    piece_sha256: a79f2a4ec19bbdd721d7ae8e81a55301b7935bfa170eea3321feb9545de56aa7
+    numbers:
+    - '1010.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1010.2'
+    second_reading_comparisons:
+    - none
+  '2902.4':
+    piece_sha256: 36351f9c676548c6ce266c704e70b21bd054eabb100389ecf5fc2a69242d78cd
+    numbers:
+    - '2902.4'
+    - '1112'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.4'
+    - '1112'
+    second_reading_comparisons:
+    - none
+    - none
+  2902.4.1:
+    piece_sha256: 050edaf43a0f5dc32982bb3ed6d8a9f3e0b99981802be66e7885cf3dcb63f355
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '2902.5':
+    piece_sha256: 4f53bdc12e634df4462492c95c2c33381a5471d98c985ea98c132019cad4686a
+    numbers:
+    - '2902.5'
+    - 500 foot
+    - 152 m
+    - not more than one
+    - not exceed 300 foot
+    - 91 m
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.5'
+    - 500 foot
+    - 152 m
+    - not more than one
+    - not exceed 300 foot
+    - 91 m
+    second_reading_comparisons:
+    - none
+    - <=
+    - none
+    - <=
+    - <=
+    - none
+    flags:
+    - '''500 foot'' is printed "within a distance of travel of 500 feet": ''<=''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right.'
+  '2902.6':
+    piece_sha256: 24d58dfe1f492dba9fcac35f10b0e8bbd2bc5ec953e05841e46fc14d251ef057
+    numbers:
+    - '2902.6'
+    - 15 or fewer
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.6'
+    - 15 or fewer
+    second_reading_comparisons:
+    - none
+    - <=
+  '2902.7':
+    piece_sha256: f7add6546d29cd2703e4acfcc1fc5c3a463bc04ae2a2203db8ed3fb51d4f002a
+    numbers:
+    - '2902.7'
+    - 300 foot
+    - 91 m
+    - not more than one
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.7'
+    - 300 foot
+    - 91 m
+    - not more than one
+    second_reading_comparisons:
+    - none
+    - <=
+    - none
+    - <=
+    flags:
+    - '''300 foot'' is printed "within a distance of travel of 300 feet": ''<=''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right.'
+  '2902.8':
+    piece_sha256: faa9caf99499886790c81c3c498c8fdbc2abb92b6324271b1b7e26cd8a1e061a
+    numbers:
+    - '2902.8'
+    - five or more
+    - '27'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.8'
+    - five or more
+    - '27'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - none
+  2902.8.1:
+    piece_sha256: f78bd040358d54ba624a2e970309f474c531f006ff5d58f95935ffc30718d90f
+    numbers:
+    - '424.1'
+    - one
+    - '419'
+    - '413'
+    second_reading: agrees
+    second_reading_numbers:
+    - '424.1'
+    - one
+    - '419'
+    - '413'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  2902.8.2:
+    piece_sha256: 8627f9ab56ae3d6f0e361a500442433e3cbd4d867ce853f4000270931ce8876d
+    numbers:
+    - one
+    - '100'
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - '100'
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    flags:
+    - '''one'' and ''100'' are printed "One such fixture shall be provided for each 100 occupants": a ratio (so many fixtures
+      for so many people or square feet), recorded "none" as Table 2902.1''s ratio cells are; the minimum is in 2902.1''s
+      words. The recorded words are right.'
+  2902.8.3:
+    piece_sha256: 25633c6126a2ef1848941dfc84de9454da211086681d859912328ec4c7c5d990
+    numbers:
+    - one or more
+    - at least 5 percent
+    - not less than one
+    - '1104.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - one or more
+    - at least 5 percent
+    - not less than one
+    - '1104.3'
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - none
+  2902.8.4:
+    piece_sha256: c1dca589844758757f110f28544c84f23e622bfc2b2ca557c6d9b3e03034c3f0
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '2902.9':
+    piece_sha256: 8faa67ee63cb775d44a6a93e070605e765f6d8b7e875e70af74b9466e02c8279
+    numbers:
+    - '2902.9'
+    - '1003.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2902.9'
+    - '1003.3'
+    second_reading_comparisons:
+    - none
+    - none
+  '2903':
+    piece_sha256: 974d84d73a34c77fe99952ca43906aff5a5b83cc6f9d3fa3bc3a67e5cc2e911d
+    numbers:
+    - '2903'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2903'
+    second_reading_comparisons:
+    - none
+  '2903.1':
+    piece_sha256: 7570e4dde798310dba5fb7c80f34ce0a5ddc2a3cfd1124d5abb488bce9262f2b
+    numbers:
+    - '2903.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2903.1'
+    second_reading_comparisons:
+    - none
+  2903.1.1:
+    piece_sha256: cbb51236bca9df587342c13e9ef13b932f0298f119c82b95d2893dc8d7ac1d01
+    numbers:
+    - 15 inch
+    - 381 mm
+    - 30 inch
+    - 762 mm
+    - 21 inch
+    - 533 mm
+    - not less than 30 inch
+    - 762 mm
+    - not less than 60 inch
+    - 1524 mm
+    - not less than 30 inch
+    - 762 mm
+    - and 56 inch
+    - 1422 mm
+    - 12 inch
+    - 305 mm
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - 15 inch
+    - 381 mm
+    - 30 inch
+    - 762 mm
+    - 21 inch
+    - 533 mm
+    - not less than 30 inch
+    - 762 mm
+    - not less than 60 inch
+    - 1524 mm
+    - not less than 30 inch
+    - 762 mm
+    - and 56 inch
+    - 1422 mm
+    - 12 inch
+    - 305 mm
+    - one
+    second_reading_comparisons:
+    - '>='
+    - none
+    - '>='
+    - none
+    - '>='
+    - none
+    - '>='
+    - none
+    - '>='
+    - none
+    - '>='
+    - none
+    - '>='
+    - none
+    - '>='
+    - none
+    - none
+    flags:
+    - '''15 inch'', ''30 inch'' and ''12 inch'' are printed "shall not be set closer than" (the fixtures at least that far
+      apart), ''21 inch'' "not less than a 21-inch (533 mm) clearance", and ''and 56 inch'' "not less than 30 inches (762
+      mm) in width and 56 inches": each ''>=''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right.'
+  2903.1.2:
+    piece_sha256: b9e45bf8c5aa276c82b2fba2a840d6980bf97dc51af65ad0c21800a299d5da1e
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  2903.1.3:
+    piece_sha256: 7535b61bf1396276a5f56fa379621573ef738d282d39ef379a0bd5cdcd7e2428
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  Table 2902.1:
+    piece_sha256: 76f2c0b15538d2b20a1a292731b0499434a6d1b4f25a5c6505dd1b6d94807e65
+    numbers:
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '1'
+    - '125'
+    - '1'
+    - '65'
+    - '1'
+    - '200'
+    - '1'
+    - '500'
+    - '1'
+    - '1'
+    - '40'
+    - '1'
+    - '40'
+    - '1'
+    - '75'
+    - '1'
+    - '500'
+    - and 1
+    - '1'
+    - '75'
+    - '1'
+    - '75'
+    - '1'
+    - '200'
+    - '1'
+    - '500'
+    - '1'
+    - '100'
+    - '1'
+    - '50'
+    - '1'
+    - '250'
+    - '750'
+    - '400'
+    - and 1
+    - '250'
+    - '400'
+    - and 1
+    - '150'
+    - and 1
+    - '500'
+    - '1'
+    - '1'
+    - 1,000
+    - exceeding 400
+    - exceeding 400
+    - exceeding 750
+    - '1'
+    - '1'
+    - '1'
+    - '125'
+    - '1'
+    - '65'
+    - '1'
+    - '200'
+    - '1'
+    - '500'
+    - '1'
+    - '1'
+    - '500'
+    - '1'
+    - '500'
+    - '1'
+    - '750'
+    - '1'
+    - 1,000
+    - '1'
+    - '1'
+    - '150'
+    - '1'
+    - '75'
+    - '1'
+    - '200'
+    - '1'
+    - 1,000
+    - '1'
+    - '75'
+    - '1'
+    - '40'
+    - 1,500
+    - and 1
+    - '120'
+    - 1,520
+    - and 1
+    - '60'
+    - '1'
+    - '1'
+    - '200'
+    - '1'
+    - '150'
+    - '1'
+    - 1,000
+    - exceeding 1,500
+    - exceeding 1,520
+    - '1'
+    - '75'
+    - '1'
+    - '40'
+    - 1,500
+    - and 1
+    - '120'
+    - 1,520
+    - and 1
+    - '60'
+    - '1'
+    - '1'
+    - '200'
+    - '1'
+    - '150'
+    - '1'
+    - 1,000
+    - exceeding 1,500
+    - exceeding 1,520
+    - '1'
+    - '40'
+    - '80'
+    - '1'
+    - '25'
+    - '50'
+    - and 1
+    - '50'
+    - '1'
+    - and 1
+    - '80'
+    - '1'
+    - '100'
+    - exceeding 50
+    - exceeding 80
+    - '2'
+    - '1'
+    - '25'
+    - '50'
+    - '1'
+    - '25'
+    - '1'
+    - and 1
+    - '50'
+    - '50'
+    - and 1
+    - '50'
+    - '1'
+    - '50'
+    - '1'
+    - '100'
+    - exceeding 50
+    - exceeding 50
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '3'
+    - '1'
+    - '50'
+    - '1'
+    - '50'
+    - '1'
+    - '100'
+    - '1'
+    - '4'
+    - '1'
+    - '100'
+    - '1'
+    - '100'
+    - '1'
+    - '400'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '2'
+    - '1'
+    - '2'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '5'
+    - '1'
+    - '60'
+    - '1'
+    - '1'
+    - '60'
+    - '1'
+    - '100'
+    - '1'
+    - '75'
+    - '1'
+    - '75'
+    - '1'
+    - '8'
+    - '1'
+    - '2'
+    - '1'
+    - '2'
+    - '1'
+    - '1'
+    - '60'
+    - '1'
+    - '60'
+    - '1'
+    - '100'
+    - '1'
+    - '75'
+    - '1'
+    - '75'
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '100'
+    - '1'
+    - '1'
+    - '1'
+    - '50'
+    - '1'
+    - '25'
+    - '1'
+    - '100'
+    - '1'
+    - '25'
+    - '1'
+    - '25'
+    - '1'
+    - '50'
+    - '1'
+    - '1'
+    - '100'
+    - '1'
+    - '75'
+    - '5'
+    - '1'
+    - '50'
+    - '1'
+    - '75'
+    - '1'
+    - '500'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '15'
+    - '1'
+    - '100'
+    - '1'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '100'
+    - and 1
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '100'
+    - '1'
+    - '25'
+    - '1'
+    - '35'
+    - '1'
+    - '100'
+    - '1'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '1'
+    - '100'
+    - '1'
+    - '6'
+    - and 1
+    - '500'
+    - '1'
+    - '750'
+    - '1'
+    - 1,000
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '7'
+    - '1'
+    - '1'
+    - '10'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '100'
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '20'
+    - '1'
+    - '7'
+    - 16 or fewer
+    - '1'
+    - '10'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '1'
+    - one
+    - and two
+    - '1'
+    - five
+    - '1'
+    - '1'
+    - '1'
+    - '8'
+    - '1'
+    - '100'
+    - '1'
+    - '100'
+    - '1'
+    - 1,000
+    - one
+    - one
+    - and one
+    - not more than two
+    - 15 or fewer
+    - '10'
+    - '7'
+    - '10'
+    - '7'
+    second_reading: differs
+    second_reading_numbers:
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '1'
+    - '125'
+    - '1'
+    - '65'
+    - '1'
+    - '200'
+    - '1'
+    - '500'
+    - '1'
+    - '1'
+    - '40'
+    - '1'
+    - '40'
+    - '1'
+    - '75'
+    - '1'
+    - '500'
+    - and 1
+    - '1'
+    - '75'
+    - '1'
+    - '75'
+    - '1'
+    - '200'
+    - '1'
+    - '500'
+    - '1'
+    - '100'
+    - '1'
+    - '50'
+    - '1'
+    - '250'
+    - '750'
+    - '400'
+    - and 1
+    - '250'
+    - '400'
+    - and 1
+    - '150'
+    - and 1
+    - '500'
+    - '1'
+    - '1'
+    - 1,000
+    - exceeding 400
+    - exceeding 400
+    - exceeding 750
+    - '1'
+    - '1'
+    - '1'
+    - '125'
+    - '1'
+    - '65'
+    - '1'
+    - '200'
+    - '1'
+    - '500'
+    - '1'
+    - '1'
+    - '500'
+    - '1'
+    - '500'
+    - '1'
+    - '750'
+    - '1'
+    - 1,000
+    - '1'
+    - '1'
+    - '150'
+    - '1'
+    - '75'
+    - '1'
+    - '200'
+    - '1'
+    - 1,000
+    - '1'
+    - '75'
+    - '1'
+    - '40'
+    - 1,500
+    - and 1
+    - '120'
+    - 1,520
+    - and 1
+    - '60'
+    - '1'
+    - '1'
+    - '200'
+    - '1'
+    - '150'
+    - '1'
+    - 1,000
+    - exceeding 1,500
+    - exceeding 1,520
+    - '1'
+    - '75'
+    - '1'
+    - '40'
+    - 1,500
+    - and 1
+    - '120'
+    - 1,520
+    - and 1
+    - '60'
+    - '1'
+    - '1'
+    - '200'
+    - '1'
+    - '150'
+    - '1'
+    - 1,000
+    - exceeding 1,500
+    - exceeding 1,520
+    - '1'
+    - '40'
+    - '80'
+    - '1'
+    - '25'
+    - '50'
+    - and 1
+    - '50'
+    - '1'
+    - and 1
+    - '80'
+    - '1'
+    - '100'
+    - exceeding 50
+    - exceeding 80
+    - '2'
+    - '1'
+    - '25'
+    - '50'
+    - '1'
+    - '25'
+    - '1'
+    - and 1
+    - '50'
+    - '50'
+    - and 1
+    - '50'
+    - '1'
+    - '50'
+    - '1'
+    - '100'
+    - exceeding 50
+    - exceeding 50
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '3'
+    - '1'
+    - '50'
+    - '1'
+    - '50'
+    - '1'
+    - '100'
+    - '1'
+    - '4'
+    - '1'
+    - '100'
+    - '1'
+    - '100'
+    - '1'
+    - '400'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '2'
+    - '1'
+    - '2'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '60'
+    - '5'
+    - '1'
+    - '60'
+    - '1'
+    - '100'
+    - '1'
+    - '75'
+    - '1'
+    - '75'
+    - '1'
+    - '8'
+    - '1'
+    - '2'
+    - '1'
+    - '2'
+    - '1'
+    - '1'
+    - '60'
+    - '1'
+    - '60'
+    - '1'
+    - '100'
+    - '1'
+    - '75'
+    - '1'
+    - '75'
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '100'
+    - '1'
+    - '1'
+    - '1'
+    - '50'
+    - '1'
+    - '25'
+    - '1'
+    - '100'
+    - '1'
+    - '25'
+    - '1'
+    - '50'
+    - '1'
+    - '1'
+    - '25'
+    - '1'
+    - '100'
+    - '1'
+    - '75'
+    - '5'
+    - '1'
+    - '50'
+    - '1'
+    - '75'
+    - '1'
+    - '500'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '15'
+    - '1'
+    - '100'
+    - '1'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '100'
+    - and 1
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '100'
+    - '1'
+    - '25'
+    - '1'
+    - '35'
+    - '1'
+    - '100'
+    - '1'
+    - '1'
+    - '15'
+    - '1'
+    - '15'
+    - '1'
+    - '1'
+    - '100'
+    - '1'
+    - '6'
+    - and 1
+    - '500'
+    - '1'
+    - '750'
+    - '1'
+    - 1,000
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '7'
+    - '1'
+    - '1'
+    - '10'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '100'
+    - '2902.1'
+    - and 2902.2
+    - '424.2'
+    - '410'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '1'
+    - '20'
+    - '1'
+    - '7'
+    - 16 or fewer
+    - '1'
+    - '10'
+    - '1'
+    - '10'
+    - '1'
+    - '8'
+    - '1'
+    - '1'
+    - one
+    - and two
+    - '1'
+    - five
+    - '1'
+    - '1'
+    - '1'
+    - '8'
+    - '1'
+    - '100'
+    - '1'
+    - '100'
+    - '1'
+    - 1,000
+    - one
+    - one
+    - and one
+    - not more than two
+    - 15 or fewer
+    - '10'
+    - '7'
+    - '10'
+    - '7'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - <=
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - <=
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - none
+    - none
+    - <=
+    - <=
+    - none
+    - none
+    - none
+    - none
+    flags:
+    - 'The two readings hold the same 353 numbers; in two places they are in a different order, because cells of neighbouring
+      columns sit within a few points of each other and each reading put them on different lines: p.660, the custodial-care
+      employee row''s lavatory cell ("1 per 60 care recipient units") and its Other cell ("1 service sink per floor", printed
+      a little higher); p.661, the hospital employee row''s male water-closet cell ("1 per 25 care recipient sleeping units
+      or treatment room") and its lavatory cell ("1 per 50 care recipient sleeping units or treatment room", printed a little
+      higher). Each number was checked in its cell on the page image (row and column): both readings are right; only the line
+      order differs. A rule reading a cell types it from the page image by row and column (docs/decisions/2026-12-21_ny_building_chapter_29.md).'
+    - '''five'' is printed "lodging houses with five or fewer guestrooms": ''<=''; the recorded words miss it (numbers.py
+      reads comparison words only directly before a number or after its unit). The second reading is right.'
+    - '''one'' is note a''s "based on one fixture being the minimum required": ''>=''; the recorded words miss it (numbers.py
+      reads comparison words only directly before a number or after its unit). The second reading is right.'
