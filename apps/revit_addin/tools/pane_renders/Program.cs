@@ -3894,7 +3894,8 @@ internal static class Program
             Check(boxBlank.Zip(lists).All(x => x.First is null ? FlatTicks.ListBlank(x.Second.Rows) is null
                                                                : TextOf(x.First) == FlatTicks.ListBlank(x.Second.Rows) && x.First.ActualWidth + 0.5 >= MeasureText(x.First)),
                   $"{what}: each box's count of rows not answered drawn whole ({string.Join(" / ", boxBlank.Select(b => b is null ? "none" : TextOf(b)))})");
-            Check(names.SequenceEqual(lists.Select(x => x.Name)) && names.FirstOrDefault() == FlatTicks.WindowsList
+            // in the lists' order (Windows first when there are windows: 05h's apartment asks doors only)
+            Check(names.SequenceEqual(lists.Select(x => x.Name)) && names.Count > 0 && (names[0] == FlatTicks.WindowsList) == lists.Any(x => x.Name == FlatTicks.WindowsList)
                   && nones.Count == lists.Count && nones.All(b => FindAll<TextBlock>(b).Any(t => TextOf(t) == FlatTicks.NoneOfThese))
                   && boxSays.SequenceEqual(lists.Select(x => FlatTicks.ListTicked(x.Rows))),
                   $"{what}: two drop-down lists, {string.Join(" then ", names)}, each saying its ticks and ending \"None of these\"");
