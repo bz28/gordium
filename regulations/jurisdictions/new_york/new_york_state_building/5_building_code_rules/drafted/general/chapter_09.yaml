@@ -5652,8 +5652,8 @@ rules:
     expect: needs_review
     note: 'In Groups R-2, R-3, R-4 and I-1, on a level of a dwelling unit over 1000 square feet of interior floor area, garages
       excluded, a smoke alarm within 30 feet of travel of every point on the ceiling or one per 500 square feet of floor area
-      (alarms on an upper floor may count for great rooms and vaulted or cathedral ceilings over several floors): a person''s
-      check.'
+      (where a unit has a great room or a vaulted or cathedral ceiling over several floors, upper-floor alarms meant to protect
+      it may count toward the floor below): a person''s check.'
   - given:
       occupancy_group: B
     expect: not_applicable

@@ -666,7 +666,7 @@ def test_part_ds_review_round_1(book, ctx):
     assert "leading directly to the exits" in _shown_note(_rule(book, "general.bc_907_2_9_1_group_r2_fire_alarm"))
     assert "leading directly to an exit" in _shown_note(_rule(book, "general.bc_907_2_9_3_group_r2_college_detection"))
     two = " ".join(_shown_note(r) for r in book if r["id"].startswith("general.bc_907_2_11_2_"))   # its 8 locations (GOD-102)
-    assert "crawl spaces" in two and "an upper floor may count" in two and "prevent a required alarm" in two
+    assert "crawl spaces" in two and "upper-floor alarms meant to protect" in two and "prevent a required alarm" in two
     assert "prevent a required alarm" in _shown_note(_rule(book, "general.bc_907_2_11_1_group_r1_smoke_alarm_locations"))
 
 
