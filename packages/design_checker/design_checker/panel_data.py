@@ -264,7 +264,7 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
         if status == present.FAILS:
             if room > 0 or low > 0:                  # room on a row failing another way
                 return ("less than " + _amount(STEP, unit) if room <= 0 else ("" if one else "at least ")
-                        + _amount(room, unit)) + " room here" + ("" if one or room > 0 else " at worst") + "; see why"
+                        + (_inches(low, unit) or _amount(room, unit))) + " room here" + ("" if one or room > 0 else " at worst") + "; see why"
             # "about": counted equal on the decimal the limit was read as, where the checker may hold the exact one
             # (100 / 7) a hair the other way; never "here", which says this comparison is met (review round 4)
             return words + ("; see why" if about else " here; see why")
@@ -275,9 +275,9 @@ def how_far_words(status: str, margins: list, unit: str, maximum: bool, near: li
         elif _floor(-high) <= 0:     # the least shortfall rounds to nothing, another may be far more: the
             words = f"{gap} under every reading"          # direction alone, never "less than 0.01 short"
         else:
-            words = "at least " + _amount(_floor(-high), unit) + " " + gap
+            words = "at least " + (_inches(-high, unit) or _amount(_floor(-high), unit)) + " " + gap
         return words if status == present.FAILS else words + "; see why"
-    return f"up to {_amount(max(_ceil(-low), STEP), unit)} {gap} under some reading" + (
+    return f"up to {_inches(-low, unit) or _amount(max(_ceil(-low), STEP), unit)} {gap} under some reading" + (
         "" if status == present.FAILS else "; see why")
 
 
@@ -342,15 +342,23 @@ def _deciding(node, values: dict, kinds: dict) -> ast.Compare | None:
     return found[0]
 
 
-def _shut(branch, values: dict, kinds: dict) -> bool:
-    """Whether an `or` branch is shut on these values by a term that compares no measure against a limit: an `and`
-    one of whose other terms (`occupancy_group == "R-3"`) is worked out false, so no value of its measure could make
-    it hold."""
+def _shut(branch, values: dict, kinds: dict, compared: set) -> bool:
+    """Whether an `or` branch is shut on these values by a gate: an `and` one of whose terms names none of the `or`'s
+    compared measures (`compared`: every name an ordering comparison in it reads, either side) and is worked out
+    false (`occupancy_group == "R-3"`), so no value of its measure could make it hold. A false term that reads a
+    compared measure (`7.75 >= riser`, a nested `or` of limits) is never a gate: the branch stays open (review round
+    1: it was set aside, and "1 in over" overstated a 0.25 in miss)."""
     if not (isinstance(branch, ast.BoolOp) and isinstance(branch.op, ast.And)):
         return False
-    return any(not (isinstance(t, ast.Compare) and isinstance(t.left, ast.Name)
-                    and type(t.ops[0]) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt))
+    return any(not ({n.id for n in ast.walk(t) if isinstance(n, ast.Name)} & compared)
                and _holds(t, values, kinds) is False for t in branch.values)
+
+
+def _compared(node) -> set:
+    """Every name an ordering comparison (<, <=, >, >=) under `node` reads, on either side."""
+    return {n.id for c in ast.walk(node) if isinstance(c, ast.Compare)
+            and any(type(op) in (ast.GtE, ast.Gt, ast.LtE, ast.Lt) for op in c.ops)
+            for side in (c.left, *c.comparators) for n in ast.walk(side) if isinstance(n, ast.Name)}
 
 
 def _failed_or(node: ast.BoolOp, values: dict, kinds: dict) -> ast.Compare | None:
@@ -358,7 +366,8 @@ def _failed_or(node: ast.BoolOp, values: dict, kinds: dict) -> ast.Compare | Non
     the one left's own comparison; several left, each one comparison of the same measure the same way, the loosest
     limit's (meeting it is the least that would comply: 1011.5.2's `riser <= 7 or (R-3 and riser <= 7.75)` in Group
     R-3, 7.75). None where that can't be told (a gate not worked out, measures or ways that differ). Words only."""
-    open_ = [b for b in node.values if not _shut(b, values, kinds)]
+    compared = _compared(node)
+    open_ = [b for b in node.values if not _shut(b, values, kinds, compared)]
     if not open_ or any(_holds(b, values, kinds) is not False for b in open_):
         return None
     if len(open_) == 1 and not (isinstance(open_[0], ast.BoolOp) and isinstance(open_[0].op, ast.Or)):

@@ -1379,14 +1379,18 @@ _WORDS_LOCK = threading.Lock()
 
 
 def _quote_words(law: dict) -> frozenset:
-    """Every word (lower case) the law's quotes write whole: what a word broken across a line is read against."""
+    """Every word (lower case) the law's quotes write whole, and every pair of words they write joined by a hyphen
+    ("retardant-treated" from "fire-retardant-treated"): what a word broken across a line is read against."""
     rules = law.get("rules") or []
     with _WORDS_LOCK:
         got = _WORDS.get(id(rules))
         if got is not None and got[0] is rules:
             return got[1]
-    words = frozenset(w.lower() for r in rules if isinstance(r, dict) for s in r.get("sources") or []
-                      if isinstance(s, dict) for w in re.findall(r"(?<![\w-])[A-Za-z]+(?![\w-])", str(s.get("quote", ""))))
+    quotes = [str(s.get("quote", "")) for r in rules if isinstance(r, dict) for s in r.get("sources") or []
+              if isinstance(s, dict)]
+    words = frozenset(w.lower() for q in quotes for w in re.findall(r"(?<![\w-])[A-Za-z]+(?![\w-])", q)) | frozenset(
+        f"{x}-{y}".lower() for q in quotes for c in re.findall(r"[A-Za-z]+(?:-[A-Za-z]+)+", q)   # each hyphenated pair
+        for x, y in zip(c.split("-"), c.split("-")[1:]))                                         # the law writes whole
     with _WORDS_LOCK:
         _WORDS[id(rules)] = (rules, words)
         while len(_WORDS) > 8:
@@ -1396,11 +1400,17 @@ def _quote_words(law: dict) -> frozenset:
 
 def unbroken(text: str, words) -> str:
     """A quote as the architect reads it: a word the PDF broke at a line end ("mini- mum") joined where the law writes
-    it whole elsewhere ("minimum"), else kept a hyphenated word with no space ("12.5-percent", "self-closing"): never
-    a word made up. Display only: the rule's quote stays word for word as the book has it."""
+    it whole elsewhere ("minimum"), a hyphenated word kept with its hyphen where the law writes it so elsewhere
+    ("retardant-treated") or it starts with a figure ("12.5-percent"), and anything else left as the book prints it
+    ("audi- torium", a word this book never writes whole): never a word made up. Display only: the rule's quote stays
+    word for word as the book has it."""
     def join(m):
-        whole = m[1] + m[2]
-        return whole if whole.lower() in words and m[1].isalpha() else f"{m[1]}-{m[2]}"
+        whole, hyphened = m[1] + m[2], f"{m[1]}-{m[2]}"
+        if whole.lower() in words and m[1].isalpha():
+            return whole
+        if hyphened.lower() in words or any(ch.isdigit() for ch in m[1]):
+            return hyphened
+        return m[0]
     return _GROUP.sub(r"\1-\2", _BROKEN.sub(join, text))
 
 

@@ -1191,6 +1191,13 @@ def test_a_riser_that_fails_one_of_two_gated_limits_says_how_far_over():
     # an `or` whose branches compare different measures has no one limit: nothing is made up
     two = "a_len <= 7 or b_len <= 3"
     assert panel_data._one_compare(two, {"a_len": 8, "b_len": 4}, {"a_len": "number", "b_len": "number"}) is None
+    # a false term that reads the measure is no gate (review round 1): never "1 in over" for a 0.25 in miss
+    for shape in ('x <= 7 or (g == "R-3" and 7.75 >= x)', 'x <= 7 or (g == "R-3" and (x <= 7.75 or x <= 7.5))'):
+        got = panel_data._one_compare(shape, {"x": 8, "g": "R-3"}, _kinds({"g": ["R-2", "R-3"]}, {"x": "number"}))
+        assert got is None or got[2] == 7.75, (shape, got)
+    gated = panel_data._one_compare('x <= 7 or (g == "R-3" and x <= 7.75)', {"x": 8, "g": "R-2"},
+                                    _kinds({"g": ["R-2", "R-3"]}, {"x": "number"}))
+    assert gated[2] == 7.0                                                    # a real gate still sets its branch aside
 
 
 @pytest.mark.parametrize("value, want", [(0.375, "3/8"), (1.125, "1 1/8"), (0.3125, "5/16"), (0.5, None),
@@ -1213,17 +1220,29 @@ def test_three_eighths_is_never_printed_as_point_three_seven():
     assert panel_data.said_number("1 1/8 in") == Fraction(9, 8) and panel_data.said_number("3/8 in") == Fraction(3, 8)
     # feet keep decimals: no fraction of a foot is the law's way
     assert "3/8" not in panel_data.figure([0.0], [0.375], ast.LtE, "ft", present.COMPLIES)["words"]
+    # every phrasing, not only one reading's (review round 1): room here, at least over, up to over
+    hf = panel_data.how_far_words
+    assert hf(present.FAILS, [0.375], "in", True) == "3/8 in room here; see why"
+    assert hf(present.FAILS, [-0.375, -0.5], "in", True) == "at least 3/8 in over"
+    assert hf(present.REVIEW, [0.375, -0.375], "in", True) == "up to 3/8 in over under some reading; see why"
+    assert hf(present.FAILS, [0.375, 0.5], "in", True) == "at least 3/8 in room here; see why"
 
 
 def test_a_word_the_pdf_broke_across_lines_is_joined_only_where_the_law_writes_it_whole():
     words = frozenset({"minimum", "occupant", "horizontal"})
     assert egress.unbroken("a mini- mum of occu- pant load, horizon- tal", words) == \
         "a minimum of occupant load, horizontal"
-    # never a made-up word: a compound kept hyphenated, a number's hyphen kept
-    assert egress.unbroken("self- closing at 12.5- percent", words) == "self-closing at 12.5-percent"
+    # never a made-up word: a compound the law writes hyphenated kept so, a number's hyphen kept, and a word the
+    # book never writes whole left as printed (review round 1: "audi- torium" read "audi-torium")
+    assert egress.unbroken("self- closing at 12.5- percent", words | {"self-closing"}) == "self-closing at 12.5-percent"
+    assert egress.unbroken("each audi- torium, cellu- lose", words) == "each audi- torium, cellu- lose"
     assert egress.unbroken("Group R-2 and 1- 1/2 in", words) == "Group R-2 and 1- 1/2 in"
     # an occupancy group the PDF broke at its hyphen (907.2.8.1's "Group R- 1 occupancies")
     assert egress.unbroken("in Group R- 1 occupancies and H- 2", words) == "in Group R-1 occupancies and H-2"
     # a compound's last part broken ("fire-resis- tance-rated"), and a suspended hyphen kept ("1-inch- to 2-inch")
-    assert egress.unbroken("fire-resis- tance-rated, Fire-retardant- treated", words | {"resistance"}) ==         "fire-resistance-rated, Fire-retardant-treated"
+    assert egress.unbroken("fire-resis- tance-rated, Fire-retardant- treated",
+                           words | {"resistance", "retardant-treated"}) == "fire-resistance-rated, Fire-retardant-treated"
+    # the words a law's quotes give: its whole words and each hyphenated pair it writes
+    got = egress._quote_words({"rules": [{"sources": [{"quote": "fire-retardant-treated wood, mini- mum"}]}]})
+    assert {"fire-retardant", "retardant-treated", "wood"} <= got and "minimum" not in got and "mini" not in got
     assert egress.unbroken("1-inch- to 2-inch", words) == "1-inch- to 2-inch"
