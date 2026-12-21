@@ -6,7 +6,8 @@ part of the reading is taken out."""
 import copy
 
 from model_measurement.interior import has_none
-from model_measurement.interior.none_readings import ATD_LEAST_DEGREES, RISER_MOST, TREAD_LEAST, WALKING_SLOPE_MOST, readings
+from model_measurement.interior.none_readings import (ATD_LEAST_DEGREES, BUILDING_KINDS, KINDS, OCCUPANCY_GROUPS, RISER_MOST, TREAD_LEAST,
+                                                      WALKING_SLOPE_MOST, readings)
 
 L1 = {"id": "L1", "name": "Level 1", "elevation": 0}
 L2 = {"id": "L2", "name": "Level 2", "elevation": 10}
@@ -175,12 +176,13 @@ def building(**more):
 def test_the_building_facts_are_offered_as_no_and_never_claimed():
     d = building()
     got = readings(d)
-    assert {"horizontal_exits", "exterior_exit_stairways", "accessory_occupancies", "special_fire_protectives"} <= set(got)
+    assert {"horizontal_exits", "exterior_exit_stairways", "accessory_occupancies"} <= set(got)
+    assert "special_fire_protectives" not in got        # review round 4: waits for a door list known whole
     assert got["horizontal_exits"].startswith("each of the 2 walls' types gives a Fire Rating under 2 hours (1 curtain wall besides)")
     assert "1026.2" in got["horizontal_exits"]
     assert "each of the 1 flight drawn" in got["exterior_exit_stairways"] and "1027.3" in got["exterior_exit_stairways"]
     assert "R-2 alone" in got["accessory_occupancies"] and "508.2" in got["accessory_occupancies"]
-    assert got["special_fire_protectives"].startswith("each of the 1 door drawn as a door is side-hinged; a rolling or sliding")
+    assert got["accessory_occupancies"].startswith("each of the 2 rooms is a Group R room by its Function")
     before = copy.deepcopy(d)
     readings(d)
     assert d == before
@@ -188,7 +190,7 @@ def test_the_building_facts_are_offered_as_no_and_never_claimed():
 
 
 def test_a_building_fact_stated_is_never_read():
-    for fact in ("horizontal_exits", "exterior_exit_stairways", "accessory_occupancies", "special_fire_protectives"):
+    for fact in ("horizontal_exits", "exterior_exit_stairways", "accessory_occupancies"):
         for said in (True, False):
             d = building(building={"occupancy_groups": ["R-2"], fact: said})
             assert fact not in readings(d), (fact, said)
@@ -217,6 +219,14 @@ def test_horizontal_exits_need_every_wall_rated_under_2_hours_and_no_door_marked
     one = readings(building(fire_ratings={"walls": [{"id": "a", "fire_rating": "1 1/2 hr"}], "generic_or_mass": []}))["horizontal_exits"]
     assert one.startswith("the 1 wall's type gives a Fire Rating under 2 hours, and")              # review round 2
     assert "horizontal_exits" not in readings(building(fire_ratings={"walls": [{"id": "a", "curtain": True}], "generic_or_mass": []}))
+    # review round 4: a rated curtain wall system is read as any wall
+    for rated in ("2 hr", "fire rated", 120):
+        d = building()
+        d["fire_ratings"]["walls"][2]["fire_rating"] = rated
+        assert "horizontal_exits" not in readings(d), rated
+    d = building()
+    d["fire_ratings"]["walls"][2]["fire_rating"] = "1 hr"
+    assert readings(d)["horizontal_exits"].startswith("each of the 3 walls' types gives a Fire Rating under 2 hours, and")
     for kind in ("horizontal_exit", "a door to somewhere", 3):
         d = building()
         d["doors"][0]["exit_kind"] = kind
@@ -273,9 +283,18 @@ def test_exterior_exit_stairways_need_every_stair_in_a_room_and_no_ramps_stated(
 
 def test_accessory_occupancies_need_one_group_and_every_room_of_it_or_serving_it():
     assert "accessory_occupancies" in readings(building())
-    for groups in (["R-2", "B"], [], None, "R-2", [3]):
+    # review round 4: a stated group that isn't one of the code's (two in one word), or a dormitory beside R-3
+    for groups in (["R-2", "B"], [], None, "R-2", [3], ["R-2, S-2"], ["RESIDENTIAL+B"], ["R"]):
         assert "accessory_occupancies" not in readings(building(building={"occupancy_groups": groups})), groups
     assert "accessory_occupancies" not in readings(building(building={"occupancy_groups": ["B"]}))   # residential rooms
+    assert "accessory_occupancies" in readings(building(building={"occupancy_groups": ["r-3"]}))
+    dorm = building(building={"occupancy_groups": ["R-3"]})
+    dorm["rooms"][0]["function"] = "dormitory"
+    assert "accessory_occupancies" not in readings(dorm)
+    dorm["building"]["occupancy_groups"] = ["R-2"]
+    assert "accessory_occupancies" in readings(dorm)
+    from design_checker.code_scope import GROUPS
+    assert OCCUPANCY_GROUPS == GROUPS                                          # the checker's own list
     for change in ({"function": "business"}, {"function": "mercantile"}, {"function": None, "use": "other"},
                    {"function": None, "use": "accessory_storage"}, {"function": None, "use": "workroom"},
                    {"function": None, "use": "day_care"}, {"function": 7}, {"function": None, "use": "kitchen"},
@@ -310,11 +329,8 @@ def test_accessory_occupancies_need_one_group_and_every_room_of_it_or_serving_it
         assert "accessory_occupancies" not in readings(building(**{kind: [{"id": "x"}]})), kind
 
 
-def test_special_fire_protectives_need_every_door_side_hinged():
-    assert "special_fire_protectives" in readings(building())
-    for op in ("sliding", "folding", None, 3):
-        d = building()
-        d["doors"][0]["operation"] = op
-        assert "special_fire_protectives" not in readings(d), op
-    assert "special_fire_protectives" not in readings(building(doors=[]))
-    assert "special_fire_protectives" not in readings(building(doors=[{"id": "d", "operation": "side_hinged"}, "x"]))
+def test_special_fire_protectives_are_never_read_until_the_door_list_is_known_whole():
+    # review round 4: doors are sent with a workset closed or a link unloaded, so a rolling fire door may go unread
+    assert "special_fire_protectives" not in readings(building())
+    assert "special_fire_protectives" not in KINDS + BUILDING_KINDS
+

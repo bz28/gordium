@@ -36,8 +36,7 @@ The building checklist's facts (GOD-96), read "No" the same way, only where `bui
 door's exit mark shows or may show one: horizontal exits (every wall's rating typed and under 2 hours, BCNYS
 1026.2), exterior exit stairways (every stair stated, every nosing in a room read indoors and under its ceiling, the
 "no ramps" tick taken, 1027.3), accessory occupancies (one group stated, every room of it by its function, serving
-it, or an exit stair enclosure, 508.2) and special
-fire protectives (every door side-hinged; shutters, curtains and oversized doors are the click's, 716). The decision
+it, or an exit stair enclosure, 508.2). Special fire protectives (716) wait for a door list known whole. The decision
 note says what each needs and why.
 """
 
@@ -189,18 +188,28 @@ PART_OF_ANY = ("corridor", "lobby", "toilet", "closet")
 # occupancy beside the function's (review round 1)
 WITH_FUNCTION = (None, "other")
 # the Table 1004.5 functions whose occupancy group a reading can name (BCNYS 310: Group R is residential): only these
-# settle a room's group here; any other function may be an occupancy of its own, so no reading is offered
-FUNCTION_GROUP = {"residential": "R", "dormitory": "R"}
-# a fire door that isn't side-hinged (BCNYS 716, the special fire protectives' list: a vertical sliding or rolling steel
-# fire door, a horizontal sliding fire door); a side-hinged door is never one of them
-SWINGING = "side_hinged"
-BUILDING_KINDS = ("horizontal_exits", "exterior_exit_stairways", "accessory_occupancies", "special_fire_protectives")
+# settle a room's group here; any other function may be an occupancy of its own, so no reading is offered. A
+# Residential function names Group R, not which R (R-1 to R-4): the words say a Group R room and the stated group is
+# the architect's; a dormitory is R-2 (BCNYS 310.4), so a building stated otherwise mixes two (review round 4)
+FUNCTION_GROUP = {"residential": "R-", "dormitory": "R-2"}
+# the code's occupancy groups (BCNYS 302.1), as design_checker.code_scope.GROUPS reads a stated one (a test keeps the
+# two the same; measurement never imports the checker)
+OCCUPANCY_GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
+                    "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
+# special fire protectives (BCNYS 716) wait for a door list known whole: the host sends doors even with a workset closed
+# or a link unloaded (InteriorReader.WorksetAndLinkBlockers), so a rolling fire door may go unread (review round 4)
+BUILDING_KINDS = ("horizontal_exits", "exterior_exit_stairways", "accessory_occupancies")
 
 
 def _stated(description: dict, fact: str) -> bool:
     """Whether the description states anything of `fact` (`building.<fact>`, any value, or a block that can't be read)."""
     block = description.get("building")
     return block is not None and (not isinstance(block, dict) or block.get(fact) is not None)
+
+
+def _typed(text) -> bool:
+    """A Fire Rating with something typed in it (a blank is never a No)."""
+    return isinstance(text, str) and bool(text.strip()) or text is not None and not isinstance(text, str)
 
 
 def _doors(description: dict):
@@ -240,10 +249,11 @@ def _horizontal_exits(description: dict) -> str | None:
                                                        # read (element_ratings.py), or the list wasn't read (review round 3)
     curtain = 0
     for w in walls:
-        if w.get("curtain") is True:
-            curtain += 1
-            continue                                   # a curtain wall is never a fire wall or fire barrier
         got = minutes(w.get("fire_rating"))
+        if w.get("curtain") is True and got is None and not _typed(w.get("fire_rating")):
+            curtain += 1
+            continue                                   # a curtain wall with no rating typed: glazing, no separation; a
+                                                       # rated curtain wall system is read as any wall (review round 4)
         if got is None or got >= HORIZONTAL_EXIT_LEAST_MINUTES:
             # a blank (no Fire Rating typed: a blank is never a No, review round 1), a rating that can't be read, or a
             # 2-hour wall: may be one
@@ -329,6 +339,8 @@ def _accessory_occupancies(description: dict) -> str | None:
     if not isinstance(groups, list) or len(groups) != 1 or not isinstance(groups[0], str) or not groups[0].strip():
         return None                                    # one main occupancy, stated
     main = groups[0].strip().upper()
+    if main not in OCCUPANCY_GROUPS:
+        return None                                    # not one of the code's groups ("R-2, S-2" is two)
     rooms = has_none._rooms(description)
     if not rooms or description.get("unknown_spaces") or description.get("rooms_not_read"):
         return None
@@ -336,7 +348,8 @@ def _accessory_occupancies(description: dict) -> str | None:
     for r in rooms:
         fn = function_of(r)
         if fn is not None:
-            if fn not in FUNCTION_GROUP or not main.startswith(FUNCTION_GROUP[fn]):
+            if fn not in FUNCTION_GROUP or not (main == FUNCTION_GROUP[fn] or FUNCTION_GROUP[fn].endswith("-")
+                                                 and main.startswith(FUNCTION_GROUP[fn])):
                 return None                            # a function whose group isn't named here, or another group
             if r.get("use") not in WITH_FUNCTION:
                 return None                            # a use beside it that may be its own occupancy (a day care)
@@ -348,7 +361,7 @@ def _accessory_occupancies(description: dict) -> str | None:
             continue
         return None                                    # a room with no function, of no use that is part of any
     n = len(rooms)
-    return (f"each of the {n} {'room' if n == 1 else 'rooms'} is a {main} room by its Function, or a corridor, lobby, "
+    return (f"each of the {n} {'room' if n == 1 else 'rooms'} is a Group R room by its Function, or a corridor, lobby, "
             f"toilet or closet serving it, or an exit stair enclosure, and the building's stated occupancy is {main} alone "
             "(BCNYS 508.2: an accessory occupancy is ancillary to the main occupancy, classified on its own)")
 
@@ -370,19 +383,8 @@ def _exit_enclosures(description: dict) -> set:
     return out
 
 
-def _special_fire_protectives(description: dict) -> str | None:
-    doors = _doors(description)
-    if not doors or any(d.get("operation") != SWINGING for d in doors):
-        return None                                    # a sliding, rolling or unread door may be one
-    n = len(doors)
-    return (f"each of the {n} {'door' if n == 1 else 'doors'} drawn as a door is side-hinged; a rolling or sliding door "
-            "drawn as something else, fire shutters and curtains, and a door larger than its listing aren't read: "
-            "confirm those (BCNYS 716)")
-
-
 _BUILDING_READ = {"horizontal_exits": _horizontal_exits, "exterior_exit_stairways": _exterior_exit_stairways,
-                  "accessory_occupancies": _accessory_occupancies,
-                  "special_fire_protectives": _special_fire_protectives}
+                  "accessory_occupancies": _accessory_occupancies}
 
 
 def readings(description) -> dict:

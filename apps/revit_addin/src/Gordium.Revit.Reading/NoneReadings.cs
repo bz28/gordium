@@ -19,7 +19,6 @@ public static class NoneReadings
         ("horizontal_exits", Marks.HorizontalExits),
         ("exterior_exit_stairways", Marks.ExteriorExitStairways),
         ("accessory_occupancies", Marks.AccessoryOccupancies),
-        ("special_fire_protectives", Marks.SpecialFireProtectives),
     ];
 
     /// <summary>The answer's readings, by tick: why the model shows none. Empty when none was sent (an older worker,

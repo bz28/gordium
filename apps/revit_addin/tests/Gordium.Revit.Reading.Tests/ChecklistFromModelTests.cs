@@ -606,7 +606,7 @@ public sealed class ChecklistFromModelTests
         var readings = new Dictionary<Guid, string>
         {
             [Marks.HorizontalExits.Guid] = "none of the 214 walls' types gives a Fire Rating of 2 hours or more",
-            [Marks.SpecialFireProtectives.Guid] = "each of the 60 doors is side-hinged",
+            [Marks.ExteriorExitStairways.Guid] = "each of the 8 flights drawn stands in a room read indoors",
         };
         var items = Read(Model(), draft, readings);
         var exits = items.Single(i => i.Mark == Marks.HorizontalExits);
@@ -618,7 +618,7 @@ public sealed class ChecklistFromModelTests
                      ChecklistFromModel.HintWords(exits, draft));
         var use = ChecklistFromModel.Suggested(items, draft);
         Assert.Contains((Marks.HorizontalExits, "No"), use);
-        Assert.Contains((Marks.SpecialFireProtectives, "No"), use);
+        Assert.Contains((Marks.ExteriorExitStairways, "No"), use);
         Assert.DoesNotContain(use, x => x.Mark == Marks.AccessoryOccupancies);       // no reading: nothing offered
         Assert.All(items, i => Assert.True(i.Blank(draft)));                        // never taken without the click
         draft.Choose(Marks.HorizontalExits, "Yes");                                 // the architect's answer stands
