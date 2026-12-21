@@ -463,6 +463,7 @@ def test_a_horizontal_exit_door_is_never_a_corridors():
     d["doors"][0]["exit_kind"] = "horizontal_exit"
     _, doors = _parts(d)
     assert KEY not in doors["d"]["measures"]
+    assert "marked a horizontal exit" in doors["d"]["not_measured"][KEY]    # its own guard (review round 4)
 
 
 def test_the_new_reason_is_in_plain_words():

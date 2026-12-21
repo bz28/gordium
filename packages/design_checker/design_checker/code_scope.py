@@ -956,7 +956,9 @@ def building_measures(building: dict | None, interior=None) -> dict:
 # the where-provided features whose showing is another fire separation (code_scope's other_fire_separations, GOD-95):
 # a horizontal exit's separation is a fire barrier (1026.2), an atrium's is one (404.6)
 SEPARATION_SHOWN = {"horizontal_exits": "a horizontal exit, whose separation is a fire barrier (1026.2)",
-                    "building_has_atrium": "an atrium, whose separation is a fire barrier (404.6)"}
+                    "building_has_atrium": "an atrium, whose separation is a fire barrier (404.6)",
+                    "discharge_vestibule_fire_partition": "a discharge vestibule separated by a fire partition "
+                                                          "(1028.2 exception 2.3, 708.1 item 8)"}
 
 
 def _separation_shown(out: dict, shown: dict) -> str | None:
