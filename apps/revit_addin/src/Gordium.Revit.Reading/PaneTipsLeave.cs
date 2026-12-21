@@ -7,8 +7,9 @@ namespace Gordium.Revit.Reading;
 /// tested without Windows.</summary>
 public static class PaneTipsLeave
 {
-    /// <summary>Whether the pane's tooltips close now: Revit's own window (the top of the pane's chain of owners: TopOwner) is disabled, which is
-    /// what a modal dialog over it does (Options, a task dialog), or the window in front belongs to another chain of
+    /// <summary>Whether the pane's tooltips close now: any window on the pane's chain, from its frame up to Revit's main
+    /// window (<see cref="ChainEnabled"/>), is disabled, which is what a modal dialog over it does (Options, a task
+    /// dialog, Gordium's Save dialog), or the window in front belongs to another chain of
     /// windows (another program, or a window with no owner). A Revit window owned by Revit's own (Properties floated, the
     /// pane floated) keeps them, as does no handle read at all (no pane on screen: nothing to decide).</summary>
     /// <param name="paneOwner">The top of the pane's window's chain of owners (Revit's main window, docked or floated:
@@ -47,7 +48,7 @@ public static class PaneTipsLeave
     }
 
     /// <summary>Whether every window on <paramref name="window"/>'s chain, from its top-level window to the top owner
-    /// (as <see cref="TopOwner"/> walks it), takes input. A modal dialog disables only its own owner: Gordium's own Save
+    /// (as <see cref="TopOwner"/> walks it), takes input. A Win32 modal dialog disables only its own owner: Gordium's own Save
     /// dialog (a Win32 file dialog, owned by the active window) disables the floated pane's frame, never Revit's main
     /// window, so the top alone said "enabled" and a tip stayed over it (review round 8). False for no window.</summary>
     public static bool ChainEnabled(long window, Func<long, long> root, Func<long, long> owner, Func<long, bool> enabled)

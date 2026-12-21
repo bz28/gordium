@@ -42,7 +42,7 @@ public sealed class PaneBusyAndTipsTests
     // the live check of 2026-12-21 (build 21): Revit's main window 21431884; the floated pane's frame 36047076, a
     // top-level window owned by it (GW_OWNER) but not a popup, so GA_ROOTOWNER gave the frame itself; the pane's own
     // window 50 inside the frame, or docked inside the main window
-    private const long Main = 21431884, Frame = 36047076, PaneWindow = 50, OptionsDialog = 77;
+    private const long Main = 21431884, Frame = 36047076, PaneWindow = 50, OptionsDialog = 77, SaveDialog = 78;
 
     private static long Top(long window, Dictionary<long, long> roots, Dictionary<long, long> owners) =>
         PaneTipsLeave.TopOwner(window, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w));
@@ -65,16 +65,21 @@ public sealed class PaneBusyAndTipsTests
     {
         // review round 8: Gordium's own Save dialog (a Win32 file dialog owned by the active window, the floated frame)
         // disables the frame alone; Revit's main window stays enabled, and the dialog's chain tops out at it too
-        var roots = new Dictionary<long, long> { [PaneWindow] = Frame, [Frame] = Frame, [OptionsDialog] = OptionsDialog };
-        var owners = new Dictionary<long, long> { [Frame] = Main, [OptionsDialog] = Frame };
+        var roots = new Dictionary<long, long> { [PaneWindow] = Frame, [Frame] = Frame, [SaveDialog] = SaveDialog };
+        var owners = new Dictionary<long, long> { [Frame] = Main, [SaveDialog] = Frame };
         var disabled = new HashSet<long> { Frame };
+        Assert.Equal(Main, Top(SaveDialog, roots, owners));
+        // the old reading (the top window's enabled alone: Revit's main window, enabled) kept the tips
+        Assert.False(PaneTipsLeave.Close(Top(PaneWindow, roots, owners), ownerEnabled: !disabled.Contains(Main), Top(SaveDialog, roots, owners)));
         var enabled = PaneTipsLeave.ChainEnabled(PaneWindow, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w), w => !disabled.Contains(w));
         Assert.False(enabled);
-        Assert.True(PaneTipsLeave.Close(Top(PaneWindow, roots, owners), enabled, Top(OptionsDialog, roots, owners)));
+        Assert.True(PaneTipsLeave.Close(Top(PaneWindow, roots, owners), enabled, Top(SaveDialog, roots, owners)));
         // nothing disabled (the canvas clicked): enabled, the tips stay
         Assert.True(PaneTipsLeave.ChainEnabled(PaneWindow, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w), _ => true));
         // Revit's main window disabled (File > Options), docked or floated: not enabled
         Assert.False(PaneTipsLeave.ChainEnabled(PaneWindow, w => roots.GetValueOrDefault(w), w => owners.GetValueOrDefault(w), w => w != Main));
+        Assert.False(PaneTipsLeave.ChainEnabled(PaneWindow, w => w == PaneWindow ? Main : 0, _ => 0, w => w != Main));   // docked
+        Assert.True(PaneTipsLeave.ChainEnabled(PaneWindow, w => w == PaneWindow ? Main : 0, _ => 0, _ => true));
         Assert.False(PaneTipsLeave.ChainEnabled(0, _ => 0, _ => 0, _ => true));
     }
 
