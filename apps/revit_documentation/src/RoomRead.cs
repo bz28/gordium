@@ -35,7 +35,6 @@ internal static class RoomRead
         lock (Outlines)
         {
             Outlines.Clear();                                           // only this read's levels, of this document
-            Found.Clear();
         }
         var rooms = all.Where(r => phase is null || PhaseId(r) == phase.Id.Value).ToList();
         var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Where(l => on.Contains(l.UniqueId)).OrderBy(l => l.Elevation).ToList();
@@ -110,52 +109,12 @@ internal static class RoomRead
     /// the architect sees what was measured (PlanPreview).</summary>
     internal static readonly Dictionary<string, List<List<XYZ>>> Outlines = [];
 
-    /// <summary>Where a level's walls put its outline, kept when the architect's own drawn outline is the one shown.</summary>
-    internal static readonly Dictionary<string, List<List<XYZ>>> Found = [];
-
-    /// <summary>A level as read: its story area by the walls Gordium finds and, when the architect drew one, by the walls
-    /// picked for its outline (step 03), which is then the outline drawn on the plan.</summary>
-    private static JsonObject LevelRead(Document doc, Level l, List<Room> rooms, Phase? phase)
-    {
-        var read = new JsonObject { ["id"] = l.UniqueId, ["name"] = l.Name, ["elevation_ft"] = l.Elevation, ["floor_sf"] = StoryArea(doc, l, rooms, phase) };
-        if (DrawnWalls(doc, l) is { } ids)
-        {
-            var (area, loops, closed, missing) = Enclosed(doc, l, ids, CutWalls(doc, l, phase));
-            read["drawn"] = new JsonObject { ["sf"] = area, ["closed"] = closed, ["missing"] = missing, ["walls"] = ids.Count };
-            lock (Outlines)
-            {
-                if (Outlines.TryGetValue(l.UniqueId, out var found))
-                    Found[l.UniqueId] = found;
-                Outlines[l.UniqueId] = loops;
-            }
-        }
-        return read;
-    }
-
-    /// <summary>The walls the architect picked for a level's outline, kept in `Gordium: Mixed use` as "Level: ..., walls=1/2/3"
-    /// under the level's name as the checker keys it (mixed_use.picks); null when none, or when they don't read.</summary>
-    internal static List<long>? DrawnWalls(Document doc, Level level)
-    {
-        var key = level.Name.Replace(";", ",").Replace(":", " ").Trim();
-        List<long>? found = null;
-        foreach (var part in ((doc.ProjectInformation is { } p ? DocMarks.Text(p, DocMarks.MixedUse.Guid) : null) ?? "").Split(';'))
-        {
-            var colon = part.IndexOf(':');
-            if (colon < 0 || part[..colon].Trim() != key)
-                continue;
-            found = null;                                                   // the last part of that name, as the checker reads it
-            foreach (var kv in part[(colon + 1)..].Split(','))
-                if (kv.Split('=', 2) is [var k, var v] && k.Trim() == "walls")
-                {
-                    var ids = v.Split('/').Select(x => long.TryParse(x.Trim(), System.Globalization.NumberStyles.None, null, out var n) && n > 0 ? n : 0).ToList();
-                    found = ids.Count > 0 && ids.All(n => n > 0) ? [.. ids.Distinct()] : null;
-                }
-        }
-        return found;
-    }
+    /// <summary>A level as read: its story area by the walls Gordium finds.</summary>
+    private static JsonObject LevelRead(Document doc, Level l, List<Room> rooms, Phase? phase) =>
+        new() { ["id"] = l.UniqueId, ["name"] = l.Name, ["elevation_ft"] = l.Elevation, ["floor_sf"] = StoryArea(doc, l, rooms, phase) };
 
     /// <summary>The walls a floor plan of the level cuts, 4 ft above it, in the phase read: those its story area is measured
-    /// on, and those lit up to be picked for its outline.</summary>
+    /// on.</summary>
     internal static List<Wall> CutWalls(Document doc, Level level, Phase? phase)
     {
         var cut = level.ProjectElevation + 4;
@@ -166,130 +125,6 @@ internal static class RoomRead
     }
 
     internal static Phase? PhaseOf(Document doc) => PhaseOf(doc, Rooms(doc));
-
-    /// <summary>A wall and the walls layered with it, layer by layer (brick, its stud wall, its furring): straight, parallel,
-    /// face to face (their middles no further apart than half their widths together, plus a hair) and side by side for at
-    /// least a foot.</summary>
-    internal static List<long> Layers(List<Wall> walls, long id)
-    {
-        var found = new List<long> { id };
-        for (var i = 0; i < found.Count; i++)
-            foreach (var next in Touching(walls, found[i]))
-                if (!found.Contains(next))
-                    found.Add(next);
-        return found;
-    }
-
-    private static List<long> Touching(List<Wall> walls, long id)
-    {
-        var found = new List<long>();
-        if (walls.FirstOrDefault(w => w.Id.Value == id) is not { Location: LocationCurve { Curve: Line a } } one)
-            return found;
-        var dir = (a.GetEndPoint(1) - a.GetEndPoint(0)).Normalize();
-        var (a0, a1) = (Flat(a.GetEndPoint(0)), Flat(a.GetEndPoint(1)));
-        foreach (var w in walls)
-        {
-            if (w.Id.Value == id || w.Location is not LocationCurve { Curve: Line b })
-                continue;
-            var (b0, b1) = (Flat(b.GetEndPoint(0)), Flat(b.GetEndPoint(1)));
-            if (Math.Abs((b1 - b0).Normalize().DotProduct(new XYZ(dir.X, dir.Y, 0).Normalize())) < 0.995)
-                continue;
-            var side = new XYZ(-dir.Y, dir.X, 0).Normalize();
-            var apart = Math.Abs((b0 - a0).DotProduct(side));
-            var along = new XYZ(dir.X, dir.Y, 0).Normalize();
-            var (s0, s1) = (Math.Min(0, (a1 - a0).DotProduct(along)), Math.Max(0, (a1 - a0).DotProduct(along)));
-            var (t0, t1) = (Math.Min((b0 - a0).DotProduct(along), (b1 - a0).DotProduct(along)), Math.Max((b0 - a0).DotProduct(along), (b1 - a0).DotProduct(along)));
-            if (apart <= (one.Width + w.Width) / 2 + 0.05 && Math.Min(s1, t1) - Math.Max(s0, t0) >= 1)
-                found.Add(w.Id.Value);
-        }
-        return found;
-    }
-
-    private static XYZ Flat(XYZ q) => new(q.X, q.Y, 0);
-
-    /// <summary>Each wall's footprint as seen from above, as a ring of points: the walls lit up to pick from.</summary>
-    internal static Dictionary<long, List<XYZ>> Footprints(IEnumerable<Wall> walls, double z)
-    {
-        var found = new Dictionary<long, List<XYZ>>();
-        foreach (var w in walls)
-            try
-            {
-                if (Footprint(w.Document, w) is { } loop)
-                    found[w.Id.Value] = [.. Points(loop).Select(q => new XYZ(q.X, q.Y, z))];
-            }
-            catch (Autodesk.Revit.Exceptions.ApplicationException) { }
-        return found;
-    }
-
-    /// <summary>How far each picked wall is widened to find the area the architect meant: a gap of up to twice this between
-    /// the walls picked (a short piece of wall at a corner not clicked) is bridged by the walls standing in it.</summary>
-    internal const double Bridge = 1.5;
-
-    /// <summary>The outline the walls picked for it enclose. The picked walls, widened by <see cref="Bridge"/>, mark the area
-    /// meant; the walls a plan cuts that lie wholly inside that (the corner pieces not clicked, the inside walls) are merged
-    /// with the picked ones at their true size, and the outer edge of each piece that encloses something is the outline, on
-    /// the walls' outside face (202), as the story area is measured. Closed only when every piece encloses an area: a gap
-    /// no wall stands in leaves it open, and nothing is guessed. A picked wall this floor no longer cuts (deleted, demolished, moved) is counted missing.</summary>
-    internal static (double? Area, List<List<XYZ>> Loops, bool Closed, int Missing) Enclosed(Document doc, Level level, IEnumerable<long> ids, List<Wall> cut)
-    {
-        // a picked wall this floor's plan no longer cuts (deleted, demolished in this phase, moved to another level) is missing
-        var here = cut.Select(w => w.Id.Value).ToHashSet();
-        var elements = ids.Select(i => here.Contains(i) ? doc.GetElement(new ElementId(i)) : null).ToList();
-        var missing = elements.Count(e => e is not Wall { Location: LocationCurve });
-        var walls = elements.OfType<Wall>().Where(w => w.Location is LocationCurve && !w.IsStackedWall).ToList();
-        var (meant, _) = Pieces(doc, level, walls, Bridge);
-        if (meant is null)
-            return (null, [], false, missing);
-        var chosen = walls.Select(w => w.Id).ToHashSet();
-        var within = cut.Where(w => !chosen.Contains(w.Id) && SafeFootprint(doc, w) is { } f && Along(Points(f)).All(q => meant.Any(m => Inside(q, m.Outer)))).ToList();
-        var (pieces, unmerged) = Pieces(doc, level, [.. walls, .. within], 0);
-        if (pieces is null)
-            return (null, [], false, missing);
-        var loops = pieces.Select(o => o.Outer.Select(q => new XYZ(q.X, q.Y, level.ProjectElevation)).ToList()).ToList();
-        var closed = pieces.Count > 0 && pieces.All(o => o.Encloses);
-        // a wall Revit wouldn't merge changes nothing only if it lies wholly inside the outline (as for the story area)
-        foreach (var w in unmerged)
-            if (Thinned(doc, w) is not { } foot || !pieces.Any(o => Along(Points(foot)).All(q => Inside(q, o.Outer))))
-            {
-                Settings.Log($"outline {level.Name}: wall {w.Id} won't merge and lies on the outline: left open");
-                closed = false;
-            }
-        var area = pieces.Where(o => o.Encloses).Sum(o => Math.Abs(Shoelace(o.Outer)));
-        Settings.Log($"outline {level.Name}: {walls.Count} walls picked, {within.Count} inside them, {missing} missing, {pieces.Count} piece(s), closed {closed}, {area:0.0} sf");
-        return (closed && missing == 0 && area > 0 ? area : null, loops, closed, missing);
-    }
-
-    private static CurveLoop? SafeFootprint(Document doc, Wall w)
-    {
-        try { return Footprint(doc, w); }
-        catch (Autodesk.Revit.Exceptions.ApplicationException x) { Settings.Log($"wall {w.Id} footprint: {x.Message}"); return null; }
-    }
-
-    /// <summary>Walls merged (each widened by grow): the outer edge of each piece not inside another's, and whether it
-    /// encloses something; and the walls Revit wouldn't merge. Null pieces where nothing merged or the faces don't read.</summary>
-    private static (List<(List<XYZ> Outer, bool Encloses)>? Pieces, List<Wall> Unmerged) Pieces(Document doc, Level level, List<Wall> walls, double grow)
-    {
-        Solid? all = null;
-        var waiting = walls.Where(w => !Merge(ref all, w, grow)).ToList();
-        var unmerged = waiting.Where(w => !Merge(ref all, w, grow)).ToList();
-        if (all is null)
-            return (null, unmerged);
-        List<(List<XYZ> Outer, bool Encloses)> found;
-        try
-        {
-            found = [.. all.Faces.OfType<PlanarFace>().Where(f => f.FaceNormal.Z < -0.9).Select(f =>
-            {
-                var rings = f.GetEdgesAsCurveLoops().Select(Points).OrderByDescending(q => Math.Abs(Shoelace(q))).ToList();
-                return (rings[0], rings.Count > 1);
-            })];
-        }
-        catch (Autodesk.Revit.Exceptions.ApplicationException x)
-        {
-            Settings.Log($"outline {level.Name}: the walls didn't read ({x.Message})");
-            return (null, unmerged);
-        }
-        return ([.. found.Where(o => !found.Any(other => !ReferenceEquals(other.Outer, o.Outer) && Math.Abs(Shoelace(other.Outer)) > Math.Abs(Shoelace(o.Outer)) && Inside(o.Outer[0], other.Outer)))], unmerged);
-    }
 
     private static double? StoryArea(Document doc, Level level, List<Room> rooms, Phase? phase)
     {

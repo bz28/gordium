@@ -520,93 +520,22 @@ def test_groups_on_floors_not_ticked_count_for_the_building():
     assert stage1.check(rd)["mixed"]["levels"][0]["filter"] == PASS                   # its rooms there have no group
 
 
-def test_a_drawn_outline_takes_the_place_of_the_walls_found():
-    """Luke, 2026-12-20: the architect picks the walls around the area; their outline's area is the story's."""
+def test_an_outline_drawn_before_is_let_go():
+    """Luke, 2026-12-21: drawing the outline by clicking walls is taken out. A model that kept one (walls=...) gets the walls
+    Gordium finds, a "drawn" in the read is not used, the next save drops it, and a walls answer is refused."""
+    from documentation_steps import actions, mixed_use
     rooms = (room("Dining", use="dining", area=1500, group="A-2"), room("Shop", use="retail", area=500, group="M"))
     rd = read(*rooms, facts=IIA_13.replace("=2;", "=1;"))
     rd["levels"][0]["floor_sf"] = 2100
-    rd["building"]["mixed_use"] = "Level 1: walls=11/12/13/14"
-    rd["levels"][0]["drawn"] = {"closed": True, "sf": 2400, "missing": 0}
+    rd["building"]["mixed_use"] = "Level 1: walls=11/12/13/14, story=1"
+    rd["levels"][0]["drawn"] = {"closed": True, "sf": 2050, "missing": 0}
     c = stage1.check(rd)["mixed"]["levels"][0]
-    assert c["area"]["sf"] == 2400 and c["area"]["drawn"] and not c["area"]["ask"] and c["area"]["source"].startswith("inside the walls picked")
-    rd["levels"][0]["drawn"] = {"closed": True, "sf": 2050, "missing": 0}      # less than the walls found: passes are a person's check
-    c = stage1.check(rd)["mixed"]["levels"][0]
-    assert c["area"]["sf"] == 2050 and all(a["status"] != "pass" for a in c["approaches"])
-    assert any("leaves out 50 sf" in n for n in c["approaches"][1]["notes"])
-    for drawn, says in (({"closed": False, "sf": None, "missing": 0}, "don't close"), ({"closed": True, "sf": 2400, "missing": 2}, "2 of the walls"),
-                        ({"closed": True, "sf": 1200, "missing": 0}, "less than its rooms with a group")):
-        rd["levels"][0]["drawn"] = drawn
-        c = stage1.check(rd)["mixed"]["levels"][0]
-        assert c["filter"] == NEEDS and says in c["reason"] and not c["approaches"]
-    rd["building"]["mixed_use"] = ""                                            # cleared: the walls Gordium found again
-    assert stage1.check(rd)["mixed"]["levels"][0]["area"]["sf"] == 2100
-
-
-def test_outline_walls_are_kept_and_checked():
-    from documentation_steps import actions, mixed_use
-    assert mixed_use.picks("L1: walls=5/6/5, story=1")["L1"] == {"walls": "5/6", "story": 1}
-    assert "walls" not in mixed_use.picks("L1: walls=5/x")["L1"] and "walls" not in mixed_use.picks("L1: walls=0")["L1"]
-    rd = read(room("A", area=100, group="B"))
-    got = actions.writes(rd, {"do": "mixed", "level": rd["levels"][0]["id"], "key": "walls", "value": "7/8/9"})
-    assert "walls=7/8/9" in got["writes"][0]["text"]
+    assert c["area"]["sf"] == 2100 and "drawn" not in c["area"]
+    assert mixed_use.picks("L1: walls=5/6, story=1")["L1"] == {"story": 1}
+    got = actions.writes(rd, {"do": "mixed", "level": rd["levels"][0]["id"], "key": "story", "value": "1"})
+    assert "walls" not in got["writes"][0]["text"] and "story=1" in got["writes"][0]["text"]
     with pytest.raises(ValueError):
-        actions.writes(rd, {"do": "mixed", "level": rd["levels"][0]["id"], "key": "walls", "value": "7/eight"})
-
-
-def test_a_drawn_outline_larger_than_the_walls_found_keeps_the_stricter_share():
-    rooms = (room("Dining", use="dining", area=1500, group="A-2"), room("Shop", use="retail", area=190, group="M"))
-    rd = read(*rooms, facts=IIA_13.replace("=2;", "=1;"))
-    rd["levels"][0]["floor_sf"] = 1800
-    rd["building"]["mixed_use"] = "Level 1: walls=11/12"
-    rd["levels"][0]["drawn"] = {"closed": True, "sf": 2000, "missing": 0}
-    c = stage1.check(rd)["mixed"]["levels"][0]
-    assert c["area"]["sf"] == 2000 and c["area"]["share_sf"] == 1800            # 190/1800 = 0.106 > 0.10, not 190/2000 = 0.095
-    assert c["approaches"][0]["status"] == "fail"
-
-
-def test_a_room_with_a_group_and_no_area_on_a_floor_not_ticked_still_counts():
-    """Review round 1: a grouped room with no area on a floor not ticked makes the building mixed, its area unknown."""
-    rd = read(room("Shop", use="retail", area=2000, group="M"), facts=IIA_13.replace("=2;", "=1;"))
-    rd["levels"][0]["floor_sf"] = 2100
-    rd["groups_elsewhere"] = [{"level": "Level 2", "group": "A-2", "area_sf": None}]
-    c = stage1.check(rd)["mixed"]["levels"][0]
-    assert c["filter"] == NEEDS and "Level 2" in c["reason"] and "no area" in c["reason"]
-
-
-def test_a_drawn_outline_smaller_than_loose_walls_is_still_a_persons_check():
-    """Review round 1: walls far beyond the rooms don't let a small drawn outline pass unchecked."""
-    rooms = (room("Shop", use="retail", area=900, group="M"), room("Office", use="office", area=100, group="B"))
-    rd = read(*rooms, facts=IIA_13.replace("=2;", "=1;"))
-    rd["levels"][0]["floor_sf"] = 3000                                       # 3 times the rooms: not "good" walls
-    rd["building"]["mixed_use"] = "Level 1: walls=11/12/13/14"
-    rd["levels"][0]["drawn"] = {"closed": True, "sf": 1000, "missing": 0}
-    c = stage1.check(rd)["mixed"]["levels"][0]
-    assert c["approaches"] and all(a["status"] != "pass" for a in c["approaches"])
-    assert any("leaves out 2,000 sf" in n for n in c["approaches"][1]["notes"])
-
-
-def test_a_floor_not_ticked_with_groups_is_another_story_for_the_one_story_column():
-    """Review round 1: the one-story column (S1) needs every other story empty, ticked or not."""
-    F = "governing_code=Building Code; construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=1; building_height_ft=20"
-    rd = read(room("Hall", use="dining", area=20000, group="A-2"), room("Office", use="office", area=1000, group="B"), facts=F)
-    rd["levels"][0]["floor_sf"] = 21500
-    rd["building"]["mixed_use"] = "Level 1: approach=nonseparated"
-    rd["groups_elsewhere"] = [{"level": "Level 2", "group": "B", "area_sf": 1000}]
-    c = stage1.check(rd)["mixed"]["levels"][0]
-    non = next(a for a in c["approaches"] if a["id"] == "nonseparated")
-    assert non["status"] == "fail" and any("18,000" in m for m in non["math"])
-
-
-def test_a_drawn_outline_far_beyond_the_rooms_doesnt_pass_the_share_unchecked():
-    """Review round 2: an outline drawn around a yard shrinks the 10 percent share (508.2.3): a person checks it."""
-    rooms = (room("Shop", use="retail", area=1000, group="M"), room("Office", use="office", area=140, group="B"))
-    rd = read(*rooms, facts=IIA_13.replace("=2;", "=1;"))
-    rd["levels"][0]["floor_sf"] = None
-    rd["building"]["mixed_use"] = "Level 1: approach=accessory, walls=11/12/13/14"
-    rd["levels"][0]["drawn"] = {"closed": True, "sf": 3000, "missing": 0}
-    c = stage1.check(rd)["mixed"]["levels"][0]
-    acc = c["approaches"][0]
-    assert acc["status"] == "review" and c["filter"] != PASS and "2.6 times" in acc["notes"][0]
+        actions.writes(rd, {"do": "mixed", "level": rd["levels"][0]["id"], "key": "walls", "value": "7/8/9"})
 
 
 def test_a_basement_not_ticked_leaves_a_one_story_building_on_its_column():

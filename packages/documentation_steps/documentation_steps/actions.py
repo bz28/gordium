@@ -92,20 +92,19 @@ def _not_rooms(read, action):
 
 def _mixed(read, action):
     """Step 03: a story's approach (saved, or taken back with null), its main group, its number above grade plane, or its
-    floor area when the walls don't give it, or the walls its outline was drawn on. Kept by level name in one mark on Project Information (mixed_use.picks)."""
+    floor area when the walls don't give it. Kept by level name in one mark on Project Information (mixed_use.picks)."""
     level = next((l for l in read["levels"] if l["id"] == action.get("level")), None)
     if level is None:
         raise ValueError("that level isn't in the model any more: check again")
     key, value = action.get("key"), action.get("value")
     if key == "approach" and value not in (None, *mixed_use.APPROACHES) or key == "main" and value not in (None, *tables.groups()) \
             or key in ("area", "story") and value is not None and not (str(value).isascii() and str(value).isdecimal() and len(str(value)) <= 9 and (int(value) > 0 or key == "story")) \
-            or key == "walls" and value is not None and mixed_use.wall_ids(value) is None \
-            or key not in ("approach", "main", "area", "story", "walls"):
+            or key not in ("approach", "main", "area", "story"):
         raise ValueError(f"{key}: {value} isn't an answer")
     all_ = mixed_use.picks((read.get("building") or {}).get(MIXED))
     name = level["name"].replace(";", ",").replace(":", " ").strip()
     mine = all_.setdefault(name, {})
-    mine[key] = int(value) if key in ("area", "story") and value is not None else "/".join(mixed_use.wall_ids(value)) if key == "walls" and value else value
+    mine[key] = int(value) if key in ("area", "story") and value is not None else value
     undo = {"approach": "Save mixed-use approach" if value else "Take back mixed-use approach", "main": "Main group", "area": "Story area",
-            "story": "Story above grade plane", "walls": "Story outline" if value else "Story outline cleared"}[key]
+            "story": "Story above grade plane"}[key]
     return undo, [(PROJECT, MIXED, mixed_use.write_picks(all_))]

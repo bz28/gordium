@@ -175,20 +175,11 @@ def picks(text: str | None) -> dict[str, dict]:
                 got[k] = v
             elif k in ("area", "story") and v.isascii() and v.isdecimal() and len(v) <= 9 and (int(v) > 0 or k == "story"):
                 got[k] = int(v)
-            elif k == "walls" and (ids := wall_ids(v)):
-                got[k] = "/".join(ids)
         out[name.strip()] = got
     return out
 
 
-KEPT = ("approach", "main", "story", "area", "walls")
-
-
-def wall_ids(text) -> list[str] | None:
-    """The walls an outline was drawn on, as Revit element ids "123/456": None unless every one reads."""
-    ids = [x.strip() for x in str(text or "").split("/")]
-    ok = 0 < len(ids) <= 2000 and all(x.isascii() and x.isdecimal() and 0 < len(x) <= 19 and int(x) > 0 for x in ids)
-    return list(dict.fromkeys(ids)) if ok else None
+KEPT = ("approach", "main", "story", "area")     # an outline's walls= kept before 2026-12-21 is let go on the next save
 
 
 def write_picks(all_: dict[str, dict]) -> str:
@@ -241,7 +232,6 @@ def _grouped(r) -> bool:
     placed, spaces no room covers, rooms said to be no occupancy, are left out; their floor area is still in the walls'."""
     return bool(r.approved) and r.approved != "none"
 WALLS = "inside the exterior walls, to their outside face (202), outlined in orange on the plan"
-DRAWN = "inside the walls picked for the outline, to their outside face (202), outlined in orange on the plan"
 LOOSE = 1.5                     # a walls area over 1.5 times the story's rooms is asked, not used (the yard or the next block)
 
 
@@ -345,25 +335,7 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
     share_of = None                         # the share (508.2.3) over the smaller of the walls and a stated area: the stricter
     if saved.get("area") and good_walls and floor_sf != saved["area"]:
         share_of = min(float(floor_sf), float(saved["area"]))
-    drawn = lv.get("drawn") if saved.get("walls") and isinstance(lv.get("drawn"), dict) else None
-    drawn_sf = drawn.get("sf") if drawn else None
-    drawn_sf = float(drawn_sf) if isinstance(drawn_sf, (int, float)) and not isinstance(drawn_sf, bool) and math.isfinite(drawn_sf) and drawn_sf > 0 else None
-    left_out = None                         # what the walls Gordium found enclose beyond the outline drawn
-    if drawn:                               # the outline the architect drew takes the place of the walls Gordium found (Luke, 2026-12-20)
-        gone = drawn.get("missing") if isinstance(drawn.get("missing"), int) and not isinstance(drawn.get("missing"), bool) else 0
-        if gone > 0:
-            why = f"{gone} of the walls picked for its outline {'is' if gone == 1 else 'are'} no longer on this floor: draw the outline again"
-        elif drawn.get("closed") is not True or drawn_sf is None:
-            why = "The walls picked for its outline don't close around an area: draw the outline again, picking every wall around it"
-        elif drawn_sf + 0.5 < grouped:
-            why = f"The outline drawn encloses {num(drawn_sf)} sf, less than its rooms with a group, {num(grouped)} sf: draw it around them"
-        else:
-            area, source = drawn_sf, DRAWN
-            if floor_sf and floor_sf > drawn_sf + 0.5:   # however the walls compare with the rooms
-                left_out = floor_sf - drawn_sf
-            elif good_walls and floor_sf + 0.5 < drawn_sf:
-                share_of = float(floor_sf)  # the 10 percent share over the smaller of the two: the stricter (508.2.3)
-    elif saved.get("area") and good_walls and floor_sf > saved["area"]:
+    if saved.get("area") and good_walls and floor_sf > saved["area"]:
         area, source = float(floor_sf), WALLS + f"; more than the {num(saved['area'])} sf stated, so the larger is used"
     elif saved.get("area") and rooms_sf > 0 and saved["area"] > LOOSE * max(rooms_sf, floor_sf if good_walls else 0):
         why = (f"The {num(saved['area'])} sf stated is {saved['area'] / max(rooms_sf, floor_sf if good_walls else 0):.1f} times "
@@ -382,7 +354,7 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
     else:
         why = "Needs the story's floor area: the walls don't close around all its rooms (outlined in orange on the plan); state it"
     card["area"] = {"sf": area, "source": source, "rooms_sf": rooms_sf, "walls_sf": floor_sf, "stated_sf": saved.get("area"), "share_sf": share_of or area,
-                    "ask": not drawn and (not (source or "").startswith(WALLS) or bool(saved.get("area"))), "drawn": bool(drawn)}
+                    "ask": not (source or "").startswith(WALLS) or bool(saved.get("area"))}
     story = saved.get("story")
     card["story"] = {"number": story if story is not None else 1 if b.get("stories_above_grade") == 1 and b.get("one_level") else None,
                      "stated": story is not None, "ask": b.get("stories_above_grade", 0) > 1 or not b.get("one_level", True) or story is not None}
@@ -429,23 +401,11 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
     n = card["story"]["number"]
     card["approaches"] = [_accessory(by, main, area, grouped, b, everyone, others, share_of), _nonseparated(everyone, area, b, by, grouped),
                           _separated(by, area, grouped, n, b, everyone, others)]
-    if source == DRAWN and len(by) > 1 and rooms_sf > 0 and area > LOOSE * rooms_sf:   # as for the walls and a stated area
-        acc = card["approaches"][0]
-        if acc["status"] == "pass":
-            acc.update(status="review", passes=False, verdict="Needs review")
-        acc["notes"].insert(0, f"The outline drawn is {area / rooms_sf:.1f} times the story's rooms, and the 10 percent share (508.2.3) is over it: a person checks it is all this story (202)")
     if source == "stated" and not good_walls and len(by) > 1:      # a share over a figure nothing measured confirms
         acc = card["approaches"][0]
         if acc["status"] == "pass":
             acc.update(status="review", passes=False, verdict="Needs review")
         acc["notes"].insert(0, "The 10 percent share (508.2.3) is over the area stated, which the walls don't confirm: a person checks it")
-    if left_out:                            # a smaller area eases the limits: what it leaves out is a person's check
-        why = (f"The outline drawn leaves out {num(left_out)} sf the exterior walls enclose ({num(floor_sf)} sf): "
-               "a person checks it isn't part of this story (202, 506.1)")
-        for a in card["approaches"]:
-            if a["status"] == "pass":
-                a.update(status="review", passes=False, verdict="Needs review")
-            a["notes"].insert(0, why)
     if shares:                              # one story split over levels: its area, share and sum are of them together
         why = f"Story {story} is shared with {', '.join(shares)}: their areas count together (508.2.3, 508.3.2, 508.4.2), a person's check"
         for a in card["approaches"]:

@@ -36,7 +36,6 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `name` | string | Level name | Never |
 | `elevation_ft` | number | Elevation. The checker uses the order of the list, not this number | Never |
 | `floor_sf` | number | The story's building area as 202 defines it, "the area included within surrounding exterior walls": the footprint seen from above of every wall standing 4 ft above the level (length times thickness, as in plan; a curtain wall as 6 in thick), merged, and the area inside the outermost edge of each merged piece that holds one of the level's rooms. Step 03 uses it unless it is less than the rooms or over 1.5 times them; then the area is asked | No wall, no room inside the walls, a room outside them, a wall Revit won't merge on the edge, or Revit couldn't merge them: the area is then asked |
-| `drawn` | object | Only when an outline is saved for the level (`walls=` in `mixed_use`): `{sf, closed, missing, walls}`, the area inside the walls the architect picked (merged with the walls that lie wholly inside them, to their outside face), whether every piece closes around an area, how many picked walls this floor's plan no longer cuts, and how many were picked. Step 03 uses `sf` in place of `floor_sf`; where it is less than `floor_sf`, every pass becomes a person's check | `sf` null when it doesn't close or a wall is missing; absent with no outline saved |
 
 ## `rooms[]`
 
@@ -82,7 +81,7 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
 | `groups` | string | Gordium's building occupancy groups, separated by commas. Read only. Helps suggest uses. Unknown groups are ignored | Blank or absent |
 | `facts` | string | `Gordium: Group facts` on Project Information. See below | Nothing answered |
 | `not_rooms` | string | `Gordium: Not rooms`. See below | Nothing marked |
-| `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group, stated area and drawn outline, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120, walls=101/102/103; ...` (step 03; `story` is the level's number above grade plane; `walls` the element ids of the walls picked for its outline) | Nothing saved |
+| `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group and stated area, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120; ...` (step 03; `story` is the level's number above grade plane) | Nothing saved |
 | `setup` | object | Gordium Setup's own marks on Project Information, read only: `construction_type` and `sprinkler_system` (text), `stories_above_grade` (integer). They answer step 03's building questions first | `{}`, or a key left out, when Setup has no value |
 | `dwelling_units` | integer | Gordium's own dwelling unit count. Read only. If above 0, it answers the `dwelling_units` fact. If the two differ, the question is asked again | Absent, not set, or not an integer parameter |
 

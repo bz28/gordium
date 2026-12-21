@@ -25,8 +25,6 @@ internal interface IDocActions
     void Preview(IReadOnlyList<Shade> shades, bool outlines = false);
     /// <summary>The level's plan brought to the front; `any`: only when none of the plans looked at is there already.</summary>
     void Plan(string level, bool any);
-    /// <summary>Step 03: the architect picks the walls around a story's area on its plan (<see cref="DocJob.DrawOutline"/>).</summary>
-    void DrawOutline(string level);
 }
 
 /// <summary>A room's shade on the plan: its group's colour, lighter while it is only suggested.</summary>
@@ -856,15 +854,6 @@ internal sealed class DocPane : UserControl
         return Look.Card(body);
     }
 
-    private string? _drawing;
-
-    /// <summary>The story whose outline is being drawn on its plan, or null once done.</summary>
-    internal void Drawing(string? level)
-    {
-        _drawing = level;
-        Rows();
-    }
-
     /// <summary>A click of step 03 on one story: its approach saved or taken back, its main group, its floor area.</summary>
     private static JsonObject Mixed(JsonNode level, string key, string? value) =>
         new() { ["do"] = "mixed", ["level"] = Id(level), ["key"] = key, ["value"] = value };
@@ -882,18 +871,6 @@ internal sealed class DocPane : UserControl
         var body = new StackPanel { Children = { new DockPanel { Children = { m, Look.Words(name).Bold() } } } };
         var area = Num(l["area"]?["sf"]);
         body.Children.Add(Look.Words(area is null ? "Floor area not known" : $"{area:N0} sf", top: 1));    // the floor area alone (Luke, 2026-12-20)
-        // the architect's own outline of what is the story's area: walls picked on the plan (Luke, 2026-12-20)
-        var drawn = l["area"]?["drawn"]?.GetValue<bool>() == true;
-        var draw = new WrapPanel { Margin = new Thickness(0, 2, 0, 0) };
-        draw.Children.Add(Look.Link(_drawing == name ? "Drawing: click the walls around the area on the plan (Shift+click takes one off), Esc when done" : drawn ? "Redraw the outline" : "Draw the outline",
-            $"Draw the outline: {name}", () => _do.DrawOutline(Id(l))));
-        if (drawn)
-        {
-            var clear = Look.Link("Use the walls Gordium found", $"Clear the outline: {name}", () => Act([], Mixed(l, "walls", null)));
-            clear.Margin = new Thickness(12, 0, 0, 0);
-            draw.Children.Add(clear);
-        }
-        body.Children.Add(draw);
         if (Str(l, "reason") is { } reason && !reason.StartsWith("Pick an approach"))    // the switches below say it (Luke, 2026-12-20)
             body.Children.Add(Look.Words(reason, Look.Caption, ink, 1));
 
