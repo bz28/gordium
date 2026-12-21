@@ -595,3 +595,35 @@ def test_a_floor_not_ticked_with_groups_is_another_story_for_the_one_story_colum
     c = stage1.check(rd)["mixed"]["levels"][0]
     non = next(a for a in c["approaches"] if a["id"] == "nonseparated")
     assert non["status"] == "fail" and any("18,000" in m for m in non["math"])
+
+
+def test_a_drawn_outline_far_beyond_the_rooms_doesnt_pass_the_share_unchecked():
+    """Review round 2: an outline drawn around a yard shrinks the 10 percent share (508.2.3): a person checks it."""
+    rooms = (room("Shop", use="retail", area=1000, group="M"), room("Office", use="office", area=140, group="B"))
+    rd = read(*rooms, facts=IIA_13.replace("=2;", "=1;"))
+    rd["levels"][0]["floor_sf"] = None
+    rd["building"]["mixed_use"] = "Level 1: approach=accessory, walls=11/12/13/14"
+    rd["levels"][0]["drawn"] = {"closed": True, "sf": 3000, "missing": 0}
+    c = stage1.check(rd)["mixed"]["levels"][0]
+    acc = c["approaches"][0]
+    assert acc["status"] == "review" and c["filter"] != PASS and "2.6 times" in acc["notes"][0]
+
+
+def test_a_basement_not_ticked_leaves_a_one_story_building_on_its_column():
+    """Review round 2: a level below every ticked story is a basement, not another story above grade plane."""
+    F = "governing_code=Building Code; construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=1; building_height_ft=20"
+    rd = read(room("Hall", use="dining", area=20000, group="A-2"), room("Office", use="office", area=1000, group="B"), facts=F)
+    rd["levels"][0]["floor_sf"] = 21500
+    rd["building"]["mixed_use"] = "Level 1: approach=nonseparated"
+    rd["groups_elsewhere"] = [{"level": "Basement", "elevation_ft": -10, "group": "B", "area_sf": 1000}]
+    non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
+    assert non["status"] == "pass" and any("24,000" in m for m in non["math"])
+    rd["groups_elsewhere"][0]["elevation_ft"] = 12                              # above it: another story
+    non = next(a for a in stage1.check(rd)["mixed"]["levels"][0]["approaches"] if a["id"] == "nonseparated")
+    assert non["status"] == "fail"
+
+
+def test_a_room_with_no_area_on_a_floor_not_ticked_says_to_tick_it():
+    rd = read(room("Shop", use="retail", area=2000, group="M"), facts=IIA_13.replace("=2;", "=1;"))
+    rd["groups_elsewhere"] = [{"level": "Level 2", "group": "A-2", "area_sf": None}]
+    assert "tick its floor plan" in stage1.check(rd)["mixed"]["levels"][0]["reason"]

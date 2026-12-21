@@ -27,8 +27,10 @@ internal static class RoomRead
         var elsewhere = new JsonArray();
         foreach (var r in all.Where(r => r.Location is not null && r.Level is not null && !on.Contains(r.Level.UniqueId)
                                         && (phase is null || PhaseId(r) == phase.Id.Value)))
-            if (DocMarks.Text(r, DocMarks.OccupancyGroup.Guid) is { Length: > 0 } g)      // one with no area still counts: its area is unknown
-                elsewhere.Add(new JsonObject { ["level"] = r.Level.Name, ["group"] = g.Trim(), ["area_sf"] = r.Area > 0 ? r.Area : null });
+            // one not enclosed still counts, its area unknown; a redundant one is another room's area, as on a ticked floor
+            if (DocMarks.Text(r, DocMarks.OccupancyGroup.Guid) is { Length: > 0 } g
+                && (r.Area > 0 || r.GetBoundarySegments(new SpatialElementBoundaryOptions()) is not { Count: > 0 }))
+                elsewhere.Add(new JsonObject { ["level"] = r.Level.Name, ["elevation_ft"] = r.Level.Elevation, ["group"] = g.Trim(), ["area_sf"] = r.Area > 0 ? r.Area : null });
         all = [.. all.Where(r => r.Location is null || r.Level is null || on.Contains(r.Level.UniqueId))];
         lock (Outlines)
         {

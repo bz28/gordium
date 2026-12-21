@@ -266,9 +266,13 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
     nowhere = 0                                 # a room on no level isn't in the building: it doesn't count
     elsewhere = defaultdict(lambda: defaultdict(float))     # floor by floor: groups given on levels not ticked (508.1)
     unknown = set()
+    low = {}                                    # each such level's elevation, where the read gives it
     for e in read.get("groups_elsewhere") or []:
         g, a = str(e.get("group") or "").strip(), e.get("area_sf")
         if g in tables.all_groups() and g != "none":
+            z = e.get("elevation_ft")
+            if isinstance(z, (int, float)) and not isinstance(z, bool) and math.isfinite(z):
+                low[str(e.get("level"))] = float(z)
             if isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(a) and a > 0:
                 elsewhere[str(e.get("level"))][g] += a
             else:                               # a room with a group and no area: its group counts, its area is unknown
@@ -279,8 +283,11 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
     everyone = {g for *_, by in stories for g in by} | {g for by in elsewhere.values() for g in by}
     # the groups the architect assigned are the building's: only a grouped room with no area leaves a story unknown
     waiting = [lv["name"] for lv, on, lost, _ in stories if lost or any(_grouped(r) and r.area is None for r in on)] + sorted(unknown)
-    # a level not ticked with rooms given a group is a story too, unless it's one of these (its number isn't asked)
-    b["one_level"] = len(above) + len([n for n in elsewhere if n not in {lv["name"] for lv, *_ in stories}]) <= 1
+    # a level not ticked with rooms given a group is another story above grade plane (its number isn't asked), unless it is
+    # lower than every ticked story above it: a basement (a level with no elevation given counts, the stricter)
+    floor = min((lv.get("elevation_ft") for lv in above if isinstance(lv.get("elevation_ft"), (int, float))), default=None)
+    b["one_level"] = len(above) + len([n for n in elsewhere if n not in {lv["name"] for lv, *_ in stories}
+                                       and not (floor is not None and n in low and low[n] < floor - 0.01)]) <= 1
     shared = defaultdict(list)                  # levels given one story number: one story's area, split
     for lv, *_ in stories:
         n = saved.get(lv["name"].replace(";", ",").replace(":", " ").strip(), {}).get("story")
@@ -294,7 +301,7 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
                             [w for w in waiting if w != lv["name"]], (read.get("building") or {}).get("setup") or {},
                             None if unread is None else [str(n) for n in unread], nowhere,
                             [o for o in shared.get(saved.get(key, {}).get("story"), []) if o != lv["name"]], _numbering(_n(lv), b),
-                            keys[key] > 1))
+                            keys[key] > 1, sorted(unknown)))
     out = {"building": shown, "levels": cards, "done": bool(cards) and all(c["filter"] == PASS for c in cards)}
     return out
 
@@ -321,7 +328,7 @@ def _groups(on: list) -> dict:
 
 
 def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, setup, unread, nowhere=0, shares=(),
-           numbering=None, clash=False) -> dict:
+           numbering=None, clash=False, unknown_levels=()) -> dict:
     card = {"id": lv["id"], "name": lv["name"], "approaches": [], "groups": [], "main": None, "chosen": saved.get("approach"),
             "rooms": [r.raw["id"] for r in rooms]}
     if clash:
@@ -391,7 +398,7 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
         return {**card, "filter": NEEDS, "reason": f"Rooms on {', '.join(unread)} aren't checked: tick {'its floor plan' if len(unread) == 1 else 'their floor plans'} (or make one); "
                                                    "every story's groups decide whether the building is mixed (508.1)"}
     if waiting:
-        return {**card, "filter": NEEDS, "reason": f"A room with a group on {', '.join(waiting)} has no area: see step 01; every story's groups decide whether the building is mixed (508.1)"}
+        return {**card, "filter": NEEDS, "reason": f"A room with a group on {', '.join(waiting)} has no area: see step 01{' (tick its floor plan to list it)' if set(waiting) & set(unknown_levels) else ''}; every story's groups decide whether the building is mixed (508.1)"}
     if by and grouped <= 0:
         return {**card, "filter": NEEDS, "reason": "The story's rooms with a group have no area: see step 01"}
     if len(everyone) <= 1:
@@ -420,6 +427,11 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
     n = card["story"]["number"]
     card["approaches"] = [_accessory(by, main, area, grouped, b, everyone, others, share_of), _nonseparated(everyone, area, b, by, grouped),
                           _separated(by, area, grouped, n, b, everyone, others)]
+    if source == DRAWN and len(by) > 1 and rooms_sf > 0 and area > LOOSE * rooms_sf:   # as for the walls and a stated area
+        acc = card["approaches"][0]
+        if acc["status"] == "pass":
+            acc.update(status="review", passes=False, verdict="Needs review")
+        acc["notes"].insert(0, f"The outline drawn is {area / rooms_sf:.1f} times the story's rooms, and the 10 percent share (508.2.3) is over it: a person checks it is all this story (202)")
     if source == "stated" and not good_walls and len(by) > 1:      # a share over a figure nothing measured confirms
         acc = card["approaches"][0]
         if acc["status"] == "pass":
