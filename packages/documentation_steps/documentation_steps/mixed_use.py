@@ -338,8 +338,10 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
     counted = len({_n(lv) for lv in above if _n(lv)}) + len([lv for lv in above if not _n(lv)]) + len(unticked)
     top = b.get("stories_above_grade")
     if top and counted > top:
+        clash = [lv["name"] for lv in above if keys[_key(lv)] > 1]      # no number can be given these until one is renamed
         b["count_note"] = (f"{counted} floors with rooms count as stories above grade plane and the building is given as {top} (504.4): a person's check. "
-                           "Give each floor its story number (the same number for floors of one story; 0, with its tests ticked, for a basement)"
+                           + (f"{', '.join(clash)} read as one name where answers are kept: rename one in Revit first. " if clash else "")
+                           + "Give each floor its story number (the same number for floors of one story; 0, with its tests ticked, for a basement)"
                            + (f"; tick the floor plan of {', '.join(unticked)} to give {'it' if len(unticked) == 1 else 'each'} one" if unticked else "")
                            + "; or correct the building's stories above grade plane")
     shared = defaultdict(list)                  # levels given one story number: one story's area, split

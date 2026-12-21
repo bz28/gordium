@@ -321,6 +321,9 @@ def test_one_answer_is_never_read_for_two_levels():
     a, b, top = stage1.check(rd)["mixed"]["levels"]
     assert a["filter"] == b["filter"] == NEEDS and top["filter"] != PASS
     assert all("3 floors with rooms count as stories above grade plane and the building is given as 2" in x["notes"][0] for x in top["approaches"])
+    # round 3: the note says what to do first, since no number can be given to those two until one is renamed
+    assert all("Lower:A, Lower A read as one name where answers are kept: rename one in Revit first. Give each floor" in x["notes"][0] for x in top["approaches"])
+    assert not any("rename" in n for c in school("Level 1: approach=separated; Level 2: approach=separated")["levels"] for x in c["approaches"] for n in x["notes"])
 
 
 def test_a_bare_zero_on_a_floor_with_no_group_still_asks_for_its_tests():
