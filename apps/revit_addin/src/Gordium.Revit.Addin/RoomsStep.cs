@@ -692,12 +692,15 @@ internal sealed class RoomsStep : ISetupStep
     internal const string PageSaveTag = ListPages.PageSaveTag;
     internal const string DropTag = "setup.flat_drop";
     internal const string DropLabelTag = "setup.flat_drop_label";
+
+    /// <summary>A drop-down list's closed-box words: what is ticked in it, or "None ticked".</summary>
+    internal const string DropSaysTag = "setup.flat_drop_says";
     internal const string DropListTag = "setup.flat_drop_list";
     internal const string NoneOfTheseTag = "setup.flat_none_of_these";
     internal const string BedroomsTag = "setup.flat_bedrooms";
 
     /// <summary>The open set's key of a drop-down list folded shut (each opens by default, as the design draws them).</summary>
-    internal static string DropKey(string line, string list) => $"flat.closed:{line}:{list}";
+    internal static string DropKey(string line, string list) => $"{ListPages.FoldPrefix}{line}:{list}";
 
     /// <summary>The Escape windows or Unit entry doors page as one flat tick list (Ben, 2026-12-20): one line saying what
     /// Gordium pre-ticked, then every window (or door) asked in one flat list in apartment order, a bedroom's together, each
@@ -757,9 +760,10 @@ internal sealed class RoomsStep : ISetupStep
         part.Children.Add(label);
         var says = FlatTicks.ListSays(all);
         var said = Words(says, Body);
+        said.Tag = DropSaysTag;
         said.TextTrimming = W.TextTrimming.CharacterEllipsis;
         said.VerticalAlignment = W.VerticalAlignment.Center;
-        said.Opacity = says == FlatTicks.NoneTicked ? 0.7 : 1;          // as the Groups box says none ticked
+        said.Opacity = says.StartsWith(FlatTicks.NoneTicked, StringComparison.Ordinal) ? 0.7 : 1;          // as the Groups box says none ticked
         var arrow = Words(open ? "▴" : "▾", Body);
         arrow.Margin = new W.Thickness(6, 0, 0, 0);
         arrow.VerticalAlignment = W.VerticalAlignment.Center;
@@ -777,10 +781,18 @@ internal sealed class RoomsStep : ISetupStep
         box.SetResourceReference(C.Border.BorderBrushProperty, open ? PanelTokens.Accent : PanelTokens.Line);
         W.Automation.AutomationProperties.SetName(box, $"{name}: {says}");
         W.Automation.AutomationProperties.SetItemStatus(box, open ? "open" : "folded");
+        // only a click begun on the box, never a double click's second press (as the rows: the card's double click
+        // landed its second press and release on whatever the page drew under it; review round 1 of #569)
+        var pressed = false;
+        box.MouseLeftButtonDown += (_, e) => pressed = !SetupPages.SecondClick(e.ClickCount);
+        box.MouseLeave += (_, _) => pressed = false;
         box.MouseLeftButtonUp += (_, e) =>
         {
+            var mine = pressed;
+            pressed = false;
             e.Handled = true;
-            _c.Toggle(key);
+            if (mine)
+                _c.Toggle(key);
         };
         box.KeyDown += (_, e) =>
         {
@@ -807,6 +819,12 @@ internal sealed class RoomsStep : ISetupStep
             IsEnabled = none.Count > 0, ToolTip = Tip(FlatTicks.NoneOfTheseTip),
         };
         C.ToolTipService.SetShowOnDisabled(noneRow, true);
+        // a double click's second press is never taken: the card's double click could land it here (review round 1 of #569)
+        noneRow.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (SetupPages.SecondClick(e.ClickCount))
+                e.Handled = true;
+        };
         W.Automation.AutomationProperties.SetName(noneRow, $"{name}: {FlatTicks.NoneOfThese}");
         noneRow.Click += (_, _) =>
         {

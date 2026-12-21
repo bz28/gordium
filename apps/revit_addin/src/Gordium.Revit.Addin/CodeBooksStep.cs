@@ -55,7 +55,7 @@ internal sealed class CodeBooksStep : ISetupStep
     /// <see cref="CodeBookRows"/>): never a book that doesn't apply (a new R-2 building's Residential Code).</summary>
     public string SummaryLine => SetupSummary.BooksLine(_screen, _draft);
 
-    public bool Done => SetupSummary.BooksDone(_screen, _draft);
+    public bool Done => SetupSummary.BooksDone(_screen, _draft) && !NeedsConfirm;   // a row to confirm is never done
 
     public bool NeedsConfirm => SetupSummary.BooksNeedConfirm(_screen, _draft, _open);
 

@@ -453,12 +453,13 @@ internal sealed class ProjectStep : ISetupStep
             said.ToolTip = Tip(why);
         row.Children.Add(said);
         var buttons = new C.StackPanel { Orientation = C.Orientation.Horizontal, Margin = new W.Thickness(0, 4, 0, 0) };
-        var confirm = Button($"Confirm {doubt.Zone}", primary: false,
+        // Confirm filled, Change plain, as the design draws them (screen 2)
+        var confirm = Button($"Confirm {doubt.Zone}", primary: true,
                              $"Confirms {doubt.Zone} as the lot's district; it is written only when you click Save");
         confirm.Margin = new W.Thickness(0, 0, 6, 0);
         confirm.Click += (_, _) => _do.ConfirmZone(doubt.Zone);
         buttons.Children.Add(confirm);
-        var change = Button("Change", primary: false, "Choose the district yourself in the box above: nothing is chosen until you pick one");
+        var change = Button("Change", primary: false, "Choose another district in the box above; the one there stays unconfirmed until you confirm it or pick another");
         change.Tag = ZoneChangeTag;
         change.Click += (_, _) => OpenZonePicker();
         buttons.Children.Add(change);

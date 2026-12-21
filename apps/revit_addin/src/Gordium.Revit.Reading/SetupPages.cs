@@ -294,11 +294,18 @@ public static class SetupSummary
         ArgumentNullException.ThrowIfNull(screen);
         if (screen.Codes is null && screen.CodesProblem is null)
             return MoreWaits;
+        var (answered, total) = MoreCounts(screen, draft);
+        return total == 0 ? "Nothing else to answer" : $"{answered} of {total} answered · {Optional}";
+    }
+
+    /// <summary>Step 4's facts counted (MoreLine's numbers): answered, and in all.</summary>
+    private static (int Answered, int Total) MoreCounts(SetupScreen screen, SetupDraft? draft)
+    {
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
         var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
-        return fields.Count == 0 ? "Nothing else to answer" : $"{fields.Count(f => Held(f, draft) is not null)} of {fields.Count} answered · {Optional}";
+        return (fields.Count(f => Held(f, draft) is not null), fields.Count);
     }
 
     /// <summary>Said after step 4's count (the design pass, screen 6: "2 of 94 answered · optional"): its facts are never
@@ -332,9 +339,14 @@ public static class SetupSummary
     }
 
     /// <summary>Step 4 done: every fact it counts answered (none left blank); else partly, which is fine: it is optional.</summary>
-    public static bool MoreDone(SetupScreen screen, SetupDraft? draft) =>
-        MoreLine(screen, draft) is var line && (line == "Nothing else to answer"
-            || line.Split(' ') is [var a, "of", var b, ..] && a == b);
+    public static bool MoreDone(SetupScreen screen, SetupDraft? draft)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        if (screen.Codes is null && screen.CodesProblem is null)
+            return false;                                   // not counted yet (MoreWaits): never done
+        var (answered, total) = MoreCounts(screen, draft);
+        return answered == total;
+    }
 
     /// <summary>Step 4's summary line until the list of code books is known (<see cref="MoreLine"/>).</summary>
     public const string MoreWaits = "Counted once the code books are listed";

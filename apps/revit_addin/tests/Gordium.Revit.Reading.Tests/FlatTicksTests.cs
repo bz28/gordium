@@ -95,8 +95,8 @@ public sealed class FlatTicksTests
         Assert.Equal(["wn01", "wn02", "wn07", "wn08"], lists[0].Rows.Select(r => r.E.Id));
         Assert.Equal(["d101", "d104a", "d104b", "d101c"], lists[1].Rows.Select(r => r.E.Id));
         Assert.Equal(rows.Count, lists.Sum(x => x.Rows.Count));             // every row in exactly one list
-        Assert.Equal("WN01, WN07, WN08", FlatTicks.ListSays(lists[0].Rows));  // a pre-tick and two saved Yes
-        Assert.Equal(FlatTicks.NoneTicked, FlatTicks.ListSays(lists[1].Rows));
+        Assert.Equal("WN01, WN07, WN08 · 1 not answered", FlatTicks.ListSays(lists[0].Rows));  // a pre-tick, two saved Yes, WN02 blank
+        Assert.StartsWith(FlatTicks.NoneTicked, FlatTicks.ListSays(lists[1].Rows), StringComparison.Ordinal);
         // None of these on Windows: every tick in that list, the pre-tick and the model's Yes alike
         var none = FlatTicks.NoneOf(lists[0].Rows);
         Assert.Equal(["wn01", "wn07", "wn08"], none.Select(x => x.Id));
@@ -110,6 +110,22 @@ public sealed class FlatTicksTests
         Assert.Equal(2, confirm.Without.Count);                              // both bedrooms (101 and 104) left with none
         Assert.Contains(confirm.Writes, w => w.Element == "wn07" && w.Value.Integer == 0);
         Assert.Contains("Save anyway?", confirm.Text, StringComparison.Ordinal);
+    }
+
+    /// <summary>Review round 1 of #569: a list's box folds only on a click begun on it, never a double click's second
+    /// press; "None of these" never takes one either; a fold is let go with the page (it opens again with its lists open).</summary>
+    [Fact]
+    public void A_list_folds_only_on_its_own_click_and_opens_again_with_the_page()
+    {
+        var ui = Env.SetupUi.Replace("\r\n", "\n", StringComparison.Ordinal);
+        var drop = ui[ui.IndexOf("private W.UIElement Drop(", StringComparison.Ordinal)..];
+        drop = drop[..drop.IndexOf("\n    }\n", StringComparison.Ordinal)];
+        Assert.Contains("box.MouseLeftButtonDown += (_, e) => pressed = !SetupPages.SecondClick(e.ClickCount);", drop, StringComparison.Ordinal);
+        Assert.Contains("if (mine)\n                _c.Toggle(key);", drop, StringComparison.Ordinal);
+        Assert.Contains("noneRow.PreviewMouseLeftButtonDown += (_, e) =>", drop, StringComparison.Ordinal);
+        var open = new HashSet<string>(StringComparer.Ordinal) { ListPages.Key("escape_opening"), ListPages.FoldPrefix + "escape_opening:Windows" };
+        ListPages.Close(open);
+        Assert.DoesNotContain(open, k => k.StartsWith(ListPages.FoldPrefix, StringComparison.Ordinal));
     }
 
     /// <summary>The design pass, screen 4 (Ben, 2026-12-21): a setup row's click opens the opening's level plan first, as
@@ -247,7 +263,7 @@ public sealed class FlatTicksTests
         Assert.Equal(["101-1"], c.Without.Select(g => g.Key));
         Assert.Equal(0, c.PreTicks);
         // what would fail first, the bedroom named as its rows say it (live check of build 19: it came last, as "Apartment")
-        Assert.StartsWith("1 bedroom has no escape window ticked (Bedroom, Apt 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. ", c.Text, StringComparison.Ordinal);
+        Assert.StartsWith("1 bedroom has no escape opening ticked (Bedroom, Apt 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. ", c.Text, StringComparison.Ordinal);
         Assert.EndsWith(" Save anyway?", c.Text, StringComparison.Ordinal);
         Assert.DoesNotContain("Apartment", c.Text, StringComparison.Ordinal);
         // many bedrooms: every one named, none cut short
@@ -261,7 +277,7 @@ public sealed class FlatTicksTests
                    w => Assert.Contains(FlatTicks.NoName(many.YesNo.Single(e => e.Id == w.Element)), all.NoNames));
         Assert.Equal(all.No, all.NoNames.Count);
         Assert.All(Enumerable.Range(1, 12), n => Assert.Contains($"Bedroom {n}, Apartment {n}", all.Text, StringComparison.Ordinal));
-        Assert.Contains("12 bedrooms have no escape window ticked", all.Text, StringComparison.Ordinal);
+        Assert.Contains("12 bedrooms have no escape opening ticked", all.Text, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -292,12 +308,12 @@ public sealed class FlatTicksTests
     {
         var (_, escape, _) = Build();
         var draft = new SetupDraft();
-        Assert.Equal("2 of 2 bedrooms have an escape window ticked", FlatTicks.Header(escape, draft));
+        Assert.Equal("2 of 2 bedrooms have an escape opening ticked", FlatTicks.Header(escape, draft));
         Assert.Equal((6, 8), FlatTicks.Counts(escape, draft));                 // the pre-tick and the 5 blanks
         Assert.Equal((6, 8), ListPages.Counts(Screen(escape), draft, "escape_opening"));
-        Assert.Equal("2 of 2 bedrooms have an escape window ticked · 6 not answered yet", FlatTicks.CardLine(escape, draft));
+        Assert.Equal("2 of 2 bedrooms have an escape opening ticked · 6 not answered yet", FlatTicks.CardLine(escape, draft));
         draft.TickMark(Marks.EscapeOpening, "wn01", escape.YesNo.Single(e => e.Id == "wn01").Name, false);
-        Assert.Equal("1 of 2 bedrooms have an escape window ticked", FlatTicks.Header(escape, draft));
+        Assert.Equal("1 of 2 bedrooms have an escape opening ticked", FlatTicks.Header(escape, draft));
         // nothing that needs one: no header, the page counts what is not answered
         Assert.Null(FlatTicks.Header(escape with { NeedsOne = [] }, draft));
     }
@@ -338,14 +354,14 @@ public sealed class FlatTicksTests
         Assert.Equal(["101-1", "101-2", "104-1"], FlatTicks.Bedrooms(escape, draft).Select(g => g.Key));
         var c = FlatTicks.Confirm(escape, draft, Seen(escape, draft));
         Assert.Equal(["101-2"], c.Without.Select(g => g.Key));
-        Assert.StartsWith("1 bedroom has no escape window ticked (Living, Apt 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. ", c.Text, StringComparison.Ordinal);
-        Assert.Equal("2 of 3 bedrooms have an escape window ticked", FlatTicks.Header(escape, draft));
+        Assert.StartsWith("1 bedroom has no escape opening ticked (Living, Apt 101): it can't pass, and fails wherever the code requires one once every room's sleeping room answer is saved. ", c.Text, StringComparison.Ordinal);
+        Assert.Equal("2 of 3 bedrooms have an escape opening ticked", FlatTicks.Header(escape, draft));
         // a bedroom unticked there is no bedroom here: never named, never counted
         var off = new SetupDraft();
         off.TickRoom("101-1", false);
         off.TickMark(Marks.EscapeOpening, "wn01", escape.YesNo.Single(e => e.Id == "wn01").Name, false);
         Assert.Empty(FlatTicks.Confirm(escape, off, Seen(escape, off)).Without);
-        Assert.Equal("1 of 1 bedroom has an escape window ticked", FlatTicks.Header(escape, off));
+        Assert.Equal("1 of 1 bedroom has an escape opening ticked", FlatTicks.Header(escape, off));
     }
 
     [Fact]
@@ -385,7 +401,7 @@ public sealed class FlatTicksTests
         Assert.Equal(["401-1"], FlatTicks.Bedrooms(escape, null).Select(g => g.Key));
         var rows = FlatTicks.Rows(escape, new SetupDraft()).ToDictionary(r => r.E.Id);
         Assert.Equal(FlatSource.PreTicked, rows["dw"].Source);
-        Assert.Equal("1 of 1 bedroom has an escape window ticked", FlatTicks.Header(escape, new SetupDraft()));
+        Assert.Equal("1 of 1 bedroom has an escape opening ticked", FlatTicks.Header(escape, new SetupDraft()));
     }
 
     [Fact]
@@ -400,7 +416,7 @@ public sealed class FlatTicksTests
         // wn02 still blank: never written by Save and check, so the bedroom isn't left all No: nothing to say
         Assert.Null(FlatTicks.SaveAndCheckWarning(screen, draft));
         draft.TickMark(Marks.EscapeOpening, "wn02", escape.YesNo.Single(e => e.Id == "wn02").Name, false);
-        Assert.Equal($"{RoomsMarks.PlainName(escape)}: 1 bedroom has no escape window ticked (Bedroom, Apt 101): it can't pass, and fails wherever "
+        Assert.Equal($"{RoomsMarks.PlainName(escape)}: 1 bedroom has no escape opening ticked (Bedroom, Apt 101): it can't pass, and fails wherever "
                      + $"the code requires one once every room's sleeping room answer is saved. {RoomsMarks.PlainName(escape)} saved as No: WN01 in Bedroom, Apt 101; WN02 in Bedroom, Apt 101. "
                      + "Save anyway and check?", FlatTicks.SaveAndCheckWarning(screen, draft));
         // one ticked again: a Yes left, nothing to say
@@ -422,7 +438,7 @@ public sealed class FlatTicksTests
         var said = FlatTicks.SaveAndCheckWarning(screen, draft)!;
         var lastFail = said.IndexOf("no exit door ticked", StringComparison.Ordinal);
         var firstNo = said.IndexOf("saved as No:", StringComparison.Ordinal);
-        Assert.True(lastFail > 0 && said.IndexOf("no escape window ticked", StringComparison.Ordinal) >= 0 && lastFail < firstNo, said);
+        Assert.True(lastFail > 0 && said.IndexOf("no escape opening ticked", StringComparison.Ordinal) >= 0 && lastFail < firstNo, said);
     }
 
     [Fact]

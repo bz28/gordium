@@ -829,7 +829,7 @@ internal static class Program
                                 // in a scroll of capped height: open, Go back and Save stay in view (review round 7)
                                 var listed = noList?.Content is ScrollViewer { MaxHeight: RoomsStep.NoListMaxHeight, Content: StackPanel sp } ? sp.Children.OfType<TextBlock>().Select(TextOf).ToList() : [];
                                 Check(text is not null && TextOf(text) == c.Text && c.Without.Count > 0
-                                      && c.Text.StartsWith(c.Without.Count == 1 ? "1 bedroom has no escape window ticked (" : $"{c.Without.Count} bedrooms", StringComparison.Ordinal)
+                                      && c.Text.StartsWith(c.Without.Count == 1 ? "1 bedroom has no escape opening ticked (" : $"{c.Without.Count} bedrooms", StringComparison.Ordinal)
                                       && c.Without.All(g => c.Text.Contains(g.Name, StringComparison.Ordinal))
                                       && c.Folded && noList is { IsExpanded: false } && listed.SequenceEqual(nos)
                                       && c.No > 3 && c.Text.Contains($"{c.No} ", StringComparison.Ordinal) && !c.Text.Contains("Apartment", StringComparison.Ordinal),
@@ -3887,7 +3887,7 @@ internal static class Program
             var names = FindAll<TextBlock>(p.View).Where(t => t.IsVisible && Equals(t.Tag, RoomsStep.DropLabelTag)).Select(TextOf).ToList();
             var nones = FindAll<Button>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.NoneOfTheseTag)).ToList();
             var boxSays = FindAll<StackPanel>(p.View).Where(s => s.IsVisible && Equals(s.Tag, RoomsStep.DropTag))
-                                                     .Select(s => FindAll<TextBlock>(s).Skip(1).Select(TextOf).FirstOrDefault()).ToList();
+                                                     .Select(s => FindAll<TextBlock>(s).Where(t => Equals(t.Tag, RoomsStep.DropSaysTag)).Select(TextOf).FirstOrDefault()).ToList();
             Check(names.SequenceEqual(lists.Select(x => x.Name)) && names.FirstOrDefault() == FlatTicks.WindowsList
                   && nones.Count == lists.Count && nones.All(b => FindAll<TextBlock>(b).Any(t => TextOf(t) == FlatTicks.NoneOfThese))
                   && boxSays.SequenceEqual(lists.Select(x => FlatTicks.ListSays(x.Rows))),
