@@ -524,6 +524,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _sub.Text = PaneWords.NotCheckedYet;
         _again.Visibility = PaneWords.HeaderCheckAgain(PaneShows.Welcome, _everShown) ? W.Visibility.Visible : W.Visibility.Collapsed;
         Welcome();
+        PaneTips.Attach(this);                                  // a tip never left over a Revit dialog (GOD-45)
     }
 
     /// <summary>Whether a check's results were ever shown in this pane (the welcome shows until then: PaneWords.WelcomeShows).</summary>
@@ -1906,6 +1907,16 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         HeaderButton();                                         // "Checking…" at once (GOD-12 item 1), greyed till Revit takes it
         _again.IsEnabled = _checkAgainState.Enabled;
         ActionsFollowCheck();
+        SetupFootFollows();                                     // the Setup foot greyed too: never a second save or check (GOD-45)
+    }
+
+    /// <summary>The Setup form's foot greyed, its clicks ignored, exactly while a check waits or runs
+    /// (<see cref="CheckRuns"/>): from Save and check's click until Revit takes it, and back when the check ends or
+    /// never begins (EndProgress, on every path: a refused or failed save, a cancel, the checker not answering).</summary>
+    private void SetupFootFollows()
+    {
+        if (_setup is not null)
+            _setup.Waiting = CheckRuns;
     }
 
     /// <summary>A check at <paramref name="stage"/> (CheckFlow), begun at <paramref name="since"/>: its progress line
@@ -1940,6 +1951,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _again.Visibility = W.Visibility.Visible;
         _again.IsEnabled = _checkAgainState.Enabled;
         SaveFootNow();                                          // no second check from the foot's Save while one runs
+        SetupFootFollows();                                     // nor from the Setup form's (GOD-45)
         if (began)
             ActionsFollowCheck();                               // a check begun without a click (Save's own): greyed too
         // the progress as a card where the architect is looking (the intuitive pane, change 12): in the empty body
@@ -2044,6 +2056,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         FillSetupScroll();                                      // the form back as it was (no check runs)
         if (_setup is not null)
             _setup.ReadOnly = false;
+        SetupFootFollows();                                     // the Setup foot usable again (GOD-45)
         if (ShowsSetup && _setup is not null)
             _setupFoot.Child = _setup.Footer;                   // the form's own foot back
         if (_content is null && _sub.Text == CheckingNoResults)
@@ -2300,7 +2313,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var anchor = SetupAnchor(_setup, _setupScroll);
         SetupPage? tab = _setup?.Page;
         var list = _setup?.ListKey;
-        _setup = new SetupView(screen, draft, handlers, notice, open, checkedBefore: _everShown) { ReadOnly = _checkAgainState.IsRunning };
+        _setup = new SetupView(screen, draft, handlers, notice, open, checkedBefore: _everShown) { ReadOnly = _checkAgainState.IsRunning, Waiting = CheckRuns };
         SummaryHeader();
         _setupNotice = notice;                                  // the notice the form shows (ShowSetup compares it)
         // a list's page opened or closed on step 3 is another screen too: at its top (GOD-21's list pages)
@@ -3502,7 +3515,22 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Say("Nothing to save yet: choose an answer first.");
             return;
         }
-        _saveAnswers(writes);
+        AskCheck(() => _saveAnswers(writes));
+    }
+
+    /// <summary>A write that checks after it (the foot's Save N answers and check, a room use or a not-a-stair confirmed)
+    /// asked for: the pane busy at the click, as Check again's (the header "Checking…", the foot's Save greyed), so no
+    /// second is queued while Revit hasn't taken this one (GOD-45, as Setup's Save); refused while one already waits or
+    /// runs. The pane's handler ends it on every path (ResultsPane.PostCheck).</summary>
+    private void AskCheck(Action go)
+    {
+        if (CheckRuns)
+        {
+            Say(PaneWords.SaveWhileChecking);
+            return;
+        }
+        Busy(true);
+        go();
     }
 
     public void OpenProjectInformation() => _projectInformation();
@@ -3518,6 +3546,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// ticked ones written into Gordium: Use (one transaction) and the project checked again. Cancel writes nothing.</summary>
     public void ConfirmUseReadings()
     {
+        // never a dialog while a check waits or runs: its ticks could only be refused once confirmed (review round 5 of
+        // GOD-45); said before anything is chosen
+        if (CheckRuns)
+        {
+            Say(PaneWords.ConfirmWhileChecking);
+            return;
+        }
         var shown = UseReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
@@ -3583,7 +3618,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Say(Reading.UseReadings.NothingTicked);
             return;
         }
-        ConfirmReadings(writes);
+        AskCheck(() => ConfirmReadings(writes));
     }
 
     // ---- "Is this a stair?": the elements only their names say are no stair (NotAStairReadings; IDetailHost; ST-16) --
@@ -3598,6 +3633,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// Cancel writes nothing; an element unticked is left blank (never a No), so it still keeps the stairs in review.</summary>
     public void ConfirmNotAStair()
     {
+        // never a dialog while a check waits or runs: its ticks could only be refused once confirmed (review round 5 of
+        // GOD-45); said before anything is chosen
+        if (CheckRuns)
+        {
+            Say(PaneWords.ConfirmWhileChecking);
+            return;
+        }
         var shown = NotAStairReadings;
         if (shown.Count == 0 || _content?.Model?.Stale is not null)
         {
@@ -3647,7 +3689,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             Say(Reading.NotAStairReadings.NothingTicked);
             return;
         }
-        ConfirmNotStairs(writes);
+        AskCheck(() => ConfirmNotStairs(writes));
     }
 
     // ---- check sets (docs/decisions/2026-11-29_check_sets.md; IListHost) --------------------------------------

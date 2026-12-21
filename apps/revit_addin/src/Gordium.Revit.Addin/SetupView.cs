@@ -254,6 +254,25 @@ internal sealed class SetupView : C.StackPanel
 
     private bool _readOnly;
 
+    /// <summary>A check asked for and not yet ended (from the click on Save and check, Save anyway and check or Check
+    /// zoning only until the check begins, or the save ends without one: ResultsView.Busy; the live check of 2026-12-20
+    /// found the foot still clickable while Revit hadn't taken the click, so two saves or checks could be queued): the
+    /// whole foot greyed and its clicks ignored. Kept on the
+    /// form, never on a button, so the foot's own gates (SaveWords, each keystroke) never enable a button under it.</summary>
+    internal bool Waiting
+    {
+        get => _waiting;
+        set
+        {
+            _waiting = value;
+            Footer.IsEnabled = !value;
+            if (value)
+                ShowTipsDisabled(Footer);                    // each control's own tip (what it does) still shown while greyed
+        }
+    }
+
+    private bool _waiting;
+
     /// <summary>Every control under <paramref name="root"/> with a tooltip shows it while disabled (the form read only).</summary>
     private static void ShowTipsDisabled(W.DependencyObject root)
     {
@@ -501,6 +520,8 @@ internal sealed class SetupView : C.StackPanel
     /// confirmation opened in the foot, nothing written and nothing checked.</summary>
     private void Confirmed(HashSet<string> open, string key, Action go)
     {
+        if (Waiting)                                         // a check already asked for: never a second (GOD-45)
+            return;
         if (FlatTicks.SaveAndCheckWarning(_screen, _draft) is null)
         {
             open.Remove(FlatTicks.SaveCheckConfirmKey);
@@ -543,6 +564,8 @@ internal sealed class SetupView : C.StackPanel
         anyway.Margin = new W.Thickness(0, 0, 8, 0);
         anyway.Click += (_, _) =>
         {
+            if (Waiting)                                     // a check already asked for: never a second (GOD-45)
+                return;
             // asked again at the click: a box typed in since the foot was drawn (no redraw) may have closed its gate
             if (!AnywayAllowed(key, open))
             {

@@ -16,7 +16,7 @@ internal sealed class Pane
     {
         _view = new ResultsView(r => asked.Add("zoom " + r.Id), r => asked.Add("select " + r.Id), () => asked.Add("check again"),
                                 () => asked.Add("project information"), c => asked.Add($"card {c.Action} {c.Elements.Count}"),
-                                () => asked.Add("set up"), theme)
+                                () => asked.Add("set up"), theme, saveAnswers: _ => SavedAnswers++)
         {
             SaveSets = w => asked.Add("sets " + w),
             EditTypeOf = (uid, _) => asked.Add("edit type " + uid),
@@ -27,6 +27,12 @@ internal sealed class Pane
     }
 
     public FrameworkElement View => _view;
+
+    /// <summary>How many times the results foot's Save N answers and check went ahead (ResultsPane's write, only counted).</summary>
+    public int SavedAnswers { get; private set; }
+
+    /// <summary>The check asked for ended with none begun (a write refused, ResultsPane.CheckAskEnded).</summary>
+    public void EndProgress() => _view.EndProgress();
 
     /// <summary>What each flat list's Save wrote, in a live form (the flow's Revit write, here only recorded).</summary>
     public List<(string List, IReadOnlyList<MarkWrite> Writes)> Saved { get; } = [];
