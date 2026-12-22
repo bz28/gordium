@@ -190,12 +190,21 @@ def test_evaluate_works_from_the_compiled_formula_never_the_walk(monkeypatch):
     assert formula._compiled.cache_info().hits >= 1
 
 
-@pytest.mark.parametrize("text", ["a / 0 > 1", "a / b > 1", "[a, 'x']", "a if b else c",
+@pytest.mark.parametrize("text", ["a / 0 > 1", "a / b > 1", "[a, 'x']", "a if b else c", "(a / b if b > 0 else 0) >= 1",
+                                  "(1 if a > 1 else a / b) <= c",
                                   "a < b < c", "not a", "min(a, b, c) == 2"])
 def test_the_compiled_formula_raises_what_the_walk_raises(text):
-    """Errors at the same points: a division by zero or by an unknown, a mixed list, an if on
+    """Errors at the same points (an if works out only the branch it takes, so a division by zero in the other
+    never raises: review round 2): a division by zero or by an unknown, a mixed list, an if on
     an unknown, a chain, every kind of operand of every sort (each setting against the walk)."""
     rng = random.Random(144)
     for values, kinds in _settings(text, rng, 200):
         new, old = _outcome(formula.evaluate, text, values, kinds), _outcome(_old_evaluate, text, values, kinds)
         assert new == old or (new[2] != new[2] and old[2] != old[2]), (text, values, kinds, new, old)
+
+
+def test_an_if_works_out_only_the_branch_it_takes():
+    """Review round 2: the other branch's division by zero is never worked out (a compiled if that worked out both
+    would make this needs review where the walk gives an answer)."""
+    assert formula.evaluate("x >= (a / b if b > 0 else 0)", {"a": 1, "b": 0, "x": 1},
+                            {"a": "number", "b": "number", "x": "number"}) is True
