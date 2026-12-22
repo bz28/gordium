@@ -89,6 +89,7 @@ Measured with py-spy (sampling, no slowdown) and cProfile on #429's branch:
 | 7 | **Rulebooks read while Revit reads the model** (after `hello`, on the publish thread) | First check: the 2 s left after 2 | Low; competes with the Setup gate's `options` for Python's lock | Proposed |
 | 8 | **A formula's fixed facts once per text** (`formula._floats_in` walks the tree each evaluation) | About 3% of a check | Low | Proposed |
 | 9 | **A solid's plan once per exact solid across checks** (`measure._projection`, kept per check today) | A check again: about 14% of Europa's zoning | Low (as 1) | Proposed |
+| 10 | **A floor triangle dropped against a cluster's bound too** (`remote.farthest`'s `seed`: the clusters' bounds worked before the floor, from the ring edges alone; a triangle whose own bound can't beat a part of the figure already proved can't change it) | Twelve-unit first check 159 s to 90 s (side by side); its corridor's own common path 58.7 s to 2.6 s (23,636 samples to 1,539): its figure is a corner cluster's (21 in) and every sample under an inch, so nothing could be dropped before | Low: the same proof; every verdict, figure, greatest sample, its place and route the same (every recorded request, every golden). **Not kind 1 or 2:** two numbers shown in `more` differ, the samples count and the clear floor's bound (now also holding the triangles dropped for the seed, so still a true bound, never over the figure). Ben's decision at merge | PR |
 
 ## Checking one level at a time (GOD-6)
 

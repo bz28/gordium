@@ -9,7 +9,9 @@ Two parts, the figure the greater:
   triangles, every corner of the floor among theirs, every triangle corner in F a sample. A route can't grow faster
   than you walk, so in a triangle no ring reaches every point is within h (its farthest from all three corners) of a
   corner by a straight line inside it: its bound is its greatest corner plus its own h. Such a triangle is dropped
-  only when that bound can't beat the best sample found so far, else cut (longest side halved) down to 3 in. A
+  only when that bound can't beat the best sample found so far, or a cluster's bound (below: worked before the
+  floor, from E alone, it is already a part of the figure; the triangle's own bound is kept in the clear floor's),
+  else cut (longest side halved) down to 3 in. A
   triangle a ring reaches is never dropped: it is cut to 3 in, every clear corner taken, and its clear points are
   bounded through E (below): 3 in to E, then 1.5 in along it, so the greatest E sample plus 4.5 in.
 - **The clusters** (one ring, or rings that overlap), for the points inside them, where no route is defined. E, the
@@ -65,6 +67,8 @@ NEAR = FINE + SPACING / 2     # in: a clear point of a triangle a ring reaches, 
 SIDES = 64            # the polygons that cover a cluster's rings for its walk-out samples
 PLAN_WORLDS_MOST = 6  # sets of pieces drawn in plan alone a room is measured again with, taken as floor: more needs
                       # review (each is a measure of its own: a check stays within seconds)
+SEED = True          # the floor's triangles dropped against the clusters' bounds too (farthest's `seed`); False only
+                     # in the tests that set the figure against the old sampling
 SHUT = "too_narrow"   # a point with a route only with no clearance: in a pocket shut in by rings
 
 
@@ -424,6 +428,7 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
         return cache[key]
 
     floor_bound, near, clusters, shut = -math.inf, None, [], []
+    seeded = -math.inf          # the greatest bound of a floor triangle dropped only for a cluster's (`seed`)
     shapes = _shapes_memo(routes)
     for room in [x for x in routes.story.rooms.values() if x is not None]:
         got = shapes.get((room.id, focus is not None)) if shapes is not None else None
@@ -447,6 +452,16 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
                 if got is not None:                  # an arc facing a pocket has no route: not the routed edge
                     edge[k].append((got, p))
         edge_best = max((v for got in edge.values() for v, _ in got), default=-math.inf)
+
+        # the clusters' bounds, worked before the floor (they read only the edge samples above): a part of the figure
+        # already proved, so a floor triangle whose bound can't beat it can't change the figure (`seed`). A stop is
+        # raised where it always was, after the floor (the same stop, the same order); none is skipped (_room_clusters)
+        try:
+            room_clusters, room_stop = _room_clusters(routes, room, floor, rings, r, walls, edge), None
+        except Stop as s:
+            room_clusters, room_stop = [], s
+        seed = max([c.bound for c in clusters + room_clusters] + ([near] if near is not None else []),
+                   default=-math.inf) if SEED else -math.inf
 
         # the clear floor
         heap, kept = [], []
@@ -480,6 +495,9 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
             _, _, tri, values = heapq.heappop(heap)
             if droppable(tri, values, max(found["best"], at_least)):
                 continue
+            if droppable(tri, values, seed):         # can't beat a cluster's bound: the figure is that or more
+                seeded = max(seeded, max(values) + own_h(tri))   # its own bound, kept: the clear floor's stays true
+                continue
             if _longest(tri) <= FINE:
                 kept.append(max(values) + own_h(tri))
                 continue
@@ -497,23 +515,10 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
             raise Stop("plan_piece_pocket", **plan_piece_words(
                 (whole.story if whole is not None else routes.story).rooms.values()))
         pockets = _pockets(floor, rings, r, [p for p, _ in shut[shut_before:]]) if len(shut) > shut_before else []
-        # the clusters
-        for group in _groups(rings, r):
-            disks = unary_union([Point(rings[k]).buffer(r, 64) for k in group])
-            if disks.intersection(floor).area <= 1e-6:
-                continue
-            samples = [(v, p) for k in group for v, p in edge[k]]
-            if not samples:
-                c = rings[group[0]]
-                raise Stop("cluster_shut", x=_show(c)[0], y=_show(c)[1])
-            top_v, top_p = max(samples)
-            if len(group) == 1 and _in_sight(rings[group[0]], walls, r):
-                margin, how = r, "lone ring in sight of its corner"
-            else:
-                margin, how = _walk_margin_memo(routes, room, floor, [rings[k] for k in group], r,
-                                                [p for _, p in samples]), "walk out sampled"
-            clusters.append(Cluster([rings[k] for k in group], top_v, top_p, margin, how,
-                                    top_v + SPACING / 2 + margin))
+        # the clusters (worked above, before the floor; their stop raised here, where it always was)
+        if room_stop is not None:
+            raise room_stop
+        clusters += room_clusters
         for pocket, first in pockets:
             clusters.append(_pocket_bound(floor, pocket, first, rings, r, edge, _groups(rings, r)))
     if not math.isfinite(found["best"]):
@@ -527,8 +532,33 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
         for name, got in _plan_worlds(routes, exit_ids, figure):
             parts.append((name, got))
         part, figure = max(parts, key=lambda x: x[1])
-    return Remote(figure, found["best"], found["at"], max(floor_bound, found["best"]), near, clusters, part,
+    # the clear floor's bound as shown: every triangle's, those dropped for a cluster's bound too (each at most that
+    # bound, so never the figure's part over the cluster's: the parts above leave them out)
+    return Remote(figure, found["best"], found["at"], max(floor_bound, found["best"], seeded), near, clusters, part,
                   len(cache))
+
+
+def _room_clusters(routes, room, floor, rings, r, walls, edge) -> list:
+    """Each ring cluster of a room on its floor, bounded (the module's docstring), from its clear edge's samples:
+    [Cluster]. Reads nothing the floor's sampling finds (only the edge samples and the room's shapes), so it is the
+    same whether worked before the floor or after it. Stop: a cluster with no routed edge, or its walk out shut."""
+    out = []
+    for group in _groups(rings, r):
+        disks = unary_union([Point(rings[k]).buffer(r, 64) for k in group])
+        if disks.intersection(floor).area <= 1e-6:
+            continue
+        samples = [(v, p) for k in group for v, p in edge[k]]
+        if not samples:
+            c = rings[group[0]]
+            raise Stop("cluster_shut", x=_show(c)[0], y=_show(c)[1])
+        top_v, top_p = max(samples)
+        if len(group) == 1 and _in_sight(rings[group[0]], walls, r):
+            margin, how = r, "lone ring in sight of its corner"
+        else:
+            margin, how = _walk_margin_memo(routes, room, floor, [rings[k] for k in group], r,
+                                            [p for _, p in samples]), "walk out sampled"
+        out.append(Cluster([rings[k] for k in group], top_v, top_p, margin, how, top_v + SPACING / 2 + margin))
+    return out
 
 
 def _plan_worlds(routes, exit_ids, figure) -> list:
