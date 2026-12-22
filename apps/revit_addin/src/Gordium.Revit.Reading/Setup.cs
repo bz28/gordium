@@ -146,6 +146,10 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// Empty when not named.</summary>
     public IReadOnlyList<string> UnsetNames { get; init; } = [];
 
+    /// <summary>A tag shown beside an unset name on its page, by the name (the clear opening: "Test stamp", "To confirm",
+    /// "Not confirmed now", "The check decides": GOD-74 live re-check). Empty for every other line.</summary>
+    public IReadOnlyDictionary<string, string> UnsetTags { get; init; } = new Dictionary<string, string>();
+
     /// <summary>Where each set one's value came from, one line each, said on the line's page after its notes, never in its
     /// card's tooltip (the clear opening: each confirmed type, who confirmed it and its Clear source; GOD-74). Empty for
     /// every other line.</summary>
@@ -625,7 +629,8 @@ public static class SetupFacts
 
     /// <summary>Whether a window or door type's clear opening is confirmed (GOD-74): its stamp holds for the type's values
     /// now (<see cref="ClearStamp.Why"/>, as InteriorReader.ClearNow reads them), and it isn't a test stamp
-    /// (<see cref="ClearStamp.IsTest"/>: the check still takes a test stamp's size while it holds, Setup never counts it). A stamp naming
+    /// (<see cref="ClearStamp.IsTest"/>: neither the check nor Setup takes it), nor one set on an eval's assumption
+    /// (<see cref="ClearStamp.IsAssumption"/>: To confirm, though the check takes its size). A stamp naming
     /// a maker's parameter is checked against no value here (the type's parameters are read with the inside of the
     /// model): never "confirmed" on a guess.</summary>
     public static bool ClearConfirmedNow(MarkedElement e)
@@ -649,33 +654,66 @@ public static class SetupFacts
     {
         ArgumentNullException.ThrowIfNull(e);
         var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
-        var by = ClearStamp.By(stamp)?.Trim() is { Length: > 0 } b ? $" by {b}" : "";
-        var at = ClearStamp.At(stamp)?.Trim() is { Length: > 0 } a ? $" on {a}" : "";
-        return $"confirmed{by}{at}, Clear source {SourceWords(e)}";
+        return $"confirmed{ByAt(stamp)}, Clear source {SourceWords(e)}";
     }
+
+    /// <summary>" by {who} on {when}", as the stamp says them (either left out when the stamp has none).</summary>
+    private static string ByAt(string? stamp) =>
+        (ClearStamp.By(stamp)?.Trim() is { Length: > 0 } b ? $" by {b}" : "") + (ClearStamp.At(stamp)?.Trim() is { Length: > 0 } a ? $" on {a}" : "");
+
+    /// <summary>A type's clear-opening tag, as the line's page shows it beside the type: "Confirmed", "To confirm" (an eval's
+    /// assumption still holding), "Test stamp", "The check decides" (a stamp against a maker's parameter), "Not confirmed
+    /// now" (a stamp that no longer holds); null with no stamp (GOD-74 live re-check: the tags stood only on a done line,
+    /// which a type holding any of them never is).</summary>
+    public static string? ClearTag(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        if (stamp is null)
+            return null;
+        if (ClearConfirmedNow(e))
+            return ConfirmedTag;
+        if (ClearStamp.IsTest(stamp))
+            return TestStampTag;
+        if (InteriorReader.MappedName(stamp) is not null)
+            return CheckDecidesTag;
+        return ClearStamp.IsAssumption(stamp) && StampHolds(e) is null ? ToConfirmTag : NotConfirmedTag;
+    }
+
+    public const string ConfirmedTag = "Confirmed", ToConfirmTag = "To confirm", TestStampTag = "Test stamp",
+                        CheckDecidesTag = "The check decides", NotConfirmedTag = "Not confirmed now";
 
     /// <summary>Why a type's stamp doesn't confirm its clear opening now (<see cref="ClearConfirmedNow"/>), or null.</summary>
     public static string? ClearStampWhy(MarkedElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
         var why = StampHolds(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        // set on an eval's assumption, never an architect's confirmation: To confirm (docs/revit/ui_design_pass.md, "The
+        // marking checklist"; GOD-74 live re-check: four eval-stamped door types counted as answered). The check takes its
+        // size while it holds
+        if (ClearStamp.IsAssumption(stamp))
+            return $"to confirm: set{ByAt(stamp)}, not confirmed by an architect, Clear source {SourceWords(e)}" + (why is null
+                ? ": the check takes this size (where it fits the opening as drawn) until the type is confirmed; confirm this type's clear opening"
+                : $"; {why}");
         // a test stamp (the trial's Record houses): its sizes are the trial's, made up, never an architect's confirmation,
-        // so never counted confirmed here (GOD-74: two door types read "confirmed" over a Clear source saying "made up").
-        // The check still takes its size while the stamp holds (TestStampTaken), never once it no longer does (review
-        // round 2: a resized test-stamped type was said to be taken)
-        if (ClearStamp.IsTest(Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))))
+        // so never counted confirmed here (GOD-74: two door types read "confirmed" over a Clear source saying "made up"),
+        // and never measured from by the check either (InteriorReader.TestStamped; GOD-74 live re-check: four doors
+        // "complied" with BCNYS 1010.1.1 on one)
+        if (ClearStamp.IsTest(stamp))
             return $"test stamp (written by the trial's Record houses, not an architect), Clear source {SourceWords(e)}" + (why is null
-                ? ": the check may still take this size (where it fits the opening as drawn) until the type is confirmed; confirm this type's clear opening"
+                ? ": the check takes no size from it, so this type's size rules need review; confirm this type's clear opening"
                 : $"; {why}");
         return why;
     }
 
-    /// <summary>Whether a type holds a test stamp the check still takes (<see cref="ClearStamp.IsTest"/>, holding for the
-    /// type's values now): its size is sent, though Setup never counts it confirmed.</summary>
-    public static bool TestStampTaken(MarkedElement e)
+    /// <summary>Whether a type's stamp is set on an eval's assumption and still holds (<see cref="ClearStamp.IsAssumption"/>):
+    /// To confirm, though the check takes its size.</summary>
+    public static bool AssumptionTaken(MarkedElement e)
     {
         ArgumentNullException.ThrowIfNull(e);
-        return ClearStamp.IsTest(Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))) && StampHolds(e) is null;
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        return ClearStamp.IsAssumption(stamp) && InteriorReader.MappedName(stamp) is null && StampHolds(e) is null;
     }
 
     /// <summary>Why the stamp doesn't hold as the check reads it (<see cref="ClearStamp.Why"/>, on the values
@@ -1802,15 +1840,16 @@ public static class SetupChecklist
     private static string OpeningName(MarkedElement e) =>
         ElementNames.Of(MarkReading.KindOf(e) == MarkedKind.Door ? "Doors" : "Windows", e.Name, null, e.Number, 0);
 
-    /// <summary>What an unconfirmed clear opening leaves, true of every type <paramref name="unconfirmed"/> holds: none
-    /// is sent, except a test stamp's size while it holds (the check still takes it) and a stamp against a maker's parameter (the check
-    /// decides): never "no clear opening is sent" over a size the check uses (review round 1 of the GOD-74 fix).</summary>
+    /// <summary>What an unconfirmed clear opening leaves, true of every type <paramref name="unconfirmed"/> holds: none is
+    /// measured (a test stamp's included: the check refuses it), except one set on an eval's assumption while it holds (the
+    /// check takes it: To confirm) and a stamp against a maker's parameter (the check decides): never "none is measured"
+    /// over a size the check uses (review round 1 of the GOD-74 fix).</summary>
     internal static string ClearIfBlank(IReadOnlyList<MarkedElement> unconfirmed)
     {
         var stamps = unconfirmed.Select(e => Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))).ToList();
-        var words = "Not confirmed: no clear opening is sent, so the opening's size rules need review.";
-        if (unconfirmed.Any(SetupFacts.TestStampTaken))      // only one that still holds (review round 2)
-            words += " Except a test stamp's: the check may still take its size, where it fits the opening as drawn.";
+        var words = "Not confirmed: the check takes no clear opening, so the opening's size rules need review.";
+        if (unconfirmed.Any(SetupFacts.AssumptionTaken))     // only one that still holds (review round 2)
+            words += " Except one set on an assumption (To confirm): the check takes its size, where it fits the opening as drawn.";
         if (stamps.Any(s => !ClearStamp.IsTest(s) && InteriorReader.MappedName(s) is not null))
             words += " A stamp against a maker's parameter: the check decides.";
         return words;
@@ -2037,7 +2076,8 @@ public static class SetupChecklist
 
         // ---- the makers' clear openings, per type: confirmed by the architect's stamp only
         // confirmed only where the check confirms it: the stamp holding for the type's values now (ClearStamp.Why), and
-        // never a test stamp (which the check still takes while it holds: said on the line), never any stamp at all
+        // never a test stamp (which the check refuses too) or an eval's assumption (To confirm: the check takes it, said on
+        // the line), never any stamp at all
         // (GOD-74: a stamp for another size, a copied type or a test stamp read "confirmed" here while the check said the
         // clear opening needs review)
         var clearSet = types.Count(t => SetupFacts.ClearConfirmedNow(t.First()));
@@ -2185,6 +2225,11 @@ public static class SetupChecklist
             {
                 UnsetNames = [.. types.Where(t => !SetupFacts.ClearConfirmedNow(t.First()))
                                       .Select(t => $"{TypeName(t.First())} ({t.Count()})")],
+                // each unconfirmed type's tag beside its name, where the architect looks: never only on a done line
+                UnsetTags = types.Where(t => !SetupFacts.ClearConfirmedNow(t.First()) && SetupFacts.ClearTag(t.First()) is not null)
+                                 .GroupBy(t => $"{TypeName(t.First())} ({t.Count()})", StringComparer.Ordinal)   // two types of one name: one line
+                                 .ToDictionary(g => g.Key, g => string.Join(" / ", g.Select(t => SetupFacts.ClearTag(t.First())!).Distinct(StringComparer.Ordinal)),
+                                               StringComparer.Ordinal),
                 Sources = clearSources,
             },
         };
@@ -2262,11 +2307,11 @@ public static class SetupChecklist
                 return l.Mark == Marks.SleepingRoom ? (yes ? "Sleeping" : "Not sleeping") : yes ? "Yes" : "No";
             if (Marks.Text(v) is not { } text)
                 return null;
-            // the clear opening's stamp "Confirmed" only where it holds as the check reads it, a test stamp "Test stamp",
+            // the clear opening's stamp "Confirmed" only where it holds as the check reads it, a test stamp "Test stamp", an
+            // eval's assumption "To confirm",
             // any other "Not confirmed now" (GOD-74: never "Confirmed" over a stamp the check doesn't take)
             if (l.Mark == Marks.ClearConfirmed)
-                return SetupFacts.ClearConfirmedNow(e) ? "Confirmed" : ClearStamp.IsTest(text) ? "Test stamp"
-                    : InteriorReader.MappedName(text) is not null ? "The check decides" : "Not confirmed now";   // as its note says (review round 4)
+                return SetupFacts.ClearTag(e);                // as its note says (review round 4)
             return char.ToUpperInvariant(text[0]) + text[1..];
         }
         var groups = l.PerType

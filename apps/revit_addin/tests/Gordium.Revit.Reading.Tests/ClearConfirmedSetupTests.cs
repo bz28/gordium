@@ -93,7 +93,7 @@ public sealed class ClearConfirmedSetupTests
         new() { Document = "x.rvt", Marked = [e], ProjectMarks = TestPlaces.Placed(null), ProjectAddress = TestPlaces.IthacaAddress };
 
     [Fact]
-    public void A_Record_houses_test_stamp_is_never_confirmed_though_the_check_would_take_it()
+    public void A_Record_houses_test_stamp_is_never_confirmed_and_never_taken_by_the_check()
     {
         var door = Door(ClearStamp.TestBy);
         // the stamp itself holds for the type's values (the checker's own test): only its author makes it a test stamp
@@ -108,10 +108,11 @@ public sealed class ClearConfirmedSetupTests
         var note = Assert.Single(line.Notes);
         Assert.StartsWith("Single-Flush: 36 x 81: test stamp", note, StringComparison.Ordinal);
         Assert.Contains($"Clear source “{MadeUp}”", note, StringComparison.Ordinal);
-        // the check still takes a test stamp's size: the page never says none is sent for it (review round 1, 2 skeptics)
-        // as far as the checker goes: it takes the size only where it fits the opening as drawn (review round 3)
-        Assert.Contains("the check may still take this size (where it fits the opening as drawn)", note, StringComparison.Ordinal);
-        Assert.Contains("Except a test stamp's: the check may still take its size, where it fits the opening as drawn.", line.IfBlank, StringComparison.Ordinal);
+        // the check refuses a test stamp's size (InteriorReader.TestStamped; GOD-74 live re-check): the page says so, and
+        // never that the check takes it
+        Assert.Contains("the check takes no size from it, so this type's size rules need review", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("take", line.IfBlank.Replace("takes no clear opening", "", StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.Equal(SetupFacts.TestStampTag, line.UnsetTags["Single-Flush: 36 x 81 (1)"]);
     }
 
     [Theory]
@@ -121,24 +122,88 @@ public sealed class ClearConfirmedSetupTests
     {
         // the checker drops a stamp that no longer holds, test stamp or not (review round 2)
         var door = how == "resized" ? Door(ClearStamp.TestBy) with { TypeWidth = 3.5 } : Door(ClearStamp.TestBy) with { TypeUniqueId = "td-copy" };
-        Assert.False(SetupFacts.TestStampTaken(door));
         var line = SetupScreen.Build(Model(door), [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.Equal(0, line.Set);
         var note = Assert.Single(line.Notes);
         Assert.Contains("test stamp", note, StringComparison.Ordinal);
         Assert.Contains(how == "resized" ? "changed since its clear opening was confirmed" : "made on another type", note, StringComparison.Ordinal);
-        Assert.DoesNotContain("still take", note, StringComparison.Ordinal);
-        Assert.DoesNotContain("still take", line.IfBlank, StringComparison.Ordinal);
+        Assert.DoesNotContain("takes this size", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("Except", line.IfBlank, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("eval assumption (Gordium standing in for a careful architect)")]
+    [InlineData("eval")]
+    [InlineData("Eval: the twelve-unit sample")]
+    public void An_eval_stamp_is_to_confirm_never_confirmed_and_its_note_says_who_wrote_it(string eval)
+    {
+        // MarksRequest writes the request's own "by" (tools/evals/make_twelve_unit_building.py): set on an assumption the
+        // list names, To confirm, never Done (docs/revit/ui_design_pass.md, "The marking checklist"; GOD-74 live re-check)
+        var door = Door(eval);
+        Assert.True(ClearStamp.IsAssumption(Marks.Text(door.Type[Marks.ClearConfirmed.Guid])));
+        Assert.False(SetupFacts.ClearConfirmedNow(door));
+        var line = SetupScreen.Build(Model(door), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(0, line.Set);
+        Assert.Empty(line.Sources);
+        var note = Assert.Single(line.Notes);
+        Assert.StartsWith($"Single-Flush: 36 x 81: to confirm: set by {eval} on 2026-12-21, not confirmed by an architect", note, StringComparison.Ordinal);
+        Assert.Contains("the check takes this size", note, StringComparison.Ordinal);
+        // the check takes it, so the blank's words never say none is taken without the exception (review round 1)
+        Assert.Contains("Except one set on an assumption (To confirm): the check takes its size", line.IfBlank, StringComparison.Ordinal);
+        Assert.Equal(SetupFacts.ToConfirmTag, line.UnsetTags["Single-Flush: 36 x 81 (1)"]);
+    }
+
+    [Theory]
+    [InlineData("An Architect")]
+    [InlineData("Evan Smith")]
+    [InlineData("Evaluation team, Smith Architects")]
+    [InlineData("J. Smith (no assumptions)")]
+    public void An_architects_stamp_is_never_taken_for_an_eval_assumption(string by)
+    {
+        // "eval" as its own word only: an architect named Evan, or a firm's evaluation team, confirms
+        Assert.False(ClearStamp.IsAssumption(Marks.Text(Door(by).Type[Marks.ClearConfirmed.Guid])));
+        Assert.True(SetupFacts.ClearConfirmedNow(Door(by)));
+    }
+
+    [Theory]
+    [InlineData("test", SetupFacts.TestStampTag)]
+    [InlineData("eval", SetupFacts.ToConfirmTag)]
+    [InlineData("eval resized", SetupFacts.NotConfirmedTag)]
+    [InlineData("copied", SetupFacts.NotConfirmedTag)]
+    public void Each_unconfirmed_types_tag_stands_beside_its_name_on_the_page(string how, string tag)
+    {
+        // the tags stood only on a done line, which a type holding any of them never is (GOD-74 live re-check)
+        var door = how switch
+        {
+            "test" => Door(ClearStamp.TestBy),
+            "eval" => Door("eval assumption (x)"),
+            "eval resized" => Door("eval assumption (x)") with { TypeWidth = 3.5 },
+            _ => Door("An Architect") with { TypeUniqueId = "td-copy" },
+        };
+        var line = SetupScreen.Build(Model(door), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.False(line.Done);
+        var name = Assert.Single(line.UnsetNames);
+        Assert.Equal(tag, line.UnsetTags[name]);
+        // a type with no stamp has no tag: it is simply not set
+        var bare = Door("An Architect") with { Type = door.Type.Where(kv => kv.Key != Marks.ClearConfirmed.Guid).ToDictionary() };
+        Assert.Empty(SetupScreen.Build(Model(bare), [], null).Lines.Single(l => l.Key == "clear_opening").UnsetTags);
     }
 
     [Fact]
-    public void An_eval_stamp_counts_as_the_check_takes_it_and_its_note_says_who_wrote_it()
+    public void Two_types_of_one_name_never_take_each_others_tag()
     {
-        // MarksRequest writes the request's own "by" (tools/evals/make_twelve_unit_building.py): never shown as an architect's
-        const string eval = "eval assumption (Gordium standing in for a careful architect)";
-        var line = SetupScreen.Build(Model(Door(eval)), [], null).Lines.Single(l => l.Key == "clear_opening");
-        Assert.Equal(1, line.Set);
-        Assert.Equal([$"Single-Flush: 36 x 81: confirmed by {eval} on 2026-12-21, Clear source “{MadeUp}”"], line.Sources);
+        // review round 1: the tags were keyed by the line's name, the first type's kept for both
+        const string eval = "eval assumption (x)";
+        var test = Door(ClearStamp.TestBy);
+        var assumed = Door(eval) with { UniqueId = "d2", TypeUniqueId = "td2", Type = Restamp(Door(eval), "td2", eval) };
+        var line = SetupScreen.Build(Model(test) with { Marked = [test, assumed] }, [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal($"{SetupFacts.TestStampTag} / {SetupFacts.ToConfirmTag}", line.UnsetTags["Single-Flush: 36 x 81 (1)"]);
+    }
+
+    [Fact]
+    public void The_page_draws_each_unset_types_tag()
+    {
+        Assert.Contains("named.Children.Add(TypeTag(said));", Env.SetupUi, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -193,7 +258,7 @@ public sealed class ClearConfirmedSetupTests
         var line = SetupScreen.Build(Model(Door("An Architect")), [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.Equal(1, line.Set);
         Assert.Equal([$"Single-Flush: 36 x 81: confirmed by An Architect on 2026-12-21, Clear source “{MadeUp}”"], line.Sources);
-        Assert.Equal("Not confirmed: no clear opening is sent, so the opening's size rules need review.", line.IfBlank);
+        Assert.Equal("Not confirmed: the check takes no clear opening, so the opening's size rules need review.", line.IfBlank);
     }
 
     [Theory]

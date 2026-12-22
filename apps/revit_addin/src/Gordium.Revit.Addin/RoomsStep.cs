@@ -459,7 +459,17 @@ internal sealed class RoomsStep : ISetupStep
         {
             var row = Words(name, Body, wrap: true, top: 4);
             row.Tag = UnsetNameTag;
-            inside.Children.Add(row);
+            if (l.UnsetTags.TryGetValue(name, out var said))
+            {
+                // its tag beside it, where the architect reads the type ("Test stamp", "To confirm": GOD-74 live re-check)
+                var named = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };
+                row.Margin = new W.Thickness(0, 0, 8, 0);
+                named.Children.Add(row);
+                named.Children.Add(TypeTag(said));
+                inside.Children.Add(named);
+            }
+            else
+                inside.Children.Add(row);
         }
         inside.Children.Add(Muted(l.IfBlank, top: 8, wrap: true));
         if (l.Unset.Count > 0)
@@ -467,6 +477,17 @@ internal sealed class RoomsStep : ISetupStep
                 l.PerType ? $"Selects every element of the types not set ({l.Unset.Count}): set it once per type with Edit Type in Properties"
                           : $"Selects the {l.Unset.Count} not set in Revit: set them together in Properties"));
         return inside;
+    }
+
+    /// <summary>A small tag beside an unset type's name (<see cref="ChecklistLine.UnsetTags"/>), as a done line's saved tags look.</summary>
+    internal const string UnsetTypeTag = "unset-type-tag";
+
+    private static C.Border TypeTag(string said)
+    {
+        var tag = new C.Border { CornerRadius = new W.CornerRadius(10), Padding = new W.Thickness(8, 1, 8, 1), Child = Words(said, Caption),
+                                 VerticalAlignment = W.VerticalAlignment.Center, Tag = UnsetTypeTag };
+        tag.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSelected);
+        return tag;
     }
 
     /// <summary>"Show in model": selects <paramref name="ids"/> in Revit, then says what it selected at the foot of

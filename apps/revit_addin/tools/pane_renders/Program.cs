@@ -715,7 +715,11 @@ internal static class Program
                                                         "Andersen 400 Series casement CN35, net clear opening (catalogue p.12)", "An Architect");
                             var recordDoors = new[] { "clear-d1", "clear-d2" }.Select(id => Stamped(id, true, "Single-Flush", "36 x 81", "clear-td", 3, 6.75,
                                                         "Side-hinged", 2.667, 6.5, null, madeUp, recordHouses)).ToList();
-                            foreach (var (label, opening) in new[] { ("05q_setup_clear_opening_test_stamp_apartment", recordDoors.Append(stampedWindow).ToList()),
+                            // a door type stamped on an eval's assumption (MarksRequest, as the twelve-unit sample's): To confirm
+                            // (GOD-74 live re-check; docs/revit/ui_design_pass.md, "The marking checklist")
+                            var evalDoor = Stamped("clear-d3", true, "Single-Flush", "36 x 84", "clear-te", 3, 7, "Side-hinged", 2.792, 6.938, null,
+                                                   "the architect's door schedule", "eval assumption (Gordium standing in for a careful architect)");
+                            foreach (var (label, opening) in new[] { ("05q_setup_clear_opening_test_stamp_apartment", recordDoors.Append(evalDoor).Append(stampedWindow).ToList()),
                                                                      ("05r_setup_clear_opening_confirmed_sources_apartment", new List<MarkedElement> { stampedWindow }) })
                             {
                                 var clearModel = flatsModel with { Marked = [.. flatsModel.Marked.Where(e => e.BuiltInCategory != Marks.Doors && e.BuiltInCategory != Marks.Windows), .. opening] };
@@ -728,13 +732,20 @@ internal static class Program
                                     var said = FindAll<TextBlock>(p.View).Where(t => t.IsVisible).Select(TextOf).ToList();
                                     var line = clearScreen.Lines.Single(l => l.Key == "clear_opening");
                                     var test = opening.Count > 1;
-                                    Check(line.Set == 1 && line.Total == (test ? 2 : 1),
+                                    Check(line.Set == 1 && line.Total == (test ? 3 : 1),
                                           $"{label[..3]}: only the architect's stamp counts ({line.Set} of {line.Total})");
                                     Check(said.Any(t => t.Contains("confirmed by An Architect on 2026-12-21, Clear source “Andersen 400 Series", StringComparison.Ordinal)),
                                           $"{label[..3]}: the confirmed type shows its Clear source");
-                                    Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal))
-                                          && (!test || said.Any(t => t.Contains("the check may still take its size", StringComparison.Ordinal))),
-                                          $"{label[..3]}: the Record houses door named a test stamp, with its made-up source");
+                                    Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal)
+                                                               && t.Contains("the check takes no size from it", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the Record houses door named a test stamp, with its made-up source, never taken");
+                                    // each unconfirmed type's tag beside its name on the page (GOD-74 live re-check: only a done line had them)
+                                    var tags = FindAll<Border>(p.View).Where(b => b.IsVisible && Equals(b.Tag, RoomsStep.UnsetTypeTag))
+                                                                      .Select(b => TextOf((TextBlock)b.Child)).ToList();
+                                    Check(!test || tags.Contains(SetupFacts.TestStampTag) && tags.Contains(SetupFacts.ToConfirmTag),
+                                          $"{label[..3]}: the Test stamp and To confirm tags beside their types ({string.Join(", ", tags)})");
+                                    Check(!test || said.Any(t => t.Contains("to confirm: set by eval assumption (Gordium standing in for a careful architect)", StringComparison.Ordinal)),
+                                          $"{label[..3]}: the eval-stamped type is To confirm, naming who set it");
                                 }, width: 680);
                             }
                             // GOD-21 idea 2: Locked rooms opened as tick boxes, every room not answered (the model holds no Can be

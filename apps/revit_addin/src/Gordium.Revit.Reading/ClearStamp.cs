@@ -65,6 +65,17 @@ public static class ClearStamp
     /// <summary>Whether the stamp is a test stamp (<see cref="TestBy"/>), written by the trial's Record houses.</summary>
     public static bool IsTest(string? stamp) => By(stamp)?.StartsWith(TestByPrefix, StringComparison.Ordinal) == true;
 
+    /// <summary>Whether the stamp was written on an eval's assumption, not by an architect: its author begins with the
+    /// word "eval" (MarksRequest's eval requests: "eval assumption (Gordium standing in for a careful architect)", "eval";
+    /// never an architect named Evan, or one whose words mention assumptions: review round 1). Such a stamp is "To confirm", never confirmed (docs/revit/ui_design_pass.md, "The marking checklist":
+    /// a mark set "on an assumption the list names (the Odyssey: every mark is an eval assumption, Gordium standing in
+    /// for the architect)" is To confirm). The check still takes its size while it holds.</summary>
+    public static bool IsAssumption(string? stamp) =>
+        By(stamp)?.Trim() is { } by && !IsTest(stamp)
+        && by.StartsWith(EvalWord, StringComparison.OrdinalIgnoreCase) && (by.Length == EvalWord.Length || !char.IsLetter(by[EvalWord.Length]));
+
+    private const string EvalWord = "eval";
+
     /// <summary>The stamp's text for the values confirmed; refused (an <see cref="ArgumentException"/>) when any value
     /// the stamp must record is missing: nothing is ever confirmed half way.</summary>
     public static string Make(ClearValues v, string by, string at)
