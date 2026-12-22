@@ -10,9 +10,11 @@ import sys
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from model_measurement.routes import common_path, remote
 from model_measurement.routes.common_path import _Prepared, story_figure
+from model_measurement.routes import paths
 from model_measurement.routes.paths import _Leg
 from model_measurement.routes.stops import Stop
 
@@ -40,6 +42,7 @@ def _zones(layout):
     return out
 
 
+TURN = (-4e-7, -2e-7, -1e-7, 1e-7, 2e-7, 4e-7)    # rad, round each ring's circle from a node (review round 2)
 OFF = (-1e-6, -5e-7, 0.0, 5e-7, 1e-6, 1.0000001e-6, 2e-6, 1e-3, 0.05)   # in, off a ring's circle (review round 1)
 
 
@@ -54,6 +57,9 @@ def _on_rings(engine) -> list:
             for off in OFF:
                 d = engine.r + off
                 out.append((float(c[0]) + d * math.cos(ang), float(c[1]) + d * math.sin(ang)))
+            for turn in TURN:                    # on the circle a hair round from the node: a way round the ring
+                a = ang + turn                   # within the tie (1e-6 ft) of the straight line (round 2)
+                out.append((float(c[0]) + engine.r * math.cos(a), float(c[1]) + engine.r * math.sin(a)))
     return out
 
 
@@ -117,10 +123,15 @@ def test_the_story_figures_are_the_old_ones_and_fewer_rings_are_worked(monkeypat
     assert new_rings * 3 < old_rings * 2, (new_rings, old_rings)     # 2,249 against 4,248
 
 
-def test_a_ring_is_left_out_only_when_surely_longer():
+@pytest.mark.parametrize("slack", [None, 0.0])
+def test_a_ring_is_left_out_only_when_surely_longer(slack, monkeypatch):
     """`low_ways` is under every way's length by the ring: on each zone's points, every way a ring gives (worked
-    whole) is longer than its figure."""
-    for layout in (table_room, column_room):
+    whole) is longer than its figure; with no slack at all too (review round 2: a point a hair off a ring's circle
+    is on it, its way nil long, so the reach is taken EPS short; without that this fails)."""
+    if slack is not None:
+        monkeypatch.setattr(paths, "PRUNE_SLACK", slack)
+    tried = 0
+    for layout in (l_corridor, room_on_corridor, corridor_two_exits):    # (a room on its own has no zone: round 2)
         for _, _, engine, centres, points in _zones(layout):
             on = engine._base[1]
             for p in points[::2] + [q for q in _on_rings(engine) if engine.covers(q) and not engine.inside(q)]:
@@ -130,6 +141,8 @@ def test_a_ring_is_left_out_only_when_surely_longer():
                     for k, ways in engine.ways_by_ring(p, on, [k for k in range(len(on)) if on[k]]).items():
                         for length, n, *_ in ways:
                             assert length + D[n] > low[k], (p, t, k)
+                            tried += 1
+    assert tried > 10000
 
 
 def test_a_point_with_no_straight_line_out_works_the_nearest_rings_first():
@@ -142,3 +155,42 @@ def test_a_point_with_no_straight_line_out_works_the_nearest_rings_first():
                 assert engine.least_to(p, goals) == min(engine.dist(p, t) for t in centres)
                 return
     raise AssertionError("no point out of sight of every door")
+
+
+def test_the_tied_curves_read_their_own_graphs_floors(monkeypatch):
+    """A zone's prepared graph keeps its own distances; the engine prepared again for other targets afterwards changes
+    nothing it gives (review round 1: it read the engine's current graph)."""
+    tried = 0
+    for layout in (l_corridor, room_on_corridor, corridor_two_exits):
+        for _, _, engine, centres, points in _zones(layout):
+            if len(centres) < 2:
+                continue
+            prepared = _Prepared(engine, centres)
+            engine.prepare(centres[1:])                          # the engine's graph now for other targets
+            for p in points[::5]:
+                t = centres[0]
+                new = prepared._tight(p, t)
+                with monkeypatch.context() as m:
+                    m.setattr(_Prepared, "_near_firsts", lambda self, p, t, D, straight: self.firsts(p))
+                    old = prepared._tight(p, t)
+                assert (new is None) == (old is None)
+                if new is not None:
+                    assert (new.length, new.pieces, new.one) == (old.length, old.pieces, old.one), p
+                tried += 1
+    assert tried > 10
+
+
+def test_a_point_a_hair_off_a_rings_circle_has_a_way_of_no_length(monkeypatch):
+    """A point within EPS outside a ring's circle is on it: its way round the ring starts with no tangent at all, so
+    the ring's lower figure must allow nothing for the reach there, whatever PRUNE_SLACK is (review round 2: without
+    the reach taken EPS short this holds only while PRUNE_SLACK is EPS exactly)."""
+    monkeypatch.setattr(paths, "PRUNE_SLACK", 0.0)
+    for _, _, engine, centres, _ in _zones(l_corridor):
+        if not len(engine.rings):
+            continue
+        c = engine.rings[0]
+        p = (float(c[0]) + engine.r + paths.EPS / 2, float(c[1]))
+        low = engine.low_ways(p, np.zeros(len(engine.rings)))
+        assert low[0] <= 0.0, low[0]
+        return
+    raise AssertionError("no zone with a ring")
