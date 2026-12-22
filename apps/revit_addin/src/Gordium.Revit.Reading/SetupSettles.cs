@@ -101,7 +101,21 @@ public static class SetupSettles
                 whole.Add(name);
             }
         }
-        return new(alone, together, whole);
+        // the facts settling exactly the same rules alone (T10: "62" twice is one set of 62), each with the others
+        var same = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+        if (result.TryGetProperty("setup_fact_rules_same", out var sameMap) && sameMap.ValueKind != JsonValueKind.Null)
+        {
+            if (sameMap.ValueKind != JsonValueKind.Object)
+                return null;
+            foreach (var fact in sameMap.EnumerateObject())
+            {
+                if (fact.Value.ValueKind != JsonValueKind.Array
+                    || fact.Value.EnumerateArray().Any(o => o.ValueKind != JsonValueKind.String || o.GetString() is not { Length: > 0 }))
+                    return null;
+                same[fact.Name] = [.. fact.Value.EnumerateArray().Select(o => o.GetString()!)];
+            }
+        }
+        return new(alone, together, whole) { Same = same };
 
         static bool Count(JsonElement e, out int n)
         {
@@ -157,4 +171,21 @@ public sealed record SettledWith(int Rules, IReadOnlyList<string> With);
 /// Elevators said 22 rules where its answer alone settles 9, the other 13 needing Shafts too); <see cref="Whole"/>, the
 /// facts whose answer moves the governing code, an occupant load or the routes (any rule may move: never a number).</summary>
 public sealed record SettleCounts(IReadOnlyDictionary<string, int> Alone, IReadOnlyDictionary<string, SettledWith> With,
-                                  IReadOnlySet<string> Whole);
+                                  IReadOnlySet<string> Whole)
+{
+    /// <summary>For each fact whose answer alone settles exactly the same rules as other facts' (the worker's
+    /// <c>setup_fact_rules_same</c>), those others, by name (T10: two lines each saying "settles 62 rules" were one set
+    /// of 62, read as 124). Empty: none said (an older worker, or no two share one).</summary>
+    public IReadOnlyDictionary<string, IReadOnlyList<string>> Same { get; init; } = new Dictionary<string, IReadOnlyList<string>>(StringComparer.Ordinal);
+
+    /// <summary>The name on screen of the first fact settling the same rules alone as <paramref name="fact"/> that the
+    /// form shows (<paramref name="titleOf"/> null: not shown), and whether more do; null when none does.</summary>
+    public (string Title, bool Others)? SameAs(string fact, Func<string, string?> titleOf)
+    {
+        ArgumentNullException.ThrowIfNull(titleOf);
+        if (!Same.TryGetValue(fact, out var others))
+            return null;
+        var named = others.Select(titleOf).OfType<string>().ToList();
+        return named.Count == 0 ? null : (named[0], named.Count > 1);
+    }
+}

@@ -151,3 +151,79 @@ public sealed class StepFourCountsTests
         Assert.DoesNotContain("MoreFacts.Items(_screen", step, StringComparison.Ordinal);
     }
 }
+
+/// <summary>Linear GOD-160 (T10, "say when two facts settle the same rules"): two step 4 lines each saying "settles 62
+/// rules" were one set of 62, read as 124. The checker names the facts settling exactly the same rules alone
+/// (<c>setup_fact_rules_same</c>), and each such line says "the same 62 rules as …", never a count that looks added.</summary>
+public sealed class SameRulesTests
+{
+    private static JsonElement Of(string json) => JsonDocument.Parse(json).RootElement.Clone();
+
+    private static RevitModel Model() =>
+        new() { Document = "x.rvt", Marked = [], ProjectMarks = TestPlaces.Placed(null), ProjectAddress = TestPlaces.IthacaAddress };
+
+    private const string Answer =
+        "{\"setup_fact_rules\": {\"special_height_area_provisions\": 62, \"unwalled_covered_areas\": 62, \"construction_type\": 70, " +
+        "\"fire_rated_glazing\": 29, \"special_rooms_or_uses\": 29, \"elevators\": 9, \"shafts_or_floor_openings\": 0}, " +
+        "\"setup_fact_rules_with\": {\"elevators\": {\"rules\": 13, \"with\": [\"shafts_or_floor_openings\"]}, " +
+        "\"shafts_or_floor_openings\": {\"rules\": 13, \"with\": [\"elevators\"]}}, \"setup_fact_whole\": [], " +
+        "\"setup_fact_rules_same\": {\"special_height_area_provisions\": [\"unwalled_covered_areas\"], " +
+        "\"unwalled_covered_areas\": [\"special_height_area_provisions\"], \"fire_rated_glazing\": [\"special_rooms_or_uses\"], " +
+        "\"special_rooms_or_uses\": [\"fire_rated_glazing\"]}}";
+
+    [Fact]
+    public void The_answer_names_the_facts_settling_the_same_rules()
+    {
+        var read = SetupSettles.ReadRules(Of(Answer))!;
+        Assert.Equal(["unwalled_covered_areas"], read.Same["special_height_area_provisions"]);
+        Assert.False(read.Same.ContainsKey("construction_type"));
+        // an older worker says none: none named, the counts still read
+        Assert.Empty(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"elevators\": 9}}"))!.Same);
+        Assert.Empty(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {\"elevators\": 9}, \"setup_fact_rules_same\": null}"))!.Same);
+        // one not read: nothing read (never a guess), as the other parts
+        Assert.Null(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {}, \"setup_fact_rules_same\": [\"elevators\"]}")));
+        Assert.Null(SetupSettles.ReadRules(Of("{\"setup_fact_rules\": {}, \"setup_fact_rules_same\": {\"elevators\": [3]}}")));
+    }
+
+    [Fact]
+    public void Two_lines_settling_the_same_rules_say_so_and_never_read_as_adding_up()
+    {
+        var rules = SetupSettles.ReadRules(Of(Answer))!;
+        var screen = SetupScreen.Build(Model(), [], null, null, settleRules: rules);
+        var facts = MoreFacts.Items(screen, new SetupDraft());
+        var height = facts.Single(i => i.Field.Mark == Marks.SpecialHeightAreaProvisions);
+        var covered = facts.Single(i => i.Field.Mark == Marks.UnwalledCoveredAreas);
+        Assert.Equal($"settles the same 62 rules as {covered.Title}", MoreFacts.RulesWords(height));
+        Assert.Equal($"settles the same 62 rules as {height.Title}", MoreFacts.RulesWords(covered));
+        // a count of its own, the same size as no other's rules: said as before
+        Assert.Equal("settles 70 rules", MoreFacts.RulesWords(facts.Single(i => i.Field.Mark == Marks.ConstructionType)));
+        // the checklist's lines too, by their titles on the card
+        var lines = BuildingChecklist.Items(screen);
+        Assert.Equal("the same 29 rules as Special rooms or uses", BuildingChecklist.RulesWords(lines.Single(i => i.Mark == Marks.FireRatedGlazing)));
+        Assert.Equal("the same 29 rules as Fire-rated glazing", BuildingChecklist.RulesWords(lines.Single(i => i.Mark == Marks.SpecialRoomsOrUses)));
+        Assert.Equal("9 rules; 13 more with Shafts or floor openings", BuildingChecklist.RulesWords(lines.Single(i => i.Mark == Marks.ElevatorsOrLifts)));
+        // with no count held, nothing named
+        var none = SetupScreen.Build(Model(), [], null);
+        Assert.All(MoreFacts.Items(none, new SetupDraft()), i => Assert.Null(i.SameAs));
+    }
+
+    /// <summary>On the four-unit apartment's real answer: every pair the checker names says "the same" on both lines,
+    /// and two lines saying the same count of rules alone, without saying "the same", are ones the checker says settle
+    /// different rules (named by neither) where it says which share; with an older answer, nothing is named.</summary>
+    [Fact]
+    public void On_the_real_answer_every_shared_set_is_said_the_same()
+    {
+        var raw = JsonDocument.Parse(File.ReadAllText(Path.Combine(UxAnswers.Here, "answers", "four_unit_apartment_check_answer.json")))
+                              .RootElement.GetProperty("result").Clone();
+        var rules = SetupSettles.ReadRules(raw)!;
+        var screen = SetupScreen.Build(Model(), [], null, null, settles: SetupSettles.Read(raw), settleRules: rules);
+        var four = MoreFacts.Asked(screen, null);
+        var said = four.Facts.Select(i => (Fact: i.Field.Mark.Feeds["building.".Length..], Words: MoreFacts.RulesWords(i)))
+                       .Concat(four.Checklist.Select(i => (Fact: i.Mark.Feeds["building.".Length..], Words: BuildingChecklist.RulesWords(i))))
+                       .Where(x => x.Words is not null).ToDictionary(x => x.Fact, x => x.Words!);
+        foreach (var (fact, others) in rules.Same)
+            if (said.TryGetValue(fact, out var words) && others.Any(said.ContainsKey))
+                Assert.Contains("the same ", words, StringComparison.Ordinal);
+        Console.WriteLine(string.Join(" | ", said.Where(x => x.Value.Contains("the same", StringComparison.Ordinal)).Select(x => $"{x.Key}: {x.Value}")));
+    }
+}

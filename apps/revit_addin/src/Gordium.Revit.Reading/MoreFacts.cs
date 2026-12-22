@@ -28,6 +28,13 @@ public sealed record MoreFact(SetupField Field, string Title)
     /// <summary>Its answer can move the governing code, an occupant load or the routes: said in words, never a number.</summary>
     public bool Whole { get; init; }
 
+    /// <summary>Another fact on step 4 whose answer alone settles exactly the rules this one's does, by its name on the
+    /// screen (null: none), and whether more do (T10: "settles 62 rules" twice was one set of 62).</summary>
+    public string? SameAs { get; init; }
+
+    /// <inheritdoc cref="SameAs"/>
+    public bool SameAsOthers { get; init; }
+
     /// <summary>Where its answer came from ("From City street centerlines": SetupDraft.SourceOf, set as the lookup's
     /// "Use …" chooses it, SetupSources.Found), or null: said in a chip. Never for an answer chosen by hand.</summary>
     public string? Source { get; init; }
@@ -99,10 +106,12 @@ public static class MoreFacts
             else if (counts.Alone.TryGetValue(fact, out var n))
             {
                 var more = counts.With.TryGetValue(fact, out var w) ? w : null;
+                var same = n > 0 ? counts.SameAs(fact, x => BuildingChecklist.StepTitle(screen, x)) : null;
                 item = item with
                 {
                     Rules = n, MoreRules = more?.Rules ?? 0,
                     MoreWith = more?.With.Count > 0 ? TitleOf(more.With[0]) : null, MoreWithOthers = more?.With.Count > 1,
+                    SameAs = same?.Title, SameAsOthers = same?.Others ?? false,
                 };
             }
             items.Add(item);
@@ -150,9 +159,11 @@ public static class MoreFacts
         if (item.Rules is not { } n || (n == 0 && item.MoreRules == 0))
             return null;
         var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
-        return item.MoreRules == 0 ? "settles " + RuleCounts.RulesWords(n)
+        // a count another fact says too, said as the same rules (T10: never two lines read as adding up)
+        var alone = n > 0 && item.SameAs is { } same ? BuildingChecklist.SameWords(n, same, item.SameAsOthers) : RuleCounts.RulesWords(n);
+        return item.MoreRules == 0 ? "settles " + alone
              : n == 0 ? $"settles {RuleCounts.RulesWords(item.MoreRules)} with {with}"
-             : $"settles {RuleCounts.RulesWords(n)}; {item.MoreRules} more with {with}";
+             : $"settles {alone}; {item.MoreRules} more with {with}";
     }
 
     /// <summary><see cref="CountsLater"/> while no counts are held and a fact the check would count is on the screen;

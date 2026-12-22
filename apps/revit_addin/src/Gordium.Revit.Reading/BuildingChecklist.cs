@@ -35,6 +35,13 @@ public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList
     /// words, never as a number (the eval saw Assembly spaces said 907 rules where answering every line moved 200).</summary>
     public bool Whole { get; init; }
 
+    /// <summary>Another fact on step 4 whose answer alone settles exactly the rules this one's does, by its name on the
+    /// screen (null: none), and whether more do (T10: two lines each saying 62 were one set of 62).</summary>
+    public string? SameAs { get; init; }
+
+    /// <inheritdoc cref="SameAs"/>
+    public bool SameAsOthers { get; init; }
+
     /// <summary>The last check took the model's reading of it (<see cref="SetupScreen.ModelSettled"/>: a blank line the
     /// model draws one on is read Yes, so no answer settles a row): shown with what the model shows and that Gordium
     /// uses it, no count, never an open line (review of #491: Snowdon's Shafts dropped off the card after a check).</summary>
@@ -160,9 +167,27 @@ public static class BuildingChecklist
         if (item.Rules is not { } n)
             return null;
         var with = item.MoreWith is null ? "other answers" : item.MoreWithOthers ? $"{item.MoreWith} and other answers" : item.MoreWith;
-        return item.MoreRules == 0 ? RuleCounts.RulesWords(n)
+        var alone = n > 0 && item.SameAs is { } same ? SameWords(n, same, item.SameAsOthers) : RuleCounts.RulesWords(n);
+        return item.MoreRules == 0 ? alone
              : n == 0 ? $"{RuleCounts.RulesWords(item.MoreRules)} with {with}"
-             : $"{RuleCounts.RulesWords(n)}; {item.MoreRules} more with {with}";
+             : $"{alone}; {item.MoreRules} more with {with}";
+    }
+
+    /// <summary>"the same 62 rules as Special height and area provisions" (T10): a count another line also says, said as
+    /// the same rules, so two lines never read as adding up ("62" twice is one set of 62).</summary>
+    public static string SameWords(int rules, string sameAs, bool others) =>
+        $"the same {RuleCounts.RulesWords(rules)} as {sameAs}{(others ? " and others" : "")}";
+
+    /// <summary>A fact's name as step 4 says it: its checklist line's title, else its question or label on the form; null
+    /// when the form has no field for it.</summary>
+    public static string? StepTitle(SetupScreen screen, string fact)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        ArgumentNullException.ThrowIfNull(fact);
+        static string? Key(MarkDefinition m) => m.Feeds.StartsWith("building.", StringComparison.Ordinal) ? m.Feeds["building.".Length..] : null;
+        if (Facts.FirstOrDefault(x => Key(x.Mark) == fact) is { Mark: not null } line && screen.Fields.Any(f => f.Mark == line.Mark))
+            return line.Title ?? screen.Fields.First(f => f.Mark == line.Mark).Label;
+        return screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } field ? SetupSteps.Question(field) ?? field.Label : null;
     }
 
     /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
@@ -216,10 +241,12 @@ public static class BuildingChecklist
                 if (!counts.Alone.TryGetValue(fact, out var n))
                     return item;
                 var more = counts.With.TryGetValue(fact, out var w) ? w : null;
+                var same = n > 0 ? counts.SameAs(fact, f => StepTitle(screen, f)) : null;
                 return item with
                 {
                     Rules = n, MoreRules = more?.Rules ?? 0,
                     MoreWith = more?.With.Count > 0 ? TitleOf(more.With[0]) : null, MoreWithOthers = more?.With.Count > 1,
+                    SameAs = same?.Title, SameAsOthers = same?.Others ?? false,
                 };
             }
             if (IsNoneTick(m))
