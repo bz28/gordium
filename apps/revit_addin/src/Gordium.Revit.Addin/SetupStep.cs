@@ -21,6 +21,10 @@ internal interface ISetupStep
     /// <summary>Its row on the summary screen: what the form holds for it, blanks said blank (SetupSummary).</summary>
     string SummaryLine { get; }
 
+    /// <summary>Its summary row's dot: filled when done, hollow when partly (the design pass, screen 6; neutral, never a
+    /// pass mark: SetupSummary.ProjectDone and the others).</summary>
+    bool Done { get; }
+
     /// <summary>Its summary row is highlighted, to confirm again before the next check (only the code books, when a fact
     /// that decides them changed: SetupSummary.BooksNeedConfirm).</summary>
     bool NeedsConfirm { get; }
