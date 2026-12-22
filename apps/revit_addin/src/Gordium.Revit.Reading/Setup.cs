@@ -633,6 +633,8 @@ public static class SetupFacts
     {
         ArgumentNullException.ThrowIfNull(e);
         var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        if (InteriorReader.MappedName(stamp) is { } maker)
+            return $"confirmed against the maker's parameter {maker}, which Project details can't read: the check decides";
         var door = MarkReading.KindOf(e) == MarkedKind.Door;
         return ClearStamp.Why(stamp, new ClearValues(e.TypeUniqueId, e.TypeWidth, e.TypeHeight, Marks.Text(MarkReading.Value(e, Marks.Operation)),
                                   Marks.Length(MarkReading.Value(e, Marks.ClearWidth)), Marks.Length(MarkReading.Value(e, Marks.ClearHeight)),

@@ -62,5 +62,6 @@ public sealed class ClearConfirmedSetupTests
         // and the line says why that type's stamp no longer holds (review round 1)
         var notes = SetupScreen.Build(Model(Window(type: "tw-copy")), [], null).Lines.Single(l => l.Key == "clear_opening").Notes;
         Assert.Contains(notes, n => n.Contains("another type", StringComparison.Ordinal));
+        Assert.Empty(SetupScreen.Build(Model(Window()), [], null).Lines.Single(l => l.Key == "clear_opening").Notes);
     }
 }
