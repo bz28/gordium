@@ -315,6 +315,19 @@ public static class PaneWords
     public static string StartWaits(int left, bool editionBlocked) =>
         editionBlocked ? "Choose the edition in force" : left == 1 ? "1 step left to set" : $"{left} steps left to set";
 
+    /// <summary>Start's words while it waits, from the steps as typed: <see cref="ConfirmGroupsStart"/> when all that waits
+    /// is the occupancy groups shown and waiting to be confirmed (GOD-64: never "1 step left to set" over groups shown),
+    /// else <see cref="StartWaits(int, bool)"/>.</summary>
+    public static string StartWaits(IReadOnlyList<SetupTask> live, bool editionBlocked)
+    {
+        ArgumentNullException.ThrowIfNull(live);
+        var open = live.Where(s => !s.Done).ToList();
+        return !editionBlocked && open.Count > 0 && open.All(s => s.ToConfirm) ? ConfirmGroupsStart : StartWaits(open.Count, editionBlocked);
+    }
+
+    /// <summary>Start's words while only the occupancy groups wait to be confirmed for the use (GOD-64).</summary>
+    public const string ConfirmGroupsStart = "Confirm the occupancy groups";
+
     /// <summary>Start's words while a fact deciding the code books changed and they aren't confirmed again (GOD-21:
     /// Continue on the code books step confirms them; <see cref="SetupSummary.BooksNeedConfirm"/>).</summary>
     public const string ConfirmBooksFirst = "Confirm the code books first";
@@ -463,8 +476,7 @@ public static class PaneWords
         // round 1 of the GOD-64 wording fix: "Answer occupancy groups" over groups shown)
         var facts = open.Where(s => SetupSteps.IsFact(s) && !s.ToConfirm).Select(s => s.Title.ToLowerInvariant()).ToList();
         var fix = open.Where(s => !SetupSteps.IsFact(s)).Select(s => s.Title.ToLowerInvariant()).ToList();
-        var asked = open.Count(s => !s.ToConfirm);
-        var answer = facts.Count == 0 ? "" : facts.Count <= 2 && asked <= 2 ? $"answer {And(facts)}"
+        var answer = facts.Count == 0 ? "" : facts.Count <= 2 && open.Count <= 2 ? $"answer {And(facts)}"
                      : facts.Count == 1 ? "answer the 1 fact left" : $"answer the {facts.Count} facts left";
         var confirm = open.Any(s => s.ToConfirm) ? ConfirmGroupsWords : "";
         var correct = fix.Count == 0 ? "" : fix.Count <= 2 ? $"correct {And(fix)}" : $"correct the {fix.Count} holding a problem";   // never "facts" (review round 3)

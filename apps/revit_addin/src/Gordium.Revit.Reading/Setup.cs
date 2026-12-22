@@ -42,7 +42,8 @@ public sealed record FieldChoice(string Value, string Label)
 {
     /// <summary>The choice's plain name, without the notes the dropdown adds to its label (a use's zoning note: "(Not
     /// permitted by right in B-2a: …)", "— not allowed in R-1a"): what a sentence naming it says (GOD-64 live eval: the
-    /// groups' confirm line repeated the whole zoning note). The label itself when the choice has no note.</summary>
+    /// groups' confirm line repeated the whole zoning note). The label itself when the choice has no note. Taken from the
+    /// label only when the choice is made: a copy <c>with { Label = … }</c> keeps the old name (set Name too).</summary>
     public string Name { get; init; } = Label;
 }
 

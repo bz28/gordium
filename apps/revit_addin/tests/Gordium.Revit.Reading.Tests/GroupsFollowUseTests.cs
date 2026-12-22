@@ -118,6 +118,8 @@ public sealed class GroupsFollowUseTests
         Assert.DoesNotContain("Not permitted", line, StringComparison.Ordinal);
         // Start's words (its tooltip on every page): confirm the groups, never "answer" them (review round 1)
         Assert.EndsWith(" Confirm the occupancy groups for the use to start the check.", PaneWords.FactsFooter(s, draft), StringComparison.Ordinal);
+        // Start's own label too, never "1 step left to set" over groups shown (review round 2)
+        Assert.Equal("Confirm the occupancy groups", PaneWords.StartWaits(SetupSteps.Of(s, draft), false));
     }
 
     [Fact]
@@ -135,6 +137,11 @@ public sealed class GroupsFollowUseTests
         Assert.Contains("1 of 5 facts blank", line, StringComparison.Ordinal);
         Assert.Contains("groups to confirm", line, StringComparison.Ordinal);
         Assert.EndsWith(" Answer stories above grade plane and confirm the occupancy groups for the use to start the check.", PaneWords.FactsFooter(s, draft), StringComparison.Ordinal);
+        Assert.Equal("2 steps left to set", PaneWords.StartWaits(steps, false));
+        // two facts left beside the groups: counted, one "and" (review round 2: "stories above grade plane and sprinklers and confirm")
+        var two = new Dictionary<Guid, MarkValue>(marks) { [Marks.SprinklerSystem.Guid] = new(false) };
+        var footer = PaneWords.FactsFooter(SetupScreen.Build(model with { ProjectMarks = two }, [], SpOptions, draft), draft);
+        Assert.EndsWith(" Answer the 2 facts left and confirm the occupancy groups for the use to start the check.", footer, StringComparison.Ordinal);
         // groups unticked altogether: blank, the step's own ask ("Needed"), never "To confirm"
         var none = new SetupDraft();
         none.Choose(Marks.Use, "bed_and_breakfast_inn");

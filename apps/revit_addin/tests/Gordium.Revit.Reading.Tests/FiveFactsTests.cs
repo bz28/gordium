@@ -138,7 +138,7 @@ public sealed class FiveFactsTests
         static (string Headline, string Progress, string Start) Said(SetupScreen s, SetupDraft? d = null)
         {
             var live = SetupSteps.Of(s, d);
-            return (SetupSteps.Headline(live, s.FactCount), SetupSteps.Progress(live), PaneWords.StartWaits(live.Count(x => !x.Done), false));
+            return (SetupSteps.Headline(live, s.FactCount), SetupSteps.Progress(live), PaneWords.StartWaits(live, false));
         }
         var none = new Dictionary<Guid, MarkValue>();
         RevitModel Bare(string? address, Dictionary<Guid, MarkValue>? marks = null) =>
@@ -170,7 +170,7 @@ public sealed class FiveFactsTests
         var view = Env.SetupUi;
         // GOD-21: no count line drawn (the step bar is the progress); Start still says the steps left, from `live`
         Assert.DoesNotContain("SetupSteps.Progress(", view, StringComparison.Ordinal);
-        Assert.Contains("PaneWords.StartWaits(live.Count(s => !s.Done), _screen.Edition.Blocked)", view, StringComparison.Ordinal);
+        Assert.Contains("PaneWords.StartWaits(live, _screen.Edition.Blocked)", view, StringComparison.Ordinal);
     }
 
     /// <summary>Review rounds 1 to 3 of the honest counts: the footer counts the facts left and the facts to correct apart,
