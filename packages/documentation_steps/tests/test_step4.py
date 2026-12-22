@@ -1127,3 +1127,26 @@ def test_yes_to_a_room_beside_it_is_settled_by_naming_the_room_never_by_itself()
     assert beside(rd)["Office D"]["status"] == NEEDS and beside(rd)["Office D"]["asks"][0]["value"] is None
     with pytest.raises(Exception):
         actions.writes(rd, {"do": "fire", "key": "beside", "rooms": [d["id"]], "value": d["id"]})
+
+
+
+def test_a_room_named_as_beside_stays_until_the_read_finds_that_room():
+    """The architect named Office B as sharing a wall with the Dining room. A later read that finds Office A beside the
+    Dining room, but still not Office B, keeps the Dining / Office B card: that wall is never dropped unchecked."""
+    a, b, c = office("Office A"), office("Office B"), dining()
+    for sides in ([(a, b, wall(None))], [(a, b, wall(None)), (a, c, wall("3 HR"))]):
+        rd = model(a, b, c, approach="separated", system="None", sides=sides)
+        rd["building"]["fire_protection"] = f"beside:{c['id']}={b['id']}"
+        f = fire(rd)
+        assert not f["done"] and any(c["name"] in x["name"] and b["name"] in x["name"] for x in f["boundaries"])
+
+
+
+def test_a_room_named_as_beside_that_is_gone_is_said():
+    """The room named was taken out of the model: the question comes back, saying why, and never passes."""
+    a, c = office("Office A"), dining()
+    rd = model(a, c, approach="separated", system="None", sides=[])
+    rd["building"]["fire_protection"] = f"beside:{c['id']}=gone"
+    card = next(x for x in fire(rd)["boundaries"] if x["id"] == f"beside:{c['id']}")
+    assert card["status"] != "pass" and any("isn't placed on this floor" in n for n in card["notes"])
+
