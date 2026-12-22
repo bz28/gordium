@@ -297,7 +297,7 @@ STOPS = {
     "area_mechanical_maybe_storage": "the room {name} is marked Gordium: Use Other beside Gordium: Function Accessory "
                                      "storage or mechanical equipment room: it may be a storeroom, an accessory "
                                      "occupancy (508.2), so the story's accessory area isn't known (Gordium: Use "
-                                     "Workroom says a mechanical room; Accessory storage counts it)",
+                                     "Workroom says a mechanical room; Gordium: Use Accessory storage counts it)",
     "area_not_covered": "{sf} sq ft of {name} inside its exterior walls is in no room (an open area, such as parking "
                         "under the building, may be an accessory occupancy no room shows): the story's accessory area "
                         "isn't known",

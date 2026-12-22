@@ -34,6 +34,9 @@ PASS_REVIEW = {"general.bc_1010_2_8_panic_hardware", "general.bc_table_1006_2_1_
 # 1003.2's ceiling heights (merge train 5's #382, measured at 108 in, pass in the new building): Chapter 10 rules the
 # Existing Building Code is never stricter on (801.4's 7 ft is looser), walked in merge train 6, so their passes stand
 STAND |= {"general.bc_1003_2_ceiling_height", "general.bc_1003_2_ceiling_height_corridors"}
+# GOD-129: 508.2.3 passes in the new building (no accessory occupancy, the four-unit's expected.yaml); under a change
+# of occupancy it turns to review like the other Chapter 5 passes the Existing Building Code doesn't walk
+PASS_REVIEW |= {"general.bc_508_2_3_accessory_area"}
 FAIL_STANDS = {"general.bc_table_1006_2_1_r2"}
 FAIL_REVIEW = {"general.bc_903_2_8_group_r_sprinklers"}
 

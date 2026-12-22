@@ -20,7 +20,9 @@ PASSES = {"general.bc_1007_1_1_remoteness", "general.bc_1007_1_1_space_remotenes
           "general.bc_1007_1_2_space_three_or_more", "general.bc_1006_2_1_1_three_or_more_exits",
           "general.bc_1020_5_dead_end_other_groups", "general.bc_1010_1_1_door_height", "general.bc_1010_2_8_panic_hardware",
           # 1003.2 (2026-12-01): every room's and the corridor's 9 ft ceiling, 108 in, at least 90 in
-          "general.bc_1003_2_ceiling_height", "general.bc_1003_2_ceiling_height_corridors"}
+          "general.bc_1003_2_ceiling_height", "general.bc_1003_2_ceiling_height_corridors",
+          # GOD-129: no accessory occupancy on either story (expected.yaml)
+          "general.bc_508_2_3_accessory_area"}
 
 
 def test_stated_a_new_building_the_hand_worked_passes_stand(got, expected):
