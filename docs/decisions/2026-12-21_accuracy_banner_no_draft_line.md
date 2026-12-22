@@ -21,15 +21,14 @@ GOD-122, decided by Ben on 2026-12-21 (Dec 21 readiness batch, GOD-118).
    No spot grades sent: "not set"; some: "3 spot grades (finished)" (`test_revit_accuracy_header.py`).
 3. **No "draft rules" sentence anywhere.** Taken out of the pane's Details, Project details' Summary step, the saved
    Summary, the ribbon's About, the workbook's zoning worksheet note and Codes summary, and the checker's header (so
-   Rhino's panel no longer leads its second line with "Draft rulebook"). The Summary keeps its heading "Not a permit or
+   Rhino's panel no longer leads its second line with "Draft rulebook"), the permit sheets' footer and the Rhino report's
+   title. The Summary keeps its heading "Not a permit or
    an approval; every needs review is for the architect". Nothing about the rules themselves changes: they stay
    `status: draft` and the approval fields stay in the format, unused (CLAUDE.md principle 2).
 
-## Not changed here
-
-Two other places still say "draft rules": the permit sheets' footer ("Prepared with Gordium: draft rules, verify before
-submission", `permit_sheets/sheets.py`) and the Rhino report's title ("… (draft rules, checked by code)",
-`project_report/report.py`). They were not in Ben's list; left for his call.
+Also the permit sheets' footer ("Prepared with Gordium: verify before submission", `permit_sheets/sheets.py`) and the
+Rhino report's title ("GORDIUM | … (checked by code)", `project_report/report.py`): Ben, 2026-12-21, "remove" everywhere.
+"Not a permit or an approval" stays wherever it already appears.
 
 ## How we know
 

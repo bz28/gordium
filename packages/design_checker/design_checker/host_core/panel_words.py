@@ -5,7 +5,7 @@ unchanged). Python 3.9 and the standard library only: Rhino 8 imports this into 
 where none of the .venv's packages are installed."""
 
 
-__all__ = ['panel_header', 'status_words', 'row_name', 'USE_STATED', 'list_cells', 'list_values', 'highlight',
+__all__ = ['panel_header', 'status_second', 'status_words', 'row_name', 'USE_STATED', 'list_cells', 'list_values', 'highlight',
     'red_last', 'newly_failing', 'WORKED_OUT', 'detail_parts', 'coloured_info', 'labels_on', 'context_shown',
     'yard_label_shown', 'legend_text', 'COLUMN_DELTA', 'CELL_FRACTIONS', 'cell_text', 'shorten', 'link_text',
     'height_limit_text', 'WAITING', 'WAITING_RGB', 'headline_state', 'headline_mark', 'headline_rgb', 'list_tree',
@@ -19,6 +19,15 @@ def panel_header(head):
     head = head or {}
     return {"above": [head.get("place") or "Gordium"],
             "below": [head.get("lot") or "", head.get("grade") or ""]}
+
+
+def status_second(head):
+    """The status box's second row: the header's lot and grade lines where they warn (approximate, not set, existing),
+    joined; none at all where nothing warns, never a blank row (GOD-122: the "Draft rulebook" that led it is gone)."""
+    head = head or {}
+    second = [t for t in (head.get("lot") or "", head.get("grade") or "")
+              if "approximate" in t or "not set" in t or "existing" in t]
+    return [" · ".join(second)] if second else []
 
 
 def status_words(item):

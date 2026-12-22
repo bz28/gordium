@@ -755,7 +755,7 @@ def _report(t: dict, view: dict, report_path: Path, site_file: "Path | list[Path
             rule_ids=(), which_code: dict | None = None) -> None:
     """The architects'-format workbook (PR 10), saying what the panel says (spec I1, I2): each rule's Error and
     Comparison are its items' most cautious status (a rule the panel shows as needing review is never PASS here),
-    and a Check tab lists every item, the summary, the draft-rulebook label and the lot and grade sources. In front
+    and a Check tab lists every item, the summary and the lot and grade sources. In front
     of them, the tabs an architect submits (Export to Excel, excel_export): the City's zoning worksheet filled in from
     the check, then the building codes' summary and one tab per chapter checked; it opens on the worksheet."""
     from rule_export.workbook import title, write_block

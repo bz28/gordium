@@ -39,3 +39,15 @@ def test_a_revit_check_with_spot_grades_says_how_many_never_not_set():
 def test_the_header_says_no_draft_line():
     """GOD-122 (Ben, 2026-12-21): the draft notice is gone from the checker's header, everywhere it was shown."""
     assert not hasattr(present, "DRAFT")
+
+
+def test_rhinos_status_box_has_no_draft_row_and_no_blank_row():
+    """GOD-122 review round 1: with the draft line gone, a surveyed lot and a set grade gave the Rhino status box a blank
+    second row; the panel's header unpacked three lines below it (a draft one among them) and crashed on two."""
+    from design_checker.host_core import panel_words
+    assert panel_words.status_second({"lot": "Lot lines: survey", "grade": "Grade: 6 spot grades (finished)"}) == []
+    assert panel_words.status_second({"lot": "Lot lines: tax map, approximate (±2'-0\")", "grade": "Grade: not set"}) == [
+        "Lot lines: tax map, approximate (±2'-0\") · Grade: not set"]
+    assert panel_words.status_second({}) == []
+    assert panel_words.panel_header({"lot": "Lot lines: survey", "grade": "Grade: not set"})["below"] == [
+        "Lot lines: survey", "Grade: not set"]

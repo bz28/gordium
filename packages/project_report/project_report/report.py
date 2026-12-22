@@ -488,7 +488,7 @@ def build(t: dict) -> Workbook:
     _note(ws, ws.cell(row=4, column=key + 1).coordinate, "where each value comes from, and the city's own words")
 
     ws = wb.create_sheet(OUTPUT_TAB)
-    title(ws, f"GORDIUM | {t['title']} (draft rules, checked by code)")
+    title(ws, f"GORDIUM | {t['title']} (checked by code)")   # no "draft rules" (GOD-122)
     first_ours = len(OUTPUT_HEADERS) + 1
     _note(ws, ws.cell(row=1, column=first_ours).coordinate, "Why, and the city's own words")
     columns = list(zip(OUTPUT_HEADERS + OUTPUT_SHOWN, OUTPUT_SHOWN_WIDTHS))

@@ -713,8 +713,7 @@ def _header(parts, view, error, out_of_date, job=None, cancelled=False, checking
         waiting = view is not None and logic.headline_state(view) == logic.WAITING
         h.AddRow(_wide((view or {}).get("summary") or "No check yet", eto_status_color(logic.WAITING) if waiting
                        else None, bold=True, size=15))
-    draft, lot, grade = lines["below"]
-    h.AddRow(_wide(draft, eto_status_color("needs_review"), size=11))
+    lot, grade = lines["below"]            # no draft line above them (GOD-122, Ben 2026-12-21)
     h.AddRow(_wide(lot, size=11))          # each fact on its line, its buttons below it: a
     h.AddRow(_wide(grade, size=11))        # button beside a long line ran off the panel
     if head.get("main"):                   # several buildings: which is measured, and a way to change it

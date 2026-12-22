@@ -21,7 +21,7 @@ gets its own set, as an examiner reads a commercial set
 Files: one SVG per sheet, `permit_sheets.pdf` (every sheet, 11 x 17 in), `code_analysis.csv` (every rule's own row,
 with "Shown on G-001 as" naming its line on the sheet), `escape_window_schedule.csv` and `permit_sheets.xlsx`. Each sheet has a title block: project, address, date, the
 rulebook (file, sha256, "draft"), the rules and code fingerprints, the interior's fingerprint, a blank stamp box,
-and **"Prepared with Gordium: draft rules, verify before submission"**. Plain code, no AI; no new dependency (SVG
+and **"Prepared with Gordium: verify before submission"**. Plain code, no AI; no new dependency (SVG
 and PDF are written by `draw.py`, the XLSX by openpyxl as `project_report` does). The design and its review:
 [docs/permit_sheets/plan.md](../../docs/permit_sheets/plan.md).
 

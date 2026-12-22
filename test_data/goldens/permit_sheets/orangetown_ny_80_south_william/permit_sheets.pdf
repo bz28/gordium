@@ -13,7 +13,7 @@ endobj
 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>
 endobj
 5 0 obj
-<< /Length 21775 >>
+<< /Length 21814 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -352,8 +352,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 119.4 Td (read yet: area well area, below grad
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -386,23 +386,24 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (40fa0) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (a194b9b06d0f184b38d27701f617f506f544fb6758f83b06d61a7ec858b23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (3f2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 459.9 m 1202.4 459.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 451.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 442.9 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (ee3159c5c5ce817a0a08dabf077486dd25be337a0b42b40b0b672213a9b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (b41bb) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 424.9 m 1202.4 424.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 416.9 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 407.9 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 383.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 381.9 m 1202.4 381.9 l S
+0.55 0.55 0.55 RG 1008 373.9 m 1202.4 373.9 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 373.9 m 1194.4 373.9 l 1194.4 276.7 l 1016 276.7 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 323.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 365.9 m 1194.4 365.9 l 1194.4 268.7 l 1016 268.7 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 315.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (CODE ANALYSIS: EGRESS \(1 OF 5\)) Tj ET
@@ -414,7 +415,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 5 0 R >>
 endobj
 7 0 obj
-<< /Length 23627 >>
+<< /Length 23666 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -783,8 +784,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 40.4 Td (prevention device, or none\)) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -817,23 +818,24 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (40fa0) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (a194b9b06d0f184b38d27701f617f506f544fb6758f83b06d61a7ec858b23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (3f2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 459.9 m 1202.4 459.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 451.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 442.9 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (ee3159c5c5ce817a0a08dabf077486dd25be337a0b42b40b0b672213a9b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (b41bb) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 424.9 m 1202.4 424.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 416.9 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 407.9 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 383.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 381.9 m 1202.4 381.9 l S
+0.55 0.55 0.55 RG 1008 373.9 m 1202.4 373.9 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 373.9 m 1194.4 373.9 l 1194.4 276.7 l 1016 276.7 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 323.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 365.9 m 1194.4 365.9 l 1194.4 268.7 l 1016 268.7 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 315.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (CODE ANALYSIS: EGRESS \(2 OF 5\)) Tj ET
@@ -845,7 +847,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 7 0 R >>
 endobj
 9 0 obj
-<< /Length 29990 >>
+<< /Length 30029 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1363,8 +1365,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 106.4 Td (interconnected or hard-wired \(BO102
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -1397,23 +1399,24 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (40fa0) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (a194b9b06d0f184b38d27701f617f506f544fb6758f83b06d61a7ec858b23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (3f2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 459.9 m 1202.4 459.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 451.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 442.9 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (ee3159c5c5ce817a0a08dabf077486dd25be337a0b42b40b0b672213a9b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (b41bb) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 424.9 m 1202.4 424.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 416.9 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 407.9 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 383.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 381.9 m 1202.4 381.9 l S
+0.55 0.55 0.55 RG 1008 373.9 m 1202.4 373.9 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 373.9 m 1194.4 373.9 l 1194.4 276.7 l 1016 276.7 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 323.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 365.9 m 1194.4 365.9 l 1194.4 268.7 l 1016 268.7 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 315.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (CODE ANALYSIS: EGRESS \(3 OF 5\)) Tj ET
@@ -1425,7 +1428,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 9 0 R >>
 endobj
 11 0 obj
-<< /Length 27082 >>
+<< /Length 27121 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -1903,8 +1906,8 @@ BT /F1 7 Tf 0.1 0.1 0.1 rg 745.07 123.9 Td (name in the CSV\)) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -1937,23 +1940,24 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (40fa0) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (a194b9b06d0f184b38d27701f617f506f544fb6758f83b06d61a7ec858b23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (3f2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 459.9 m 1202.4 459.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 451.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 442.9 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (ee3159c5c5ce817a0a08dabf077486dd25be337a0b42b40b0b672213a9b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (b41bb) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 424.9 m 1202.4 424.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 416.9 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 407.9 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 383.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 381.9 m 1202.4 381.9 l S
+0.55 0.55 0.55 RG 1008 373.9 m 1202.4 373.9 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 373.9 m 1194.4 373.9 l 1194.4 276.7 l 1016 276.7 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 323.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 365.9 m 1194.4 365.9 l 1194.4 268.7 l 1016 268.7 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 315.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (CODE ANALYSIS: EGRESS \(4 OF 5\)) Tj ET
@@ -1965,7 +1969,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 11 0 R >>
 endobj
 13 0 obj
-<< /Length 17890 >>
+<< /Length 17929 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (CODE ANALYSIS: EGRESS \(CONTINUED\)) Tj ET
 0.6 w [] 0 d
@@ -2192,8 +2196,8 @@ BT /F1 6 Tf 0.35 0.35 0.35 rg 68 179.9 Td (the code's words, is in code_analysis
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -2226,23 +2230,24 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (40fa0) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (a194b9b06d0f184b38d27701f617f506f544fb6758f83b06d61a7ec858b23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (3f2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 459.9 m 1202.4 459.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 451.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 442.9 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (ee3159c5c5ce817a0a08dabf077486dd25be337a0b42b40b0b672213a9b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (b41bb) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 424.9 m 1202.4 424.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 416.9 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 407.9 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 383.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 381.9 m 1202.4 381.9 l S
+0.55 0.55 0.55 RG 1008 373.9 m 1202.4 373.9 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 373.9 m 1194.4 373.9 l 1194.4 276.7 l 1016 276.7 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 323.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 365.9 m 1194.4 365.9 l 1194.4 268.7 l 1016 268.7 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 315.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (CODE ANALYSIS: EGRESS \(5 OF 5\)) Tj ET
@@ -2254,7 +2259,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 13 0 R >>
 endobj
 15 0 obj
-<< /Length 10864 >>
+<< /Length 10903 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (LIFE-SAFETY PLAN: FLOOR AT 0'-0") Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -2372,8 +2377,8 @@ BT /F1 6 Tf 0 0 0 rg 771.4 408.9 Td (Outside) Tj ET
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -2406,23 +2411,24 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (40fa0) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (a194b9b06d0f184b38d27701f617f506f544fb6758f83b06d61a7ec858b23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (3f2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 459.9 m 1202.4 459.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 451.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 442.9 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (ee3159c5c5ce817a0a08dabf077486dd25be337a0b42b40b0b672213a9b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (b41bb) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 424.9 m 1202.4 424.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 416.9 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 407.9 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 383.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 381.9 m 1202.4 381.9 l S
+0.55 0.55 0.55 RG 1008 373.9 m 1202.4 373.9 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 373.9 m 1194.4 373.9 l 1194.4 276.7 l 1016 276.7 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 323.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 365.9 m 1194.4 365.9 l 1194.4 268.7 l 1016 268.7 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 315.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (LIFE-SAFETY PLAN) Tj ET
@@ -2434,7 +2440,7 @@ endobj
 << /Type /Page /Parent 2 0 R /MediaBox [0 0 1224 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 15 0 R >>
 endobj
 17 0 obj
-<< /Length 40415 >>
+<< /Length 40454 >>
 stream
 BT /F2 14 Tf 0 0 0 rg 68 744.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
 BT /F2 7.5 Tf 0.54 0.33 0 rg 68 728.4 Td (Egress result: NEEDS REVIEW) Tj ET
@@ -3192,8 +3198,8 @@ BT /F1 6 Tf 0.35 0.35 0.35 rg 68 68.4 Td (its normal operation; values never rou
 0.1 0.1 0.1 RG 1008 770.4 m 1008 21.6 l S
 1 w [] 0 d
 0.98 0.89 0.88 rg 0.7 0.15 0.12 RG 1016 762.4 m 1194.4 762.4 l 1194.4 728.4 l 1016 728.4 l h B
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: draft rules,) Tj ET
-BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (verify before submission) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 748.4 Td (Prepared with Gordium: verify before) Tj ET
+BT /F2 9 Tf 0.7 0.15 0.12 rg 1020 737.4 Td (submission) Tj ET
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 716.4 Td (PROJECT) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 707.4 Td (Bennington model \(transcribed from) Tj ET
 BT /F2 9 Tf 0.1 0.1 0.1 rg 1016 695.9 Td (public drawings\)) Tj ET
@@ -3226,23 +3232,24 @@ BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 504.9 Td (40fa0) Tj ET
 0.55 0.55 0.55 RG 1008 494.9 m 1202.4 494.9 l S
 BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 486.9 Td (RULES FINGERPRINT AT CHECK) Tj ET
 BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 477.9 Td (new_york/ithaca_city) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (7fbfdc5b7aff6f8125f0ff3e023a0caae1bf64f5ac027aac2730f2b443e5960a) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 469.9 Td (a194b9b06d0f184b38d27701f617f506f544fb6758f83b06d61a7ec858b23) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 461.9 Td (3f2) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 459.9 m 1202.4 459.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 451.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 442.9 Td (0daaa3c4ea30ce1fd489bacb0ba1bee72d16b4be098eee76e3a5aec073d) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (5d484) Tj ET
+0.55 0.55 0.55 RG 1008 451.9 m 1202.4 451.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 443.9 Td (GORDIUM CODE FINGERPRINT AT CHECK) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 434.9 Td (ee3159c5c5ce817a0a08dabf077486dd25be337a0b42b40b0b672213a9b) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 426.9 Td (b41bb) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 424.9 m 1202.4 424.9 l S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 416.9 Td (INTERIOR DRAWING CHECKED) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 407.9 Td (fingerprint) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
-BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
+0.55 0.55 0.55 RG 1008 416.9 m 1202.4 416.9 l S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1016 408.9 Td (INTERIOR DRAWING CHECKED) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 399.9 Td (fingerprint) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 391.9 Td (997a4403a5c5cb53023237adf4ed3d45e3e4ea2b41c0269cf4757019f636) Tj ET
+BT /F1 5.5 Tf 0.1 0.1 0.1 rg 1016 383.9 Td (ad66 \(sha256 of the description as sorted-key JSON, the check's own\)) Tj ET
 0.3 w [] 0 d
-0.55 0.55 0.55 RG 1008 381.9 m 1202.4 381.9 l S
+0.55 0.55 0.55 RG 1008 373.9 m 1202.4 373.9 l S
 0.5 w [2 2] 0 d
-0.55 0.55 0.55 RG 1016 373.9 m 1194.4 373.9 l 1194.4 276.7 l 1016 276.7 l h S
-BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 323.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
+0.55 0.55 0.55 RG 1016 365.9 m 1194.4 365.9 l 1194.4 268.7 l 1016 268.7 l h S
+BT /F1 5.5 Tf 0.35 0.35 0.35 rg 1053.49 315.3 Td (ARCHITECT'S STAMP AND SIGNATURE) Tj ET
 1 w [] 0 d
 0.1 0.1 0.1 RG 1008 104.4 m 1202.4 104.4 l S
 BT /F2 8.5 Tf 0 0 0 rg 1016 90.4 Td (ESCAPE-WINDOW SCHEDULE) Tj ET
@@ -3264,22 +3271,22 @@ xref
 0000000162 00000 n 
 0000000259 00000 n 
 0000000361 00000 n 
-0000022188 00000 n 
-0000022325 00000 n 
-0000046004 00000 n 
-0000046141 00000 n 
-0000076183 00000 n 
-0000076321 00000 n 
-0000103456 00000 n 
-0000103595 00000 n 
-0000121538 00000 n 
-0000121677 00000 n 
-0000132594 00000 n 
-0000132733 00000 n 
-0000173201 00000 n 
-0000173340 00000 n 
+0000022227 00000 n 
+0000022364 00000 n 
+0000046082 00000 n 
+0000046219 00000 n 
+0000076300 00000 n 
+0000076438 00000 n 
+0000103612 00000 n 
+0000103751 00000 n 
+0000121733 00000 n 
+0000121872 00000 n 
+0000132828 00000 n 
+0000132967 00000 n 
+0000173474 00000 n 
+0000173613 00000 n 
 trailer
 << /Size 20 /Root 1 0 R /Info 19 0 R >>
 startxref
-173481
+173754
 %%EOF
