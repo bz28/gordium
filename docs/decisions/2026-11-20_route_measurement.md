@@ -546,6 +546,9 @@ area need review.
    must change to say so (still to do: the meaning on main still says "to the inside of the walls"). Day-care net area: the rooms marked `day_care`, inside their walls (Table
    1004.1.1 "net"); the computed occupant load is that divided by 35, and a stated load below it needs review
    (1004.1.1's exception needs the building official).
+   **Researched 2026-12-21** ([the research note](../research/2026-12-21_floor_area_readings.md) §2, §3): a story's
+   building area is Gordium's reading at the inside face, to confirm, with the outside-face figure shown (the checker
+   follows it in GOD-140); a storage room's area is still open (open question 3).
 9. **Tolerances.** Points within 1/16 in are the same point, as elsewhere in the interior code. Route lengths are
    exact to floating point (decision 2); the greatest over a story carries decision 3's margins (added). A measure is compared with
    its limit as given; a measure exactly at a limit is what the model says (20'-0" is "not more than 20 feet").

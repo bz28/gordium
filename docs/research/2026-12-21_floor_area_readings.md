@@ -23,7 +23,7 @@ named with each quote (so they are second-hand, and say so).
 |---|---|---|
 | 1a. A story's occupant load under a gross factor (and every rule that counts a whole story: its exits, its stairs' capacity, a corridor serving the story) | **A** | The story's whole gross floor area inside its exterior walls, corridors, stairs, closets, toilets and walls included, less the rooms counted by a net factor, divided by the factor |
 | 1b. One room's or one apartment's own occupant load under a gross factor (a space's exits and remoteness, its own door) | **B** | The room's own area inside its walls (an apartment's with its own closets and bathrooms), not grossed up by a share of the building's corridors and stairs: Gordium's reading, shown to confirm |
-| 1c. Two gross factors on one story sharing a corridor | **C**, with a safe default | The shared area at the denser of the two factors (more people): never fewer people than either split gives, so no question is sent |
+| 1c. Two gross factors on one story sharing a corridor | **C**, with a safe default | The shared area at the denser of the two factors (more people): never fewer people than any split gives, so no question is sent (built in GOD-140; until then the checker splits it in proportion to the rooms' areas) |
 | 2. A story's building area (202 AREA, BUILDING; Table 506.2): to the inside or the outside face of the exterior walls | **B** | The inside face: Gordium's reading, shown to confirm, with the outside-face figure shown beside it |
 | 3. A storage room's area (508.2.3's accessory-occupancy 10 percent): inside its walls or to their outer faces | **C** | Still open: not researched here; both readings stay, the less favourable governs |
 
@@ -125,8 +125,8 @@ New York State Department of State, Division of Building Standards and Codes, se
 - **1a, a story's load: A, answered by the law.** 1004.5 divides "the floor area under consideration" by the factor,
   and for a gross factor that area is, by definition, everything inside the exterior walls "without deduction for
   corridors, stairways, ramps, closets, the thickness of interior walls". So a story's people under a gross factor are
-  (the story's gross floor area − the rooms counted by a net factor) / the factor. That is Gordium's upper reading
-  summed over the story. The lower reading (the rooms only) undercounts the story and is dropped for a story's total
+  (the story's gross floor area − the rooms counted by a net factor) / the factor. With one gross factor on the
+  story, that is Gordium's upper reading summed over the story (with two, see 1c). The lower reading (the rooms only) undercounts the story and is dropped for a story's total
   and for anything the whole story uses (its exits, a stair's or exit door's capacity, a corridor serving the story).
   A row that needed review because the rooms-only count passed and the whole count failed now fails: stricter, never a
   false pass.
@@ -138,9 +138,12 @@ New York State Department of State, Division of Building Standards and Codes, se
   (above); and the model code's 107.2.3 asks no per-room count in R-2. Not class A: New York's text doesn't say it in words, and no New
   York interpretation was found. Shown to the architect on every row it decides, with the grossed-up figure beside it.
 - **1c, two gross factors sharing a corridor: C, with a safe default.** Nothing says how a shared corridor is split
-  between, say, residential (200 gross) and accessory storage (300 gross). Gordium counts the shared area at the denser
-  factor: more people than any split gives, so it never passes a story a split would fail. Rare in the buildings
-  Gordium checks; not sent to the architects (it can only make a row stricter).
+  between, say, residential (200 gross) and accessory storage (300 gross). Gordium is to count the area outside every
+  room at the denser factor: more people than any split gives, so it never passes a story a split would fail. Today's
+  checker doesn't yet: it shares that area among the gross rooms in proportion to their areas, each at its own factor
+  (`occupant_load.py`, the story's upper reading), which gives fewer people on such a story; GOD-140 changes it (a
+  door's bound already uses the denser factor). Rare in the buildings Gordium checks; not sent to the architects (the
+  default can only make a row stricter).
 - **The 1004.5.1 increase** isn't part of this question: it is the design's choice, stated (`occupant_load_increased`).
   It stays a reading of its own until stated.
 
@@ -201,6 +204,6 @@ area (T5 in the Dec 21 proposal).
 
 - This note (PR for GOD-139). `docs/decisions/2026-11-20_route_measurement.md` decision 8 and open question 3, and the
   Nov 23 decision's occupant-load line, now point here.
-- The checker (GOD-140, a separate PR): 1a, 1b and 2 as above, each "Gordium's reading, to confirm" where class B, and
-  the 1004.5.1 increase as a reading of its own.
+- The checker (GOD-140, a separate PR): 1a, 1b, 1c's default and 2 as above, each "Gordium's reading, to confirm"
+  where class B, and the 1004.5.1 increase as a reading of its own.
 - The wording (GOD-141, a separate PR): a row names an open reading only where the reading could decide it.
