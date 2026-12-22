@@ -780,3 +780,53 @@ def test_the_renderers_sample_floor_is_the_designs():
     assert got == {**{r: cr.CONNECTS for r in ("dining", "bar", "apt", "mech", "banq", "shop", "kitchen", "lounge")}, "staff": cr.NO_ROUTE, "cloak": cr.CROSSES}
     assert [(e["n"], e["exit"]["value"]) for e in answer["levels"][0]["exits"]] == [(1, "Yes"), (13, "Yes")]       # in the doors' order on the floor
     assert (answer["levels"][0]["doors"], answer["levels"][0]["joins"], answer["levels"][0]["unanswered"]) == (13, 1, [])
+
+
+# ---- a door into an enclosed space with no Room (the Revit run of all seven steps, D2) -------------------------------------
+
+def _rac_third_floor(told: bool):
+    """Autodesk's sample rac_advanced, third floor, as the add-in read it: Men (307) and Women (308) open into a 44 sf
+    vestibule with no Room placed, both doors answered "an exit" in Step 07 and ticked in Step 06."""
+    import pathlib
+    rd = json.loads((pathlib.Path(__file__).parent / "reads" / "rac_advanced_third_floor.json").read_text(encoding="utf-8"))
+    toilets = {r["id"] for r in rd["rooms"] if r["number"] in ("307", "308")}
+    doors = [d for d in rd["connect"]["doors"] if set(d["sides"]) & toilets]
+    assert len(doors) == 2 and all(None in d["sides"] for d in doors)
+    for d in rd["connect"]["doors"]:                # each answer with the door's place, so nothing but the space beyond holds it
+        if d["connect"] and "exit=" in d["connect"] and "at=" not in d["connect"]:
+            d["connect"] = d["connect"].replace("; on=", f"; at={cr.place(d['at'])}; on=")
+    if told:                                        # as the add-in now reads it: each area with the doors that open into it
+        for a in rd["empty_areas"]:
+            a["doors"] = [d["id"] for d in doors] if round(a["area_sf"]) == 44 else []
+    return rd, toilets, [d["id"] for d in doors]
+
+
+def test_a_door_into_an_enclosed_space_with_no_room_is_never_outside_nor_an_exit_and_holds_both_steps():
+    for told in (True, False):
+        rd, toilets, doors = _rac_third_floor(told)
+        got = stage1.check(rd)
+        offered = {e["id"] for lv in got["connect"]["levels"] for e in lv["exits"] if e["exit"]["leads"] == cr.OUTSIDE}
+        assert not offered & set(doors)
+        assert bool(offered) == told                # the floor's other doors with no room beyond: offered once the read tells them apart
+        for i in (i for i in got["connect"]["items"] if i["room"] in toilets):
+            assert i["verdict"] == cr.NEEDS and i["filter"] == "needs_input", i["name"]
+            assert ("opens into an enclosed space with no Room: place a Room there" in i["reason"]) == told and "outside" not in i["reason"]
+            assert "place a Room there" in i["reason"]
+        cards = [c for c in got["exits"]["rooms"] if c["room"] in toilets]
+        assert len(cards) == 2
+        for c in cards:                             # Step 06, with its tick on that very door: no pass
+            assert (c["k"], c["traced"]) == ("confirm", False) and "place a Room there" in c["why"], c["name"]
+        assert not got["steps"]["6"]["done"] and not got["steps"]["7"]["done"]
+
+
+def test_with_the_enclosed_spaces_unread_no_door_with_no_room_beyond_is_taken_for_the_outside():
+    rd = floor({"a": "office"}, [("a", None, EXIT)])
+    assert rows(rd)["a"]["verdict"] == cr.CONNECTS
+    area = {"id": "s", "level": "L1", "area_sf": 44.0, "at": [5.0, 5.0]}
+    for areas in (None, [area], [{**area, "doors": "d1"}], [{**area, "doors": [1]}]):
+        got = stage1.check({**rd, "empty_areas": areas})["connect"]
+        assert got["items"][0]["verdict"] == cr.NEEDS and not got["levels"][0]["exits"], areas
+    assert cr._no_room({"empty_areas": "none"}) == (set(), True) and cr._no_room({}) == (set(), True) and cr._no_room({"empty_areas": [7]})[1] is True
+    assert rows({**rd, "empty_areas": [{**area, "doors": []}, {**area, "id": "t", "level": "L2"}]})["a"]["verdict"] == cr.CONNECTS
+    got = stage1.check({**rd, "empty_areas": [{**area, "doors": ["d1"]}]})["connect"]
+    assert got["items"][0]["verdict"] == cr.NEEDS and "Door 1 on its way can't be followed: it opens into an enclosed space with no Room: place a Room there." in got["items"][0]["reason"]

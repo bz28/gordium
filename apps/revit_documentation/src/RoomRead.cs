@@ -417,6 +417,43 @@ internal static class RoomRead
         catch (Autodesk.Revit.Exceptions.InvalidOperationException) { return null; }   // a sliver: kept with no point, never dropped
     }
 
+    /// <summary>Which doors open into each enclosed area with no Room (step 07: such a door has no Room beyond it, yet it
+    /// doesn't lead outside). Inside the read's own transaction, which is rolled back: a Room is put in each area for a
+    /// moment and Revit is asked which doors it then finds beside it, and whether a point just past each door with a side
+    /// to no Room is in it. An area Revit won't take a Room in, or any refusal, leaves `doors` out: the checker then holds
+    /// every door of that level with no Room beyond, never taking it for the outside.</summary>
+    private static void DoorsInto(Document doc, Phase phase, List<(JsonObject Area, PlanCircuit Circuit)> empty)
+    {
+        if (empty.Count == 0)
+            return;
+        try
+        {
+            var placed = new List<(Room Room, JsonObject Area, HashSet<string> Doors)>();
+            foreach (var (area, circuit) in empty)
+                try { placed.Add((Placed(doc, phase, circuit), area, [])); }
+                catch (Autodesk.Revit.Exceptions.ApplicationException) { }      // its doors stay untold
+            doc.Regenerate();
+            foreach (var d in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>())
+            {
+                var (a, b) = ConnectRead.Sides(d, phase);
+                foreach (var p in placed.Where(p => a?.Id == p.Room.Id || b?.Id == p.Room.Id))
+                    p.Doors.Add(d.UniqueId);
+                if (a is not null && b is not null || d.Location is not LocationPoint { Point: { } at } || d.FacingOrientation is not { } face || face.IsZeroLength())
+                    continue;
+                var reach = ((d.Host as Wall)?.Width ?? 1) / 2 + 1;         // a foot past the wall's face, on each side
+                foreach (var p in placed)
+                {
+                    var z = (doc.GetElement(p.Room.LevelId) as Level)?.ProjectElevation + 3 ?? at.Z + 3;
+                    if (new[] { reach, -reach }.Any(by => p.Room.IsPointInRoom(new XYZ(at.X + by * face.X, at.Y + by * face.Y, z))))
+                        p.Doors.Add(d.UniqueId);
+                }
+            }
+            foreach (var p in placed)
+                p.Area["doors"] = new JsonArray([.. p.Doors.Order().Select(id => (JsonNode?)JsonValue.Create(id))]);
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException) { }
+    }
+
     /// <summary>Enclosed areas with no Room, by level. Revit gives a level's plan topology only in a document it can change,
     /// so it is read inside a transaction that is rolled back (RevitInterior.Areas); null for a level Revit refuses.</summary>
     private static JsonArray? EmptyAreas(Document doc, Phase? phase, List<Level> levels)
@@ -424,6 +461,7 @@ internal static class RoomRead
         if (phase is null || doc.IsReadOnly || doc.IsModifiable)
             return null;
         var found = new JsonArray();
+        var empty = new List<(JsonObject Area, PlanCircuit Circuit)>();
         using var t = new Transaction(doc, "Gordium: read the enclosed areas");
         t.Start();
         try
@@ -432,13 +470,16 @@ internal static class RoomRead
             {
                 if (doc.get_PlanTopology(level, phase)?.Circuits is not { } circuits)
                     return null;
-                foreach (var c in circuits.Cast<PlanCircuit>().Where(c => !c.IsRoomLocated))
+                foreach (var c in circuits.Cast<PlanCircuit>().Where(c => !c.IsRoomLocated).ToList())
                 {
                     var at = Inside(c);
-                    found.Add(new JsonObject { ["id"] = SpaceId(level, c, at), ["level"] = level.UniqueId, ["area_sf"] = c.Area,
-                                               ["at"] = at is null ? null : new JsonArray(at.U, at.V) });
+                    var area = new JsonObject { ["id"] = SpaceId(level, c, at), ["level"] = level.UniqueId, ["area_sf"] = c.Area,
+                                                ["at"] = at is null ? null : new JsonArray(at.U, at.V) };
+                    found.Add(area);
+                    empty.Add((area, c));
                 }
             }
+            DoorsInto(doc, phase, empty);
             return found;
         }
         catch (Autodesk.Revit.Exceptions.ApplicationException) { return null; }

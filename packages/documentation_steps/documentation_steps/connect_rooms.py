@@ -153,6 +153,7 @@ class Door:
     mark: str | None = None
     leads: str | None = None        # set for a door that may be an exit: OUTSIDE, or the stair's room id
     broken: str | None = None       # why nothing is followed through it
+    void: bool = False              # its no-room side is, or may be, an enclosed space with no Room: never "outside", never an exit
     holder: str | None = None       # a join: the room whose mark keeps whether the two rooms are open to each other
     key: str | None = None          # a join: that answer's key in the mark ("open:<the other room's id>")
 
@@ -213,6 +214,7 @@ def floors(read: dict, levels: list[dict], rooms: list) -> dict | None:
         return None                     # no doors read, or a read that isn't in its format: the page stops, nothing is traced
     points = {r.get("id"): r for r in got.get("rooms") or [] if isinstance(r, dict)}
     every = {r.id: r for r in rooms}
+    into, untold = _no_room(read)
     out = {}
     for lv in levels:
         f = Floor(lv)
@@ -262,12 +264,42 @@ def floors(read: dict, levels: list[dict], rooms: list) -> dict | None:
                 d.said = {"open": f.spaces[d.holder].said.get(d.key)}
                 continue
             stairs = [s for s in d.sides if s is not None and _is(f.spaces[s].use, "stair")]
-            if None in d.sides:
+            if None in d.sides and (d.id in into or untold is True or lv["id"] in untold):
+                # no Room beyond it, and what is beyond is (or may be) a walled-in space, not the outside: it is never
+                # offered as an exit, and whatever was answered on it doesn't count, until a Room is placed there
+                d.void, d.broken = True, VOID if d.id in into else VOID_UNTOLD
+                for s in d.sides:
+                    if s is not None:
+                        f.of[s].remove(d)
+            elif None in d.sides:
                 d.leads = OUTSIDE
             elif len(stairs) == 1:
                 d.leads = stairs[0]
         out[lv["id"]] = f
     return out
+
+
+VOID = "it opens into an enclosed space with no Room: place a Room there"
+VOID_UNTOLD = ("it has no Room beyond, and this floor has an enclosed space with no Room that Gordium couldn't tell its doors for: "
+               "place a Room there, or check again")
+
+
+def _no_room(read: dict) -> tuple:
+    """The doors that open into an enclosed area with no Room (the read's `empty_areas[].doors`), and the levels where
+    that can't be told: an area listed without its doors. True in place of the levels when the areas weren't read at all."""
+    areas = read.get("empty_areas")
+    if not isinstance(areas, list):
+        return set(), True
+    into, untold = set(), set()
+    for a in areas:
+        doors = a.get("doors") if isinstance(a, dict) else None
+        if isinstance(doors, list) and all(isinstance(d, str) for d in doors):
+            into.update(doors)
+        elif isinstance(a, dict) and isinstance(a.get("level"), str):
+            untold.add(a["level"])
+        else:
+            return into, True
+    return into, untold
 
 
 # ---- judging a door and a space, for the room the way out starts in ----------------------------------------------------
@@ -543,6 +575,12 @@ def tick(f: Floor | None, room: str, space: str | None, ways, ticked=(), measure
             return None, None                   # a room Step 07 has no row for: it has no word on it
         o, by_id = f.spaces[room], {d.id: d for d in f.doors if not d.join}
         doors, via = [*measured.get("doors", []), *measured.get("via_doors", [])], list(measured.get("via", []))
+        # a door Step 06 measured to, or has ticked as leading to an exit, that opens into a walled-in space with no Room:
+        # nothing beyond it is known, so no tick passes it
+        ended = [w.split(":", 1)[1] if isinstance(w, str) and w.startswith("stair:") else w for w in (ways if isinstance(ways, list) else [])]
+        for d in (by_id[d] for d in [*doors, *ended] if isinstance(d, str) and d in by_id):
+            if d.void:
+                return False, f"{d.label}: {d.broken}. Until then a tick here can't pass it (see Step 07)."
         if not measured.get("doors") or any(d not in by_id or by_id[d].broken for d in doors) or any(v not in f.spaces for v in via) \
                 or any(room not in by_id[d].sides for d in measured["doors"]) or any(not set(via) & set(by_id[d].sides) for d in measured.get("via_doors", [])):
             return None, None                   # which doors the line used can't be told

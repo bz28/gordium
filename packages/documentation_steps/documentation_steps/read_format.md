@@ -77,6 +77,7 @@ Every room with an area in another phase is counted, on every level of the model
 | `level` | string | Level id | Never |
 | `area_sf` | number | Area | Never |
 | `at` | array `[x, y]` | A point inside the space, in feet | Revit gives no inside point, as with a sliver |
+| `doors` | array of door ids | The doors that open into the space (Step 07: such a door has no Room beyond, yet doesn't lead outside). `[]` when none does | Absent when the add-in couldn't tell (or is older): every door of that level with no Room beyond is then held, never taken for the outside |
 
 The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq ft are grouped by level. A space with no point cannot be marked "Not a room".
 

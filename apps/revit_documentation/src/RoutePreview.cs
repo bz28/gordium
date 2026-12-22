@@ -123,7 +123,7 @@ internal sealed class RoutePreview : IDirectContext3DServer
                     for (var n = 1; n < r.Points.Count; n++)
                     {
                         var (a, b) = (At(r.Points[n - 1]), At(r.Points[n]));
-                        legs.Add((a, b, half));
+                        legs.AddRange(Dashes(a, b).Select(d => (d.A, d.B, half)));
                         if (same.Key.Faint || a.DistanceTo(b) < 6)
                             continue;
                         // an arrowhead half way along, pointing to the exit
@@ -132,8 +132,9 @@ internal sealed class RoutePreview : IDirectContext3DServer
                         legs.Add((mid, mid - along * 1.2 + side * 0.9, half * 0.8));
                         legs.Add((mid, mid - along * 1.2 - side * 0.9, half * 0.8));
                     }
-                if (Bands(legs, Colour(same.Key.State), same.Key.Faint ? 0.6 : 0.1) is { } fill)
-                    fills.Add(fill);
+                foreach (var some in legs.Chunk(8000))                  // four points a leg, numbered in 16 bits
+                    if (Bands([.. some], Colour(same.Key.State), same.Key.Faint ? 0.6 : 0.1) is { } fill)
+                        fills.Add(fill);
             }
         // where a way is ruled out: a cross, on an open room's own ways
         var crosses = _drawing.Routes.Where(r => r.Level == level && !r.Faint).SelectMany(r => r.Stops).Distinct().Select(At)
@@ -141,6 +142,18 @@ internal sealed class RoutePreview : IDirectContext3DServer
         if (Bands(crosses, Look.Hex(PanelTokens.TreeFail), 0.05) is { } cross)
             fills.Add(cross);
         return fills;
+    }
+
+    /// <summary>A link from a room to a door, or door to door, is a straight line that may cross walls: it is not the path
+    /// walked, so it is drawn dashed (2 ft on, 1.5 ft off; at most 200 dashes a link) and the page says so.</summary>
+    internal static IEnumerable<(XYZ A, XYZ B)> Dashes(XYZ a, XYZ b)
+    {
+        var length = a.DistanceTo(b);
+        if (length < 1e-6)
+            yield break;
+        var (along, on) = ((b - a) / length, Math.Max(2.0, length / 200 * 4 / 7));
+        for (var at = 0.0; at < length; at += on * 1.75)
+            yield return (a + along * at, a + along * Math.Min(at + on, length));
     }
 
     /// <summary>Straight legs drawn as bands astride their lines, so a route reads at any plan scale.</summary>
@@ -196,19 +209,32 @@ internal sealed class RoutePreview : IDirectContext3DServer
         Unbadge();
         if (_drawing.Doors.Count == 0 || ui.ActiveView is not ViewPlan { GenLevel: { } level } view)
             return;
-        var on = TemporaryGraphicsManager.GetTemporaryGraphicsManager(ui.Document);
-        _badged = ui.Document;
-        foreach (var d in _drawing.Doors.Where(d => d.Level == level.UniqueId))
-            _badges.Add(on.AddControl(new InCanvasControlData(Picture(d), new XYZ(d.X, d.Y, level.ProjectElevation)), view.Id));
+        // The numbers are an overlay, never in the model, and need no transaction; yet Revit has once refused one with
+        // "Attempt to modify the model outside of transaction" (seen once, right after another job; not reproduced).
+        // They are decoration: a refusal leaves them off until the view is next seen, and is never an error on the page.
+        try
+        {
+            if (ui.Document.IsModifiable || ui.Document.IsReadOnly)
+                return;                     // something else has the document open for a change: next time
+            var on = TemporaryGraphicsManager.GetTemporaryGraphicsManager(ui.Document);
+            _badged = ui.Document;
+            foreach (var d in _drawing.Doors.Where(d => d.Level == level.UniqueId))
+                _badges.Add(on.AddControl(new InCanvasControlData(Picture(d), new XYZ(d.X, d.Y, level.ProjectElevation)), view.Id));
+        }
+        catch (Autodesk.Revit.Exceptions.ApplicationException) { Unbadge(); }
     }
 
     private void Unbadge()
     {
         if (_badged is { IsValidObject: true } && _badges.Count > 0)
         {
-            var on = TemporaryGraphicsManager.GetTemporaryGraphicsManager(_badged);
-            foreach (var n in _badges)
-                on.RemoveControl(n);
+            try
+            {
+                var on = TemporaryGraphicsManager.GetTemporaryGraphicsManager(_badged);
+                foreach (var n in _badges)
+                    on.RemoveControl(n);
+            }
+            catch (Autodesk.Revit.Exceptions.ApplicationException) { }     // Revit clears its temporary graphics itself
         }
         _badges.Clear();
         _badged = null;

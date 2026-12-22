@@ -101,6 +101,8 @@ internal sealed partial class DocPane
                 OnAPlan();
             Rows();
         }), 6));
+        if (_routes)
+            body.Children.Add(Look.Muted("The dashed lines are links from a room to its doors and exits, not the path walked: they may cross walls.", 2));
         var whole = Look.Button("Whole floor", false, () =>
         {
             Close();

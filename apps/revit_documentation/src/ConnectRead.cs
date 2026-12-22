@@ -75,7 +75,7 @@ internal static class ConnectRead
     }
 
     /// <summary>The room on each side of a door, as Revit works it out in the phase read; neither when Revit can't say.</summary>
-    private static (Room? From, Room? To) Sides(FamilyInstance d, Phase? phase)
+    internal static (Room? From, Room? To) Sides(FamilyInstance d, Phase? phase)
     {
         try { return phase is null ? (d.FromRoom, d.ToRoom) : (d.get_FromRoom(phase), d.get_ToRoom(phase)); }
         catch (Autodesk.Revit.Exceptions.ApplicationException) { return (null, null); }
