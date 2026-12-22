@@ -14,7 +14,7 @@
          against Revit 2027's API files from NuGet (below), so every one of the add-in's files is compiled on every
          pull request, not only the view files the pane renders link. Revit 2027 only: the Revit 2026 build
          (net8.0-windows) no longer compiles (it calls .NET 10 and Revit 2027 APIs; no Revit 2026 is installed
-         anywhere to notice, docs/revit/windows_trial_runbook.md), a follow-up of its own. Never set for an install -->
+         anywhere to notice, docs/revit/windows_trial_runbook.md): GOD-123. Never set for an install -->
     <TargetFrameworks Condition="'$(GordiumRevitFromNuGet)' == 'true'">net10.0-windows</TargetFrameworks>
     <!-- WPF and Windows Forms reference files on a Linux runner too (a compile check only: nothing runs there) -->
     <EnableWindowsTargeting Condition="'$(GordiumRevitFromNuGet)' == 'true'">true</EnableWindowsTargeting>
