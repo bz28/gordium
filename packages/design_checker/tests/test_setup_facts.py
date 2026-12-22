@@ -107,29 +107,65 @@ def _rows(result):
     return {(r.get("rule"), r.get("id")): r.get("outcome") for r in result["egress"]["rows"]}
 
 
-def test_each_fact_left_out_moves_no_row_stated_any_way(core):
-    """The property behind leaving a fact out, over every fact the module leaves out (not a list written here): stated
-    each way it takes, the check's every rule result and every part's row are the same as with it blank (whole checks
-    run again, never the module's own reading)."""
+@pytest.fixture
+def results_only(core, monkeypatch):
+    """The walks below (the facts left out, each fact's topics, each fact's count) compare only the check's rule
+    results, parts' rows and the pane's items, never which Setup facts it asks: working those out
+    (setup_facts.settling_detail, every blank fact tried against every rule) was three quarters of each check again
+    and writes nothing else (it fills only setup_facts and the three setup_fact_* parts), so the checks the walks run
+    skip it. The core answer (worked out first: this fixture asks for it) keeps the real one: the facts walked and
+    what each is said to settle are its own. GOD-120: on 72 of the walks' checks (every fact left out, each way, and
+    four asked facts) the results, rows and items were the same with and without it, 145 s against 642 s. Returns the
+    real one (_ask_real)."""
+    real = setup_facts.settling_detail
+    monkeypatch.setattr(setup_facts, "settling_detail", lambda *a, **k: {})
+    return real
+
+
+def _ask_real(real, building):
+    """A check with the real settling_detail, under results_only: the left-out and topics walks run each fact's first
+    and last answer so (a yes and a no; one group and two groups; construction types IA and VB; a work sign beside a
+    new building), the count walk its yes, so the Setup facts' working-out still meets every fact the walks state, and
+    a crash there still fails the walk. The answers between (other groups, types, levels) skip it: a crash only there
+    would go unseen here (GOD-120 review rounds 1 to 3)."""
+    stub = setup_facts.settling_detail
+    setup_facts.settling_detail = real
+    try:
+        return _ask(building)
+    finally:
+        setup_facts.settling_detail = stub
+
+
+def test_the_facts_left_out_include_those_that_settle_nothing(core):
     left_out = set(setup_facts.candidates(CORE)) - set(core["setup_facts"])
     assert set(NOTHING) <= left_out
+
+
+@pytest.mark.parametrize("fact", sorted(setup_facts.candidates(CORE)))
+def test_each_fact_left_out_moves_no_row_stated_any_way(core, results_only, fact):
+    """The property behind leaving a fact out, over every fact the module leaves out (not a list written here): stated
+    each way it takes, the check's every rule result and every part's row are the same as with it blank (whole checks
+    run again, never the module's own reading). One fact a test (GOD-120: the walk of every fact in one test ran 13
+    minutes on CI, near a test's 15-minute limit), as the topics walk below."""
+    if fact in core["setup_facts"]:
+        return                                           # asked: the walks below check what it settles
     base, rows = core["egress"]["results"], _rows(core)
-    for fact in sorted(left_out):
-        for v in setup_facts.answers(code_scope.FACTS[fact]):
-            now = _ask({**CORE, fact: v})
-            moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
-            moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
-            if fact in existing_work.WORK_SIGNS and v not in (None, False, ""):
-                # PR #358: a fact only work on an existing building has (an alteration level, a method, a change of
-                # occupancy said yes), stated beside "a new building" (CORE), contradicts it, so neither is read and
-                # the Building Code's passes need review (existing_work.new_but_existing). Never asked for a new
-                # building (it can only take a pass away): it moves rows to needs review only, and says why
-                assert all(after == "needs_review" for _, after in moved.values()), (fact, v, moved)
-                assert all(after == "needs_review" for _, after in moved_rows.values()), (fact, v, moved_rows)
-                assert existing_work.QUESTION_ID in json.dumps(now["view"]), (fact, v)
-                continue
-            assert not moved, (fact, v, moved)
-            assert not moved_rows, (fact, v, moved_rows)
+    answers = setup_facts.answers(code_scope.FACTS[fact])
+    for i, v in enumerate(answers):
+        now = _ask_real(results_only, {**CORE, fact: v}) if i in (0, len(answers) - 1) else _ask({**CORE, fact: v})
+        moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
+        moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
+        if fact in existing_work.WORK_SIGNS and v not in (None, False, ""):
+            # PR #358: a fact only work on an existing building has (an alteration level, a method, a change of
+            # occupancy said yes), stated beside "a new building" (CORE), contradicts it, so neither is read and
+            # the Building Code's passes need review (existing_work.new_but_existing). Never asked for a new
+            # building (it can only take a pass away): it moves rows to needs review only, and says why
+            assert all(after == "needs_review" for _, after in moved.values()), (fact, v, moved)
+            assert all(after == "needs_review" for _, after in moved_rows.values()), (fact, v, moved_rows)
+            assert existing_work.QUESTION_ID in json.dumps(now["view"]), (fact, v)
+            continue
+        assert not moved, (fact, v, moved)
+        assert not moved_rows, (fact, v, moved_rows)
 
 
 def test_the_property_catches_a_fact_that_moves_a_row(core):
@@ -258,7 +294,7 @@ def test_each_fact_is_said_under_topics_or_all(core):
 
 
 @pytest.mark.parametrize("fact", sorted(setup_facts.candidates(CORE)))
-def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, fact):
+def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, results_only, fact):
     """The property, checked by whole checks run again (never the module's own reading): stating a fact with named
     topics, each way it takes, moves only results in those topics (or in none), so a question is never folded away
     from a result it settles. One fact a test (CI: one walk of every fact ran 10 minutes, past a part's time limit)."""
@@ -266,8 +302,10 @@ def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, fact):
     if fact not in sets or "all" in sets[fact]:
         return                                           # not asked, or asked whatever is on: nothing to fold
     base = {i["id"]: (i["status"], i.get("check_set")) for i in core["view"]["items"]}
-    for v in setup_facts.answers(code_scope.FACTS[fact]):
-        now = {i["id"]: (i["status"], i.get("check_set")) for i in _ask({**CORE, fact: v})["view"]["items"]}
+    answers = setup_facts.answers(code_scope.FACTS[fact])
+    for n, v in enumerate(answers):
+        got = _ask_real(results_only, {**CORE, fact: v}) if n in (0, len(answers) - 1) else _ask({**CORE, fact: v})
+        now = {i["id"]: (i["status"], i.get("check_set")) for i in got["view"]["items"]}
         # a result changed or gone, and one that only appears once the fact is stated (review round 3 of the check-first
         # stack: only the results there before were compared)
         moved = {k: base[k][1] for k in base if (now.get(k) or (None,))[0] != base[k][0]}
@@ -296,7 +334,7 @@ def test_each_fact_says_how_it_settles_rules(core):
 
 
 @pytest.mark.parametrize("fact", ["areas_of_refuge", "elevators", "fire_rated_glazing", "shafts_or_floor_openings"])
-def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, fact):
+def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, results_only, fact):
     """The property, checked by whole checks run again: stating the fact either way, every other blank fact left
     blank, moves exactly the rules its count says (too high ranked Elevators above lines that settle more: C6; too low
     would rank a question below one that settles less)."""
@@ -309,7 +347,8 @@ def test_a_facts_count_is_the_rules_its_answer_alone_moves(core, fact):
     moved = set()
     for v in (True, False):
         now = {}
-        for i in _ask({**CORE, fact: v})["view"]["items"]:
+        got = _ask_real(results_only, {**CORE, fact: v}) if v else _ask({**CORE, fact: v})
+        for i in got["view"]["items"]:
             now.setdefault(i["rule"], set()).add(i["status"])
         moved |= {r for r in base.keys() | now.keys() if base.get(r) != now.get(r)}
     assert len(moved) == counts[fact], (fact, counts[fact], sorted(moved)[:10])
