@@ -189,3 +189,30 @@ def test_a_vestibule_function_beside_another_use_is_no_vestibule():
     desc = _covered()
     desc["rooms"][0].update(use="lobby", function="vestibule")      # a vestibule as the floor reads one
     _only(desc)
+
+
+@pytest.mark.parametrize("use, fn", [("corridor", "assembly_standing"), ("toilet", "business"), ("closet", "mercantile"),
+                                     ("accessory_storage", "classroom")])
+def test_a_function_of_people_beside_a_use_of_none_holds_the_row(use, fn):
+    """Orchestrator, 2026-12-21 (never a false pass): a room whose use says no occupancy (corridor, toilet, closet,
+    storage) but whose function is one people occupy, outside the main occupancy, holds the storage area: which is
+    right decides 508.2.3, so a person checks, the reason naming both."""
+    from model_measurement.routes import room_use
+    desc = _covered()
+    desc["rooms"][1].update(use=use, function=fn)
+    assert _stop(desc) == STOPS["area_use_function_contradict"].format(
+        name="C", use=room_use.USE_WORDS[use], function=room_use.FUNCTION_WORDS[fn])
+    desc["rooms"][1]["function"] = "residential"            # the main occupancy's own function: no contradiction
+    _only(desc)
+
+
+def test_use_other_beside_storage_or_mechanical_may_be_storage_for_508_2_3():
+    """Orchestrator, 2026-12-21: Use Other beside Accessory storage or mechanical equipment room may be a storeroom
+    (the Dec 2 mechanical reading is the exit routes' alone): the storage area waits on a person; Use Workroom says a
+    mechanical room and lets it stand."""
+    from model_measurement.routes import room_use
+    desc = _covered()
+    desc["rooms"][0].update(use="other", function=room_use.MECHANICAL)
+    assert _stop(desc) == STOPS["area_mechanical_maybe_storage"].format(name="L")
+    desc["rooms"][0]["use"] = room_use.MECHANICAL_USE
+    _only(desc)

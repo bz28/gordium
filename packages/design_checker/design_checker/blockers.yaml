@@ -175,6 +175,8 @@ you:
   - area_rooms_overlap
   - area_accessory_maybe
   - area_not_covered
+  - area_use_function_contradict
+  - area_mechanical_maybe_storage
   - no_ground
   - ground_existing
   - ground_assumed

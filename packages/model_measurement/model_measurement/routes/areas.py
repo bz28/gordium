@@ -137,9 +137,20 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
     main = None if None in main or len(main) != 1 else main.pop()
     for r in sorted(story.rooms.values(), key=lambda r: r.id):
         use, fn = uses[r.id], r.function
+        occupied = isinstance(fn, str) and room_use.READ_AS.get(fn) not in (None, "accessory_storage")
+        if use in NOT_NET_USES + ("accessory_storage",) and occupied and not (main and fn in main):
+            # a function of people beside a use that says no occupancy (a corridor marked Assembly standing space):
+            # which it is decides the row, so a person checks (orchestrator, 2026-12-21: never a false pass)
+            raise Stop("area_use_function_contradict", name=r.name, use=room_use.USE_WORDS.get(use, use),
+                       function=room_use.FUNCTION_WORDS.get(fn, fn))
+        if fn == room_use.MECHANICAL and use == "other":
+            # Accessory storage or mechanical equipment room with Use Other may be a storeroom: for 508.2.3 it may
+            # be storage (the Dec 2 reading of it as a mechanical room stands for the exit routes alone, room_use.py),
+            # so a person checks (orchestrator, 2026-12-21)
+            raise Stop("area_mechanical_maybe_storage", name=r.name)
         if use in NOT_NET_USES + ("accessory_storage",) or (r.id in exits and r.id not in unsure) or r.not_occupied \
-                or _vestibule(fn, use) or (fn == room_use.MECHANICAL and use in (room_use.MECHANICAL_USE, "other")):
-            continue      # (a mechanical room stated no storage: the cold review of 2026-12-02, round 3, finding 1)
+                or _vestibule(fn, use) or (fn == room_use.MECHANICAL and use == room_use.MECHANICAL_USE):
+            continue      # (a mechanical room stated Workroom: no storage, the cold review of 2026-12-02, round 3)
         if main is None:
             raise Stop("area_main_occupancy_unknown", name=r.name)
         # a stated use always wins (room_use.py): a Day care room is day care whatever its function (round 2)

@@ -327,6 +327,10 @@ def test_a_mechanical_room_marked_workroom_or_other_agrees_with_its_row():
         held = (story["more"].get("story_accessory_area") or {}).get(UNMARKED)
         if word is None:
             assert held == ["s"] and "story_accessory_area" not in (story.get("readings") or {})
+        elif word == "other":            # GOD-129 (orchestrator, 2026-12-21): for 508.2.3 Other may be a storeroom
+            assert held is None and "story_accessory_area" not in (story.get("readings") or {}), word
+            assert story["not_measured"]["story_accessory_area"] == STOPS["area_mechanical_maybe_storage"].format(
+                name="s")
         else:
             assert held is None, word
             assert [r["value"] for r in story["readings"]["story_accessory_area"]] == [0.0, 0.0], word
