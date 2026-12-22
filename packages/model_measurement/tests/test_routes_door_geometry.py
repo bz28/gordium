@@ -149,9 +149,7 @@ def test_a_room_read_on_another_level_than_the_door_is_not_compared():
     _rooms(desc)["r"]["level"] = "L0"
     got = _parts(desc)["d"]
     assert "moe_door_floor_step" not in got["measures"]
-    assert got["not_measured"]["moe_door_floor_step"] in (
-        STOPS["door_step_other_level"].format(name="d", room="r"),
-        STOPS["door_step_room_not_read"].format(name="d", room="r"))
+    assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_step_other_level"].format(name="d", room="r")
 
 
 # --- 1005.7.1 -----------------------------------------------------------------------------------------------------------
@@ -321,9 +319,10 @@ def test_a_ramp_or_ladder_not_ruled_out_compares_no_door():
             assert "moe_door_floor_step" not in got["measures"], (key, given)
             assert "may stand at the door d" in got["not_measured"]["moe_door_floor_step"], (
                 key, given)
-            if given is None:
-                assert got["not_measured"]["moe_door_floor_step"].startswith(
-                    STOPS["door_step_way_unplaced"].split("{")[0]), key
+            if given is None:                         # not ruled out, none drawn: the unplaced words, never the drawn
+                why = got["not_measured"]["moe_door_floor_step"]
+                assert why.endswith(STOPS["door_step_way_unplaced"].split("{name}")[1]), key
+                assert "door d" in why and ": one may stand" not in why, key
 
 
 def test_a_door_with_no_id_is_paired_with_its_own_sides():
@@ -347,8 +346,7 @@ def test_a_door_naming_no_level_says_so():
     desc["doors"][0].pop("level")
     got = _parts(desc)["d"]
     assert "moe_door_floor_step" not in got["measures"]
-    assert got["not_measured"]["moe_door_floor_step"] in (STOPS["door_level_not_given"].format(name="d"),
-                                                          STOPS["door_sides_not_read"].format(name="d"))
+    assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_level_not_given"].format(name="d")
 
 
 def test_one_unit_on_both_sides_of_a_door_whose_level_isnt_a_story_is_never_lifted():
@@ -359,3 +357,12 @@ def test_one_unit_on_both_sides_of_a_door_whose_level_isnt_a_story_is_never_lift
     got = _parts(desc)["d"]
     assert "moe_door_within_dwelling_unit" not in got["measures"]
     assert got["not_measured"]["moe_door_within_dwelling_unit"] == STOPS["door_unit_side_off_story"].format(name="d")
+
+
+def test_a_side_that_isnt_read_as_a_room_is_never_compared():
+    """A side whose room isn't read (here, its level not given) names that room: its floor isn't known."""
+    desc = _flat()
+    _rooms(desc)["r"]["level"] = None
+    got = _parts(desc)["d"]
+    assert "moe_door_floor_step" not in got["measures"]
+    assert got["not_measured"]["moe_door_floor_step"] == STOPS["door_step_room_not_read"].format(name="d", room="r")
