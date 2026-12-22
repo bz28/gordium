@@ -162,7 +162,7 @@ def _run_installer_warm(tmp_path, python_path: str, parse_only: bool):
     runs = []
     for shell in shells:
         run = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
-                             text=True, env=env, timeout=120, cwd=tmp_path)
+                             text=True, encoding="utf-8", errors="replace", env=env, timeout=120, cwd=tmp_path)
         runs.append((run, " ".join((run.stdout + run.stderr).split())))   # the console wraps long lines
     return runs
 
