@@ -107,7 +107,8 @@ internal sealed class MoreFactsStep : ISetupStep
         Children.Add(top);
         var groups = FactTopics.Group(items).ToDictionary(g => g.Name, StringComparer.Ordinal);
         var first = true;
-        foreach (var name in FactTopics.Order)
+        // the project's own order: existing building work, its topic first; a new building, last (GOD-59)
+        foreach (var name in ExistingWorkFacts.TopicOrder(_screen, _draft))
         {
             if (name == FactTopics.Building)
             {
@@ -433,6 +434,13 @@ internal sealed class MoreFactsStep : ISetupStep
         }
         if (under.Children.Count > 0)
             said.Children.Add(under);
+        if (i.Note is { } note)
+        {
+            // the alteration level held under another method: not used, and how to clear it (GOD-81)
+            var line = Muted(note, top: 2, wrap: true);
+            line.Tag = MoreNoteLineTag;
+            said.Children.Add(line);
+        }
         var picked = f.Kind == FieldKind.YesNo || f.Kind == FieldKind.Choice && !f.Many;
         var inline = picked || f.Kind is FieldKind.Number or FieldKind.Feet;
         if (inline)
@@ -462,13 +470,15 @@ internal sealed class MoreFactsStep : ISetupStep
     internal const string MoreFactTag = "setup.more_facts.fact";
     internal const string MoreRulesTag = "setup.more_facts.rules";
     internal const string MoreFoldTag = "setup.more_facts.fold";
+    internal const string MoreNoteLineTag = "setup.more_facts.fact_note";
 
     /// <summary>The facts that settle only results of topics turned off (SetupSteps.OffTopicFields), folded apart under
     /// "N more for topics that are off" (docs/decisions/2026-12-04_check_first_topics.md): never dropped, answered as
     /// any other; left blank, their results stay Needs review.</summary>
     private void OffTopicFacts()
     {
-        var fields = SetupSteps.OffTopicFields(_screen);
+        // less what this project's work leaves out while it holds nothing (ExistingWorkFacts.Hidden: GOD-81, GOD-59)
+        var fields = SetupSteps.OffTopicFields(_screen).Where(f => !ExistingWorkFacts.Hidden(f, _screen, _draft)).ToList();
         if (fields.Count == 0)
             return;
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 4, 0, 0) };

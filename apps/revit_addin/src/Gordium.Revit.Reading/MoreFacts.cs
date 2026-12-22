@@ -31,6 +31,10 @@ public sealed record MoreFact(SetupField Field, string Title)
     /// <summary>Where its answer came from ("From City street centerlines": SetupDraft.SourceOf, set as the lookup's
     /// "Use …" chooses it, SetupSources.Found), or null: said in a chip. Never for an answer chosen by hand.</summary>
     public string? Source { get; init; }
+
+    /// <summary>A line said under it, or null: the alteration level held under another method than the work area
+    /// method, not used (<see cref="ExistingWorkFacts.LevelWords"/>, GOD-81).</summary>
+    public string? Note { get; init; }
 }
 
 /// <summary>What the More facts screen shows, from a <see cref="SetupScreen"/> and the draft.</summary>
@@ -62,7 +66,8 @@ public static class MoreFacts
         static string? Key(MarkDefinition m) => m.Feeds.StartsWith(building, StringComparison.Ordinal) ? m.Feeds[building.Length..] : null;
         // nor one asked under the code books for this project (the units of the whole attached building: review round 2 of #536)
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
-        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).ToList();
+        // nor one this project's work leaves out while it holds nothing (ExistingWorkFacts.Hidden: GOD-81, GOD-59)
+        var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark) && !ExistingWorkFacts.Hidden(f, screen, draft)).ToList();
         string? TitleOf(string fact) =>
             screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } f ? SetupSteps.Question(f) ?? f.Label : null;
         var items = new List<MoreFact>();
@@ -71,6 +76,8 @@ public static class MoreFacts
             var item = new MoreFact(f, SetupSteps.Question(f) ?? f.Label);
             if (draft.SourceOf(f.Mark) is { } map)
                 item = item with { Source = map };
+            if (f.Mark == Marks.AlterationLevel && ExistingWorkFacts.LevelWords(screen, draft) is { } note)
+                item = item with { Note = note };
             // taken from the model by the last check: nothing for an answer to settle, so no count
             if (Key(f.Mark) is not { } fact || screen.ModelSettled.Contains(fact) || screen.SettleRules is not { } counts)
             {

@@ -311,6 +311,7 @@ public static class SetupSummary
     {
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
         var fields = SetupSteps.MoreFields(screen).Where(f => !asked.Contains(f.Mark)).Concat(SetupSteps.OffTopicFields(screen))
+                               .Where(f => !ExistingWorkFacts.Hidden(f, screen, draft))      // as step 4 draws them
                                .Concat(BuildingChecklist.Items(screen).Select(i => i.Field))
                                .DistinctBy(f => f.Mark.Guid).ToList();
         return (fields.Count(f => Held(f, draft) is not null), fields.Count);

@@ -437,9 +437,17 @@ internal static class SetupRun
             // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
             if (_doc is { IsValidObject: true } now)
                 _model = RevitMarks.Model(now);
+            // New building beside facts only existing work has: said after Save, never a refusal, nothing cleared (GOD-59);
+            // worked out before SaveWrites forgets what it writes
+            var screen = Screen();
+            _saveWarning = ExistingWorkFacts.SaveWarning(screen, Draft);
             // the facts, the place for the address saved with them, and the Sleeping rooms tab's ticks: one undo
-            return SetupFacts.SaveWrites(_model!, Draft, Screen());
+            return SetupFacts.SaveWrites(_model!, Draft, screen);
         }, checkAfter: true);
+
+    /// <summary>Save and check's warning (<see cref="ExistingWorkFacts.SaveWarning"/>), said with what Save wrote; taken
+    /// by the write it was made for.</summary>
+    private static string? _saveWarning;
 
     private static readonly SetupHandlers Handlers = new(
         Choose: (mark, value) =>
@@ -784,7 +792,10 @@ internal static class SetupRun
             ResultsPane.Say($"The project is closed: open it and {CheckWords.RunFirst}.");
             return;
         }
+        _saveWarning = null;
         var (writes, problems) = make();
+        var warning = _saveWarning;
+        _saveWarning = null;
         var (applied, refused, status) = RevitMarks.Write(doc, transaction, writes);
         if (transaction == SetupWrites.FactsTransaction && status == "Committed" && refused.Count == 0)
             Draft.ForgetRooms();                         // the room ticks written: kept until then (a refused Save keeps them)
@@ -799,6 +810,7 @@ internal static class SetupRun
         var said = string.Join(" ", problems.Concat(refused.Select(r => "Not written: " + r))
             // a list page's write: step 3 says what was saved, by its own count (picks); never a second number here
             .Prepend(status == "Committed" ? committed is not null ? "Saved as one undo step (Ctrl+Z undoes it)." : $"Saved {applied.Count} (Ctrl+Z undoes it)." : applied.Count == 0 && writes.Count > 0 ? "Nothing was written." : "")
+            .Append(warning ?? "")
             .Where(s => s.Length > 0));
         // Save and check: checks once every write went in (a write refused or a choice not taken: the form stays,
         // saying why, and nothing is checked on facts the architect didn't get)

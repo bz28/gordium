@@ -73,11 +73,16 @@ public static class FactTopics
 
     /// <summary>The More facts screen's facts by topic, in <see cref="Order"/>, each topic's facts in the screen's order;
     /// topics with none left out. Every fact given is in exactly one topic.</summary>
-    public static IReadOnlyList<FactTopic> Group(IReadOnlyList<MoreFact> facts)
+    public static IReadOnlyList<FactTopic> Group(IReadOnlyList<MoreFact> facts) => Group(facts, Order);
+
+    /// <summary><see cref="Group(IReadOnlyList{MoreFact})"/> in <paramref name="order"/> (a project's own:
+    /// <see cref="ExistingWorkFacts.TopicOrder"/>, GOD-59), every topic of <see cref="Order"/> in it.</summary>
+    public static IReadOnlyList<FactTopic> Group(IReadOnlyList<MoreFact> facts, IReadOnlyList<string> order)
     {
         ArgumentNullException.ThrowIfNull(facts);
+        ArgumentNullException.ThrowIfNull(order);
         var by = facts.GroupBy(f => Of(f.Field.Mark)).ToDictionary(g => g.Key, g => (IReadOnlyList<MoreFact>)[.. g], StringComparer.Ordinal);
-        return [.. Order.Where(by.ContainsKey).Select(t => new FactTopic(t, by[t]))];
+        return [.. order.Where(by.ContainsKey).Select(t => new FactTopic(t, by[t]))];
     }
 
     /// <summary>Whether a fact's question matches the search (every word typed found in it, case ignored); an empty

@@ -692,11 +692,14 @@ public static class SetupFacts
                                                new FieldChoice(LeaveBlank, LeaveBlankWords)],
         [Marks.SmokeproofEnclosures.Guid] = () => SmokeproofWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
         [Marks.ProjectWork.Guid] = () => ProjectWorkWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
-        [Marks.ExistingBuildingMethod.Guid] = () => ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
-        [Marks.AlterationLevel.Guid] = () => AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)).ToList(),
+        // or not stated: a method or a level kept after the work changed is cleared by this choice (GOD-59, GOD-81)
+        [Marks.ExistingBuildingMethod.Guid] = () => [.. ExistingMethodWords.Table.Words.Select(w => new FieldChoice(w, w)),
+                                                     new FieldChoice(LeaveBlank, LeaveBlankWords)],
+        [Marks.AlterationLevel.Guid] = () => [.. AlterationLevelWords.Table.Words.Select(w => new FieldChoice(w, w)),
+                                              new FieldChoice(LeaveBlank, LeaveBlankWords)],
     };
 
-    /// <summary>The choice that clears an optional mark (the construction type): Save writes it blank, not stated. Never
+    /// <summary>The choice that clears an optional mark (the construction type, the existing building method, the alteration level): Save writes it blank, not stated. Never
     /// a word the mark is read as (<see cref="Reads"/>): typed in Revit, it is a word to correct like any other.</summary>
     public const string LeaveBlank = "(leave blank)";
 
