@@ -974,6 +974,10 @@ remoteness and areas; the reader; then the eval on the Children's Odyssey model.
    near edge).
 3. **Areas:** 502.1 says "within surrounding exterior walls": the inside or the outer faces? And a storage room's
    area: inside its walls, or to their outer faces? Until answered, the less favourable governs (decision 8).
+   **Researched 2026-12-21** ([the research note](../research/2026-12-21_floor_area_readings.md) §2, §3): a story's
+   building area is measured to the inside face (ICC's commentary; Oregon's interpretation 05-02), Gordium's reading,
+   shown to confirm with the outside-face figure beside it (the checker follows it in GOD-140; until then both
+   readings stay). A storage room's area is still open.
 4. **Tiny unknown spaces:** a sliver between overlapping walls holds no one, but Gordium can't tell a sliver from a
    room nobody placed. Proposed: needs review, named, until the model is fixed; or a smallest area that counts
    (needs a source).
