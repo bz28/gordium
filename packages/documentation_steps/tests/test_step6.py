@@ -716,6 +716,21 @@ def test_a_lobby_gets_a_card_like_any_room():
     assert mine["k"] == card(plain, r0)["k"] == "confirm" and mine["used_ft"] == pytest.approx(card(plain, r0)["used_ft"]) and 18 < mine["used_ft"] < 19
 
 
+def test_an_elevator_lobby_is_a_room_like_any_other_and_serves_nobody_in_the_elevator():
+    """Review r13: the side lobby's other door opens into an Elevator. No way out runs through an elevator, so the room
+    across the corridor still measures as with no lobby there; and the elevator's "people" don't leave through the lobby."""
+    plain, r0, _ = on_a_corridor()
+    rd, r, lobby = side_lobby()
+    lift = room("Elevator", use="elevator", area=36.0, group="none")
+    rd["rooms"].append(lift)
+    rd["floors"][0]["rooms"].append(geo(lift, rect(-14, 30.5, -6, 36)))
+    rd["floors"][0]["doors"].append(door("le", (-10, 30.25), lobby, lift))
+    mine = card(rd, r)
+    assert mine["k"] == "confirm" and mine["used_ft"] == pytest.approx(card(plain, r0)["used_ft"]) and 18 < mine["used_ft"] < 19
+    got = card(rd, lobby)
+    assert got["used_ft"] and 6 <= got["used_ft"] <= 14 and "Elevator" not in (got["note"] or "") and "Elevator" not in got["why"], (got["note"], got["why"])
+
+
 def test_a_lobby_with_a_door_of_its_own_stays_part_of_the_way_out():
     """The other side of r12's fix: a lobby with any door on besides its one into the hall (here one with no room beyond, not
     yet ticked as a way out) may have a way out run through it, so it is still read with the hall's dead-end rule. This shallow one
