@@ -157,25 +157,28 @@ def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs
         d["fire_ratings"]["roofs_other"] = 0
         assert "table_601_roofs_least_hours" not in er.measures(d), words
         assert words in _rows_and_line(rule, d, ctx)[1]
-    # review round 1: 96% of the top story under rated roofs leaves 4% that may be an unread roof; a skylight in the
-    # roof is filled, never a gap
+    # review round 1: 96% of the top story under rated roofs leaves 4% that may be an unread roof
     part = _description([], floors, roofs=[dict(roof, faces=[[_rect(0, 0, 10, 9.6)]])])
     part["fire_ratings"]["roofs_other"] = 0
     assert "table_601_roofs_least_hours" not in er.measures(part)
-    skylit = _description([], floors, roofs=[dict(roof, faces=[[SQUARE, _rect(4, 4, 6, 6)]])])
-    skylit["fire_ratings"]["roofs_other"] = 0
-    assert er.measures(skylit)["table_601_roofs_least_hours"] == 1.0
-    # review round 2: a courtyard through the upper floor and the roof is filled only over the top story: under it,
-    # the lower story's own roof over the courtyard isn't read
+    # review round 3: an opening in a roof, a skylight or a dormer of any size, is never filled (a roof read only
+    # round its edge passed): its own roof isn't read, so a person checks
+    for hole in (_rect(4, 4, 6, 6), _rect(2, 2, 8, 8), _rect(0.2, 0.2, 9.8, 9.8)):
+        open_ = _description([], floors, roofs=[dict(roof, faces=[[_rect(-1, -1, 11, 11), hole]])])
+        open_["fire_ratings"]["roofs_other"] = 0
+        assert "table_601_roofs_least_hours" not in er.measures(open_), hole
+        assert "an opening in a roof, a skylight or a dormer, is a person's check" in _rows_and_line(rule, open_, ctx)[1]
+    # review round 3: the add-in's reason the ratings weren't sent names the roofs on the roof row
+    unsent = {"fire_ratings_not_read": ["Workset \"A\" is closed"]}
+    assert "Gordium: Roof fire ratings" in er.not_read(unsent)["table_601_roofs_least_hours"]
+    # review round 2: a courtyard through the upper floor and the roof is never filled: under it, the lower story's
+    # own roof over the courtyard isn't read
     court = _rect(3, 3, 7, 7)
     yard = _description([], [floors[0], dict(floors[1], faces=[[SQUARE, court]])],
                         roofs=[dict(roof, faces=[[SQUARE, court]])])
     yard["fire_ratings"]["roofs_other"] = 0
     assert "table_601_roofs_least_hours" not in er.measures(yard)
-    assert "what is over L1 isn't all drawn" in _rows_and_line(rule, yard, ctx)[1]
-    # ...and with the lower story's courtyard roof drawn and rated, it is measured
-    yard["fire_ratings"]["roofs"].append(dict(roof, id="court", level="L1", faces=[[court]]))
-    assert er.measures(yard)["table_601_roofs_least_hours"] == 1.0
+    assert "what is over L1" in _rows_and_line(rule, yard, ctx)[1]
     # review round 2: a negative count is no count
     for key in ("roofs_other", "generic_or_mass"):
         d = _description([], floors, roofs=[dict(roof)])

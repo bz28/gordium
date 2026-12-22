@@ -36,8 +36,8 @@ read, so a fail rests on an element the model marks bearing. Curtain walls are l
   every column of Table 601, so counting floors can only hold a roof back), measured only where every roof's type's
   Gordium: Roof fire rating and every such floor's Fire Rating is read, no roof is in-place or imported (`roofs_other`,
   0), no Generic Model or Mass 6 ft tall stands (`generic_or_mass`), and over every level that may be a story the
-  rated roofs (on its level or above; a roof's openings filled only over the highest story under it) and the rated
-  floors of the stories above it, joined and cut to
+  rated roofs (on its level or above) and the rated floors of the stories above it, openings never filled (a
+  skylight's, a dormer's or a courtyard's roof isn't read), joined and cut to
   its inside outline, cover ROOF_COVER_SHARE of it: a story whose roof isn't drawn as rated Roof elements is never
   passed (a floor on a level marked Not a story never covers one: an unread roof may stand over it). Revit's roof types carry no Fire Rating (FIRE_RATING is null on every RoofType, checked
   live in Revit 2027.4, 2026-12-21), so the add-in reads Gordium's own mark on the roof type."""
@@ -61,7 +61,9 @@ def not_read(interior) -> dict:
     if not isinstance(why, list) or not why or not all(isinstance(w, str) for w in why):
         return {}
     said = "the walls' and floors' Fire Ratings aren't read (" + "; ".join(why) + ")"
-    return {n: said for n in NAMES}
+    roofs = ("the roofs' Gordium: Roof fire ratings, the walls' and floors' Fire Ratings aren't read ("
+             + "; ".join(why) + ")")           # the roof row's own words (review round 3 of GOD-100)
+    return {n: roofs if n == "table_601_roofs_least_hours" else said for n in NAMES}
 
 
 def _hours(text):
@@ -74,7 +76,9 @@ def _hours(text):
 # whose floor openings (stairs, shafts) take more than the rest leaves the row a person's check, never a guess at them
 COVER_SHARE = 0.95
 # a story's roof passes only where rated Roof elements (and the floors of the stories above) cover this share of its
-# inside outline, their openings (skylights, a stair or shaft through a floor) filled: unlike a floor's 5%, a roof's
+# inside outline, their openings never filled (a skylight's, a dormer's or a roof monitor's own roof isn't read:
+# review rounds 2 and 3 of GOD-100, an opening of any size filled let a roof read only round its edge pass); unlike a
+# floor's 5%, a roof's
 # uncovered part can only be roof construction drawn as something else (a bay's or a dormer's roof in a family) whose
 # rating isn't read (review round 1 of GOD-100); the 0.5% is the tessellation of curved faces' edges, never a piece
 ROOF_COVER_SHARE = 0.995
@@ -393,17 +397,10 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
         # over the story: a rated Roof on its level or above, or the rated floor of a story above (a level that may be
         # a story). A Floor on a level marked Not a story (an attic's ceiling joists, a flat roof drawn as a floor)
         # never covers one: an unread roof may stand over it (review round 1 of GOD-100)
-        # A roof's openings (a skylight) are filled only over the highest story at or below it: under a lower story the
-        # opening may be a courtyard or light well whose own roof isn't read; a floor's openings never (its stairs and
-        # shafts lie under the roof above, which covers them) (review round 2 of GOD-100)
-        cover = []
-        for r, h, g in zip(roofs, hours, roof_shapes):
-            if h is None or g is None or not isinstance(r.get("level"), str) or r["level"] not in elevation:
-                continue
-            at = elevation[r["level"]]
-            if at > z - 1 / 16:
-                under = max(m for m in maybe if m < at + 1 / 16)
-                cover.append(_filled(g) if abs(under - z) < 1e-6 else g)
+        # no opening is filled, a roof's or a floor's: under a skylight, a dormer, a courtyard or a light well, the roof
+        # there isn't read (review rounds 2 and 3 of GOD-100); a floor's stairs and shafts lie under the roof above
+        cover = [g for r, h, g in zip(roofs, hours, roof_shapes) if h is not None and g is not None
+                 and isinstance(r.get("level"), str) and r["level"] in elevation and elevation[r["level"]] > z - 1 / 16]
         cover += [g for f, h, g in zip(floors, floor_hours, floor_shapes) if h is not None and g is not None
                   and isinstance(f.get("level"), str) and f["level"] in elevation
                   and round(elevation[f["level"]], 6) in maybe and elevation[f["level"]] > z + 1 / 16]
@@ -412,8 +409,8 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
             short.append(z)
     if short:
         said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in short)
-        say(least, f"what is over {said} isn't all drawn as rated Roof elements or the floors of stories above",
-            fix="roofs_drawn")
+        say(least, f"what is over {said} isn't all drawn as rated Roof elements or the floors of stories above (an "
+            "opening in a roof, a skylight or a dormer, is a person's check)", fix="roofs_drawn")
     if bare:
         said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in bare)
         say(least, f"{said} {'has' if len(bare) == 1 else 'have'} no rooms or outline read but counts as a story, so "
@@ -423,14 +420,6 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
         say(least, f"the inside outline of {said} isn't read", fix="story_by_hand")
     if not held and hours + [h for _, h in above]:
         out[least[0]] = min(hours + [h for _, h in above])
-
-
-def _filled(shape):
-    """A plan shape with its holes filled (a skylight in a roof): its outer loops."""
-    from shapely.geometry import Polygon
-    from shapely.ops import unary_union
-    parts = getattr(shape, "geoms", [shape])
-    return unary_union([Polygon(p.exterior) for p in parts if hasattr(p, "exterior")])
 
 
 def _level_names(interior) -> dict:
