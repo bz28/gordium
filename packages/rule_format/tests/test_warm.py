@@ -138,24 +138,30 @@ def _installer_warm_block() -> str:
 
 
 def _run_installer_warm(tmp_path, python_path: str, parse_only: bool):
-    """The installer's warm lines run for real in PowerShell, with $ErrorActionPreference Stop as the installer sets
-    it (and, on 7.3+, native commands' exit codes made errors too), then one line after them."""
+    """The installer's warm lines run for real in each PowerShell there is (pwsh and Windows PowerShell), with
+    $ErrorActionPreference Stop as the installer sets it (and, on 7.3+, native commands' exit codes made errors too),
+    then one line after them; all its output redirected inside PowerShell (*>&1), as stack_revit.ps1 runs the
+    installer (2>&1): there Windows PowerShell 5.1 makes a native command's error output an error. [(run, said)]"""
     import os
     import shutil
     import subprocess
     import sys
-    shell = shutil.which("pwsh") or shutil.which("powershell")
-    if not shell:
+    shells = [s for s in (shutil.which("pwsh"), shutil.which("powershell")) if s]
+    if not shells:
         pytest.skip("no PowerShell")
-    script = (f"$ErrorActionPreference = 'Stop'\n$PSNativeCommandUseErrorActionPreference = $true\n"
-              f"$python = '{sys.executable}'\n{_installer_warm_block()}\n'install carried on'\n")
+    script = (f"& {{\n$ErrorActionPreference = 'Stop'\n$PSNativeCommandUseErrorActionPreference = $true\n"
+              f"$python = '{sys.executable}'\n{_installer_warm_block()}\n'install carried on'\n}} *>&1 | "
+              "ForEach-Object { \"$_\" }\n")
     env = dict(os.environ, PYTHONPATH=python_path)
     env.pop(rulebook.PARSE_ONLY, None)
     if parse_only:
         env[rulebook.PARSE_ONLY] = "1"
-    run = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
-                         text=True, env=env, timeout=120, cwd=tmp_path)
-    return run, " ".join((run.stdout + run.stderr).split())         # the console wraps long lines
+    runs = []
+    for shell in shells:
+        run = subprocess.run([shell, "-NoProfile", "-NonInteractive", "-Command", script], capture_output=True,
+                             text=True, env=env, timeout=120, cwd=tmp_path)
+        runs.append((run, " ".join((run.stdout + run.stderr).split())))   # the console wraps long lines
+    return runs
 
 
 def test_a_failed_warm_warns_and_the_install_carries_on(tmp_path):
@@ -165,21 +171,22 @@ def test_a_failed_warm_warns_and_the_install_carries_on(tmp_path):
     block = _installer_warm_block()
     assert "throw" not in block and "Write-Warning" in block and "first check will be slower" in block
     assert '$ErrorActionPreference = "Continue"; $PSNativeCommandUseErrorActionPreference = $false' in block
-    run, said = _run_installer_warm(tmp_path, os.environ.get("PYTHONPATH", ""), parse_only=True)
-    assert run.returncode == 0, said
-    assert "nothing kept: GORDIUM_PARSE_ONLY is set" in said and "No module named" not in said   # warm really ran
-    assert "warm failed (exit 1" in said and "the first check will be slower" in said
-    assert run.stdout.split()[-3:] == ["install", "carried", "on"]          # the line after warm's, reached
+    for run, said in _run_installer_warm(tmp_path, os.environ.get("PYTHONPATH", ""), parse_only=True):
+        assert run.returncode == 0, said
+        assert "nothing kept: GORDIUM_PARSE_ONLY is set" in said and "No module named" not in said  # warm really ran
+        assert "warm failed (exit 1" in said and "the first check will be slower" in said
+        assert run.stdout.split()[-3:] == ["install", "carried", "on"]      # the line after warm's, reached
 
 
 def test_a_warm_that_crashes_warns_and_the_install_carries_on(tmp_path):
-    """#612 review round 1: a warm that crashes (a traceback on stderr, exit 1) still only warns: neither its stderr
-    (Windows PowerShell with the output captured) nor its exit code (7.3+) throws."""
+    """#612 review round 1: a warm that crashes (a traceback on stderr, exit 1) still only warns: neither its error
+    output when redirected inside PowerShell (`2>&1`, as stack_revit.ps1 runs the installer) nor its exit code (7.3+)
+    throws."""
     fake = tmp_path / "fake" / "rule_format"
     fake.mkdir(parents=True)
     (fake / "__init__.py").write_text("", encoding="utf-8")
     (fake / "__main__.py").write_text("raise RuntimeError('warm crashed (GOD-145 test)')\n", encoding="utf-8")
-    run, said = _run_installer_warm(tmp_path, str(tmp_path / "fake"), parse_only=False)
-    assert run.returncode == 0, said
-    assert "warm crashed (GOD-145 test)" in said                    # the traceback shown
-    assert "warm failed (exit 1" in said and run.stdout.split()[-3:] == ["install", "carried", "on"]
+    for run, said in _run_installer_warm(tmp_path, str(tmp_path / "fake"), parse_only=False):
+        assert run.returncode == 0, said
+        assert "warm crashed (GOD-145 test)" in said                # the traceback shown
+        assert "warm failed (exit 1" in said and run.stdout.split()[-3:] == ["install", "carried", "on"]
