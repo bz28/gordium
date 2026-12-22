@@ -204,7 +204,14 @@ def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs
     d = _description([], floors + [{"id": "lost", "fire_rating": "0 hr", "level": None}], roofs=[dict(roof)])
     d["fire_ratings"]["roofs_other"] = 0
     assert "table_601_roofs_least_hours" not in er.measures(d)
-    assert "no Fire Rating or level read" in _rows_and_line(rule, d, ctx)[1]
+    line = _rows_and_line(rule, d, ctx)[1]
+    assert "1 floor has no level read" in line and "Fire Rating" not in line, line
+    # the live eval of GOD-100: the levels read, the floors' ratings blank, says only the ratings are missing
+    d = _description([], [dict(f, fire_rating=None) for f in floors], roofs=[dict(roof)])
+    d["fire_ratings"]["roofs_other"] = 0
+    assert "table_601_roofs_least_hours" not in er.measures(d)
+    line = _rows_and_line(rule, d, ctx)[1]
+    assert "1 floor above the lowest story has no Fire Rating read" in line and "level" not in line, line
     # review round 3: the add-in's reason the ratings weren't sent names the roofs on the roof row
     unsent = {"fire_ratings_not_read": ["Workset \"A\" is closed"]}
     assert "Gordium: Roof fire ratings" in er.not_read(unsent)["table_601_roofs_least_hours"]

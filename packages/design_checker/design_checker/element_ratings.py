@@ -379,10 +379,13 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
              if isinstance(f.get("level"), str) and f["level"] in elevation and elevation[f["level"]] > lowest + 1 / 16]
     unread = [f for f in floors if not isinstance(f.get("level"), str) or f["level"] not in elevation]
     blank_floors = [f for f, h in above if h is None]
-    if blank_floors or unread:
-        said = blank_floors + unread
-        say(least, f"{_count(len(said), 'floor above the lowest story has', 'floors above the lowest story have')} "
-            f"no Fire Rating or level read{_types(said)}: a floor may be a roof", said)
+    # each says exactly what is missing (the live eval of GOD-100: levels read, ratings not, said "or level")
+    if blank_floors:
+        say(least, f"{_count(len(blank_floors), 'floor above the lowest story has', 'floors above the lowest story have')} "
+            f"no Fire Rating read{_types(blank_floors)}: a floor may be a roof", blank_floors)
+    if unread:
+        say(least, f"{_count(len(unread), 'floor has', 'floors have')} no level read{_types(unread)}: one above the "
+            "lowest story may be a roof", unread, fix="level")
     roof_shapes = [_shape(r, interior) for r in roofs]
     unshaped = [r for r, g in zip(roofs, roof_shapes) if g is None]
     if unshaped:
