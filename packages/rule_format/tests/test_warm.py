@@ -21,7 +21,7 @@ def tree(tmp_path, monkeypatch):
 
 
 def test_every_file_is_read_once_and_the_worker_then_parses_none(tree, monkeypatch):
-    assert rulebook.warm(tree) == (2, 1)                    # the tests' own file left out; the refused one counted
+    assert rulebook.warm(tree) == (2, 0, 1)                 # the tests' own file left out; the refused one counted
     monkeypatch.setattr(yaml, "load", lambda *a, **k: pytest.fail("parsed: warm didn't keep its reading"))
     assert rulebook.load(tree / "regulations/x/rules.yaml") == {"rules": [{"id": "warm.a", "note": "GOD-145 a"}]}
     assert rulebook.load(tree / "packages/p/kinds.yaml") == {"kinds": ["GOD-145 b"]}
@@ -41,3 +41,19 @@ def test_a_refused_file_is_never_kept(tree):
     rulebook.warm(tree)
     with pytest.raises(yaml.YAMLError):
         rulebook.load(tree / "regulations/x/bad.yaml")
+
+
+def test_a_bad_date_is_refused_not_a_crash(tree):
+    """Review round 1: the safe loader raises a plain ValueError for an impossible date; warm counts it, never stops
+    the install on it (the worker meets the same error reading that file)."""
+    (tree / "regulations/x/date.yaml").write_text("d: 2026-02-30\n", encoding="utf-8")
+    assert rulebook.warm(tree) == (2, 0, 2)
+
+
+def test_readings_that_cant_be_written_are_counted_as_not_kept(tree, monkeypatch):
+    """Review round 1: a folder that can't be written (here under a plain file) keeps nothing; warm says so, never
+    "kept"."""
+    blocker = tree / "blocker"
+    blocker.write_text("a file, not a folder", encoding="utf-8")
+    monkeypatch.setattr(rulebook, "PARSED", blocker / "parsed")
+    assert rulebook.warm(tree) == (0, 2, 1)

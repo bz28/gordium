@@ -392,8 +392,12 @@ def load_bytes(data: bytes):
 def _reading(data: bytes):
     """A YAML file's bytes read as load() reads them: its text, exactly as read_text() reads it, through the strict
     loader, from the reading kept on disk when there is one (_parsed_on_disk)."""
-    text = data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
-    return _parsed_on_disk(text)
+    return _parsed_on_disk(_text(data))
+
+
+def _text(data: bytes) -> str:
+    """A YAML file's bytes as read_text() reads them: UTF-8, every line ending a plain newline."""
+    return data.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n")
 
 
 # Every YAML file the worker may read: the laws' and places' (regulations/) and the packages' own (parts.yaml,
@@ -401,25 +405,31 @@ def _reading(data: bytes):
 WARM_FOLDERS = ("regulations", "packages")
 
 
-def warm(top: Path = REPO) -> tuple[int, int]:
+def warm(top: Path = REPO) -> tuple[int, int, int]:
     """Each YAML file under WARM_FOLDERS (tests' own left out) read once the way load() reads it, so its reading is
     kept on disk (_parsed_on_disk) and a worker's first check reads it instead of parsing it (the twelve-unit's first
     check after an update: 60 files parsed, 11.3 s, without it; 0.06 s with it). The very same readings the worker
-    would have written itself, by the same function on the same text: nothing about any answer changes. (files read, files the loader refused:
-    never kept, so the worker meets the same error).
+    would have written itself, by the same function on the same text: nothing about any answer changes. (files kept;
+    files read but not kept, in a folder that can't be written, so the first check will parse them; files the loader
+    refused, whatever it raised, an impossible date too: never kept, so the worker meets the same error).
     Run after `publish` by the installer (apps/revit_addin/install_trial_addin.ps1): publish parses afresh on purpose
     (PARSE_ONLY), so it leaves nothing on disk."""
-    read = refused = 0
+    kept = unkept = refused = 0
     for folder in WARM_FOLDERS:
         for path in sorted((top / folder).rglob("*.yaml")):
             if "tests" in path.relative_to(top).parts:
                 continue
             try:
-                _reading(path.read_bytes())
-                read += 1
-            except (yaml.YAMLError, UnicodeDecodeError, OSError):
+                data = path.read_bytes()
+                _reading(data)
+            except Exception:                 # noqa: BLE001  (any refusal: the worker meets it again, uncached)
                 refused += 1
-    return read, refused
+                continue
+            if _parsed_path(_text(data)).is_file():
+                kept += 1
+            else:
+                unkept += 1
+    return kept, unkept, refused
 
 
 # ---- a YAML file's reading, kept on disk by its exact text (a worker's first check: rulebooks read, not parsed) ----
@@ -441,6 +451,12 @@ def _loader_fingerprint() -> str:
 _LOADER = _loader_fingerprint()
 
 
+def _parsed_path(text: str) -> Path:
+    """Where a text's reading is kept: filed under the SHA-256 of the loader's fingerprint and the text."""
+    key = hashlib.sha256(f"{_LOADER}\0{text}".encode("utf-8")).hexdigest()
+    return PARSED / key[:2] / f"{key}.pickle"
+
+
 def _parsed_on_disk(text: str):
     """yaml.load(text, Loader=_StrictLoader), the very value, read from what the same loader wrote the first time
     it read this exact text (on any earlier run: a worker's first check parsed about 13 s of rulebooks in pure
@@ -451,8 +467,7 @@ def _parsed_on_disk(text: str):
     time. A file that can't be written (a read-only checkout) is only parsed."""
     if os.environ.get(PARSE_ONLY):
         return yaml.load(text, Loader=_StrictLoader)
-    key = hashlib.sha256(f"{_LOADER}\0{text}".encode("utf-8")).hexdigest()
-    path = PARSED / key[:2] / f"{key}.pickle"
+    path = _parsed_path(text)
     try:
         held = path.read_bytes()
         if hashlib.sha256(held[32:]).digest() == held[:32]:
