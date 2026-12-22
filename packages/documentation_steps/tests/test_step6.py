@@ -1098,17 +1098,14 @@ def test_the_route_codes_rings_are_never_shown():
     assert exit_limits._plain("Still measuring.") == "Still measuring."
 
 
-def test_the_add_in_says_which_things_are_walked_on_and_draws_paths_under_the_cut_plane():
+def test_the_add_in_says_which_things_are_walked_on_and_reads_openings_as_sketched():
     """Revit run part 3, as far as it can be held without Revit: a stair or ramp is marked `walked` (N2); an opening cut
     in a roof, ceiling or wall is no hole in the floor, and a floor opening keeps its sketch, not the box round it
-    (rac_advanced: one "Opening Cut" box covered every room of a floor); a second copy of each path is drawn just under
-    the plan's cut plane (N5)."""
+    (rac_advanced: one "Opening Cut" box covered every room of a floor)."""
     src = Path(__file__).parents[3] / "apps/revit_documentation/src"
     read = (src / "ExitPlanRead.cs").read_text(encoding="utf-8")
     assert '["walked"] = e.Category?.BuiltInCategory is BuiltInCategory.OST_Stairs or BuiltInCategory.OST_Ramps' in read
     assert "if (e is Opening { Host: not null and not Floor })" in read and "Footprint(e) ?? Hole(e) ??" in read
-    paths = (src / "PlanPaths.cs").read_text(encoding="utf-8")
-    assert "range.GetOffset(PlanViewPlane.CutPlane) - Under" in paths and "new[] { z + Lift, top }" in paths
 
 
 def test_a_door_onto_a_court_said_to_be_not_a_room_is_asked_in_step_07s_words():
@@ -1131,3 +1128,95 @@ def test_a_door_onto_a_court_said_to_be_not_a_room_is_asked_in_step_07s_words():
     assert ('The path ends at Door 7, ticked as leading out through an enclosed space marked "Not a room" in Step 01 (an exit only if that '
             "space is outdoors and leads away from the building); Door 11, ticked as opening straight to the outside or into an exit stair: "
             "nothing beyond them is measured.") in note
+
+
+# ---- Revit run part 4 (run_steps_01_07_part4.md) ---------------------------------------------------------------------
+
+def hall(use, far=True):
+    """The test room on a hall 60 ft long and 8 ft wide, both of the hall's ways out at its east end (`far`), 30 ft past
+    the room's door, or one at each end. The hall is a corridor, or an entry hall the architect called a lobby."""
+    rd, r, c = on_a_corridor(ways=())
+    next(x for x in rd["rooms"] if x["id"] == c["id"])["use"] = tables.uses()[use].label
+    plan = rd["floors"][0]
+    plan["doors"] = [door("d", (10, 15.25), r, c), door("e", (40.25, 19.5), c, None), door("n", (37, 23.75) if far else (-17, 23.75), c, None)]
+    rd["building"]["exit_limits"] = said(plan, "e", "n")
+    return card(rd, r)
+
+
+@pytest.mark.parametrize("use", ["corridor", "lobby"])
+def test_two_ways_that_run_together_down_a_hall_have_not_parted(use):
+    """N1, a false-pass risk: rac_basic's Entry Hall (a "lobby", 4.5 ft wide, 29 ft long, Doors 201A and 201B both at
+    its far end) had "where the ways part" just outside each bedroom's door: 28.4 ft where the walk is about 58 ft.
+    A hall is one path until the two ways really separate; where that can't be found, the room needs input."""
+    short = HAND + OVER + 2                                                         # about 20 ft: to just outside the room's door
+    got = hall(use)
+    assert got["used_ft"] is None and got["k"] == "input" or got["used_ft"] >= short + 25, got["used_ft"]
+    assert got["used_ft"] is None or 45 <= got["used_ft"] <= 49                    # 18.4 ft to the door and 27 ft on along the hall
+    assert hall(use, far=False)["used_ft"] <= short                                # one way out at each end: they part at the door
+
+
+def test_a_room_through_a_room_with_a_door_to_nowhere_is_no_program_error():
+    """N3: rac_basic's Master Bath (207), through Master Bedroom (206), which also has Door 206B to no room: "KeyError: None"."""
+    outer, inner = office("Front office", people=2), office("Back office", people=2)
+    rd, outer, c = on_a_corridor(outer, sprinklers="None", extra_rooms=[inner])
+    rd["floors"][0]["rooms"].append(geo(inner, rect(0, -30.5, 20, -0.5)))
+    rd["floors"][0]["doors"] += [door("i", (10, -0.25), inner, outer)]
+    plain = card(rd, inner)
+    rd["floors"][0]["doors"] += [door("b", (20.25, 7), outer, None)]                # the outer room's own door to no room, not ticked
+    got = card(rd, inner)
+    assert "KeyError" not in got["why"] and got["used_ft"] == plain["used_ft"] and got["used_ft"] and got["k"] == plain["k"]
+
+
+def test_the_route_codes_reasons_are_said_so_an_architect_can_act():
+    """N4: the words as the pane showed them on rac_basic Linen (208), Europa Men (16) and 288 Linwood WC (3)."""
+    said_ = exit_limits._plain
+    linen = said_("Gordium couldn't measure it: the story's routes aren't measured: the door Door 208B's opening doesn't sit in a wall of the "
+                  "room Linen (208) (its face, at half the wall's thickness from its centre, isn't on that room's outline within 1/16 in).")
+    assert linen == ("Gordium couldn't measure it: this floor's ways out couldn't be followed: Door 208B doesn't sit in a wall of Linen (208) "
+                     "(check the door is hosted in the wall that bounds that room, and that the room's boundary runs along that wall).")
+    men = said_("Gordium couldn't measure it: part of the floor has no route to the exit door Door 3 (a path 12 in clear of every corner, "
+                "through door centres and rooms it may cross).")
+    assert men == "Gordium couldn't measure it: part of the room's floor has no way to walk to the exit door Door 3."
+    wc = "Gordium couldn't measure it: the door Door 84's centre is within 12 in of a corner other than its jambs: no route through it is defined (decision 2)."
+    assert said_(wc) == ("Gordium couldn't measure it: Door 84 stands within 12 in of a corner of the room, too close to walk through it clear "
+                         "of that corner (move the door along its wall, or check the room's outline beside it).") and exit_limits._to_do(wc, True) == ""
+    both = said_("Gordium couldn't measure it: the routes to two exits from a point both go on along the corridor Entry Hall (201), whose dead "
+                 "ends aren't worked out (the corridor's centre lines can't be worked out (it runs round both sides of an island)).")
+    assert both == ("Gordium couldn't measure it: both ways out run on together along Entry Hall (201), and Gordium couldn't work out where "
+                    "along it they part for good. Measure this room's path by hand, to where the two ways really separate.")
+    assert "decision" not in said_("Gordium couldn't measure it: something else (decision 4).")
+    from model_measurement.routes import stops                                     # the words matched are the route code's own, still
+    theirs = " ".join(str(v) for d in vars(stops).values() if isinstance(d, dict) for v in d.values())
+    for part in ("isn't on that room's outline within 1/16 in)", "(a path 12 in clear of every corner, through door centres and rooms it may cross)",
+                 "centre is within 12 in of a corner other than its jambs: no route through", "both go on along {name}, whose dead ends"):
+        assert part in " ".join(theirs.split()), part
+
+
+def test_rac_basics_entry_hall_never_measures_short():
+    """N1 on the saved read (steps_part4/rac_basic/033_step6_ways_ticked_read.json, Level 2): the Entry Hall (201), called
+    a lobby, with its stair and railings, Doors 201A and 201B at its far end. Master Bedroom (206), 29 ft down the hall,
+    read 28.4 ft; it needs input now. Bedroom (202), whose door is at the hall's end where the ways do part, still measures."""
+    master, bed = office("Master Bedroom", people=2), office("Bedroom", people=2)
+    rd, master, hall_ = on_a_corridor(master, extra_rooms=[bed], ways=(), room_loops=[
+        [[3.28718, 9.18112], [-16.03697, 9.18112], [-16.03697, -10.50392], [-4.71807, -10.50392], [-4.71807, 0.126], [-4.71807, 4.65356],
+         [-2.12949, 4.65356], [-2.12949, 4.25986], [-4.32437, 4.25986], [-4.32437, 0.32285], [-0.61702, 0.32285], [3.28718, 0.32285],
+         [3.28718, 4.25986], [1.15135, 4.25986], [1.15135, 4.65356], [3.28718, 4.65356]]])
+    next(x for x in rd["rooms"] if x["id"] == hall_["id"])["use"] = tables.uses()["lobby"].label
+    plan = rd["floors"][0]
+    plan["rooms"][1]["loops"] = [[[33.1461, 4.65356], [33.1461, -10.71717], [42.73928, -10.71717], [42.73928, 9.34516], [33.01159, 9.34516],
+                                  [33.01159, 9.18112], [3.68088, 9.18112], [3.68088, 4.65356], [13.5234, 4.65356], [21.70876, 4.65356]]]
+    plan["rooms"].append(geo(bed, [[32.48337, -10.50392], [32.48337, 4.25986], [21.90562, 4.25986], [21.90562, 2.13388], [21.90562, -3.56166],
+                                   [23.16907, -3.56166], [23.16907, -4.80838], [23.16907, -10.50392]]))
+    plan["doors"] = [door("201A", (35.50502, 10.72312), hall_, None, width=4.724409448818896, wall=0.08202099737532807),
+                     door("201B", (35.63954, -12.09512), None, hall_, width=4.724409448818896, wall=0.08202099737532807),
+                     door("206A", (3.48403, 7.5407), hall_, master, width=2.6246719160104988, wall=0.39370078740157477),
+                     door("202", (30.84295, 4.45671), bed, hall_, width=2.6246719160104988, wall=0.39370078740157477)]
+    box = lambda name, x0, y0, x1, y1: {"id": name, "name": name, "outline": rect(x0, y0, x1, y1)}
+    plan["fixed"] = [box("SH_1100mm", 38.15482, -6.30029, 38.40088, 9.2673), box("Stair", 38.06736, -10.50392, 42.85688, 9.18112),
+                     box("SH_1100mm 2", 38.02635, -6.46697, 39.09968, 5.11496)]
+    rd["building"]["exit_limits"] = said(plan, "201A", "201B")
+    got = card(rd, master)
+    assert got["used_ft"] is None and got["k"] == "input" and "both ways out run on together along" in got["why"]
+    assert "Measure this room's path by hand, to where the two ways really separate" in got["why"]
+    near = card(rd, bed)
+    assert near["used_ft"] and near["used_ft"] < 20 and "Where the ways part" in near["stops_at"]

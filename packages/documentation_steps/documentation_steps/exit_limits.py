@@ -14,6 +14,7 @@ was made at."""
 import hashlib
 import json
 import math
+import re
 import time
 from dataclasses import dataclass
 from functools import cache
@@ -24,7 +25,10 @@ from .finding import FAIL, NEEDS, PASS
 MARK = "exit_limits"
 WAYS = "@ways"                    # the saved text's entry for the doors confirmed as ways out
 NP = None                         # not permitted
-CROSSED = ("corridor", "lobby")   # the rooms a way out runs through
+CROSSED = ("corridor", "lobby")   # the rooms a way out runs through. Each is given to the route code as a corridor, so its
+                                  # dead-end rule holds in a lobby as well (two ways that run together down a narrow entry hall to
+                                  # exits at its far end have not parted: rac_basic, Revit run part 4). It only ever lengthens a
+                                  # common path, or stops the measuring where the hall's dead ends can't be worked out
 BEYOND = ("stair",)               # a door from one of those into a stair is a way out
 LEFT_OUT = ("corridor", "stair", "elevator", "shaft")     # the way out itself, and where nobody is: no card
 HANDED = "handed"                 # a room another step checks: not a pass, and not what this step waits on
@@ -565,7 +569,9 @@ class _Floor:
         self.rooms, self.net_doors, self.ways, self.asks = [], [], {}, []
         for rid in sorted(self.crossed):
             self.rooms.append(_engine_room(rid, names.get(rid, "Corridor"), self.shapes[rid], _fixed_in(self.shapes[rid], self.things),
-                                           uses[rid]))
+                                           "corridor"))     # a lobby too: see CROSSED
+        # the same rooms with each lobby as the architect called it: asked for only where the hall's dead ends can't be worked out
+        self.rooms_said = [{**x, "use": uses[x["id"]]} for x in self.rooms] if any(uses[rid] != "corridor" for rid in self.crossed) else None
         seen = set()
         for rid in sorted(self.crossed):
             for d, other in self.of.get(rid, []):
@@ -704,18 +710,65 @@ PLAIN = (("has no walk on the floor out to its rings' clear edge", "a spot of th
          ("rings round some corners have no clear edge with a route", "the floor at some corners is shut in, with no way to walk out of it"))
 
 
+REWORDED = (      # the route code's reasons, each in words an architect can act on (Revit run part 4)
+    (r"the story's routes aren't measured: ", "this floor's ways out couldn't be followed: "),
+    (r"the door (.+?)'s opening doesn't sit in a wall of the room (.+?) \(its face, at half the wall's thickness from its centre, "
+     r"isn't on that room's outline within 1/16 in\)",
+     r"\1 doesn't sit in a wall of \2 (check the door is hosted in the wall that bounds that room, and that the room's boundary "
+     r"runs along that wall)"),
+    (r"part of the floor has no route to (.+?) \(a path 12 in clear of every corner, through door centres and rooms it may cross\)",
+     r"part of the room's floor has no way to walk to \1"),
+    (r"the door (.+?)'s centre is within 12 in of a corner other than its jambs: no route through it is defined \(decision \d+\)",
+     r"\1 stands within 12 in of a corner of the room, too close to walk through it clear of that corner (move the door along its "
+     r"wall, or check the room's outline beside it)"),
+    (r"the routes to two exits from a point both go on along (?:the corridors? )?(.+?), whose dead ends aren't worked out.*",
+     r"both ways out run on together along \1, and Gordium couldn't work out where along it they part for good. Measure this room's "
+     r"path by hand, to where the two ways really separate."),
+    (r" ?\(decision \d+\)", ""),               # Gordium's own decision numbers mean nothing on a card
+)
+
+
+DEAD_ENDS_UNKNOWN = "whose dead ends aren't worked out"       # the route code's words (stops.common_path_dead_ends_unknown)
+
+
+def _apart(got: dict) -> bool:
+    """Whether, in every path measured, the two ways leave the point they part at more than a right angle apart. A way
+    with no length ends at the point itself (the exit is there). Anything else, or anything unread: not apart."""
+    def heading(way, stop):
+        v = (way[-1][0] - way[0][0], way[-1][1] - way[0][1])     # where the way drawn (a few feet of it) has got to: past a door's jambs
+        return v if math.hypot(*v) > 0.05 else None
+    try:
+        for path in (got.get("far"), got.get("mine")):
+            if path is None:
+                continue
+            ways = path["ways"]
+            if len(ways) != 2 or path.get("stop") is None:
+                return False
+            a, b = (heading(w, path["stop"]) for w in ways)
+            if a is None or b is None:
+                continue
+            if (a[0] * b[0] + a[1] * b[1]) >= 0:
+                return False
+        return got.get("far") is not None
+    except (KeyError, TypeError, IndexError):
+        return False
+
+
 def _plain(problem: str) -> str:
-    """The route code's reason in words an architect uses: its own terms (rings, clear edges) are never shown."""
+    """The route code's reason in words an architect uses: its own terms (rings, clear edges, decision numbers) are never shown."""
     for theirs, ours in PLAIN:
         if theirs in problem:
             return f"Gordium couldn't measure it: {ours}."
+    for theirs, ours in REWORDED:
+        problem = re.sub(theirs, ours, problem)
     return problem
 
 
 def _to_do(problem: str, picked: bool) -> str:
     """What the architect can do about a reason the route code gives in its own terms (corners, rings, clear edges)."""
-    if not any(w in problem for w in ("within 12 in of a corner", "has no route to the exit door", "no clear edge", "shut in")):
-        return ""
+    if "other than its jambs" in problem or \
+            not any(w in problem for w in ("within 12 in of a corner", "has no route to the exit door", "no clear edge", "shut in")):
+        return ""                                      # a door too near a corner has its own advice (REWORDED)
     return (" What to do: " + ("move the point measured from away from the corner, or " if picked else "") +
             "check the room's walls close with no gap or sliver at a corner, that each of its doors sits in its wall, and that "
             "nothing fixed (casework, a column) boxes in part of the floor; then check again.")
@@ -873,7 +926,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                             for h, nxt in zip(via, [*via[1:], None]):
                                 more_rooms.append(_engine_room(h, names.get(h, "Room"), f.shapes[h], _fixed_in(f.shapes[h], f.things), "other"))
                                 for d, o in f.of.get(h, []):
-                                    if o == nxt or (nxt is None and o in f.crossed):
+                                    if (o is not None and o == nxt) or (nxt is None and o in f.crossed):   # never its door to no room
                                         more_doors.append({"id": d["id"], "name": f._door(d), "level": "L", "sides": [h, o],
                                                            "plan": _plan(d, [f.shapes[h][0], f.shapes[o][0]])})
                                         off.append((_stands_off(d, more_doors[-1]["plan"]), more_doors[-1]["name"]))
@@ -893,10 +946,21 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                     got = None
                     if bad:
                         problem = f"A door of the room couldn't be read. {bad}"
-                    elif exit_measure.BACKGROUND:
-                        got = exit_measure.get(job, deadline)
-                    elif exit_measure.have(job) is not None or time.monotonic() - started <= budget:
-                        got = exit_measure.get(job)
+                    else:
+                        def ask(j):
+                            if exit_measure.BACKGROUND:
+                                return exit_measure.get(j, deadline)
+                            return exit_measure.get(j) if exit_measure.have(j) is not None or time.monotonic() - started <= budget else None
+                        got = ask(job)
+                        if got and DEAD_ENDS_UNKNOWN in (got.get("problem") or "") and f.rooms_said:
+                            # the hall is a lobby whose dead ends can't be worked out. Measured as a lobby, the figure stands only
+                            # where the two ways leave the point they part at in clearly different directions (over a right angle
+                            # apart): two that set off side by side down the hall have not parted, and the room needs input
+                            as_said = ask({**job, "rooms": [*f.rooms_said, *more_rooms]})
+                            if as_said is None:
+                                got = None
+                            elif not as_said.get("problem") and _apart(as_said):
+                                got = as_said
                     if bad:
                         pass
                     elif got is None:
