@@ -212,4 +212,33 @@ public sealed class ModelPassTests
         Assert.Contains(writes, w => w.Mark == Marks.ElevatorsOrLifts && w.Value.Integer == 0);
         Assert.Single(problems);
     }
+
+    // ---- review round 4 ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void A_shown_line_off_the_card_still_keeps_no_none_from_before()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+            BuildingChecklist.Items(Screen(new(ModelPassState.Read, new ModelShown()), model: model)), draft));
+        // the line is folded off the card (its check set turned off) when the model comes to show one on it
+        var now = SetupScreen.Build(model, [], null, draft, offTopic: new HashSet<string> { "shafts_or_floor_openings" },
+                                    pass: new(ModelPassState.Read, Shown(StairThroughAFloor)));
+        Assert.DoesNotContain(BuildingChecklist.Items(now), i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.Contains(Marks.ShaftsOrFloorOpenings.Guid, BuildingChecklist.ShownMarks(now));
+        var (writes, _) = SetupFacts.SaveWrites(model, draft, now);
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.ShaftsOrFloorOpenings);
+    }
+
+    [Fact]
+    public void A_read_that_failed_says_answer_each_line_by_hand()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+            BuildingChecklist.Items(Screen(new(ModelPassState.Read, new ModelShown()), model: model)), draft));
+        var (_, problems) = SetupFacts.SaveWrites(model, draft, Screen(new(ModelPassState.Unread, Why: "x"), draft, model));
+        Assert.Equal(["“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line by hand."], problems);
+    }
 }

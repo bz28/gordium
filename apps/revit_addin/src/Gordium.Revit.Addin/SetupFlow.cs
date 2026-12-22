@@ -331,8 +331,7 @@ internal static class SetupRun
             return;
         // a "None of the others" ticked before the model showed one on a line: taken back from that line (never left
         // stating none over what the model is now read to show: review round 1)
-        var shown = BuildingChecklist.Items(Screen()).Where(i => i.Shows is not null).Select(i => i.Mark.Guid);
-        Draft.TakeBackNoneOfTheOthers(shown);
+        Draft.TakeBackNoneOfTheOthers(BuildingChecklist.ShownMarks(Screen()));
         if (ResultsPane.ShowsSetup())
             Redraw();
     }

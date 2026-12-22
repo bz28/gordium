@@ -283,6 +283,22 @@ public static class BuildingChecklist
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft) && !i.UsesModel(draft)).ToList();
 
+    /// <summary>Every mark the pass (or the last check's floor below the ground) shows one of, whether or not its line is
+    /// on the card now (folded off-topic, holding a problem, deciding the code: 2b review round 4): what a "None of the
+    /// others" statement is never saved over.</summary>
+    public static IReadOnlySet<Guid> ShownMarks(SetupScreen screen)
+    {
+        ArgumentNullException.ThrowIfNull(screen);
+        var shown = new HashSet<Guid>();
+        if (screen.Pass?.Shown?.Basement is not null || screen.BasementShown is not null)
+            shown.Add(Marks.NoBasements.Guid);
+        if (screen.Pass?.Shown is { } read)
+            foreach (var m in Marks.All)
+                if (m.Feeds.StartsWith("building.", StringComparison.Ordinal) && read.Features.ContainsKey(m.Feeds["building.".Length..]))
+                    shown.Add(m.Guid);
+        return shown;
+    }
+
     /// <summary>How a line says what the pass read (GOD-124): "The model shows one: …" or "The model may show one: …",
     /// then that the architect answers it.</summary>
     public static string ShownWords(ShownFeature f) =>

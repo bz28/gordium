@@ -646,12 +646,15 @@ public static class SetupFacts
         IReadOnlyList<string> notSaved = [];
         if (screen.Pass is { } pass && draft.NoneOfTheOthersMarks is { Count: > 0 } stated)
         {
-            IReadOnlyList<Guid> drop = pass.State != ModelPassState.Read ? stated
-                : [.. BuildingChecklist.Items(screen).Where(i => i.Shows is not null && stated.Contains(i.Mark.Guid)).Select(i => i.Mark.Guid)];
+            var shownNow = BuildingChecklist.ShownMarks(screen);
+            IReadOnlyList<Guid> drop = pass.State != ModelPassState.Read ? stated : [.. stated.Where(shownNow.Contains)];
             if (drop.Count > 0 && draft.TakeBackNoneOfTheOthers(drop))
-                notSaved = [pass.State == ModelPassState.Read
-                    ? "“None of the others” wasn't saved on the lines the model now shows one of: answer them by hand."
-                    : "“None of the others” wasn't saved: Gordium hadn't read what the model shows yet. Tick it again once it has."];
+                notSaved = [pass.State switch
+                {
+                    ModelPassState.Read => "“None of the others” wasn't saved on the lines the model now shows one of: answer them by hand.",
+                    ModelPassState.Reading => "“None of the others” wasn't saved: Gordium hadn't read what the model shows yet. Tick it again once it has.",
+                    _ => "“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line by hand.",
+                }];
         }
         var (writes, problems) = draft.Writes(screen.Fields);
         problems = [.. problems, .. notSaved];
