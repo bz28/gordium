@@ -52,7 +52,7 @@ public sealed class AnswerInPlaceTests
             var held = ChooseMenu.Held(f);
             Assert.All(YesNoSwitchState.Sides(f.Choices), side => Assert.False(YesNoSwitchState.IsSelected(null, held, side.Value)));
             Assert.Equal(ChooseMenu.NotAnswered, YesNoSwitchState.Status(f.Choices, null, held));
-            Assert.False(YesNoSwitchState.CanUndo(null));
+            Assert.False(YesNoSwitchState.CanUndo(null, held));
         });
     }
 
@@ -71,7 +71,7 @@ public sealed class AnswerInPlaceTests
         Assert.True(YesNoSwitchState.IsSelected(draft.Chosen(f.Mark), held, "Yes"));
         Assert.False(YesNoSwitchState.IsSelected(draft.Chosen(f.Mark), held, "No"));
         Assert.Equal("Yes", YesNoSwitchState.Status(f.Choices, draft.Chosen(f.Mark), held));
-        Assert.True(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark)));
+        Assert.True(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
         // the selected side again: forgotten, neither side selected (never a No nobody gave)
         Click(draft, f.Mark, held, "Yes");
         Assert.Null(draft.Chosen(f.Mark));
@@ -84,7 +84,7 @@ public sealed class AnswerInPlaceTests
         Assert.Contains("back to not answered", YesNoSwitchState.UndoWords(held, v => v), StringComparison.Ordinal);
         draft.Forget(f.Mark);
         Assert.Null(draft.Chosen(f.Mark));
-        Assert.False(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark)));
+        Assert.False(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
         Assert.Empty(draft.Writes(Screen(model, draft).Fields).Writes);
     }
 
@@ -100,16 +100,62 @@ public sealed class AnswerInPlaceTests
         Assert.True(YesNoSwitchState.IsSelected(null, held, "Yes"));
         Assert.Equal(YesNoTap.Keep, YesNoAnswer.Tap(null, held, "Yes"));
         Assert.Contains("Clicking it again changes nothing", YesNoSwitchState.SideWords(null, held, "Yes", v => v), StringComparison.Ordinal);
-        Assert.False(YesNoSwitchState.CanUndo(null));                               // no arrow: nothing of the architect's
+        Assert.False(YesNoSwitchState.CanUndo(null, held));                         // no arrow: nothing of the architect's
         var draft = new SetupDraft();
         Click(draft, f.Mark, held, "No");
         Assert.Equal("No", draft.Chosen(f.Mark));
-        Assert.True(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark)));
+        Assert.True(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
         Assert.Contains("back to Yes, as saved", YesNoSwitchState.UndoWords(held, v => v), StringComparison.Ordinal);
         // the selected unsaved side again: forgotten, the saved Yes shown again
         Click(draft, f.Mark, held, "No");
         Assert.Null(draft.Chosen(f.Mark));
         Assert.Equal("Yes", YesNoSwitchState.Status(f.Choices, draft.Chosen(f.Mark), held));
+    }
+
+    /// <summary>Review of GOD-54: the model holds Yes; No clicked, then Yes: that is the saved answer again, so the
+    /// unsaved No is dropped (as the menu's pick of the saved answer does), never kept as a "change" to Yes beside an undo
+    /// arrow saying "back to Yes" while Save counts nothing. (Fails without the fix: Yes was chosen into the draft and the
+    /// arrow showed.)</summary>
+    [Fact]
+    public void Clicking_back_to_the_saved_side_drops_the_unsaved_choice_and_no_undo_arrow_shows()
+    {
+        var model = Model(new() { [Marks.CornerLot.Guid] = new(true, 1) });
+        var f = Field(model, Marks.CornerLot);
+        var held = ChooseMenu.Held(f);
+        Assert.Equal("Yes", held);
+        var draft = new SetupDraft();
+        Click(draft, f.Mark, held, "No");
+        Assert.Equal("No", draft.Chosen(f.Mark));
+        Assert.Contains("go back to Yes, as saved", YesNoSwitchState.SideWords(draft.Chosen(f.Mark), held, "Yes", v => v), StringComparison.Ordinal);
+        Assert.Equal(YesNoTap.Forget, YesNoAnswer.Tap(draft.Chosen(f.Mark), held, "Yes"));
+        Click(draft, f.Mark, held, "Yes");
+        Assert.Null(draft.Chosen(f.Mark));
+        Assert.Equal("Yes", YesNoSwitchState.Status(f.Choices, draft.Chosen(f.Mark), held));
+        Assert.False(YesNoSwitchState.CanUndo(draft.Chosen(f.Mark), held));
+        Assert.Empty(draft.Writes(Screen(model, draft).Fields).Writes);
+        // a draft that holds the saved value however it got there (saved since): no arrow beside it
+        Assert.False(YesNoSwitchState.CanUndo("Yes", "Yes"));
+        Assert.True(YesNoSwitchState.CanUndo("No", "Yes"));
+    }
+
+    /// <summary>Review of GOD-54: Setup's required switch is given what Revit holds even when it is neither side's value
+    /// (SetupControls.Segmented); its status says "Not answered", so each side's hover says the same, never "Click to change
+    /// the answer to Yes" over a switch with nothing selected. (Fails without the fix: the raw words counted as an answer.)</summary>
+    [Fact]
+    public void Words_revit_holds_that_are_neither_side_read_as_not_answered_on_every_side()
+    {
+        IReadOnlyList<FieldChoice> choices = [new("No", "No"), new("Yes", "Yes")];
+        const string raw = "maybe";
+        Assert.Equal(ChooseMenu.NotAnswered, YesNoSwitchState.Status(choices, null, raw));
+        Assert.Null(YesNoSwitchState.HeldSide(choices, raw));
+        Assert.Equal("Yes", YesNoSwitchState.HeldSide(choices, "Yes"));
+        Assert.Null(YesNoSwitchState.HeldSide(choices, null));
+        Assert.All(choices, c => Assert.StartsWith("Not answered", YesNoSwitchState.SideWords(null, YesNoSwitchState.HeldSide(choices, raw), c.Value, v => v),
+                                                   StringComparison.Ordinal));
+        // the drawn switch gives each side these words (YesNoSwitch.Make)
+        var yesNo = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "YesNoSwitch.cs"));
+        Assert.Contains("var sideHeld = YesNoSwitchState.HeldSide(choices, held);", yesNo, StringComparison.Ordinal);
+        Assert.Contains("ToolTip = YesNoSwitchState.SideWords(chosen, sideHeld, c.Value, LabelOf),", yesNo, StringComparison.Ordinal);
     }
 
     /// <summary>GOD-54: the sides read No, then Yes, left to right, each writing its own value (by words, never by
@@ -148,12 +194,12 @@ public sealed class AnswerInPlaceTests
 """, results, StringComparison.Ordinal);
         var yesNo = Addin("YesNoSwitch.cs");
         Assert.Contains("var frame = Make(name, YesNoSwitchState.Sides(choices), chosen, held, choose, forget, stretch: false);", yesNo, StringComparison.Ordinal);
-        Assert.Contains("var canUndo = YesNoSwitchState.CanUndo(chosen);", yesNo, StringComparison.Ordinal);
+        Assert.Contains("var canUndo = YesNoSwitchState.CanUndo(chosen, held);", yesNo, StringComparison.Ordinal);
         Assert.Contains("Visibility = canUndo ? W.Visibility.Visible : W.Visibility.Hidden,", yesNo, StringComparison.Ordinal);
         Assert.Contains("            if (!canUndo)\n                return;", yesNo, StringComparison.Ordinal);
         Assert.Contains("            forget(side);", yesNo, StringComparison.Ordinal);
         // the arrow only forgets: it never chooses
-        var arrow = yesNo[yesNo.IndexOf("var canUndo = YesNoSwitchState.CanUndo(chosen);", StringComparison.Ordinal)..yesNo.IndexOf("row.Children.Add(frame);", StringComparison.Ordinal)];
+        var arrow = yesNo[yesNo.IndexOf("var canUndo = YesNoSwitchState.CanUndo(chosen, held);", StringComparison.Ordinal)..yesNo.IndexOf("row.Children.Add(frame);", StringComparison.Ordinal)];
         Assert.DoesNotContain("choose(", arrow, StringComparison.Ordinal);
         foreach (var file in Directory.GetFiles(Path.Combine(Env.Repo, "apps", "revit_addin", "src"), "*.cs", SearchOption.AllDirectories))
         {

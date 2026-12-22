@@ -47,8 +47,17 @@ public static class YesNoSwitchState
             ? side.Label : ChooseMenu.NotAnswered;
     }
 
-    /// <summary>Whether the undo arrow shows: only beside an answer chosen here and not saved.</summary>
-    public static bool CanUndo(string? chosen) => chosen is not null;
+    /// <summary>Whether the undo arrow shows: only beside an answer chosen here, not saved, and other than what Project
+    /// Information holds (a choice equal to it changes nothing, so Save wouldn't count it: review of GOD-54).</summary>
+    public static bool CanUndo(string? chosen, string? held) => chosen is not null && chosen != held;
+
+    /// <summary>What Project Information holds as one of the switch's sides, else null: words Revit holds that are
+    /// neither side's value read as not answered, as <see cref="Status"/> says them (review of GOD-54).</summary>
+    public static string? HeldSide(IReadOnlyList<FieldChoice> choices, string? held)
+    {
+        ArgumentNullException.ThrowIfNull(choices);
+        return held is not null && choices.Any(c => c.Value == held) ? held : null;
+    }
 
     /// <summary>The undo arrow's name, as a screen reader says it.</summary>
     public static string UndoName(string question) => $"Undo the unsaved answer: {question}";
@@ -71,7 +80,9 @@ public static class YesNoSwitchState
         if (!IsSelected(chosen, held, value))
             return YesNoAnswer.Selected(chosen, held) is null
                 ? $"Not answered: the rules that need it say needs review. Click to answer {label}."
-                : $"Click to change the answer to {label} (saved when you click Save).";
+                : value == held
+                    ? $"Click to go back to {label}, as saved in Project Information."
+                    : $"Click to change the answer to {label} (saved when you click Save).";
         if (chosen is null)
             return $"{label}, saved in Project Information. Clicking it again changes nothing: to empty it, change it in Project Information.";
         if (held == chosen)

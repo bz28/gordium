@@ -28,12 +28,16 @@ public static class YesNoAnswer
     /// side selected: not answered).</summary>
     public static string? Selected(string? chosen, string? held) => chosen ?? held;
 
-    /// <summary>What a tap on the side worth <paramref name="tapped"/> does. Another side than the one selected: chosen.
-    /// The side selected again: the architect's unsaved choice taken back (unanswered, where nothing is saved), or, for an
-    /// answer only saved, kept (never shown blank while the model holds it).</summary>
+    /// <summary>What a tap on the side worth <paramref name="tapped"/> does. The side Project Information holds, while
+    /// the architect has chosen another: their unsaved choice taken back, never chosen again as a "change" to what is
+    /// already saved (as the menu's <see cref="ChooseMenu.Pick"/>; review of GOD-54). Another side than the one selected:
+    /// chosen. The side selected again: the architect's unsaved choice taken back (unanswered, where nothing is saved),
+    /// or, for an answer only saved, kept (never shown blank while the model holds it).</summary>
     public static YesNoTap Tap(string? chosen, string? held, string tapped)
     {
         ArgumentNullException.ThrowIfNull(tapped);
+        if (chosen is not null && tapped == held)
+            return YesNoTap.Forget;
         if (Selected(chosen, held) != tapped)
             return YesNoTap.Choose;
         return chosen is not null ? YesNoTap.Forget : YesNoTap.Keep;

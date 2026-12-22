@@ -101,6 +101,8 @@ internal static class YesNoSwitch
         var selected = YesNoAnswer.Selected(chosen, held);
         string LabelOf(string value) => choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
         var words = YesNoAnswer.Words(chosen, held, LabelOf);
+        // a side's hover says what the status says: words Revit holds that are neither side read as not answered
+        var sideHeld = YesNoSwitchState.HeldSide(choices, held);
         var grid = new C.Grid();
         // the selected side in the panel's selected fill and accent outline (the ToggleButton style), never in heavier
         // type: a side that grew on a tap would move the one beside it from under the pointer
@@ -127,7 +129,7 @@ internal static class YesNoSwitch
             {
                 Content = c.Label, IsChecked = selected == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(12, 3, 12, 3),
                 Margin = new W.Thickness(2), BorderThickness = new W.Thickness(1), BorderBrush = M.Brushes.Transparent,
-                Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = YesNoSwitchState.SideWords(chosen, held, c.Value, LabelOf),
+                Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = YesNoSwitchState.SideWords(chosen, sideHeld, c.Value, LabelOf),
                 Template = SideTemplate.Value, FocusVisualStyle = OwnRing,
             };
             W.Automation.AutomationProperties.SetName(side, $"{name}: {c.Label}");
@@ -204,7 +206,7 @@ internal static class YesNoSwitch
         arrow.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
         // its place kept while hidden (nothing unsaved to undo), so the switch never moves when it comes or goes, in a
         // row held to the right (Setup) or to the left (the questions) alike
-        var canUndo = YesNoSwitchState.CanUndo(chosen);
+        var canUndo = YesNoSwitchState.CanUndo(chosen, held);
         var undo = new C.Button
         {
             Content = arrow, Tag = UndoTag, ToolTip = words, Padding = new W.Thickness(4), Margin = new W.Thickness(0, 0, 4, 0),
