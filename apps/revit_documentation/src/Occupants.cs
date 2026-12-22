@@ -82,10 +82,17 @@ internal static class Occupants
         ["factor"] = DocMarks.Text(r, Factor.Guid),
         ["load"] = Said(r.get_Parameter(Load.Guid)),
         ["schedule"] = schedule.Count(r),
-        // in a group with more than one copy: Revit may keep one value in every copy, so the checker writes no count that differs between them
+        // in a group with more than one copy: Revit may keep one value in every copy, so the checker writes no count that differs between them.
+        // The key is the room's place in its group (how far it stands from the group's origin, which turning or mirroring a
+        // copy doesn't change) with its name: two rooms of one name in the group aren't taken for copies of each other
         ["copies"] = r.Document.GetElement(r.GroupId) is Autodesk.Revit.DB.Group { GroupType.Groups.Size: > 1 } g
-            ? $"{g.GroupType.Id.Value}:{r.get_Parameter(BuiltInParameter.ROOM_NAME)?.AsString()}" : null,
+            ? $"{g.GroupType.Id.Value}:{r.get_Parameter(BuiltInParameter.ROOM_NAME)?.AsString()}:{Place(r, g)}" : null,
     };
+
+    /// <summary>How far a room stands from its group's origin, to the tenth of a foot: the same in every copy of the group.</summary>
+    internal static string Place(Room r, Autodesk.Revit.DB.Group g) =>
+        r.Location is LocationPoint at && g.Location is LocationPoint origin
+            ? at.Point.DistanceTo(origin.Point).ToString("F1", System.Globalization.CultureInfo.InvariantCulture) : "";
 
     /// <summary>Room schedules with "occupan" in the name (Occupant Load, Occupancy Schedule…), by name; and any that shows
     /// Gordium's own count, whatever it was renamed to, so a second one is never made beside it.</summary>
