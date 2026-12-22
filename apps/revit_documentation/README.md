@@ -73,3 +73,4 @@ In step 4, picking a type from a wall's or door's drop-down changes that wall's 
 | `src\` | The panel: `DocPane.cs` (the pane; step 4's page is `FirePage.cs`), `RoomRead.cs` (what is read from the model; step 4's walls, floors and doors are `FireRead.cs`), `DocJob.cs` (writes, one undo per click; step 4's type changes are `FireJob.cs`), `DocMarks.cs` (the marks), `Checker.cs` (the Python checker, kept running) |
 | `src\gordium_look\` | Copies of Gordium's pane look (colours, fonts, styles), so the two panels look alike |
 | `tools\pane_render\` | Draws the pane off-screen from a sample read, with no Revit (`render.sh <script.json> <out dir> [python.exe]`; the Python given, else `GORDIUM_PYTHON`, else this repo's `.venv`) |
+| `tools\plan_check\` | Tests which rooms stand side by side (`src\PlanRoom.cs`), with no Revit: `dotnet run` in that folder |

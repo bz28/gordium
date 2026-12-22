@@ -31,6 +31,7 @@ internal static class RoomRead
             if (DocMarks.Text(r, DocMarks.OccupancyGroup.Guid) is { Length: > 0 } g
                 && (r.Area > 0 || r.GetBoundarySegments(new SpatialElementBoundaryOptions()) is not { Count: > 0 }))
                 elsewhere.Add(new JsonObject { ["level"] = r.Level.Name, ["elevation_ft"] = r.Level.Elevation, ["group"] = g.Trim(), ["area_sf"] = r.Area > 0 ? r.Area : null });
+        var standing = all.Where(r => phase is null || PhaseId(r) == phase.Id.Value).ToList();      // ticked or not: a room beside or above on another floor is still there
         all = [.. all.Where(r => r.Location is null || r.Level is null || on.Contains(r.Level.UniqueId))];
         lock (Outlines)
         {
@@ -74,7 +75,7 @@ internal static class RoomRead
             ["unread_levels"] = new JsonArray(unread),
             ["groups_elsewhere"] = elsewhere,
             ["empty_areas"] = EmptyAreas(doc, phase, levels),
-            ["fire"] = FireRead.Read(doc, rooms, phase),                // step 04: the walls, floors and doors between rooms
+            ["fire"] = FireRead.Read(doc, rooms, standing, phase),      // step 04: the walls, floors and doors between rooms
             ["building"] = doc.ProjectInformation is { } p ? new JsonObject
             {
                 ["groups"] = DocMarks.Text(p, DocMarks.BuildingGroups), ["facts"] = DocMarks.Text(p, DocMarks.Answers.Guid),

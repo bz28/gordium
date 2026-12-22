@@ -176,7 +176,8 @@ page says to check again and nothing passes.
 
 - `pairs`: two rooms with a wall or a room separation line between them (`line`: no wall; `other`: something that
   bounds a room and isn't a wall, its rating not read). Found along each room's boundary: the room standing just past
-  the far side of what bounds it. A wall with no room past it is in no pair.
+  the far side of what bounds it, on the same level, or on another level where the two share some height (a split level,
+  a room two stories high). A wall with no room past it is in no pair. A room with no pair on its own floor is asked about.
 - `stacks`: two rooms one above the other, on the next level up or down that has rooms, and the floors whose top lies
   between them at that place. A room on a level not ticked is named by its id all the same: the page then asks for its
   floor plan.
@@ -187,10 +188,11 @@ The mark, on Project Information, holds what the architect answered in step 04, 
 semicolons:
 
 ```
-incidental:<room id>=boiler; sprinklers:<room id>=Yes; garage:<room id>=No | Garage | Mechanical; unit:<room id>+<room id>=No
+incidental:<room id>=boiler; sprinklers:<room id>=Yes; garage:<room id>=No | Garage | Mechanical; unit:<room id>+<room id>=No; beside:<room id>=No
 ```
 
 `incidental`: the room's row of Table 509.1 (a row id of `rules/separations.yaml`). `sprinklers`: whether that room has
 sprinklers. `unit`: whether the wall or floor between two rooms is the edge of a dwelling or sleeping unit. `garage`:
-whether the parking or utility room beside a home is a private or mechanical-access garage (Table 508.4 note c). A part
+whether the parking or utility room beside a home is a private or mechanical-access garage (Table 508.4 note c). `beside`:
+whether another room shares a wall with a room none was found beside (No settles it; Yes is a person's check). A part
 that isn't one of these, or a key answered two ways, is ignored and asked again.

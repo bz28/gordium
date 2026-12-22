@@ -62,8 +62,18 @@ def held(rd, status):
     return status if status == FAIL or all(l["filter"] == PASS for l in stage1.check(rd)["mixed"]["levels"]) else NEEDS
 
 
+def between(f):
+    """The cards of walls and floors: not the questions about rooms no room was found beside."""
+    return [c for c in f["boundaries"] if not c["id"].startswith("beside:")]
+
+
 def card(rd, n=0):
-    return fire(rd)["boundaries"][n]
+    return between(fire(rd))[n]
+
+
+def beside(rd):
+    """The questions about rooms no room was found beside, by the room's name (its number left out)."""
+    return {c["name"].split(" (")[0]: c for c in fire(rd)["boundaries"] if c["id"].startswith("beside:")}
 
 
 def dining(**kw):
@@ -173,7 +183,7 @@ def test_two_accessory_groups_side_by_side_are_a_persons_check():
     rd = model(a, b, m, approach="accessory", main="A-2", sides=[(b, m, wall("2 HR"))])
     assert step3(rd) == PASS
     f = fire(rd)
-    assert f["boundaries"][0]["status"] == NEEDS and "Neither B nor M is the main group" in f["boundaries"][0]["reason"] and not f["done"]
+    assert between(f)[0]["status"] == NEEDS and "Neither B nor M is the main group" in between(f)[0]["reason"] and not f["done"]
 
 
 def test_no_approach_picked_is_asked_never_passed():
@@ -582,13 +592,13 @@ def test_a_room_above_on_a_floor_not_ticked_is_asked_for():
 
 def test_marks_are_read_strictly():
     assert fp.marks("incidental:r1=furnace; sprinklers:r1=Yes; unit:r2+r1=No; garage:r1+r3=Yes") == {
-        "incidental": {"r1": "furnace"}, "sprinklers": {"r1": "Yes"}, "garage": {}, "unit": {"r1+r2": "No"}}
+        "incidental": {"r1": "furnace"}, "sprinklers": {"r1": "Yes"}, "garage": {}, "unit": {"r1+r2": "No"}, "beside": {}}
     # answers of the older kinds (a garage question about two rooms, a mechanical one of its own) aren't read: asked again
     assert fp.marks("garage:r1=Mechanical; garage:r2=Garage; garage:r3=No; garage:r4=Yes; garage:r5+r6=No; mechanical:r7=Yes")["garage"] == {
         "r1": "Mechanical", "r2": "Garage", "r3": "No"}
     for bad in ("incidental:r1=kiln", "sprinklers:r1=yes", "unit:r1=No", "unit:r1+r1=No", "unit:r1+r2+r3=No", "other:r1=Yes", "incidental:=furnace", "r1=furnace",
                 "unit:r1+r2=No; unit:r2+r1=Yes", "incidental:r1=furnace; incidental:r1=boiler"):
-        assert fp.marks(bad) == {"incidental": {}, "sprinklers": {}, "garage": {}, "unit": {}}, bad
+        assert fp.marks(bad) == {"incidental": {}, "sprinklers": {}, "garage": {}, "unit": {}, "beside": {}}, bad
     assert fp.write_marks(fp.marks("unit:r2+r1=No;incidental:r1=furnace")) == "incidental:r1=furnace; unit:r1+r2=No"
 
 
@@ -1037,8 +1047,8 @@ def test_a_units_wall_or_floor_to_a_room_with_no_group_needed_is_a_persons_check
     f_, n = flat("Flat A"), room("Loft", area=200, group="none", level="L2" if kind == "floor" else "L1")
     rd = model(f_, n, approach=None, **({"sides": [(f_, n, wall(None))]} if kind == "wall" else {"stacks": [(f_, n, {"id": "f1", "kind": "floor", "type": "F", "type_id": "ft", "rating": None})]}))
     f = fire(rd)
-    assert not f["done"] and len(f["boundaries"]) == 1
-    c = f["boundaries"][0]
+    assert not f["done"] and len(between(f)) == 1
+    c = between(f)[0]
     assert c["status"] == NEEDS and "has no occupancy group" in c["reason"] and ("420.2" if kind == "wall" else "420.3") in c["reason"]
     o = office()                                                                                  # beside an office it is still left out, and counted
     f = fire(model(o, n, approach=None, sides=[(o, n, wall(None))]))
@@ -1050,3 +1060,40 @@ def test_an_area_of_true_is_no_area():
     r["area_sf"] = True
     rd = model(r, approach=None)
     assert stage1.R(rd["rooms"][0], None, None, {}).area is None
+
+
+# ---- a room no room was found beside ----------------------------------------------------------------------------------
+
+def test_a_room_with_no_neighbour_found_is_asked_about_never_done():
+    a, b, c = office("Office A"), office("Office B"), office("Office C")
+    rd = model(a, b, c, approach=None, sides=[(a, b, wall(None))])
+    assert list(beside(rd)) == ["Office C"] and not fire(rd)["done"]
+    q = beside(rd)["Office C"]
+    assert q["status"] == NEEDS and "No room was found beside Office C" in q["reason"] and q["asks"][0]["key"] == "beside"
+    wrote = actions.writes(rd, {"do": "fire", "key": "beside", "rooms": q["asks"][0]["rooms"], "value": "No"})
+    rd["building"]["fire_protection"] = wrote["writes"][0]["text"]
+    assert beside(rd)["Office C"]["status"] == NONE and beside(rd)["Office C"]["asks"][0]["value"] == "No" and fire(rd)["done"]
+    rd["building"]["fire_protection"] = f"beside:{c['id']}=Yes"                                   # one is there: its wall was never read
+    assert beside(rd)["Office C"]["status"] == NEEDS and not fire(rd)["done"]
+    rd["fire"]["pairs"].append({"a": b["id"], "b": c["id"], "between": [rd["fire"]["walls"][0]["id"]]})
+    assert beside(rd) == {} and fire(rd)["done"]
+
+
+def test_a_neighbour_on_another_floor_doesnt_stand_for_those_of_its_own():
+    """Europa: a first-floor shop paired with the basement alone, its neighbours on the first floor missed."""
+    a, b, c, low = office("Office A"), office("Office B"), office("Office C"), office("Cellar", level="L2")
+    rd = model(a, b, c, low, approach=None, sides=[(a, b, wall(None)), (c, low, wall(None))])
+    assert list(beside(rd)) == ["Office C"]                                                       # the cellar has no other room on its floor: its neighbour is found
+
+
+def test_the_only_room_read_is_not_asked_about_unless_a_floor_isnt_ticked():
+    rd = model(office(), approach=None)
+    assert beside(rd) == {} and fire(rd)["done"]
+    rd["unread_levels"] = ["Level 3"]
+    assert list(beside(rd)) == ["Office"]
+
+
+def test_a_stair_or_a_room_with_no_group_is_not_asked_about_and_a_marked_room_is_said_once():
+    a, b, s, f_ = office("Office A"), office("Office B"), room("Stair", use="stair", area=100, group="B"), office("Furnace")
+    rd = model(a, b, s, f_, approach=None, sides=[(a, b, wall(None))], said=f"incidental:{f_['id']}=furnace")
+    assert beside(rd) == {} and [c["id"] for c in fire(rd)["boundaries"]].count(f"room:{f_['id']}") == 1
