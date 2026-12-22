@@ -441,7 +441,8 @@ def test_units_that_cant_be_read_with_the_stairs_not_sent_may_show_a_stair_throu
     d = _two_storeys(units="cubits")
     d.pop("stairs")
     assert model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["sure"] is False
-    assert "shafts_or_floor_openings" not in model_shows.shown({**d, "stairs": []}, {})["features"]
+    # "no stairs" can't be read against floors whose heights can't be told: not taken either
+    assert model_shows.shown({**d, "stairs": []}, {})["features"]["shafts_or_floor_openings"]["sure"] is False
 
 
 # ---- review round 1 of the fixes ----------------------------------------------------------------------------------------
@@ -493,7 +494,9 @@ def test_stairs_not_sent_beside_a_story_count_of_two_may_run_through_a_floor_the
     assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
     got = model_shows.shown(d, {"stories_above_grade_plane": 2})["features"]["shafts_or_floor_openings"]
     assert got["sure"] is False and "2 stories" in got["words"] and "stairs aren't read" in got["words"]
-    assert "shafts_or_floor_openings" not in model_shows.shown({**d, "stairs": []}, {"stories": 2})["features"]
+    # the architect's "no stairs" beside two stories isn't taken (as the egress check refuses it: Ben, 2026-12-22)
+    assert "'no stairs' isn't taken" in model_shows.shown({**d, "stairs": []}, {"stories": 2})["features"][
+        "shafts_or_floor_openings"]["words"]
 
 
 def test_units_that_cant_be_read_are_named_as_what_cant_be_read():
@@ -606,3 +609,33 @@ def test_an_unread_flight_beside_a_roof_marked_no_story_reaches_no_floor():
 def test_a_nosing_height_too_big_to_be_a_number_is_unread_never_a_crash():
     d = _two_storeys(stairs=[{"id": "s", "name": "S", "nosings": [[[5, 5, 10 ** 400], [6, 5, 10 ** 400]]]}])
     assert [s["stair"] for s in stairs_through_floors(d)] == ["S"]
+
+
+
+# ---- Ben's decision, 2026-12-22: "no stairs" where the egress check refuses it ------------------------------------------
+
+def test_the_architects_no_stairs_on_two_floors_is_not_taken_as_the_egress_check_refuses_it():
+    d = _two_storeys(stairs=[])
+    got = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "'no stairs' isn't taken" in got["words"]
+    assert got["words"].endswith("and a stair may run through a floor")
+    # the very test the egress check makes, never a copy of it
+    from design_checker import egress
+    from model_measurement.interior import BUILDING_LANDING, _stairs_against_floors
+    from model_measurement.interior.read import Reader
+    assert egress.no_stairs_refused(d, {}) == _stairs_against_floors(d, Reader("ft"), None, landing=BUILDING_LANDING)
+
+
+def test_the_architects_no_stairs_on_one_floor_is_taken():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)],
+                     stairs=[], doors=[])
+    assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
+
+
+def test_shafts_reads_no_stairs_through_the_egress_checks_own_test(monkeypatch):
+    from design_checker import egress
+    d = _two_storeys(stairs=[])
+    monkeypatch.setattr(egress, "no_stairs_refused", lambda interior, values=None: None)
+    assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
+    monkeypatch.setattr(egress, "no_stairs_refused", lambda interior, values=None: "refused for a test")
+    assert model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["words"].startswith("refused for a test")

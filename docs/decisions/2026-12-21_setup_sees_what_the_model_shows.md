@@ -35,9 +35,11 @@ uses (GOD-85: about 51 rules).
      never every stair) are never "no stairs": where the building may have more than one floor, one may run through a
      floor (the four-unit sample, rooms on two levels and no stairs sent, shows it), as where the check is given more
      than one story (the architect's count or the place's; a half story above the first counts) or a count that can't
-     be read (the building block's too) and the model draws one floor. Only the architect's "no stairs"
-     (an empty `stairs`) or a building of one floor shows none (a level with nothing drawn on it counts as
-     a floor unless marked no story, `not_a_story`: a roof or datum level). The twelve-unit sample shows
+     be read (the building block's too) and the model draws one floor. Only a building of one floor shows none
+     (a level with nothing drawn on it counts as a floor unless marked no story, `not_a_story`: a roof or datum
+     level), or the architect's "no stairs" (an empty `stairs`) where the egress check takes it: where it refuses
+     the claim (two or more floors, its own test, `egress.no_stairs_refused`, so the two never drift), the tick is
+     not stated and Shafts may be (Ben, 2026-12-22). The twelve-unit sample shows
      the rule at work: every stair room's door is marked an exit enclosure but Stair 2's on Level 1 (D06), so its
      flight to Level 2 leaves the Shafts line to the architect.
    - *A level below the rooms:* a level listed more than 6 in below the lowest floor holding rooms, with no room on
