@@ -20,6 +20,7 @@ import re
 from collections import Counter
 
 from design_checker import code_scope, egress, occupant_load, present
+from design_checker.outline_areas import WITHHELD
 from model_measurement.routes.floor import function_of
 from rule_format import formula, parts as part_rules
 from rule_format.rulebook import REPO, _kinds, load
@@ -218,6 +219,14 @@ INCREASED_OWN = ("{low} by Table 1004.5 from the room's own area ({area} / {fact
 SEVEN = "at 1 per 7 sq ft"
 
 
+def _gross(story: dict):
+    """The story's gross floor area the occupant loads were worked from: its measure, or the outline's figure the check
+    withheld from the rules (outline_areas.WITHHELD, GOD-173: a room outside the outline or not read), which the
+    loads still read."""
+    got = (story.get("measures") or {}).get("story_gross_floor_area")
+    return got if got is not None else ((story.get("more") or {}).get(WITHHELD) or {}).get("story_gross_floor_area")
+
+
 def _increased(hi_value: float, area) -> bool:
     """Whether the higher reading is 1004.5.1's one occupant per 7 sq ft of the room's area (occupant_load._give:
     the upper reading is at least area / 7 where the increase isn't ruled out)."""
@@ -343,7 +352,7 @@ def occupant_loads(got: dict) -> list[dict]:
                 words_ = f"{total} (its rooms' loads, each rounded up; the check's own figure: {own})"
             else:
                 two = len(readings) > 1 and min(readings) != max(readings)
-                seven = two and _increased(max(readings), (s.get("measures") or {}).get("story_gross_floor_area"))
+                seven = two and _increased(max(readings), _gross(s))
                 words_ = str(total) + (f" (the higher of the check's two readings, {persons(min(readings))} and "
                                        f"{own}" + (": one occupant per 7 sq ft, 1004.5.1's increased load, which "
                                                    "the building doesn't rule out" if seven else "") + ")"

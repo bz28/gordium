@@ -712,5 +712,20 @@ def test_g001_says_why_a_storys_gross_floor_area_isnt_measured():
     first.setdefault("not_measured", {})["story_gross_floor_area"] = why
     rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
     label, value, status = next(r for r in rows if r[0] == "Gross floor area")
-    assert f"{first.get('name')} not measured: {why}" in value and status == building.NR, value
-    assert all("(measured)" in value for s in stories[1:] if s.get("name") in value), value
+    said = value.split("; ")
+    assert said[0] == f"{first.get('name')} not measured: {why}" and status == building.NR, value
+    assert len(said) == len(stories) and all(x.startswith(f"{s.get('name')} ") and x.endswith("(measured)")
+                                             for x, s in zip(said[1:], stories[1:])), value
+
+
+def test_g001_reads_a_withheld_gross_floor_area_for_the_increase_note():
+    """GOD-173 review round 2: where the check withholds a story's gross floor area from the rules, the occupant loads
+    were still worked from it, so G-001's note that the upper load is 1004.5.1's 7 sq ft reads it from the check's
+    `more` (outline_areas.WITHHELD); a measured one still comes first."""
+    from design_checker import outline_areas
+    assert building._gross({"measures": {}, "more": {outline_areas.WITHHELD: {"story_gross_floor_area": 1800.0}}}) == 1800.0
+    assert building._gross({"measures": {"story_gross_floor_area": 900.0},
+                            "more": {outline_areas.WITHHELD: {"story_gross_floor_area": 1800.0}}}) == 900.0
+    assert building._gross({"measures": {}, "more": {}}) is None
+    assert building._increased(1800.0 / 7, building._gross(
+        {"measures": {}, "more": {outline_areas.WITHHELD: {"story_gross_floor_area": 1800.0}}}))

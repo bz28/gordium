@@ -100,10 +100,10 @@ def test_the_areas_are_withheld_only_where_a_room_lies_outside():
     two = {"story": [shape, both]}
     outline_areas.withhold(two)
     assert not shape["measures"] and not shape["readings"]
-    assert shape["not_measured"]["story_building_area"].startswith("s has no shape that can be read")
+    assert shape["not_measured"]["story_building_area"].startswith("s has no outline that can be read")
     assert "whether the story's inner outline holds it isn't known" in shape["not_measured"]["story_building_area"]
     said = both["not_measured"]["story_gross_floor_area"]
-    assert said.startswith("a lies partly") and "; s, t have no shape that can be read" in said and "holds them" in said
+    assert said.startswith("a lies partly") and "; s, t have no outline that can be read" in said and "holds them" in said
 
 
 def test_a_room_whose_shape_isnt_read_sends_the_area_rules_to_review_naming_it():
@@ -126,4 +126,25 @@ def test_a_room_whose_shape_isnt_read_sends_the_area_rules_to_review_naming_it()
         assert not l1["more"].get(ROOMS_OUTSIDE), floor
         row = _rows(got, AREA_ROW)["L1"]
         assert row["outcome"] == "needs_review", (floor, row)
-        assert "Apartment North L1 has no shape that can be read" in row["line"], row["line"]
+        assert "Apartment North L1 has no outline that can be read" in row["line"], row["line"]
+
+
+def test_an_enclosed_space_with_no_room_drawn_in_it_is_checked_against_the_outline_too():
+    """GOD-173 review round 2 (both skeptics): an enclosed space with no room drawn in it is part of the story. One
+    drawn north of Level 1's outline (y 31 to 51 ft) is outside it; one sent with no outline may lie anywhere. Either
+    way Table 506.2's row needs review, naming the space; never a pass on the outline's 1,800 sq ft."""
+    for outline, signal in (([[10, 31], [30, 31], [30, 51], [10, 51]], ROOMS_OUTSIDE), (None, ROOMS_SHAPE_UNREAD)):
+        desc = build.interior_of()
+        desc["building"] = {**(desc.get("building") or {}), **FACTS}
+        space = {"id": "U1", "name": "Shed L1", "level": "L1", "area_sq_ft": 400}
+        if outline is not None:
+            space["outline"] = outline
+        desc["unknown_spaces"] = [space]
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED,
+                           ground=FLAT)
+        l1 = next(s for s in got["interior"]["parts"]["story"] if s["id"] == "L1")
+        assert l1["more"].get(signal) == ["Shed L1"], (signal, l1["more"].get(ROOMS_OUTSIDE),
+                                                      l1["more"].get(ROOMS_SHAPE_UNREAD))
+        row = _rows(got, AREA_ROW)["L1"]
+        assert row["outcome"] == "needs_review" and "Shed L1" in row["line"], (signal, row)
+        assert l1["more"][outline_areas.WITHHELD]["story_gross_floor_area"] == 1800.0

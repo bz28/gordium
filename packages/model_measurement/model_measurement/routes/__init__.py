@@ -626,7 +626,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
             sp["confirm"] = {m: words for m in READ_THROUGH}
-    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items, reader)
+    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items, reader, unknown)
     try:
         sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed)
     except Stop as s:
@@ -1579,14 +1579,18 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
     return out
 
 
-def _outside_outline(story, items, reader) -> tuple:
+def _outside_outline(story, items, reader, spaces=()) -> tuple:
     """(the rooms the story's inner outline doesn't hold to within straight.SLACK, the rooms whose shape can't be read
     to tell), each name once, sorted (GOD-172, GOD-173): a room read by the routes by its outline; one they don't read
     by the outline its floor area is measured from (`floor`, else `area_outline`: _floor_area), so every room whose
     area counts against the story's is checked. A room on the plan with neither outline readable (a self-crossing
     floor, none drawn) has no area measured, so its load isn't worked out and the area left outside the rooms is never
     made smaller by it (the occupant loads read the first list alone); but it may lie anywhere, so the story's own
-    areas, measured from its outline, aren't known with it (the second list, outline_areas in the checker)."""
+    areas, measured from its outline, aren't known with it (the second list, outline_areas in the checker). An
+    enclosed space with no room drawn in it (`spaces`, the story's unknown_spaces) is a part of the story too: checked
+    by its outline where one is given, else its shape isn't read (GOD-173 review round 2). A room off the plan
+    (`on_plan` false: not enclosed, redundant or unplaced) has no floor of its own for the story's area to miss, so it
+    isn't checked."""
     inside = story.inner.buffer(straight.SLACK)
     out, unread = set(), set()
     for rid, room in story.rooms.items():
@@ -1612,14 +1616,26 @@ def _outside_outline(story, items, reader) -> tuple:
                 continue
         if not inside.covers(shape):
             out.add(name)
+    for space in spaces:
+        name = name_of(space)
+        if space.get("outline") is None or reader is None:
+            unread.add(name)
+            continue
+        try:
+            shape = reader.outline(space["outline"], "the enclosed space's outline")
+        except InteriorStop:
+            unread.add(name)
+            continue
+        if not inside.covers(shape):
+            out.add(name)
     return sorted(out), sorted(unread - out)
 
 
-def _story_areas(sp, story, uses, unknown, items=None, reader=None) -> None:
+def _story_areas(sp, story, uses, unknown, items=None, reader=None, spaces=()) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
         try:                                    # a room outside that outline isn't in its area (GOD-172)
-            out, unread = _outside_outline(story, items, reader)
+            out, unread = _outside_outline(story, items, reader, spaces)
         except (ValueError, ShapelyError):
             out, unread = OUTSIDE_UNREAD, []
         if out:
