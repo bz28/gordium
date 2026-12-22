@@ -234,12 +234,24 @@ internal static class Occupants
             shows.Set(phase.Id);                    // the phase the panel reads
         var def = v.Definition;
         var can = def.GetSchedulableFields();
+        // the room's own parameter, by its id: Revit offers most as Instance and a room's Area as ViewBased. The same id offered
+        // as another element's (the project's, say) is never taken for the room's
         ScheduleField Add(ElementId parameter, string heading)
         {
-            var field = def.AddField(can.FirstOrDefault(f => f.ParameterId == parameter && f.FieldType == ScheduleFieldType.Instance)
-                ?? throw new InvalidOperationException($"Revit has no {heading} to put in a room schedule: nothing was changed"));
-            field.ColumnHeading = heading;
-            return field;
+            try
+            {
+                if ((Offered(ScheduleFieldType.Instance) ?? Offered(ScheduleFieldType.ViewBased)) is { } offered)
+                {
+                    var field = def.AddField(offered);
+                    field.ColumnHeading = heading;
+                    return field;
+                }
+            }
+            catch (Autodesk.Revit.Exceptions.ApplicationException x) { Settings.Log(x.ToString()); }
+            // thrown out of the click's one transaction, which takes back the schedule and the parameters with it
+            throw new InvalidOperationException($"Revit didn't let the {heading} column be put in a room schedule: no schedule was made and nothing was changed");
+
+            SchedulableField? Offered(ScheduleFieldType type) => can.FirstOrDefault(f => f.ParameterId == parameter && f.FieldType == type);
         }
         ElementId Mine(DocMark m) => SharedParameterElement.Lookup(doc, m.Guid)?.Id ?? throw new InvalidOperationException($"Revit didn't add {m.Name}: nothing was changed");
         var level = Add(new ElementId(BuiltInParameter.ROOM_LEVEL_ID), "Level");

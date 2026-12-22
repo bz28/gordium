@@ -409,6 +409,22 @@ def test_the_page_names_the_floors_that_werent_counted():
     assert "couldn't tell" in alone(rd)["not_counted"]
 
 
+def test_the_page_names_the_rooms_of_other_phases_that_werent_counted():
+    """422 Auburn: ten second-floor rooms in phase Existing were mentioned nowhere."""
+    rd = {**model(room("Dining", use="dining", area=1200.0), facts="outdoor_areas=No"), "phase": "New Construction"}
+    rd["elsewhere"] = [{"phase": "Existing", "rooms": 15, "levels": [{"level": "First Floor", "rooms": 5}, {"level": "Second Floor", "rooms": 10}]}]
+    only = "Not counted, only rooms in phase New Construction are: "
+    assert alone(rd)["not_counted"] == only + "15 rooms in phase Existing (First Floor: 5, Second Floor: 10)"
+    rd["elsewhere"][0]["rooms"] = 5                                         # a count of the ticked floors only never hides the rest
+    assert "15 rooms in phase Existing" in alone(rd)["not_counted"]
+    rd["elsewhere"] = [{"phase": "Existing", "rooms": 5}, {"phase": None, "rooms": 1}]          # a read that names no levels
+    assert alone(rd)["not_counted"] == only + "5 rooms in phase Existing; 1 room in another phase"
+    rd["unread_levels"] = ["Roof"]                                          # both are said
+    assert alone(rd)["not_counted"].startswith("Not counted, their plans aren't ticked: Roof. ") and only in alone(rd)["not_counted"]
+    rd["unread_levels"], rd["elsewhere"] = [], []
+    assert alone(rd)["not_counted"] is None
+
+
 def test_rooms_in_copies_of_a_group_with_different_counts_are_never_written():
     """Review round 2: Revit may keep one value in every copy of a group. Where the copies' counts differ nothing is
     written to them, and the card is a person's check (to try live in Revit: a whole-number parameter in group copies)."""

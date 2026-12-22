@@ -445,8 +445,24 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict) -> dict:
 
 
 def _not_counted(read: dict) -> str | None:
-    """The levels with rooms whose plans weren't ticked: only the floors ticked are counted (Luke, 2026-12-21), and the
-    page says which weren't."""
+    """The rooms in no count: on levels whose plans weren't ticked (only the floors ticked are counted, Luke, 2026-12-21),
+    and of another phase than the one read. The page says which."""
+    return ". ".join(filter(None, [_not_ticked(read), _other_phases(read)])) or None
+
+
+def _other_phases(read: dict) -> str | None:
+    """The rooms of other phases, with their levels where the read names them."""
+    held = []
+    for e in read.get("elsewhere") or []:
+        levels = [(str(l["level"]), l["rooms"]) for l in e.get("levels") or [] if l.get("rooms")]
+        n = max(e.get("rooms") or 0, sum(k for _, k in levels))
+        if n:
+            where = f" ({', '.join(f'{name}: {k}' for name, k in levels)})" if levels else ""
+            held.append(f"{n} room{'s' if n != 1 else ''} in {'phase ' + e['phase'] if e.get('phase') else 'another phase'}{where}")
+    return f"Not counted, only rooms in phase {read.get('phase')} are: {'; '.join(held)}" if held else None
+
+
+def _not_ticked(read: dict) -> str | None:
     if "unread_levels" not in read and "groups_elsewhere" not in read:
         return "Only the floors ticked are counted. Gordium couldn't tell whether other levels have rooms: update the add-in"
     names = [str(n) for n in read.get("unread_levels") or []]

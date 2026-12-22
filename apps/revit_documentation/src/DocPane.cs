@@ -329,7 +329,7 @@ internal sealed partial class DocPane : UserControl
     private void Pick()
     {
         Close();
-        (_picking, Step) = (true, 1);
+        (_picking, Step, _problem) = (true, 1, null);
         _ticked.Clear();
         _ticked.UnionWith(_looked);
         Shades();                           // step 03's outline and the groups' shading off the plans while plans are picked
@@ -382,6 +382,8 @@ internal sealed partial class DocPane : UserControl
     internal void GoTo(int step, string? open = null)
     {
         Close();
+        if (step != Step)
+            _problem = null;                // what went wrong in a step is said in that step
         (Step, _open, _quote) = (step, open, false);
         if (open is not null && Find(open) is { } it && _level is not null && !Strs(it["level"]).Contains(_level))
             _level = Level(it);
@@ -486,7 +488,7 @@ internal sealed partial class DocPane : UserControl
             {
                 if (Arr(_answer["mixed"]?["building"]).Any())
                     rows.Add(Building);
-                rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level).Select(l => (Func<UIElement>)(() => Story(l))));
+                rows.AddRange(Arr(_answer["mixed"]?["levels"]).Where(l => _level is null || Str(l, "id") == _level || l["other_phase"] is not null).Select(l => (Func<UIElement>)(() => Story(l))));
             }
             if (code is null && Step == 4)
                 rows.AddRange(FireRows());
@@ -895,6 +897,19 @@ internal sealed partial class DocPane : UserControl
         m.ToolTip = Str(l, "filter") switch { "pass" => "Done", "needs_input" => "Needs an answer", "architect_review" => "Yours to decide", _ => "Not allowed" };
         DockPanel.SetDock(m, Dock.Right);
         var body = new StackPanel { Children = { new DockPanel { Children = { m, Look.Words(name).Bold() } } } };
+        if (l["other_phase"] is { } other)
+        {
+            // rooms only in another phase: one answer, or its rooms added in Revit
+            body.Children.Add(Look.Words(Str(l, "reason") ?? "", Look.Caption, ink, 1));
+            var none = new CheckBox { IsChecked = other["confirmed"]?.GetValue<bool>() == true, Margin = new Thickness(0, 2, 6, 0), VerticalAlignment = VerticalAlignment.Top };
+            AutomationProperties.SetName(none, $"{Str(other, "text")}: {name}");
+            none.Click += (_, _) => Act([], Mixed(l, "rooms", none.IsChecked == true ? "none" : null));
+            DockPanel.SetDock(none, Dock.Left);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 6, 0, 0), Children = { none, Look.Words(Str(other, "text")!) } });
+            var asked = Look.Card(body);
+            AutomationProperties.SetName(asked, name);
+            return asked;
+        }
         var area = Num(l["area"]?["sf"]);
         body.Children.Add(Look.Words(area is null ? "Floor area not known" : $"{area:N0} sf", top: 1));    // the floor area alone (Luke, 2026-12-20)
         if (Str(l, "reason") is { } reason && !reason.StartsWith("Pick an approach"))    // the switches below say it (Luke, 2026-12-20)
