@@ -82,6 +82,9 @@ COVER_SHARE = 0.95
 # uncovered part can only be roof construction drawn as something else (a bay's or a dormer's roof in a family) whose
 # rating isn't read (review round 1 of GOD-100); the 0.5% is the tessellation of curved faces' edges, never a piece
 ROOF_COVER_SHARE = 0.995
+# ...and no piece of it uncovered wider than this, in inches, whatever the story's size (review round 4: 0.5% of a
+# 10,000 sq ft story let a 7 by 7 ft dormer's hole pass): the faceting of a curved edge is a sliver thinner than it
+ROOF_GAP_INCHES = 1.0
 # the names of the reasons each measure isn't measured, and of the walls and floors each names, beside the measures in
 # the building's values (egress._law_values): for a row's words and its card's objects only, never a formula's
 REASONS = "_table_601_reasons"
@@ -114,6 +117,7 @@ FIX_WORDS = {
                    "own): select the roof, Edit Type, Gordium: Roof fire rating, e.g. \"1 hr\"",
     "roof_redraw": "re-draw any roof among them as a Revit Roof with its rated type (an in-place, imported, Generic "
                    "Model or Mass roof's rating isn't read), or keep it out of the design checked",
+    "roof_by_hand": "review this story's roof",
     "roofs_drawn": "draw the roof over each story as Roof elements with their Gordium: Roof fire rating set (a flat "
                    "roof drawn with the Floor tool isn't read as a roof)",
 }
@@ -404,8 +408,10 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
         cover += [g for f, h, g in zip(floors, floor_hours, floor_shapes) if h is not None and g is not None
                   and isinstance(f.get("level"), str) and f["level"] in elevation
                   and round(elevation[f["level"]], 6) in maybe and elevation[f["level"]] > z + 1 / 16]
-        covered = unary_union(cover).intersection(outline).area if cover else 0.0
-        if covered < ROOF_COVER_SHARE * outline.area:
+        over = unary_union(cover) if cover else None
+        covered = over.intersection(outline).area if over is not None else 0.0
+        gap = outline.difference(over) if over is not None else outline
+        if covered < ROOF_COVER_SHARE * outline.area or not gap.buffer(-ROOF_GAP_INCHES / 2).is_empty:
             short.append(z)
     if short:
         said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in short)
@@ -417,7 +423,7 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
             "its roof can't be checked", fix="not_a_story")
     if unoutlined:
         said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unoutlined)
-        say(least, f"the inside outline of {said} isn't read", fix="story_by_hand")
+        say(least, f"the inside outline of {said} isn't read", fix="roof_by_hand")
     if not held and hours + [h for _, h in above]:
         out[least[0]] = min(hours + [h for _, h in above])
 

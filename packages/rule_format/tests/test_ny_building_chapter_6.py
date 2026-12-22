@@ -168,6 +168,34 @@ def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs
         open_["fire_ratings"]["roofs_other"] = 0
         assert "table_601_roofs_least_hours" not in er.measures(open_), hole
         assert "an opening in a roof, a skylight or a dormer, is a person's check" in _rows_and_line(rule, open_, ctx)[1]
+    # review round 4: a 7 by 7 ft dormer's hole in the roof of a 100 by 100 ft story (0.49% of it) is a piece, never
+    # passed; a curved edge's faceting, a sliver under an inch wide, is
+    big = [[0, 0], [100, 0], [100, 100], [0, 100]]
+    for hole, measured in (([[[-1, -1], [101, -1], [101, 101], [-1, 101]], _rect(40, 40, 47, 47)], False),
+                           ([[[-1, -1], [101, -1], [101, 101], [-1, 101]]], True),
+                           ([[[0, 0], [100, 0], [100, 99.95], [0, 100]]], True)):
+        d = _description([], [dict(f, faces=[[big]]) for f in floors], roofs=[dict(roof, faces=[hole])])
+        d["story_outlines"] = [{"level": i, "outer": big, "inner": big} for i in ("L1", "L2")]
+        d["fire_ratings"]["roofs_other"] = 0
+        assert ("table_601_roofs_least_hours" in er.measures(d)) is measured, hole
+    # review round 4: a story whose inside outline isn't read is the roof's check (never the floor's words); a level
+    # with nothing drawn may be a story; a floor whose level isn't read may be a roof
+    d = _description([], floors, roofs=[dict(roof)])
+    d["fire_ratings"]["roofs_other"] = 0
+    d["story_outlines"] = d["story_outlines"][:1]
+    assert "table_601_roofs_least_hours" not in er.measures(d)
+    _, line, cards = _rows_and_line(rule, d, ctx)
+    assert "the inside outline of L2 isn't read" in line and "review this story's roof" in str(cards)
+    assert "review this story's floor" not in str(cards)
+    d = _description([], floors, roofs=[dict(roof)], levels=(("L1", 0), ("L2", 10), ("X", 20)), stories=("L1", "L2"))
+    d["fire_ratings"]["roofs_other"] = 0
+    d["story_outlines"] = d["story_outlines"][:2]
+    assert "table_601_roofs_least_hours" not in er.measures(d)
+    assert "X has no rooms or outline read but counts as a story" in _rows_and_line(rule, d, ctx)[1]
+    d = _description([], floors + [{"id": "lost", "fire_rating": "0 hr", "level": None}], roofs=[dict(roof)])
+    d["fire_ratings"]["roofs_other"] = 0
+    assert "table_601_roofs_least_hours" not in er.measures(d)
+    assert "no Fire Rating or level read" in _rows_and_line(rule, d, ctx)[1]
     # review round 3: the add-in's reason the ratings weren't sent names the roofs on the roof row
     unsent = {"fire_ratings_not_read": ["Workset \"A\" is closed"]}
     assert "Gordium: Roof fire ratings" in er.not_read(unsent)["table_601_roofs_least_hours"]
