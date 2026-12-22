@@ -1192,7 +1192,7 @@ public static class Marks
         "Gordium: Roof fire rating", new("62139512-046d-4a4d-ad0b-3694b960dad4"), MarkValueKind.Text, MarkBinding.Type,
         [Roofs], "fire_ratings.roofs[].fire_rating",
         "The roof assembly's fire-resistance rating as its listing or design gives it, typed as a wall's Fire Rating is (\"1 hr\", \"90 min\", \"0 hr\" for an unrated roof). " +
-        "Revit's roof types have no Fire Rating of their own, so Gordium reads this one. BCNYS Table 601: \"Roof construction and associated secondary structural members\" (1 1/2 hours in Types IA and IV-A, 1 hour in IB, IIA, IIIA, IV-B, IV-C and VA, 0 in IIB, IIIB and VB). " +
+        "Revit's roof types have no Fire Rating of their own, so Gordium reads this one. BCNYS Table 601's row for roof construction and its secondary structural members asks 1 1/2 hours in Types IA and IV-A, 1 hour in IB, IIA, IIIA, IV-B, IV-C and VA, 0 in IIB, IIIB and VB. " +
         "Blank: Table 601's roof construction needs review.");
 
     /// <summary>What a site slab is (reading design note, section 1, "Site slabs"): on a Floor under none of the
