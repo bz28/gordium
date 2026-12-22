@@ -110,6 +110,8 @@ def test_a_room_that_may_be_crossed_gives_ceilings_a_pass_holds_and_a_fail_needs
     assert "space_common_path" not in a["measures"] and a["bounds"]["space_common_path"]["at_most"] >= a0 - 1e-9
     assert "may cross u" in a["not_measured"]["space_common_path"]
     most = a["bounds"]["space_common_path"]["at_most"]                             # its travel figure (GOD-152)
+    assert "no longer than this space's travel distance" in a["bounds"]["space_common_path"]["why"]
+    assert most > a0 + 1                     # never the sampled figure: the travel figure (review round 3 of #606)
     assert _outcome(_rule(f"space_common_path <= {most + 1}"), a) == "pass"        # holds at every value up to it
     assert _outcome(_rule(f"space_common_path <= {a0 - 1}"), a) == "needs_review"  # a real route may be shorter
     # its exits: every door of a reaches one among the rooms read, so its count stands (more floor never takes a
@@ -118,6 +120,17 @@ def test_a_room_that_may_be_crossed_gives_ceilings_a_pass_holds_and_a_fail_needs
     assert "space_egress_through_other_room" not in a["measures"]
     # the corridor beside u: its dead ends as without routes (u may be the way out of one)
     assert "corridor_dead_end_length" not in corridors["c"]["measures"]
+
+
+def test_a_solid_storys_ceiling_under_a_point_measured_is_never_sent(monkeypatch):
+    """A travel figure under the common path's greatest sample (a real point's) can't bound it: no ceiling on the
+    solid story either, the room's common path then needs review (review round 3 of #606)."""
+    import model_measurement.routes as routes_module
+    monkeypatch.setattr(routes_module, "_proved_at_most", lambda routes, rid: {"at_most": 0.5})
+    _, spaces, _ = _parts(_corridor(u_marks={"use": "corridor", "lockable": False}))
+    a = spaces["a"]
+    assert "space_common_path" not in (a.get("bounds") or {}) and "space_common_path" not in a["measures"]
+    assert _outcome(_rule("space_common_path <= 1000"), a) == "needs_review"
 
 
 def test_the_storys_farthest_point_may_be_in_the_unread_room_so_story_figures_stay_review_naming_it():

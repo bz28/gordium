@@ -700,3 +700,16 @@ def test_g001_gives_the_construction_type_only_as_stated_and_one_of_602s(kind, s
         block["construction_type"] = kind
     rows = building.project_data(g, goldens.project_of(FOUR), (False, ""))
     assert ("Construction type", shown, status) in rows
+
+
+def test_a_sampled_common_path_is_shown_only_where_the_rules_read_it_as_at_most():
+    """GOD-152: "at most X (sampled Y)" where a ceiling is sent; "Y sampled, not proved" where none is; and nothing
+    where the figure was withheld for another reason (exits joined, merging below, untraced: its figure is wrong),
+    never the withheld figure (review round 3 of #606)."""
+    m = "common_path_of_travel"
+    bounded = {"more": {m: {"figure": 30.0, "proved": {"at_most": 40.0}}}, "bounds": {m: {"at_most": 40.0}}}
+    assert building.sampled_common(bounded, m) == f"at most {building.feet(40.0)} (sampled {building.feet(30.0)})"
+    unproved = {"more": {m: {"figure": 30.0, "proved": {"not_proved": "why"}}}}
+    assert building.sampled_common(unproved, m) == f"{building.feet(30.0)} sampled, not proved"
+    withheld = {"more": {m: {"figure": 13.4}}}                     # no `proved`: withheld before the last step
+    assert building.sampled_common(withheld, m) is None

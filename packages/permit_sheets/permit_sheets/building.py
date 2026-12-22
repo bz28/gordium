@@ -373,8 +373,8 @@ def sampled_common(part: dict, measure: str) -> str | None:
     or "Y sampled, not proved" where nothing bounds it; None where no figure was sampled."""
     shown = (part.get("more") or {}).get(measure)
     fig = shown.get("figure") if isinstance(shown, dict) else None
-    if type(fig) not in (int, float):
-        return None
+    if type(fig) not in (int, float) or not isinstance(shown.get("proved"), dict):
+        return None             # withheld for another reason (exits joined, merging below, untraced): not a figure
     most = ((part.get("bounds") or {}).get(measure) or {}).get("at_most")
     if type(most) in (int, float):
         return f"at most {feet(most)} (sampled {feet(fig)})"

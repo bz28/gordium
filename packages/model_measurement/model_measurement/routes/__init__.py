@@ -3189,6 +3189,7 @@ def _ceiling_of(p, m, whose) -> None:
     else:
         words = proved.get("not_proved") or (
             "its travel distance, which would bound it, is under a point measured on its floor" if under else
+            "its travel distance, which would bound it, isn't a number" if not stated else
             "it stands on " + "; ".join(str((p.get(k) or {})[m]) for k in ("confirm", "rests_on",
                                                                             "architect_stated")
                                         if m in (p.get(k) or {})))
