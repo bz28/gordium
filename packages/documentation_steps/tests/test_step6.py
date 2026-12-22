@@ -1130,4 +1130,4 @@ def test_a_door_onto_a_court_said_to_be_not_a_room_is_asked_in_step_07s_words():
     note = card(rd, r)["note"]
     assert ('The path ends at Door 7, ticked as leading out through an enclosed space marked "Not a room" in Step 01 (an exit only if that '
             "space is outdoors and leads away from the building); Door 11, ticked as opening straight to the outside or into an exit stair: "
-            "nothing beyond it is measured.") in note
+            "nothing beyond them is measured.") in note

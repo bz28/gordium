@@ -951,7 +951,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                                             ([x for x in doors if x["id"] in held[2]], "leading out through an enclosed space marked \"Not a room\" in "
                                              "Step 01 (an exit only if that space is outdoors and leads away from the building)"),
                                             ([x for x in doors if x["id"] not in held[2]], "opening straight to the outside or into an exit stair"))
-                                        if some) + ": nothing beyond it is measured."
+                                        if some) + f": nothing beyond {'it' if len(doors) == 1 else 'them'} is measured."
                             if void:                       # a door into a walled-in space: never a way out or a path's end, and said
                                 card["note"] = (card["note"] + " " if card["note"] else "") + "; ".join(void[:4]) + ". It is not taken as a way out."
                             if kind == "direct":
