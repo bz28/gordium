@@ -152,8 +152,8 @@ public static class ComplianceSummary
             // what Gordium checks, from what the check covered (GOD-121): the pane's line under its verdict
             if (CalmPane.ScopeLine(top) is { } scope)
                 h.Append("<p id=\"scope\" class=\"muted\">").Append(E(scope)).Append("</p>\n");
-            h.Append("<p id=\"headline\">").Append(E(CalmPane.Calmed(PrintedHeadline(top), mayComply))).Append("</p>\n");
-            h.Append("<p id=\"counts\" class=\"muted\">").Append(E(CalmPane.Calmed(top.Summary, mayComply))).Append("</p>\n");
+            h.Append("<p id=\"headline\">").Append(E(CalmPane.Calmed(PrintedHeadline(top), mayComply, CalmPane.Whole(top)))).Append("</p>\n");
+            h.Append("<p id=\"counts\" class=\"muted\">").Append(E(CalmPane.Calmed(top.Summary, mayComply, CalmPane.Whole(top)))).Append("</p>\n");
         }
         else
             h.Append("<p><b>").Append(E(model.Headline)).Append("</b></p>\n");

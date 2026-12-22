@@ -58,6 +58,10 @@ public static class CalmPane
                                           + string.Join(" · ", new[] { b.Note, b.Line }.Where(w => !string.IsNullOrWhiteSpace(w))))];
     }
 
+    /// <summary>Whether the views are of the whole check (every check set on): only then do its sentence's counts say the
+    /// buttons' numbers.</summary>
+    public static bool Whole(ResultViewsModel views) => (views ?? throw new ArgumentNullException(nameof(views))).Sets is not { IsAll: false };
+
     /// <summary>What Gordium checks, from what the check covered (GOD-121, Ben 2026-12-21): "Gordium checks rules from
     /// Zoning articles II and V, and Building Code chapters 3–10. The rest of each code book is not part of this check."
     /// Each code book of the tree with a rule Gordium checked (a result it decided or flagged, of a law that ran), by its
@@ -70,8 +74,12 @@ public static class CalmPane
         ArgumentNullException.ThrowIfNull(model);
         // a result Gordium checked: decided or flagged (never one it doesn't check yet), of a law that ran (GOD-31)
         bool Checked(ResultRow r) => r.Verdict != Gordium.Worker.Verdict.NotChecked && !model.Work.LawsDown.Contains(r.RuleKey);
+        // only where the answer names the code books that ran (as the pane's line under the verdict: CodeBookRows.CoverageLine),
+        // and never "Other results", the place for results of no book listed (review round 2)
+        if (model.Sets?.Books is not { Count: > 0 })
+            return null;
         var books = new List<string>();
-        foreach (var book in model.Code.Where(b => !b.Greyed && RowsUnder(b).Any(Checked)))
+        foreach (var book in model.Code.Where(b => !b.Greyed && b.Title != ResultViews.Unplaced && RowsUnder(b).Any(Checked)))
         {
             // the book's own parts with a rule checked: a chapter, article or appendix of the tree (a fold of greyed ones,
             // and "About this check", have no number)
@@ -79,7 +87,7 @@ public static class CalmPane
             var said = parts.GroupBy(c => c.Kind, StringComparer.Ordinal)
                             .Select(g => $"{Plural(g.Key, g.Count())} {Joined(Runs([.. g.Select(c => c.Number!)]))}").ToList();
             // a book whose rules are in no numbered part (no contents for it): named alone, never left out (review round 1)
-            books.Add(said.Count == 0 ? $"the {ShortBookName(book.Title)}" : $"{ShortBookName(book.Title)} {Joined(said)}");
+            books.Add(said.Count == 0 ? ShortBookName(book.Title) : $"{ShortBookName(book.Title)} {Joined(said)}");
         }
         // the books apart by ", and" (each one's own parts are joined by "and": "Zoning articles II and V, and Building …")
         var all = books.Count <= 1 ? string.Concat(books) : string.Join(", ", books.Take(books.Count - 1)) + ", and " + books[^1];
@@ -432,7 +440,7 @@ public static class CalmPane
         if (model.Views is not { } views)
             return model.Headline;
         var said = ResultViews.InView(ResultViews.HeadlineOf(views, fields, draft), ResultsViewKind.Topics, views.Sets is not null);
-        return Calmed(said, Verdict(model, checkedAt).Title == ComplyTitle);
+        return Calmed(said, Verdict(model, checkedAt).Title == ComplyTitle, Whole(views));
     }
 
     /// <summary>Details' count line of the topics shown (the pane's summary line), in the calm pane's words.</summary>
@@ -440,7 +448,7 @@ public static class CalmPane
     {
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(line);
-        return Calmed(line, Verdict(model, checkedAt).Title == ComplyTitle);
+        return Calmed(line, Verdict(model, checkedAt).Title == ComplyTitle, model.Views is not { } v || Whole(v));
     }
 
     /// <summary>Words of the pane before the calm one, said as the calm pane says them: "for architect review" for "for you
@@ -448,14 +456,16 @@ public static class CalmPane
     /// pass word: "Nothing fails yet." left off, "Nothing fails and nothing needs review" said as "Nothing needs review",
     /// "Every result Gordium checked complies." as "Nothing is open in the topics shown.", and any other "complies" as
     /// "meets the code".</summary>
-    public static string Calmed(string words, bool mayComply)
+    public static string Calmed(string words, bool mayComply, bool whole = true)
     {
         ArgumentNullException.ThrowIfNull(words);
         // the split of the rules in review, said as rules in the filters' words (GOD-121: "818 rules need input and 226
-        // rules are for architect review", the buttons' numbers), never a second name for the same count (the live eval's U8)
+        // rules are for architect review", the buttons' numbers), never a second name for the same count (the live eval's
+        // U8); of part of the check (<paramref name="whole"/> false: some check sets off), whose counts are the sets on's,
+        // not the buttons' (every rule), in words of its own, never the filters' names over other numbers (review round 2)
         var s = System.Text.RegularExpressions.Regex.Replace(words,
             @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
-            m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} input and " +
+            m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} {(whole ? "input" : "something from you")} and " +
                  $"{m.Groups[3].Value} {(m.Groups[3].Value == "1" ? "rule" : "rules")} {m.Groups[4].Value} for architect review",
             System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         s = s.Replace("for you to confirm against the code", "for architect review", StringComparison.Ordinal);

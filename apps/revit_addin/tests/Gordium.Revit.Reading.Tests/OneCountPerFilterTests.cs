@@ -237,13 +237,36 @@ sys.stdout.write(present.export_line(view))
             // round 1); a book whose rules are only of a law that didn't run is not said checked (GOD-31)
             var loose = new CodeNode(CodeLevel.Document, null, "2025 Existing Building Code of New York State (EBCNYS)", null, CodeState.Review,
                                      "1 rule needs review", false, [], [row]);
-            Assert.EndsWith(", and the Existing Building Code. The rest of each code book is not part of this check.",
+            Assert.EndsWith(", and Existing Building Code. The rest of each code book is not part of this check.",
                             CalmPane.ScopeLine(v with { Code = [.. v.Code, loose] }), StringComparison.Ordinal);
             var down = v with { Work = v.Work with { LawsDown = v.Work.LawsDown.Concat(bc.Children.SelectMany(Rows).Select(r => r.RuleKey)).ToHashSet(StringComparer.Ordinal) } };
             Assert.DoesNotContain("Building Code", CalmPane.ScopeLine(down) ?? "", StringComparison.Ordinal);
+            // "Other results" (results of no book listed) is no code book: never named (review round 2)
+            var other = loose with { Title = ResultViews.Unplaced };
+            Assert.Equal(line, CalmPane.ScopeLine(v with { Code = [.. v.Code, other] }));
+            // an answer that names no code book that ran (an older checker): nothing said, as the pane's line says nothing
+            Assert.Null(CalmPane.ScopeLine(v with { Sets = v.Sets! with { Books = [] } }));
         }
         // nothing covered: nothing said
         Assert.Null(CalmPane.ScopeLine(new ResultViewsModel("", "", [], [])));
+    }
+
+    /// <summary>Review round 2: the sentence under Details and in the Summary says the split in the filters' words only of
+    /// the whole check, whose counts are the buttons'; of part of it (some check sets off) in words of its own.</summary>
+    [Fact]
+    public void The_sentence_says_the_filters_words_only_with_the_buttons_numbers()
+    {
+        const string said = "Nothing fails yet. 970 rules need review: 421 need something from you and 549 are for you to confirm against the code.";
+        Assert.Contains("421 rules need input and 549 rules are for architect review", CalmPane.Calmed(said, false), StringComparison.Ordinal);
+        Assert.Contains("421 rules need something from you and 549 rules are for architect review", CalmPane.Calmed(said, false, whole: false), StringComparison.Ordinal);
+        Assert.DoesNotContain("input", CalmPane.Calmed(said, false, whole: false), StringComparison.Ordinal);
+        foreach (var (name, _, m) in Apartments())
+        {
+            Assert.True(CalmPane.Whole(m.Views!), name);
+            var part = ResultViews.Filtered(m.Views!, CheckSetChoice.All.Toggle(m.Views!.Sets!.Catalog.Sets[0].Key, false, m.Views.Sets.Catalog));
+            if (part.Sets is { IsAll: false })
+                Assert.False(CalmPane.Whole(part), name);
+        }
     }
 
     private static IEnumerable<ResultRow> Rows(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Rows));

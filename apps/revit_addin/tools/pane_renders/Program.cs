@@ -3079,11 +3079,18 @@ internal static class Program
                                 Check(ticked.All(r => r.Mark!.Status == RowStatus.ByHand), $"40g {tag}: a ticked row is still Check by hand, never Pass");
                                 var done = HandChecks.DoneRules(views.Work, ticks);
                                 // the line under the verdict says the rules done (GOD-20: the fold at the foot that said them is gone)
-                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("2 rules reviewed by you", StringComparison.Ordinal)),
+                                Check(done.Count == 2 && FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains("(2 reviewed by you)", StringComparison.Ordinal)),
                                       $"40g {tag}: the line says the 2 rules reviewed by you");
                                 var passAfter = FindAll<System.Windows.Controls.Primitives.ToggleButton>(p.View)
                                     .First(t => t.IsVisible && Equals(t.Tag, EntryView.FilterChipTag + "pass")).Content is Border { Child: TextBlock pa } ? TextOf(pa) : "";
                                 Check(passBefore.Length > 0 && passBefore == passAfter, $"40g {tag}: the Pass count never moves ({passBefore} → {passAfter})");
+                                // the section line holding the ticked rules brought into view first (a banner above the
+                                // verdict, GOD-122, moves it down past the realised rows)
+                                if (list.Items.OfType<CodeNodeItem>().FirstOrDefault(n => n.Entry.Counts is { Done: > 0 }) is { } doneLine)
+                                {
+                                    list.ScrollIntoView(doneLine);
+                                    Settle(p.View);
+                                }
                                 Check(FindAll<TextBlock>(p.View).Any(t => t.IsVisible && TextOf(t).Contains(" reviewed", StringComparison.Ordinal) && !TextOf(t).Contains("left", StringComparison.Ordinal)
                                                                          && t.Parent is FrameworkElement { Tag: string tg } && tg == EntryView.TreeCountsTag),
                                       $"40g {tag}: a section's counts say its rules, those reviewed beside them (GOD-30: never \"left\")");
@@ -3909,8 +3916,9 @@ internal static class Program
               $"{tag}: the filter buttons say the verdict line's counts ({counts.Short})");
         // the line says each filter's count as its button does (GOD-121: one unit everywhere)
         Check(drawnLine is not null
-              && (work.NeedsInput.Count == 0 || TextOf(drawnLine).Contains($"{work.NeedsInput.Count} need", StringComparison.Ordinal))
-              && (work.ForReview.Count == 0 || TextOf(drawnLine).Contains($"{work.ForReview.Count} for architect review", StringComparison.Ordinal))
+              // (the first count names rules: "818 rules need input")
+              && (work.NeedsInput.Count == 0 || Regex.IsMatch(TextOf(drawnLine), $@"\b{work.NeedsInput.Count} (rules? )?needs? input"))
+              && (work.ForReview.Count == 0 || Regex.IsMatch(TextOf(drawnLine), $@"\b{work.ForReview.Count} (rules? )?for architect review"))
               && !TextOf(drawnLine).Contains(" to do", StringComparison.Ordinal),
               $"{tag}: the verdict's line says each filter's rules, the buttons' counts");
         // a fail shown at first exactly when something fails: the numbered letter's items (the Fail filter's list)
