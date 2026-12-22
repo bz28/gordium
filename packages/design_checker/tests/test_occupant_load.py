@@ -604,6 +604,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "EXIT_FUNCTION": (ol.EXIT_FUNCTION.format(name="s", f="business"), model),
         "CORRIDOR_FUNCTION": (ol.CORRIDOR_FUNCTION.format(name="c", f="business"), model),
         "GROSS_NOT_MEASURED": (ol.GROSS_NOT_MEASURED, model), "AREAS_OVER": (ol.AREAS_OVER, model),
+        # GOD-172: a room outside the story's inner outline (the outline or the room is the model's to put right)
+        "ROOMS_OUTSIDE_WORDS": (ol._outside_words(["k"]), model),
         "UNREAD_ROOMS": (ol.UNREAD_ROOMS, model),                   # a room of the description that can't be read
         "DOOR_ROOMS_OPEN": (ol.DOOR_ROOMS_OPEN.format(names="k"), model),     # a door's, as a story's (its rooms')
         "DOOR_MEZZANINE": (ol.DOOR_MEZZANINE, by_hand), "DOOR_OUTDOOR": (ol.DOOR_OUTDOOR.format(names="k"), by_hand),
@@ -634,7 +636,7 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
-                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED"}   # `more` keys; the lower reading's words (added to a reason)
+                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED", "ROOMS_OUTSIDE"}   # `more` keys; the lower reading's words (added to a reason)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1306,6 +1308,18 @@ def test_a_room_outside_the_outline_leaves_a_net_story_no_upper_reading_at_seven
     story = parts["story"][0]
     assert not _values(story, "story_occupant_load"), story
     assert "outside the story's inner outline" in story["not_measured"]["story_occupant_load"]
+
+
+def test_a_room_the_routes_dont_read_is_checked_against_the_outline_by_its_area_outline():
+    """GOD-172: a room whose `floor` the host leaves out (something stands in it) has its area measured from its
+    `area_outline`; lying partly outside the story's outline, it is named by that outline, as a room the routes read
+    is, so no share is worked out. The same room inside the outline (the control) names none."""
+    for top, named in ((110.0, ["k2"]), (120.69, None)):
+        desc = _outline_layout(top)
+        k2 = next(r for r in desc["rooms"] if r["id"] == "k2")
+        k2["area_outline"], k2["floor"] = k2["floor"], None
+        parts = measure(desc)["parts"]
+        assert parts["story"][0]["more"].get(ROOMS_OUTSIDE) == named, top
 
 
 def test_with_every_room_inside_the_outline_the_door_keeps_its_bound():

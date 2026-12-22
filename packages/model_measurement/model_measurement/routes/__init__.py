@@ -626,7 +626,7 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             words = READING.format(rooms="; ".join(
                 f"{story.rooms[k].name} through {story.rooms[h].name}" for k, h in sorted(story.served_by.items())))
             sp["confirm"] = {m: words for m in READ_THROUGH}
-    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items)
+    _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items, reader)
     try:
         sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed)
     except Stop as s:
@@ -1579,12 +1579,40 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
     return out
 
 
-def _story_areas(sp, story, uses, unknown, items=None) -> None:
+def _outside_outline(story, items, reader) -> list:
+    """The rooms the story's inner outline doesn't hold to within straight.SLACK, each name once, sorted (GOD-172): a
+    room read by the routes by its outline; one they don't read by the outline its floor area is measured from
+    (`floor`, else `area_outline`: _floor_area), so every room whose area counts against the story's is checked. A room
+    with neither outline readable has no area measured, so its load isn't worked out and the area left outside the
+    rooms is never made smaller by it."""
+    inside = story.inner.buffer(straight.SLACK)
+    out = set()
+    for rid, room in story.rooms.items():
+        if room is not None:
+            shape, name = room.outline, room.name
+        else:
+            item = (items or {}).get(rid)
+            key = (None if not isinstance(item, dict) or item.get("on_plan") is False
+                   else "floor" if item.get("floor") is not None
+                   else "area_outline" if item.get("area_outline") is not None else None)
+            if key is None or reader is None:
+                continue
+            try:
+                shape = reader.outline(item[key], "the room's area outline")
+            except InteriorStop:
+                continue
+            name = name_of(item)
+        if not inside.covers(shape):
+            out.add(name)
+    return sorted(out)
+
+
+def _story_areas(sp, story, uses, unknown, items=None, reader=None) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
-        try:                                    # a room outside that outline isn't in its area (GOD-172); one whose
-            out = OUTSIDE_UNREAD if any(r is None for r in story.rooms.values()) else straight.outside_inner(story)
-        except (ValueError, ShapelyError):      # outline isn't read may be (the skeptics of GOD-172's round 1)
+        try:                                    # a room outside that outline isn't in its area (GOD-172)
+            out = _outside_outline(story, items, reader)
+        except (ValueError, ShapelyError):
             out = OUTSIDE_UNREAD
         if out:
             sp["more"][ROOMS_OUTSIDE] = out
@@ -2647,8 +2675,7 @@ OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 # the rooms a story's inner outline doesn't hold (straight.outside_inner), by name, or why that couldn't be read (a
 # string): its gross floor area then doesn't take them in, so no share of it is worked out (occupant_load, GOD-172)
 ROOMS_OUTSIDE = "rooms_outside_outline"
-OUTSIDE_UNREAD = ("whether every room lies inside the story's inner outline couldn't be read (a room's outline isn't "
-                  "read, or the shapes couldn't be compared)")
+OUTSIDE_UNREAD = "whether every room lies inside the story's inner outline couldn't be read (the shapes couldn't be compared)"
 UNITS_FACT = "story_dwelling_units"
 
 
