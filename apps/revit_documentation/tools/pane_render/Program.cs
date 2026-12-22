@@ -111,6 +111,28 @@ internal static class Program
         public void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at) => Said.Add($"show {string.Join(",", elements)}");
         public void Place(string space) => Said.Add("place " + space);
         public void Plan(string level, bool any) => Said.Add($"plan {level}{(any ? " if none" : "")}");
-        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}");
+        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}{(outlines ? " with outlines" : "")}");
+
+        /// <summary>Step 04's pick, with Revit stood in for: the wall or door in the read takes the type's name and rating;
+        /// a room separation line becomes a wall of it.</summary>
+        public void Retype(string element, string type)
+        {
+            Said.Add($"retype {element} {type}");
+            var fire = Read["fire"]!;
+            foreach (var (list, types) in new[] { ("walls", "wall_types"), ("doors", "door_types") })
+                if (fire[list]!.AsArray().FirstOrDefault(e => e!["id"]!.GetValue<string>() == element) is { } e
+                    && fire[types]!.AsArray().FirstOrDefault(t => t!["id"]!.GetValue<string>() == type) is { } t)
+                {
+                    var line = e["kind"]?.GetValue<string>() == "line";
+                    (e["kind"], e["type"], e["type_id"], e["rating"]) = (list == "walls" ? "wall" : e["kind"]?.DeepClone(), t["name"]!.DeepClone(), type, t["rating"]?.DeepClone());
+                    var name = t["name"]!.GetValue<string>();
+                    Ask(new JsonObject { ["read"] = Read.DeepClone() }, a =>
+                    {
+                        Pane!.Answer(a);
+                        Pane.FireNote(line ? $"Wall placed in the model as {name}, where the room separation line was. Ctrl+Z in Revit undoes it."
+                            : $"{(list == "walls" ? "Wall" : "Door")} changed in the model to {name}. Ctrl+Z in Revit undoes it.");
+                    });
+                }
+        }
     }
 }

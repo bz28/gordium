@@ -6,6 +6,7 @@ It is for buildings under the Building Code of New York State. The Residential C
 
 - **Step 1, Confirm room uses.** The panel suggests what each room is used for, mostly from its name. You confirm or correct it.
 - **Step 2, Classify occupancies.** It suggests each room's occupancy group under the 2025 Building Code of New York State and cites the section. You approve it or choose another.
+- **Step 4, Map fire protection.** It lists each wall and floor between rooms the code treats differently, the fire rating the code requires there (2025 BCNYS 508.4, 420, 509, Table 716.1(2)), and whether the rating typed on the wall, floor and door types meets it.
 - **Step 5, Count occupants.** It counts the people each room is designed for (its occupant load): the room's area divided by the factor Table 1004.5 gives its function, rounded up, then added floor by floor. One click makes an "Occupant Load" room schedule, or fills in yours.
 
 The panel reads and writes the model. A separate checker, in plain Python with no AI, decides what to suggest and what passes.
@@ -31,7 +32,9 @@ It installs to `%LOCALAPPDATA%\GordiumDocs`, for your Windows user only, and run
 3. Step 1: confirm the suggested uses, one by one or all at once. Choose a use where the panel has none. For an enclosed space with no room, choose **Place room** or **Not a room**.
 4. Click **Next**.
 5. Step 2: answer the questions, then approve the groups. The plan shows each room's group in colour. This is a preview, not part of the model. Click **Next**.
-6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why.
+6. Step 3: only rooms you gave an occupancy group count, on the floors ticked and the others. Each floor shows its area, measured from the walls and outlined in orange on the plan; give its story number above grade plane when asked. Give 0 only for a basement: the panel then shows the four tests of Section 202 and the floor is taken as a basement once you have ticked each one (until then it counts as a story). Where the building has more than one group, switch on the approach you choose (accessory, nonseparated or separated); one is on at a time, and switching it off again undoes the choice. An approach that fails can't be switched on. **Show the math** shows why.
+
+7. Click **Next**. Step 4 lists every wall and floor between two rooms the code treats differently: different occupancy groups, a home and anything else, or a room you mark as one of Table 509.1's (a boiler room, a laundry). Each says why it needs protection, what rating is required, and the wall, floor and door types there now, with the Fire Rating typed on each type. Pick another type from a wall's or door's drop-down to change that one wall or door; where there is only a room separation line, picking a type places a wall along it. No rating typed, or one Gordium can't read (it reads "1 HR", "45 min", "1-1/2 hr"), is asked about and never passes. What this step doesn't check is listed at the bottom of the page.
 
 7. Step 5: each room shows its count; open a row for its area, function, factor and calculation. Answer what is asked (fixed seats, a lobby's function, an outdoor area's load). A room whose factor is of the gross floor area also takes its share of the floor's corridors and walls, so it needs the floor's area from step 3. **Make the schedule** makes a room schedule named "Occupant Load" (Room, SF, Function, Factor, Result, a total for each floor); if the project already has an occupant schedule, **Update the schedule** writes the count into its own column wherever it is blank or lower. A higher count there is left as it is, and a column worked out by a formula is only compared, never changed. Loads you state yourself (an outdoor area's, the building official's approved number) are used and shown as a person's check, never as a pass.
 
@@ -45,10 +48,11 @@ Clicking a row shows its room in Revit. Selecting a room in Revit opens its row.
 - Unclear rooms are asked about. So is any missing fact that could change the group.
 - Where the code leaves the choice to a person, the room stays open for review, even after you approve a group.
 - If the model changes while a click is being worked out, nothing is written.
+- In step 4 a wall or floor passes only when a rating is typed on its type, Gordium can read it, and it is at least what the code requires, and the same holds for every door in the wall.
 
 ## What is written into the model
 
-The first click that confirms, answers or approves adds five text parameters to the project.
+The first click that confirms, answers or approves adds six text parameters to the project.
 
 | Mark | Kept on | Holds |
 |---|---|---|
@@ -56,7 +60,8 @@ The first click that confirms, answers or approves adds five text parameters to 
 | `Gordium: Group facts` | Room and Project Information | Your answers to the questions |
 | `Gordium: Occupancy group` | Room | The approved group |
 | `Gordium: Not rooms` | Project Information | Spaces you said are not rooms |
-| `Gordium: Mixed use` | Project Information | Each story's saved mixed-use approach, main group, story number and stated floor area |
+| `Gordium: Mixed use` | Project Information | Each story's saved mixed-use approach, main group, story number (with the basement tests ticked for a floor given as 0) and stated floor area |
+| `Gordium: Fire protection` | Project Information | Step 4's answers: the rooms marked as Table 509.1's and their rows, whether each has sprinklers, which walls and floors are the edge of a dwelling or sleeping unit, and which rooms beside a home are garages |
 
 Approving a group also fills in the room's own **Occupancy** field, if it is blank or holds the last approved group. Other text there is left alone. Revit may not let the field be filled in for rooms in repeated groups or key schedules. The approval is still kept, and the panel says how many rooms were affected.
 
@@ -64,10 +69,12 @@ Approving a group also fills in the room's own **Occupancy** field, if it is bla
 
 **Place room** adds a Room to the model.
 
+In step 4, picking a type from a wall's or door's drop-down changes that wall's or door's type in the model. Picking a type where there is only a room separation line places a wall of that type along it, up to the next level, and removes the line. Each pick is one undo (Ctrl+Z).
+
 ## Folders
 
 | Path | Contents |
 |---|---|
-| `src\` | The panel: `DocPane.cs` (the pane), `RoomRead.cs` (what is read from the model), `DocJob.cs` (writes, one undo per click), `DocMarks.cs` (the marks), `DocPaneOccupants.cs` and `Occupants.cs` (step 5: its page; its schedule found, made and written), `Checker.cs` (the Python checker, kept running) |
+| `src\` | The panel: `DocPane.cs` (the pane; step 4's page is `FirePage.cs`), `RoomRead.cs` (what is read from the model; step 4's walls, floors and doors are `FireRead.cs`), `DocJob.cs` (writes, one undo per click; step 4's type changes are `FireJob.cs`), `DocMarks.cs` (the marks), `DocPaneOccupants.cs` and `Occupants.cs` (step 5: its page; its schedule found, made and written), `Checker.cs` (the Python checker, kept running) |
 | `src\gordium_look\` | Copies of Gordium's pane look (colours, fonts, styles), so the two panels look alike |
 | `tools\pane_render\` | Draws the pane off-screen from a sample read, with no Revit (`render.sh <script.json> <out dir> [python.exe]`; the Python given, else `GORDIUM_PYTHON`, else this repo's `.venv`) |

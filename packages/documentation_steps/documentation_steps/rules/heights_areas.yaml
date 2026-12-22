@@ -86,6 +86,7 @@ quotes:
   '504.2': 'no individual occupancy shall exceed the height and number of story limits specified in this section for the applicable occupancies.'
   '504.3': 'The maximum height, in feet, of a building shall not exceed the limits specified in Table 504.3.'
   '504.4': 'The maximum number of stories above grade plane of a building shall not exceed the limits specified in Table 504.4.'
+  '506.1.3': 'Basements need not be included in the total allowable floor area of a building provided the total area of such basements does not exceed the area permitted for a one-story above grade plane building.'
   '506.2.2': 'The allowable area of each story of a mixed-occupancy building shall be determined in accordance with the applicable provisions of, Section 508.3.2 for nonseparated occupancies and Section 508.4.2 for separated occupancies.'
   '508.1': 'Where a building contains more than one occupancy group, the building or portion thereof shall comply with the applicable provisions of Section 508.2, 508.3, 508.4 or 508.5, or a combination of these sections.'
   '508.2.2': 'The allowable height and number of stories of the building containing accessory occupancies shall be in accordance with Section 504 for the main occupancy of the building.'
@@ -97,3 +98,27 @@ quotes:
   '508.4.2': 'In each story, the building area shall be such that the sum of the ratios of the actual building area of each separated occupancy divided by the allowable building area of each separated occupancy shall not exceed 1.'
   '508.4.3': 'Each separated occupancy shall comply with the building height limitations and story limitations based on the type of construction of the building in accordance with Section 503.1.'
   '508.4.4': 'Individual occupancies shall be separated from adjacent occupancies in accordance with Table 508.4.'
+# A basement (Section 202): a floor given as 0 is taken out of the stories above grade plane, so it is a basement only when
+# each test below is ticked for it. The code's words are read back from the code's text by test_step3_basement; the tests
+# are those words in plain English, each the opposite of one way 202 makes a story a "story above grade plane" (New York's
+# own definition, with its third test of the building's perimeter).
+basement:
+  hint: '0 only for a basement (202). A walk-out floor on a sloping lot can be a story above grade plane, not a basement'
+  ask: 'A basement only if all four are true (202). Tick each one you have checked:'
+  needs: 'Story 0 is a basement only when all four tests of Section 202 are true: tick each one below, or give this floor its story number'
+  grade_plane: 'Grade plane is the average level of the finished ground against the exterior walls. Where the ground slopes away from the walls, it is taken from the lowest points within 6 ft of the building (or up to the lot line, if that is nearer)'
+  tests:
+    - {id: floor, text: 'This floor''s finished surface is not entirely above grade plane'}
+    - {id: 6ft, text: 'The finished surface of the floor next above is 6 ft or less above grade plane'}
+    - {id: 12ft, text: 'The finished surface of the floor next above is 12 ft or less above the finished ground at every point'}
+    - {id: half, text: 'Along at least half of the building''s perimeter, the finished surface of the floor next above is 6 ft or less above the finished ground'}
+  quotes:
+    'BASEMENT': 'A story that is not a story above grade plane (see “Story above grade plane”).'
+    'STORY ABOVE GRADE PLANE': 'Any story having its finished floor surface entirely above grade plane, or in which the finished surface of the floor next above is: 1. More than 6 feet (1829 mm) above grade plane; 2. More than 12 feet (3658 mm) above the finished ground level at any point; or 3. More than 6 feet (1829 mm) above the finished ground level for more than 50 percent of the total building perimeter.'
+    'GRADE PLANE': 'A reference plane representing the average of finished ground level adjoining the building at exterior walls. Where the finished ground level slopes away from the exterior walls, the reference plane shall be established by the lowest points within the area between the building and the lot line or, where the lot line is more than 6 feet (1829 mm) from the building, between the building and a point 6 feet (1829 mm) from the building.'
+  # what a 0 turns on, in the code's words: Table 506.2's two sprinklered columns and Table 504.4's count (506.1.3, on a
+  # basement's area, is with the quotes above)
+  turns_on:
+    'Table 506.2 S1': 'S1 = Buildings a maximum of one story above grade plane equipped throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1'
+    'Table 506.2 SM': 'SM = Buildings two or more stories above grade plane equipped throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1'
+    'Table 504.4': 'ALLOWABLE NUMBER OF STORIES ABOVE GRADE PLANE'

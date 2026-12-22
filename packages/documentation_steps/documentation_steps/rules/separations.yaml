@@ -1,0 +1,196 @@
+# Step 04, Map fire protection: where the 2025 BCNYS asks for fire protection between rooms, and how much. Every number
+# here is the code's own, typed from the page and read back from the code's text by tests/test_step4_quotes.py.
+# Table 508.4 (hours between occupancy groups) is in heights_areas.yaml and is reused, not typed again.
+
+# 420.1: the groups whose dwelling units and sleeping units 420.2 and 420.3 separate
+unit_groups: [I-1, R-1, R-2, R-3, R-4]
+# 708.3 and 711.2.4.3: a dwelling or sleeping unit's walls and floors, in hours; and their exceptions' half hour, in
+# buildings of these types with NFPA 13 sprinklers throughout (903.3.1.1)
+unit_hours: 1
+unit_hours_sprinklered: 0.5
+unit_half_hour_types: [IIB, IIIB, VB]
+
+# Table 601 (p.154), the row "Floor construction and associated secondary structural members": hours for each type of
+# construction, in heights_areas.yaml's `types` order. HT: heavy timber, not a number of hours. 711.2.4: a horizontal
+# assembly is never rated less than this.
+floor_601: '2 2 1 0 1 0 2 2 2 HT 1 0'
+
+# Table 508.4 note c ("See Sections 406.3.2 and 406.6.4") is printed on the cells of Group R against "F-2, S-2, U": a
+# private garage (U) beside a dwelling unit and a mechanical-access parking garage (S-2) follow those sections, not the
+# cell's hours. Beside a Group R room, a room of these groups is asked about before the cell is used.
+mechanical_garage_group: S-2        # 406.6.4.1: a mechanical-access enclosed parking garage, asked of every Group S-2 room
+mechanical_garage_hours: 2
+note_c_508_4: [S-2, U]
+
+# [NY] Table 509.1 (p.150), every row, in the table's order: `room` and `protection` are the table's own words, and the
+# hours and the "or"/"and" of sprinklers are read from `protection` by code (fire_protection._protection), never typed
+# again. `short`: what the pane's list calls the row. `only`: the row is for rooms of these groups ("In Group I-2 ...").
+# `never`: the row isn't for rooms of these groups ("not classified as Group H").
+incidental_509_1:
+- id: furnace
+  short: Furnace room, any equipment over 400,000 Btu per hour
+  room: Furnace room where any piece of equipment is over 400,000 Btu per hour input
+  protection: 1 hour or provide automatic sprinkler system
+- id: boiler
+  short: Boiler room, largest boiler over 15 psi and 10 horsepower
+  room: Rooms with boilers where the largest piece of equipment is over 15 psi and 10 horsepower
+  protection: 1 hour or provide automatic sprinkler system
+- id: refrigerant
+  short: Refrigerant machinery room
+  room: Refrigerant machinery room
+  protection: 1 hour or provide automatic sprinkler system
+- id: hydrogen
+  short: Hydrogen fuel gas room
+  room: Hydrogen fuel gas rooms, not classified as Group H
+  protection: 1 hour in Group B, F, M, S and U occupancies; 2 hours in Group A, E, I and R occupancies.
+  never: [H]
+- id: incinerator
+  short: Incinerator room
+  room: Incinerator rooms
+  protection: 2 hours and provide automatic sprinkler system
+- id: paint
+  short: Paint shop, not in Group F
+  room: Paint shops, not classified as Group H, located in occupancies other than Group F
+  protection: 2 hours; or 1 hour and provide automatic sprinkler system
+  never: [H, F]
+- id: lab_e
+  short: Laboratory or vocational shop in Group E
+  room: In Group E occupancies, laboratories and vocational shops not classified as Group H
+  protection: 1 hour or provide automatic sprinkler system
+  only: [E]
+- id: lab_i2
+  short: Laboratory in Group I-2
+  room: In Group I-2 occupancies, laboratories not classified as Group H
+  protection: 1 hour and provide automatic sprinkler system
+  only: [I-2]
+- id: lab_ambulatory
+  short: Laboratory in an ambulatory care facility
+  room: In ambulatory care facilities, laboratories not classified as Group H
+  protection: 1 hour or provide automatic sprinkler system
+  never: [H]
+- id: laundry
+  short: Laundry room over 100 square feet
+  room: Laundry rooms over 100 square feet
+  protection: 1 hour or provide automatic sprinkler system
+- id: laundry_i2
+  short: Laundry room over 100 square feet in Group I-2
+  room: In Group I-2, laundry rooms over 100 square feet
+  protection: 1 hour and provide automatic sprinkler system
+  only: [I-2]
+- id: padded
+  short: Group I-3 cell or Group I-2 patient room with padded surfaces
+  room: Group I-3 cells and Group I-2 patient rooms equipped with padded surfaces
+  protection: 1 hour and provide automatic sprinkler system
+  only: [I-3, I-2]
+- id: maintenance_i2
+  short: Physical plant maintenance shop in Group I-2
+  room: In Group I-2, physical plant maintenance shops
+  protection: 1 hour and provide automatic sprinkler system
+  only: [I-2]
+- id: waste_care
+  short: Waste or linen collection room, 8.67 cubic feet or more, ambulatory care or Group I-2
+  room: In ambulatory care facilities or Group I-2 occupancies, waste and linen collection rooms with containers that have an aggregate volume of 8.67 cubic feet or greater
+  protection: 1 hour and provide automatic sprinkler system
+- id: waste
+  short: Waste or linen collection room over 100 square feet
+  room: In other than ambulatory care facilities and Group I-2 occupancies, waste and linen collection rooms over 100 square feet
+  protection: 1 hour or provide automatic sprinkler system
+  never: [I-2]
+- id: storage_care
+  short: Storage room over 50 square feet, ambulatory care or Group I-2
+  room: In ambulatory care facilities or Group I-2 occupancies, storage rooms greater than 50 square feet
+  protection: 1 hour and provide automatic sprinkler system
+- id: energy_storage
+  short: Energy storage system over the Fire Code's threshold
+  room: Energy storage systems having an energy capacity greater than the threshold quantity specified in Table 1206.1 of the Fire Code of New York State
+  protection: 2 hours
+- id: electrical
+  short: Electrical installation or transformer
+  room: Electrical installations and transformers
+  protection: See Sections 110.26 through 110.34 and Sections 450.8 through 450.48 of NFPA 70 for protection and separation requirements.
+
+# Words in a room's name that hint it may be one of Table 509.1's rooms. A hint only puts the room first in the list to
+# mark; it never marks one (decision 3).
+incidental_hints: [boiler, furnace, laundry, refrigera, incinerator, paint, hydrogen, battery, energy storage, transformer, electrical, waste, linen, trash, refuse]
+
+# Table 716.1(2) (pp.163-164), the rows a door in one of this step's walls is rated by: the wall's hours, the door's
+# least rating in minutes, and the table's own row as the code's text prints it (stacked fractions print as [fnN]/, so
+# "1[fn1]/" over "[fn2]" is 1 1/2, "[fn3]/" over "[fn4]" is 3/4 and "[fn1]/" over "[fn3]" is 1/3; the test reads them).
+# Shaft, stairway, ramp and exit passageway enclosures have rows of their own, which this step doesn't check.
+doors_716_1_2:
+  fire_barrier:             # "Fire walls and fire barriers having a required fire-resistance rating greater than 1 hour"
+  - {wall: 4, door: 180, quote: '4 3 D-H-W-240 4 W-240'}
+  - {wall: 3, door: 180, quote: '3 3d D-H-W-180 3 W-180'}
+  - {wall: 2, door: 90, quote: 'required fire- 2 1[fn1]/ 100 sq. in. D-H-90 Not 2 Not W-120', then: 'resistance [fn2] >100 sq. in.= Permitted Permitted'}
+  - {wall: 1.5, door: 90, quote: '1[fn1]/ 1[fn1]/ 100 sq. in. 1[fn1]/ W-90', then: '[fn2] [fn2] >100 sq. in.= Permitted [fn2] Permitted'}
+  # "Fire barriers having a required fire-resistance rating of 1 hour: ... Other fire barriers"
+  - {wall: 1, door: 45, quote: '1 [fn3]/ D-H-45 [fn3]/ [fnh] D-H-45h', then: 'barriers [fn4] size tested [fn4]'}
+  corridor_partition:       # "Fire partitions: Corridor walls"
+  - {wall: 1, door: 20, quote: 'Fire 1 [fn1]/ 3 [fna] size tested D-20 [fn3]/ 4 [fna] D-H-OH-45'}
+  - {wall: 0.5, door: 20, quote: 'Corridor walls 0.5 [fn1]/ [fna] Maximum D-20 [fn1]/ D-H-OH-20', then: '[fn3] size tested [fn3]'}
+  other_partition:          # "Other fire partitions"
+  - {wall: 1, door: 45, quote: '1 [fn3]/ [fni] D-H-45 [fn3]/ D-H-45', then: 'Other fire [fn4] size tested [fn4]'}
+  - {wall: 0.5, door: 20, quote: '0.5 [fn1]/ D-H-20 [fn1]/ D-H-20', then: '[fn3] size tested [fn3]'}
+
+# The code's words for each thing this step says, under each section's own heading (tests/test_step4_quotes.py reads
+# every one back). A key's first word is its section, or "Table" and the table's number for a table's own notes.
+quotes:
+  '420.1': 'Occupancies in Groups I-1, R-1, R-2, R-3 and R-4 shall comply with the provisions of Sections 420.1 through 420.11 and other applicable provisions of this code.'
+  '420.2': 'Walls separating dwelling units in the same building, walls separating sleeping units in the same building, walls separating dwelling units from sleeping units in the same building and walls separating dwelling or sleeping units from other occupancies contiguous to them in the same building shall be constructed as fire partitions in accordance with Section 708.'
+  '420.4': 'Group R occupancies shall be equipped throughout with an automatic sprinkler system in accordance with Section 903.2.8. Group I-1 occupancies shall be equipped throughout with an automatic sprinkler system in accordance with Section 903.2.6.'
+  '903.2.6': 'An automatic sprinkler system shall be provided throughout buildings with a Group I fire area.'
+  '903.2.8': 'An automatic sprinkler system installed in accordance with Section 903.3 shall be provided throughout all buildings with a Group R fire area.'
+  '420.3': 'Floor assemblies separating dwelling units in the same buildings, floor assemblies separating sleeping units in the same building, floor assemblies separating dwelling units from sleeping units in the same building and floor assemblies separating dwelling or sleeping units from other occupancies contiguous to them in the same building shall be constructed as horizontal assemblies in accordance with Section 711.'
+  '508.2.4': 'No separation is required between accessory occupancies and the main occupancy.'
+  '508.2.4 hazard': 'Group H-2, H-3, H-4 and H-5 occupancies shall be separated from all other occupancies in accordance with Section 508.4.'
+  '508.2.4 units': 'Group I-1, R-1, R-2 and R-3 dwelling units and sleeping units shall be separated from other dwelling or sleeping units and from accessory occupancies contiguous to them in accordance with the requirements of Section 420.'
+  '508.3.3': 'No separation is required between nonseparated occupancies.'
+  '508.3.3 hazard': 'Group H-2, H-3, H-4 and H-5 occupancies shall be separated from all other occupancies in accordance with Section 508.4.'
+  '508.3.3 units': 'Group I-1, R-1, R-2 and R-3 dwelling units and sleeping units shall be separated from other dwelling or sleeping units and from other occupancies contiguous to them in accordance with the requirements of Section 420.'
+  '508.4.4': 'Individual occupancies shall be separated from adjacent occupancies in accordance with Table 508.4.'
+  '508.4.4.1': 'Required separations shall be fire barriers constructed in accordance with Section 707 or horizontal assemblies constructed in accordance with Section 711, or both, so as to completely separate adjacent occupancies.'
+  'Table 508.4 S': 'S = Buildings equipped throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1.'
+  'Table 508.4 NS': 'NS = Buildings not equipped throughout with an automatic sprinkler system installed in accordance with Section 903.3.1.1.'
+  'Table 508.4 N': 'N = No separation requirement.'
+  'Table 508.4 NP': 'NP = Not Permitted.'
+  'Table 508.4 c': 'See Sections 406.3.2 and 406.6.4.'
+  'Table 508.4 f': 'Occupancy separations that serve to define fire area limits established in Chapter 9 for requiring fire protection systems shall also comply with Section 707.3.10 and Table 707.3.10 in accordance with Section 901.7.'
+  'Table 508.4 b': 'The required separation from areas used only for private or pleasure vehicles shall be reduced by 1 hour but not to less than 1 hour.'
+  'Table 508.4 d': 'Separation is not required between occupancies of the same classification.'
+  '509.1': 'Incidental uses are ancillary functions associated with a given occupancy that generally pose a greater level of risk to that occupancy and are limited to those uses specified in Table 509.1.'
+  '509.1 exception': 'Incidental uses within and serving a dwelling unit are not required to comply with this section.'
+  '509.2': 'Incidental uses shall be included in the building occupancies within which they are located.'
+  '509.3': 'Incidental uses shall not occupy more than 10 percent of the building area of the story in which they are located.'
+  '509.4': 'The incidental uses specified in Table 509.1 shall be separated from the remainder of the building or equipped with an automatic sprinkler system, or both, in accordance with the provisions of that table.'
+  '509.4.1': 'Where Table 509.1 specifies a fire-resistance-rated separation, the incidental uses shall be separated from the remainder of the building by a fire barrier constructed in accordance with Section 707 or a horizontal assembly constructed in accordance with Section 711, or both.'
+  '509.4.2': 'Where Table 509.1 permits an automatic sprinkler system without a fire barrier, the incidental uses shall be separated from the remainder of the building by construction capable of resisting the passage of smoke.'
+  '509.4.2.1': 'Where an automatic sprinkler system is provided in accordance with Table 509.1, only the space occupied by the incidental use need be equipped with such a system.'
+  '707.3.7': 'The fire barrier separating incidental uses from other spaces in the building shall have a fire-resistance rating of not less than that indicated in Table 509.1.'
+  '707.3.9': 'Where the provisions of Section 508.4 are applicable, the fire barrier separating mixed occupancies shall have a fire-resistance rating of not less than that indicated in Table 508.4 based on the occupancies being separated.'
+  '707.5': 'Fire barriers shall extend from the top of the foundation or floor/ceiling assembly below to the underside of the floor or roof sheathing, slab or deck above and shall be securely attached thereto.'
+  '406.6.4.1': 'Mechanical-access enclosed parking garages shall be separated from other occupancies and accessory uses by not less than 2-hour fire barriers constructed in accordance with Section 707 or by not less than 2-hour horizontal assemblies constructed in accordance with Section 711, or both.'
+  '707.6': 'Openings in a fire barrier shall be protected in accordance with Section 716.'
+  '708.1': 'Separation walls as required by Section 420.2 for Group I-1 and Group R occupancies.'
+  '708.3': 'Fire partitions shall have a fire-resistance rating of not less than 1 hour.'
+  '708.3 exception 2': 'Dwelling unit and sleeping unit separations in buildings of Types IIB, IIIB and VB construction shall have fire-resistance ratings of not less than 1/2 hour in buildings equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1.'
+  '708.6': 'Openings in a fire partition shall be protected in accordance with Section 716.'
+  '716.2.2': 'Fire door assemblies shall be installed in the assemblies specified in Table 716.1(2) and shall comply with the fire protection rating specified.'
+  '711.2.4': 'The fire-resistance rating of horizontal assemblies shall comply with Sections 711.2.4.1 through 711.2.4.6 but shall be not less than that required by the building type of construction.'
+  '711.2.4.1': 'Where the horizontal assembly separates mixed occupancies, the assembly shall have a fire-resistance rating of not less than that required by Section 508.4 based on the occupancies being separated.'
+  '711.2.4.3': 'Horizontal assemblies serving as dwelling or sleeping unit separations in accordance with Section 420.3 shall be not less than 1-hour fire-resistance-rated construction.'
+  '711.2.4.3 exception': 'Horizontal assemblies separating dwelling units and sleeping units shall be not less than 1/2-hour fire-resistance-rated construction in a building of Types IIB, IIIB and VB construction, where the building is equipped throughout with an automatic sprinkler system in accordance with Section 903.3.1.1.'
+  '711.2.4.5': 'Where the horizontal assembly separates incidental uses from the remainder of the building, the assembly shall have a fire-resistance rating of not less than that required by Section 509.'
+
+# What this step doesn't check, each said on the page (decision 11).
+not_checked:
+- 'Fire areas for sprinkler triggers, and the higher rating a wall or floor that bounds one can need (Chapter 9, 707.3.10, 901.7, Table 508.4 note f)'
+- 'Exterior wall ratings, and each element''s rating for the type of construction (Tables 601 and 705.5): Gordium Check'
+- 'Shaft, stair and elevator enclosures (713, 1023), and walls next to them'
+- 'Corridor walls (1020.2, Table 1020.2): the egress steps'
+- 'How much of a rated wall its openings take up (707.6), and what a door''s glass, closer and label must be (716)'
+- 'Whether a window or other opening in a rated wall that isn''t a door is protected (707.6, 708.6, 716): the wall is held as needs input'
+- 'The special rules of Chapter 4 for particular uses, such as garages (406) and ambulatory care (422)'
+- 'Which sprinkler system a building with homes needs (903.2.8): only that it has one (420.4)'
+- 'Whether a rated wall runs unbroken to the floor or roof above (707.5, 708.4): the architect''s to know'
+- 'Walls with no room on the other side, and smoke-resisting walls where sprinklers stand in for a rating (509.4.2)'
+- 'The 10 percent limit on incidental uses (509.3)'
