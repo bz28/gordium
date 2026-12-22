@@ -676,8 +676,7 @@ READING_QUESTIONS = {
         "shows": {"measure": "space_occupant_load", "words": "{v} occupants"},
         "answers": {"room_area": "the room's own area",
                     "grossed_up_or_increased": "its area grossed up by its share of the story's corridors, stairs and "
-                                               "walls, or at one occupant per 7 sq ft (1004.5.1) where the building "
-                                               "doesn't rule the increase out"}},
+                                               "walls"}},
     # a story's occupant load (occupant_load._give_story): the law's count, or 1004.5.1's increase, which the building
     # doesn't state it doesn't take (Gordium: Occupant load increased): a fact to state, not a reading of the law
     "occupant_load_increase": {

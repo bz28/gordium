@@ -122,7 +122,8 @@ def test_the_occupant_loads_come_from_each_rooms_function(got):
     for p in got["interior"]["parts"]["space"]:
         values = [r["value"] for r in (p.get("readings") or {}).get("space_occupant_load") or []]
         if p["name"].startswith("Apartment"):
-            assert values == pytest.approx([690 / 200, 690 / 7])
+            # its own area, its gross-up, the increase under either (GOD-140): the story's 1,800 over its 1,380
+            assert values == pytest.approx([690 / 200, 690 * 1800 / 1380 / 200, 690 / 7, 690 / 7])
         else:
             assert values == [] and "space_occupant_load" not in p["measures"]
     rows = [r for r in got["rows"] if r["rule"] == "general.bc_1006_2_1_1_three_or_more_exits"]

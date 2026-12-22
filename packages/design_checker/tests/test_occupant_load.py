@@ -76,7 +76,8 @@ def test_each_apartment_and_story_by_hand_with_the_increase_ruled_out(apartment)
 def test_the_upper_reading_is_one_per_7_sq_ft_while_1004_5_1_isnt_ruled_out(apartment):
     parts = _loads(apartment)
     apt = next(p for p in parts["space"] if p["name"].startswith("Apartment"))
-    assert _values(apt, "space_occupant_load") == pytest.approx([690 / 200, 690 / 7])
+    # its own area (Gordium's reading), its gross-up, and the increase under either (GOD-140, round 3 of #602)
+    assert _values(apt, "space_occupant_load") == pytest.approx([690 / 200, 690 * 1800 / 1380 / 200, 690 / 7, 690 / 7])
     # the story's two readings are the law's count and 1004.5.1's increase (named so), never the rooms alone
     assert _values(parts["story"][0], "story_occupant_load") == pytest.approx([1800 / 200, 1800 / 7])
     named = [r["named"] for r in parts["story"][0]["readings"]["story_occupant_load"]]
@@ -1535,7 +1536,8 @@ def test_a_load_said_in_words_is_rounded_the_cautious_way():
     part = {"not_measured": {}, "measures": {}}
     occupant_load._give(part, "space_occupant_load", 23.06, 49.01, "x")
     assert part["not_measured"]["space_occupant_load"].startswith("given as two readings (23.06 from the room's own "
-                                                                  "area; 49.1 grossed up"), part["not_measured"]
+                                                                  "area, Gordium's reading, to confirm; 49.1 grossed "
+                                                                  "up"), part["not_measured"]
     assert occupant_load._tenth(40.0, "up") == "40.0" and occupant_load._tenth(39.99999999, "up") == "40.0"
     assert occupant_load._tenth(343.0000028 / 7, "up") == "49.0"      # equal to 49 to the checker (round 3)
     # beside the greatest story load's whole persons (ceil with no such margin: 50), never "49.0" (round 4)
@@ -1769,12 +1771,21 @@ def test_a_load_whose_readings_differ_by_the_increase_alone_is_named_by_it_never
         for p in parts["space"] + parts["story"]:
             name = "story_occupant_load" if p in parts["story"] else "space_occupant_load"
             got = (p.get("readings") or {}).get(name)
-            assert got and {t for r in got for t in r["named"]} == {tag}, (building, p["id"], got)
+            # the classroom's own area (net) is the law's count: the increase alone; the residential room's own area
+            # is Gordium's reading (research note §1b), still said to confirm beside the increase (round 3 of #602)
+            gross = p.get("name") == "Room 1"
+            want = {tag, occupant_load.QUESTION} if gross else {tag}
+            assert got and {t for r in got for t in r["named"]} == want, (building, p["id"], got)
             said = p["not_measured"][name]
             assert ("states it takes" in said) == (tag == occupant_load.INCREASE_TAKEN), said
-            words = part_rules.reading_words([r["named"] for r in got], [got[0]["named"]], [got[1]["named"]])
-            assert "Gordium's reading" not in words and part_rules.is_reading_words(words), words
+            answers = [r["named"] for r in got]
+            words = part_rules.reading_words(answers, answers[:1], answers[1:])
+            assert ("Gordium's reading, to confirm" in words) == gross and part_rules.is_reading_words(words), words
+            assert "as Table 1004.5 counts them" not in words or not gross or "the room's own area" in words, words
             assert ("isn't stated" in words) == (building is None), words
+            if gross:   # every answer pair one value: the own area, the gross-up, and the increase under either
+                own, up = 690 / 200, (1800 - 690) / 200   # the classroom is net: the rest is its share
+                assert sorted(r["value"] for r in got) == pytest.approx(sorted([own, up, 690 / 7, 690 / 7]))
     # with the increase ruled out, a gross room's own area against its gross-up is Gordium's reading, to confirm
     parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("residential", "residential"))
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
