@@ -16,8 +16,9 @@ lot is real (tax parcel 500700-99.-1-9), the building is ours. Built, marked and
 
 `apps/revit_addin/tools/tests/test_twelve_unit_building.py` checks the plan draws what it says (every opening in its
 wall, every bit of floor in one room, the stairs in their enclosures). `test_twelve_unit_eval.py` checks the answer
-against `expected.yaml`: no false pass among its hand-worked rules, each rule as recorded, and the planted mistakes caught once the stair
-rooms are read (the dead ends once the stairs are traced too: finding 12).
+against `expected.yaml`: no false pass among its hand-worked rules, each rule as recorded, and the planted door and riser
+mistakes caught once the stair rooms are read (the planted 30.75 ft dead ends stay at needs review: 1020.5 binds only where
+more than one exit is required, and Table 1006.3.4(1) may allow one here, the citation audit, GOD-156).
 
 To build it again (Revit closed, `revit.lock` taken): the Building Code eval's steps in
 [the runbook, section 8](../../../../../docs/revit/windows_trial_runbook.md#8-the-new-york-eval), with

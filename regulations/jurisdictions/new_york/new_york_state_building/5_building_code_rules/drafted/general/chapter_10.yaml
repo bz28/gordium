@@ -12516,6 +12516,27 @@ rules:
       special_egress_spaces: false
     parts:
       corridor:
+      - id: p2
+        name: Long dead end, small second story
+        measures:
+          corridor_dead_end_length: 26
+          corridor_dead_end_least_width: 10
+          corridor_story_occupant_load: 8
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+    rows:
+    - part: p2
+      outcome: fail
+    expect: fail
+    note: 'The same small story, above the first: Table 1006.3.4(2)''s Group I row allows one exit only on the first story,
+      so more than one is required and 20 ft holds.'
+  - given:
+      occupancy_group_i4: true
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
       - id: p3
         name: Short dead end
         measures:
@@ -12940,6 +12961,29 @@ rules:
       outcome: fail
     expect: fail
     note: 'Group R-2 of sleeping units, 11 on the story: over Table 1006.3.4(2)''s 10, so more than one exit is required.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+      r2_sleeping_units: true
+    parts:
+      corridor:
+      - id: p1
+        name: Boarding house corridor, second story
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 8
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-2 of sleeping units above the first story: Table 1006.3.4(2)''s R-2 row is the first story''s only, so more
+      than one exit is required.'
   - given:
       occupancy_group: B
       sprinklered_903_3_1_1: true

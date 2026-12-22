@@ -33,8 +33,9 @@ hand_work:
     Level 3: {apart: 36.8750, ratio: 0.39124}   # (41.75 - 1.2292) - 3.6458 = 40.5208 - 3.6458
     # Level 1: three exits (the west and east entrances at the corridor's ends, and Stair 1's door into its
     # enclosure, which has its own door outside); the entrances are 73 ft apart (x -0.25 to 72.75), 0.775 of the
-    # diagonal: two exits are required (the story holds under 500), so 1007.1.1 asks two of them to be a third of it
-    # apart, which these are
+    # diagonal: Table 1006.3.3 asks two (the story holds under 500) unless 1006.3.4 permits one (Table 1006.3.4(1) may
+    # here: 4 units, 13R, escape openings; the citation audit, GOD-156); either way two of them are a third of it
+    # apart, so 1007.1.1's truth stands
     Level 1: {apart: 73.0, ratio: 0.7745}
   # 1020.5: Levels 2 and 3, the corridor runs on past Stair 2's door to its east end (x 72.5): 72.5 - 41.75 = 30.75
   # from the door's middle (the figure Gordium measures, and the one used here), 29.35 from its clear opening's far
