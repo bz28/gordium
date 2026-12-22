@@ -37,7 +37,7 @@ opening shall be sufficient for the occupant load thereof").
     doesn't measure them. A door passes only where the building says it has neither (the model's readings of none,
     confirmed by the architect's click, GOD-97);
   - the building may hold a space the code gives its own egress rules, a covered or open mall among them: 402.8.2.1
-    sizes a mall's egress from its gross leasable area, which may be more.
+    sizes a mall's egress from its gross leasable area, which may be more;
   - the door isn't stated side-hinged (its kind from the door's stated operation): a revolving or power-operated
     door's capacity has limits of its own (1010.3).
 - **The 1010.1.1 capacity flag is retired.** It asked a person to check each door's capacity; this rule now answers
