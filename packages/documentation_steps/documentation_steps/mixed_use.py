@@ -632,6 +632,23 @@ def _h23(by: dict, area: float, grouped: float, b: dict, everyone: set) -> tuple
     return ok, [f"H-2 or H-3 in the building: area by 508.4.2 (506.2.2.1): sum {dec(min(total, 1.0) if ok else total, 1)} {'≤' if ok else '>'} 1.00"]
 
 
+def _barred(by: dict, others: dict, b: dict, main: str | None = None) -> list[str]:
+    """The groups on the building's other levels that this type of construction doesn't permit at all (NP in Table 504.3,
+    504.4 or 506.2; as accessory, also 506.2's not-sprinklered area, 508.2.3). A level not ticked has no card of its own
+    to fail, and a story can't pass in a building its code doesn't allow: the approach fails, naming the level and group."""
+    out = []
+    for name, theirs in sorted(others.items()):
+        for g in sorted(theirs):
+            if g in by:
+                continue                    # this story's own line says it
+            tables = [t for t, v in (("504.3", allowed_height(g, b)), ("504.4", allowed_stories(g, b)), ("506.2", allowed_area(g, b))) if v is None]
+            if main and g != main and not tables and allowed_area_ns(g, b) is None:
+                tables = ["506.2, not sprinklered"]
+            if tables:
+                out.append(f"{name}: {g} is not permitted in this type of construction (Table{'s' if len(tables) > 1 else ''} {', '.join(tables)})")
+    return out
+
+
 def _accessory(by: dict, main: str, area: float, grouped: float, b: dict, everyone: set, others: dict, share_of=None) -> dict:
     """508.2: the other groups on this story at most 10 percent of its floor area (508.2.3), each within its not-sprinklered
     area; every other story the same against this main group; the story within the main group's allowed area."""
@@ -665,6 +682,9 @@ def _accessory(by: dict, main: str, area: float, grouped: float, b: dict, everyo
     h_ok, h_lines, h_checks = _limits([main], b)
     hh_ok, hh_lines, notes = _h(list(by), [g for t in others.values() for g in t], b["sprinkler_system"] == "NFPA 13")
     a_ok, a_lines = _h23(by, area, grouped, b, everyone)
+    barred = _barred(by, others, b, main)
+    ok &= not barred
+    lines += barred
     return _approach(ACCESSORY, not (ok and h_ok and hh_ok and a_ok), lines + a_lines + h_lines + hh_lines, notes, reviews(everyone, b) + h_checks)
 
 
@@ -731,6 +751,9 @@ def _separated(by: dict, area: float, grouped: float, story, b: dict, everyone: 
         lines.append(f"This story's number above grade plane isn't stated: taken as the top, story {at}")
     h_ok, h_lines, h_checks = _limits(list(by), b, at)
     ok &= h_ok
+    barred = _barred(by, others, b)
+    ok &= not barred
+    lines += barred
     sprinklered = b["sprinkler_system"] == "NFPA 13"
     notes, seen = [], set()
     pairs = [(x, y, None) for i, x in enumerate(sorted(by)) for y in sorted(by)[i + 1:]]

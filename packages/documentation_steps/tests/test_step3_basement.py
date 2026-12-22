@@ -394,3 +394,30 @@ def test_a_level_not_ticked_whose_name_reads_the_same_also_takes_the_answer_away
     rd["building"]["facts"], rd["building"]["mixed_use"] = ONE_13, f"Lower A: story=0, basement={ALL}, approach=separated"
     c = stage1.check(rd)["mixed"]["levels"][0]
     assert c["filter"] == NEEDS and "rename one" in c["reason"]
+
+
+def test_a_group_not_permitted_on_another_level_fails_every_approach_of_this_story():
+    """A level not ticked has no card to fail: I-2 isn't permitted in Type VB (Table 506.2), so no story of the building
+    passes as separated or accessory either (nonseparated already took the building's groups)."""
+    for where in ("unticked", "ticked"):
+        rd = read(*rooms_on("L1"), *(rooms_on("L2") if where == "unticked" else [room("Ward", use="dining", area=500, group="I-2", level="L2")]))
+        rd["levels"][0]["floor_sf"] = rd["levels"][1]["floor_sf"] = 2100
+        rd["building"]["facts"] = "construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=3; building_height_ft=30"
+        rd["building"]["mixed_use"] = "Level 1: story=1, approach=separated; Level 2: story=2, approach=separated"
+        if where == "unticked":
+            rd["groups_elsewhere"] = [{"level": "Level 3", "group": "I-2", "area_sf": 100}]
+        name = "Level 3" if where == "unticked" else "Level 2"
+        m = stage1.check(rd)["mixed"]
+        c = m["levels"][0]
+        assert not m["done"] and c["filter"] != PASS
+        assert [a["status"] for a in c["approaches"]] == ["fail", "fail", "fail"], where
+        for a in (c["approaches"][0], c["approaches"][2]):
+            assert any(l.startswith(f"{name}: I-2 is not permitted in this type of construction (Table") for l in a["math"])
+    rd["groups_elsewhere"] = []                                            # a permitted group there: nothing said
+    rd = read(*rooms_on("L1"), *rooms_on("L2"))
+    rd["levels"][0]["floor_sf"] = rd["levels"][1]["floor_sf"] = 2100
+    rd["building"]["facts"] = "construction_type=VB; sprinkler_system=NFPA 13; stories_above_grade=3; building_height_ft=30"
+    rd["building"]["mixed_use"] = "Level 1: story=1, approach=separated; Level 2: story=2, approach=separated"
+    rd["groups_elsewhere"] = [{"level": "Level 3", "group": "B", "area_sf": 100}]
+    c = stage1.check(rd)["mixed"]["levels"][0]
+    assert not any("not permitted" in l for a in c["approaches"] for l in a["math"])
