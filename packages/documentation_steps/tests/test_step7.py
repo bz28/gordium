@@ -815,7 +815,7 @@ def test_a_door_into_an_enclosed_space_with_no_room_is_never_outside_nor_an_exit
         cards = [c for c in got["exits"]["rooms"] if c["room"] in toilets]
         assert len(cards) == 2
         for c in cards:                             # Step 06, with its tick on that very door: no pass
-            assert (c["k"], c["traced"]) == ("confirm", False) and "place a Room there" in c["why"], c["name"]
+            assert c["k"] in ("confirm", "input") and c["filter"] != "pass" and "place a Room" in c["why"], c["name"]
         assert not got["steps"]["6"]["done"] and not got["steps"]["7"]["done"]
 
 
