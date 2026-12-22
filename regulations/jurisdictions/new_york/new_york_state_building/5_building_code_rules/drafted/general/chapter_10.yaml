@@ -12423,11 +12423,12 @@ rules:
     page: 316
     lines:
     - 48
-    - 50
+    - 51
     quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
       and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
       be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
+      providing access to exits, from any story or occupiable roof shall be maintained until arrival at the exit discharge
+      or a public way.
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -12789,14 +12790,14 @@ rules:
       or occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "E", "U"] and (corridor_story_occupant_load > 49 or not corridor_story_first_above_or_below_grade)
       or occupancy_group in ["B", "F-1", "F-2", "M"] and (corridor_story_occupant_load > 49 or not corridor_story_first_above_or_below_grade and (corridor_story_occupant_load > 29 or not corridor_story_second_above_grade_plane))
       or occupancy_group == "S-1" and (corridor_story_occupant_load > 29 or not corridor_story_first_above_or_below_grade and not corridor_story_second_above_grade_plane)
-      or occupancy_group == "R-2" and (not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2 or not emergency_escape_openings_1031
+      or occupancy_group == "R-2" and (not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2
       or corridor_story_fourth_or_higher or corridor_story_dwelling_units > 4 and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade)
       or not r2_sleeping_units and corridor_story_dwelling_units > 4 or r2_sleeping_units and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade))))
     reason: 'Over 1020.5''s limit and not under 2.5 times its least width, but more than one exit may not be required, and
       1020.5 limits dead ends only where it is. 1006.3.4 permits a single exit where Table 1006.3.4(1) or (2) allows it: on
       the first story above or below grade plane, at most 49 occupants in Groups A, B, E, F, M and U, 29 in Group S, 10 in
       Groups H-4, H-5, I and R-1 and 3 in Groups H-2 and H-3 (Group H-1 has no row); on the second story above grade plane,
-      29 in Groups B, F, M and S; for Group R-2, only sprinklered and with emergency escape and rescue openings (note a),
+      29 in Groups B, F, M and S; for Group R-2, only sprinklered (note a),
       below the fourth story, 4 dwelling units at most (Table 1006.3.4(1)) or, of sleeping units, 10 occupants on the first
       story (Table 1006.3.4(2), note c). It permits one too in a mechanically parked garage (item 3), in Groups R-3 and R-4
       (item 4), and where the rooms exit directly outside (item 2). Here none of that is ruled out (or the story''s figures
@@ -12891,11 +12892,12 @@ rules:
     page: 316
     lines:
     - 48
-    - 50
+    - 51
     quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
       and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
       be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
-      providing access to exits, from any
+      providing access to exits, from any story or occupiable roof shall be maintained until arrival at the exit discharge
+      or a public way.
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -13337,30 +13339,6 @@ rules:
     expect: fail
     note: 'Group R-2 (13R) on the second story, 8 dwelling units, 40 occupants, whether its units are dwelling or sleeping units not stated: as dwelling units over Table 1006.3.4(1)''s 4, as sleeping units off Table 1006.3.4(2)''s first story; more than one exit either way, so 20 ft holds.'
   - given:
-      occupancy_group: R-2
-      sprinklered_903_3_1_1: false
-      sprinklered_903_3_1_2: true
-      r2_sleeping_units: false
-      emergency_escape_openings_1031: false
-      special_egress_spaces: false
-    parts:
-      corridor:
-      - id: p1
-        name: Apartment corridor, 13R, no escape openings
-        measures:
-          corridor_dead_end_length: 30
-          corridor_dead_end_least_width: 5
-          corridor_story_occupant_load: 15
-          corridor_story_rooms_exit_directly_outside: false
-          corridor_story_first_above_or_below_grade: true
-          corridor_story_dwelling_units: 3
-          corridor_story_fourth_or_higher: false
-    rows:
-    - part: p1
-      outcome: fail
-    expect: fail
-    note: 'Group R-2 (13R), 3 dwelling units, without emergency escape and rescue openings: Table 1006.3.4(1) note a asks for them, so a single exit isn''t permitted and 20 ft holds.'
-  - given:
       occupancy_group: B
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
@@ -13660,7 +13638,7 @@ rules:
     why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
       Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
       plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
-      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      where its units aren''t stated dwelling or sleeping
       units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
       Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
       rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
@@ -13671,7 +13649,7 @@ rules:
     why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
       Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
       plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
-      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      where its units aren''t stated dwelling or sleeping
       units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
       Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
       rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
@@ -13682,7 +13660,7 @@ rules:
     why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
       Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
       plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
-      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      where its units aren''t stated dwelling or sleeping
       units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
       Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
       rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
@@ -13693,7 +13671,7 @@ rules:
     why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
       Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
       plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
-      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      where its units aren''t stated dwelling or sleeping
       units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
       Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
       rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is

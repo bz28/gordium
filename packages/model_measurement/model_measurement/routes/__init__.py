@@ -2660,7 +2660,8 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
     it other than an exit (_any_way_straight_out): an upper floor whose ways off are its exit stairs. Every other case
     is not measured (Stop): a door to
     the outside not marked so, or onto an exterior stair or ramp; a space whose way out is through such a corridor,
-    or only through an exit, or none. A story whose routes aren't read isn't measured either."""
+    or only through an exit, or none, on a story with a door or opening to the outside or a stair that may be a
+    space's own. A story whose routes aren't read isn't measured either."""
     if story.stops:
         raise Stop("story_not_measured", reasons="; ".join(story.stops))
     links_read_here(story, listed, "outside")
