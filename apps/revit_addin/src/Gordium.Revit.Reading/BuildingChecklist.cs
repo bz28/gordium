@@ -187,11 +187,12 @@ public static class BuildingChecklist
         static string? Key(MarkDefinition m) => m.Feeds.StartsWith("building.", StringComparison.Ordinal) ? m.Feeds["building.".Length..] : null;
         // only a fact step 4 asks with a count beside it (review round 1, a line pointing at a fact not on this step):
         // never a step's own fact or one drawn as a step to correct (a problem, an emptied box), one asked with the code
-        // or under the code books, nor one folded under the topics turned off (that fold draws no counts, so nothing
+        // or under the code books (exactly CodeBookRows.AskedUnderBooks: a fact deciding the code that step 4 asks, an
+        // apartment's Care facility, is named like any other: review round of #611's fix), nor one folded under the topics turned off (that fold draws no counts, so nothing
         // there can read as adding up)
         var underBooks = CodeBookRows.AskedUnderBooks(screen, null);
         bool OnStepFour(SetupField f) => !f.OffTopic && f.Problem is null && !SetupFacts.Required.Contains(f.Mark)
-                                         && !(screen.Governing?.Deciding.Contains(f.Mark) ?? false) && !underBooks.Contains(f.Mark)
+                                         && !underBooks.Contains(f.Mark)
                                          && !screen.Steps.Any(t => t.Field?.Mark == f.Mark);
         if (Facts.FirstOrDefault(x => Key(x.Mark) == fact) is { Mark: not null } line
             && screen.Fields.FirstOrDefault(f => f.Mark == line.Mark) is { } lf && OnStepFour(lf))

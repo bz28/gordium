@@ -97,13 +97,16 @@ public sealed class StepFourCountsTests
         var four = MoreFacts.Asked(screen, null);
         Assert.Contains(Marks.CareFacility, (off ? four.OffTopic : four.Facts.Select(i => i.Field)).Select(f => f.Mark));
         Assert.Equal(four.Total, Total(SetupSummary.MoreLine(screen, null)));
+        // asked on step 4 with a count, it is named there like any fact (review round of the fix: a line settling the same
+        // rules couldn't name it); folded under the topics turned off, it draws no count, so it isn't
+        Assert.Equal(!off, BuildingChecklist.StepTitle(screen, "care_facility") is not null);
     }
 
     /// <summary>Review of #611, finding 1, the general rule: on every screen a project meets (uses the code books step asks
     /// deciding facts for and uses it asks none for; the books listed, awaited, failed, or an edition Gordium doesn't check;
     /// topics on and off; facts blank, typed on step 4, typed as a conflict, and saved) each optional fact is asked exactly
     /// once: on step 4 or under the code books, never both, never neither. R101.2's choice is the Building Code row's own
-    /// once the books are listed. A fact typed on step 4 stays there while typed: it never jumps screens.</summary>
+    /// once the books are listed. A fact typed on step 4 stays there while typed and nothing else changes.</summary>
     [Fact]
     public void Every_optional_fact_is_asked_exactly_once_on_every_screen()
     {

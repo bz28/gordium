@@ -608,7 +608,7 @@ public sealed class CodeBookRowsTests
         var screen = Screen(Model(use, "New building", saved: new Dictionary<MarkDefinition, MarkValue> { [m] = new(true, value == "Yes" ? 1 : 0) }));
         Assert.Contains(m, Marks_(CodeBookRows.AskedDeciding(screen, new SetupDraft())));
         // typed and not saved yet, for a use where it doesn't decide the code: asked, its answer shown, on step 4, which
-        // asks every fact the code books don't draw, so it never jumps screens while typed (review of #611)
+        // asks every fact the code books don't draw, so it stays there while typed and nothing else changes (review of #611)
         var (typed, d1) = Answered(use, (m, value));
         Assert.DoesNotContain(m, Marks_(CodeBookRows.AskedDeciding(typed, d1)));
         Assert.DoesNotContain(m, CodeBookRows.AskedUnderBooks(typed, d1));

@@ -376,7 +376,9 @@ public static class CodeBookRows
     /// list for a blank fact that doesn't matter): none where the use alone puts the building under the Building Code,
     /// none while the edition is one Gordium doesn't check or there is no list of books, none that step 1 asks. A fact
     /// that doesn't matter here and holds only a typed answer stays where it was typed, step 4 (review of #611: step 4
-    /// asks every fact the code books don't, so one typed there never jumps screens).</summary>
+    /// asks every fact the code books don't). Another answer can make it matter (a one-family house given an attached
+    /// accessory dwelling unit: Separate means of egress); it then moves under the books with its answer, still asked
+    /// once.</summary>
     public static IReadOnlyList<SetupField> AskedDeciding(SetupScreen screen, SetupDraft draft) =>
         [.. Deciding(screen, draft).Select(x => x.Field)];
 
@@ -408,8 +410,8 @@ public static class CodeBookRows
         return [.. marks.Where(m => m != Marks.FollowsBuildingCode)
                         .Select(m => (Field: screen.Fields.FirstOrDefault(f => f.Mark == m), Matters: Matters(m, use, units)))
                         // a saved answer always shown, so one the check reads as a conflict is corrected here; one only
-                        // typed for a fact that doesn't matter here stays on step 4, which asks it then, so it never jumps
-                        // screens while typed (review rounds 3 and 4; review of #611: step 4 asks what this screen doesn't)
+                        // typed for a fact that doesn't matter here stays on step 4, which asks it then (it moves here, with
+                        // its answer, only once another answer makes it matter) (review rounds 3 and 4; review of #611: step 4 asks what this screen doesn't)
                         .Where(x => x.Field is not null && (x.Matters.Shown || x.Field.Current is { Length: > 0 })
                                     && !screen.Steps.Any(s => s.Field?.Mark == x.Field.Mark))
                         .Select(x => (x.Field!, x.Matters.Blocks))];

@@ -81,8 +81,9 @@ public static class MoreFacts
     /// <summary>The screen's facts, the most rules settled first: those whose answer alone settles rules (most first),
     /// then those that settle rules only beside other answers (most first), then those that can move the whole check,
     /// then the rest in the form's order (a stable sort). The fields are the optional ones the form showed in its "More
-    /// facts" fold (<see cref="SetupSteps.MoreFields"/>), never a fact that decides the code (asked with the code books)
-    /// nor one folded under topics turned off.</summary>
+    /// facts" fold (<see cref="SetupSteps.MoreFields"/>), never a fact the code books step asks
+    /// (<see cref="CodeBookRows.AskedUnderBooks"/>; one deciding the code that it doesn't draw is asked here) nor one folded
+    /// under topics turned off.</summary>
     public static IReadOnlyList<MoreFact> Items(SetupScreen screen, SetupDraft draft)
     {
         ArgumentNullException.ThrowIfNull(screen);
