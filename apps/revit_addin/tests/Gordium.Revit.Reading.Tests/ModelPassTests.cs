@@ -180,4 +180,36 @@ public sealed class ModelPassTests
         draft.Choose(Marks.SmokeBarriers, "No");
         Assert.False(draft.TakeBackNoneOfTheOthers([Marks.SmokeBarriers.Guid]) && draft.Chosen(Marks.SmokeBarriers) is null);
     }
+
+    // ---- review round 3 ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Save_never_writes_a_none_of_the_others_before_the_pass_has_read_the_model_as_it_is()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+            BuildingChecklist.Items(Screen(new(ModelPassState.Read, new ModelShown()), model: model)), draft));
+        Assert.Equal("No", draft.Chosen(Marks.ShaftsOrFloorOpenings));
+        // the model edited (a stair drawn): the pass reads again, and Save is clicked before it answers
+        var reading = Screen(ModelPass.Started, draft, model);
+        var (writes, problems) = SetupFacts.SaveWrites(model, draft, reading);
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.ShaftsOrFloorOpenings || w.Mark == Marks.ElevatorsOrLifts);
+        Assert.Contains(problems, p => p.StartsWith("“None of the others” wasn't saved", StringComparison.Ordinal));
+        Assert.Null(draft.Chosen(Marks.ShaftsOrFloorOpenings));
+    }
+
+    [Fact]
+    public void Save_keeps_a_none_of_the_others_only_on_lines_the_pass_shows_none_of()
+    {
+        var model = Model();
+        var draft = new SetupDraft();
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+            BuildingChecklist.Items(Screen(new(ModelPassState.Read, new ModelShown()), model: model)), draft));
+        var now = Screen(new(ModelPassState.Read, Shown(StairThroughAFloor)), draft, model);
+        var (writes, problems) = SetupFacts.SaveWrites(model, draft, now);
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.Contains(writes, w => w.Mark == Marks.ElevatorsOrLifts && w.Value.Integer == 0);
+        Assert.Single(problems);
+    }
 }

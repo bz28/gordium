@@ -640,7 +640,21 @@ public static class SetupFacts
         ArgumentNullException.ThrowIfNull(model);
         ArgumentNullException.ThrowIfNull(draft);
         ArgumentNullException.ThrowIfNull(screen);
+        // "None of the others" is saved only over lines the pass, read for the model and the facts as they are now, shows
+        // none of (GOD-124, 2b review round 3): while it reads, or when it couldn't, the statement isn't saved; a line it
+        // now shows one of keeps no "none" from before. Said, and the lines left blank to answer
+        IReadOnlyList<string> notSaved = [];
+        if (screen.Pass is { } pass && draft.NoneOfTheOthersMarks is { Count: > 0 } stated)
+        {
+            IReadOnlyList<Guid> drop = pass.State != ModelPassState.Read ? stated
+                : [.. BuildingChecklist.Items(screen).Where(i => i.Shows is not null && stated.Contains(i.Mark.Guid)).Select(i => i.Mark.Guid)];
+            if (drop.Count > 0 && draft.TakeBackNoneOfTheOthers(drop))
+                notSaved = [pass.State == ModelPassState.Read
+                    ? "“None of the others” wasn't saved on the lines the model now shows one of: answer them by hand."
+                    : "“None of the others” wasn't saved: Gordium hadn't read what the model shows yet. Tick it again once it has."];
+        }
         var (writes, problems) = draft.Writes(screen.Fields);
+        problems = [.. problems, .. notSaved];
         foreach (var w in writes)
             draft.Forget(w.Mark);
         if (writes.Any(w => w.Mark == Marks.StreetEdge))
@@ -1351,6 +1365,10 @@ public sealed class SetupDraft
         }
         return any;
     }
+
+    /// <summary>The lines "None of the others" still answers (chosen by it, not changed since), by mark.</summary>
+    public IReadOnlyList<Guid> NoneOfTheOthersMarks =>
+        [.. _noneOfTheOthers.Where(kv => _chosen.TryGetValue(kv.Key, out var now) && now == kv.Value).Select(kv => kv.Key)];
 
     /// <summary>Every choice the form holds, by mark: what the "what the model shows" pass reads beside the model's own
     /// marks (GOD-124: a use chosen and not saved still shows a lodging house).</summary>

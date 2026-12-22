@@ -138,7 +138,10 @@ internal static class SetupPass
             ["read_s"] = Math.Round((double)run.Sliced.BusyTicks / Stopwatch.Frequency, 3), ["slices"] = run.Sliced.Slices,
         });
         if (Edits.GetValueOrDefault(run.Key) != run.EditsAt)
-            return;                                    // an edit while it read: read again by the form's next read
+        {
+            SetupRun.PassAnswered(run.Key);            // an edit while it read: drawn again, which reads again (Of)
+            return;
+        }
         if (inside is not null)
             Read[run.Key] = (run.EditsAt, inside);
         else
