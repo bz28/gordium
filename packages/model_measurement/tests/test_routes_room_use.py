@@ -161,8 +161,10 @@ def test_the_dwelling_units_wait_on_the_mark_of_a_room_read_from_its_function():
 
 
 def _storage_story():
+    """The straight-areas storage story, of a day care (Group I-4 stated: its main occupancy, so the storage rooms are
+    its accessory occupancies, GOD-129)."""
     from test_routes_straight_areas import storage_story
-    return storage_story()
+    return {**storage_story(), "building": {"occupancy_groups": ["I-4"]}}
 
 
 def test_the_areas_count_a_room_by_its_reading_and_say_it():

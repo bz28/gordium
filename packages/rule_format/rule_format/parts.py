@@ -675,6 +675,13 @@ READING_QUESTIONS = {
                                        "their least, and no one from another story",
                     "with_other_stories_most": "every room of its story that may pass it uses it, at their most, with "
                                                "the people of the other stories that may come to it"}},
+    # a story's net floor area (model_measurement/routes/areas.py net_floor_area, GOD-129): no question for the
+    # architects, the least and the most its rooms give, said in words
+    "net_area_rooms": {
+        "question": "which of the story's rooms are its net floor area (202 FLOOR AREA, NET: the actual occupied area)",
+        "shows": {"measure": "story_net_floor_area", "words": "{v} sf net", "down": ("rooms_surely_occupied",)},
+        "answers": {"rooms_surely_occupied": "only the rooms surely occupied count, at their least",
+                    "rooms_that_may_be_occupied": "every room that may be occupied counts, at their most"}},
     "accessory_area_face": {
         "question": "whether a storage room's area is measured inside its walls or to their outer faces",
         "number": 3,
