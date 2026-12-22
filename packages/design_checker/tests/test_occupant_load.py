@@ -621,6 +621,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "AREA_OPEN": (ol.AREA_OPEN, model),
         "OWN_ONLY": (ol.OWN_ONLY.format(own="44.3", area=665.0, factor=15, basis="net", why=ROUTES_OPEN), model),
         "EXIT_UNKNOWN": (ol.EXIT_UNKNOWN.format(why=ROUTES_OPEN), model),
+        # GOD-130: a room others pass through whose sum isn't worked out (a door's reason, in the room's words)
+        "PASSED_OPEN": (ol.PASSED_OPEN.format(why=ol.DOOR_ROOMS_OPEN.format(names="k")), by_hand),
     }
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
@@ -634,7 +636,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
-                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED"}   # `more` keys; the lower reading's words (added to a reason)
+                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",
+                 "PASSED_READINGS"}                       # GOD-130: a passed-through room's two readings' words   # `more` keys; the lower reading's words (added to a reason)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1691,3 +1694,37 @@ def test_a_split_level_beside_the_doors_own_is_always_added():
     stories = {"L2": {"measures": {"story_occupant_load": 20}}, "Lb": {"measures": {"story_occupant_load": 20}}}
     occupant_load._other_stories([(d, 0.0, 20.0)], stories, {}, {"occupied_outdoor_areas": False})
     assert _values(d, "moe_door_occupant_load") == pytest.approx([0, 60])
+
+
+def test_a_room_others_pass_through_carries_their_loads_once_no_other_story_can_come(  # GOD-130
+        ):
+    """1004.2's cumulative load, summed (GOD-130): with the stairs, ramps and ladders listed as none (no other story's
+    occupants can arrive), the kitchen (100 sq ft, classroom, 20 net: 5) carries the closet served through it (12 sq
+    ft, exhibit gallery, 30 net: 0.4): 5.4, one value (both net factors, so its two bounds agree). With a stair that
+    may stand anywhere, it isn't worked out and the reason says why."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    assert _space(parts, "k")["more"]["passed_by"] == {"may": ["cl"], "must": ["cl"], "outside": []}
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert "space_occupant_load" not in k["measures"]
+    assert "(the sum: another story's occupants may pass through k" in k["not_measured"]["space_occupant_load"]
+
+
+def test_a_room_others_pass_through_waits_on_the_mezzanine_fact_as_a_door_does():
+    """The sum is a door's (occupant_load._door_bounds): a mezzanine not ruled out may add its occupants (1004.2.2),
+    so it isn't worked out, the reason in the room's words."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    got = _space(parts, "k")["not_measured"]["space_occupant_load"]
+    assert got.startswith("other rooms' egress passes through it (1004.2") and "the room's occupant load isn't" in got
+    assert "door" not in got.split("(1004.2.2)")[0].replace("mezzanine", "")

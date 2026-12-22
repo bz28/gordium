@@ -68,7 +68,7 @@ from model_measurement.routes.floor import CLEARANCE, OUTSIDE, READING, SAME, SE
     region, solid, without_left_out
 from model_measurement.routes.paths import FOOT, StoryRoutes, _Leg
 from model_measurement.routes.remote import farthest, plan_routes
-from model_measurement.routes.serves import Serves, door_serves
+from model_measurement.routes.serves import room_passed, Serves, door_serves
 from model_measurement.routes.stops import Stop, plan_piece_words
 from rule_format.parts import UNREAD
 
@@ -196,6 +196,9 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
                 v.one_way = not ways and holding is not None and flights is not None and \
                     len(v.other_levels) == 1 and stair_rooms.one_stairway(flights.get(v.other_levels[0]))
         serves.update(got)
+        _passed_through(parts, level, story, room_passed(
+            story, access, holding, anywhere, _is_exit, here,
+            _may_discharge(story, _marked_below(level, marked, elevations), reached)))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -531,6 +534,29 @@ def _entrance_elevation(floor, elev):
     got = {elev[lv] for lv, st in (floor.stories.items() if floor is not None else []) if elev.get(lv) is not None
            and any(OUTSIDE in d.sides for d in st.doors.values())}
     return next(iter(got)) if len(got) == 1 else None
+
+
+def _passed_through(parts, level, story, got: dict) -> None:
+    """Each space's `more["passed_by"]` (GOD-130): whose egress passes through it (serves.room_passed), {"may": room
+    ids, "must": room ids, "outside": room ids}, which design_checker/occupant_load.py adds the rooms' loads of into
+    the space's own (1004.2), or `more["passed_by_why"]`, why it isn't known; another story's occupants among them
+    (`other_levels`) say so, their load never worked out from this story's rooms."""
+    for p in parts.get("space") or []:
+        if str(p.get("within")) != str(level) or p["id"] not in got:
+            continue
+        v = got[p["id"]]
+        if isinstance(v, Stop):
+            p["more"]["passed_by_why"] = v.reason
+        elif v.other_levels:
+            p["more"]["passed_by_why"] = Stop("passed_load_other_levels", name=p.get("name") or p["id"], rooms=", ".join(
+                name_of_room(story, r) for r in v.other_levels)).reason
+        else:
+            p["more"]["passed_by"] = {"may": list(v.may), "must": list(v.must), "outside": list(v.outside)}
+
+
+def name_of_room(story, rid) -> str:
+    r = story.rooms.get(rid)
+    return r.name if r is not None else rid
 
 
 def _floor_spans(description, elev) -> dict:

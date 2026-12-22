@@ -46,6 +46,7 @@ gordium:
   - place_too_many_levels
   - egress_side_unclear
   - door_load_other_levels
+  - passed_load_other_levels
   - door_load_other_levels_unplaced
   - door_load_from_levels   # said only after one of the two above (routes/doors.py other_levels_reason)
   - door_electric_lock_not_asked
@@ -261,6 +262,7 @@ you:
   - door_load_rooms_unread
   - door_load_unknown_space
   - door_load_no_way_out
+  - passed_no_way_out
   - door_operation_not_given
   - door_operation_other
   - door_side_room_not_read

@@ -55,6 +55,24 @@ class Serves:
     one_way: bool = False                              # they arrive by one stairway only (routes: flights_by_room)
 
 
+def room_passed(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:
+    """{room id: Serves, or the Stop why not}: whose egress passes through each room of the story that isn't itself an
+    exit (1004.2: "where egress from rooms, areas or spaces passes through an adjacent room, area or space, the
+    cumulative occupant load shall be the total of occupant loads of all spaces that egress through it"; GOD-130), as
+    the doors' are worked out and as sound: `may`, every other room from which a walk may come in through a door or
+    passage of the room with a way out beyond it (a walk crossing that door enters the room); `must`, those of `may`
+    with no way out at all once the room is taken away (every walk of theirs passes through it). The room itself is in
+    neither. `other_levels`: the rooms of `may` (or the room itself) where another story's occupants may arrive."""
+    first = door_serves(story, access, holding, anywhere, is_exit, unknown_here, discharge)
+    stop = next((v for v in first.values() if isinstance(v, Stop)), None) if first else None
+    if first and all(isinstance(v, Stop) for v in first.values()) and stop is not None:
+        return {r: stop for r in story.rooms}                # the story's own reason, as every door's
+    if not story.doors:
+        return {}
+    exits = {rid for rid in story.rooms if is_exit(story, rid)}
+    return _Graph(story, exits, holding, anywhere, discharge).rooms_passed()
+
+
 def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:
     """{door id: Serves, or the Stop why not} for each door the story holds. `discharge`: whether this story may be a
     stair's level of discharge (None: one with a door marked an exterior exit door at discharge, _Graph's own test)."""
@@ -197,6 +215,53 @@ class _Graph:
             must &= may
             result[d.id] = Serves(sorted(may), sorted(must), sorted(may & (self.sources | self.exits)),
                                   sorted(may & self.outside_rooms), sorted(may & (self.placed | self.exits)))
+        return result
+
+
+    def without(self, start, room) -> bool:
+        """Whether a walk from `start` reaches an exit with `room` taken away (never walking on from an exit)."""
+        seen, todo = {start}, [start]
+        while todo:
+            r = todo.pop()
+            if r in self.exits:
+                return True
+            for _, x in self.adj[r]:
+                if x == room:
+                    continue
+                if self.ends(x):
+                    return True
+                if x not in seen:
+                    seen.add(x)
+                    todo.append(x)
+        return False
+
+    def rooms_passed(self) -> dict:
+        """room_passed's result."""
+        shut = set()
+        for r in self.rooms:
+            if r not in shut and not self.ends(r):
+                got, out = self.part(r, None)
+                if not out:
+                    shut |= got
+        result = {}
+        for x in self.rooms:
+            if x in self.exits:
+                continue
+            if x in shut:
+                result[x] = Stop("passed_no_way_out", name=self.rooms[x].name if self.rooms[x] else x)
+                continue
+            may = set()
+            for key, y in self.adj[x]:
+                if y == OUT or y in self.sinks or y == x:
+                    continue
+                far, out_far = self.part(y, key)
+                near, out_near = self.part(x, key)
+                if out_near:                    # a walk from y's side may cross into x and on out
+                    may |= far
+            may -= self.sinks | {x}
+            must = {r for r in may if not self.without(r, x)}
+            result[x] = Serves(sorted(may), sorted(must), sorted((may | {x}) & (self.sources | self.exits)),
+                               sorted(may & self.outside_rooms), sorted(may & (self.placed | self.exits)))
         return result
 
 
