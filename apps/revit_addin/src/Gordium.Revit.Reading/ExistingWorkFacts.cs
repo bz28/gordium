@@ -35,10 +35,10 @@ public enum LevelShow
 public static class ExistingWorkFacts
 {
     /// <summary>Said under a level held under another method, or none (GOD-81).</summary>
-    public const string NotUsedWords = "Not used under this method: clear it (choose Not stated), unless the work follows the work area method.";
+    public const string NotUsedWords = "Not used unless the method is Work area: clear it (choose Not stated), unless the work follows the work area method.";
 
     /// <summary>Said under a saved level the architect chose to clear.</summary>
-    public const string ClearingWords = "Not used under this method: cleared when you save.";
+    public const string ClearingWords = "Not used unless the method is Work area: cleared when you save.";
 
     /// <summary>What a field shows as its answer: the architect's choice (blank or "Not stated": none), else what the mark
     /// holds, as held (a word the check can't read included: it may still say something); null for none.</summary>
@@ -46,8 +46,9 @@ public static class ExistingWorkFacts
     {
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(mark);
-        if (draft?.Chosen(mark) is { } chosen)
-            return chosen.Trim() is { Length: > 0 } c && c != SetupFacts.LeaveBlank ? c : null;
+        // "Not stated" clears it on Save; a blank choice writes nothing, so what the mark holds still stands (round 2)
+        if (draft?.Chosen(mark) is { } chosen && chosen.Trim().Length > 0)
+            return chosen.Trim() != SetupFacts.LeaveBlank ? chosen.Trim() : null;
         return screen.Fields.FirstOrDefault(f => f.Mark == mark)?.Current is { } held && held.Trim().Length > 0 ? held.Trim() : null;
     }
 

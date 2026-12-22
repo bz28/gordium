@@ -63,7 +63,7 @@ public sealed class ExistingWorkFactsTests
         var item = LevelItem(model, draft);
         Assert.NotNull(item);
         Assert.Equal(ExistingWorkFacts.NotUsedWords, item!.Note);
-        Assert.Contains("Not used under this method: clear it", item.Note, StringComparison.Ordinal);
+        Assert.Contains("Not used unless the method is Work area: clear it", item.Note, StringComparison.Ordinal);
         // Save with nothing chosen: the level is never written (never cleared by the form)
         var (writes, problems) = SetupFacts.SaveWrites(model, draft, Screen(model, draft));
         Assert.DoesNotContain(writes, w => w.Mark == Marks.AlterationLevel);
