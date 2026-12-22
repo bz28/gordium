@@ -158,3 +158,11 @@ def test_a_ceiling_under_a_point_measured_is_never_sent():
          "more": {"space_common_path": {"figure": 40.0, "greatest_sample": 39.5, PROVED: {"at_most": 39.0}}}}
     _ceiling_of(p, "space_common_path", "this space's")
     assert "bounds" not in p and "under a point measured" in p["not_measured"]["space_common_path"]
+
+
+def test_a_travel_figure_that_isnt_finite_sends_no_ceiling():
+    """An infinite travel figure bounds nothing: not measured, said why (review round 4 of #606)."""
+    p = {"measures": {"space_common_path": 40.0}, "not_measured": {},
+         "more": {"space_common_path": {"figure": 40.0, "greatest_sample": 39.5, PROVED: {"at_most": float("inf")}}}}
+    _ceiling_of(p, "space_common_path", "this space's")
+    assert "bounds" not in p and "isn't a finite number" in p["not_measured"]["space_common_path"]
