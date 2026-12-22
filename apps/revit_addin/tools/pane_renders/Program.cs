@@ -341,10 +341,14 @@ internal static class Program
                             var headsSay = drawnTopics.All(t => names.Any(n => n.Contains(t.Name)
                                 && n.Contains(FactTopics.CountWords(t.Fields.Count(f => FactTopics.Answered(f, moreDraft)), t.Fields.Count))));
                             var counted = drawnTopics.Sum(t => t.Fields.Count);
-                            var line = SetupSummary.MoreLine(rankedScreen, moreDraft);
-                            // (while the code books are listed, the row says it counts once they are: no total to differ)
+                            // the row as it says it once the code books are listed (this render's options list none, so the row
+                            // waits: its words then carry no total to compare)
+                            var listed = rankedScreen with { Codes = [] };
+                            var line = SetupSummary.MoreLine(listed, moreDraft);
+                            var listedTotal = MoreFacts.Asked(listed, moreDraft).Total;
                             Check(headsSay && counted + four.OffTopic.Count == four.Total
-                                  && (line.Contains($" of {four.Total} answered", StringComparison.Ordinal) || line == SetupSummary.MoreWaits),
+                                  && line.Contains($" of {listedTotal} answered", StringComparison.Ordinal)
+                                  && SetupSummary.MoreLine(rankedScreen, moreDraft) == SetupSummary.MoreWaits,
                                   $"03m: each topic's fold says its count, and they add up ({counted}, + {four.OffTopic.Count} folded) to the summary row's total (“{line}”)");
                             // T10: two facts settling the same rules say so on both lines, never two counts that look added
                             var sameNamed = four.Facts.Where(i => i.SameAs is not null).Select(MoreFacts.RulesWords)
