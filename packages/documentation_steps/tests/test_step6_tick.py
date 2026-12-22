@@ -74,7 +74,7 @@ def test_a_door_ticked_in_step_06_and_not_an_exit_in_step_07_is_needs_input_nami
     rd, r = plan(e="exit=No; access=Public; to=outside")
     got = card(rd, r)
     assert (got["k"], got["filter"], got["traced"]) == ("confirm", "needs_input", None)
-    assert got["why"].startswith("Door 3 is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\"")
+    assert got["why"].startswith("A door (Door 3 in Step 07) is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\"")
 
 
 def test_the_word_is_never_true_on_what_it_cant_match():
@@ -270,7 +270,7 @@ def test_a_rooms_own_outside_door_ticked_in_step_06_and_not_an_exit_in_step_07_n
     f = traced_floor(rd)
     measured = {"doors": ["d1"], "via": [], "via_doors": [], "walk": []}
     word, said = cr.tick(f, "shop", None, None, {"d1": (1.0, 0.0)}, measured)
-    assert word is None and said.startswith("Door 1 is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\"")
+    assert word is None and said.startswith("A door (Door 1 in Step 07) is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\"")
     assert cr.tick(f, "shop", None, None, {}, measured) == (None, None)                  # not ticked in Step 06: nothing disagrees
     assert cr.tick(traced_floor(t7.floor({"shop": "retail"}, [("shop", None, t7.EXIT)])), "shop", None, None, {"d1": (1.0, 0.0)}, measured) == (None, None)
 
@@ -305,5 +305,5 @@ def test_the_door_step_07_disagrees_on_is_named_as_step_06_names_it():
             d["mark"] = "12"
     measured = {"doors": ["d1"], "via": [], "via_doors": [], "walk": []}
     _, said = cr.tick(traced_floor(rd), "shop", None, None, {"d1": (1.0, 0.0)}, measured)
-    assert said.startswith("Door 12 (Step 07's Door 1 (12)) is ticked in this step")
+    assert said.startswith("Door 12 (Door 1 in Step 07) is ticked in this step")
 

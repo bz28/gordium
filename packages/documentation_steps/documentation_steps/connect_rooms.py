@@ -135,7 +135,9 @@ class Space:
 
 def _both(d) -> str:
     """A door named as Step 06 shows it (by its Mark), and as Step 07 numbers it."""
-    return f"Door {d.mark.strip()} (Step 07's {d.label})" if d.mark and d.mark.strip() and not d.join else d.label
+    if d.join:
+        return d.label
+    return (f"Door {d.mark.strip()}" if d.mark and d.mark.strip() else "A door") + f" (Door {d.n} in Step 07)"
 
 
 @dataclass
