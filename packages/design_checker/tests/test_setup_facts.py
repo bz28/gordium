@@ -123,10 +123,11 @@ def results_only(core, monkeypatch):
 
 
 def _ask_real(real, building):
-    """A check with the real settling_detail, under results_only: each walk runs its fact's first answer so (the
-    left-out walk, the topics walk, the count walk), so the Setup facts' working-out still meets every fact the walks
-    state (a list of groups, a work sign beside a new building, a construction type) and a crash there still fails
-    the walk (GOD-120 review rounds 1 and 2)."""
+    """A check with the real settling_detail, under results_only: the left-out and topics walks run each fact's first
+    and last answer so (a yes and a no; one group and two groups; construction types IA and VB; a work sign beside a
+    new building), the count walk its yes, so the Setup facts' working-out still meets every fact the walks state, and
+    a crash there still fails the walk. The answers between (other groups, types, levels) skip it: a crash only there
+    would go unseen here (GOD-120 review rounds 1 to 3)."""
     stub = setup_facts.settling_detail
     setup_facts.settling_detail = real
     try:
@@ -149,8 +150,9 @@ def test_each_fact_left_out_moves_no_row_stated_any_way(core, results_only, fact
     if fact in core["setup_facts"]:
         return                                           # asked: the walks below check what it settles
     base, rows = core["egress"]["results"], _rows(core)
-    for i, v in enumerate(setup_facts.answers(code_scope.FACTS[fact])):
-        now = _ask_real(results_only, {**CORE, fact: v}) if i == 0 else _ask({**CORE, fact: v})
+    answers = setup_facts.answers(code_scope.FACTS[fact])
+    for i, v in enumerate(answers):
+        now = _ask_real(results_only, {**CORE, fact: v}) if i in (0, len(answers) - 1) else _ask({**CORE, fact: v})
         moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
         moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
         if fact in existing_work.WORK_SIGNS and v not in (None, False, ""):
@@ -300,8 +302,9 @@ def test_each_fact_is_said_under_the_topics_of_the_rows_it_settles(core, results
     if fact not in sets or "all" in sets[fact]:
         return                                           # not asked, or asked whatever is on: nothing to fold
     base = {i["id"]: (i["status"], i.get("check_set")) for i in core["view"]["items"]}
-    for n, v in enumerate(setup_facts.answers(code_scope.FACTS[fact])):
-        got = _ask_real(results_only, {**CORE, fact: v}) if n == 0 else _ask({**CORE, fact: v})
+    answers = setup_facts.answers(code_scope.FACTS[fact])
+    for n, v in enumerate(answers):
+        got = _ask_real(results_only, {**CORE, fact: v}) if n in (0, len(answers) - 1) else _ask({**CORE, fact: v})
         now = {i["id"]: (i["status"], i.get("check_set")) for i in got["view"]["items"]}
         # a result changed or gone, and one that only appears once the fact is stated (review round 3 of the check-first
         # stack: only the results there before were compared)
