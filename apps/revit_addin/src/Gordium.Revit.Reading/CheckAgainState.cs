@@ -98,11 +98,24 @@ public sealed class CheckAgainState
     /// <summary>Keeps <paramref name="words"/> (Save's warning; null or "" for none) through the check the Save begins:
     /// past every progress line, and said with the line that check ends on (<see cref="WithNotice"/>), until the next
     /// check begins. Review round 1 of #616: said only before the check, the progress line replaced it at once, so the
-    /// warning was never seen.</summary>
+    /// warning was never seen. Save and check makes the pane busy at its click (<see cref="Start"/>), before Save
+    /// writes and gives the warning: that check has begun already, so the next one drops it (review round 2 of #616: it
+    /// waited on, and a later check, another project's too, said it again).</summary>
     public void Notice(string? words)
     {
         _notice = words ?? "";
-        _noticeWaits = _notice.Length > 0;
+        _noticeWaits = _notice.Length > 0 && !Busy;
+    }
+
+    /// <summary>The panel shows results: other results than the check that just ended (<paramref name="fresh"/>, not
+    /// <paramref name="ended"/>: another project's, or the kept ones shown again) drop the notice, never while a check
+    /// waits or runs (review round 2 of #616).</summary>
+    public void Shown(bool fresh, bool ended)
+    {
+        if (!fresh || ended || Busy)
+            return;
+        _notice = "";
+        _noticeWaits = false;
     }
 
     /// <summary>A check begins: the notice made for it kept, an older one dropped.</summary>

@@ -289,8 +289,8 @@ public sealed class ExistingWorkFactsTests
     {
         const string warning = "New building or existing work says New building, but Change of occupancy holds an answer.";
         var state = new CheckAgainState();
-        state.Notice(warning);
-        state.Start();                                                         // Save's check, queued for Revit
+        state.Start();                                                         // Save and check's click: busy at once
+        state.Notice(warning);                                                 // then Save writes, and warns
         state.Running(CheckWords.Reading);
         Assert.Equal(CheckWords.Reading, state.WithNotice(state.Status("Added 3 Gordium marks to this project.")));
         var ended = state.Stop(CheckWords.Reading);
@@ -299,12 +299,30 @@ public sealed class ExistingWorkFactsTests
         Assert.Equal($"Checked 14:32 · no result changed {warning}", results);
         Assert.True(state.Shows(results));
         Assert.Equal(results, state.WithNotice(results));                      // said once, never twice
-        // the next check (Check again, nothing saved): the warning gone with it
-        state.Running(CheckWords.Reading);
-        state.Stop(CheckWords.Reading);
-        Assert.Equal("Checked 14:40", state.WithNotice("Checked 14:40"));
-        Assert.False(state.Shows("Checked 14:40"));
-        // a check that runs straight away (no click queued first) keeps it too; none given: nothing added
+        // the results redrawn (a tick, an edit): still said; another project's results, or kept ones shown again: gone
+        state.Shown(fresh: false, ended: false);
+        Assert.Equal(results, state.WithNotice(state.Status("Checked 14:32 · no result changed")));
+        state.Shown(fresh: true, ended: false);
+        Assert.Equal("Checked 14:35", state.WithNotice("Checked 14:35"));
+        // the next check (Check again, a ribbon Check, another project's), begun either way: the warning gone with it
+        // (review round 2 of #616: in the click's order it waited on, and the next check said it again)
+        foreach (var queued in new[] { true, false })
+        {
+            state.Start();
+            state.Notice(warning);
+            state.Running(CheckWords.Reading);
+            Assert.Equal(CheckWords.Reading, state.WithNotice(CheckWords.Reading));    // never over the progress line
+            state.Stop(CheckWords.Reading);
+            state.Shown(fresh: true, ended: true);                                    // its own results: kept
+            Assert.Equal($"Checked 14:40 {warning}", state.WithNotice("Checked 14:40"));
+            if (queued)
+                state.Start();
+            state.Running(CheckWords.Reading);
+            state.Stop(CheckWords.Reading);
+            Assert.Equal("Checked 14:45", state.WithNotice("Checked 14:45"));
+            Assert.False(state.Shows("Checked 14:45"));
+        }
+        // a check that runs by itself after a plain Save (no click made it busy first) keeps it too; none given: nothing
         state.Notice(warning);
         state.Running(CheckWords.Reading);
         state.Stop(CheckWords.Reading);
@@ -334,5 +352,8 @@ public sealed class ExistingWorkFactsTests
         Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", view, StringComparison.Ordinal);
         Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Stop(_status.Text))", view, StringComparison.Ordinal);
         Assert.Contains("_checkAgainState.Shows(words) ? CheckAgainState.NoticeLines : 3", view, StringComparison.Ordinal);
+        Assert.Contains("_checkAgainState.Shown(fresh, ended);", view, StringComparison.Ordinal);
+        var failed = view[view.IndexOf("internal void Failed(CheckFailure? failure)", StringComparison.Ordinal)..];
+        Assert.Contains("Say(_checkAgainState.WithNotice(\"\"));", failed[..failed.IndexOf("Welcome();", StringComparison.Ordinal)], StringComparison.Ordinal);
     }
 }

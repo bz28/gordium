@@ -996,6 +996,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var ended = _ended;                                      // a check just ended: these are its results (GOD-12 item 1)
         _ended = false;
         var fresh = _shownCheck != (content.Key ?? content.Project, content.When);
+        _checkAgainState.Shown(fresh, ended);                   // Save's warning only with the check it was made for
         // GOD-7 (Ben, 2026-12-07): "Which phase are you in?" is never asked, whatever the caller says: the results at once
         content = content with { ChooseFirst = false };
         NewCheck(content);
@@ -1725,7 +1726,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         if (failure is null)
         {
             _sub.Text = _everShown ? "Not checked" : PaneWords.NotCheckedYet;
-            Say("");
+            Say(_checkAgainState.WithNotice(""));               // a cancelled first check: Save's warning still said
             Welcome();                                          // a cancelled first check: back to the empty pane
             return;
         }
