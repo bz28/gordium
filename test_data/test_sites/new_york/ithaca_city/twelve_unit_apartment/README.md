@@ -71,8 +71,8 @@ railing). Nothing a careful architect wouldn't know.
 **Since the stair rooms are read** (finding 1, fixed; the model checked again in Revit 2027.4 on 2026-11-29, the
 committed request that check's): the check's summary line reads **Egress: 4 do not comply · 565 to review · 403
 comply** (Zoning unchanged: 13 need review · 3 comply · 1 not checked in this release). The four that don't comply are
-the three planted mistakes (the dead end on Levels 2 and 3, the 29.5 in door, the 7.5 in risers of the planted flight's
-second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
+the three planted mistakes (the dead end on Levels 2 and 3, since found not to be a 1020.5 violation, GOD-156; the 29.5 in
+door, the 7.5 in risers of the planted flight's second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
 diagonal on Levels 2 and 3, as hand-worked), and so is the travel on Levels 2 and 3 (57.6 ft). The check took about 3
 minutes on the trial laptop, every silence of the checker 15 s. (Since merge train 2, the same request's dead ends,
 exit separation and travel need review: no stair is traced to its door out, finding 12.)

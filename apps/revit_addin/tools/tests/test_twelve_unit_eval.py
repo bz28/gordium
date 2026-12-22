@@ -389,6 +389,11 @@ def test_the_docs_no_longer_count_the_dead_end_a_planted_mistake():
     readme = (REPO / "test_data" / "test_sites" / "new_york" / "ithaca_city" / "twelve_unit_apartment" / "README.md"
               ).read_text(encoding="utf-8")
     assert "the dead ends once the stairs are traced too" not in readme
+    # every sentence that names the dead end among the planted mistakes says it isn't one (review round 4)
+    for para in readme.split("\n\n"):
+        flat = " ".join(para.split())
+        if "planted mistakes (the dead end" in flat:
+            assert "GOD-156" in flat, flat[:200]
     assert "three planted\nmistakes fail" not in __doc__ and "the three planted mistakes fail" not in __doc__
     assert all(f["rule"] != "general.bc_1020_5_dead_end_other_groups" for f in EXPECTED["planted"]["fails"])
 
