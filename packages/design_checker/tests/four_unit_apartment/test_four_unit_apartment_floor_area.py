@@ -7,7 +7,7 @@ import sys
 from pathlib import Path
 
 from design_checker import egress, outline_areas
-from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_OUTSIDE
+from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_OUTSIDE, ROOMS_SHAPE_UNREAD
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))   # four_unit_case beside this file
 from four_unit_case import ALLOWED, FLAT, VALUES, build  # noqa: E402
@@ -87,8 +87,43 @@ def test_the_areas_are_withheld_only_where_a_room_lies_outside():
         assert not s["measures"] and not s["readings"]
     assert named["not_measured"]["story_building_area"].startswith("a, b, c and 1 more lie partly or wholly outside")
     assert named["not_measured"]["story_gross_floor_area"] == named["not_measured"]["story_building_area"]
-    assert unread["not_measured"]["story_gross_floor_area"].startswith(OUTSIDE_UNREAD + ", so the story's floor area")
+    assert unread["not_measured"]["story_gross_floor_area"].startswith(OUTSIDE_UNREAD + ", so the story's area, measured from that outline")
     assert kept["measures"] == {"story_gross_floor_area": 100.0} and len(kept["readings"]["story_building_area"]) == 2
     one = {"story": [story(["a"])]}
     outline_areas.withhold(one)
     assert one["story"][0]["not_measured"]["story_gross_floor_area"].startswith("a lies partly")
+    # a room whose shape isn't read (GOD-173 round 1): withheld too, named; with rooms outside as well, both said
+    shape = story(None)
+    shape["more"][ROOMS_SHAPE_UNREAD] = ["s"]
+    both = story(["a"])
+    both["more"][ROOMS_SHAPE_UNREAD] = ["s", "t"]
+    two = {"story": [shape, both]}
+    outline_areas.withhold(two)
+    assert not shape["measures"] and not shape["readings"]
+    assert shape["not_measured"]["story_building_area"].startswith("s has no shape that can be read")
+    assert "whether the story's inner outline holds it isn't known" in shape["not_measured"]["story_building_area"]
+    said = both["not_measured"]["story_gross_floor_area"]
+    assert said.startswith("a lies partly") and "; s, t have no shape that can be read" in said and "holds them" in said
+
+
+def test_a_room_whose_shape_isnt_read_sends_the_area_rules_to_review_naming_it():
+    """The skeptics' case (GOD-173 review round 1): Apartment North L1's floor drawn as a self-crossing outline reaching
+    10 ft past the north wall. The routes can't read it, so where it lies isn't known: the outline's 1,800 sq ft may not
+    be the story's area. Table 506.2's row needs review, saying the room's shape isn't read, never a pass. A room
+    left with no floor outline at all goes the same way."""
+    for floor in ([[0, 18.5], [60, 40], [60, 18.5], [0, 40]], None):
+        desc = build.interior_of()
+        desc["building"] = {**(desc.get("building") or {}), **FACTS}
+        north = next(r for r in desc["rooms"] if r["id"] == "L1N")
+        if floor is None:
+            north.pop("floor")
+        else:
+            north["floor"] = floor
+        got = egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED,
+                           ground=FLAT)
+        l1 = next(s for s in got["interior"]["parts"]["story"] if s["id"] == "L1")
+        assert l1["more"].get(ROOMS_SHAPE_UNREAD) == ["Apartment North L1"], floor
+        assert not l1["more"].get(ROOMS_OUTSIDE), floor
+        row = _rows(got, AREA_ROW)["L1"]
+        assert row["outcome"] == "needs_review", (floor, row)
+        assert "Apartment North L1 has no shape that can be read" in row["line"], row["line"]

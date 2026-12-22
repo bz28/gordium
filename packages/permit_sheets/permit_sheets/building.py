@@ -154,13 +154,17 @@ def project_data(got: dict, project: dict, schedule: tuple[bool, str]) -> list[t
     out.append(("Stories", f"{len(stories)} read as stories by the check: " + ", ".join(s.get("name") or s["id"]
                                                                                        for s in stories)
                 if stories else "no story read", None if stories else NR))
-    areas = []
+    areas, all_measured = [], True
     for s in stories:
         a = (s.get("measures") or {}).get("story_gross_floor_area")
-        areas.append(f"{s.get('name')} {words.area(a, 'up')} (measured)" if type(a) in (int, float)
-                     else f"{s.get('name')} not measured")
+        if type(a) in (int, float):
+            areas.append(f"{s.get('name')} {words.area(a, 'up')} (measured)")
+            continue
+        all_measured = False
+        why = (s.get("not_measured") or {}).get("story_gross_floor_area")     # why not, as the check says it (GOD-173:
+        areas.append(f"{s.get('name')} not measured" + (f": {why}" if why else ""))   # a room outside the outline)
     if areas:
-        out.append(("Gross floor area", "; ".join(areas), None if all("measured)" in a for a in areas) else NR))
+        out.append(("Gross floor area", "; ".join(areas), None if all_measured else NR))
     wanted, why = schedule
     out.append(("Sheets", "G-001 code analysis; LS-101 life-safety plans" + ("; A-601 escape-window schedule" if wanted
                                                                          else f". No A-601 escape-window schedule: {why}"),

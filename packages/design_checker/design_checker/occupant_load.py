@@ -45,6 +45,7 @@ otherwise.
 import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
+from design_checker.outline_areas import named      # one naming of the rooms outside (GOD-173)
 from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
@@ -614,9 +615,7 @@ def _outside_words(outside) -> str:
     then how many more), or why that couldn't be read."""
     if isinstance(outside, str):
         return outside + ", so the gross-function rooms' share of the story's gross floor area can't be worked out"
-    names = list(outside)
-    said = ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
-    many = len(names) > 1
+    said, many = named(outside), len(outside) > 1
     return ROOMS_OUTSIDE_WORDS.format(names=said, lie="lie" if many else "lies", them="them" if many else "it")
 
 
