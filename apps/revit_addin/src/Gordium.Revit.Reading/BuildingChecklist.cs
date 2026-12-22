@@ -318,9 +318,15 @@ public static class BuildingChecklist
 /// (feet) and how many rooms stand on it.</summary>
 public sealed record BasementShown(string? Level, double Elevation, int Rooms)
 {
-    /// <summary>"The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms".</summary>
-    public string Words =>
-        $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it by hand.";
+    /// <summary>The worker's own words for a floor with no rooms shown (the pass's level below the rooms, or one it
+    /// can't read: GOD-124), said in place of a height and a room count that would be no reading of it.</summary>
+    public string? What { get; init; }
+
+    /// <summary>"The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms"; with no rooms, the worker's words: "The model
+    /// may show one: Level B1 (-9 ft) is below the lowest floor of rooms …".</summary>
+    public string Words => Rooms == 0 && What is { Length: > 0 } what
+        ? $"The model may show one: {what}. Answer it by hand."
+        : $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it by hand.";
 
     /// <summary>The answer's <c>basement_shown</c>, or null: none sent (an older worker, nothing below the way in), or
     /// one not read.</summary>
@@ -332,6 +338,7 @@ public sealed record BasementShown(string? Level, double Elevation, int Rooms)
             || !b.TryGetProperty("rooms", out var n) || !n.TryGetInt32(out var rooms))
             return null;
         var level = b.TryGetProperty("level", out var l) && l.ValueKind == System.Text.Json.JsonValueKind.String ? l.GetString() : null;
-        return new(level, elevation, rooms);
+        var what = b.TryGetProperty("what", out var w) && w.ValueKind == System.Text.Json.JsonValueKind.String ? w.GetString() : null;
+        return new(level, elevation, rooms) { What = what };
     }
 }

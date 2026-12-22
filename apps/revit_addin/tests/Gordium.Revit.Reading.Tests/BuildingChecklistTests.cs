@@ -478,7 +478,7 @@ public sealed class BuildingChecklistTests
     {
         using var doc = JsonDocument.Parse("""{"basement_shown": {"level": "Basement Floor", "elevation": -7.375, "rooms": 2, "what": "x"}}""");
         var shown = BasementShown.Read(doc.RootElement);
-        Assert.Equal(new BasementShown("Basement Floor", -7.375, 2), shown);
+        Assert.Equal(new BasementShown("Basement Floor", -7.375, 2) { What = "x" }, shown);
         Assert.Equal("The model shows one: Basement Floor (−7'-4 1/2\"), 2 rooms. Answer it by hand.", shown!.Words);
         using (var partial = JsonDocument.Parse("""{"basement_shown": {"level": "B"}}"""))
             Assert.Null(BasementShown.Read(partial.RootElement));

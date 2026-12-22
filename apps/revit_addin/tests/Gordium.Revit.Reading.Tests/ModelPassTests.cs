@@ -52,7 +52,8 @@ public sealed class ModelPassTests
         Assert.Equal(("Level B1", -9.0, 0), (shown.Basement!.Level, shown.Basement.Elevation, shown.Basement.Rooms));
         Assert.Equal([("Level B1", -9.0, 0), ("Level 1", 0.0, 4)], shown.Levels);
         var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, shown)));
-        Assert.Contains("Level B1", items.Single(i => i.Mark == Marks.NoBasements).Shows);
+        Assert.Equal("The model may show one: Level B1 (-9 ft) is below the lowest floor of rooms (0 ft) and has no room drawn: a basement may stand there. Answer it by hand.",
+                     items.Single(i => i.Mark == Marks.NoBasements).Shows);
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.NoBasements);
     }
 
