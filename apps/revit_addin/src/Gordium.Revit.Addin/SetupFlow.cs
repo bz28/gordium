@@ -312,8 +312,9 @@ internal static class SetupRun
     }
 
     /// <summary>The form drawn again from what is kept (the panel's thread, no Revit call): after a choice, or when the
-    /// options arrive. <paramref name="kind"/>: what asked for it (a choice, a tick, a page, the form's own fold), logged
-    /// with how long the redraw took on the pane's thread (setup_click_ms: GOD-126's before and after, GOD-50 in the
+    /// options arrive. <paramref name="kind"/>: what asked for it (a choice, a tick, a page, or "form", a redraw the form
+    /// asks for itself: the checklist's "N more" fold, a list's page...; a topic's fold and the search change the form in
+    /// place, no redraw), logged with how long the redraw took on the pane's thread (setup_click_ms: GOD-126's before and after, GOD-50 in the
     /// Windows trial; docs/decisions/2026-12-06_check_speed.md).</summary>
     private static void Redraw(string kind)
     {
