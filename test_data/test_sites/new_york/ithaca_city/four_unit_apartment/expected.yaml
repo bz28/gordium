@@ -218,8 +218,12 @@ results:
   # 1006.2.1.1 (section group 3, 2026-11-23: occupant loads from each room's function, apartment.yaml's
   # `function: residential`, Table 1004.5's 200 gross): each apartment 690 sq ft, 3.45 occupants from its own area,
   # up to 690 / 7 = 98.6 while 1004.5.1's increase isn't ruled out; both readings at most 500, so no third exit is
-  # needed; the stair enclosures are exits, so it asks nothing of them
-  general.bc_1006_2_1_1_three_or_more_exits: pass
+  # needed; the stair enclosures are exits, so it asks nothing of them. GOD-130 (review round 3, strict, the
+  # orchestrator 2026-12-21): the eval's interior draws no stairs, so a way between the two levels may stand in any
+  # room and another story's occupants may come through each apartment (1004.2): its load isn't worked out from its
+  # own rooms, and the row needs review, as the doors on the stairs' paths do; drawing the stairs and ticking the three
+  # "none" boxes (no ramps, alternating tread devices or ship's ladders) clears it
+  general.bc_1006_2_1_1_three_or_more_exits: needs_review
   # a story's exits (section group 2, 2026-11-23): Group I-4's rule no longer applies (Group R-2 is one other
   # group); the R-2 rows need review: whether its R-2 is of dwelling units (Table 1006.3.4(1)) or sleeping units
   # (Table 1006.3.4(2)) isn't stated (r2_sleeping_units: no Revit mark yet), and that alone: the story's occupant load

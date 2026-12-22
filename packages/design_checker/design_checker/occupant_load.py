@@ -82,6 +82,8 @@ PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {hig
                        "the most, fails only if it fails at the least")
 PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant loads add to its own), and the sum isn't "
                "worked out ({why})")
+PASSED_OTHER = ("another story's occupants may come through it (1004.2: their occupant loads add to its own), so its "
+                "load isn't worked out from this story's rooms ({why})")
 # a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
 PASSED_QUESTION, PASSED_MUST, PASSED_MAY = "room_occupants_passing", "rooms_that_must_pass", "rooms_that_may_pass"
 STORY_OPEN = "a room on the story has no occupant load worked out ({names}), so the story's isn't either"
@@ -607,12 +609,16 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         # a room others pass through: marked so, served through, or one the routes find others' egress passes
         # (round 1, finding 6: unmarked, its own load alone was given, below 1004.2's cumulative load; round 2: one
         # where another story's occupants may also come is no exception: its load isn't worked out, _passed_loads)
-        # (only where a room passing holds or may hold a load: rooms of none, closets and toilets, add nothing, nor
-        # an exit's own room (its people are other stories', `other_levels_why`); its own load stands as before)
+        # (where no other story may come, only where a room passing holds or may hold a load: rooms of none, closets
+        # and toilets, add nothing, and its own load stands as before)
+        # (review round 3, two skeptics: where another story's occupants may arrive or pass (a stair landing in it,
+        # an exit stair discharging through it), always, whoever else passes: never its own load alone)
         exit_ids = {p["id"] for p in mine if p["measures"].get("space_is_exit") is True}
-        through += [p["id"] for p in mine if p["id"] not in through and p["id"] in own
-                    and any(r not in exit_ids and own.get(r) != (0.0, 0.0) for r in
-                            ((p.get("more") or {}).get("passed_by") or {}).get("may") or [])]
+        for p in mine:
+            got = (p.get("more") or {}).get("passed_by") or {}
+            if p["id"] not in through and p["id"] in own and (got.get("other_levels_why") or any(
+                    r not in exit_ids and own.get(r) != (0.0, 0.0) for r in got.get("may") or [])):
+                through.append(p["id"])
         _passed_loads([p for p in mine if p["id"] in through], own, names, no_share, building, why_of, gross_share)
     level_names = {lv.get("id"): lv.get("name") or lv.get("id") for key in ("levels", "all_levels")
                    for lv in (description.get(key) if isinstance(description, dict) and
@@ -641,11 +647,13 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
             continue
         if got.get("other_levels_why"):                 # another story's occupants may pass: never this story's sum
             said = p["not_measured"].get(name)
-            if isinstance(said, str) and said:            # a room marked or served through: its words, and why
+            own_figure = name in p["measures"] or (p.get("readings") or {}).get(name)
+            if isinstance(said, str) and said and not own_figure:   # marked or served through: its words, and why
                 p["not_measured"][name] = said + " (the sum: " + got["other_levels_why"] + ")"
             else:                                         # one found passed through: its own load alone no more
                 _drop(p, name)
-                p["not_measured"][name] = PASSED_OPEN.format(why=got["other_levels_why"]) + ": " + LOAD_STATED
+                p["not_measured"][name] = (PASSED_OPEN if got.get("may") else PASSED_OTHER).format(
+                    why=got["other_levels_why"]) + ": " + LOAD_STATED
             continue
         scratch = {"measures": {}, "not_measured": {}}
         bounds = _door_bounds(scratch, {"may": sorted(set(got.get("may") or []) | {p["id"]}),

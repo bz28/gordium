@@ -174,7 +174,10 @@ def test_804_8_passes_the_apartments_corridors_and_reads_the_building_codes_occu
     rows = {(r["rule"], r["id"]): r for r in got["rows"]}
     assert rows[("general.ebc_804_8_dead_end_corridors", "L1C")]["outcome"] == "pass"
     assert rows[("general.ebc_804_8_dead_end_corridors", "L2C")]["outcome"] == "pass"
-    assert "occupant load area" in rows[("general.ebc_804_6_1_1_two_egress_doorways", "L1N")]["reason"]
+    # (GOD-130: no stairs drawn, so another story's occupants may come through the apartment: its load isn't worked
+    # out, and 804.6.1.1 waits on it, never passing on a load not known)
+    row = rows[("general.ebc_804_6_1_1_two_egress_doorways", "L1N")]
+    assert row["outcome"] == "needs_review" and row["values"].get("space_occupant_load") is None
 
 
 def test_804_8_fails_a_long_dead_end_only_where_the_story_surely_needs_two_exits():
