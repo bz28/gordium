@@ -36,8 +36,7 @@ from model_measurement.interior.read import INCHES
 # level must be to count, in feet (the last nosing is the edge of the floor at the top, within a drawing's tolerance)
 REACH_FT = 1.0
 STORY_FT = 7.0                           # the least rise read as a story's, where no floor is known at a flight's top
-HALF_STORY_FT = 4.0                      # a run to no floor known rising more than this may be half a stair whose
-#                                          other part can't be read (the 4 ft _many_floors reads as two floors)
+HALF_STORY_FT = 4.0                      # floors more than this apart are two floors
 BELOW_FT = 0.5
 EXIT_ENCLOSURE = "exit_enclosure"
 
@@ -243,10 +242,10 @@ def stairs_through_floors(description: dict) -> list[dict]:
                                  f"not read), so it may run through a floor"})
             continue
         if rise is None:
-            # beside a run to a landing (one rising more than 4 ft, alone or with the runs above it, to no floor known),
-            # it may be that stair's other part, so the two may rise a story together (review round 1 of #603's fixes)
+            # beside a run reaching no floor known, it may be that stair's other part, so the two may rise a story
+            # together (review rounds 1 and 2 of #603's fixes)
             if many or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms) \
-                    or any((top - bottom) * ft > HALF_STORY_FT for (bottom, _), top in climbs.items()):
+                    or climbs:
                 out.append({"stair": name, "from": None, "to": None, "sure": False,
                             "words": f"stair {name}'s rise can't be read, so it may run through a floor"})
             continue
@@ -271,7 +270,7 @@ def stairs_through_floors(description: dict) -> list[dict]:
         where = f"{start or 'its floor'} to {to or 'the floor above'}"
         out.append({"stair": name, "from": start, "to": to, "sure": False,
                     "words": f"stair {name} runs {where}, {why}: the floor it reaches needs an opening"})
-    if not isinstance(description.get("stairs"), list) and _may_be_floors(description, ft, floors, rooms):
+    if not isinstance(description.get("stairs"), list) and _may_be_floors(description, ft, rooms):
         # the stairs not sent (none drawn, or not read), or only those found (never every stair): one not read may run
         # through a floor wherever the building may have more than one (never "no stairs": review of #603, finding 1)
         found = isinstance(description.get("stairs_found"), list) and bool(description["stairs_found"])
@@ -304,11 +303,15 @@ def _climbs(rises: list[tuple[tuple[float, float], float]], ft: float) -> dict:
     return out
 
 
-def _may_be_floors(description: dict, ft: float, floors: list, rooms: list) -> bool:
-    """Whether the building may have more than one floor: floors more than 4 ft apart, none known at all, a level whose
+def _may_be_floors(description: dict, ft: float, rooms: list) -> bool:
+    """Whether the building may have more than one floor: floors more than 4 ft apart (each level not stated no story,
+    `not_a_story`: a roof or datum level the architect marks, and each floor of rooms), none known at all, a level whose
     elevation can't be read, a room whose floor can't be placed, or rooms, enclosed spaces with no room drawn or stories'
-    exterior walls on two or more levels."""
-    if _many_floors(description, ft) or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms):
+    exterior walls on two or more levels. A level with nothing drawn on it, not so marked, may be a story (the format's
+    `not_a_story`), so it counts (review round 2 of #603's fixes)."""
+    zs = [z for _, _, z, lv in _levels(description) if lv.get("not_a_story") is not True] + [z for _, z in rooms]
+    if len(zs) >= 2 and (max(zs) - min(zs)) * ft > HALF_STORY_FT or not zs or _unread_levels(description) \
+            or _rooms_unplaced(description, rooms):
         return True
     on = set()
     for key in ("rooms", "unknown_spaces", "story_outlines"):

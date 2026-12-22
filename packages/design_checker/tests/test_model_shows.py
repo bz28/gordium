@@ -454,8 +454,10 @@ def test_a_run_to_a_landing_beside_a_flight_whose_rise_cant_be_read_may_run_thro
     d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)],
                      stairs=runs)
     assert [s["stair"] for s in stairs_through_floors(d)] == ["Winder"]
-    # a few steps (under 4 ft) beside it reach no floor: one floor, nothing to run through
+    # even a few steps beside it: the winder may be the rest of that stair, rising to a floor not sent (round 2)
     d["stairs"] = [_run(0, 3, "Steps"), {"id": "w", "name": "Winder", "nosings": []}]
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["Winder"]
+    d["stairs"] = [{"id": "w", "name": "Winder", "nosings": []}]          # alone, in a building of one floor: none
     assert stairs_through_floors(d) == []
 
 
@@ -498,3 +500,37 @@ def test_units_that_cant_be_read_are_named_as_what_cant_be_read():
     d = _two_storeys(units=None)
     d.pop("stairs")
     assert "units can't be read" in model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["words"]
+
+
+
+# ---- review round 2 of the fixes ----------------------------------------------------------------------------------------
+
+def test_a_one_story_house_whose_roof_level_is_marked_no_story_shows_no_stair_through_a_floor():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)],
+                     all_levels=[{"id": "L1", "name": "Level 1", "elevation": 0},
+                                 {"id": "R", "name": "Roof", "elevation": 10, "not_a_story": True},
+                                 {"id": "F", "name": "T.O. Footing", "elevation": -4.5, "not_a_story": True}])
+    d.pop("stairs")
+    assert stairs_through_floors(d) == []
+    # not marked, a level with nothing drawn on it may be a story with its rooms not drawn (the format's not_a_story)
+    d["all_levels"][1].pop("not_a_story")
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["(the stairs)"]
+
+
+def test_a_story_count_of_any_size_never_crashes_the_pass(monkeypatch):
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)])
+    d.pop("stairs")
+    got = model_shows.shown(d, {"stories": 10 ** 5000})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "more than a million" in got["words"]
+    # a count that can't be told at all may be two or more: never a none
+    monkeypatch.setattr(model_shows.egress, "_routes_stories", lambda *a: 1 / 0)
+    got = model_shows.shown(d, {"stories": 2})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "story count" in got["words"]
+
+
+def test_stairs_found_beside_a_story_count_say_they_may_not_be_every_stair():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)])
+    d.pop("stairs")
+    d["stairs_found"], d["stairs_not_complete"] = [_run(0, 3, "Steps")], ["a generic family may be a stair"]
+    words = model_shows.shown(d, {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
+    assert "may not be every stair" in words and "aren't read" not in words
