@@ -26,7 +26,7 @@ from __future__ import annotations
 from model_measurement.interior import has_none, none_readings
 from model_measurement.interior.through_floors import _feet, _levels, levels_below_rooms, stairs_through_floors
 
-from . import code_scope
+from . import code_scope, egress
 
 SHAFTS = "shafts_or_floor_openings"
 BASEMENTS = "basements"
@@ -120,9 +120,19 @@ def shown(interior, facts: dict | None, place=None) -> dict:
         _add(out["features"], SHAFTS, False, f"{stairs[0]['words']}{more}")
     # units that can't be read: the stairs sent, or not sent at all (not read: review of #603, finding 1), may run
     # through a floor; only the architect's "no stairs" (an empty list) shows none
-    if "stairs" in unread or "features" in unread or "units" in unread and (
-            interior.get("stairs") or interior.get("stairs_found") or not isinstance(interior.get("stairs"), list)):
+    if "units" in unread and (interior.get("stairs") or interior.get("stairs_found")
+                              or not isinstance(interior.get("stairs"), list)):
+        _add(out["features"], SHAFTS, False, "the model's units can't be read, so a stair may run through a floor")
+    if "stairs" in unread or "features" in unread:
         _add(out["features"], SHAFTS, False, "the model's stairs can't be read, so one may run through a floor")
+    if not isinstance(interior.get("stairs"), list) and SHAFTS not in out["features"]:
+        # the stairs not sent, beside a story count of two or more the check is given (the architect's, or the
+        # place's): a stair not read may run through a floor the model doesn't draw (review round 1 of #603's fixes)
+        stories = _safely(lambda: egress._routes_stories(interior, facts), None, unread, "stories")
+        if isinstance(stories, tuple) and stories[0] >= 2:
+            n = f"{stories[0]:g}" if isinstance(stories[0], float) else str(stories[0])
+            _add(out["features"], SHAFTS, False, f"{stories[1].format(n=n)} and the model's stairs aren't read, so one "
+                                                 "may run through a floor")
     basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:
         lowest = next((b for b in below if isinstance(b.get("elevation"), (int, float))), below[0])

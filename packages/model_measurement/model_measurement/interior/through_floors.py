@@ -36,6 +36,8 @@ from model_measurement.interior.read import INCHES
 # level must be to count, in feet (the last nosing is the edge of the floor at the top, within a drawing's tolerance)
 REACH_FT = 1.0
 STORY_FT = 7.0                           # the least rise read as a story's, where no floor is known at a flight's top
+HALF_STORY_FT = 4.0                      # a run to no floor known rising more than this may be half a stair whose
+#                                          other part can't be read (the 4 ft _many_floors reads as two floors)
 BELOW_FT = 0.5
 EXIT_ENCLOSURE = "exit_enclosure"
 
@@ -172,7 +174,7 @@ def _room_at(floors: list, plan: list, height: float, ft: float, exact: bool = F
 def _many_floors(description: dict, ft: float) -> bool:
     """More than one floor: two levels, or floors of rooms more than 4 ft apart."""
     zs = [z for _, z in _floors(description)]
-    return len(zs) >= 2 and (max(zs) - min(zs)) * ft > 4
+    return len(zs) >= 2 and (max(zs) - min(zs)) * ft > HALF_STORY_FT
 
 
 def stairs_through_floors(description: dict) -> list[dict]:
@@ -224,7 +226,7 @@ def stairs_through_floors(description: dict) -> list[dict]:
     out = []
     many = _many_floors(description, ft)
     under = sorted(floors, key=lambda f: f[1])
-    climbs = _climbs([rise for _, rise, _, heads in flights if heads == "none"], ft)
+    climbs = _climbs([(rise, _riser(s)) for s, rise, _, heads in flights if heads == "none"], ft)
     for s, rise, foot, heads in flights:
         name = str(_name(s) or "(unnamed)") if isinstance(s, dict) else "(a stair that can't be read)"
         if heads == "none":
@@ -241,7 +243,10 @@ def stairs_through_floors(description: dict) -> list[dict]:
                                  f"not read), so it may run through a floor"})
             continue
         if rise is None:
-            if many or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms):
+            # beside a run to a landing (one rising more than 4 ft, alone or with the runs above it, to no floor known),
+            # it may be that stair's other part, so the two may rise a story together (review round 1 of #603's fixes)
+            if many or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms) \
+                    or any((top - bottom) * ft > HALF_STORY_FT for (bottom, _), top in climbs.items()):
                 out.append({"stair": name, "from": None, "to": None, "sure": False,
                             "words": f"stair {name}'s rise can't be read, so it may run through a floor"})
             continue
@@ -277,13 +282,25 @@ def stairs_through_floors(description: dict) -> list[dict]:
     return out
 
 
-def _climbs(rises: list[tuple[float, float]], ft: float) -> dict:
+def _riser(stair: dict) -> float:
+    """A flight's riser, from its nosings' spacing (0 where it can't be told): with no bottom_elevation a run's bottom
+    is its first nosing, and its top may be its last, each up to a riser short of the landing."""
+    zs = sorted({p[2] for n in stair.get("nosings") or [] for p in n})
+    return (zs[-1] - zs[0]) / (len(zs) - 1) if len(zs) > 1 else 0.0
+
+
+def _climbs(rises: list[tuple[tuple[float, float], float]], ft: float) -> dict:
     """Each run's (bottom, top) mapped to the highest top reached by climbing from it through the runs starting at its
-    top (within REACH_FT: a landing between them), so two runs to a landing are judged as one stair."""
+    top (within REACH_FT and a riser of each run: a landing between them, each run read from its nosings), so runs to a
+    landing are judged as one stair."""
     reach = REACH_FT / ft
+    riser = {}
+    for r, up in rises:
+        riser[r] = max(riser.get(r, 0.0), up)
     out = {}
-    for r in sorted(set(rises), key=lambda r: -r[1]):           # the highest first: a run above is climbed already
-        out[r] = max([r[1], *(out[o] for o in out if o[1] > r[1] and abs(o[0] - r[1]) <= reach)])
+    for r in sorted(riser, key=lambda r: -r[1]):                # the highest first: a run above is climbed already
+        out[r] = max([r[1], *(out[o] for o in out
+                              if o[1] > r[1] and abs(o[0] - r[1]) <= reach + riser[r] + riser[o])])
     return out
 
 

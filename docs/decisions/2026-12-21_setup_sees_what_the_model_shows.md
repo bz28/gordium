@@ -30,9 +30,11 @@ uses (GOD-85: about 51 rules).
      or winding flight sends no nosings), unless the building is surely of one floor, may be one, as may stairs sent in
      a form that can't be read, as may a flight rising a
      story (7 ft or more) to no floor Gordium knows, alone or with the runs above it at its landings (two half-story
-     runs are one stair). Stairs not sent at all (`stairs` left out: none drawn, or not read; or only `stairs_found`,
+     runs are one stair, and a flight whose rise can't be read beside a run rising more than 4 ft to no floor may be its
+     other part). Stairs not sent at all (`stairs` left out: none drawn, or not read; or only `stairs_found`,
      never every stair) are never "no stairs": where the building may have more than one floor, one may run through a
-     floor (the four-unit sample, rooms on two levels and no stairs sent, shows it). Only the architect's "no stairs"
+     floor (the four-unit sample, rooms on two levels and no stairs sent, shows it), as where the check is given two
+     or more stories (the architect's count or the place's) and the model draws one floor. Only the architect's "no stairs"
      (an empty `stairs`) or a building of one floor shows none. The twelve-unit sample shows
      the rule at work: every stair room's door is marked an exit enclosure but Stair 2's on Level 1 (D06), so its
      flight to Level 2 leaves the Shafts line to the architect.
