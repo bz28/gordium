@@ -187,23 +187,21 @@ public sealed class BuildingChecklistTests
     {
         var plain = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null));
         Assert.True(plain.Count > BuildingChecklist.Shown);
-        // without it, these two sit under the fold
-        Assert.DoesNotContain(BuildingChecklist.OnScreen(plain, foldOpen: false), i => i.Mark == Marks.NoShipLadders || i.Mark == Marks.NoBasements);
-        var none = new Dictionary<Guid, string>
-        {
-            [Marks.NoShipLadders.Guid] = "each flight is within a stairway's limits",
-            [Marks.NoBasements.Guid] = "the lowest floor of rooms is above the ground",
-        };
+        // a reading on every line the worker reads; without the order, some of them sit under the fold
+        var none = NoneReadings.Kinds.ToDictionary(k => k.Mark.Guid, k => $"none read: {k.Kind}");
         var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, noneReadings: none));
-        Assert.Equal([Marks.NoShipLadders, Marks.NoBasements], items.Take(2).Select(i => i.Mark));
-        Assert.Equal(plain.Select(i => i.Mark).Where(m => m != Marks.NoShipLadders && m != Marks.NoBasements), items.Skip(2).Select(i => i.Mark));
-        // with the fold closed, the button offers both
+        // the lines that show a reading (a line the add-in reads itself shows its own hint instead: WithReading)
+        var marks = items.Where(i => i.Hint is { ReadNone: true }).Select(i => i.Mark).ToList();
+        Assert.Contains(plain.Skip(BuildingChecklist.Shown), i => marks.Contains(i.Mark));
+        // first, in the card's own order among themselves; the others as before
+        Assert.Equal(plain.Select(i => i.Mark).Where(marks.Contains), items.Take(marks.Count).Select(i => i.Mark));
+        Assert.Equal(plain.Select(i => i.Mark).Where(m => !marks.Contains(m)), items.Skip(marks.Count).Select(i => i.Mark));
+        // with the fold closed, the button offers every one
         var use = ChecklistFromModel.Suggested(items, null, BuildingChecklist.OnScreen(items, foldOpen: false));
-        Assert.Contains((Marks.NoShipLadders, "Yes"), use);
-        Assert.Contains((Marks.NoBasements, "Yes"), use);
+        Assert.All(marks, m => Assert.Contains((m, "Yes"), use));
         // still never stated over a line unseen (review round 2 of #572): a reading line left out of what is seen isn't
         // offered (the readings now always sit on screen, so this is pinned directly)
-        Assert.DoesNotContain(ChecklistFromModel.Suggested(items, null, items.Skip(1).ToList()), x => x.Mark == Marks.NoShipLadders);
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(items, null, items.Skip(1).ToList()), x => x.Mark == items[0].Mark);
     }
 
     /// <summary>Plan A3: the lines the last check counted come first, the most rules settled first (a stable order: two

@@ -16,8 +16,8 @@ public static class NoneReadings
     /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). Never its own tick: answered in the
     /// form, either way, the line is offered nowhere (it isn't blank), and the reading kept holds the line's place first
     /// on the card rather than dropping it under "N more" as it is clicked (Revit eval of #572); saved, the change drops
-    /// every reading. A new kind declares every Setup answer its reading reads. What it reads from the drawing (an element's Not a stair, a level's No rooms on this
-    /// level) is covered by <see cref="AfterChange"/>: any change to the model drops every reading; what changes with no
+    /// every reading. A new kind declares every Setup answer its reading reads. What it reads from the drawing (an
+    /// element's Not a stair, a level's No rooms on this level) is covered by <see cref="AfterChange"/>: any change to the model drops every reading; what changes with no
     /// change event (the design option, the phases, worksets, links) by <see cref="Held"/>'s Context.</summary>
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark, IReadOnlyList<MarkDefinition> RestsOn)> Kinds =
     [

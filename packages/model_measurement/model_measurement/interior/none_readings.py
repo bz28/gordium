@@ -146,7 +146,7 @@ def _stairs(description: dict) -> str | None:
     return (("the only flight drawn (every stair, as stated) is" if n == 1 else
              f"each of the {n} flights drawn (every stair, as stated) is") + " within a stairway's "
             f"limits (RCNYS R318.7.5: risers at most {RISER_MOST:g} in, treads at least {TREAD_LEAST:g} in); measured: "
-            + (f"its highest riser {round(highest, 2):g} in, its shallowest tread {round(shallowest, 2):g} in, {steepest:.0f} degrees" if n == 1 else
+            + (f"its highest riser {round(highest, 2):g} in, its shallowest tread {round(shallowest, 2):g} in, its slope {steepest:.0f} degrees" if n == 1 else
                f"the highest riser {round(highest, 2):g} in, the shallowest tread {round(shallowest, 2):g} in, the steepest flight "
                f"{steepest:.0f} degrees"))
 
