@@ -248,7 +248,7 @@ internal static class Program
                               "03c2: groups ticked for a house, the use now a bed and breakfast: the step asks to confirm them, Keep offered, no check sent");
                         // the live eval's wording (#601): the use by its plain name, the tag "To confirm" (never "Needed" over
                         // groups shown), and the summary "groups to confirm" (never "blank")
-                        var line = said.Single(t => t.Contains("confirm them for", StringComparison.Ordinal));
+                        var line = said.FirstOrDefault(t => t.Contains("confirm them for", StringComparison.Ordinal)) ?? "(none)";
                         var tags = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, ProjectStep.NeededTag)).Select(TextOf).ToList();
                         var summary = SetupSummary.ProjectLine(staleScreen, staleDraft);
                         Check(line.EndsWith("confirm them for “Bed-and-breakfast inn”.", StringComparison.Ordinal)

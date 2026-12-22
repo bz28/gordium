@@ -187,8 +187,9 @@ public static class SetupSummary
     private static string? Held(SetupField f, SetupDraft? draft) =>
         (draft?.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current) is { } v && v.Trim().Length > 0 ? v.Trim() : null;
 
-    /// <summary>A choice's label ("Multiple family dwelling"), or the value itself.</summary>
-    private static string Label(SetupField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
+    /// <summary>A choice's plain name ("Multiple family dwelling"), never the dropdown's zoning note (review round 1 of the
+    /// GOD-64 wording fix), or the value itself.</summary>
+    private static string Label(SetupField f, string value) => f.Choices.FirstOrDefault(c => c.Value == value)?.Name ?? value;
 
     /// <summary>Step 1's line: the address (or that none is given), then each of the facts the form holds, and how many of
     /// the facts are still blank ("12 Oak St · district R-3a · Multiple family dwelling · R-2 · 3 stories · 2 of 5 facts

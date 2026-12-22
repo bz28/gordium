@@ -113,6 +113,11 @@ public sealed class GroupsFollowUseTests
         Assert.Contains("R-2", line, StringComparison.Ordinal);
         Assert.Contains("groups to confirm", line, StringComparison.Ordinal);
         Assert.DoesNotContain("blank", line, StringComparison.Ordinal);
+        // the use by its plain name here too, never the dropdown's zoning note (review round 1)
+        Assert.Contains("· Bed-and-breakfast inn ·", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("Not permitted", line, StringComparison.Ordinal);
+        // Start's words (its tooltip on every page): confirm the groups, never "answer" them (review round 1)
+        Assert.EndsWith(" Confirm the occupancy groups for the use to start the check.", PaneWords.FactsFooter(s, draft), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -129,6 +134,7 @@ public sealed class GroupsFollowUseTests
         var line = SetupSummary.ProjectLine(s, draft);
         Assert.Contains("1 of 5 facts blank", line, StringComparison.Ordinal);
         Assert.Contains("groups to confirm", line, StringComparison.Ordinal);
+        Assert.EndsWith(" Answer stories above grade plane and confirm the occupancy groups for the use to start the check.", PaneWords.FactsFooter(s, draft), StringComparison.Ordinal);
         // groups unticked altogether: blank, the step's own ask ("Needed"), never "To confirm"
         var none = new SetupDraft();
         none.Choose(Marks.Use, "bed_and_breakfast_inn");
