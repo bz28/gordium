@@ -13,8 +13,13 @@ namespace Gordium.Revit.Reading;
 /// <param name="Icon">The icon's name in <see cref="RibbonIcons"/>.</param>
 /// <param name="AnyTime">Usable with no project open (About); the others keep Revit's default for an add-in
 /// command (usable once a project is open), as before.</param>
+/// <param name="WaitsForCheck">Greyed while a check runs (the Export pull-down's Summary and Excel workbook: the design
+/// pass, screens 7 and 14, "nothing that starts or exports is live during a check"): they would export the previous
+/// check, whose results the running one is about to replace. Their commands refuse then too
+/// (<see cref="FollowedState.SummaryRefusal"/>, <see cref="ExcelExport.Refusal"/>), for a click Revit let through
+/// before it greyed them.</param>
 public sealed record RibbonButton(string Id, string Text, string ToolTip, IReadOnlyList<string> LongDescription, string Icon,
-                                  bool AnyTime = false)
+                                  bool AnyTime = false, bool WaitsForCheck = false)
 {
     /// <summary>The button's words on one line ("Project details").</summary>
     public string Name => Text.Replace('\n', ' ');
@@ -116,12 +121,12 @@ public static class RibbonPlan
             ["Every result: proposed, required, its verdict and the code's exact words, as the checker said them.",
              "Opens in your browser to print or save as PDF; every needs review is for you to resolve.",
              "Only for results that still stand: after a change to the model, check again first."],
-            RibbonIcons.Summary),
+            RibbonIcons.Summary, WaitsForCheck: true),
         new(ExportExcel, "Excel workbook", "Last check as Excel: code tabs, and a zoning worksheet where zoning is checked",
             ["Where zoning is checked, its worksheet: measured values, the district's limits, what doesn't conform.",
              "One tab per building code chapter checked, one row per clause; every needs review is for you.",
              "Only for results that still stand: after a change to the model, check again first."],
-            RibbonIcons.Excel),
+            RibbonIcons.Excel, WaitsForCheck: true),
     ]);
 
     /// <summary>Project details, Check, then Export: one panel in the order the work goes (GOD-30; the Results panel that
