@@ -25,7 +25,9 @@ from .finding import FAIL, NEEDS, PASS
 MARK = "exit_limits"
 WAYS = "@ways"                    # the saved text's entry for the doors confirmed as ways out
 NP = None                         # not permitted
-CROSSED = ("corridor", "lobby")   # the rooms a way out runs through. Each is given to the route code as a corridor, so its
+QUIET = ("elevator", "shaft")     # rooms no way out runs through: a door into one leads nowhere on
+CROSSED = ("corridor", "lobby")   # the rooms a way out runs through (but see _Floor.pockets: a lobby nothing runs through is a
+                                  # room like any other). Each is given to the route code as a corridor, so its
                                   # dead-end rule holds in a lobby as well (two ways that run together down a narrow entry hall to
                                   # exits at its far end have not parted: rac_basic, Revit run part 4). It only ever lengthens a
                                   # common path, or stops the measuring where the hall's dead ends can't be worked out
@@ -562,6 +564,18 @@ class _Floor:
             for mine, other in ((a, b), (b, a)):
                 if mine:
                     self.of.setdefault(mine, []).append((d, other))
+        # a lobby no way out can run through, told from the plan alone: its one door on is into a corridor or lobby, any
+        # other is into an elevator or shaft, and no side of it is open. It is a room like any other on that corridor
+        # (review r12: taken as part of the hall, a shallow one left the hall's dead ends unknown for every room on it).
+        # A lobby with any other door (to outside, ticked or not, to a stair, to a room) stays part of the way out
+        self.pockets = {rid for rid in self.crossed if uses.get(rid) != "corridor" and not self.geo[rid].get("open")
+                        and sum(o in self.crossed for _, o in self.of.get(rid, [])) == 1
+                        and all(o in self.crossed or (o is not None and uses.get(o) in QUIET) for _, o in self.of.get(rid, []))}
+        for rid in sorted(self.pockets):               # two lobbies that open only into each other lead nowhere: left as they were
+            if any(o in self.pockets for _, o in self.of.get(rid, [])):
+                self.pockets = set()
+                break
+        self.crossed -= self.pockets
         self.void = {d["id"]: VOID if d["id"] in held[0] else VOID_UNTOLD for d in self.doors
                      if None in (d.get("rooms") or [None]) and (d["id"] in held[0] or held[1] is True or floor.get("level") in held[1])} \
             if held else {}                            # doors into a walled-in space with no Room: never a way out
@@ -720,8 +734,25 @@ REWORDED = (      # the route code's reasons, each in words an architect can act
      r"\1 stands within 12 in of a corner of the room, too close to walk through it clear of that corner (move the door along its "
      r"wall, or check the room's outline beside it)"),
     (r"the routes to two exits from a point both go on along (?:the corridors? )?(.+?), whose dead ends aren't worked out.*",
-     r"both ways out run on together along \1, and Gordium couldn't work out where along it they part for good. Measure this room's "
+     r"both ways out may run on together along \1: Gordium couldn't work out where along it they part for good. Measure this room's "
      r"path by hand, to where the two ways really separate."),
+    (r"the door (.+?) is ([\d.]+) in clear, under 24 in: its centre is inside its jambs' 12-in rings",
+     r"\1 is \2 in clear, under the 24 in Gordium needs to measure a path through a door (check the door's width, or measure "
+     r"this room by hand)"),
+    (r"a point measured from is within 12 in of a corner: no route is defined from there \(decision \d+\); the story's figure "
+     r"covers it by its ring cluster's bound \(decision \d+\)",
+     r"the point measured from is within 12 in of a corner, too close to measure a path from"),
+    (r"the shortest route found from a point goes back into a 12-in ring it had left \(or into the room it started in\): the "
+     r"route the definition allows is longer, and isn't measured yet",
+     r"the shortest path found from a point doubles back past a corner it had already cleared (or into the room it started in): "
+     r"the true path is longer, and Gordium can't measure it yet. Measure this room by hand"),
+    (r"an opening too narrow for NFPA 7\.6\.1's 12-in clearance from both sides", "an opening too narrow to walk through 12 in clear of both sides"),
+    (r"a gap too narrow for the 12-in clearance", "a gap too narrow to walk through 12 in clear of both sides"),
+    (r"more than (\d+) routes from one point are equally short \(within 1e-6 ft\): too many to list \(.*?decision \d+\)",
+     r"more than \1 paths from one point are equally short: too many to list"),
+    (r" ?\(open question \d+\)", ""),
+    (r", decision \d+\w?(?:, amended [\d-]+)?(?=\))", ""),
+    (r" ?\(decision \d+\w?(?:, amended [\d-]+)?\)", ""),
     (r" ?\(decision \d+\)", ""),               # Gordium's own decision numbers mean nothing on a card
 )
 
@@ -831,7 +862,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                     people = everyone(r.id)
                     review = review or any(own.get(x, (None, None, False))[2] for x in serves)
                     card["people"] = people
-                    card["note"] = ("With the people of " + ", ".join(names.get(s, "a room") for s in serves) + ", reached only through it (§1004.2.1)"
+                    card["note"] = ("With the people of " + ", ".join(names.get(s, "a room") for s in serves) + ", reached only through it (§1004.2.1)."
                                     if people is not None else None)
                 to_corridor = [(d, o) for d, o in mine_doors if o in f.crossed]
                 host = f.leaves_by(r.id)
