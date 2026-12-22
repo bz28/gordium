@@ -74,6 +74,8 @@ KINDS = (MARK, FIX_MODEL, SURVEY, DECIDE, MEASURE, OPEN_QUESTION, CONFIRM)
 
 # the headline of a project question, by the field that answers it
 HIGH_RISE_FIELD = "building.high_rise_building"      # the fact the model's figure hints at (high_rise_hint.py)
+# a row whose occupant load the design increases under 1004.5.1 (stated), its own figure not given (GOD-140)
+INCREASE_TAKEN_HEADLINE = "Check the design's increased occupant load by hand (1004.5.1: at most one per 7 sq ft)"
 FIELD_HEADLINES = {
     "has_none: basement": "Tick “This building has no basements” if it has none (a cellar counts as one)",
     "has_none: habitable_attic": "Tick “This building has no habitable attics” if it has none",
@@ -405,12 +407,14 @@ def _from_cause(c: dict, rule_kind: str | None, not_yet: str | None = None) -> d
         from rule_format import parts as part_rules
         tags = [t for t in key.split(":", 1)[1].split(",") if t]
         qs = [part_rules.READING_QUESTIONS.get(t) or {} for t in tags]
-        if tags and all(q.get("reading") or q.get("unstated") for q in qs):
+        if tags and all(q.get("reading") or q.get("unstated") or q.get("taken") for q in qs):
             facts = [q["fact"] for q in qs if q.get("unstated") and isinstance(q.get("fact"), str)]
             if facts:
                 f = "building." + facts[0]
                 return {**base, "kind": MARK, "key": f"field:{f}", "field": f,
                         "headline": FIELD_HEADLINES.get(f) or "Set the mark this asks for"}
+            if any(q.get("taken") for q in qs):  # the design takes 1004.5.1's increase: its own load, by a person
+                return {**base, "kind": DECIDE, "headline": INCREASE_TAKEN_HEADLINE}
             return {**base, "kind": DECIDE, "headline": "Confirm the reading Gordium used"}
         return {**base, "kind": OPEN_QUESTION, "headline": "An open question about the law decides this"}
     if key.startswith(("reading:", "has_none:")):

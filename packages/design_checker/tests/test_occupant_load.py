@@ -646,8 +646,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  "SEATING_STORY", "SEATING_SPACE",       # the assembly seating measures' names (1030.7), never a reason
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
-                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",
-                 "INCREASE_QUESTION", "AS_TABLE", "INCREASED"}   # a story's increase reading's names (GOD-140)   # `more` keys; the lower reading's words (added to a reason)
+                 "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",   # `more` keys; the lower reading's words
+                 "INCREASE_QUESTION", "AS_TABLE", "INCREASED", "INCREASE_TAKEN"}   # the increase readings' names (GOD-140)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1755,3 +1755,28 @@ def test_a_net_storys_increase_reading_never_says_its_gross_area_is_included():
         said = parts["story"][0]["not_measured"]["story_occupant_load"]
         assert words in said, (functions, said)
         assert ("whole gross area" in said) == (functions[0] == "residential"), said
+
+
+def test_a_load_whose_readings_differ_by_the_increase_alone_is_named_by_it_never_as_gordiums_reading():
+    """Review round 2 of #602: a room's or a story's two readings that differ only by 1004.5.1's increase are named by
+    that fact (not stated: its own question, whose card asks it; stated taken: the design's own load, a person's),
+    never as Gordium's reading of a room's own area, nor "not stated" of a fact the building states."""
+    from rule_format import parts as part_rules
+    for building, tag in ((None, occupant_load.INCREASE_QUESTION),
+                          ({"occupant_load_increased": True}, occupant_load.INCREASE_TAKEN)):
+        parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("classroom", "residential"))
+        occupant_load.apply(parts, desc, FACTORS, building)
+        for p in parts["space"] + parts["story"]:
+            name = "story_occupant_load" if p in parts["story"] else "space_occupant_load"
+            got = (p.get("readings") or {}).get(name)
+            assert got and {t for r in got for t in r["named"]} == {tag}, (building, p["id"], got)
+            said = p["not_measured"][name]
+            assert ("states it takes" in said) == (tag == occupant_load.INCREASE_TAKEN), said
+            words = part_rules.reading_words([r["named"] for r in got], [got[0]["named"]], [got[1]["named"]])
+            assert "Gordium's reading" not in words and part_rules.is_reading_words(words), words
+            assert ("isn't stated" in words) == (building is None), words
+    # with the increase ruled out, a gross room's own area against its gross-up is Gordium's reading, to confirm
+    parts, desc = _story(gross=1800.0, areas=(690.0, 690.0), functions=("residential", "residential"))
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    got = parts["space"][0]["readings"]["space_occupant_load"]
+    assert {t for r in got for t in r["named"]} == {occupant_load.QUESTION}

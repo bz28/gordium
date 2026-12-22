@@ -684,9 +684,17 @@ READING_QUESTIONS = {
         "question": "whether the design takes 1004.5.1's increased occupant load (up to one occupant per 7 sq ft)",
         "unstated": True,
         "fact": "occupant_load_increased",      # the building fact that answers it (Gordium: Occupant load increased)
-        "shows": {"measure": "story_occupant_load", "words": "{v} occupants"},
-        "answers": {"as_table": "the story's occupants as Table 1004.5 counts them",
+        "shows": {"measure": ("story_occupant_load", "space_occupant_load"), "words": "{v} occupants"},
+        "answers": {"as_table": "the occupants as Table 1004.5 counts them",
                     "increased": "1004.5.1's increase taken"}},
+    # the same two readings where the building states the design takes the increase: its own load, at most one per
+    # 7 sq ft, isn't given (a person's review, never the fact asked again: review round 2 of #602)
+    "occupant_load_increase_taken": {
+        "question": "the design's occupant load under 1004.5.1's increase, which the building states it takes",
+        "taken": True,
+        "shows": {"measure": ("story_occupant_load", "space_occupant_load"), "words": "{v} occupants"},
+        "answers": {"as_table": "the occupants as Table 1004.5 counts them",
+                    "increased": "at most one occupant per 7 sq ft"}},
     # a door's occupant load (design_checker/occupant_load.py _door_value): no question for the architects, the two
     # ends of what the rooms (and other stories) may bring, said in words, never as tags (GOD-19, the live eval)
     "door_occupants_served": {
@@ -729,7 +737,10 @@ def _answer_words_of(answer: dict, values: dict | None = None) -> str:
         q = READING_QUESTIONS.get(tag, {})
         words = q.get("answers", {}).get(value) or f"the answer to “{_plain(tag)}” is “{_plain(value)}”"
         shows = q.get("shows")
-        got = (values or {}).get(shows["measure"]) if shows else None
+        got = None
+        for m in ((shows["measure"],) if shows and isinstance(shows["measure"], str) else
+                  (shows["measure"] if shows else ())):
+            got = (values or {}).get(m) if got is None else got
         if isinstance(got, (int, float)) and not isinstance(got, bool):
             down = value in shows.get("down", ())
             v = math.floor(got * 10 + 1e-9) / 10 if down else math.ceil(got * 10 - 1e-9) / 10
@@ -742,6 +753,7 @@ def _answer_words_of(answer: dict, values: dict | None = None) -> str:
 # question", and a fact the building doesn't state (`unstated`): is_reading_words knows each
 TO_CONFIRM = "Gordium's reading, to confirm"
 NOT_STATED = "isn't stated"
+NOT_GIVEN = "isn't given"           # a stated design choice whose figure the building doesn't give (`taken`)
 
 
 def question_words(tags) -> str:
@@ -754,7 +766,8 @@ def question_words(tags) -> str:
     out = []
     read = [t for t in tags if q(t).get("reading") in (q(t).get("answers") or {})]
     unstated = [t for t in tags if t not in read and q(t).get("unstated")]
-    open_ = [t for t in tags if t not in read and t not in unstated]
+    taken = [t for t in tags if t not in read and t not in unstated and q(t).get("taken")]
+    open_ = [t for t in tags if t not in read and t not in unstated and t not in taken]
     if open_:                                    # the law's open questions first, as before
         asked = [q(t).get("question") or f"“{_plain(t)}”" for t in open_]
         numbers = list(dict.fromkeys(str(q(t)["number"]) for t in open_ if "number" in q(t)))
@@ -766,6 +779,8 @@ def question_words(tags) -> str:
         out.append(f"{q(t)['question']}: {TO_CONFIRM}, {q(t)['answers'][q(t)['reading']]} ({q(t)['source']})")
     for t in unstated:
         out.append(f"{q(t)['question']} {NOT_STATED}")
+    for t in taken:
+        out.append(f"{q(t)['question']}, {NOT_GIVEN}")
     return "; ".join(out)
 
 
@@ -789,7 +804,7 @@ def reading_words(answers: list[dict], good: list[dict], bad: list[dict], shown:
 
 def is_reading_words(text) -> bool:
     """Whether a row's reason is reading_words' (a mixed result under an open question's readings)."""
-    return isinstance(text, str) and any(w in text for w in ("open question", TO_CONFIRM, NOT_STATED)) and \
+    return isinstance(text, str) and any(w in text for w in ("open question", TO_CONFIRM, NOT_STATED, NOT_GIVEN)) and \
         any(u in text for u in _UNDER)
 
 

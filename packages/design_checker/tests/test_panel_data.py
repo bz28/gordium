@@ -1182,3 +1182,19 @@ def test_a_readings_card_is_keyed_by_its_question_when_the_row_waits_on_another_
     got = [c["key"] for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ())
            if c["key"].startswith("question:")]
     assert got == ["question:occupant_load_area"], got
+
+
+def test_a_stated_increase_is_never_asked_again_its_load_a_persons_check(maine):
+    """Review round 2 of #602: where the building states the design takes 1004.5.1's increase, the story's two
+    readings (as Table 1004.5 counts it, at most one per 7 sq ft) ask a person to check the design's load, never the
+    Yes/No mark it already answered."""
+    from design_checker import occupant_load, ui_data
+    from rule_format import parts as part_rules
+    rule = {"id": "r", "kind": "rule", "for_each": "story", "check": "story_occupant_load <= 30"}
+    a, b = {occupant_load.INCREASE_TAKEN: "as_table"}, {occupant_load.INCREASE_TAKEN: "increased"}
+    part = {"id": "L1", "readings": {"story_occupant_load": [{"value": 21.0, "named": a}, {"value": 257.1, "named": b}]}}
+    row = {"outcome": "needs_review", "id": "L1", "values": {}, "reason": part_rules.reading_words([a, b], [a], [b])}
+    assert "isn't stated" not in row["reason"] and "isn't given" in row["reason"]
+    got = [c for c in panel_data.causes(rule, row, {}, part, {}, {}, {}, maine[1], ()) if c["key"].startswith("question:")]
+    ask = ui_data._from_cause(got[0], "rule")
+    assert (ask["kind"], ask["headline"]) == (ui_data.DECIDE, ui_data.INCREASE_TAKEN_HEADLINE), ask
