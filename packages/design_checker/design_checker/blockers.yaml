@@ -52,6 +52,7 @@ gordium:
   - enclosure_not_an_exit
   - door_side_exit_unknown
   - door_required_rating_unread
+  - door_not_corridor_unit  # GOD-95: which door wall Gordium reads as a unit's to a corridor alone; others keep their ask
   - enclosure_walls_unchecked
   - stairs_not_placed
   - door_horizontal_exit
