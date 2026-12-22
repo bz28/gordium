@@ -25,12 +25,67 @@ internal sealed class ResultsPane : IDockablePaneProvider
     public void SetupDockablePane(DockablePaneProviderData data)
     {
         data.FrameworkElement = View();
+        Activations(View());
         data.VisibleByDefault = false;
         data.InitialState = new DockablePaneState
         {
             DockPosition = DockPosition.Tabbed,
             TabBehind = DockablePanes.BuiltInDockablePanes.PropertiesPalette,
         };
+    }
+
+    /// <summary>When the keyboard last left the pane (to Revit's view or another app), for the log line of its return.</summary>
+    private static DateTime? _left;
+
+    /// <summary>The pane shown, and the keyboard back in it after a second or more away (the architect back from Revit's
+    /// view or another app; a redraw's own blip of focus is shorter), each logged with its time (setup_pane_activated), so
+    /// the Windows trial lines it up with the next setup_click_ms: GOD-50, "More facts responds slowly after switching back
+    /// to Revit" (docs/decisions/2026-12-06_check_speed.md). One log line a switch, nothing else.</summary>
+    private static void Activations(System.Windows.FrameworkElement pane)
+    {
+        pane.IsVisibleChanged += (_, e) =>
+        {
+            if (e.NewValue is true)
+                Activated("shown", null);
+        };
+        // the keyboard leaving the pane, and coming into it from outside (bubbled up from the control that has it); a link
+        // in the text (a ContentElement) is inside through its logical parent. A menu's list is a window of its own: the
+        // keyboard in it is away (a choice made within a second is no switch)
+        bool Inside(System.Windows.IInputElement? e)
+        {
+            for (var d = e as System.Windows.DependencyObject; d is not null;
+                 d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : System.Windows.LogicalTreeHelper.GetParent(d))
+                if (ReferenceEquals(d, pane))
+                    return true;
+            return false;
+        }
+        pane.LostKeyboardFocus += (_, e) =>
+        {
+            if (!Inside(e.NewFocus))
+                _left = DateTime.Now;
+        };
+        pane.GotKeyboardFocus += (_, e) =>
+        {
+            if (Inside(e.OldFocus) && _left is null)
+                return;                                      // moved within the pane
+            double? away = _left is { } left ? (DateTime.Now - left).TotalSeconds : null;
+            _left = null;
+            if (away is null or >= 1)
+                Activated("focus", away);
+        };
+    }
+
+    private static void Activated(string how, double? away)
+    {
+        try
+        {
+            Trial.Log("pane", new Dictionary<string, object?>
+            {
+                ["setup_pane_activated"] = DateTimeOffset.Now.ToString("o"), ["how"] = how,
+                ["away_s"] = away is { } s ? Math.Round(s, 1) : null, ["shows_setup"] = ShowsSetup(),
+            });
+        }
+        catch (Exception e) when (e is System.IO.IOException or UnauthorizedAccessException) { }
     }
 
     /// <summary>Whether a check waits for Revit or runs: the pane's own busy state (from Save and check's or Check
