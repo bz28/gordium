@@ -1908,14 +1908,13 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// yet", a clipboard retry) is said every time, the same words included (review rounds 2 and 3 of GOD-12 PR 1).</summary>
     private void Say(string words, bool announce, bool ifChanged = false)
     {
-        // Save's warning after every line once the check its Save began has ended (the results' line, a cancel's or a
-        // failure's), never over the progress line, until the next check or other results (CheckAgainState.WithNotice:
+        // Save's warning after every line once the check its Save began has ended (the results' line, a cancel's),
+        // never over the progress line, until the next check, write or other results (CheckAgainState.WithNotice:
         // review rounds 1 and 2 of #616: said only before the check, then at each way it could end, it was still
-        // overwritten); a line that is the warning alone isn't read out, so a screen reader hears it once, with the
-        // results' line
-        var alone = words.Length == 0;
-        words = _checkAgainState.WithNotice(words);
-        announce &= !alone;
+        // overwritten); never as a line alone (review round 3: an empty line, another project's Project details or
+        // first screen, came up as the warning; and the end of the check said it alone, then with the results: twice)
+        if (words.Length > 0)
+            words = _checkAgainState.WithNotice(words);
         if (_checkedLine is not null && !words.StartsWith(_checkedLine, StringComparison.Ordinal))
             _checkedLine = null;
         var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);

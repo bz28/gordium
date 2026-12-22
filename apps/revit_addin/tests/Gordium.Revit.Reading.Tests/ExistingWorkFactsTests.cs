@@ -349,11 +349,12 @@ public sealed class ExistingWorkFactsTests
         Assert.Contains("internal static void Notice(string? words) => Ui(() => _view?.Notice(words));", Src("ResultsPane.cs"), StringComparison.Ordinal);
         var view = Src("ResultsView.cs");
         Assert.Contains("internal void Notice(string? words) => _checkAgainState.Notice(words);", view, StringComparison.Ordinal);
-        // every line the pane says passes through the notice (the results', a cancel's, a failure's, the form's)
+        // every line the pane says passes through the notice (the results', a cancel's), never an empty one alone
         var say = view[view.IndexOf("    private void Say(string words, bool announce, bool ifChanged = false)", StringComparison.Ordinal)..];
         say = say[..say.IndexOf("_status.Text = words;", StringComparison.Ordinal)];
-        Assert.Contains("words = _checkAgainState.WithNotice(words);", say, StringComparison.Ordinal);
-        Assert.Contains("announce &= !alone;", say, StringComparison.Ordinal);
+        Assert.Contains("if (words.Length > 0)\n            words = _checkAgainState.WithNotice(words);", say.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        // a write starts clear: an earlier Save's warning (another project's too) is never said with its words
+        Assert.Contains("_saveWarning = null;\n        ResultsPane.Notice(null);", written.ReplaceLineEndings("\n"), StringComparison.Ordinal);
         Assert.Contains("_checkAgainState.Shows(words) ? CheckAgainState.NoticeLines : 3", view, StringComparison.Ordinal);
         Assert.Contains("_checkAgainState.Shown(fresh, ended);", view, StringComparison.Ordinal);
     }

@@ -793,6 +793,7 @@ internal static class SetupRun
             return;
         }
         _saveWarning = null;
+        ResultsPane.Notice(null);                       // an earlier Save's warning: never said with this write's words
         var (writes, problems) = make();
         var warning = _saveWarning;
         _saveWarning = null;
