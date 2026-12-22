@@ -44,7 +44,7 @@ class R:
     @property
     def area(self):
         a = self.raw.get("area_sf")
-        return a if self.raw["state"] == "placed" and isinstance(a, (int, float)) and math.isfinite(a) and a > 0 else None
+        return a if self.raw["state"] == "placed" and isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(a) and a > 0 else None
 
     @property
     def name(self):
@@ -105,6 +105,12 @@ def check(read: dict) -> dict:
     items = first + second
     mixed = mixed_use.check(read, levels, rooms)          # the groups as the architect assigned them
     fire = fire_protection.check(read, levels, rooms, mixed, building)
+    # a step is done only when the steps it stands on are done: step 04 stands on 01, 02 and 03
+    below = [n for n, ok in (("01", _step(first)["done"]), ("02", _step(second)["done"]), ("03", mixed["done"])) if not ok]
+    fire["alone"] = fire["done"]            # the page's own verdict, before the steps it stands on
+    if below:
+        fire["done"] = False
+        fire["blockers"].append(f"Step {' and '.join(below)} {'is' if len(below) == 1 else 'are'}n't settled yet: this step stands on {'it' if len(below) == 1 else 'them'}")
     return {
         "view": view(items),
         "phase": read.get("phase"),

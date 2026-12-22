@@ -174,7 +174,11 @@ internal sealed partial class DocPane
         {
             var rooms = Strs(ask["rooms"]).ToArray();
             var key = Str(ask, "key")!;
-            var toggle = Controls.Toggle($"{Str(ask, "ask")} {name}", "No", "Yes", Str(ask, "value"), v => Act([], FireSays(key, v, rooms)));
+            // a question with its own answers (the garage one has three) is a list; the rest are No or Yes
+            var options = Arr(ask["options"]).Select(o => new Choice(Str(o, "value")!, Str(o, "label")!, "")).ToList();
+            var toggle = options.Count > 0
+                ? Controls.TickList($"{Str(ask, "ask")} {name}", "Choose", options, Str(ask, "value"), v => Act([], FireSays(key, v, rooms)))
+                : Controls.Toggle($"{Str(ask, "ask")} {name}", "No", "Yes", Str(ask, "value"), v => Act([], FireSays(key, v, rooms)));
             var asks = Look.Words(Str(ask, "ask")!);
             asks.ToolTip = Str(ask, "tip");
             body.Children.Add(new StackPanel { Margin = new Thickness(0, 8, 0, 0), Children = { asks, toggle } });
