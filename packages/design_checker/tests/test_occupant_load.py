@@ -1813,7 +1813,7 @@ def test_a_one_level_model_says_no_other_story():
     k = next(r for r in desc["rooms"] if r["id"] == "k")
     k["pass_through"] = False
     parts = measure(desc)["parts"]
-    assert "other_levels_why" not in _space(parts, "k")["more"]["passed_by"]
+    assert _space(parts, "k")["more"]["passed_by"] == {"may": ["cl"], "must": ["cl"], "outside": []}
     occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
                                                "occupied_outdoor_areas": False})
     assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
@@ -1828,3 +1828,21 @@ def test_a_rooms_own_figure_is_dropped_where_who_passes_isnt_known():
     assert "space_occupant_load" not in p["measures"]
     assert p["not_measured"]["space_occupant_load"] == occupant_load.PASSED_OPEN.format(
         why=p["more"]["passed_by_why"]) + ": " + occupant_load.LOAD_STATED
+
+
+def test_a_room_marked_pass_through_on_a_story_not_all_read_is_never_its_own_load_alone():
+    """Review round 5 (confirmed by two skeptics): k marked Pass through, one door read; b opens only into k by a
+    passage drawn off the rooms' outlines (not read: the story's routes aren't measured). The unread passage may be
+    the way others pass: k's own load (5) alone was given; now it isn't worked out."""
+    desc = description([CORRIDOR, room("k", rect(10, 6.5, 20, 16.5), use="other", lockable=False, pass_through=True,
+                                       function="classroom"),
+                        room("b", rect(10, 17, 20, 27), use="other", lockable=False, function="classroom")],
+                       [EXIT, door("kc", (15, 6.25), (1, 0), ("k", "c"))],
+                       passages=[(("k", "b"), [(30, 40), (31, 40)])])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    k = _space(parts, "k")
+    assert "space_occupant_load" not in k["measures"] and not (k.get("readings") or {}).get("space_occupant_load")
+    assert k["not_measured"]["space_occupant_load"]

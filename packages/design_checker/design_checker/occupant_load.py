@@ -24,9 +24,9 @@ otherwise be dropped). Any other room with no function, or a
 function the table sends elsewhere (fixed seating, 1004.6; concentrated business, 1004.8; bowling centers; malls,
 402.8.2), leaves its load, and its story's, not measured: never a guess. A room others egress through (1004.2:
 `pass_through: true`, or one a closet, storeroom or toilet is served through, the routes' `served_through`, where
-that room has an occupant load of its own or one not worked out) carries their loads too: its load is the
-cumulative one only where no other room's path is known to pass through it, so such a room's load is left not
-measured. A room the description marks a corridor is never a space; a function stated on one, or on a space that is
+that room has an occupant load of its own or one not worked out), or one the routes find others on its story pass
+through, carries their loads too (GOD-130, _passed_loads: summed as a door's are; never another story's, 1004.2.3);
+where who passes isn't known, or the story's routes aren't measured, it is left not measured. A room the description marks a corridor is never a space; a function stated on one, or on a space that is
 itself an exit, leaves its story's load not measured (said, never dropped). Stories are not added together (1004.2.3).
 A corridor's load (section group 4: Table 1020.3) is two readings, none and the whole story's, only where the
 building states no other level's occupants reach its corridors (`other_level_egress_into_corridors: false`), else not
@@ -639,8 +639,10 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
     for p in spaces:
         more = p.get("more") or {}
         got = more.get("passed_by")
-        if not isinstance(got, dict):
-            why = more.get("passed_by_why")
+        if not isinstance(got, dict) or more.get(ROUTES_NOT_MEASURED):
+            # (round 5: the story's routes not measured, an empty `passed_by` can't be trusted: the routes' words)
+            why = more.get("passed_by_why") or (more.get(ROUTES_NOT_MEASURED) if isinstance(
+                more.get(ROUTES_NOT_MEASURED), str) else None)
             if isinstance(why, str) and why:            # who passes isn't known, and someone may (round 4)
                 said = p["not_measured"].get(name)
                 own_figure = name in p["measures"] or (p.get("readings") or {}).get(name)

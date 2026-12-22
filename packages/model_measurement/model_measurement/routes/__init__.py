@@ -544,7 +544,8 @@ def _passed_through(parts, level, story, got: dict) -> None:
     than for the egress components designed for convergence in accordance with Section 1005.6, the occupant load from
     separate stories shall not be added"; 1005.6 sizes the converging egress components' capacity, never a room's own
     occupant load: the orchestrator, 2026-12-21, withdrawing review round 3's strict reading). Where who passes isn't
-    known, a room with one door or opening at most is passed through by no one; one with more may be (round 4)."""
+    known, on a story whose rooms, doors and passages were all read (round 5: else an unread way may be the one others
+    use), a room with one door or passage read at most is passed through by no one; one with more may be (round 4)."""
     for p in parts.get("space") or []:
         if str(p.get("within")) != str(level) or p["id"] not in got:
             continue
@@ -552,7 +553,9 @@ def _passed_through(parts, level, story, got: dict) -> None:
         if isinstance(v, Stop):
             ways = sum(p["id"] in d.sides for d in story.doors.values()) + \
                 sum(p["id"] in (a, b) for a, b, _ in story.passages)
-            if ways <= 1:                     # one way in and out: nobody's walk passes through it
+            read = v.key not in ("story_not_measured", "door_load_rooms_unread", "door_load_unknown_space") \
+                and not story.stops
+            if read and ways <= 1:            # one way in and out: nobody's walk passes through it
                 p["more"]["passed_by"] = {"may": [], "must": [], "outside": []}
             else:
                 p["more"]["passed_by_why"] = v.reason
