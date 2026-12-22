@@ -140,7 +140,7 @@ def test_a_path_through_a_locked_room_fails_even_when_it_also_crosses_another_ro
 # Chapters 5 and 6 are brought in and labeled before their rules (docs/decisions/2026-12-15_ny_building_chapters_5_6.md,
 # B1): their rule and flag pieces wait on the check's "not checked yet" line until B3 and B4 give them rules. No other
 # piece may wait, and these only while the plan's later parts are being built.
-NOT_CHECKED_YET_CHAPTERS = ("3", "5", "6")   # Chapter 3: brought in 2026-12-22, labels first (its plan)
+NOT_CHECKED_YET_CHAPTERS = ("3", "5", "6", "11", "12")   # 3, 11 and 12: brought in 2026-12-22, labels first (their plans)
 
 
 # Chapter 3's one definition that also states a limit ("shall be limited to"), so it is a flag and waits with its chapter
@@ -148,14 +148,14 @@ DEFINITIONS_THAT_WAIT = ("202:higher_education_laboratory",)
 
 
 def _may_wait(pid: str) -> bool:
-    """A section or table of Chapter 3, 5 or 6 (3xx, 5xx, 6xx, "Table 504.3", "Table 307.1(1)"), never a definition or
-    another chapter's (but the one definition named above)."""
+    """A section or table of Chapter 3, 5, 6, 11 or 12 (3xx, 11xx, "Table 504.3", "Table 307.1(1)"), never a definition
+    or another chapter's (but the one definition named above)."""
     if pid in DEFINITIONS_THAT_WAIT:
         return True
     section = pid.removeprefix("Table ").split(".")[0]
     # 508.2 to 508.2.4 had their rules before (brought in alone on 2026-11-21): never let to wait (review round 1);
     # so had 308.5 to 308.5.4 (Group I-4, day care)
-    return section.isdigit() and len(section) == 3 and section[0] in NOT_CHECKED_YET_CHAPTERS and \
+    return section.isdigit() and len(section) in (3, 4) and section[:-2] in NOT_CHECKED_YET_CHAPTERS and \
         not (pid == "508.2" or pid.startswith("508.2.")) and not (pid == "308.5" or pid.startswith("308.5."))
 
 
@@ -168,7 +168,9 @@ def test_every_piece_labeled_rule_or_flag_has_a_rule_and_every_table_one_named_f
         and not _may_wait("1006.2.1") and not _may_wait("202:mass_timber") \
         and _may_wait("Table 307.1(1)") and _may_wait("310.4.2") and not _may_wait("308.5") \
         and not _may_wait("308.5.4") and not _may_wait("3003.2") and not _may_wait("202:transient") \
-        and _may_wait("202:higher_education_laboratory")
+        and _may_wait("202:higher_education_laboratory") \
+        and _may_wait("1103.2.2") and _may_wait("Table 1106.2(1)") and _may_wait("1208.2") \
+        and not _may_wait("1011.5.2") and not _may_wait("1030.6") and not _may_wait("202:multistory_unit")
     for pid, e in got["pieces"].items():
         if pid in waiting:
             continue
