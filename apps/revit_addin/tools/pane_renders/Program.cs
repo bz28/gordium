@@ -342,7 +342,9 @@ internal static class Program
                                 && n.Contains(FactTopics.CountWords(t.Fields.Count(f => FactTopics.Answered(f, moreDraft)), t.Fields.Count))));
                             var counted = drawnTopics.Sum(t => t.Fields.Count);
                             var line = SetupSummary.MoreLine(rankedScreen, moreDraft);
-                            Check(headsSay && counted + four.OffTopic.Count == four.Total && line.Contains($" of {four.Total} answered", StringComparison.Ordinal),
+                            // (while the code books are listed, the row says it counts once they are: no total to differ)
+                            Check(headsSay && counted + four.OffTopic.Count == four.Total
+                                  && (line.Contains($" of {four.Total} answered", StringComparison.Ordinal) || line == SetupSummary.MoreWaits),
                                   $"03m: each topic's fold says its count, and they add up ({counted}, + {four.OffTopic.Count} folded) to the summary row's total (“{line}”)");
                             // T10: two facts settling the same rules say so on both lines, never two counts that look added
                             var sameNamed = four.Facts.Where(i => i.SameAs is not null).Select(MoreFacts.RulesWords)
@@ -378,7 +380,8 @@ internal static class Program
                             var fold = card is null ? null : FindAll<Expander>(card).SingleOrDefault(e => Equals(e.Tag, MoreFactsStep.NotFoundTag));
                             Check(hints.Any(h => h.StartsWith("From the model: Yes · " + ChecklistFromModel.ElevatorFamilies + ": ", StringComparison.Ordinal))
                                   && !hints.Any(h => h.StartsWith(ChecklistFromModel.NoneWords, StringComparison.Ordinal))
-                                  && fold is not null && FindAll<TextBlock>((DependencyObject)fold.Header).Any(t => TextOf(t) == BuildingChecklist.NotFoundHeading)
+                                  && fold is not null && (fold.Header is TextBlock head && TextOf(head) == BuildingChecklist.NotFoundHeading
+                                                          || fold.Header is DependencyObject h && FindAll<TextBlock>(h).Any(t => TextOf(t) == BuildingChecklist.NotFoundHeading))
                                   && notFound.Any(h => h.Contains(ChecklistFromModel.NoneWords + ": no Shaft Opening", StringComparison.Ordinal)),
                                   $"03g: the elevator suggested on its line, the shaft's none found under \"{BuildingChecklist.NotFoundHeading}\" with where it looked ({string.Join(" | ", hints)} / {string.Join(" | ", notFound)})");
                             // GOD-87: ticked, it names the lines it answers
