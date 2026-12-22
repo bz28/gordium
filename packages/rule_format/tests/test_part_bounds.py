@@ -144,3 +144,23 @@ def test_a_floor_that_is_gordiums_reading_fails_only_as_a_reading_to_confirm():
     better = floored(520, 600)
     better["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "w"
     assert row(rule("space_occupant_load >= 510"), better)["outcome"] == "needs_review"
+
+
+
+def test_a_reading_floor_never_sets_a_rule_aside():
+    """A rule whose applies_when reads the measure is never "does not apply" on Gordium's reading of its least (the
+    confirm words a "does not apply" row drops would hide the reading): needs review (round 2 of GOD-159)."""
+    given = floored(520, 600)
+    given["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "w"
+    got = row(rule("space_exit_count >= 3", applies_when="space_occupant_load <= 500", when_none="not_applicable"), given)
+    assert got["outcome"] == "needs_review"
+
+
+def test_a_reading_floor_is_said_once_and_never_as_what_it_can_be():
+    """The reason says the least is Gordium's reading, at least X there, and only the proved most as what it can be;
+    the reading's own words are in `confirm` alone, never twice."""
+    given = floored(520, 600)
+    given["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "the most Gordium counts in a room"
+    got = row(rule(THREE_EXITS), given)
+    assert "can be at least" not in got["reason"] and "can be at most 600" in got["reason"]
+    assert "the most Gordium counts in a room" not in got["reason"]

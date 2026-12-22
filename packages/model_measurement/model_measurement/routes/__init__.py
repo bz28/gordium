@@ -3124,8 +3124,8 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
 
 # GOD-159: the least a common path can be, as the rules read it, is Gordium's own measure at a point it sampled, on
 # decision 5's cautious reading, never a proof (Ben, 2026-12-22: option A; option B, no least, can replace it)
-COMMON_LEAST_READING = ("the longest common path Gordium measures at a point it sampled is {least} ft, where two "
-                        "routes tying take the pair that shares the most walk and a dead end is walked on to the "
+COMMON_LEAST_READING = ("of the points Gordium sampled, the one with the longest common path has {least} ft, where "
+                        "two routes tying take the pair that shares the most walk and a dead end is walked on to the "
                         "farther point where the routes leave it")
 PROVED = "proved"     # a space's common path's `more`: {"at_most": its travel figure, ft} or {"not_proved": why}
 

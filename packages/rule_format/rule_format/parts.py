@@ -1031,10 +1031,9 @@ def under_bounds(rule: dict, part: dict, own: set, known: dict, allowed: dict):
             return "proven", out, f"{SETTLED_WORDS[out]} at any value {span} ({said(set(proved))})"
         if readings and (out := settles(tops, lows)) == "fail":   # only Gordium's reading of the least fails it
             # (a fail only: a pass or a "does not apply" on a reading would stand on it unseen)
-            what = "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} is at least {lows[n]:g} on "
-                             f"Gordium's reading ({readings[n]}), which can be longer than the law's own figure"
-                             for n in readings)
-            return ("reading", out, f"fails on Gordium's reading, to confirm: {what} ({said(set(lows))})",
+            what = "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} is at least {lows[n]:g} at a point Gordium "
+                             f"sampled, which can be longer than the law's own figure" for n in readings)
+            return ("reading", out, f"fails on Gordium's reading, to confirm: {what} ({said(set(proved))})",
                     [f"Gordium's reading, to confirm: {readings[n]}" for n in readings])
     hoped, facts = {}, []
     for n in open_:
