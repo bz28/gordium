@@ -151,8 +151,9 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
 
 
 def _vestibule(fn, use) -> bool:
-    """A vestibule as the floor reads one (floor.py: Gordium: Function Vestibule with no use or Lobby): never by its
-    function alone, beside a use that says it is something else (review round 2)."""
+    """A vestibule by its marks as the floor reads them (floor.py: Gordium: Function Vestibule with no use or Lobby):
+    never by its function alone, beside a use that says it is something else (review round 2). The floor's own test
+    also refuses a sleeping room; such contradicting marks only take a room out of the net area's most here."""
     return fn == "vestibule" and use in (None, "lobby")
 
 
