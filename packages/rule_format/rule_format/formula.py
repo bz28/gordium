@@ -315,7 +315,7 @@ def evaluate(text: str, values: dict, kinds: dict):
         raise MissingMeasure(got[1]) from None
     if got[0] is _Mismatch:
         raise EvaluationError(got[1]) from None
-    result = _eval(body, values, kinds)
+    result = _compiled(text)(values, kinds)
     if isinstance(result, _Unknown):
         raise MissingMeasure(result.name)
     return _plain(result, float_written or any(type(values.get(n)) is float for n in named))
@@ -544,6 +544,132 @@ def _eval(node, values, kinds):
                 return _Unknown(u.name, NUMBER)
             return FUNCTIONS[f](*out)
     raise FormulaError(f"unsupported expression: {ast.dump(node)}")
+
+
+# A formula's tree made once into nested Python functions, one per node, each doing exactly what _eval does at that
+# node, in the same order (docs/decisions/2026-12-06_check_speed.md, kind 2: the same work by faster code): every part
+# worked out, the same type checks on the same values, the same errors raised at the same points. What _eval worked
+# out from the tree alone on every call (which case a node is, its operator's function and type rule, a constant made
+# exact) is worked out here once (parse admits only the operators the tables hold). _eval stays the definition; test_formula_kept sets the two against each other.
+COMPILED_KEPT = 4096       # formula texts compiled (a few hundred per place)
+
+
+@lru_cache(maxsize=COMPILED_KEPT)
+def _compiled(text: str):
+    """The function (values, kinds) -> _eval(the formula's tree, values, kinds), the same answer or error."""
+    return _compile(_fixed(text)[0])
+
+
+def _compile(node):
+    match node:
+        case ast.Constant(value=v):
+            exact = _exact(v)      # a Fraction, a text or a bool, never changed, so one is shared (parse admits only
+            #                        finite numbers, so this can't raise where _eval wouldn't)
+
+            def constant(values, kinds):
+                return exact
+            return constant
+        case ast.Name(id=name):
+            def measure(values, kinds):
+                return _measure(name, values, kinds)
+            return measure
+        case ast.List(elts=items) | ast.Tuple(elts=items):
+            fns = [_compile(i) for i in items]
+
+            def listed(values, kinds):
+                out = [f(values, kinds) for f in fns]
+                kind = _checked("list", out)
+                return _Unknown(u.name, kind) if (u := _unknown(*out)) else out
+            return listed
+        case ast.BinOp(left=l, op=op, right=r):
+            fl, fr, work, div = _compile(l), _compile(r), _ARITHMETIC[type(op)], isinstance(op, ast.Div)
+
+            def arithmetic(values, kinds):
+                a, b = fl(values, kinds), fr(values, kinds)
+                _checked("arithmetic", [a, b])
+                if div and not isinstance(b, _Unknown) and b == 0:
+                    raise EvaluationError("division by zero")
+                if div and isinstance(b, _Unknown):
+                    raise MissingMeasure(b.name)
+                if u := _unknown(a, b):
+                    return _Unknown(u.name, NUMBER)
+                return _number(work(a, b))
+            return arithmetic
+        case ast.UnaryOp(op=op, operand=x):
+            fx, rule, minus = _compile(x), _rule_of(node), isinstance(op, ast.USub)
+
+            def unary(values, kinds):
+                a = fx(values, kinds)
+                kind = _checked(rule, [a])
+                if isinstance(a, _Unknown):
+                    return _Unknown(a.name, kind)
+                return -a if minus else not a
+            return unary
+        case ast.BoolOp(op=op, values=parts):
+            fns, decisive = [_compile(p) for p in parts], isinstance(op, ast.Or)
+
+            def boolean(values, kinds):
+                results = [f(values, kinds) for f in fns]
+                _checked("and/or", results)
+                known = [r for r in results if not isinstance(r, _Unknown)]
+                if decisive in known:
+                    return decisive
+                u = _unknown(*results)
+                return _Unknown(u.name, BOOL) if u else (not decisive)
+            return boolean
+        case ast.Compare(left=l, ops=ops, comparators=rights):
+            fns = [_compile(x) for x in (l, *rights)]
+            links = [(_rule_of(node, op), _ORDERING.get(type(op)) or (_EQUALITY | _MEMBERSHIP).get(type(op)), op)
+                     for op in ops]
+
+            def compare(values, kinds):
+                operands = [f(values, kinds) for f in fns]
+                got = [_link_compiled(rule, work, op, a, b)
+                       for (rule, work, op), a, b in zip(links, operands, operands[1:])]
+                if False in [x for x in got if not isinstance(x, _Unknown)]:
+                    return False
+                u = _unknown(*got)
+                return _Unknown(u.name, BOOL) if u else True
+            return compare
+        case ast.IfExp(test=t, body=a, orelse=b):
+            ft, fa, fb = _compile(t), _compile(a), _compile(b)
+
+            def choice(values, kinds):
+                test = ft(values, kinds)
+                if not isinstance(test, _Unknown):
+                    chosen = (fa if test is True else fb)(values, kinds)
+                    _checked("if", [test, chosen, chosen])
+                    return chosen
+                yes, no = fa(values, kinds), fb(values, kinds)
+                kind = _checked("if", [test, yes, no])
+                if not _unknown(yes, no) and yes == no:
+                    return yes
+                return _Unknown(test.name, kind)
+            return choice
+        case ast.Call(func=ast.Name(id=f), args=args):
+            fns = [_compile(a) for a in args]
+
+            def call(values, kinds):
+                out = [g(values, kinds) for g in fns]
+                _checked("min/max", out)
+                if u := _unknown(*out):
+                    return _Unknown(u.name, NUMBER)
+                return FUNCTIONS[f](*out)
+            return call
+
+    def unsupported(values, kinds):
+        raise FormulaError(f"unsupported expression: {ast.dump(node)}")
+    return unsupported
+
+
+def _link_compiled(rule, work, op, a, b):
+    """_link, its type rule and its operator's function worked out once (at compile)."""
+    _checked(rule, [a, b])
+    if _unknown(a, b):
+        return _Unknown(_unknown(a, b).name, BOOL)
+    if work is None:                             # an operator no table holds: the error _link raises
+        return (_EQUALITY | _MEMBERSHIP)[type(op)](a, b)
+    return work(a, b)
 
 
 def _link(node, op, a, b):

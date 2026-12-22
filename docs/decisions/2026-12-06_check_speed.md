@@ -90,6 +90,7 @@ Measured with py-spy (sampling, no slowdown) and cProfile on #429's branch:
 | 8 | **A formula's fixed facts once per text** (`formula._floats_in` walks the tree each evaluation) | About 3% of a check | Low | Proposed |
 | 9 | **A solid's plan once per exact solid across checks** (`measure._projection`, kept per check today) | A check again: about 14% of Europa's zoning | Low (as 1) | Proposed |
 | 10 | **What a row waits on, once per distinct set of facts** (`parts._stop_kept`: `_stop` kept by the rule's formula texts, whether it is a flag, and the value, type and kind of each measure they name; kind 1) | Twelve-unit check again 26.3 s to 8.2 s (1 run each, a loaded VM); its re-check asked 16,770 questions, 2,158 distinct | Low: the key is everything `_stop` reads; pinned (`test_stops_kept`) | PR #593 (GOD-143) |
+| 11 | **Each formula made into Python functions once** (`formula._compiled`: the tree made once per text into nested functions doing exactly what `_eval` does at each node, in the same order; kind 2) | On its own, without #593: twelve-unit check again 26.3 s to 13.8 s (1 run each, a loaded VM) | Low: `_eval` kept as the definition, set against the compiled one on every formula of every rulebook (`test_formula_kept`) | PR #594 (GOD-144) |
 
 ## Checking one level at a time (GOD-6)
 
