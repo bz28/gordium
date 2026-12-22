@@ -827,8 +827,8 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
         r, o = by_id.get(rid), by_id.get(other)
         if r is None or o is None or r not in placed or o not in placed or r.raw.get("level") != o.raw.get("level"):
             continue
-        if any(rid in pair and all(i in by_id and by_id[i].raw.get("level") == r.raw.get("level") for i in pair) for pair in side):
-            continue                            # the read has found a room beside it since: its own cards speak
+        if frozenset((rid, other)) in side:
+            continue                            # the read has found that very room beside it since: its own card speaks
         side.setdefault(frozenset((rid, other)), [])        # no wall read between them: never a pass by itself
         named[rid] = o
     pairs_of_wall = {}
@@ -939,7 +939,10 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
         beside = found.get(r.id, set())
         if r.raw.get("level") in beside or beside and not others or len(placed) == 1 and not read.get("unread_levels"):
             continue
-        cards.append(_no_neighbour(r, others, said["beside"].get(r.id) if said["beside"].get(r.id) in (YES, NO) else None, same_floor(r)))
+        card = _no_neighbour(r, others, said["beside"].get(r.id) if said["beside"].get(r.id) in (YES, NO) else None, same_floor(r))
+        if said["beside"].get(r.id) not in (None, YES, NO) and r.id not in named:      # the room named is gone, or not on this floor now
+            card["notes"] = [*card.get("notes", []), "The room you named as sharing a wall with it isn't placed on this floor any more: say again"]
+        cards.append(card)
     for rid, o in named.items():                # the wall the architect named: its card carries the question, so it can be answered again
         r = by_id[rid]
         ask = _beside_ask(r, True, o.id, same_floor(r))
