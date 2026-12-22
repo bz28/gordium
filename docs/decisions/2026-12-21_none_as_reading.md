@@ -26,13 +26,14 @@ be drawn. So:
      un-ticked, a level's No rooms on this level, the form's own Save, an undo) drops every reading
      (`NoneReadings.AfterChange`); the next check reads them again;
    - what changes with no change event (the design option being edited, the phases, which worksets are open, the
-     links, the bound parameters: the add-in's `KeptContext`, as for a kept answer) is held with the readings, and they
-     are offered only while it is the same (`NoneReadings.Current`); where it can't be relied on (a workshared project,
-     one with links) no reading is offered;
+     links, the bound parameters: the add-in's `ReadingsContext`, kept only where the read's own `KeptContext` still
+     holds) is held with the readings, and they are offered only while it is the same (`NoneReadings.Current`); where
+     it can't be relied on (a workshared project, one with links) no reading is offered;
    - each kind declares the Setup answers it rests on (`NoneReadings.Kinds`' `RestsOn`: its own tick; for the ramp and
      the two devices Gordium: These are all the stairs and Gordium: No stairs, since they are read from the stairs the
      add-in sends as every stair only while the first is Yes; for the basement Gordium: Toposolid is finished ground,
-     since the ground at openings is read only from a Toposolid taken as finished). The check's answers are kept with
+     since the ground at openings is read only from a Toposolid taken as finished, and Gordium: No stairs, since it
+     reads each stair's foot). The check's answers are kept with
      the readings (`NoneReadings.Hold`), and a reading whose answer the form shows changed, not yet saved, is dropped
      (`NoneReadings.Current`);
    - the click states only what the form offers when it is clicked (`ChecklistFromModel.StillOffered`), never a

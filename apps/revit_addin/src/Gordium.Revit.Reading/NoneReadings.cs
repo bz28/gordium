@@ -21,8 +21,9 @@ public static class NoneReadings
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark, IReadOnlyList<MarkDefinition> RestsOn)> Kinds =
     [
         // the basement's reading compares rooms' floors with the ground read at openings, which the add-in reads only
-        // from a Toposolid taken as finished ground (GroundReader: Gordium: Toposolid is finished ground)
-        ("basement", Marks.NoBasements, [Marks.NoBasements, Marks.ToposolidFinished]),
+        // from a Toposolid taken as finished ground (GroundReader: Gordium: Toposolid is finished ground), and with each
+        // stair's foot, read from the stairs sent (none sent beside a No stairs ticked: kept on that answer too)
+        ("basement", Marks.NoBasements, [Marks.NoBasements, Marks.ToposolidFinished, Marks.NoStairs]),
         ("ramp", Marks.NoRamps, [Marks.NoRamps, Marks.AllStairs, Marks.NoStairs]),
         ("alternating_tread_device", Marks.NoAlternatingTreadDevices, [Marks.NoAlternatingTreadDevices, Marks.AllStairs, Marks.NoStairs]),
         ("ships_ladder", Marks.NoShipLadders, [Marks.NoShipLadders, Marks.AllStairs, Marks.NoStairs]),
@@ -35,7 +36,8 @@ public static class NoneReadings
     public sealed record Held(IReadOnlyDictionary<Guid, string> Readings, IReadOnlyDictionary<Guid, string> RestedOn, string? Context);
 
     /// <summary>Keeps <paramref name="readings"/> with each answer its kind rests on (<c>RestsOn</c>), as
-    /// <paramref name="model"/> (the model the check was sent from) held them, and the <paramref name="context"/> it was
+    /// <paramref name="model"/> (the project's marks as read when the check's answer is shown; a check gone stale while it
+    /// ran keeps no readings, so they are the marks it was read with) held them, and the <paramref name="context"/> it was
     /// read in.</summary>
     public static Held Hold(IReadOnlyDictionary<Guid, string> readings, RevitModel model, string? context)
     {

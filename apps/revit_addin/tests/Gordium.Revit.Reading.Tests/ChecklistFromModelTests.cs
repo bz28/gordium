@@ -608,12 +608,13 @@ public sealed class ChecklistFromModelTests
             Assert.False(items.Single(i => i.Mark == m).Hint is { ReadNone: true });
         }
         // the same set in Revit and the form reopened (no draft), or cleared, or Gordium: No stairs stated: dropped too
+        // (review round 3: No stairs drops the basement's as well)
         var no = all with { ProjectMarks = new Dictionary<Guid, MarkValue>(all.ProjectMarks) { [Marks.AllStairs.Guid] = new(true, Integer: 0) } };
         Assert.Equal([Marks.NoBasements.Guid], NoneReadings.Current(held, no, null, "read").Keys);
         Assert.Equal([Marks.NoBasements.Guid], NoneReadings.Current(held, placed, null, "read").Keys);
         var noStairs = new SetupDraft();
         noStairs.Choose(Marks.NoStairs, "Yes");
-        Assert.Equal([Marks.NoBasements.Guid], NoneReadings.Current(held, all, noStairs, "read").Keys);
+        Assert.Empty(NoneReadings.Current(held, all, noStairs, "read"));     // the basement's too: it reads stair feet
         // chosen back as it was: offered again (the answers are compared, not "touched")
         var back = new SetupDraft();
         back.Choose(Marks.AllStairs, "Yes");

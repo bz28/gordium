@@ -96,6 +96,23 @@ public sealed class CheckProjectCommand : IExternalCommand
     /// (CheckRead.Bindings) and the phase checked. Null (never kept) for a workshared project (a reload from central), a
     /// project with a linked model or CAD file (reloaded with no change Gordium can rely on: CheckRead.HasLinks, as
     /// ReadCache treats it; skeptic round 1) or one that can't be read.</summary>
+    /// <summary>What a reading of none is held with (NoneReadings.Held.Context; GOD-162): the model's state no change
+    /// event marks (CheckRead.Settled: the design option, phases, worksets, links) and the parameters bound, compared at
+    /// every form screen, so lighter than <see cref="KeptContext"/> (no phase checked, which follows from the phases and
+    /// the elements: an element changed drops the readings anyway, NoneReadings.AfterChange). Null (never offered) where
+    /// it can't be relied on, as for a kept answer: a workshared project, one with links, one that can't be read.</summary>
+    internal static string? ReadingsContext(Document doc)
+    {
+        try
+        {
+            return doc.IsWorkshared || CheckRead.HasLinks(doc) ? null : $"{CheckRead.Settled(doc)}|{CheckRead.Bindings(doc)}";
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
     internal static string? KeptContext(Document doc)
     {
         try
@@ -718,9 +735,9 @@ public sealed class CheckProjectCommand : IExternalCommand
                          rules: run.Model is not null && !stale ? run.Model.SetupFactRules : null,
                          // a reading of none only from a check that isn't stale (it may suggest a statement)
                          readings: run.Model is not null && !stale ? run.Model.NoneReadings : null,
-                         // offered only while the model's state no event marks is the one read (KeptContext, as the
-                         // kept answer: never for a workshared project or one with links)
-                         readingsContext: KeptContext(doc) is { } readNow && readNow == readContext ? readNow : null);
+                         // offered only while the model's state no event marks is the one read (the read's own
+                         // KeptContext still the same now; never for a workshared project or one with links)
+                         readingsContext: KeptContext(doc) is { } readNow && readNow == readContext ? ReadingsContext(doc) : null);
         // the code the check said governs, for the Setup form's Code that governs (while its deciding facts stand)
         SetupRun.CheckedUnder(doc, run.Model is not null && !stale ? run.Model.Code : null, marks);
         // "Check zoning only" (some of the five facts left blank: decision 1): the results shown for Zoning alone, every other

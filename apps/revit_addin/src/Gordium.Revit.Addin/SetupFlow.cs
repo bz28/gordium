@@ -77,7 +77,8 @@ internal static class SetupRun
                                                              // each reading only while the answers it rested on stand (#572 fix)
                                                              // and while the model's state no event marks is as read
                                                              _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
-                                                                 ? NoneReadings.Current(none, _model!, Draft, CheckProjectCommand.KeptContext(_doc)) : null);
+                                                                 ? NoneReadings.Current(none, _model!, Draft,
+                                                                       none.Context is null ? null : CheckProjectCommand.ReadingsContext(_doc)) : null);
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
