@@ -39,7 +39,7 @@ def test_the_sample_shape_offers_all_four_and_never_claims_them():
     assert set(got) == {"basement", "ramp", "alternating_tread_device", "ships_ladder"}
     assert got["ramp"].startswith("each of the 2 rooms has its floor read on its slab")
     assert "outside 2 openings" in got["basement"] and "3.0 in or more" in got["basement"]
-    assert got["ships_ladder"].startswith("the 1 flight drawn (every stair, as stated) is within a stairway's limits")
+    assert got["ships_ladder"].startswith("the only flight drawn (every stair, as stated) is within a stairway's limits")
     # review round 3: each device's reading says what that device is
     assert "R318.7.13.1" in got["ships_ladder"] and "alternating tread device" not in got["ships_ladder"]
     assert got["alternating_tread_device"].endswith("an alternating tread device is 50 to 70 degrees (BCNYS 202)")

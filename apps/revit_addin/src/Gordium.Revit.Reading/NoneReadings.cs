@@ -12,9 +12,9 @@ public static class NoneReadings
     /// while each of those answers is as it was at the check that read it (<see cref="Current"/>): the ramp and the two
     /// devices are read from the stairs, which the add-in sends as every stair only while Gordium: These are all the
     /// stairs is Yes (InteriorReader; none_readings.py `_stairs`, `_ramp`), and Gordium: No stairs empties that list;
-    /// a kind is read only while the description states nothing of it, a No tick being stated as a none (none_readings
-    /// `_claimed`), so each rests on its own tick too
-    /// (review of #572: the architect set These are all the stairs to No after the check, and the card still offered
+    /// never its own tick: answered in the form, either way, the line is offered nowhere (it isn't blank), and the
+    /// reading kept holds the line's place first on the card rather than dropping it under "N more" as it is clicked
+    /// (Revit eval of #572); saved, the change drops every reading (review of #572: the architect set These are all the stairs to No after the check, and the card still offered
     /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). A new kind declares every Setup
     /// answer its reading reads. What it reads from the drawing (an element's Not a stair, a level's No rooms on this
     /// level) is covered by <see cref="AfterChange"/>: any change to the model drops every reading; what changes with no
@@ -24,10 +24,10 @@ public static class NoneReadings
         // the basement's reading compares rooms' floors with the ground read at openings, which the add-in reads only
         // from a Toposolid taken as finished ground (GroundReader: Gordium: Toposolid is finished ground), and with each
         // stair's foot, read from the stairs sent (none sent beside a No stairs ticked: kept on that answer too)
-        ("basement", Marks.NoBasements, [Marks.NoBasements, Marks.ToposolidFinished, Marks.NoStairs]),
-        ("ramp", Marks.NoRamps, [Marks.NoRamps, Marks.AllStairs, Marks.NoStairs]),
-        ("alternating_tread_device", Marks.NoAlternatingTreadDevices, [Marks.NoAlternatingTreadDevices, Marks.AllStairs, Marks.NoStairs]),
-        ("ships_ladder", Marks.NoShipLadders, [Marks.NoShipLadders, Marks.AllStairs, Marks.NoStairs]),
+        ("basement", Marks.NoBasements, [Marks.ToposolidFinished, Marks.NoStairs]),
+        ("ramp", Marks.NoRamps, [Marks.AllStairs, Marks.NoStairs]),
+        ("alternating_tread_device", Marks.NoAlternatingTreadDevices, [Marks.AllStairs, Marks.NoStairs]),
+        ("ships_ladder", Marks.NoShipLadders, [Marks.AllStairs, Marks.NoStairs]),
     ];
 
     /// <summary>The readings of one check with the answers they rested on then (<see cref="Hold"/>), kept until the
@@ -62,13 +62,9 @@ public static class NoneReadings
         var still = new Dictionary<Guid, string>();
         if (held is null || held.Context is null || held.Context != context)
             return still;
-        // its own line answered as the reading says (Yes: has none, the click's answer) keeps it: offered nowhere then
-        // (Suggested and HintWords skip an answered line), only so the line keeps its place first on the card rather
-        // than dropping under "N more" out of sight once clicked (review of #572's eval fix); answered No, it goes
         foreach (var (_, mark, restsOn) in Kinds)
             if (held.Readings.TryGetValue(mark.Guid, out var words)
-                && restsOn.All(m => held.RestedOn.TryGetValue(m.Guid, out var then)
-                                    && (then == Answer(m, model, draft) || m == mark && Answer(m, model, draft) == "Yes")))
+                && restsOn.All(m => held.RestedOn.TryGetValue(m.Guid, out var then) && then == Answer(m, model, draft)))
                 still[mark.Guid] = words;
         return still;
     }

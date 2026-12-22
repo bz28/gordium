@@ -143,7 +143,7 @@ def _stairs(description: dict) -> str | None:
     n = len(stairs)
     # the law's limits and what was measured said apart (Revit eval of #572: "at most 34 degrees" beside the two limits
     # read as a third limit; it is the steepest flight measured)
-    return (("the 1 flight drawn (every stair, as stated) is" if n == 1 else
+    return (("the only flight drawn (every stair, as stated) is" if n == 1 else
              f"each of the {n} flights drawn (every stair, as stated) is") + " within a stairway's "
             f"limits (RCNYS R318.7.5: risers at most {RISER_MOST:g} in, treads at least {TREAD_LEAST:g} in); measured: "
             + (f"its riser {round(highest, 2):g} in, its tread {round(shallowest, 2):g} in, {steepest:.0f} degrees" if n == 1 else
