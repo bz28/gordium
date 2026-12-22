@@ -3083,7 +3083,7 @@ labels:
     label: reference
     topic: definitions
     reason: 'Defines FLAMMABLE LIQUID and its Classes IA, IB and IC by flash point and boiling point: how a liquid is classed,
-      a word Table 307.1(1) uses; no requirement on a building.'
+      a term 307.4, 307.5 and Table 307.1(1) use; no requirement on a building.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 46
@@ -3093,8 +3093,8 @@ labels:
       quote: '[F] FLAMMABLE LIQUID. A liquid having a closed cup flash point below 100°F (38°C).'
     piece_sha256: 4f50018486dcc5bc8d60d88af66a445049dd6eb1b6a69c353378d2396866bb80
     notes: 'Drafted by hand in a Claude Code session (2026-12-22); no recorded labeling run. Chapter 3 (docs/decisions/2026-12-22_ny_building_chapter_3.md):
-      a term its sections print in roman type, not italics, so Section 201.1 doesn''t strictly give it this meaning there;
-      brought in by the roman-type match.'
+      a term 307.4 and 307.5 print in italics inside a shared phrase ("flammable or combustible liquids"), which the italics
+      reader doesn''t match (sources.yaml italic_not_defined), and Table 307.1(1) prints in roman.'
     drafted_by: claude_code/claude-fable-5-2
     status: draft
   202:flammable_solid:

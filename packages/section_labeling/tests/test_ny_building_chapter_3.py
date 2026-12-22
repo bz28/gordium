@@ -90,9 +90,13 @@ def test_a_definition_printed_only_in_roman_type_says_so():
     used = {u.removeprefix("202:") for p in PIECES.values() for u in p.get("uses") or []}
     new = {pid for pid, e in LABELS.items() if pid.startswith("202:")
            and "2026-12-22_ny_building_chapter_3.md" in " ".join(e["notes"].split())}
-    roman = {pid for pid in new if pid.removeprefix("202:") not in used}
-    assert (len(new), len(roman)) == (30, 9)
-    for pid in new:
+    # 307.4 and 307.5 print "flammable or combustible liquids" in italics: the italics reader matches no shared phrase,
+    # so FLAMMABLE LIQUID is in no `uses` though the book prints it in italics (review round 2)
+    shared = "202:flammable_liquid"
+    assert shared in new and "print in italics inside a shared phrase" in LABELS[shared]["notes"]
+    roman = {pid for pid in new - {shared} if pid.removeprefix("202:") not in used}
+    assert (len(new), len(roman)) == (30, 8)
+    for pid in new - {shared}:
         assert ("roman type" in LABELS[pid]["notes"]) == (pid in roman), pid
         assert ("by the book's italics" in LABELS[pid]["notes"]) == (pid not in roman), pid
 
@@ -117,3 +121,13 @@ def test_the_plan_links_only_files_that_exist_and_leaves_accumulatively_open():
     assert '"shall be applied accumulatively"' in text and "not settled here" in text and "multiply" not in text
     assert "space_occupant_load" in text and "None exists yet" not in text
     assert "part of 1 of its 16 pages" in text
+
+
+def test_the_readme_lists_the_sections_chapter_3_cites_that_are_not_brought_in():
+    """Review round 2: the README's Chapter 3 line named the Fire Code where 309.2 cites Table 414.2.5.1 and 311.1.2
+    cites Section 413, and left out most of 412.4 (a residential aircraft hangar's height and area limits)."""
+    readme = (NY / "README.md").read_text(encoding="utf-8")
+    line = next(x for x in readme.splitlines() if x.startswith("- Chapter 3's (no rule reads them yet):"))
+    for cited in ("406.3", "406.6", "406.7", "406.8", "411's other parts", "412.3", "412.4.3 to 412.4.5",
+                  "413 (combustible storage: 311.1.2)", "Table 414.2.5.1", "309.2", "416", "423.5", "430", "P2904"):
+        assert cited in line, cited
