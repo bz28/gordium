@@ -34,8 +34,26 @@ def _zones(layout):
         x0, y0, x1, y1 = engine.floor.bounds
         points = [(x0 + i * 4.0 + 0.37, y0 + j * 4.0 + 0.21) for i in range(int((x1 - x0) / 4) + 1)
                   for j in range(int((y1 - y0) / 4) + 1)]
+        points += _on_rings(engine)
         points = [p for p in points if engine.covers(p) and not engine.inside(p)]
         out.append((got, zone, engine, centres, points))
+    return out
+
+
+OFF = (-1e-6, -5e-7, 0.0, 5e-7, 1e-6, 1.0000001e-6, 2e-6, 1e-3, 0.05)   # in, off a ring's circle (review round 1)
+
+
+def _on_rings(engine) -> list:
+    """Points on and just off each ring's circle at each of its nodes' angles: where a way is as short as the ring's
+    lower figure allows (its tangent nil or a hair long, its arc nil), so a figure too high by a thousandth of an
+    inch is caught (review round 1: the grid alone let one ten inches too high through)."""
+    out = []
+    for k, ring in enumerate(engine._base[1]):
+        c = engine.rings[k]
+        for ang, _ in ring:
+            for off in OFF:
+                d = engine.r + off
+                out.append((float(c[0]) + d * math.cos(ang), float(c[1]) + d * math.sin(ang)))
     return out
 
 
@@ -105,7 +123,7 @@ def test_a_ring_is_left_out_only_when_surely_longer():
     for layout in (table_room, column_room):
         for _, _, engine, centres, points in _zones(layout):
             on = engine._base[1]
-            for p in points[::2]:
+            for p in points[::2] + [q for q in _on_rings(engine) if engine.covers(q) and not engine.inside(q)]:
                 for t in centres:
                     D = engine._base[2][t]
                     low = engine.low_ways(p, engine.ring_floors(t))

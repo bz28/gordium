@@ -43,8 +43,7 @@ from shapely.ops import substring, unary_union
 from model_measurement.routes import dead_ends
 from model_measurement.routes.floor import SAME
 from model_measurement.routes.paths import (EPS, FIRST_RINGS, TIE, Route, StoryRoutes, Tied, Tight, _down,
-                                            _piece_length, _show,
-                                            _tidy, exact)
+                                            _piece_length, _ring_floors, _show, _tidy, exact)
 from model_measurement.routes.remote import Remote, farthest
 from model_measurement.routes.stops import Stop, plan_piece_words
 
@@ -448,18 +447,27 @@ class _Prepared:
                            for length, n1, _, q, ang, sweep in ways]
         return [w for k in sorted(ks) for w in memo[k]]
 
+    def _floors(self, t) -> np.ndarray:
+        """Each ring's least distance to t from its nodes, from this graph's own copy (the one `_tight` walks;
+        review round 1: never another graph the engine may be prepared with later)."""
+        memo = self.__dict__.setdefault("_ring_floors", {})
+        if t not in memo:
+            memo[t] = _ring_floors(self.on, self.dist[t])
+        return memo[t]
+
     def _near_firsts(self, p, t, D, straight) -> list:
         """`firsts(p)` less the rings none of whose ways can be tied for the shortest to t: a ring whose every way
         is surely longer (`_Leg.low_ways`) than a way already found plus TIE can't hold a tied one, and `_tight`
         reads no way longer than the shortest plus TIE. Rings are worked nearest first."""
         e = self.engine
-        low = e.low_ways(p, e.ring_floors(t))
+        low = e.low_ways(p, self._floors(t))
         open_ = [k for k in np.argsort(low, kind="stable").tolist() if self.on[k] and math.isfinite(low[k])]
         bar, worked = straight, []
         while open_ and low[open_[0]] <= bar + TIE:
             take = [k for k in open_ if low[k] <= bar + TIE] if math.isfinite(bar) else open_[:FIRST_RINGS]
             worked += take
-            open_ = [k for k in open_ if k not in set(take)]
+            taken = set(take)
+            open_ = [k for k in open_ if k not in taken]
             bar = min([bar] + [length + D[n] for length, _, n in self.firsts_of(p, take)])
         return self.firsts_of(p, sorted(worked))
 

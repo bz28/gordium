@@ -514,9 +514,7 @@ class _Leg:
         target on the graph built once."""
         floors, key = self._floors, tuple(map(float, t))
         if key not in floors:
-            D = self._base[2][key]
-            floors[key] = np.array([min((D[n] for _, n in ring), default=math.inf) for ring in self._base[1]],
-                                   dtype=float)
+            floors[key] = _ring_floors(self._base[1], self._base[2][key])
         return floors[key]
 
     def low_ways(self, p, floor) -> np.ndarray:
@@ -525,7 +523,9 @@ class _Leg:
         and a share of the figures' size (far above the floats' error in either sum)."""
         if not len(self.rings):
             return np.zeros(0)
-        reach = np.hypot(self.rings[:, 0] - p[0], self.rings[:, 1] - p[1]) - self.r
+        # a point within EPS outside a ring's circle counts as on it (a way of length 0: `_tangents`), so the reach is
+        # taken EPS short (review round 1: without it the margin rested on PRUNE_SLACK being EPS exactly)
+        reach = np.hypot(self.rings[:, 0] - p[0], self.rings[:, 1] - p[1]) - self.r - EPS
         low = np.maximum(reach, 0.0) + floor
         size = abs(p[0]) + abs(p[1]) + np.where(np.isfinite(floor), np.abs(floor), 0.0) + self.r
         return low - (PRUNE_SLACK + ROUNDING * size)
@@ -630,6 +630,11 @@ class _Leg:
         mids = [a0 + (x0 + x1) / 2 for x0, x1 in zip(marks, marks[1:])]
         return bool(shapely.covers(self.cover, shapely.points(
             [(c[0] + r * math.cos(mid), c[1] + r * math.sin(mid)) for mid in mids])).all())
+
+
+def _ring_floors(on, D) -> np.ndarray:
+    """For each ring (its nodes `on`), the least of D over its nodes (inf where it has none)."""
+    return np.array([min((D[n] for _, n in ring), default=math.inf) for ring in on], dtype=float)
 
 
 def _dijkstra(adj, source) -> list:
