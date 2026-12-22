@@ -45,7 +45,7 @@ def _frame(page: Page, info: dict, number: str, title: str, n: int, of: int) -> 
     page.line(x0, EDGE, x0, h - EDGE, stroke=INK, lw=1.2)
     pad, x, y = 8, x0 + 8, EDGE + 8
     room = TB_W - 2 * pad
-    # the warning first, boxed: the rules are drafts (approval deferred, CLAUDE.md principle 2)
+    # the warning first, boxed: verify before submission
     lines = wrap(DISCLAIMER, 9, room - 8, bold=True)
     box_h = 12 + 11 * len(lines)
     page.rect(x, y, room, box_h, stroke="#b3261e", fill="#fbe3e1", lw=1.0)

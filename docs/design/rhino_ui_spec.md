@@ -257,7 +257,6 @@ H5 [code] **"–"** means only not checked (needs input, or not in this release)
 ## I. Zoning report (button "Zoning report…")
 
 I1 [code] **The report** is the architects'-format workbook from PR 10, plus:
-- the draft-rulebook label;
 - the lot source and grade source;
 - the summary (D3, identical text);
 - the not-checked and not-covered lists;

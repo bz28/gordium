@@ -49,7 +49,7 @@ def _csv(headers: list[str], rows: list[list]) -> bytes:
 
 
 def _stamped(headers: list[str], rows: list[list], project: dict) -> tuple[list[str], list[list]]:
-    """Every CSV row also says which project, which day, and that the rules are drafts: a CSV attached on its own
+    """Every CSV row also says which project, which day, and to verify it before submission: a CSV attached on its own
     never reads as final."""
     extra = ["Project", "Date", "Status"]
     stamp = [project["title"], project["date"], sheets_mod.DISCLAIMER]
