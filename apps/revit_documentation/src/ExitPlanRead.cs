@@ -29,6 +29,7 @@ internal static class ExitPlanRead
             .Select(r => doc.GetElement(r!["id"]!.GetValue<string>())).OfType<Room>().ToList();
         var ids = listed.Select(r => r.UniqueId).ToHashSet();
         var floors = new JsonArray();
+        var on = read["levels"]!.AsArray().Select(l => doc.GetElement(l!["id"]!.GetValue<string>())).OfType<Level>().Select(l => l.Id).ToHashSet();
         foreach (var l in read["levels"]!.AsArray())
         {
             if (doc.GetElement(l!["id"]!.GetValue<string>()) is not Level level)
@@ -37,7 +38,7 @@ internal static class ExitPlanRead
             {
                 ["level"] = level.UniqueId,
                 ["rooms"] = new JsonArray([.. listed.Where(r => r.LevelId == level.Id).Select(r => (JsonNode)Outline(doc, r))]),
-                ["doors"] = Doors(doc, level, phase, ids),
+                ["doors"] = Doors(doc, level, phase, ids, on),
                 ["fixed"] = Things(doc, level, phase),
             });
         }
@@ -76,34 +77,59 @@ internal static class ExitPlanRead
         && (phase is null ? e.DemolishedPhaseId == ElementId.InvalidElementId : e.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New);
 
     /// <summary>The level's doors: where each stands, how wide it is, how thick its wall is, and the rooms Revit says it
-    /// opens from and to in the phase read (null: no room there, outside or a space with none placed).</summary>
-    private static JsonArray Doors(Document doc, Level level, Phase? phase, HashSet<string> ids)
+    /// opens from and to in the phase read (null: no room there, outside or a space with none placed). The same doors as
+    /// step 07 reads: a door belongs to the floor of the rooms it joins, and a curtain-wall door (no point of its own) stands
+    /// at the middle of its box. A door that can't be placed is still listed, with no place, so its room says so.</summary>
+    private static JsonArray Doors(Document doc, Level level, Phase? phase, HashSet<string> ids, HashSet<ElementId> on)
     {
         var doors = new JsonArray();
-        foreach (var d in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>())
+        foreach (var d in new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Doors).OfClass(typeof(FamilyInstance)).Cast<FamilyInstance>()
+                     .Where(d => d.SuperComponent is null).OrderBy(d => d.Id.Value))
         {
-            if (d.LevelId != level.Id || !Stands(d, phase) || d.Location is not LocationPoint { Point: { } p })
+            if (!Stands(d, phase))
                 continue;
             string? Side(Room? r) => r is not null && ids.Contains(r.UniqueId) ? r.UniqueId : null;
             Room? from, to;
             try { (from, to) = phase is null ? (d.FromRoom, d.ToRoom) : (d.get_FromRoom(phase), d.get_ToRoom(phase)); }
             catch (Autodesk.Revit.Exceptions.ApplicationException) { continue; }       // a door Revit gives no rooms for isn't read
-            if (Side(from) is null && Side(to) is null)
+            if (Side(from) is null && Side(to) is null || DoorLevel(d, from, to, on) != level.Id)
                 continue;
-            var width = d.get_Parameter(BuiltInParameter.DOOR_WIDTH) ?? d.Symbol?.get_Parameter(BuiltInParameter.DOOR_WIDTH)
-                ?? d.Symbol?.get_Parameter(BuiltInParameter.FAMILY_WIDTH_PARAM);
+            var p = d.Location is LocationPoint { Point: { } point } ? point : d.get_BoundingBox(null) is { } box ? (box.Min + box.Max) / 2 : null;
             var mark = d.get_Parameter(BuiltInParameter.ALL_MODEL_MARK)?.AsString();
             doors.Add(new JsonObject
             {
                 ["id"] = d.UniqueId,
                 ["name"] = string.IsNullOrWhiteSpace(mark) ? "A door" : "Door " + mark.Trim(),
-                ["at"] = Point(p),
-                ["width_ft"] = width is { StorageType: StorageType.Double, HasValue: true } ? width.AsDouble() : null,
-                ["wall_ft"] = d.Host is Wall { Width: > 0 } wall ? wall.Width : null,
+                ["at"] = p is null ? null : Point(p),
+                ["width_ft"] = Length(d, BuiltInParameter.DOOR_WIDTH, BuiltInParameter.FAMILY_WIDTH_PARAM, "Width"),
+                // a curtain wall has no thickness of its own: the door standing in it is the wall there
+                ["wall_ft"] = d.Host is Wall { Width: > 0 } wall ? wall.Width
+                    : Length(d, BuiltInParameter.DOOR_THICKNESS, BuiltInParameter.FAMILY_THICKNESS_PARAM, "Thickness"),
                 ["rooms"] = new JsonArray(Side(from), Side(to)),
             });
         }
         return doors;
+    }
+
+    /// <summary>The floor a door is read on, as step 07 has it: its own level when a room beside it is on it (or none is
+    /// beside it), else a level of the read that one of those rooms is on (an entrance door hosted on the level below its hall).</summary>
+    internal static ElementId DoorLevel(FamilyInstance d, Room? from, Room? to, HashSet<ElementId> on)
+    {
+        var beside = new[] { from?.LevelId, to?.LevelId }.Where(l => l is not null && l != ElementId.InvalidElementId).Select(l => l!).ToList();
+        if (d.LevelId != ElementId.InvalidElementId && (beside.Count == 0 || beside.Contains(d.LevelId)))
+            return d.LevelId;
+        return beside.FirstOrDefault(on.Contains) ?? (d.LevelId != ElementId.InvalidElementId ? d.LevelId : beside.FirstOrDefault() ?? ElementId.InvalidElementId);
+    }
+
+    /// <summary>A door's length that has a value: the door's own, then its type's, by each built-in parameter in turn and
+    /// then by name. A parameter that is there with no value is passed over (the width is on the type in most families).</summary>
+    internal static double? Length(FamilyInstance d, BuiltInParameter first, BuiltInParameter second, string named)
+    {
+        foreach (var e in new Element?[] { d, d.Symbol })
+            foreach (var q in new[] { e?.get_Parameter(first), e?.get_Parameter(second), e?.LookupParameter(named) })
+                if (q is { StorageType: StorageType.Double, HasValue: true } && q.AsDouble() > 0)
+                    return q.AsDouble();
+        return null;
     }
 
     /// <summary>A straight wall as its own rectangle (a wall running at an angle would else fill the box round it).</summary>
