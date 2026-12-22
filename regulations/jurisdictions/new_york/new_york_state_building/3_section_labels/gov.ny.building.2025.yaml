@@ -33648,8 +33648,7 @@ labels:
   Table 1106.2(1):
     label: rule
     topic: accessibility
-    reason: 'The minimum accessible parking spaces by the total provided, 1 for up to 25 to 20 plus one for each 100 over
-      1,000: the numbers 1106.2 reads.'
+    reason: 'The minimum accessible parking spaces by the total provided, 1 for up to 25 to 20 plus one for each 100, or fraction of it, over 1,000: the numbers 1106.2 reads.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 365
@@ -33664,8 +33663,7 @@ labels:
   Table 1106.2(2):
     label: rule
     topic: accessibility
-    reason: 'The minimum accessible parking spaces at a shopping center or facility, 1 for up to 20 to 20 plus one for each
-      100 over 1,000: the numbers 1106.2''s exception 2 reads.'
+    reason: 'The minimum accessible parking spaces at a shopping center or facility, 1 for up to 20 to 20 plus one for each 100, or fraction of it, over 1,000: the numbers 1106.2''s exception 2 reads.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 366
@@ -34447,8 +34445,7 @@ labels:
   Table 1108.6.1.1:
     label: rule
     topic: accessibility
-    reason: 'The Accessible units required by the total provided, without and with roll-in showers, 1 for up to 25 units to
-      30 plus 2 for each 100 over 1,000: the numbers 1108.6.1.1, 1108.6.2.3.1 and 1108.6.3.1 read.'
+    reason: 'The Accessible units required by the total provided, without and with roll-in showers, 1 for up to 25 units to 30 plus 2 for each 100, or fraction of it, over 1,000: the numbers 1108.6.1.1, 1108.6.2.3.1 and 1108.6.3.1 read.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 369
@@ -34516,9 +34513,7 @@ labels:
   1108.6.2.2:
     label: rule
     topic: accessibility
-    reason: 'Apartment houses, monasteries and convents have the Type A and Type B units 1108.6.2.2.1 and 1108.6.2.2.2 require;
-      bedrooms in monasteries and convents count as units, one for each sleeping unit they are grouped in: a requirement whose
-      numbers are in the parts under it.'
+    reason: 'Apartment houses, monasteries and convents have the Type A and Type B units 1108.6.2.2.1 and 1108.6.2.2.2 require; every bedroom in a monastery or convent counts as a unit in the total, but where bedrooms are grouped into sleeping units only one in each counts toward the Type A units required: a requirement whose numbers are in the parts under it.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 369
@@ -34965,8 +34960,7 @@ labels:
   Table 1109.2.2.1:
     label: rule
     topic: accessibility
-    reason: 'The minimum wheelchair spaces by the capacity of seating, 1 for 4 to 25 to 36 plus 1 for each 200 over 5,000:
-      the numbers 1109.2.2.1 to 1109.2.2.3 and 1109.4.1.2 read.'
+    reason: 'The minimum wheelchair spaces by the capacity of seating, 1 for 4 to 25 to 36 plus 1 for each 200, or fraction of it, over 5,000: the numbers 1109.2.2.1 to 1109.2.2.3 and 1109.4.1.2 read.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 371
@@ -35112,8 +35106,7 @@ labels:
   Table 1109.2.7.1:
     label: rule
     topic: accessibility
-    reason: 'The minimum receivers and hearing-aid compatible receivers by the capacity of seating, 2 for 50 or less to 55
-      plus 1 for each 100 seats over 2,000: the numbers 1109.2.7.1 reads.'
+    reason: 'The minimum receivers and hearing-aid compatible receivers by the capacity of seating, 2 for 50 or less to 55 plus 1 for each 100 seats, or fraction of it, over 2,000: the numbers 1109.2.7.1 reads.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 372
@@ -35180,7 +35173,7 @@ labels:
   1109.2.9:
     label: rule
     topic: accessibility
-    reason: 'All dining and drinking floor areas are accessible and on an accessible route, with four exceptions (stories 1104.4''s exception 1 frees; a mezzanine under 25 percent of the total dining area, with the same services and decor in the accessible area; a sports facility''s tiered dining with routes to at least 25 percent and the same services on each tier; employee-only work areas): code can check the shares; the routes are a person''s check.'
+    reason: 'All dining and drinking floor areas are accessible and on an accessible route, with four exceptions (stories 1104.4''s exception 1 frees; a mezzanine under 25 percent of the total dining area, with the same services and decor in the accessible area; a sports facility''s tiered dining with routes to the accessible seating and at least 25 percent of the area, and the same services on each tier; employee-only work areas): code can check the shares; the routes are a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 373
@@ -36951,8 +36944,7 @@ labels:
   Table 1111.4.9.1:
     label: rule
     topic: accessibility
-    reason: 'The minimum accessible boat slips by the total provided, 1 for up to 25 to 12 plus 1 for every 100 over 1,000:
-      the numbers 1111.4.9.1 reads.'
+    reason: 'The minimum accessible boat slips by the total provided, 1 for up to 25 to 12 plus 1 for every 100, or fraction of it, over 1,000: the numbers 1111.4.9.1 reads.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 380

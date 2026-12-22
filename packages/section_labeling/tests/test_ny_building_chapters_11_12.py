@@ -87,6 +87,11 @@ def test_a_reason_keeps_the_law_s_conditions():
             ("1110.2.1", "only the ones those two uses require count", None), ("1112.1", "assigned to units", None),
             ("1202.5.1.1", "sunroom with thermal isolation", None), ("1202.5.1.1", "total floor area", None),
             ("1204.2.1", "sunroom with thermal isolation", None), ("1204.2.2", "porch that abuts", None),
+            # review round 3
+            ("1108.6.2.2", "every bedroom in a monastery or convent counts as a unit in the total", None),
+            ("1109.2.9", "routes to the accessible seating", None),
+            *((t, "or fraction of it", None) for t in ("Table 1106.2(1)", "Table 1106.2(2)", "Table 1108.6.1.1",
+                                                       "Table 1109.2.2.1", "Table 1109.2.7.1", "Table 1111.4.9.1")),
             ("1206.2", "entrance doors excepted", None), ("1210.3.2", "whichever is greater", None)):
         reason = " ".join(LABELS[pid]["reason"].split())
         assert words in reason, pid
