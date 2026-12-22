@@ -1041,7 +1041,7 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
         if isinstance(proved, dict):                     # two exits or more: the sampled figure proves nothing, its
             if isinstance(common, (int, float)) and isinstance(proved.get("at_most"), float):   # travel figure does
                 why = why + "; " + Stop("common_path_at_most_travel", sampled=f"{common:.2f}",
-                                        most=f"{proved['at_most']:.2f}").reason
+                                        most=f"{proved['at_most']:.2f}", whose="this space's").reason
                 common = proved["at_most"]
             else:
                 common = None
