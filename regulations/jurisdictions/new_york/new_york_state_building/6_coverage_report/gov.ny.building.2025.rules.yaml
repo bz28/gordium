@@ -3813,6 +3813,11 @@ pieces:
     rules:
     - general.bc_1011_5_4_riser_uniformity
     - general.bc_1011_5_4_tread_uniformity
+  1011.5.4.1:
+    label: flag
+    heading: Dimensional uniformity › Nonuniform height risers
+    rules:
+    - general.bc_1011_5_4_1_nonuniform_height_risers
   1011.5.5:
     label: flag
     heading: Stair treads and risers › Nosing and riser profile

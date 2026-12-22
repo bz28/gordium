@@ -46,3 +46,30 @@ def test_every_new_piece_is_a_flag_that_never_passes():
                                                             "general.bc_1011_14", "general.bc_1011_15",
                                                             "general.bc_1011_16"))]
     assert len(new) == 38 and all(r["kind"] == "flag" for r in new)
+
+
+# GOD-132's follow-up (its review, finding 1): 1011.5.4.1, nonuniform height risers, is brought in, labeled and a flag
+NONUNIFORM = "general.bc_1011_5_4_1_nonuniform_height_risers"
+
+
+def test_nonuniform_height_risers_are_brought_in_labeled_and_flagged():
+    import json
+    import yaml
+    pieces = [json.loads(line) for line in (NY / "2_extracted_text/gov.ny.building.2025.sections.jsonl")
+              .read_text(encoding="utf-8").splitlines()[1:]]
+    piece = next((p for p in pieces if p["id"] == "1011.5.4.1"), None)
+    assert piece and piece["lines"] == [[332, 54, 59]]                  # PDF p.332, lines 54 to 59
+    labels = yaml.safe_load((NY / "3_section_labels/gov.ny.building.2025.yaml").read_text(encoding="utf-8"))["labels"]
+    assert labels["1011.5.4.1"]["label"] == "flag"
+    rule = RULES[NONUNIFORM]
+    assert rule["kind"] == "flag" and rule["for_each"] == "stair"
+    assert [(s["page"], s["lines"]) for s in rule["sources"]] == [(332, [54, 59])]
+    assert rule["sources"][0]["quote"].startswith("1011.5.4.1 Nonuniform height risers.")
+
+
+@pytest.mark.parametrize("values", [{}, {"occupancy_group": "R-2", "stories_above_grade_plane": 3},
+                                    {"occupancy_group": "B", "sprinklered_903_3_1_1": True}])
+def test_nonuniform_height_risers_never_pass(values):
+    """A person's check whatever is stated: the model shows no sloping way at a flight, no riser varying along it and
+    no marking stripe."""
+    assert outcome(RULES[NONUNIFORM], values, ALLOWED) == "needs_review"
