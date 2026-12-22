@@ -147,8 +147,9 @@ def _ask_real(real, building):
     """A check with the real settling_detail, under results_only: the left-out and topics walks run each fact's first
     and last answer so (a yes and a no; one group and two groups; construction types IA and VB; a work sign beside a
     new building), the count walk its yes, so the Setup facts' working-out still meets every fact the walks state, and
-    a crash there still fails the walk. The answers between (other groups, types, levels) skip it here: the real step
-    runs with each of them in test_settling_detail_takes_every_answer_to_every_fact (GOD-120 review)."""
+    a crash there still fails the walk. The answers between (other groups, types, levels) skip it here: the Building
+    Code's real step (the only law these new-building checks run it on) runs with each of them in
+    test_settling_detail_takes_every_answer_to_every_fact (GOD-120 review)."""
     stub = setup_facts.settling_detail
     setup_facts.settling_detail = real
     try:
@@ -177,6 +178,9 @@ def test_settling_detail_takes_every_answer_to_every_fact(core, fact):
         block = {**{k: values[k] for k in code_scope.FACTS if k in values}, **stated_building}
         detail = setup_facts.settling_detail(law, measured, law_values, law_allowed, block, interior, decide)
         assert isinstance(detail, dict), (fact, v, detail)
+        # never empty: results_only's stand-in gives {}, and the real step finds 39 blank facts or more on every
+        # answer here (I-4 the fewest), so a stand-in or a step that works out nothing never passes (review round 1)
+        assert detail, (fact, v)
         assert fact not in detail, (fact, v)                                # a stated fact is never asked again
         assert set(detail) <= set(code_scope.FACTS), (fact, v, set(detail) - set(code_scope.FACTS))
         for f, d in detail.items():
