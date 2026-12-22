@@ -26,9 +26,10 @@ from __future__ import annotations
 import math
 
 from model_measurement.interior import has_none, none_readings
-from model_measurement.interior.through_floors import _feet, _levels, levels_below_rooms, rises_to_another_floor, \
+from model_measurement.interior.through_floors import HALF_STORY_FT, _feet, _levels, _room_floors, levels_below_rooms, \
     stairs_through_floors
 
+from model_measurement.routes import _levels_listed
 from model_measurement.routes.story_place import ground_of
 
 from . import code_scope, egress
@@ -119,6 +120,29 @@ def _stories_said(interior: dict, facts: dict) -> str | None:
     return stories[1].format(n=n)
 
 
+MAY_BE_MANY = "The building may have more than one story"
+
+
+def _many_stories(interior: dict, facts: dict, said: str | None) -> str | None:
+    """"{N}-story building" where the architect's or the place's count is more than one, MAY_BE_MANY where the
+    building may have more than one story (a count only at most, or one that can't be read: `said`; two or more levels
+    listed and not marked no story, routes._levels_listed; rooms on two levels, or floors of rooms more than
+    HALF_STORY_FT apart), else None (one story, as far as anything says)."""
+    stated = egress._stated_stories(interior, facts)
+    if isinstance(stated, tuple) and 1 < stated[0] <= 10 ** 6 and egress._routes_stories(interior, facts) == stated:
+        n = stated[0]
+        return f"{n:g}-story building" if isinstance(n, float) else f"{n}-story building"
+    if said or len(_levels_listed(interior)) > 1:
+        return MAY_BE_MANY
+    rooms = _room_floors(interior)
+    ft = _feet(interior) or 1.0
+    on = {r.get("level") for r, _ in rooms if isinstance(r.get("level"), (str, int))}
+    zs = [z for _, z in rooms]
+    if len(on) > 1 or zs and (max(zs) - min(zs)) * ft > HALF_STORY_FT:
+        return MAY_BE_MANY
+    return None
+
+
 def shown(interior, facts: dict | None, place=None) -> dict:
     """What the model and the lot facts show (module docstring). `interior`: the interior description
     (gordium.interior/1) or None (then only the lot facts' readings); `place`: the place's folder, whose own names say
@@ -159,13 +183,13 @@ def shown(interior, facts: dict | None, place=None) -> dict:
         if why := _safely(lambda: egress.no_stairs_refused(interior, facts, ground_of(facts, None)),
                           "the model's \"no stairs\" can't be read against its floors", unread, "no stairs"):
             _add(out["features"], SHAFTS, False, f"{why}; a stair may run through a floor")
-    if said and SHAFTS not in out["features"] and not _safely(lambda: rises_to_another_floor(interior), False, unread,
-                                                               "stairs"):
-        # one superset rule (the orchestrator's review of #603, round 2: simple and safe over special cases): a story
-        # count of more than one beside no stair the model shows reaching another floor, whatever the stairs' list
-        # holds (empty, a step, a flight that can't be read, or not sent), leaves Shafts may-be
-        _add(out["features"], SHAFTS, False,
-             f"{said}, yet no stair the model shows reaches another floor; a stair may run through a floor")
+    if SHAFTS not in out["features"]:
+        # the true superset (the orchestrator's review of #603, round 3: simple and safe over clever): a building that
+        # has, or may have, more than one story may have a stair, shaft or opening through a floor, enclosed or not;
+        # whether each is enclosed is the architect's one click, never Gordium's reading of the stairs
+        if many := _safely(lambda: _many_stories(interior, facts, said), MAY_BE_MANY, unread, "stories"):
+            _add(out["features"], SHAFTS, False, f"{many}: a stair, shaft or opening may run through a floor; confirm "
+                                                 "whether any does")
     basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:
         lowest = next((b for b in below if isinstance(b.get("elevation"), (int, float))), below[0])

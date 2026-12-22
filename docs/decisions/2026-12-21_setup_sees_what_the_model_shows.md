@@ -33,12 +33,14 @@ uses (GOD-85: about 51 rules).
      runs are one stair, and a flight whose rise can't be read beside a run reaching no floor known may be its other
      part). Stairs not sent at all (`stairs` left out: none drawn, or not read; or only `stairs_found`,
      never every stair) are never "no stairs": where the building may have more than one floor, one may run through a
-     floor (the four-unit sample, rooms on two levels and no stairs sent, shows it). One superset rule covers every
-     shape of the stairs' list (empty, a step, a flight that can't be read, or not sent): where the check is given more
-     than one story (the architect's count or the place's; a half story above the first counts) or a count that can't
-     be read (the building block's too), and no stair the model shows is read reaching another floor
-     (`through_floors.rises_to_another_floor`), Shafts may be (the orchestrator's review, round 2: simple and safe
-     over special cases). Only a building of one floor shows none
+     floor (the four-unit sample, rooms on two levels and no stairs sent, shows it). Above all of these, one superset rule
+     (the orchestrator's review, round 3: simple and safe over clever): **a building that has, or may have, more than
+     one story shows Shafts "may be"**, whatever its stairs: a count of more than one (the architect's, the place's,
+     at most, or one that can't be read; a half story counts), two or more levels listed and not marked no story, or
+     rooms on two levels. An enclosed exit stair doesn't clear it: whether every opening through a floor is enclosed
+     is the architect's one click. Its words: "{N}-story building: a stair, shaft or opening may run through a floor;
+     confirm whether any does", or "The building may have more than one story: ..." where the count is unsure. A
+     stair the model shows through a floor keeps its own words. Only a building of one floor shows none
      (a level with nothing drawn on it counts as a floor unless marked no story, `not_a_story`: a roof or datum
      level), or the architect's "no stairs" (an empty `stairs`) where the egress check takes it: where it refuses
      the claim (two or more floors, levels listed, a story count, floors a story from the ground: the routes' own

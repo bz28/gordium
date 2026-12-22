@@ -381,26 +381,3 @@ def _unread_levels(description: dict) -> list[dict]:
                             "words": f"{name or 'a level'}'s elevation can't be read, so a basement may stand there"})
     return out
 
-
-def rises_to_another_floor(description: dict) -> bool:
-    """Whether a stair the model shows (`stairs`, else `stairs_found`) is read reaching another floor: a floor known
-    more than HALF_STORY_FT above the one it starts on, or a rise of a story (STORY_FT), alone or with the runs above
-    its landings. A flight that can't be read, a step or a short run reaches none. Model_shows' superset rule reads it:
-    a story count of more than one beside no stair reaching another floor leaves Shafts may-be, whatever the stairs'
-    list holds (the orchestrator's review of #603, round 2: simple and safe over special cases)."""
-    if not isinstance(description, dict) or (ft := _feet(description)) is None:
-        return False
-    stairs = _stairs(description)
-    floors = _floors(description)
-    runs = []
-    for s in stairs if isinstance(stairs, list) else []:
-        rise = _rise(s, ft) if isinstance(s, dict) else None
-        if rise is None:
-            continue
-        bottom, top = rise
-        start = next((f[1] for f in reversed(floors) if f[1] <= bottom + REACH_FT / ft / 2), bottom)
-        if any(bottom + REACH_FT / ft / 2 < f[1] <= top + REACH_FT / ft and (f[1] - start) * ft > HALF_STORY_FT
-               for f in floors):
-            return True
-        runs.append((rise, _riser(s)))
-    return any((top - bottom) * ft >= STORY_FT for (bottom, _), top in _climbs(runs, ft).items())
