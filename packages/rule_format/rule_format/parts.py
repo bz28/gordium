@@ -1035,14 +1035,19 @@ def under_bounds(rule: dict, part: dict, own: set, known: dict, allowed: dict):
             # reads it is in `confirm` alone
             units = {m: d.get("unit") for m, d in (registry().get(kind) or {}).get("measures", {}).items()}
 
-            def amount(n, v):
-                unit = units.get(n)
-                return f"{v:.2f} {unit}" if unit in ("ft", "in") else f"{v:g}"
-            what = ", and ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} is at least {amount(n, lows[n])} at a "
+            def amount(n, v, down):
+                unit = units.get(n)          # a least rounded down, a most up: never said stronger than it is
+                if unit not in ("ft", "in"):
+                    return f"{v:g}"
+                v = math.floor(v * 100) / 100 if down else math.ceil(v * 100) / 100
+                return f"{v:.2f} {unit}"
+            # the readings the fail needs (each one whose least, set aside, no longer fails it); all where only together
+            needed = [n for n in readings if settles(tops, {m: v for m, v in lows.items() if m != n}) != "fail"]
+            what = ", and ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} is at least {amount(n, lows[n], True)} at a "
                                  f"point Gordium sampled, which can be longer than the law's own "
-                                 f"figure (at most {amount(n, tops[n])})" for n in readings)
+                                 f"figure (at most {amount(n, tops[n], False)})" for n in needed or readings)
             return ("reading", out, f"fails on Gordium's reading, to confirm, as {what}",
-                    [f"Gordium's reading, to confirm: {readings[n]}" for n in readings])
+                    list(dict.fromkeys(f"Gordium's reading, to confirm: {readings[n]}" for n in needed or readings)))
     hoped, facts = {}, []
     for n in open_:
         stated = given[n].get(IF_STATED) if isinstance(given[n].get(IF_STATED), dict) else {}

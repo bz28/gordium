@@ -166,3 +166,17 @@ def test_a_reading_floor_is_said_once_and_never_as_what_it_can_be():
     got = row(rule(THREE_EXITS), given)
     assert "can be at least" not in got["reason"] and "(at most 600)" in got["reason"]
     assert "the most Gordium counts in a room" not in got["reason"]
+
+
+
+def test_only_the_readings_a_fail_needs_are_said():
+    """Two measures with a reading least each, one over its limit and one under: only the one that fails it is said
+    (round 4 of GOD-159: the other read as failing too)."""
+    r = {"id": "t.two", "kind": "rule", "for_each": "space", "when_none": "needs_review",
+         "check": "space_occupant_load <= 500 and space_common_path <= 75"}
+    given = floored(520, 600)
+    given["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "loads"
+    given["space"][0]["bounds"]["space_common_path"] = {"at_most": 90.0, "at_least": 30.0, "least_reading": "paths"}
+    got = row(r, given)
+    assert got["outcome"] == "fail" and "occupant load is at least 520" in got["reason"]
+    assert "common path" not in got["reason"] and got["confirm"] == ["Gordium's reading, to confirm: loads"]

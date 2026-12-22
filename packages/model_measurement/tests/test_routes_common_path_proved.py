@@ -10,6 +10,7 @@ floor. So with two exits or more the rules read space_common_path as "at most th
 said in the words. With one exit the common path is the travel distance itself, proved, and read as before. Each test
 fails on main."""
 
+import math
 import sys
 from pathlib import Path
 
@@ -89,6 +90,8 @@ def test_a_limit_between_the_sampled_figure_and_the_true_one_is_never_a_pass():
         assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm, as ")
         assert "can be longer than the law's own figure" in got["reason"] and "at any value" not in got["reason"]
         assert any("pair that shares the most walk" in c for c in got["confirm"])
+        assert f"at least {math.floor(least * 100) / 100:.2f} ft" in got["reason"] and " ft)" in got["reason"]
+        assert ": " not in got["reason"] and "; " not in got["reason"]     # one sentence: a printed line keeps it whole
 
 
 def test_one_exit_its_common_path_is_its_travel_distance_and_read_as_ever():
