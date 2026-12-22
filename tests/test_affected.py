@@ -465,5 +465,6 @@ def test_importers_reads_each_way_a_test_imports_a_helper(tmp_path):
 def test_the_draft_runs_the_quick_rule_checks(ci):
     runs = [s.get("run", "") for s in ci["jobs"]["draft_tests"]["steps"]]
     for check in ("python -m rule_format", "python -m rule_format publish --check", "python -m section_labeling coverage --check",
-                  "python -m section_labeling audit --check", "python -m rule_export --check"):
+                  "python -m section_labeling audit --check", "python -m rule_export --check",
+                  "python -m project_report --check", "python -m design_checker.goldens --check"):
         assert check in runs, check
