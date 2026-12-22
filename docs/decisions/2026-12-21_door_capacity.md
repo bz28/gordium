@@ -43,7 +43,9 @@ opening shall be sufficient for the occupant load thereof").
 **Ramps and exit passageways** are 1005.3.2's other components. Their capacity is each one's own flag, "Ramp width
 and capacity" (1012.5.1) and "Exit passageways at least 44 in wide" (1024.2), shown only where the building may have
 one. A door row doesn't read those facts: a where-provided feature's No only ever sets rows aside, never helps a pass
-(docs/decisions/2026-12-01_where_provided_features.md).
+(docs/decisions/2026-12-01_where_provided_features.md). The door's load still waits on the model's readings of none
+for ramps, alternating tread devices and ship's ladders (confirmed by the architect): until then it isn't worked out
+and the row needs review.
 
 **On the test buildings.** The twelve-unit building as sent: all 60 door rows need review (no door's load is worked
 out while ramps, alternating tread devices and ship's ladders aren't ruled out). With the model's readings of none
