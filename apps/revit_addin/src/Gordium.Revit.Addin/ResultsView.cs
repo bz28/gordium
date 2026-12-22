@@ -1444,7 +1444,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             top.Children.Add(_headline);
             top.Children.Add(ProportionBarView(model, stale));
             var counted = Small(CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When), bottom: 2);
-            counted.ToolTip = PaneWords.CountsMean;
+            counted.ToolTip = CalmPane.DetailsMean;
             top.Children.Add(counted);
         }
         else

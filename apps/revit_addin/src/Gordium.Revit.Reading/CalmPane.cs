@@ -71,8 +71,27 @@ public static class CalmPane
         var review = whole && work is { Told: true } && work.ForReview.Count < check ? work.ForReview.Count : check;
         var down = check - review;
         var second = $"{Rules(review)} {(review == 1 ? "is" : "are")} for architect review";
+        // (none for architect review: that clause left out, never "0 rules are": review round 4)
         return down == 0 ? $"{first} and {second}"
-            : $"{first}, {second} and {Rules(down)} {(down == 1 ? "is" : "are")} of a law that didn't run";
+            : review == 0 ? $"{first} and {Down(down)}"
+            : $"{first}, {second} and {Down(down)}";
+    }
+
+    /// <summary>"1 rule is of a law that didn't run", "2 rules are of laws that didn't run".</summary>
+    private static string Down(int n) => n == 1 ? "1 rule is of a law that didn't run" : $"{n} rules are of laws that didn't run";
+
+    /// <summary>The headline's form with nothing asked of the architect ("2 rules need review: each is for you to confirm
+    /// against the code."), of the whole check: its architect review count the button's and the rules of a law that
+    /// didn't run said apart (review round 4); null where nothing is to say apart (the plain words then).</summary>
+    private static string? AllReview(System.Text.RegularExpressions.Match m, bool whole, RuleWork? work)
+    {
+        var total = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        if (!whole || work is not { Told: true } || work.ForReview.Count >= total)
+            return null;
+        var review = work.ForReview.Count;
+        var down = total - review;
+        return review == 0 ? $"{m.Groups[1].Value} {m.Groups[2].Value}: {(total == 1 ? "it is of a law that didn't run" : "each is of a law that didn't run")}"
+            : $"{m.Groups[1].Value} {m.Groups[2].Value}: {(review == 1 ? "1 rule is" : $"{review} rules are")} for architect review and {Down(down)}";
     }
 
     /// <summary>Whether the views are of the whole check (every check set on): only then do its sentence's counts say the
@@ -481,6 +500,10 @@ public static class CalmPane
         return string.Join(" · ", new[] { open }.Where(w => w.Length > 0).Concat(settled));
     }
 
+    /// <summary>What Details' counts count, on hover: rules, as the filter buttons (GOD-121; the results and parts the
+    /// checker's line counted are gone from it).</summary>
+    public const string DetailsMean = "Rules, each counted once at its worst result: the same counts as the filter buttons and the verdict line.";
+
     /// <summary>Details' count line of the topics shown (the pane's summary line), in the calm pane's words.</summary>
     public static string DetailsCounts(ResultModel model, string line, DateTime checkedAt)
     {
@@ -504,6 +527,10 @@ public static class CalmPane
         var s = System.Text.RegularExpressions.Regex.Replace(words,
             @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
             m => Split(m, whole, work), System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        // nothing asked of the architect: every rule in review to confirm, a law that didn't run among them said apart
+        s = System.Text.RegularExpressions.Regex.Replace(s,
+            @"\b(\d+) (rules? needs? review): (?:it|each) is for you to confirm against the code",
+            m => AllReview(m, whole, work) ?? m.Value, System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         s = s.Replace("for you to confirm against the code", "for architect review", StringComparison.Ordinal);
         if (mayComply)
             return s;

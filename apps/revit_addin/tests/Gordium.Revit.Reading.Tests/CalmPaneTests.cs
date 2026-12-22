@@ -340,6 +340,16 @@ public sealed class CalmPaneTests
         var html = ComplianceSummary.Html(m, "House", At, At);
         Assert.Contains(System.Net.WebUtility.HtmlEncode("1 rule is for architect review and 1 rule is of a law that didn't run"), html, StringComparison.Ordinal);
         Assert.Contains("<p id=\"counts\" class=\"muted\">" + System.Net.WebUtility.HtmlEncode(CalmPane.Calmed(CalmPane.DetailsLine(m), false)) + "</p>", html, StringComparison.Ordinal);
+        // review round 4: nothing asked of the architect, a law down among the rules in review; none for architect review
+        var byHand = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("h1", "needs_review"), "confirm"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        Assert.Equal("1 rule for architect review · 1 law didn't run", CalmPane.Verdict(byHand, At).Line);
+        Assert.Contains("2 rules need review: 1 rule is for architect review and 1 rule is of a law that didn't run", CalmPane.DetailsSentence(byHand, null, null, At), StringComparison.Ordinal);
+        var onlyDown = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        Assert.DoesNotContain("for architect review", CalmPane.DetailsSentence(onlyDown, null, null, At), StringComparison.Ordinal);
+        var noReview = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("q1", "needs_review"), "mark"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        var said = CalmPane.DetailsSentence(noReview, null, null, At);
+        Assert.Contains("1 rule needs input and 1 rule is of a law that didn't run", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("0 rules", said, StringComparison.Ordinal);
         // a book not checked alone before the settled rules: those name rules
         var zoning = In("zoning", UxAnswers.Item("zoning.not_checked", "not_checked", name: "Local zoning: not checked"));
         zoning["code_not_checked"] = true;
