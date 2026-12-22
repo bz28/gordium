@@ -42,7 +42,8 @@ internal sealed partial class DocJob
                 case (ModelCurve { Category.BuiltInCategory: BuiltInCategory.OST_RoomSeparationLines } line, WallType walls):
                     if (walls.Kind != WallKind.Basic)
                         throw new InvalidOperationException($"{walls.Name} is a curtain or stacked wall: place it in Revit. Nothing was changed");
-                    InOneUndo(doc, "Gordium: Place wall", () => Along(doc, line, walls));
+                    InOneUndo(doc, "Gordium: Place wall", () => Along(doc, line, walls),
+                        BuiltInFailures.OverlapFailures.WallRoomSeparationOverlap);       // the line it replaces, deleted in the same step
                     said = $"Wall placed in the model as {walls.Name}, where the room separation line was. Ctrl+Z in Revit undoes it.";
                     break;
                 default:
