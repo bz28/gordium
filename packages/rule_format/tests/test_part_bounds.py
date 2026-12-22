@@ -180,3 +180,29 @@ def test_only_the_readings_a_fail_needs_are_said():
     got = row(r, given)
     assert got["outcome"] == "fail" and "occupant load is at least 520" in got["reason"]
     assert "common path" not in got["reason"] and got["confirm"] == ["Gordium's reading, to confirm: loads"]
+
+
+
+def test_a_fail_resting_on_readings_any_of_which_would_do_says_them_all():
+    """Load 520 is needed; path 80 and travel 80 each could be set aside, yet with load's alone the rule passes: the
+    fail rests on them too, so every one is said and asked to confirm (focused review of GOD-159's round 4)."""
+    r = {"id": "t.three", "kind": "rule", "for_each": "space", "when_none": "needs_review",
+         "check": "space_occupant_load <= 500 or (space_common_path <= 75 and space_story_travel_distance <= 75)"}
+    given = floored(520, 600)
+    b = given["space"][0]["bounds"]
+    b["space_occupant_load"]["least_reading"] = "loads"
+    b["space_common_path"] = {"at_most": 90.0, "at_least": 80.0, "least_reading": "paths"}
+    b["space_story_travel_distance"] = {"at_most": 90.0, "at_least": 80.0, "least_reading": "travels"}
+    got = row(r, given)
+    assert got["outcome"] == "fail"
+    assert sorted(got["confirm"]) == sorted(f"Gordium's reading, to confirm: {w}" for w in ("loads", "paths", "travels"))
+
+
+def test_a_least_in_feet_is_said_as_it_is():
+    """75.1 ft is 'at least 75.10 ft', never 75.09 (a float a hair under its hundredth); 1.1 ft at most is 1.10."""
+    r = {"id": "t.ft", "kind": "rule", "for_each": "space", "when_none": "needs_review",
+         "check": "space_common_path <= 75"}
+    given = {"space": [{"id": "s1", "name": "Hall", "measures": {},
+                        "bounds": {"space_common_path": {"at_most": 80.1, "at_least": 75.1, "least_reading": "w"}}}]}
+    got = row(r, given)
+    assert "at least 75.10 ft" in got["reason"] and "(at most 80.10 ft)" in got["reason"]
