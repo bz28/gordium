@@ -831,3 +831,33 @@ def test_an_unmarked_roof_level_names_the_levels_and_the_not_a_story_fix():
                                                              {"id": "R", "name": "Roof", "elevation": 10}])
     words = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["words"]
     assert "Level 1" in words and "Roof" in words and "Gordium: Not a story" in words
+
+
+# ---- the orchestrator's round 5 on #603 (52d1041): the story part only, never landing or step reasons --------------------
+
+def test_a_one_story_house_with_a_stair_and_an_opening_2_ft_above_the_ground_shows_no_shafts_line():
+    d = _one_floor(stairs=[_run(0, 1.5, "Step")], openings=[{"id": "w", "ground_outside": -2}])
+    from design_checker import egress
+    assert egress.no_stairs_refused({**d, "stairs": []}, {}, None) is not None   # the egress check's landing reason
+    assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
+
+
+def test_two_rooms_7_in_apart_on_one_level_show_no_shafts_line():
+    d = _one_floor()
+    d.pop("stairs")                                             # the step between them not drawn as a stair
+    d["rooms"] = [_room("a", "L1", 0), _room("b", "L1", 7 / 12, 20, 0, 30, 10)]
+    assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
+    d["rooms"][1]["floor_elevation"] = 9                        # a story up: may be
+    assert model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["sure"] is False
+
+
+def test_the_egress_checks_no_stairs_reading_is_unchanged_by_the_shared_story_part():
+    from model_measurement.interior import BUILDING_LANDING, HOUSE_LANDING, _stairs_against_floors, may_be_more_stories
+    from model_measurement.interior.read import Reader
+    step = _one_floor(stairs=[])
+    step["rooms"] = [_room("a", "L1", 0), _room("b", "L1", 7 / 12, 20, 0, 30, 10)]
+    assert "different heights" in _stairs_against_floors(step, Reader("ft"), None, HOUSE_LANDING)   # a step: refused
+    assert may_be_more_stories(step, Reader("ft"), None, apart=48) is None                        # but one story
+    ground = _one_floor(stairs=[], openings=[{"id": "w", "ground_outside": -2}])
+    assert "above the ground" in _stairs_against_floors(ground, Reader("ft"), None, BUILDING_LANDING)
+    assert may_be_more_stories(ground, Reader("ft"), None, apart=48) is None
