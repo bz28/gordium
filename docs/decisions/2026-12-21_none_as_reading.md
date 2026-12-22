@@ -88,7 +88,9 @@ check takes of the "no stairs" (never beside more than one floor or two or more 
 drawn yet may be the way up), and that readings are kept in the add-in until the next check: a story count, the
 Ramps line or the "no stairs" tick changed after the check left a "No" the one click would still write, setting
 1027.2 to 1027.6 aside. Offering it safely needs each reading kept with what it rested on at the check (as the Setup
-form's settled rules keep their basis), dropped once any of it changes.
+form's settled rules keep their basis), dropped once any of it changes. That is now built (point 3: `RestsOn`, kept
+by `NoneReadings.Hold`, compared by `NoneReadings.Current`; GOD-162), so the reading can come back in a later PR,
+declaring every answer it rests on, the story counts included, with its own review.
 
 **Horizontal exits wait** (BCNYS 1026, GOD-96's follow-up). Review round 6 found that walls rated under 2 hours are
 no sign there is none: a horizontal exit whose walls are under 2 hours is the very failure 1026.2 ("The minimum
