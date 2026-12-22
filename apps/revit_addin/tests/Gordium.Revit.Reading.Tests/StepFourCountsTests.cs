@@ -224,6 +224,10 @@ public sealed class SameRulesTests
         foreach (var (fact, others) in rules.Same)
             if (said.TryGetValue(fact, out var words) && others.Any(said.ContainsKey))
                 Assert.Contains("the same ", words, StringComparison.Ordinal);
+        // the checker of this branch names the apartment's shared set (Special height and area provisions and Covered
+        // areas without walls: one set of 62), so the test is never empty where the answer says one
+        if (rules.Same.Count > 0)
+            Assert.Contains(said.Values, w => w.Contains("the same ", StringComparison.Ordinal));
         Console.WriteLine(string.Join(" | ", said.Where(x => x.Value.Contains("the same", StringComparison.Ordinal)).Select(x => $"{x.Key}: {x.Value}")));
     }
 }
