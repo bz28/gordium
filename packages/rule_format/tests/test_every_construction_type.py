@@ -26,10 +26,13 @@ def allowed():
     return Context.for_jurisdiction(NY, use_cache=False).allowed()
 
 
+TYPED_RULES = [r for r in load(RULEBOOK)["rules"] if r.get("kind") == "rule" and r.get("for_each")
+               and "construction_type" in parts.formula_names(r)]
+
+
 @pytest.fixture(scope="module")
 def typed_rules():
-    return [r for r in load(RULEBOOK)["rules"] if r.get("kind") == "rule" and r.get("for_each")
-            and "construction_type" in parts.formula_names(r)]
+    return TYPED_RULES
 
 
 def _outcomes(rule, ex, given, allowed):
@@ -48,26 +51,32 @@ def test_the_construction_types_tried_are_the_ones_602_lists(allowed):
     assert set(allowed["construction_type"]) == set(TYPES) | {"mixed"}
 
 
-def test_a_blank_type_passes_only_where_every_possible_type_passes(typed_rules, allowed):
-    wrong, passed, kept = [], 0, 0
-    for rule in typed_rules:
-        for ex in rule.get("examples") or []:
-            if not isinstance(ex.get("parts"), dict):
-                continue
-            base = {k: v for k, v in (ex.get("given") or {}).items()
-                    if k not in ("construction_type", "fire_walls", "special_height_area_provisions")}
-            for fw, sp in itertools.product(STATED, STATED):
-                given = {**base, **{k: v for k, v in (("fire_walls", fw), ("special_height_area_provisions", sp))
-                                    if v is not None}}
-                got = _outcomes(rule, ex, given, allowed)
-                law = _law(rule, ex, given, allowed, fw, sp)
-                for o, may in zip(got, law):
-                    if (o == "pass") != may:
-                        wrong.append((rule["id"], ex.get("note", "")[:60], fw, sp, o, may))
-                    passed += o == "pass"
-                    kept += o != "pass" and fw is False and sp is False
+def test_the_walk_covers_every_rule_that_reads_the_type():
+    # Tables 504.3, 504.4, 506.2 and 601's rows; a rulebook read wrong would leave the walk below with nothing to walk
+    assert len(TYPED_RULES) >= 100
+    for table in ("504_3", "504_4", "506_2", "601"):
+        assert any(r["id"].startswith(f"general.bc_table_{table}_") for r in TYPED_RULES), table
+
+
+# One test per rule, so the walk (about 1.6 s a rule) spreads over CI's workers and no one test runs long
+# (conftest.py's TOO_SLOW); test_mixed_is_ruled_out_only_by_both_statements_no proves it both ways (a pass, a review).
+@pytest.mark.parametrize("rule", TYPED_RULES, ids=[r["id"] for r in TYPED_RULES])
+def test_a_blank_type_passes_only_where_every_possible_type_passes(rule, allowed):
+    wrong = []
+    for ex in rule.get("examples") or []:
+        if not isinstance(ex.get("parts"), dict):
+            continue
+        base = {k: v for k, v in (ex.get("given") or {}).items()
+                if k not in ("construction_type", "fire_walls", "special_height_area_provisions")}
+        for fw, sp in itertools.product(STATED, STATED):
+            given = {**base, **{k: v for k, v in (("fire_walls", fw), ("special_height_area_provisions", sp))
+                                if v is not None}}
+            got = _outcomes(rule, ex, given, allowed)
+            law = _law(rule, ex, given, allowed, fw, sp)
+            for o, may in zip(got, law):
+                if (o == "pass") != may:
+                    wrong.append((ex.get("note", "")[:60], fw, sp, o, may))
     assert not wrong, wrong[:10]
-    assert passed and kept                    # the walk proves both ways: some rows pass, some don't
 
 
 def test_mixed_is_ruled_out_only_by_both_statements_no(typed_rules, allowed):
