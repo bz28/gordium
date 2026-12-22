@@ -226,11 +226,60 @@ def test_with_no_rooms_read_every_level_below_the_top_may_hold_a_basement():
     assert model_shows.shown(d, {})["basement_shown"]["level"] == "B1"
 
 
-def test_a_level_stated_no_story_or_with_no_rooms_isnt_a_basement():
+def test_a_level_stated_no_story_isnt_a_basement_but_one_stated_with_no_rooms_may_be():
     base = _two_storeys()
-    for mark in ("not_a_story", "no_rooms"):
-        d = _two_storeys(levels=[{"id": "F", "name": "T.O. Footing", "elevation": -4, mark: True}, *base["levels"]])
-        assert levels_below_rooms(d) == [], mark
+    d = _two_storeys(levels=[{"id": "F", "name": "T.O. Footing", "elevation": -4, "not_a_story": True}, *base["levels"]])
+    assert levels_below_rooms(d) == []
+    # an unfinished basement or a mechanical level holds no rooms and is still a story below the ground (review round 2)
+    d = _two_storeys(levels=[{"id": "B1", "name": "Level B1", "elevation": -9, "no_rooms": True}, *base["levels"]])
+    assert [b["level"] for b in levels_below_rooms(d)] == ["Level B1"]
+
+
+# ---- review round 2 -----------------------------------------------------------------------------------------------------
+
+def test_an_enclosure_at_the_foot_with_no_room_found_where_it_arrives_never_excuses_it():
+    d = _two_storeys()
+    d["rooms"] = [r for r in d["rooms"] if r["id"] != "hall2"]           # Level 2 has rooms, none over the stair
+    d["doors"].append({"id": "e", "name": "E", "exit_kind": "exit_enclosure", "sides": ["hall1", "bed"]})
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["Stair A"]
+
+
+def test_a_flight_through_two_floors_needs_its_enclosure_on_each():
+    d = _two_storeys(levels=[*_two_storeys()["levels"], {"id": "L3", "name": "Level 3", "elevation": 20}],
+                     stairs=[_stair(0, 20, n=20)])
+    d["rooms"].append(_room("hall3", "L3", 20, name="Hall 3"))
+    doors = [{"id": f"e{i}", "name": f"E{i}", "exit_kind": "exit_enclosure", "sides": [h, "bed"]}
+             for i, h in enumerate(("hall1", "hall3"))]
+    d["doors"] += doors
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["Stair A"]   # Level 2's hall is open
+    d["doors"].append({"id": "e2", "name": "E2", "exit_kind": "exit_enclosure", "sides": ["hall2", "bed"]})
+    assert stairs_through_floors(d) == []
+
+
+def test_a_nosing_that_cant_be_read_makes_the_rise_unread():
+    d = _two_storeys()
+    d["stairs"][0]["nosings"][-1][0][2] = "ten"
+    got = stairs_through_floors(d)
+    assert [s["stair"] for s in got] == ["Stair A"] and "can't be read" in got[0]["words"]
+
+
+def test_a_flight_reaching_no_floor_known_may_run_through_one():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)])
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["Stair A"]
+
+
+def test_units_that_cant_be_read_show_the_stairs_and_levels_as_may_be():
+    d = _two_storeys(units=None, levels=[{"id": "B1", "name": "B1", "elevation": -9}, *_two_storeys()["levels"]])
+    got = model_shows.shown(d, {})
+    assert got["features"]["shafts_or_floor_openings"]["sure"] is False
+    assert "basement_shown" in got
+
+
+def test_a_level_whose_elevation_cant_be_read_may_hold_a_basement():
+    d = _two_storeys(levels=[{"id": "B1", "name": "B1", "elevation": "x"}, *_two_storeys()["levels"]])
+    assert [b["level"] for b in levels_below_rooms(d)] == ["B1"]
+    got = model_shows.shown(d, {})
+    assert got["basement_shown"]["level"] == "B1" and isinstance(got["basement_shown"]["elevation"], float)
 
 
 def test_the_building_blocks_own_showings_are_read_as_the_check_reads_them():

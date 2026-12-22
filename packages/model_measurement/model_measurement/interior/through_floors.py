@@ -2,16 +2,16 @@
 for Setup, words only, never a verdict and never read by a rule.
 
 - `stairs_through_floors`: each stair flight whose rise reaches a floor above the one it starts on (a level, or the floor
-  of rooms), unless it is an interior exit stairway's: it stands, at its foot and where it arrives, in rooms a door marked
-  an exit enclosure opens into, each the side of that door holding a stair. Such a stair needs an opening in the floor
+  of rooms), unless it is an interior exit stairway's: it stands, at its foot and on every floor it reaches, in rooms a
+  door marked an exit enclosure opens into, each the side of that door holding a stair. Such a stair needs an opening in the floor
   it reaches; drawn or not, an open stair's opening is one of the "Shafts or floor openings" line's (its own words: "no
   shaft and no other opening through a floor or roof (its interior exit stairways' and ramps' enclosures aside)",
   design_checker/code_scope.py WHERE_PROVIDED), so "None of the others" never states that line none beside it (GOD-83:
   a stair through an uncut floor read "none found" and the No set 713 aside). A flight whose rise can't be read (a
   curved or winding one sends no nosings) in a building of more than one floor may be one: said as such.
 - `levels_below_rooms`: each level listed more than 6 in below the lowest floor holding rooms, with no room on it and
-  not stated a level with no rooms or no story (`no_rooms`, `not_a_story`): a basement may stand there with its rooms not
-  drawn, so the Basements line is never stated none beside it (GOD-86: a B1 level with plans and no rooms showed
+  not stated no story (`not_a_story`; a level stated to hold no rooms may still be an unfinished basement), and each
+  level whose elevation can't be read: a basement may stand there with its rooms not drawn, so the Basements line is never stated none beside it (GOD-86: a B1 level with plans and no rooms showed
   nothing, and bulk No set the basement escape rules aside). With no room's floor read at all, every level below the
   highest may be one.
 
@@ -28,6 +28,7 @@ from model_measurement.interior.read import INCHES
 # how far a flight's top may stop short of a floor and still reach it, and how far below the lowest floor of rooms a
 # level must be to count, in feet (the last nosing is the edge of the floor at the top, within a drawing's tolerance)
 REACH_FT = 1.0
+STORY_FT = 7.0                           # the least rise read as a story's, where no floor is known at a flight's top
 BELOW_FT = 0.5
 EXIT_ENCLOSURE = "exit_enclosure"
 
@@ -110,24 +111,33 @@ def _plan_points(stair: dict) -> list[tuple[float, float]]:
 def _rise(stair: dict) -> tuple[float, float] | None:
     """(bottom, top) of a flight in the description's units, from its nosings (its bottom_elevation where it can be
     read); None where its nosings can't be read."""
-    zs = [float(p[2]) for nosing in stair.get("nosings") or [] if isinstance(stair.get("nosings"), list)
-          and isinstance(nosing, list) for p in nosing if isinstance(p, list) and len(p) >= 3 and type(p[2]) in (int, float)]
-    if not zs:
+    nosings = stair.get("nosings")
+    if not isinstance(nosings, list) or not nosings:
         return None
+    zs = []
+    for nosing in nosings:
+        if not isinstance(nosing, list) or not nosing:
+            return None                  # a nosing that can't be read: the rise can't be told (review round 2)
+        for p in nosing:
+            if not (isinstance(p, list) and len(p) >= 3 and type(p[2]) in (int, float) and p[2] == p[2]):
+                return None
+            zs.append(float(p[2]))
     given = _value(stair.get("bottom_elevation")) if stair.get("bottom_elevation") is not None else None
     return (given if isinstance(given, (int, float)) and given <= min(zs) else min(zs)), max(zs)
 
 
-def _room_at(floors: list, plan: list, height: float, ft: float):
+def _room_at(floors: list, plan: list, height: float, ft: float, exact: bool = False):
     """The room the flight stands in at `height`: the room on the highest floor at or below it (within a foot) whose
-    outline holds the middle of the flight's plan points; None where none does."""
+    outline holds the middle of the flight's plan points; with `exact`, only a room on that very floor (within a foot:
+    where it arrives, never the room below again, review round 2); None where none does."""
     if not plan:
         return None
     middle = (sum(p[0] for p in plan) / len(plan), sum(p[1] for p in plan) / len(plan))
     best = None
     for r, z in floors:
         floor = r.get("floor")
-        if z > height + REACH_FT / ft or not isinstance(floor, list) or len(floor) < 3:
+        if z > height + REACH_FT / ft or (exact and z < height - REACH_FT / ft) or not isinstance(floor, list) \
+                or len(floor) < 3:
             continue
         try:
             if _inside(middle, floor) and (best is None or z > best[1]):
@@ -164,10 +174,17 @@ def stairs_through_floors(description: dict) -> list[dict]:
         bottom, top = rise
         reached = [f for f in floors if bottom + REACH_FT / ft / 2 < f[1] <= top + REACH_FT / ft]
         foot = _room_at(rooms, plan, bottom, ft)
-        head = _room_at(rooms, plan, reached[-1][1], ft) if reached else None
-        flights.append((s, rise, foot, head if reached else None) if reached else (s, rise, foot, "none"))
+        if not reached:
+            # rising a story (7 ft or more: never a run to a landing) with no floor known at its top (that level not
+            # sent, or unread): it may reach one, whatever floors are known (review round 2)
+            flights.append((s, "no floor", foot, None) if (top - bottom) * ft >= STORY_FT else (s, rise, foot, "none"))
+            continue
+        # the room it stands in on every floor it reaches, each on that very floor (None: none there holds it)
+        heights = sorted({round(f[1], 6) for f in reached})
+        flights.append((s, rise, foot, [_room_at(rooms, plan, h, ft, exact=True) for h in heights]))
     # an exit enclosure's room: the side of a door marked an exit enclosure that holds a stair, the other holding none
-    holding = {_ident(r.get("id")) for _, _, foot, head in flights for r in (foot, head) if isinstance(r, dict)} - {None}
+    holding = {_ident(r.get("id")) for _, _, foot, heads in flights
+               for r in [foot, *(heads if isinstance(heads, list) else [])] if isinstance(r, dict)} - {None}
     enclosed = set()
     for d in description.get("doors") or [] if isinstance(description.get("doors"), list) else []:
         if isinstance(d, dict) and d.get("exit_kind") == EXIT_ENCLOSURE and isinstance(d.get("sides"), list):
@@ -178,19 +195,26 @@ def stairs_through_floors(description: dict) -> list[dict]:
     out = []
     many = _many_floors(description, ft)
     under = sorted(floors, key=lambda f: f[1])
-    for s, rise, foot, head in flights:
-        if head == "none":
+    for s, rise, foot, heads in flights:
+        if heads == "none":
             continue                     # a flight within one floor reaches none
         name = _name(s) if isinstance(s, dict) else "(a stair that can't be read)"
+        if rise == "no floor":
+            out.append({"stair": name, "from": None, "to": None, "sure": False,
+                        "words": f"stair {name} rises a story but reaches no floor Gordium knows (its level not sent or "
+                                 f"not read), so it may run through a floor"})
+            continue
         if rise is None:
             if many:
                 out.append({"stair": name, "from": None, "to": None, "sure": False,
-                            "words": f"stair {name}'s rise can't be read (no nosings sent), so it may run through a "
-                                     f"floor"})
+                            "words": f"stair {name}'s rise can't be read, so it may run through a floor"})
             continue
-        stands = [r for r in (foot, head) if isinstance(r, dict)]
-        if stands and all(_ident(r.get("id")) in enclosed for r in stands):
-            continue                     # an interior exit stairway's enclosure: the Shafts line sets it aside
+        stands = [r for r in [foot, *heads] if isinstance(r, dict)]
+        # an interior exit stairway's enclosure, the Shafts line sets aside: only with its room found at its foot and on
+        # every floor it reaches, each an enclosure's (review round 2: one room found never excuses it alone)
+        if foot is not None and all(r is not None for r in heads) \
+                and all(_ident(r.get("id")) in enclosed for r in stands):
+            continue
         bottom, top = rise
         start = next((f[0] for f in reversed(under) if f[1] <= bottom + REACH_FT / ft / 2 and f[0]), None)
         to = next((f[0] for f in reversed(under) if bottom + REACH_FT / ft / 2 < f[1] <= top + REACH_FT / ft and f[0]),
@@ -212,11 +236,14 @@ def levels_below_rooms(description: dict) -> list[dict]:
     level below the highest; [] where none."""
     if not isinstance(description, dict) or (ft := _feet(description)) is None:
         return []
-    levels = [l for l in _levels(description) if l[3].get("no_rooms") is not True and l[3].get("not_a_story") is not True]
+    # a level stated no story isn't one; a level stated to hold no room still may be a basement story (an unfinished
+    # basement, a mechanical level: review round 2)
+    levels = [l for l in _levels(description) if l[3].get("not_a_story") is not True]
+    unread = _unread_levels(description)
     floors = _room_floors(description)
     if not floors:
         if len(levels) < 2:
-            return []
+            return unread
         return [{"level": name, "elevation": z * ft, "rooms": 0,
                  "words": f"{name or 'a level'} ({z * ft:g} ft) is below the top level and no room's floor can be read, "
                           f"so a basement may stand there"} for _, name, z, _ in levels[:-1]]
@@ -229,4 +256,19 @@ def levels_below_rooms(description: dict) -> list[dict]:
         out.append({"level": name, "elevation": z * ft, "rooms": 0,
                     "words": f"{name or 'a level'} ({z * ft:g} ft) is below the lowest floor of rooms ({low * ft:g} ft) "
                              f"and has no room drawn: a basement may stand there"})
+    return out + unread
+
+
+def _unread_levels(description: dict) -> list[dict]:
+    """Each level whose elevation can't be read (not stated no story): it may stand below the rooms."""
+    out = []
+    for key in ("all_levels", "levels"):
+        got = description.get(key)
+        for lv in got if isinstance(got, list) else []:
+            if isinstance(lv, dict) and lv.get("not_a_story") is not True and _value(lv.get("elevation")) is None:
+                name = lv.get("name") if isinstance(lv.get("name"), str) else None
+                if any(o["level"] == name for o in out):
+                    continue
+                out.append({"level": name, "elevation": None, "rooms": 0,
+                            "words": f"{name or 'a level'}'s elevation can't be read, so a basement may stand there"})
     return out

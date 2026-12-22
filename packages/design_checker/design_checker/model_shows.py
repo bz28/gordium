@@ -69,10 +69,6 @@ def _features(interior: dict, facts: dict, place) -> dict:
         model = {f: (False, "what the model sends can't be read, so it may show one") for f in code_scope.WHERE_PROVIDED}
     for fact, (sure, words) in model.items():
         _add(out, fact, sure, words)
-    stairs = stairs_through_floors(interior)
-    if stairs:
-        more = f" and {len(stairs) - 1} more" if len(stairs) > 1 else ""
-        _add(out, SHAFTS, False, f"{stairs[0]['words']}{more}")
     return out
 
 
@@ -110,18 +106,26 @@ def shown(interior, facts: dict | None, place=None) -> dict:
     if not isinstance(interior, dict):
         return out
     unread = []
+    if _feet(interior) is None:
+        # units that can't be read: no height can be told, so a stair may run through a floor and a level may be a
+        # basement wherever the model sends them (never a "none": review round 2)
+        unread.append("units")
     below = _safely(lambda: levels_below_rooms(interior), [], unread, "levels")
     out.update({"features": _safely(lambda: _features(interior, facts, place), dict(out["features"]), unread, "features"),
                 "levels_below_rooms": below,
                 "stairs_through_floors": _safely(lambda: stairs_through_floors(interior), [], unread, "stairs"),
                 "levels": _safely(lambda: _levels_with_rooms(interior), [], unread, "levels")})
-    if "stairs" in unread or "features" in unread:
+    if stairs := out["stairs_through_floors"]:
+        more = f" and {len(stairs) - 1} more" if len(stairs) > 1 else ""
+        _add(out["features"], SHAFTS, False, f"{stairs[0]['words']}{more}")
+    if "stairs" in unread or "features" in unread or "units" in unread and (interior.get("stairs") or interior.get("stairs_found")):
         _add(out["features"], SHAFTS, False, "the model's stairs can't be read, so one may run through a floor")
     basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:
-        lowest = below[0]
-        basement = {"level": lowest["level"], "elevation": lowest["elevation"], "rooms": 0, "what": lowest["words"]}
-    if basement is None and "levels" in unread:
+        lowest = next((b for b in below if isinstance(b.get("elevation"), (int, float))), below[0])
+        basement = {"level": lowest["level"], "elevation": lowest["elevation"] if isinstance(lowest.get("elevation"), (int, float))
+                    else 0.0, "rooms": 0, "what": lowest["words"]}
+    if basement is None and ("levels" in unread or "units" in unread and (interior.get("levels") or interior.get("all_levels"))):
         basement = {"level": None, "elevation": 0.0, "rooms": 0,
                     "what": "the model's levels can't be read, so a basement may stand below its rooms"}
     if basement is not None:

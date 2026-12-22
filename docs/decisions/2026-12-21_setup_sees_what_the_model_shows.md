@@ -23,21 +23,23 @@ uses (GOD-85: about 51 rules).
    - *A stair through a floor:* a flight (given or found: `stairs`, else `stairs_found`) whose rise reaches a floor
      above the one it starts on needs an opening in that floor, which is one of the Shafts line's openings unless the
      stair is an interior exit stairway's: the line's own words, "no shaft and no other opening through a floor or
-     roof (its interior exit stairways' and ramps' enclosures aside)". So a stair standing, at its foot and where it
-     arrives, in rooms a door marked an exit enclosure opens into (each the side of that door holding a stair; a door
+     roof (its interior exit stairways' and ramps' enclosures aside)". So a stair standing, at its foot and on every
+     floor it reaches (each room found there), in rooms a door marked an exit enclosure opens into (each the side of that door holding a stair; a door
      between two rooms that both hold stairs can't tell which is the enclosure, so it excuses neither) is set aside;
      any other keeps the line from "None of the others" (Ben's decision 2). A flight whose rise can't be read (a curved
-     or winding flight sends no nosings) in a building of more than one floor may be one. The twelve-unit sample shows
+     or winding flight sends no nosings) in a building of more than one floor may be one, as may a flight rising a
+     story (7 ft or more) to no floor Gordium knows. The twelve-unit sample shows
      the rule at work: every stair room's door is marked an exit enclosure but Stair 2's on Level 1 (D06), so its
      flight to Level 2 leaves the Shafts line to the architect.
    - *A level below the rooms:* a level listed more than 6 in below the lowest floor holding rooms, with no room on
-     it and not stated to hold none or to be no story (`no_rooms`, `not_a_story`), may hold a basement whose rooms
-     aren't drawn: the Basements line is said as shown. With no room's floor read at all, every level below the top
-     may.
+     it and not stated to be no story (`not_a_story`; one stated to hold no rooms may still be an unfinished basement),
+     may hold a basement whose rooms aren't drawn: the Basements line is said as shown. So may a level whose elevation
+     can't be read, and, with no room's floor read at all, every level below the top.
    - *The lot facts and the building block:* the readings the check itself sets a stated No aside with (a lodging use,
      a stated Group R-1 or I-3, the egress balcony increase taken, an answer that can't be read).
 3. **Only ever refuses a "none".** Each new reading is a maybe: it never says the building has a shaft or a basement and
    never settles a rule. The architect may still answer the line No by hand, deliberately (Ben's decision 5).
-4. **Nothing read is never none.** A part of the description the pass can't read shows its line as may-be (the
-   Shafts line for stairs, Basements for levels), never as none, and never crashes the worker. Until the pass answers, or when it can't (an older worker, an error), "None of the
+4. **Nothing read is never none.** A part of the description the pass can't read (its units, a level's elevation,
+   a nosing) shows its line as may-be (the Shafts line for stairs, Basements for levels), never as none, and never
+   crashes the worker. Until the pass answers, or when it can't (an older worker, an error), "None of the
    others" isn't offered: the architect answers each line (Ben's decision 1). This half is the add-in's (PR 2b).
