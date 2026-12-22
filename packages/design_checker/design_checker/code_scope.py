@@ -188,6 +188,9 @@ FACTS = {
     # the decision reads each as stated and unread, never as not stated (review round 5)
     "facts_not_sent": "names",
 }
+# the statements a door's pass rests on (GOD-95): read only as building_measures works them out, never straight from
+# a check's values (egress._law_values)
+STATEMENTS_A_PASS_RESTS_ON = ("fire_walls", "other_fire_separations")
 GROUPS = ("A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1",
           "I-2", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U")
 SPRINKLERS = ("none", "nfpa_13", "nfpa_13r", "nfpa_13d")
