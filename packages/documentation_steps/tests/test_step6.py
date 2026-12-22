@@ -845,3 +845,50 @@ def test_a_door_ticked_as_an_exit_is_asked_again_when_it_moves():
     assert asks == {"w": False, "e": True} and card(rd, r)["k"] == "input"
     rd["building"]["exit_limits"] = "@ways: out=e w"               # a tick with no place is no tick
     assert not any(w["confirmed"] for w in exits(rd)["ways"])
+
+
+def test_a_rooms_own_door_is_asked_apart_and_its_card_says_the_path_ends_there():
+    """Review of the stack, round 2 (3): a room's own door into a corridor with no Room is not an outside exit: the
+    question says which doors are ticked, and the card says nothing past the door is measured."""
+    rd, r, c = on_a_corridor(ways=())
+    got = exits(rd)
+    assert not any(w["own"] or w["says"] for w in got["ways"]) and "A room's own door" not in got["ways_ask"]      # corridor doors: asked as before
+    rd["floors"][0]["doors"][0]["rooms"] = [r["id"], None]
+    got = exits(rd)
+    own = next(w for w in got["ways"] if w["id"] == "d")
+    assert own["own"] and own["says"] == "opens straight to the outside, or into an exit stair"
+    assert "only where it opens straight to the outside or into an exit stair" in got["ways_ask"] and "place a Room there" in got["ways_ask"]
+    assert "only if it opens straight to the outside or into an exit stair" in card(rd, r)["why"] and "place a Room there" in card(rd, r)["why"]
+    click(rd, key="way", door="d", value=True)
+    assert "The path ends at Door d" in card(rd, r)["note"] and "nothing beyond it is measured" in card(rd, r)["note"]
+
+
+def test_an_inner_room_with_a_closet_door_to_nowhere_is_still_measured_through_its_host():
+    """Review of the stack, round 2 (4): the closet door (no Room beyond) is never a way out, and no longer leaves the
+    room at "Needs input" with nothing to answer."""
+    def plan(closet):
+        outer, inner = office("Front office", people=2), office("Back office", people=2)
+        rd, outer, c = on_a_corridor(outer, sprinklers="None", extra_rooms=[inner])
+        rd["floors"][0]["rooms"].append(geo(inner, rect(0, -30.5, 20, -0.5)))
+        rd["floors"][0]["doors"] += [door("i", (10, -0.25), inner, outer)] + ([door("cl", (-0.25, -10), inner, None)] if closet else [])
+        click(rd, room=outer["id"], key="confirmed", value=True)
+        return rd, inner
+    rd, inner = plan(False)
+    plain = card(rd, inner)
+    rd, inner = plan(True)
+    got = card(rd, inner)
+    assert plain["used_ft"] and got["used_ft"] == plain["used_ft"] and got["k"] == plain["k"] != "input" and got["doors"] == plain["doors"]
+    assert "Measured on through Front office" in got["note"] and "Door cl has no room beyond and isn't taken as a way out" in got["note"]
+    assert [w["id"] for w in exits(rd)["ways"] if w["own"]] == ["cl"]                  # still asked: it may open outside
+    click(rd, key="way", door="cl", value=True)                                        # ticked: it is measured to instead
+    assert "The path ends at Door cl" in card(rd, inner)["note"]
+
+
+def test_a_room_measured_to_its_own_outside_door_never_says_to_the_corridor():
+    """Review of the stack, round 2 (5): a shop with one ticked outside door and one unticked."""
+    rd, r, c = on_a_corridor()
+    rd["floors"][0]["doors"][0]["rooms"] = [r["id"], None]
+    rd["floors"][0]["doors"].append(door("d2", (20.25, 7), r, None))
+    click(rd, key="way", door="d", value=True)
+    note = card(rd, r)["note"]
+    assert "2 doors: measured to the door ticked as leading to an exit." in note and "corridor" not in note

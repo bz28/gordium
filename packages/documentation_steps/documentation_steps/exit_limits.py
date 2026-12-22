@@ -32,6 +32,9 @@ MECHANICAL = "mechanical"
 BUDGET = 12.0                     # seconds of measuring in one check done here and now: the rest on the next check
 WAIT = 5.0                        # seconds one check waits on the measuring process (the pane waits 30)
 NEAR = 1.0                        # ft: a tick holds while the decision point is within this of where it was made
+OWN_SAYS = "opens straight to the outside, or into an exit stair"          # what a tick on a room's own door says
+OWN_ASK = ("A room's own door is ticked only where it opens straight to the outside or into an exit stair: the path then ends at "
+           "that door. A door into a corridor or space with no Room placed is not one: place a Room there, and the path is measured along it.")
 WORDS = {"pass": "One way out works", "fail": "Needs two ways out", "exempt": "Not held to the path limit",
          "doors": "Handed on to Step 09", "confirm": "Confirm the choice", "input": "Needs input", "person": "A person's check"}
 
@@ -487,7 +490,7 @@ class _Floor:
                 self.net_doors.append(door)
         for rid in sorted(self.geo):                   # a room's own door with nothing known beyond it is asked the same way
             if rid not in self.crossed and uses.get(rid) not in LEFT_OUT:
-                self.asks += [self._ask(d, rid, "a room") for d, other in self.of.get(rid, []) if other is None]
+                self.asks += [{**self._ask(d, rid, "a room"), "own": True} for d, other in self.of.get(rid, []) if other is None]
         self.passages = []
         open_ = {rid: [s for s in self.geo[rid].get("open") or [] if isinstance(s, list) and len(s) == 2] for rid in self.crossed}
         ids = sorted(self.crossed)
@@ -510,13 +513,14 @@ class _Floor:
                     and math.dist(said, at) <= NEAR)
 
     def _ask(self, d, rid, what) -> dict:
-        return {"id": d["id"], "name": self._door(d), "from": self.names.get(rid, what), "at": d.get("at"), "confirmed": self.sure(d)}
+        return {"id": d["id"], "name": self._door(d), "from": self.names.get(rid, what), "at": d.get("at"), "confirmed": self.sure(d), "own": False}
 
     def leaves_by(self, rid) -> str | None:
         """The one room this room leaves through: every door it has leads there, or into a room that itself opens only
-        into this one (its closet), and none to a corridor, a stair or nothing known."""
-        others = {o for _, o in self.of.get(rid, [])}
-        if None in others or rid in self.crossed:
+        into this one (its closet), or has no room beyond (a closet with no Room placed: never a way out unless ticked,
+        and a ticked one is measured to instead), and none to a corridor or a stair."""
+        others = {o for _, o in self.of.get(rid, []) if o is not None}
+        if rid in self.crossed:
             return None
         others = {o for o in others if self.only_through(o) != rid}
         if len(others) == 1:
@@ -691,9 +695,10 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                     problem = "A room reached only through this one has no people count yet (Step 05): their people leave through here (§1004.2.1)."
                 elif not to_corridor and not lobby and direct:
                     kind, mine_out = "direct", direct      # it has reached an exit at its own door: the walk to that door
-                elif not to_corridor and not lobby and unknown:
-                    problem = (f"Its door has no room beyond ({', '.join(unknown[:4])}): tick it at the top of this step if it leads "
-                               "to an exit, and the path is measured to it.")
+                elif not to_corridor and not lobby and unknown and not host:
+                    problem = (f"Its door has no room beyond ({', '.join(unknown[:4])}): tick it at the top of this step only if it opens "
+                               "straight to the outside or into an exit stair, and the path is measured to it. If a corridor or another "
+                               "space is beyond it, place a Room there and the path is measured along it.")
                 elif host and not via:
                     unmeasured = (f"It opens only through {names.get(host, 'another room')}, and its path, which runs on through there, "
                                   "was not measured: a person's check.")
@@ -772,7 +777,16 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                                 card["note"] = (card["note"] + " " if card["note"] else "") + \
                                     "Measured on through " + ", then ".join(names.get(h, "a room") for h in via) + "."
                             if len(doors) < len(mine_doors):
-                                card["note"] = card["note"] or f"{len(mine_doors)} doors: measured out the {'door' if len(doors) == 1 else 'doors'} to the corridor."
+                                card["note"] = card["note"] or (
+                                    f"{len(mine_doors)} doors: measured to the {'door' if len(doors) == 1 else 'doors'} ticked as leading to an exit."
+                                    if kind == "direct" else
+                                    f"{len(mine_doors)} doors: measured out the {'door' if len(doors) == 1 else 'doors'} to the corridor.")
+                            if kind == "direct":           # said on the card: nothing past that door is measured
+                                card["note"] = (card["note"] + " " if card["note"] else "") + \
+                                    f"The path ends at {', '.join(x['name'] for x in doors)}, ticked as opening straight to the outside or into an exit stair: nothing beyond it is measured."
+                            elif unknown:                  # a door to no room, not ticked: never a way out, and said
+                                card["note"] = (card["note"] + " " if card["note"] else "") + \
+                                    f"{', '.join(unknown[:4])} {'has' if len(unknown) == 1 else 'have'} no room beyond and {'is' if len(unknown) == 1 else 'are'}n't taken as a way out."
                             if len(doors) > 1:
                                 card["note"] = (card["note"] + " " if card["note"] else "") + \
                                     f"The path out of each of its {len(doors)} corridor doors was measured; the longest decides, and the tick is for all of them."
@@ -794,12 +808,14 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
     left = len(mine) - len(listed)
     counts = {k: sum(1 for c in cards if c["filter"] == k) for k in (FAIL, NEEDS, PASS, HANDED)}
     sprinkler = next((s for s in shown if s["key"] == "sprinkler_system"), None)
-    asks = [{**a, "level": lid, "level_name": level_names.get(lid)} for lid, f in floors.items() if lid in level_ids for a in f.asks]
+    asks = [{**a, "level": lid, "level_name": level_names.get(lid), "says": OWN_SAYS if a["own"] else None}
+            for lid, f in floors.items() if lid in level_ids for a in f.asks]
     n = counts[HANDED]
     return {"sprinkler": sprinkler, "setup_problem": setup_problem, "rooms": cards, "counts": {**counts, "all": len(cards)},
             "more": more, "read": plans is not None, "ways": asks,
-            "ways_ask": "Which of these doors lead to an exit? Nothing is known beyond them, so none is taken as a way out until ticked. "
-                        "A tick is for the door where it stands: move it and it is asked again." if asks else None,
+            "ways_ask": ("Which of these doors lead to an exit? Nothing is known beyond them, so none is taken as a way out until ticked. "
+                         "A tick is for the door where it stands: move it and it is asked again." +
+                         (" " + OWN_ASK if any(a["own"] for a in asks) else "")) if asks else None,
             "handed": f"{n} {'room is' if n == 1 else 'rooms are'} handed on to Step 09 and not checked here: not passes." if n else None,
             "left_out": f"Not listed here: {left} corridor, stair, elevator or shaft {'room' if left == 1 else 'rooms'} (the way out itself, or where nobody is)." if left else None,
             "not_read": "Walked round: walls, columns, casework, equipment, generic models, stairs, ramps, railings and floor openings of this "
