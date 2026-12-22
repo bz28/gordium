@@ -615,7 +615,8 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             got = more.get("passed_by") or {}
             # (round 6, two skeptics: a door of its own, or a passer's, to outside that isn't an exit: an outdoor
             # area's occupants may come in through it, 1004.7, so it is summed and held as a door is)
-            if p["id"] not in through and p["id"] in own and (more.get("passed_by_why") or got.get("outside") or any(
+            outdoors = got.get("outside") and (building or {}).get(OUTDOOR) is not False   # (round 7: not ruled out)
+            if p["id"] not in through and p["id"] in own and (more.get("passed_by_why") or outdoors or any(
                     r not in exit_ids and own.get(r) != (0.0, 0.0) for r in got.get("may") or [])):
                 through.append(p["id"])
         _passed_loads([p for p in mine if p["id"] in through], own, names, no_share, building, why_of, gross_share,
@@ -667,7 +668,8 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
         _drop(p, name)
         if bounds is None:
             said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
-            p["not_measured"][name] = PASSED_OPEN.format(why=said) + ask
+            # (round 7: with nobody else passing, the door's reason alone, never "other rooms' egress passes through it")
+            p["not_measured"][name] = (PASSED_OPEN.format(why=said) if may else said[:1].lower() + said[1:]) + ask
             continue
         low, high = bounds
         if abs(high - low) < 1e-9:

@@ -1882,3 +1882,21 @@ def test_a_summed_figure_is_never_given_where_the_storys_routes_arent_measured()
     occupant_load._passed_loads([p], {"k": (5.0, 5.0)}, {"k": "k"}, "no share", {}, {}, {})
     assert "space_occupant_load" not in p["measures"]
     assert p["not_measured"]["space_occupant_load"] == "its own load: " + why
+
+
+def test_a_lone_room_with_a_patio_door_says_the_outdoor_area_never_others_passing():
+    """Review round 7: one classroom, its exit door and a patio door, nobody passing through: held for the outdoor
+    area's people (1004.7) in the door's own words, never "other rooms' egress passes through it"; outdoor areas
+    stated unoccupied, it is no room others pass through and its own load stands as before."""
+    desc = description([room("k", rect(0, 0, 20, 10), use="other", lockable=False, function="classroom")],
+                       [door("x", (-0.25, 5), (0, 1), ("k", "outside"), exit_id="A"),
+                        door("pat", (20.25, 5), (0, 1), ("k", "outside"))])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False})
+    said = _space(parts, "k")["not_measured"]["space_occupant_load"]
+    assert "1004.7" in said and "other rooms' egress passes through it" not in said
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(200 / 20)
