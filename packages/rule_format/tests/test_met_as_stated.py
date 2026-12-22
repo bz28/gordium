@@ -136,7 +136,8 @@ def test_the_stated_facts_are_only_the_architects_statements(ctx):
     assert ctx.stated() == {"manual_fire_alarm_system", "smokeproof_enclosures", "emergency_voice_alarm_system",
                             "sprinklered_903_3_1_1", "sprinklered_903_3_1_2", "sprinklered_903_3_1_3",
                             "standpipe_class_i", "standpipe_class_iii", "occupancy_group", "construction_type",
-                            "special_height_area_provisions", "unwalled_covered_areas"}
+                            "special_height_area_provisions", "unwalled_covered_areas", "fire_walls",
+                            "other_fire_separations"}
     assert code_scope.STATED == ctx.stated()        # the checker's own list of them (each_part._met reads it)
     from_rooms = {"assembly_spaces", "assembly_fixed_seating", *code_scope.ROOM_SHOWS.values()}
     assert not ctx.stated() & from_rooms
