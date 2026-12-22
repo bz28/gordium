@@ -14,7 +14,7 @@ import pytest
 
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
-from model_measurement.routes import ROOMS_OUTSIDE, ROOMS_OUTSIDE_AREA, measure
+from model_measurement.routes import ROOMS_OUTSIDE, measure
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -1260,38 +1260,52 @@ def test_a_room_outside_the_storys_outline_leaves_no_door_bound_and_no_share():
         assert "outside the story's inner outline" in spaces[k]["not_measured"]["space_occupant_load"], k
 
 
-def _whole_floor_case() -> float:
-    """The floor _outline_layout(110) truly has: the 11,000 sq ft outline and k2's part beyond it (39.5 by 10.69)."""
-    return 100 * 110 + 39.5 * (120.69 - 110)
+def _wing_layout() -> dict:
+    """The skeptics' wing (GOD-172 review): the outline 0..100 by 0..110 ft holds a corridor c with the exit x and k1
+    through d1; beyond it, k3 and k4 (each with its own exit) stand either side of a 20 ft hall drawn as no room. The
+    floor is 100 by 200 = 20,000 sq ft; the outline and the rooms outside it give 18,160, short by the hall."""
+    desc = description(
+        [room("c", rect(0, 0, 100, 45)), room("k1", rect(0, 45.5, 100, 110), use="other", lockable=False,
+                                              function="business"),
+         room("k3", rect(0, 110.5, 40, 200), use="other", lockable=False, function="business"),
+         room("k4", rect(60, 110.5, 100, 200), use="other", lockable=False, function="business")],
+        [door("x", (50, -0.25), (1, 0), ("c", "outside"), exit_id="A"),
+         door("d1", (30, 45.25), (1, 0), ("k1", "c")),
+         door("y3", (-0.25, 150), (0, 1), ("k3", "outside"), exit_id="B"),
+         door("y4", (100.25, 150), (0, 1), ("k4", "outside"), exit_id="C")])
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[],
+                building={"stories_above_grade_plane": 1})
+    desc["story_outlines"] = [{"level": "L1", "outer": [[-0.5, -0.5], [100.5, -0.5], [100.5, 110.5], [-0.5, 110.5]],
+                               "inner": [[0, 0], [100, 0], [100, 110], [0, 110]]}]
+    return desc
 
 
-def test_a_room_outside_the_outline_widens_the_storys_ceiling_to_the_whole_floor():
-    """GOD-172's review, P1-a: the story's ceiling (_bounds: its floor at the densest factor, which other stories' doors
-    take as its most) took the larger of the outline's area and the rooms' added, both short of the floor where a room
-    lies outside the outline (11,000 sq ft for 11,422): now the outline's area with the rooms' area outside it added."""
-    desc = _outline_layout(110.0)
-    parts = measure(desc)["parts"]
-    story = parts["story"][0]
-    assert story["more"][ROOMS_OUTSIDE_AREA] == pytest.approx(39.5 * 10.69, abs=0.5)
-    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
-    bound = story["bounds"]["story_occupant_load"]
-    most = (bound.get(occupant_load.IF_STATED) or bound)[occupant_load.BOUND]
-    assert most >= _whole_floor_case() / occupant_load.densest(FACTORS) - 1e-6, (most, bound)
+def test_a_room_outside_the_outline_leaves_the_story_no_ceiling():
+    """GOD-172's review: the story's ceiling (_bounds, which other stories' doors take as its most) used the outline's
+    area; with rooms outside it the outline doesn't hold the floor, and nothing bounds a hall out there drawn as no
+    room (the wing: 18,160 sq ft counted of 20,000), so no ceiling is set, stated facts or not."""
+    for desc in (_outline_layout(110.0), _wing_layout()):
+        parts = measure(desc)["parts"]
+        story = parts["story"][0]
+        assert story["more"].get(ROOMS_OUTSIDE)
+        occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                                   "occupied_outdoor_areas": False})
+        assert "story_occupant_load" not in (story.get("bounds") or {}), story.get("bounds")
 
 
-def test_a_room_outside_the_outline_widens_a_net_storys_upper_reading_at_seven():
-    """GOD-172's review, P1-b: a story of net-factor rooms only (classrooms) keeps its upper reading, the floor at the
-    1004.5.1 increase's 7 sq ft, which took the outline's area alone (11,000 / 7 = 1,571.4 for 11,422 / 7 = 1,631.7):
-    now the whole floor's."""
-    desc = _outline_layout(110.0)
+def test_a_room_outside_the_outline_leaves_a_net_story_no_upper_reading_at_seven():
+    """GOD-172's review: a story of net-factor rooms (classrooms) kept an upper reading, the floor at 1004.5.1's 7 sq
+    ft, from the outline's area (the wing: 2,594 for 20,000 / 7 = 2,857): now its lower reading alone is said, never a
+    value, with why."""
+    desc = _wing_layout()
     for r in desc["rooms"]:
-        if r["id"] in ("k1", "k2"):
+        if r["id"] in ("k1", "k3", "k4"):
             r["function"] = "classroom"
     parts = measure(desc)["parts"]
     occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
     story = parts["story"][0]
-    got = _values(story, "story_occupant_load")
-    assert got and max(got) >= _whole_floor_case() / 7 - 0.5, (got, story["not_measured"].get("story_occupant_load"))
+    assert not _values(story, "story_occupant_load"), story
+    assert "outside the story's inner outline" in story["not_measured"]["story_occupant_load"]
 
 
 def test_with_every_room_inside_the_outline_the_door_keeps_its_bound():

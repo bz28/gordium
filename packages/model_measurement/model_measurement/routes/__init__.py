@@ -1582,14 +1582,12 @@ def _over_rooms_measured(story, by_room: dict, names: dict | None = None) -> dic
 def _story_areas(sp, story, uses, unknown, items=None) -> None:
     if story.inner is not None:                 # 202 FLOOR AREA, GROSS: within the inside perimeter of the exterior
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
-        try:                                    # a room outside that outline isn't in its area (GOD-172)
-            out = straight.outside_inner(story)
-            beyond = straight.area_outside_inner(story) / SF if out else 0.0
-        except (ValueError, ShapelyError):
-            out, beyond = OUTSIDE_UNREAD, None
+        try:                                    # a room outside that outline isn't in its area (GOD-172); one whose
+            out = OUTSIDE_UNREAD if any(r is None for r in story.rooms.values()) else straight.outside_inner(story)
+        except (ValueError, ShapelyError):      # outline isn't read may be (the skeptics of GOD-172's round 1)
+            out = OUTSIDE_UNREAD
         if out:
             sp["more"][ROOMS_OUTSIDE] = out
-            sp["more"][ROOMS_OUTSIDE_AREA] = beyond
     else:
         sp["not_measured"]["story_gross_floor_area"] = Stop(
             "outline_needed", reason=story.outline_stop or "no outline is given for it").reason
@@ -2649,8 +2647,8 @@ OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 # the rooms a story's inner outline doesn't hold (straight.outside_inner), by name, or why that couldn't be read (a
 # string): its gross floor area then doesn't take them in, so no share of it is worked out (occupant_load, GOD-172)
 ROOMS_OUTSIDE = "rooms_outside_outline"
-ROOMS_OUTSIDE_AREA = "rooms_outside_outline_area"   # sq ft of the rooms, joined, outside it (none: couldn't be read)
-OUTSIDE_UNREAD = "whether every room lies inside the story's inner outline couldn't be read"
+OUTSIDE_UNREAD = ("whether every room lies inside the story's inner outline couldn't be read (a room's outline isn't "
+                  "read, or the shapes couldn't be compared)")
 UNITS_FACT = "story_dwelling_units"
 
 

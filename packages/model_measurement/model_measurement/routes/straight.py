@@ -22,7 +22,6 @@ from dataclasses import dataclass
 from itertools import combinations
 
 from shapely.geometry import LineString, Point, Polygon
-from shapely.ops import unary_union
 
 from model_measurement.routes.floor import Door, Story
 from model_measurement.routes.stops import Stop
@@ -117,14 +116,6 @@ def outside_inner(story: Story) -> list:
     inside = story.inner.buffer(SLACK)
     return sorted({r.name for r in story.rooms.values() if r is not None and not inside.covers(r.outline)})
 
-
-def area_outside_inner(story: Story) -> float:
-    """How much of the rooms' outlines, joined, lies outside the story's inner outline (square inches; 0 when it isn't
-    read): with the outline's own area, at least the story's whole floor (GOD-172)."""
-    if story.inner is None:
-        return 0.0
-    shapes = [r.outline for r in story.rooms.values() if r is not None]
-    return unary_union(shapes).difference(story.inner).area if shapes else 0.0
 
 
 WALL_SIDE = 36.0  # in: a side of the inner outline longer than this is a wall's inside face (a shorter one may be a

@@ -45,7 +45,7 @@ otherwise.
 import math
 
 from design_checker.code_scope import ASSEMBLY_FUNCTIONS, ASSEMBLY_LIKE_FUNCTIONS
-from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROOMS_OUTSIDE_AREA, ROUTES_NOT_MEASURED
+from model_measurement.routes import EXIT_STAIR_BELOW, ROOMS_OUTSIDE, ROUTES_NOT_MEASURED
 from model_measurement.routes.floor import function_of
 from model_measurement.routes.stops import STOPS
 from rule_format import figures, parts as part_rules
@@ -251,11 +251,6 @@ IF_STATED = "if_stated"           # the facts would prove ({BOUND: n, "why", "fa
 BOUND_WHY = ("the story's {area:,.0f} sq ft at the densest Table 1004.5 allows, one occupant per {d:g} sq ft as for "
              "standing space, whatever the rooms' functions (the building states no area counted by seats, lanes or "
              "actual load, no occupied outdoor areas and no mezzanine)")
-BOUND_WHY_OUTSIDE = ("the story's {area:,.0f} sq ft, its gross floor area with the rooms' area outside its inner outline "
-                     "added (a room lies outside it), at the densest Table 1004.5 allows, "
-                     "one occupant per {d:g} sq ft as for standing space, whatever the rooms' functions (the building "
-                     "states no area counted by seats, lanes or actual load, no occupied outdoor areas and no "
-                     "mezzanine)")
 # a row the ceiling would settle once the building states these facts (rule_format.parts.rows' `bound_facts`): each
 # fact asked for, in words (panel_data's cause, the pane's ask), before the rooms' functions
 BOUND_FACT_WHY = ("{what}: not stated for the project. Once {once}, the story's floor area alone can settle this: no "
@@ -289,10 +284,10 @@ def _bounds(story: dict, mine: list, rooms: dict, factors: dict, building: dict 
     added by 1004.2.1, is part of its story's; 1004.2.3 adds no other story's), set as `bounds` on each that has no
     value or readings: {BOUND: n, "why"} where the building states each of NO_FACTS no, and {IF_STATED: {BOUND: n,
     "why", "facts"}} where stating the ones not yet stated would. n is the story's floor area (the larger of its gross
-    floor area, with the rooms' area outside its inner outline added where a room lies outside it, and its spaces'
-    areas added) divided by the densest factor, rounded up (an occupant load is a number of persons). None at all where
-    a room's stated function has no factor or isn't the table's, where the story's or a space's area isn't measured,
-    the rooms' area outside the outline included, or where the building states one of NO_FACTS yes."""
+    floor area and its spaces' areas added) divided by the densest factor, rounded up (an occupant load is a number of
+    persons). None at all where a room's stated function has no factor or isn't the table's, where the story's or a
+    space's area isn't measured, where a room lies outside the story's inner outline or that can't be told (GOD-172),
+    or where the building states one of NO_FACTS yes."""
     b = building if isinstance(building, dict) else {}
     d = densest(factors)
     gross = _area(story, "story_gross_floor_area")
@@ -312,16 +307,13 @@ def _bounds(story: dict, mine: list, rooms: dict, factors: dict, building: dict 
             return
         if b.get(fact) is not False:                  # not stated, or not yes or no: never "none"
             missing.append(fact)
-    # a room outside the story's inner outline isn't in its gross floor area: the story's floor is then at most that
-    # area with the rooms' area outside it added (GOD-172 review: 11,000 sq ft taken for 11,422), none where that
-    # couldn't be read
-    outside = (story.get("more") or {}).get(ROOMS_OUTSIDE)
-    whole = _whole_floor(story, gross)
-    if whole is None:
+    # a room outside the story's inner outline (or one that can't be told): the outline doesn't hold the floor, and
+    # nothing else bounds what isn't drawn as a room (a hall between rooms out there), so no ceiling (GOD-172)
+    if (story.get("more") or {}).get(ROOMS_OUTSIDE):
         return
-    area = max(whole, sum(areas))
+    area = max(gross, sum(areas))
     n = math.ceil(area / d - 1e-9)
-    entry = {BOUND: n, "why": (BOUND_WHY_OUTSIDE if outside else BOUND_WHY).format(area=area, d=d)}
+    entry = {BOUND: n, "why": BOUND_WHY.format(area=area, d=d)}
     got = entry if not missing else {IF_STATED: {**entry, "facts": missing}}
     for part, name in [(story, "story_occupant_load")] + [(p, "space_occupant_load") for p in mine]:
         if name in part["measures"] or (part.get("readings") or {}).get(name):
@@ -588,10 +580,9 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
             low = sum(x for x, _ in loads)
             high = None if any(h is None for _, h in loads) else sum(h for _, h in loads)
             if high is not None and not increase_ruled_out and gross is not None:
-                # the whole floor at the increase's 7 sq ft: with a room outside the inner outline, the outline's area
-                # and every room's added (GOD-172 review), or none where a room's area isn't measured
-                floor = _whole_floor(story, gross)
-                high = None if floor is None else max(high, floor / cap)
+                # the whole floor at the increase's 7 sq ft: none where a room lies outside the inner outline, which
+                # then doesn't hold the floor (GOD-172)
+                high = None if outside else max(high, gross / cap)
             _give(story, "story_occupant_load", low, high, no_share)
             if high is None:                          # the lower reading said, never given as a value
                 story["not_measured"]["story_occupant_load"] += LOWER_ONLY.format(low=_tenth(low, "down"), whose="its rooms' own areas alone give")
@@ -616,16 +607,6 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
     level_names.update({s["id"]: s.get("name") or s["id"] for s in parts.get("story") or []})
     _other_stories(later, {s["id"]: s for s in parts.get("story") or []}, level_names, building)
     return parts
-
-
-def _whole_floor(story: dict, gross: float) -> float | None:
-    """The most floor the story can have: its gross floor area, with the rooms' area outside its inner outline added
-    where a room lies outside it (GOD-172), or None where that area couldn't be read."""
-    more = story.get("more") or {}
-    if not more.get(ROOMS_OUTSIDE):
-        return gross
-    beyond = more.get(ROOMS_OUTSIDE_AREA)
-    return None if isinstance(beyond, bool) or not isinstance(beyond, (int, float)) else gross + beyond
 
 
 def _outside_words(outside) -> str:
