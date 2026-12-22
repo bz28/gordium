@@ -170,7 +170,7 @@ internal sealed partial class DocPane
             foreach (var w in ways)
             {
                 var (door, on) = (Str(w, "id")!, w["confirmed"]?.GetValue<bool>() == true);
-                var words = $"{Str(w, "name")}, from {Str(w, "from")}" + (ways.Select(x => Str(x, "level")).Distinct().Count() > 1 ? $" ({Str(w, "level_name")})" : "");
+                var words = $"{Str(w, "name")}, from {Str(w, "from")}" + (Str(w, "says") is { } says ? $": {says}" : "") + (ways.Select(x => Str(x, "level")).Distinct().Count() > 1 ? $" ({Str(w, "level_name")})" : "");
                 var tick = new CheckBox { Content = Look.Words(words), IsChecked = on, Margin = new Thickness(0, 4, 0, 0) };
                 AutomationProperties.SetName(tick, $"Leads to an exit: {words}");
                 tick.Click += (_, _) => Act([], new JsonObject { ["do"] = "exit", ["key"] = "way", ["door"] = door, ["value"] = !on });

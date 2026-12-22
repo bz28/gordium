@@ -117,7 +117,9 @@ def check(read: dict) -> dict:
     under = [n for n, ok in (("01", _step(first)["done"]), ("02", _step(second)["done"])) if not ok]
     why = [f"Step {' and '.join(under)} {'is' if len(under) == 1 else 'are'}n't settled yet: this step stands on {'it' if len(under) == 1 else 'them'}"] if under else []
     if mixed_use.other_phase_open(read):    # a floor whose rooms are all in another phase: its people aren't counted until step 03 says it has none
-        why.append("Step 03 asks about a floor whose rooms are all in another phase: this step's count leaves them out until it is answered")
+        why.append("Check again: this read doesn't say which levels the rooms of other phases are on, so this step's count can't be taken as the whole building's"
+                   if mixed_use.other_phase_levels(read) is None else     # an older add-in's read: step 03 asks about no floor
+                   "Step 03 asks about a floor whose rooms are all in another phase: this step's count leaves them out until it is answered")
     occupants["alone"] = occupants["done"]
     if why:
         occupants["done"] = False
