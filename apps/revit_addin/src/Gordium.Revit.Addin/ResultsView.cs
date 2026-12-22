@@ -1036,8 +1036,10 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _checkedLine = ended && content.Model is not null && !_checkAgainState.Busy ? CheckWords.Checked(_change) : null;
         else if (content.Model?.Stale is not null)
             _checkedLine = null;
-        Say(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
-            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null))), announce: true, ifChanged: true);   // a redraw
+        // Save's warning after the line, once the check it began has ended (CheckAgainState.WithNotice: review round 1
+        // of #616, never seen when said only before the check)
+        Say(_checkAgainState.WithNotice(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,
+            ClearPrefills.PanelStatus(content.MarksAdded, content.ClearWords, stale: content.Model?.Stale is not null)))), announce: true, ifChanged: true);   // a redraw
         _summary = null;
         _missing.Children.Clear();
         // a check running: what was held is redrawn (an edit greys it, a tick) but never shown, the progress in its place
@@ -1896,6 +1898,9 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
     /// <summary>A line under the header (a click's result, a problem); empty hides it.</summary>
     internal void Say(string words) => Say(words, announce: true);
 
+    /// <summary>Save's warning, kept through the check the Save begins (<see cref="CheckAgainState.Notice"/>).</summary>
+    internal void Notice(string? words) => _checkAgainState.Notice(words);
+
     /// <summary>The line under the header: a live region (GOD-12 item 1), so a screen reader says each new line
     /// (Checking…, Checked 14:32 · no result changed, a problem) without the focus moving; the checker's seconds ticking
     /// aren't announced (<paramref name="announce"/> false). Any other words end "Checked 14:32 · …" (the next action).
@@ -1909,6 +1914,8 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         var changed = !ifChanged || !string.Equals(_status.Text, words, StringComparison.Ordinal);
         _status.Text = words;
         _status.ToolTip = words.Length == 0 ? null : words;
+        // Save's warning whole, never trimmed (review round 1 of #616); any other line at most three lines
+        _status.MaxHeight = (_checkAgainState.Shows(words) ? CheckAgainState.NoticeLines : 3) * 1.4 * PanelTokens.TypeOf(Caption).Size;
         _status.Visibility = words.Length == 0 ? W.Visibility.Collapsed : W.Visibility.Visible;
         if (announce && changed && words.Length > 0
             && (W.Automation.Peers.UIElementAutomationPeer.FromElement(_status)
@@ -2074,7 +2081,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         _ticks?.Stop();
         _ticks = null;
         _ended = _checkAgainState.Busy;                         // a check ended: the results shown next say "Checked 14:32 · …"
-        Say(_checkAgainState.Stop(_status.Text), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
+        Say(_checkAgainState.WithNotice(_checkAgainState.Stop(_status.Text)), announce: true, ifChanged: true);   // what the check's redraw had to say, or a failure's words: said only when new (an idle redraw)
         HeaderButton();                                         // "Check" until a check's results were shown, then "Check again" (out of date: the banner's)
         _again.IsEnabled = _checkAgainState.Enabled;
         _exportButton.IsEnabled = ExportEnabled;                  // nothing exported while a check runs

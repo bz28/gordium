@@ -38,6 +38,7 @@ public sealed class CheckAgainState
     /// <summary>A click queued for Revit's thread: greyed, "Checking…".</summary>
     public void Start()
     {
+        Began();
         Busy = true;
         IsRunning = false;
         Line = Checking;
@@ -49,7 +50,10 @@ public sealed class CheckAgainState
     {
         ArgumentNullException.ThrowIfNull(line);
         if (!Busy)
+        {
             _held = "";
+            Began();
+        }
         Busy = true;
         IsRunning = true;
         Line = line;
@@ -82,4 +86,50 @@ public sealed class CheckAgainState
             _held = shown;
         return Line;
     }
+
+    /// <summary>A warning Save said with a Save that checks (<c>ExistingWorkFacts.SaveWarning</c>, GOD-59: New building
+    /// beside answers only existing work has), "" when none.</summary>
+    private string _notice = "";
+
+    /// <summary>Whether <see cref="_notice"/> waits for the check its Save begins (that check keeps it; any later one
+    /// drops it).</summary>
+    private bool _noticeWaits;
+
+    /// <summary>Keeps <paramref name="words"/> (Save's warning; null or "" for none) through the check the Save begins:
+    /// past every progress line, and said with the line that check ends on (<see cref="WithNotice"/>), until the next
+    /// check begins. Review round 1 of #616: said only before the check, the progress line replaced it at once, so the
+    /// warning was never seen.</summary>
+    public void Notice(string? words)
+    {
+        _notice = words ?? "";
+        _noticeWaits = _notice.Length > 0;
+    }
+
+    /// <summary>A check begins: the notice made for it kept, an older one dropped.</summary>
+    private void Began()
+    {
+        if (_noticeWaits)
+            _noticeWaits = false;
+        else
+            _notice = "";
+    }
+
+    /// <summary>The line to show once no check runs: <paramref name="line"/> (the results' "Checked 14:32 · …", a
+    /// cancel's or failure's words) with the kept notice after it; while a check waits or runs, the line as it is (the
+    /// progress line, never the notice over it).</summary>
+    public string WithNotice(string line)
+    {
+        ArgumentNullException.ThrowIfNull(line);
+        if (Busy || _notice.Length == 0 || line.Contains(_notice, StringComparison.Ordinal))
+            return line;
+        return line.Length == 0 ? _notice : $"{line} {_notice}";
+    }
+
+    /// <summary>Whether <paramref name="line"/> carries the kept notice (the panel then gives its line room for it whole,
+    /// <see cref="NoticeLines"/>).</summary>
+    public bool Shows(string line) => _notice.Length > 0 && line.Contains(_notice, StringComparison.Ordinal);
+
+    /// <summary>The lines the panel's line may take while it carries the notice (three otherwise): Save's warning names
+    /// each answer and how to settle it, so its end must show.</summary>
+    public const int NoticeLines = 8;
 }

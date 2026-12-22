@@ -279,4 +279,60 @@ public sealed class ExistingWorkFactsTests
         Assert.Contains("if (i.Note is { } note)", step, StringComparison.Ordinal);
         Assert.Contains("!ExistingWorkFacts.Hidden(f, _screen, _draft)", step, StringComparison.Ordinal);
     }
+
+    /// <summary>Review round 1 of #616 (finding B): Save and check said its warning, then the check's progress line
+    /// replaced it at once, so it was never seen. Kept through the check the Save begins (past every progress line and
+    /// a redraw's held line), said after the line the check ends on, until the next check begins; never over the
+    /// progress line. Fails on revert (no notice kept: the results' line came without it).</summary>
+    [Fact]
+    public void Save_and_checks_warning_is_said_with_the_checks_results()
+    {
+        const string warning = "New building or existing work says New building, but Change of occupancy holds an answer.";
+        var state = new CheckAgainState();
+        state.Notice(warning);
+        state.Start();                                                         // Save's check, queued for Revit
+        state.Running(CheckWords.Reading);
+        Assert.Equal(CheckWords.Reading, state.WithNotice(state.Status("Added 3 Gordium marks to this project.")));
+        var ended = state.Stop(CheckWords.Reading);
+        Assert.Equal($"Added 3 Gordium marks to this project. {warning}", state.WithNotice(ended));
+        var results = state.WithNotice(state.Status("Checked 14:32 · no result changed"));    // the results' redraw
+        Assert.Equal($"Checked 14:32 · no result changed {warning}", results);
+        Assert.True(state.Shows(results));
+        Assert.Equal(results, state.WithNotice(results));                      // said once, never twice
+        // the next check (Check again, nothing saved): the warning gone with it
+        state.Running(CheckWords.Reading);
+        state.Stop(CheckWords.Reading);
+        Assert.Equal("Checked 14:40", state.WithNotice("Checked 14:40"));
+        Assert.False(state.Shows("Checked 14:40"));
+        // a check that runs straight away (no click queued first) keeps it too; none given: nothing added
+        state.Notice(warning);
+        state.Running(CheckWords.Reading);
+        state.Stop(CheckWords.Reading);
+        Assert.Equal(warning, state.WithNotice(""));
+        state.Notice(null);
+        Assert.Equal("Checked 14:50", state.WithNotice("Checked 14:50"));
+    }
+
+    /// <summary>The add-in's wiring of <see cref="Save_and_checks_warning_is_said_with_the_checks_results"/> (it builds
+    /// only with Revit): Save and check, and a check Save begins by itself, keep the warning (a refused check says it
+    /// with the refusal); the results' line and the line a check ends on carry it, given room whole.</summary>
+    [Fact]
+    public void The_pane_keeps_saves_warning_through_the_check()
+    {
+        string Src(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin", f));
+        var flow = Src("SetupFlow.cs");
+        var written = flow[flow.IndexOf("private static void Written(", StringComparison.Ordinal)..];
+        Assert.Contains("ResultsPane.Notice(warning);\n            if (CheckRun.Start(ui, doc, anyway: !screen.Ready)",
+                        written.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("Refreshed(ui, doc, said, warning);", written, StringComparison.Ordinal);
+        var refreshed = flow[flow.IndexOf("private static void Refreshed(", StringComparison.Ordinal)..];
+        Assert.Contains("ResultsPane.Notice(warning);\n            // the form's own project, never whichever is active now\n            if (CheckRun.Start(ui, doc)",
+                        refreshed.ReplaceLineEndings("\n"), StringComparison.Ordinal);
+        Assert.Contains("internal static void Notice(string? words) => Ui(() => _view?.Notice(words));", Src("ResultsPane.cs"), StringComparison.Ordinal);
+        var view = Src("ResultsView.cs");
+        Assert.Contains("internal void Notice(string? words) => _checkAgainState.Notice(words);", view, StringComparison.Ordinal);
+        Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Status(CheckWords.WithChecked(_checkedLine,", view, StringComparison.Ordinal);
+        Assert.Contains("Say(_checkAgainState.WithNotice(_checkAgainState.Stop(_status.Text))", view, StringComparison.Ordinal);
+        Assert.Contains("_checkAgainState.Shows(words) ? CheckAgainState.NoticeLines : 3", view, StringComparison.Ordinal);
+    }
 }

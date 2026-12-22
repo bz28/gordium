@@ -838,15 +838,23 @@ internal static class SetupRun
             // relevant code books"), left in view under the check's progress until its results come
             ShowTab(SetupView.CodesTab);
             ResultsPane.RedrawSetup(screen, Draft, Handlers, null, Open);
+            // Save's warning kept through the check and said with its results (review round 1 of #616: the progress
+            // line replaced it at once); a check refused says it with the refusal
+            ResultsPane.Notice(warning);
             if (CheckRun.Start(ui, doc, anyway: !screen.Ready) is { } refusedCheck)
-                ResultsPane.Say(refusedCheck);
+            {
+                ResultsPane.Notice(null);
+                ResultsPane.Say(string.Join(" ", new[] { refusedCheck, warning ?? "" }.Where(s => s.Length > 0)));
+            }
             return;
         }
-        Refreshed(ui, doc, said);
+        Refreshed(ui, doc, said, warning);
     }
 
-    /// <summary>After a write or a pick: the form read again; the check runs by itself when nothing needed is left.</summary>
-    private static void Refreshed(UIApplication ui, Document doc, string said)
+    /// <summary>After a write or a pick: the form read again; the check runs by itself when nothing needed is left.
+    /// <paramref name="warning"/>: Save's warning, already in <paramref name="said"/>, kept through a check that runs
+    /// by itself and said with its results (review round 1 of #616), or with its refusal.</summary>
+    private static void Refreshed(UIApplication ui, Document doc, string said, string? warning = null)
     {
         var before = _shown;
         var screen = Read(doc);
@@ -854,9 +862,13 @@ internal static class SetupRun
         {
             _shown = null;
             ResultsPane.Say(said);
+            ResultsPane.Notice(warning);
             // the form's own project, never whichever is active now
             if (CheckRun.Start(ui, doc) is { } refused)
-                ResultsPane.Say(refused);
+            {
+                ResultsPane.Notice(null);
+                ResultsPane.Say(string.Join(" ", new[] { refused, warning ?? "" }.Where(s => s.Length > 0)));
+            }
             return;
         }
         ShowKept(ui, doc, screen, _notice);                 // the notice only while it still holds
