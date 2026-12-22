@@ -417,11 +417,6 @@ internal static class RoomRead
         catch (Autodesk.Revit.Exceptions.InvalidOperationException) { return null; }   // a sliver: kept with no point, never dropped
     }
 
-    /// <summary>Which doors open into each enclosed area with no Room (step 07: such a door has no Room beyond it, yet it
-    /// doesn't lead outside). Inside the read's own transaction, which is rolled back: a Room is put in each area for a
-    /// moment and Revit is asked which doors it then finds beside it, and whether a point just past each door with a side
-    /// to no Room is in it. An area Revit won't take a Room in, or any refusal, leaves `doors` out: the checker then holds
-    /// every door of that level with no Room beyond, never taking it for the outside.</summary>
     /// <summary>Warnings of a transaction that is always rolled back are dropped; an error just rolls it back.</summary>
     private sealed class Quiet : IFailuresPreprocessor
     {
@@ -432,6 +427,11 @@ internal static class RoomRead
         }
     }
 
+    /// <summary>Which doors open into each enclosed area with no Room (step 07: such a door has no Room beyond it, yet it
+    /// doesn't lead outside). Inside the read's own transaction, which is rolled back: a Room is put in each area for a
+    /// moment and Revit is asked which doors it then finds beside it, and whether a point just past each door with a side
+    /// to no Room is in it. An area Revit won't take a Room in, or any refusal, leaves `doors` out: the checker then holds
+    /// every door of that level with no Room beyond, never taking it for the outside.</summary>
     private static void DoorsInto(Document doc, Phase phase, List<(JsonObject Area, PlanCircuit Circuit)> empty, HashSet<ElementId> on)
     {
         if (empty.Count == 0)
