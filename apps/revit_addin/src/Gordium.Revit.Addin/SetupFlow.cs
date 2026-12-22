@@ -50,6 +50,7 @@ internal static class SetupRun
         }
         _model = RevitMarks.Model(doc);
         _sides = RevitMarks.Sides(doc);                      // read again each time: a window added since has its rooms
+        SetupPass.Begin(doc);                                // what the model shows, read in slices (GOD-124)
         var kept = Marks.Text(SetupFacts.Value(_model, Marks.StreetEdge));
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
         // a kept edge (text Gordium wrote) no property line has any more: the form waits for a new pick, as the check would
@@ -74,7 +75,8 @@ internal static class SetupRun
                                                              _doc is null ? null : Unread(_doc),
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc),
-                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null);
+                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null,
+                                                             _doc is null ? null : SetupPass.Of(_doc));
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -319,6 +321,14 @@ internal static class SetupRun
         _shown = screen;
         AskOptions();
         ResultsPane.ShowSetup(ui, doc, screen, Draft, Handlers, notice, Open, fresh);
+    }
+
+    /// <summary>The "what the model shows" pass answered for project <paramref name="key"/> (the pane's thread): the form
+    /// drawn again if it shows that project (GOD-124).</summary>
+    internal static void PassAnswered(string key)
+    {
+        if (_doc is { IsValidObject: true } d && Key(d) == key && ResultsPane.ShowsSetup())
+            Redraw();
     }
 
     /// <summary>The form drawn again from what is kept (the panel's thread, no Revit call): after a choice, or when the

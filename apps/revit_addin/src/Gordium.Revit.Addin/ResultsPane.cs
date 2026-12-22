@@ -621,6 +621,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // edit then); counted, it would begin the read again for ever
             if (CheckRun.Reads(doc) && !CheckRead.InSlice)
                 CheckRun.Flow.Edited();
+            SetupPass.Edited(doc);                           // what the Setup pass held is of the model before it (GOD-124)
             if (_checked is not null && _view is not null && doc.Equals(_checked))
             {
                 _view.MarkStale();

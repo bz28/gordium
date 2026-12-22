@@ -107,6 +107,19 @@ public static class ProjectCheck
                                    site.OptionsChecked, interior, match?.Words) { NotStated = notStated, PhaseWhy = site.PhaseWhy };
     }
 
+    /// <summary>What the Setup form's "what the model shows" pass sends (GOD-124: the worker's <c>model_shows</c>): the
+    /// interior description read from <paramref name="inside"/> with its building block, and the lot facts as the check
+    /// would send them (whatever is missing: the pass refuses only "none"s, so it reads what is there). Revit-free: the
+    /// records were read on Revit's thread.</summary>
+    public static (JsonObject Interior, JsonObject Facts) ModelShowsRequest(RevitModel inside, PlaceInfo? place = null)
+    {
+        ArgumentNullException.ThrowIfNull(inside);
+        var interior = InteriorReader.Read(inside).Interior;
+        if (BuildingFacts.Read(inside).Building is { } said)
+            interior["building"] = said;
+        return (interior, ProjectFacts.Read(inside, place).Facts.DeepClone().AsObject());
+    }
+
     /// <summary>The one check_site: the site, the facts and the interior, together; with <paramref name="report"/>, the
     /// checker also writes the check's workbook there (Export to Excel: <see cref="ExcelExport"/>).</summary>
     public static Task<CheckResult> SendAsync(WorkerClient worker, ProjectRequest request, CancellationToken cancel = default,

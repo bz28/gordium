@@ -270,6 +270,10 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
     /// or null: the checklist's Basements line then says it, and "None of the others" never states it none.</summary>
     public BasementShown? BasementShown { get; init; }
 
+    /// <summary>The "what the model shows" pass as Setup opens (GOD-124), or null where no pass is asked (a screen made
+    /// outside the pane, as the tests and renders make it): then "None of the others" is gated as before.</summary>
+    public ModelPass? Pass { get; init; }
+
     /// <summary>What the last check read the model to show none of, by tick (<see cref="Gordium.Revit.Reading.NoneReadings"/>):
     /// the checklist offers each on its line, taken only by the architect's click. Empty: none read, or no check held.</summary>
     public IReadOnlyDictionary<Guid, string> NoneReadings { get; init; } = new Dictionary<Guid, string>();
@@ -397,7 +401,7 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
                                     EditionChoice? edition = null, WhichCode? checkedUnder = null, bool decidingChangedSince = false,
                                     CheckSetChoice? sets = null, bool setsAsked = false, IReadOnlySet<string>? unread = null,
                                     BasementShown? basement = null, SettleCounts? settleRules = null,
-                                    IReadOnlyDictionary<Guid, string>? noneReadings = null)
+                                    IReadOnlyDictionary<Guid, string>? noneReadings = null, ModelPass? pass = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var use = draft?.Chosen(Marks.Use) ?? Marks.Text(SetupFacts.Get(model, Marks.Use));
@@ -449,7 +453,9 @@ public sealed record SetupScreen(string Noun, IReadOnlyList<SetupField> Fields, 
         var screen = new SetupScreen(noun, fields, lines, fixFirst, needed)
         {
             BuildingCode = governs, StreetWords = streetWords, BasementShown = basement,
-            NoneReadings = noneReadings ?? new Dictionary<Guid, string>(), Rooms = SleepingRooms.Rows(model, draft),
+            // the pass's readings of none are of the model as it is now: they stand over the last check's (GOD-124)
+            NoneReadings = pass is { State: ModelPassState.Read, Shown: { } fresh } ? fresh.NoneReadings : noneReadings ?? new Dictionary<Guid, string>(),
+            Pass = pass, Rooms = SleepingRooms.Rows(model, draft),
             ResidentialHeld = unread is not null, ModelSettled = modelSettled,
             Codes = options?.Codes, CodesProblem = options?.CodesProblem, Place = options?.Place, Zones = options?.Zones, Lookup = lookup,
             ProjectAddress = model.ProjectAddress is { } pa && !string.IsNullOrWhiteSpace(pa) ? pa.Trim() : null,

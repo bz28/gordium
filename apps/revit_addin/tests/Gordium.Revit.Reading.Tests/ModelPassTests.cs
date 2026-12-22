@@ -1,0 +1,135 @@
+using System.Text.Json;
+using Xunit;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-124: Setup sees what the model shows, before any check. The worker's <c>model_shows</c> answer is read
+/// (<see cref="ModelShown"/>) and each building checklist line it shows (or may show) one of is never stated none by
+/// "None of the others" (GOD-83: a stair through a floor; GOD-86: a level below the rooms with none on it; GOD-85: a
+/// lodging use); until the pass answers, or when it can't, "None of the others" covers no line (Ben's decision 1). The
+/// architect may still answer any line by hand (decision 5). Expected values typed from the issues, never from the code
+/// under test.</summary>
+public sealed class ModelPassTests
+{
+    private static RevitModel Model(Dictionary<Guid, MarkValue>? project = null) =>
+        new() { Document = "x.rvt", Marked = [], ProjectMarks = TestPlaces.Placed(project), ProjectAddress = TestPlaces.IthacaAddress };
+
+    private static SetupScreen Screen(ModelPass? pass, SetupDraft? draft = null, RevitModel? model = null) =>
+        SetupScreen.Build(model ?? Model(), [], null, draft, pass: pass);
+
+    private static ModelShown Shown(string json) => ModelShown.Read(JsonDocument.Parse(json).RootElement)!;
+
+    private const string StairThroughAFloor = """
+        {"shown": {"features": {"shafts_or_floor_openings": {"sure": false, "words": "stair Stair A runs Level 1 to Level 2, in room Hall, which no door marked an exit enclosure opens into: the floor it reaches needs an opening"}},
+                   "levels_below_rooms": [], "stairs_through_floors": [], "levels": []}}
+        """;
+
+    private const string LevelBelowRooms = """
+        {"shown": {"features": {}, "basement_shown": {"level": "Level B1", "elevation": -9.0, "rooms": 0, "what": "Level B1 (-9 ft) is below the lowest floor of rooms (0 ft) and has no room drawn: a basement may stand there"},
+                   "levels_below_rooms": [], "stairs_through_floors": [], "levels": [{"id": "B1", "name": "Level B1", "elevation": -9.0, "rooms": 0}, {"id": "L1", "name": "Level 1", "elevation": 0.0, "rooms": 4}]}}
+        """;
+
+    private const string Lodging = """
+        {"shown": {"features": {"special_rooms_or_uses": {"sure": true, "words": "the building's stated use, Bed-and-breakfast inn, is a hotel, motel or lodging house (907.2.11.8)"}},
+                   "levels_below_rooms": [], "stairs_through_floors": [], "levels": []}}
+        """;
+
+    [Fact]
+    public void A_stair_through_a_floor_keeps_shafts_or_floor_openings_from_none_of_the_others()
+    {
+        var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, Shown(StairThroughAFloor))));
+        var shafts = items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings);
+        Assert.StartsWith("The model may show one: stair Stair A runs Level 1 to Level 2", shafts.Shows);
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.ShaftsOrFloorOpenings);
+        // the other blank lines are covered as before
+        Assert.Contains((Marks.ElevatorsOrLifts, "No"), BuildingChecklist.NoneOfTheOthersChoices(items, null));
+    }
+
+    [Fact]
+    public void A_level_below_the_rooms_keeps_basements_from_none_of_the_others()
+    {
+        var shown = Shown(LevelBelowRooms);
+        Assert.Equal(("Level B1", -9.0, 0), (shown.Basement!.Level, shown.Basement.Elevation, shown.Basement.Rooms));
+        Assert.Equal([("Level B1", -9.0, 0), ("Level 1", 0.0, 4)], shown.Levels);
+        var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, shown)));
+        Assert.Contains("Level B1", items.Single(i => i.Mark == Marks.NoBasements).Shows);
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.NoBasements);
+    }
+
+    [Fact]
+    public void A_lodging_use_keeps_special_rooms_or_uses_from_none_of_the_others()
+    {
+        var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, Shown(Lodging))));
+        Assert.StartsWith("The model shows one: the building's stated use, Bed-and-breakfast inn", items.Single(i => i.Mark == Marks.SpecialRoomsOrUses).Shows);
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.SpecialRoomsOrUses);
+    }
+
+    [Fact]
+    public void A_shown_line_may_still_be_answered_No_by_hand()
+    {
+        var draft = new SetupDraft();
+        draft.Choose(Marks.ShaftsOrFloorOpenings, "No");            // the architect's deliberate answer (decision 5)
+        var s = Screen(new(ModelPassState.Read, Shown(StairThroughAFloor)), draft);
+        var (writes, problems) = draft.Writes(s.Fields);
+        Assert.Empty(problems);
+        Assert.Contains(writes, w => w.Mark == Marks.ShaftsOrFloorOpenings && w.Value.Integer == 0);
+    }
+
+    [Theory]
+    [InlineData(ModelPassState.Reading, "Reading what the model shows")]
+    [InlineData(ModelPassState.Unread, "Gordium couldn't read what the model shows")]
+    public void Until_the_pass_answers_none_of_the_others_covers_no_line(ModelPassState state, string said)
+    {
+        var pass = new ModelPass(state, Why: state == ModelPassState.Unread ? "the checker is older than this add-in" : null);
+        var items = BuildingChecklist.Items(Screen(pass));
+        Assert.NotEmpty(BuildingChecklist.Blank(items, null));
+        Assert.Empty(BuildingChecklist.Coverable(items, null));
+        Assert.Empty(BuildingChecklist.NoneOfTheOthersChoices(items, null));
+        Assert.StartsWith(said, pass.NoneWaitsWords);
+        Assert.Null(new ModelPass(ModelPassState.Read, Shown(Lodging)).NoneWaitsWords);
+    }
+
+    [Fact]
+    public void An_answer_that_cant_be_read_is_no_answer_never_a_none()
+    {
+        Assert.Null(ModelShown.Read(JsonDocument.Parse("""{"shown": {"levels": []}}""").RootElement));
+        Assert.Null(ModelShown.Read(JsonDocument.Parse("""{"other": 1}""").RootElement));
+        // a feature whose words can't be read stays a maybe on its line
+        var odd = Shown("""{"shown": {"features": {"smoke_barriers": 3}}}""");
+        Assert.False(odd.Features["smoke_barriers"].Sure);
+        var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, odd)));
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.SmokeBarriers);
+    }
+
+    [Fact]
+    public void The_pass_readings_of_none_stand_over_the_last_checks()
+    {
+        var fresh = Shown("""{"shown": {"features": {}, "none_readings": {"ramp": "no Ramp element and every floor flat"}}}""");
+        var stale = new Dictionary<Guid, string> { [Marks.NoBasements.Guid] = "read at the last check" };
+        var s = SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: new(ModelPassState.Read, fresh));
+        Assert.Equal([Marks.NoRamps.Guid], s.NoneReadings.Keys);
+        // while reading, the last check's stand
+        Assert.Equal([Marks.NoBasements.Guid], SetupScreen.Build(Model(), [], null, null, noneReadings: stale, pass: ModelPass.Started).NoneReadings.Keys);
+    }
+
+    [Fact]
+    public void The_workers_own_answer_on_the_twelve_unit_with_its_enclosure_marks_taken_off_is_read_on_the_card()
+    {
+        // the real worker's model_shows on the twelve-unit sample, its exit enclosure marks taken off: all four runs
+        // arriving at Level 2 and Level 3 are stairs through a floor, so Shafts or floor openings is the architect's
+        var json = Env.RunCode("""
+            import json, sys
+            from design_checker.__main__ import answer
+            r = json.load(open("test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment/revit_check_site_request.json", encoding="utf-8"))
+            for d in r["interior"]["doors"]:
+                d.pop("exit_kind", None) if d.get("exit_kind") == "exit_enclosure" else None
+            a = answer({"id": 1, "cmd": "model_shows", "protocol": "1.5", "interior": r["interior"], "facts": r["facts"]})
+            sys.stdout.write(json.dumps(a["result"]))
+            """);
+        var shown = ModelShown.Read(JsonDocument.Parse(json).RootElement)!;
+        Assert.False(shown.Features["shafts_or_floor_openings"].Sure);
+        Assert.Equal(["Level 1", "Level 2", "Level 3", "Roof"], shown.Levels.Select(l => l.Name));
+        var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, shown)));
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.ShaftsOrFloorOpenings);
+    }
+}

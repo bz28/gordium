@@ -1,0 +1,77 @@
+using System.Text.Json;
+
+namespace Gordium.Revit.Reading;
+
+/// <summary>Where the Setup form's "what the model shows" pass is (GOD-124): reading (the model read, the worker asked),
+/// read (its answer held, for the model as it is now), or unread (it failed, or the worker is older than protocol 1.5).
+/// "None of the others" is offered only once it is read (Ben's decision 1, 2026-12-21: until then, each line by hand).</summary>
+public enum ModelPassState { Reading, Read, Unread }
+
+/// <summary>A feature the model or the lot facts show (the worker's <c>shown.features</c>): surely, or maybe.</summary>
+public sealed record ShownFeature(bool Sure, string Words);
+
+/// <summary>
+/// The worker's <c>model_shows</c> answer (design_checker/model_shows.py; protocol 1.5): what the model and the lot facts
+/// show, worked out as Setup opens, with no routes, no rules and no AI. Words for the form, never a verdict: each line
+/// it shows (or may show) one of is never stated none by "None of the others" (<see cref="BuildingChecklist.Coverable"/>);
+/// the architect may still answer it by hand.
+/// </summary>
+public sealed record ModelShown
+{
+    /// <summary>Each building checklist fact shown, by its key (<c>building.&lt;fact&gt;</c> without the prefix).</summary>
+    public IReadOnlyDictionary<string, ShownFeature> Features { get; init; } = new Dictionary<string, ShownFeature>();
+
+    /// <summary>A floor that may stand below the ground, or a level below the rooms with none on it, or null.</summary>
+    public BasementShown? Basement { get; init; }
+
+    /// <summary>What the model shows none of, by tick (as the check's <c>none_readings</c>).</summary>
+    public IReadOnlyDictionary<Guid, string> NoneReadings { get; init; } = new Dictionary<Guid, string>();
+
+    /// <summary>Every level, lowest first, with its elevation (feet) and how many rooms stand on it (the stories count's
+    /// level list, batch task T1).</summary>
+    public IReadOnlyList<(string? Name, double Elevation, int Rooms)> Levels { get; init; } = [];
+
+    /// <summary>The answer's <c>shown</c>, or null where it isn't one this form can read (then nothing is taken as
+    /// read: <see cref="ModelPassState.Unread"/>, never a "none").</summary>
+    public static ModelShown? Read(JsonElement result)
+    {
+        if (result.ValueKind != JsonValueKind.Object || !result.TryGetProperty("shown", out var shown)
+            || shown.ValueKind != JsonValueKind.Object
+            || !shown.TryGetProperty("features", out var features) || features.ValueKind != JsonValueKind.Object)
+            return null;
+        var read = new Dictionary<string, ShownFeature>(StringComparer.Ordinal);
+        foreach (var p in features.EnumerateObject())
+        {
+            // a feature that can't be read is read as a maybe, with its fact named: never dropped (it would let a "none" over it)
+            var sure = p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("sure", out var s) && s.ValueKind == JsonValueKind.True;
+            var words = p.Value.ValueKind == JsonValueKind.Object && p.Value.TryGetProperty("words", out var w)
+                        && w.ValueKind == JsonValueKind.String && w.GetString() is { Length: > 0 } said
+                ? said : "the model may show one (what Gordium read can't be said)";
+            read[p.Name] = new(sure, words);
+        }
+        var levels = new List<(string?, double, int)>();
+        if (shown.TryGetProperty("levels", out var ls) && ls.ValueKind == JsonValueKind.Array)
+            foreach (var l in ls.EnumerateArray())
+                if (l.ValueKind == JsonValueKind.Object && l.TryGetProperty("elevation", out var z) && z.TryGetDouble(out var e)
+                    && l.TryGetProperty("rooms", out var r) && r.TryGetInt32(out var n))
+                    levels.Add((l.TryGetProperty("name", out var nm) && nm.ValueKind == JsonValueKind.String ? nm.GetString() : null, e, n));
+        return new ModelShown
+        {
+            Features = read, Basement = BasementShown.Read(shown), NoneReadings = Reading.NoneReadings.Read(shown), Levels = levels,
+        };
+    }
+}
+
+/// <summary>The pass as the form holds it: its state, its answer once read, and why it couldn't be read.</summary>
+public sealed record ModelPass(ModelPassState State, ModelShown? Shown = null, string? Why = null)
+{
+    public static readonly ModelPass Started = new(ModelPassState.Reading);
+
+    /// <summary>Said beside the building checklist while "None of the others" waits for the pass, or null once read.</summary>
+    public string? NoneWaitsWords => State switch
+    {
+        ModelPassState.Read => null,
+        ModelPassState.Reading => "Reading what the model shows… “None of the others” waits for it: answer a line by hand meanwhile.",
+        _ => $"Gordium couldn't read what the model shows{(Why is { Length: > 0 } w ? $" ({w})" : "")}: answer each line by hand.",
+    };
+}

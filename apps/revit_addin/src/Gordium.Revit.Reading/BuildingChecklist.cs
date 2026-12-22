@@ -44,6 +44,10 @@ public sealed record ChecklistItem(SetupField Field, string Title, IReadOnlyList
     /// held is the architect's own, and that is what is read).</summary>
     public bool UsesModel(SetupDraft? draft) => ModelUsed && Blank(draft);
 
+    /// <summary>"None of the others" waits for the pass reading what the model shows (GOD-124: <see cref="ModelPass"/>),
+    /// so it covers no line meanwhile; the line is answered by hand.</summary>
+    public bool Waits { get; init; }
+
     public MarkDefinition Mark => Field.Mark;
 
     /// <summary>The value the line shows: chosen in the form, else held in the model (null: blank).</summary>
@@ -227,13 +231,17 @@ public static class BuildingChecklist
                     MoreWith = more?.With.Count > 0 ? TitleOf(more.With[0]) : null, MoreWithOthers = more?.With.Count > 1,
                 };
             }
+            // what the pass read the model (or the lot facts) to show of it (GOD-124): said on the line, never covered by
+            // "None of the others"; while the pass hasn't answered, no line is covered (Waits)
+            var shows = m == Marks.NoBasements ? (screen.Pass?.Shown?.Basement ?? screen.BasementShown)?.Words : null;
+            shows ??= Key(m) is { } k && screen.Pass?.Shown?.Features.TryGetValue(k, out var seen) == true ? ShownWords(seen!) : null;
+            var waits = screen.Pass is { State: not ModelPassState.Read };
             if (IsNoneTick(m))
-                items.Add(Counted(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes",
-                              m == Marks.NoBasements ? screen.BasementShown?.Words : null)));
+                items.Add(Counted(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes", shows) { Waits = waits }));
             else if (m == Marks.SmokeproofEnclosures)
-                items.Add(Counted(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None")));
+                items.Add(Counted(new(f, title ?? f.Label, [new("All", "All"), new("Some", "Some"), new("None", "None")], "None", shows) { Waits = waits }));
             else
-                items.Add(Counted(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No")));
+                items.Add(Counted(new(f, title ?? f.Label, [new("Yes", "Yes"), new("No", "No")], "No", shows) { Waits = waits }));
         }
         // the biggest first (plan A3), by what a line's answer settles on its own (eval 2026-12-15, C6): the lines whose
         // answer alone settles rules, the most first; then those that settle rules only beside other answers (shown,
@@ -275,12 +283,17 @@ public static class BuildingChecklist
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft) && !i.UsesModel(draft)).ToList();
 
+    /// <summary>How a line says what the pass read (GOD-124): "The model shows one: …" or "The model may show one: …",
+    /// then that the architect answers it.</summary>
+    public static string ShownWords(ShownFeature f) =>
+        $"{(f.Sure ? "The model shows one" : "The model may show one")}: {f.Words}. Answer it by hand.";
+
     /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on or its read can't be sure
     /// of (A2's review round 1: the card's count, words and notes say these, never the lines left to the architect;
     /// eval 2026-12-15, S1: never a false "none" where a link or a floor's outline wasn't read), nor one the last check
     /// said the model shows one of (<see cref="ChecklistItem.Shows"/>: Basements on a floor below the way in, U2).</summary>
     public static IReadOnlyList<ChecklistItem> Coverable(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
-        Blank(items, draft).Where(i => i.Shows is null && i.Hint is not { LeftToYou: true }).ToList();
+        Blank(items, draft).Where(i => i.Shows is null && i.Hint is not { LeftToYou: true } && !i.Waits).ToList();
 
     /// <summary>The words beside the box for the blank lines left to the architect, or null: those the model draws one
     /// on, and those its read can't be sure of (eval 2026-12-15, S1 and S2: a link not loaded, an opening a stair stands

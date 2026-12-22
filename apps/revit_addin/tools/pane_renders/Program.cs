@@ -236,6 +236,49 @@ internal static class Program
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
                         scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
+                    // GOD-124: the pass reading what the model shows, as Setup opens. While it reads, "None of the others"
+                    // waits (each line by hand); once read, a stair through a floor and a level below the rooms keep their
+                    // lines from it, said on each
+                    var checklistKeys = new[] { SetupView.ChecklistMoreKey, SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Building) };
+                    var reading = SetupScreen.Build(model, sides, options, draft, pass: ModelPass.Started);
+                    Step(make(theme, []), "03d2_setup_checklist_reading_the_model", 1150, dark, p =>
+                    {
+                        p.Setup(title, reading, draft, checklistKeys);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        Check(said.Any(t => t.StartsWith("Reading what the model shows", StringComparison.Ordinal))
+                              && !FindAll<CheckBox>(form).Any(b => b.IsVisible && Equals(b.Tag, SetupView.NoneOfTheOthersTag))
+                              && BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(reading), draft).Count == 0,
+                              "03d2: while the pass reads, None of the others is not offered and the card says why");
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
+                    var shownPass = new ModelPass(ModelPassState.Read, new ModelShown
+                    {
+                        Features = new Dictionary<string, ShownFeature>
+                        {
+                            ["shafts_or_floor_openings"] = new(false, "stair Stair A runs Level 1 to Level 2, in room Hall, which no door marked an exit enclosure opens into: the floor it reaches needs an opening"),
+                        },
+                        Basement = new BasementShown("Level B1", -9.0, 0),
+                    });
+                    var shownScreen = SetupScreen.Build(model, sides, options, draft, pass: shownPass);
+                    Step(make(theme, []), "03d3_setup_checklist_model_shows", 1150, dark, p =>
+                    {
+                        p.Setup(title, shownScreen, draft, checklistKeys);
+                        Settle(p.View);
+                        var form = FindAll<SetupView>(p.View).Single();
+                        var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
+                        var covered = BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(shownScreen), draft);
+                        Check(said.Any(t => t.Contains("The model may show one: stair Stair A", StringComparison.Ordinal))
+                              && said.Any(t => t.Contains("Level B1", StringComparison.Ordinal))
+                              && !covered.Any(c => c.Mark == Marks.ShaftsOrFloorOpenings || c.Mark == Marks.NoBasements) && covered.Count > 0,
+                              "03d3: the stair and the level below the rooms are said on their lines and None of the others leaves them");
+                        var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
+                        var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
+                        scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
+                    });
                     var listed = Filled(blank, "apartment");
                     listed.Choose(Marks.FireRatedGlazing, "Yes");
                     listed.Choose(Marks.SmokeBarriers, "No");
