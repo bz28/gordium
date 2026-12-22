@@ -85,6 +85,9 @@ def test_a_reason_keeps_the_law_s_conditions():
             ("1108.6.2.3", "only one bedroom in each unit counts", None), ("1108.7.1.2", "the closest one", None),
             ("1108.7.5", "the closest ones", None), ("1110.2", "a room's only urinal", "one by a count"),
             ("1110.2.1", "only the ones those two uses require count", None), ("1112.1", "assigned to units", None),
+            # round 4: an exception stated without its own condition
+            ("1111.4.12.2", "only if the course's last hole is the last in the sequence", None),
+            ("1110.2.3.3.1", "if one end is within 6 inches of a sidewall", None), ("1104.6", "in sight of", None),
             ("1202.5.1.1", "sunroom with thermal isolation", None), ("1202.5.1.1", "total floor area", None),
             ("1204.2.1", "sunroom with thermal isolation", None), ("1204.2.2", "porch that abuts", None),
             # review round 3

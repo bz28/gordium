@@ -33402,7 +33402,7 @@ labels:
   '1104.6':
     label: flag
     topic: accessibility
-    reason: 'Security barriers don''t obstruct a required accessible route or accessible means of egress; where a screening device can''t comply, the route may run beside it: barriers aren''t in the model, a person''s check.'
+    reason: 'Security barriers don''t obstruct a required accessible route or accessible means of egress; where a screening device can''t comply, the route may run beside it, in sight of one''s belongings: barriers aren''t in the model, a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 364
@@ -35813,8 +35813,7 @@ labels:
   1110.2.3.3.1:
     label: rule
     topic: accessibility
-    reason: 'The back-wall grab bar runs the wall''s length to within 6 inches of the sidewalls, needing no more than 48 inches:
-      dimensions code can measure.'
+    reason: 'The back-wall grab bar runs the wall''s length to within 6 inches of the sidewalls, needing no more than 48 inches if one end is within 6 inches of a sidewall with a complying grab bar: dimensions code can measure.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 375
@@ -37054,8 +37053,7 @@ labels:
   1111.4.12.2:
     label: flag
     topic: accessibility
-    reason: 'The accessible holes are consecutive, with one break allowed, and an accessible route leads from the last to
-      the entrance or exit without crossing other holes: a person''s check.'
+    reason: 'The accessible holes are consecutive, with one break allowed only if the course''s last hole is the last in the sequence, and an accessible route leads from the last to the entrance or exit without crossing other holes: a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 380

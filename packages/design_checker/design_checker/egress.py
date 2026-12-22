@@ -1374,10 +1374,23 @@ def _own_item(law: dict, item_id: str, name: str, status: str, reason: str, **mo
 FLAGS_WORDS = "Sections that call for a judgment Gordium doesn't raise yet: "
 
 
+def _number(m: dict) -> str:
+    """A listed section's number in words beside its name. A defined term is its own piece of the law, its id the
+    section's number and the term ("202:dwelling_unit"): the name says the term, so here only the number."""
+    return m["section"].partition(":")[0]
+
+
+def _cited(m: dict) -> str:
+    """A listed section where no name stands beside it: its number, and a defined term's word with it ("202 (dwelling
+    unit)"; from the id, so it never holds a comma, which divides these lists)."""
+    number, _, term = m["section"].partition(":")
+    return f"{number} ({term.replace('_', ' ')})" if term else number
+
+
 def _listed(missing: list[dict]) -> str:
     """Every section by name: the ones with requirements to check, then the ones calling for a judgment (flag)."""
-    rules = "; ".join(f"{m['name']} ({m['section']})" for m in missing if m.get("label") != "flag")
-    flags = "; ".join(f"{m['name']} ({m['section']})" for m in missing if m.get("label") == "flag")
+    rules = "; ".join(f"{m['name']} ({_number(m)})" for m in missing if m.get("label") != "flag")
+    flags = "; ".join(f"{m['name']} ({_number(m)})" for m in missing if m.get("label") == "flag")
     return ". ".join(x for x in (rules, FLAGS_WORDS + flags if flags else "") if x)
 
 
@@ -1391,13 +1404,13 @@ def _not_yet_items(law: dict) -> list[dict]:
     missing = law["not_checked_yet"]
     if not missing:
         return []
-    first = ", ".join(f"{m['name']} ({m['section']})" for m in missing[:2])
+    first = ", ".join(f"{m['name']} ({_number(m)})" for m in missing[:2])
     more = f" and {len(missing) - 2} more" if len(missing) > 2 else ""
     item = _own_item(law, f"{law['short'].lower()}.{NOT_YET_ID}", NOT_YET_NAME.format(first=first, more=more),
                      present.REVIEW, NOT_YET_WHY.format(title=_book(law), short=law.get("complies_words") or law["short"].lower(),
                                                         all=_listed(missing)))
-    item["detail"]["citation"] = ", ".join(m["section"] for m in missing)
-    item["open"] = {"gordium": SECTIONS, "sections": [m["section"] for m in missing]}   # for grouping: words only
+    item["detail"]["citation"] = ", ".join(_cited(m) for m in missing)
+    item["open"] = {"gordium": SECTIONS, "sections": [_cited(m) for m in missing]}   # for grouping: words only
     return [item]
 
 
@@ -1414,7 +1427,7 @@ def _waiting_item(law: dict) -> dict:
     item = _own_item(law, f"{law['short'].lower()}.waiting", f"{law['short']}: {WAITING_WORDS}", present.NOT_CHECKED,
                      why, waiting=WAITING_REASON)
     # the sections, as the not-checked-yet line's detail gives them (the permit sheets print them from here)
-    item["detail"]["citation"] = ", ".join(m["section"] for m in law["not_checked_yet"])
+    item["detail"]["citation"] = ", ".join(_cited(m) for m in law["not_checked_yet"])
     return item
 
 
