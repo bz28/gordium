@@ -622,7 +622,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
         "OWN_ONLY": (ol.OWN_ONLY.format(own="44.3", area=665.0, factor=15, basis="net", why=ROUTES_OPEN), model),
         "EXIT_UNKNOWN": (ol.EXIT_UNKNOWN.format(why=ROUTES_OPEN), model),
         # GOD-130: a room others pass through whose sum isn't worked out (a door's reason, in the room's words)
-        "PASSED_OPEN": (ol.PASSED_OPEN.format(why=ol.DOOR_ROOMS_OPEN.format(names="k")), by_hand),
+        "PASSED_OPEN": (ol.PASSED_OPEN.format(why=ol.DOOR_ROOMS_OPEN.format(names="k")) + ": " + ol.LOAD_STATED,
+                        by_hand),
     }
     fragments = {"QUESTION", "LOWER", "UPPER", "FUNCTION_STATED", "FUNCTION_FIELD", "FUNCTION_ROOMS", "LOAD_STATED",
                  "STORY_STATED", "STORY_FUNCTION", "OTHER_LEVELS", "OTHER_LEVELS_FIELD", "CORRIDOR_QUESTION", "CORRIDOR_NONE", "CORRIDOR_STORY", "CORRIDOR_BY_HAND",
@@ -637,7 +638,8 @@ def test_every_reason_for_a_load_not_worked_out_is_asked_the_way_it_can_be_answe
                  # the building's greatest story load (a building measure's name and words, never a part's reason)
                  "GREATEST", "GREATEST_WORDS",
                  "OWN_LOAD", "LOWER_ONLY", "ROUTES_NOT_MEASURED",
-                 "PASSED_READINGS"}                       # GOD-130: a passed-through room's two readings' words   # `more` keys; the lower reading's words (added to a reason)
+                 "PASSED_READINGS", "PASSED_OWN_READINGS",   # GOD-130: a passed-through room's readings' words
+                 "PASSED_QUESTION", "PASSED_MUST", "PASSED_MAY"}   # and names                       # GOD-130: a passed-through room's two readings' words   # `more` keys; the lower reading's words (added to a reason)
     defined = {k for k, v in vars(ol).items() if k.isupper() and isinstance(v, str)} - fragments
     assert defined == set(reasons), defined ^ set(reasons)
     corridor = {k: reasons[k] for k in ("CORRIDOR_NOT_RULED_OUT", "CORRIDOR_OTHER_LEVELS", "CORRIDOR_NO_STORY",
@@ -1728,3 +1730,31 @@ def test_a_room_others_pass_through_waits_on_the_mezzanine_fact_as_a_door_does()
     got = _space(parts, "k")["not_measured"]["space_occupant_load"]
     assert got.startswith("other rooms' egress passes through it (1004.2") and "the room's occupant load isn't" in got
     assert "door" not in got.split("(1004.2.2)")[0].replace("mezzanine", "")
+
+
+def test_a_room_others_walk_through_unmarked_carries_their_loads_too():
+    """Review round 1, finding 6 (on main before GOD-130, confirmed by two skeptics): a kitchen not marked Pass through,
+    with a closet of its own load opening only into it, gave its own load alone (5), below 1004.2's cumulative load:
+    now it carries the closet's too (5 + 12 / 30 = 5.4), as a marked one does."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    k = next(r for r in desc["rooms"] if r["id"] == "k")
+    k["pass_through"] = False
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    assert _space(parts, "k")["measures"]["space_occupant_load"] == pytest.approx(5 + 12 / 30)
+
+
+def test_a_room_passed_through_by_one_with_no_function_asks_that_function_once():
+    """Review round 1, finding 5: the sum waits on a room's function: the reason asks for that function, once, at
+    its end, never also for the load by hand."""
+    desc = _kitchen_closet("classroom", "exhibit_gallery_museum")
+    desc.update(stairs=[], ramps=[], alternating_tread_devices=[], ships_ladders=[])
+    cl = next(r for r in desc["rooms"] if r["id"] == "cl")
+    cl.update(use="other", function=None)
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False, "mezzanines": False,
+                                               "occupied_outdoor_areas": False})
+    got = _space(parts, "k")["not_measured"]["space_occupant_load"]
+    assert got.endswith(occupant_load.STORY_FUNCTION) and occupant_load.LOAD_STATED not in got

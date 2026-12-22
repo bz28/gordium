@@ -72,12 +72,18 @@ THROUGH = ("other rooms' egress passes through it (1004.2: their occupant loads 
 SERVED = ("{names} egress{es} through it (1004.2: {their} occupant load adds to its own), which isn't summed yet: "
           + LOAD_STATED)
 # a room others pass through, its load summed with theirs (GOD-130, _passed_loads)
-PASSED_READINGS = ("given as two readings ({low}, its own and the rooms whose every way out passes through it, at their "
-                   "least; {high}, with every room whose way out may ({names}), at their most): 1004.2's cumulative "
+PASSED_READINGS = ("given as two readings ({low}, its own with the rooms whose every way out passes through it ({must}), "
+                   "at their least; {high}, with every room whose way out may ({names}), at their most, and where a "
+                   "gross factor counts it, the story's area outside every room as theirs): 1004.2's cumulative "
                    "occupant load: a rule reading it complies only if it complies at the most, fails only if it fails "
                    "at the least")
+PASSED_OWN_READINGS = ("given as two readings ({low}, its own at its least; {high}, at its most, with the story's area "
+                       "outside every room its gross factor counts): a rule reading it complies only if it complies at "
+                       "the most, fails only if it fails at the least")
 PASSED_OPEN = ("other rooms' egress passes through it (1004.2: their occupant loads add to its own), and the sum isn't "
-               "worked out ({why}): " + LOAD_STATED)
+               "worked out ({why})")
+# a room's cumulative load's two readings (_passed_loads): their own names, never the room's own area readings'
+PASSED_QUESTION, PASSED_MUST, PASSED_MAY = "room_occupants_passing", "rooms_that_must_pass", "rooms_that_may_pass"
 STORY_OPEN = "a room on the story has no occupant load worked out ({names}), so the story's isn't either"
 # where a room is open for want of a stated function, the story's words ask for that function (the room mark: the
 # panel's one "Set the room's function" card, selecting the rooms, never the story's level); where one is open for a
@@ -598,6 +604,13 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         gross_share = {"raw": raw, "rest": rest, "cap": None if increase_ruled_out else cap}
         _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
                     gross_share, later)
+        # a room others pass through: marked so, served through, or one the routes find others' egress passes
+        # (round 1, finding 6: unmarked, its own load alone was given, below 1004.2's cumulative load)
+        # (one where another story's occupants may also come, only by a way that may stand anywhere, keeps its own
+        # load as before: the doors on the stairs' paths carry those, routes/serves.py)
+        through += [p["id"] for p in mine if p["id"] not in through and p["id"] in own
+                    and (got := (p.get("more") or {}).get("passed_by") or {}).get("may")
+                    and not got.get("other_levels_why")]
         _passed_loads([p for p in mine if p["id"] in through], own, names, no_share, building, why_of, gross_share)
     level_names = {lv.get("id"): lv.get("name") or lv.get("id") for key in ("levels", "all_levels")
                    for lv in (description.get(key) if isinstance(description, dict) and
@@ -624,35 +637,54 @@ def _passed_loads(spaces: list, own: dict, names: dict, no_share: str, building,
             if isinstance(why, str) and why:            # why the sum isn't worked out, after the room's own words
                 p["not_measured"][name] += " (the sum: " + why + ")"
             continue
+        if got.get("other_levels_why"):                 # another story's occupants may pass: never this story's sum
+            said = p["not_measured"].get(name)
+            if isinstance(said, str) and said:            # a room marked or served through: its words, and why
+                p["not_measured"][name] = said + " (the sum: " + got["other_levels_why"] + ")"
+            else:                                         # one found passed through: its own load alone no more
+                _drop(p, name)
+                p["not_measured"][name] = PASSED_OPEN.format(why=got["other_levels_why"]) + ": " + LOAD_STATED
+            continue
         scratch = {"measures": {}, "not_measured": {}}
         bounds = _door_bounds(scratch, {"may": sorted(set(got.get("may") or []) | {p["id"]}),
                                         "must": sorted(set(got.get("must") or []) | {p["id"]}),
                                         "outside": got.get("outside") or []}, own, names, no_share, building,
                               why_of, gross_share)
+        _drop(p, name)
         if bounds is None:
-            said = scratch["not_measured"].get("moe_door_occupant_load") or ""
-            p["not_measured"][name] = PASSED_OPEN.format(why=_room_words(said))
+            said, ask = _room_words(scratch["not_measured"].get("moe_door_occupant_load") or "")
+            p["not_measured"][name] = PASSED_OPEN.format(why=said) + ask
             continue
         low, high = bounds
-        p["not_measured"].pop(name, None)
-        (p.get("readings") or {}).pop(name, None)
-        p["measures"].pop(name, None)
         if abs(high - low) < 1e-9:
             p["measures"][name] = low
             continue
-        p.setdefault("readings", {})[name] = [{"value": low, "named": {QUESTION: LOWER}},
-                                              {"value": high, "named": {QUESTION: UPPER}}]
-        p["not_measured"][name] = PASSED_READINGS.format(low=_tenth(low, "down"), high=_tenth(high, "up"),
-                                                         names=", ".join(names.get(r, r) for r in got["may"]))
+        p.setdefault("readings", {})[name] = [{"value": low, "named": {PASSED_QUESTION: PASSED_MUST}},
+                                              {"value": high, "named": {PASSED_QUESTION: PASSED_MAY}}]
+        if got.get("may"):
+            p["not_measured"][name] = PASSED_READINGS.format(
+                low=_tenth(low, "down"), high=_tenth(high, "up"),
+                must=", ".join(names.get(r, r) for r in got.get("must") or []) or "none",
+                names=", ".join(names.get(r, r) for r in got["may"]))
+        else:
+            p["not_measured"][name] = PASSED_OWN_READINGS.format(low=_tenth(low, "down"), high=_tenth(high, "up"))
 
 
-def _room_words(said: str) -> str:
-    """A door's reason (_door_bounds) said of the room others pass through."""
+def _drop(p: dict, name: str) -> None:
+    p["not_measured"].pop(name, None)
+    (p.get("readings") or {}).pop(name, None)
+    p["measures"].pop(name, None)
+
+
+def _room_words(said: str) -> tuple:
+    """A door's reason (_door_bounds) said of the room others pass through: (its words, the one ask that ends it:
+    the room's function where that settles it, else its load by hand)."""
     said = said.replace("the door's", "the room's").replace("through the door", "through the room")
-    for tail in (": " + LOAD_STATED, ", or " + STOPS["stated_not_given"].format(
+    for tail in (STORY_FUNCTION, ": " + LOAD_STATED, ", or " + STOPS["stated_not_given"].format(
             what="the room's occupant load, worked out by hand")):
-        said = said[:-len(tail)] if said.endswith(tail) else said   # PASSED_OPEN asks for it once
-    return said
+        if said.endswith(tail):                # the one ask, said once, at the end (review round 1, finding 5)
+            return said[:-len(tail)], (tail if tail == STORY_FUNCTION else ": " + LOAD_STATED)
+    return said, ": " + LOAD_STATED
 
 
 def _door_loads(doors: list, own: dict, names: dict, no_share: str, building: dict | None = None,

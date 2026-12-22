@@ -74,5 +74,46 @@ def test_the_space_part_carries_it_and_other_stories_are_said():
     assert living["more"]["passed_by"] == {"may": ["B", "K"], "must": ["B", "K"], "outside": []}
     desc = apartment()                                     # no stairs list: a stair may stand anywhere
     living = next(p for p in measure(desc)["parts"]["space"] if p["id"] == "L")
-    assert "passed_by" not in living["more"]
-    assert living["more"]["passed_by_why"] == STOPS["passed_load_other_levels"].format(name="L", rooms="B, K, L")
+    assert living["more"]["passed_by"]["may"] == ["B", "K"]           # who passes is kept; the load isn't worked out
+    assert living["more"]["passed_by"]["other_levels_why"] == STOPS["passed_load_other_levels"].format(
+        name="L", rooms="B, K, L")
+
+
+def test_the_rooms_own_door_outside_counts_for_1004_7():
+    """Review round 1, finding 1 (confirmed by two skeptics): a door from the living room straight outside that isn't
+    an exit (a patio door) may bring an outdoor area's occupants into the room itself: `outside` names it, as a door's
+    does, so the sum waits on the building's occupied outdoor areas."""
+    desc = apartment()
+    desc["doors"].append(door("pd", (-0.25, 12), (0, 1), ("L", "outside")))
+    assert _passed(desc)["L"].outside == ["L"]
+
+
+def test_rooms_with_no_way_out_say_their_own_reason_never_a_doors():
+    """Review round 1, finding 3: two rooms joined only to each other (a door between them, none out) beside a room
+    with its exit: each of the two says it has no way out, in its own words, never "the door d joins rooms ..."."""
+    desc = description([room("a", rect(0, 0, 10, 10), use="other"), room("b", rect(10.5, 0, 20, 10), use="other"),
+                        room("c", rect(0, 20, 20, 30), use="other")],
+                       [door("d", (10.25, 5), (0, 1), ("a", "b")),
+                        door("x", (10, 30.25), (1, 0), ("c", "outside"), exit_id="A")])
+    st = story(desc)
+    got = room_passed(st, {}, set(), False, _is_exit)
+    assert got["a"].reason == STOPS["passed_no_way_out"].format(name="a")
+    assert got["b"].reason == STOPS["passed_no_way_out"].format(name="b")
+    assert got["c"].may == []
+
+
+def test_a_long_chain_of_rooms_is_quick():
+    """Review round 1, finding 2: one walk back from the exits per room, never one per room passing: a chain of 300
+    rooms, an exit at each end, in a few seconds at most (was about 5 s at 300 and cubic)."""
+    import time
+    n = 300
+    rooms = [room(f"r{i}", rect(i * 10.5, 0, i * 10.5 + 10, 10), use="other") for i in range(n)]
+    doors = [door(f"d{i}", (i * 10.5 + 10.25, 5), (0, 1), (f"r{i}", f"r{i + 1}")) for i in range(n - 1)]
+    doors += [door("xa", (-0.25, 5), (0, 1), ("r0", "outside"), exit_id="A"),
+              door("xb", ((n - 1) * 10.5 + 10.25, 5), (0, 1), (f"r{n - 1}", "outside"), exit_id="B")]
+    st = story(description(rooms, doors))
+    t = time.perf_counter()
+    got = room_passed(st, {}, set(), False, _is_exit)
+    assert time.perf_counter() - t < 4.0
+    # by hand: r5's must is empty (every room has a way out at either end), its may every room but itself
+    assert got["r5"].must == [] and len(got["r5"].may) == n - 1

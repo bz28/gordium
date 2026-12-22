@@ -539,19 +539,20 @@ def _entrance_elevation(floor, elev):
 def _passed_through(parts, level, story, got: dict) -> None:
     """Each space's `more["passed_by"]` (GOD-130): whose egress passes through it (serves.room_passed), {"may": room
     ids, "must": room ids, "outside": room ids}, which design_checker/occupant_load.py adds the rooms' loads of into
-    the space's own (1004.2), or `more["passed_by_why"]`, why it isn't known; another story's occupants among them
-    (`other_levels`) say so, their load never worked out from this story's rooms."""
+    the space's own (1004.2), or `more["passed_by_why"]`, why it isn't known; where another story's occupants may be
+    among them, `passed_by["other_levels_why"]` says so, their load never worked out from this story's rooms."""
     for p in parts.get("space") or []:
         if str(p.get("within")) != str(level) or p["id"] not in got:
             continue
         v = got[p["id"]]
         if isinstance(v, Stop):
             p["more"]["passed_by_why"] = v.reason
-        elif v.other_levels:
-            p["more"]["passed_by_why"] = Stop("passed_load_other_levels", name=p.get("name") or p["id"], rooms=", ".join(
-                name_of_room(story, r) for r in v.other_levels)).reason
-        else:
-            p["more"]["passed_by"] = {"may": list(v.may), "must": list(v.must), "outside": list(v.outside)}
+            continue
+        p["more"]["passed_by"] = {"may": list(v.may), "must": list(v.must), "outside": list(v.outside)}
+        if v.other_levels:                    # the rooms kept (whether any room passes through it), the load not
+            p["more"]["passed_by"]["other_levels_why"] = Stop(
+                "passed_load_other_levels", name=p.get("name") or p["id"],
+                rooms=", ".join(name_of_room(story, r) for r in v.other_levels)).reason
 
 
 def name_of_room(story, rid) -> str:

@@ -62,20 +62,26 @@ def room_passed(story, access, holding, anywhere, is_exit, unknown_here=(), disc
     the doors' are worked out and as sound: `may`, every other room from which a walk may come in through a door or
     passage of the room with a way out beyond it (a walk crossing that door enters the room); `must`, those of `may`
     with no way out at all once the room is taken away (every walk of theirs passes through it). The room itself is in
-    neither. `other_levels`: the rooms of `may` (or the room itself) where another story's occupants may arrive."""
-    first = door_serves(story, access, holding, anywhere, is_exit, unknown_here, discharge)
-    stop = next((v for v in first.values() if isinstance(v, Stop)), None) if first else None
-    if first and all(isinstance(v, Stop) for v in first.values()) and stop is not None:
-        return {r: stop for r in story.rooms}                # the story's own reason, as every door's
-    if not story.doors:
-        return {}
-    exits = {rid for rid in story.rooms if is_exit(story, rid)}
+    neither. `other_levels`: the rooms of `may` (or the room itself) where another story's occupants may arrive;
+    `outside`: those of `may` (or the room itself) with a door to outside that isn't an exit (1004.7). A story the
+    doors can't be worked out on gives every room the story's own reason (never a door's: review round 1)."""
+    why, exits = _story_why(story, access, is_exit, unknown_here)
+    if why is not None:
+        return {r: why for r in story.rooms}
     return _Graph(story, exits, holding, anywhere, discharge).rooms_passed()
 
 
 def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), discharge=None) -> dict:
     """{door id: Serves, or the Stop why not} for each door the story holds. `discharge`: whether this story may be a
     stair's level of discharge (None: one with a door marked an exterior exit door at discharge, _Graph's own test)."""
+    why, exits = _story_why(story, access, is_exit, unknown_here)
+    if why is not None:
+        return {d: why for d in story.doors}
+    return _Graph(story, exits, holding, anywhere, discharge).all()
+
+
+def _story_why(story, access, is_exit, unknown_here=()) -> tuple:
+    """(the Stop why the story's doors and rooms can't be worked out, or None; the rooms that are exits)."""
     why = None
     if access is None or story.stops:
         why = Stop("story_not_measured", reasons="; ".join(story.stops) or "its routes aren't measured")
@@ -90,9 +96,7 @@ def door_serves(story, access, holding, anywhere, is_exit, unknown_here=(), disc
             exits = {rid for rid in story.rooms if is_exit(story, rid)}
         except Stop as s:
             why = s
-    if why is not None:
-        return {d: why for d in story.doors}
-    return _Graph(story, exits, holding, anywhere, discharge).all()
+    return why, exits
 
 
 class _Graph:
@@ -218,22 +222,27 @@ class _Graph:
         return result
 
 
-    def without(self, start, room) -> bool:
-        """Whether a walk from `start` reaches an exit with `room` taken away (never walking on from an exit)."""
-        seen, todo = {start}, [start]
+    def out_without(self, room) -> set:
+        """The rooms with a way out once `room` is taken away: every room a walk back from an exit reached (or the
+        outside) comes to without crossing `room`, never walking on through an exit reached (an exit room's own
+        occupants leave by it). One walk for every room at once (review round 1: one walk per room was cubic)."""
+        seen, todo = set(), []
+        for r in self.rooms:
+            if r == room or r in seen:
+                continue
+            if r in self.exits or any(self.ends(x) for _, x in self.adj[r]):
+                seen.add(r)
+                todo.append(r)
         while todo:
             r = todo.pop()
-            if r in self.exits:
-                return True
+            if self.ends(r):
+                continue
             for _, x in self.adj[r]:
-                if x == room:
+                if x == room or x == OUT or x in seen or self.ends(x):
                     continue
-                if self.ends(x):
-                    return True
-                if x not in seen:
-                    seen.add(x)
-                    todo.append(x)
-        return False
+                seen.add(x)
+                todo.append(x)
+        return seen
 
     def rooms_passed(self) -> dict:
         """room_passed's result."""
@@ -254,14 +263,13 @@ class _Graph:
             for key, y in self.adj[x]:
                 if y == OUT or y in self.sinks or y == x:
                     continue
-                far, out_far = self.part(y, key)
-                near, out_near = self.part(x, key)
-                if out_near:                    # a walk from y's side may cross into x and on out
-                    may |= far
+                if self.part(x, key)[1]:        # a walk from y's side may cross into x and on out
+                    may |= self.part(y, key)[0]
             may -= self.sinks | {x}
-            must = {r for r in may if not self.without(r, x)}
-            result[x] = Serves(sorted(may), sorted(must), sorted((may | {x}) & (self.sources | self.exits)),
-                               sorted(may & self.outside_rooms), sorted(may & (self.placed | self.exits)))
+            must = may - self.out_without(x) if may else set()
+            mine = may | {x}                    # the room's own arrivals and door outside count too (round 1)
+            result[x] = Serves(sorted(may), sorted(must), sorted(mine & (self.sources | self.exits)),
+                               sorted(mine & self.outside_rooms), sorted(may & (self.placed | self.exits)))
         return result
 
 
