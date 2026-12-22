@@ -328,19 +328,42 @@ internal sealed partial class DocJob : IExternalEventHandler, IDocActions
         return unsaid;
     }
 
-    private void InOneUndo(Document doc, string name, Action work)
+    private void InOneUndo(Document doc, string name, Action work, params FailureDefinitionId[] letBe)
     {
         _ours = true;
         try
         {
             using var t = new Transaction(doc, name);
             t.Start();
+            var held = new HeldBack(letBe);
+            if (letBe.Length > 0)              // only a change that names the warnings it may raise; the others are as they were
+                t.SetFailureHandlingOptions(t.GetFailureHandlingOptions().SetFailuresPreprocessor(held));
             work();
             if (t.Commit() != TransactionStatus.Committed)
-                throw new InvalidOperationException("Revit didn't keep the change: nothing was changed");
+                throw new InvalidOperationException(held.Why is { } why ? $"Revit warned: {why}. Nothing was changed; make the change in Revit"
+                                                                         : "Revit didn't keep the change: nothing was changed");
             _unseen = true;
         }
         finally { _ours = false; }
+    }
+
+    /// <summary>The warnings a change may raise and still be kept (each named where the change is made); any other
+    /// warning or error takes the change back, and says what Revit said, so no dialog is left for the architect to dismiss.</summary>
+    private sealed class HeldBack(FailureDefinitionId[] letBe) : IFailuresPreprocessor
+    {
+        public string? Why { get; private set; }
+
+        public FailureProcessingResult PreprocessFailures(FailuresAccessor a)
+        {
+            foreach (var f in a.GetFailureMessages())
+            {
+                if (f.GetSeverity() == FailureSeverity.Warning && letBe.Contains(f.GetFailureDefinitionId()))
+                    a.DeleteWarning(f);
+                else
+                    Why ??= f.GetDescriptionText();
+            }
+            return Why is null ? FailureProcessingResult.Continue : FailureProcessingResult.ProceedWithRollBack;
+        }
     }
 
     public void Place(string space)
