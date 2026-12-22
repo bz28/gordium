@@ -394,6 +394,20 @@ def anchor_text(source: dict, j: Path) -> str:
     return next((t for t in own if label and " ".join(t.split()).startswith(label)), label)
 
 
+def law_link(file, page, text: str, entry: dict, folder) -> str | None:
+    """A law quote's PDF opened at its page, searching its first words as a zoning row's link does (`link`); None
+    where the PDF can't be opened: no page, or a book kept outside the repo that names no `pdf_url` (sources.yaml:
+    its repo address holds no copy). The 2026-12-21 correctness audit: no Building or Residential Code row could
+    open the law."""
+    if not file or type(page) is not int or not isinstance(entry, dict):
+        return None
+    if entry.get("kept_outside_repo") is True and not entry.get("pdf_url"):
+        return None
+    base = page_link(Path(folder), {file: entry}, file, page)
+    words = " ".join(_searchable(str(text or ""))[:LINK_WORDS])
+    return base + ("&search=" + urllib.parse.quote(f'"{words}"') if words else "")
+
+
 def link(source: dict, j: Path, documents: dict) -> str:
     """The page, plus the first words of what the source points at on it (anchor_text), so two sections never
     share a link."""
