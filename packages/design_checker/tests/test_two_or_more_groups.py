@@ -169,8 +169,11 @@ def _corridor(rule_id, groups, **measures):
     return row
 
 
+# a story of 120: more than one exit surely required, so 1020.5's limit holds (a story that may have a single exit
+# needs review, the citation audit, GOD-156)
 DEAD_END = {"corridor_width": 60, "corridor_occupant_load": 10, "corridor_dead_end_length": 200,
-            "corridor_dead_end_least_width": 44, "corridor_dead_end_through_door": False}
+            "corridor_dead_end_least_width": 44, "corridor_dead_end_through_door": False,
+            "corridor_story_occupant_load": 120, "corridor_story_rooms_exit_directly_outside": False}
 
 
 @pytest.mark.parametrize("rule_id, groups, measures", [
@@ -271,7 +274,9 @@ def test_a_moved_row_asks_the_fact_that_can_set_it_aside():
 
 
 def test_a_fail_under_every_group_says_a_line_alike_once():
-    row = _corridor("general.bc_1020_5_dead_end_other_groups", ["A-2", "B", "R-2"], **DEAD_END)
+    # Group M, not R-2: a sprinklered R-2 story may have a single exit (Table 1006.3.4(1) note a), so 1020.5 may not
+    # apply to it and its row needs review (the citation audit, GOD-156)
+    row = _corridor("general.bc_1020_5_dead_end_other_groups", ["A-2", "B", "M"], **DEAD_END)
     assert row["outcome"] == "fail" and "as Group" not in row["reason"]
     assert row["reason"].count("Dead ends, every group but I-4") == 1
     row = _corridor("general.bc_table_1020_3_corridor_width", ["A-2", "B"], corridor_width=20, corridor_occupant_load=10)
