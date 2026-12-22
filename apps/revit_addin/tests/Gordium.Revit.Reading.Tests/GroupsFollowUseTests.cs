@@ -424,6 +424,7 @@ public sealed class GroupsFollowUseTests
         var s = SetupScreen.Build(model, [], Options, draft);
         Assert.NotNull(GroupsFollowUse.Stale(s, draft));
         Assert.Equal("R-2", GroupSuggestion.For("multiple_family")?.Group);
+        Assert.Equal(SetupSources.Use, draft.SourceOf(Marks.OccupancyGroups));   // the source kept: only Stale hides it
         Assert.Null(SetupSources.Shown(s, draft, Marks.OccupancyGroups));
     }
 
