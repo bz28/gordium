@@ -55,7 +55,7 @@ env:
 # run and runs by hand are always full; so is every push to a PR once merge-ready or full-ci is on.
 # Draft pushes (GOD-161, Ben 2026-12-22: about 30 runs were queued on the free plan's 20 jobs, a full run being 10): a
 # push to a DRAFT pull request runs only `draft tests` (2 jobs: the tests of the packages its changes touch, the quick
-# rule checks) and, where C# changed, the C# tests. The full suite runs on a draft when the `full-ci` label goes on (and
+# rule checks), the add-in's compile (a minute, every push) and, where C# changed, the C# tests. The full suite runs on a draft when the `full-ci` label goes on (and
 # on every push while it stays), and when a PR is marked ready for review or labelled merge-ready, each only if no full
 # run passed on that head yet. Agents put full-ci on once their review loop is clean and mark the PR ready only once
 # that run is green (CLAUDE.md, Git workflow). A draft's run is never what merges: `linux full suite` skips on it.

@@ -411,14 +411,17 @@ def _runs(job, mode, csharp="no-csharp"):
     return eval(cond)                                           # only ci.yml's own conditions, read from the file
 
 
-SCOPE_JOBS = ("linux_tests", "linux_checks", "draft_tests", "check", "linux_full_suite", "revit_worker_client")
+SCOPE_JOBS = ("linux_tests", "linux_checks", "draft_tests", "check", "linux_full_suite", "revit_worker_client",
+              "revit_addin_build")
 
 
 @pytest.mark.parametrize("mode, csharp, runs", [
-    ("full", "csharp", {"linux_tests", "linux_checks", "check", "linux_full_suite", "revit_worker_client"}),
-    ("draft", "no-csharp", {"draft_tests", "check"}),
-    ("draft", "csharp", {"draft_tests", "check", "revit_worker_client"}),
-    ("addin", "csharp", {"check", "revit_worker_client"}),
+    # the add-in's compile (GOD-119, about 40 s) runs on every push, a draft's too
+    ("full", "csharp", {"linux_tests", "linux_checks", "check", "linux_full_suite", "revit_worker_client",
+                        "revit_addin_build"}),
+    ("draft", "no-csharp", {"draft_tests", "check", "revit_addin_build"}),
+    ("draft", "csharp", {"draft_tests", "check", "revit_worker_client", "revit_addin_build"}),
+    ("addin", "csharp", {"check", "revit_worker_client", "revit_addin_build"}),
     ("none", "csharp", set()),
 ])
 def test_which_jobs_each_scope_runs(ci, mode, csharp, runs):
