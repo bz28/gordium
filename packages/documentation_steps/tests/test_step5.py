@@ -1011,3 +1011,13 @@ def test_step_05_waits_on_a_floor_whose_rooms_are_all_in_another_phase():
     rd["building"]["mixed_use"] = "Second Floor: rooms=none"
     assert "another phase" not in (stage1.check(rd)["occupants"].get("stands_on") or "")
 
+
+
+def test_an_older_read_that_names_no_levels_says_check_again():
+    """Review of the stack, round 2 (6): an older add-in's read counts the other phases' rooms and not their levels, so
+    step 03 asks about no floor: step 05 says to check again, never to answer a question that isn't there."""
+    rd = read(room("Dining", use="dining", area=600.0))
+    rd["elsewhere"] = [{"phase": "Existing", "rooms": 3}]
+    got = stage1.check(rd)
+    assert not got["steps"]["5"]["done"]
+    assert "Check again" in got["occupants"]["stands_on"] and "Step 03 asks" not in got["occupants"]["stands_on"]

@@ -228,5 +228,5 @@ incidental:<room id>=boiler; sprinklers:<room id>=Yes; garage:<room id>=No | Gar
 `incidental`: the room's row of Table 509.1 (a row id of `rules/separations.yaml`). `sprinklers`: whether that room has
 sprinklers. `unit`: whether the wall or floor between two rooms is the edge of a dwelling or sleeping unit. `garage`:
 whether the parking or utility room beside a home is a private or mechanical-access garage (Table 508.4 note c). `beside`:
-whether another room shares a wall with a room none was found beside (No settles it; Yes is a person's check). A part
+whether another room shares a wall with a room none was found beside (No settles it; Yes is a person's check; the id of a room on its floor names the room that is there, and the wall between the two then gets a card with no wall read). A part
 that isn't one of these, or a key answered two ways, is ignored and asked again.

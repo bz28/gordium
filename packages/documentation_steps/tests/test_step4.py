@@ -1097,3 +1097,33 @@ def test_a_stair_or_a_room_with_no_group_is_not_asked_about_and_a_marked_room_is
     a, b, s, f_ = office("Office A"), office("Office B"), room("Stair", use="stair", area=100, group="B"), office("Furnace")
     rd = model(a, b, s, f_, approach=None, sides=[(a, b, wall(None))], said=f"incidental:{f_['id']}=furnace")
     assert beside(rd) == {} and [c["id"] for c in fire(rd)["boundaries"]].count(f"room:{f_['id']}") == 1
+
+
+def test_yes_to_a_room_beside_it_is_settled_by_naming_the_room_never_by_itself():
+    """Review of the stack, round 2 (8): "Yes" alone stays a person's check; naming the room makes the wall between them
+    an ordinary card with no wall read, which never passes where the code asks a rating of it."""
+    a, b, c = office("Office A"), office("Office B"), dining()
+    rd = model(a, b, c, approach="separated", system="None", sides=[(a, b, wall(None))])
+    q = beside(rd)["Dining"]
+    assert [o["value"] for o in q["asks"][0]["options"]] == ["No", *sorted([a["id"], b["id"]], key=lambda i: {a["id"]: "A", b["id"]: "B"}[i]), "Yes"]
+    say = lambda value: rd["building"].__setitem__("fire_protection", actions.writes(
+        rd, {"do": "fire", "key": "beside", "rooms": [c["id"]], "value": value})["writes"][0]["text"])
+    say("Yes")
+    q = beside(rd)["Dining"]
+    assert q["status"] == NEEDS and "isn't listed" in q["reason"] and not fire(rd)["done"]
+    say(b["id"])                                                    # the dining room is beside Office B: Table 508.4 asks hours of that wall
+    assert "Dining" not in beside(rd)
+    wall_ = next(x for x in fire(rd)["boundaries"] if set(x["rooms"]) == {b["id"], c["id"]})
+    assert wall_["status"] == NEEDS and wall_["reason"] == "No wall found between them" and wall_["required"]["hi"] > 0 and not fire(rd)["done"]
+    assert wall_["asks"][-1]["key"] == "beside" and wall_["asks"][-1]["value"] == b["id"]          # and it can be answered again
+    say(None)
+    assert beside(rd)["Dining"]["asks"][0]["value"] is None
+    d = office("Office D")                                          # a room of the same group: the code asks nothing between them
+    rd = model(a, b, d, approach=None, sides=[(a, b, wall(None))])
+    rd["building"]["fire_protection"] = f"beside:{d['id']}={b['id']}"
+    q = beside(rd)["Office D"]
+    assert q["status"] == NONE and "asks nothing of the wall between them" in q["reason"] and fire(rd)["done"]
+    rd["building"]["fire_protection"] = f"beside:{d['id']}=a room that is gone"          # a name that isn't a room: asked again
+    assert beside(rd)["Office D"]["status"] == NEEDS and beside(rd)["Office D"]["asks"][0]["value"] is None
+    with pytest.raises(Exception):
+        actions.writes(rd, {"do": "fire", "key": "beside", "rooms": [d["id"]], "value": d["id"]})
