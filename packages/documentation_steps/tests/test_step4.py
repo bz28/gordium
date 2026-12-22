@@ -215,7 +215,7 @@ def test_every_pair_of_table_508_4_is_read_back(sprinklers):
     seen = set()
     for ga, gb in itertools.combinations(GROUPS, 2):
         a, b = room("One", area=500, group=ga), room("Two", area=500, group=gb)
-        said = f"unit:{fp.pair_key(a['id'], b['id'])}=No; garage:{fp.pair_key(a['id'], b['id'])}=No"       # the table alone
+        said = f"unit:{fp.pair_key(a['id'], b['id'])}=No; garage:{fp.pair_key(a['id'], b['id'])}=No; mechanical:{a['id']}=No; mechanical:{b['id']}=No"       # the table alone
         cards = fire(model(a, b, system=sprinklers, sides=[(a, b, wall("4 HR"))], said=said))["boundaries"]
         cell = mixed_use.separation(ga, gb, sprinklers == "NFPA 13")
         seen.add(cell)
@@ -237,12 +237,13 @@ def test_a_garage_beside_a_home_is_asked_about_before_the_table_is_used():
     a, g = room("Lobby", use="lobby" if "lobby" in tables.uses() else None, area=300, group="R-2"), room("Parking", area=3000, group="S-2")
     key = fp.pair_key(a["id"], g["id"])
     rd = model(a, g, sides=[(a, g, wall("2 HR"))], said=f"unit:{key}=No")
+    rd["building"]["fire_protection"] += f"; mechanical:{g['id']}=No"
     c = card(rd)
-    assert c["status"] == NEEDS and "note c" in c["reason"] and [x["key"] for x in c["asks"]] == ["garage", "unit"]
+    assert c["status"] == NEEDS and "note c" in c["reason"] and [x["key"] for x in c["asks"]] == ["garage", "unit", "mechanical"]
     got = actions.writes(rd, {"do": "fire", "key": "garage", "rooms": [a["id"], g["id"]], "value": "No"})
     rd["building"]["fire_protection"] = got["writes"][0]["text"]
     assert (card(rd)["status"], hours(card(rd))) == (PASS, 1)
-    rd["building"]["fire_protection"] = f"unit:{key}=No; garage:{key}=Yes"
+    rd["building"]["fire_protection"] = f"unit:{key}=No; garage:{key}=Yes; mechanical:{g['id']}=No"
     assert card(rd)["status"] == NEEDS and "406.3.2 and 406.6.4" in card(rd)["reason"]
 
 
@@ -585,10 +586,11 @@ def test_a_room_above_on_a_floor_not_ticked_is_asked_for():
 
 def test_marks_are_read_strictly():
     assert fp.marks("incidental:r1=furnace; sprinklers:r1=Yes; unit:r2+r1=No; garage:r1+r3=Yes") == {
-        "incidental": {"r1": "furnace"}, "sprinklers": {"r1": "Yes"}, "unit": {"r1+r2": "No"}, "garage": {"r1+r3": "Yes"}}
+        "incidental": {"r1": "furnace"}, "sprinklers": {"r1": "Yes"}, "mechanical": {}, "unit": {"r1+r2": "No"}, "garage": {"r1+r3": "Yes"}}
+    assert fp.marks("mechanical:r1=Yes; mechanical:r2=maybe")["mechanical"] == {"r1": "Yes"}
     for bad in ("incidental:r1=kiln", "sprinklers:r1=yes", "unit:r1=No", "unit:r1+r1=No", "unit:r1+r2+r3=No", "other:r1=Yes", "incidental:=furnace", "r1=furnace",
                 "unit:r1+r2=No; unit:r2+r1=Yes", "incidental:r1=furnace; incidental:r1=boiler"):
-        assert fp.marks(bad) == {"incidental": {}, "sprinklers": {}, "unit": {}, "garage": {}}, bad
+        assert fp.marks(bad) == {"incidental": {}, "sprinklers": {}, "mechanical": {}, "unit": {}, "garage": {}}, bad
     assert fp.write_marks(fp.marks("unit:r2+r1=No;incidental:r1=furnace")) == "incidental:r1=furnace; unit:r1+r2=No"
 
 
@@ -922,7 +924,7 @@ def test_the_units_edge_can_still_be_said_beside_a_garage():
     a, g = room("Lobby", area=300, group="R-2"), room("Parking", area=3000, group="S-2")
     key = fp.pair_key(a["id"], g["id"])
     c = card(model(a, g, approach="nonseparated", sides=[(a, g, wall("2 HR"))], said=f"garage:{key}=Yes"))
-    assert c["status"] == NEEDS and sorted(x["key"] for x in c["asks"]) == ["garage", "unit"]
+    assert c["status"] == NEEDS and sorted(x["key"] for x in c["asks"]) == ["garage", "mechanical", "unit"]
     assert "A private garage follows 406.3.2" in c["reason"] and "beside a home" not in c["reason"]
 
 
@@ -934,3 +936,47 @@ def test_a_wall_entry_of_no_known_kind_or_with_no_openings_list_stops_the_page(c
     rd["fire"]["walls"][0].update(change)
     f = fire(rd)
     assert not f["done"] and "weren't read as they should be" in f["blockers"][-1]
+
+
+# ---- mechanical-access parking garages, 406.6.4.1 --------------------------------------------------------------------
+
+@pytest.mark.parametrize("approach", ["separated", "nonseparated"])
+def test_a_group_s2_room_is_asked_about_before_anything_beside_it_passes(approach):
+    """406.6.4.1: a mechanical-access enclosed parking garage is 2 hours from every other occupancy, whatever Table 508.4 says."""
+    o, p = office(), room("Parking", use="parking", area=1500, group="S-2")
+    rd = model(o, p, approach=approach, sides=[(o, p, wall("1 HR"))])
+    assert mixed_use.separation("B", "S-2", True) == 1
+    c = card(rd)
+    assert c["status"] == NEEDS and "mechanical-access enclosed parking garage" in c["reason"] and not fire(rd)["done"]
+    assert [(x["key"], x["rooms"], x["value"]) for x in c["asks"]] == [("mechanical", [p["id"]], None)]
+    assert "406.6.4.1" in [x["section"] for x in c["code"]]
+    for value, room_key in (("Yes", "rooms"), ("No", "room")):         # one answer for the room, as the pane or anyone sends it
+        action = {"do": "fire", "key": "mechanical", "value": value, **({"rooms": [p["id"]]} if room_key == "rooms" else {"room": p["id"]})}
+        rd["building"]["fire_protection"] = actions.writes(rd, action)["writes"][0]["text"]
+        assert rd["building"]["fire_protection"] == f"mechanical:{p['id']}={value}"
+        c = card(rd)
+        assert ("mechanical", value) in [(x["key"], x["value"]) for x in c["asks"]]                  # the answer stays on the card
+        if value == "Yes":
+            assert c["status"] == FAIL and c["required"]["lo"] == c["required"]["hi"] == 120 and c["required"]["kind"] == fp.BARRIER
+            two = model(o, p, approach=approach, sides=[(o, p, wall("2 HR"))], said=rd["building"]["fire_protection"])
+            assert card(two)["status"] == PASS and "Mechanical-access parking garage, 406.6.4.1" in card(two)["why"]
+        else:
+            assert c["status"] == (PASS if approach == "separated" else NONE) and c["required"]["hi"] == (60 if approach == "separated" else 0)
+    with pytest.raises(ValueError):
+        actions.writes(rd, {"do": "fire", "key": "mechanical", "rooms": [p["id"], o["id"]], "value": "Yes"})
+
+
+def test_one_answer_for_a_group_s2_room_serves_every_wall_and_floor_of_it():
+    o, s, p = office(), shop(), room("Parking", use="parking", area=1500, group="S-2")
+    rd = model(o, s, p, approach="separated", sides=[(o, p, wall("4 HR")), (s, p, wall("4 HR"))])
+    assert [c["status"] for c in fire(rd)["boundaries"]] == [NEEDS, NEEDS]
+    rd["building"]["fire_protection"] = f"mechanical:{p['id']}=No"
+    assert [c["status"] for c in fire(rd)["boundaries"]] == [PASS, PASS]
+    two = room("Parking 2", use="parking", area=1500, group="S-2")                               # two Group S-2 rooms: one occupancy
+    assert fire(model(p, two, approach=None, sides=[(p, two, wall(None))]))["boundaries"] == []
+
+
+def test_the_mechanical_garage_rule_is_the_codes():
+    q = fp.quote("406.6.4.1")
+    assert "not less than 2-hour fire barriers" in q and "not less than 2-hour horizontal" in q and "other occupancies and accessory uses" in q
+    assert fp._t()["mechanical_garage_hours"] == 2 and fp._t()["mechanical_garage_group"] == "S-2"

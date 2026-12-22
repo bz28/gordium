@@ -18,6 +18,8 @@ floor_601: '2 2 1 0 1 0 2 2 2 HT 1 0'
 # Table 508.4 note c ("See Sections 406.3.2 and 406.6.4") is printed on the cells of Group R against "F-2, S-2, U": a
 # private garage (U) beside a dwelling unit and a mechanical-access parking garage (S-2) follow those sections, not the
 # cell's hours. Beside a Group R room, a room of these groups is asked about before the cell is used.
+mechanical_garage_group: S-2        # 406.6.4.1: a mechanical-access enclosed parking garage, asked of every Group S-2 room
+mechanical_garage_hours: 2
 note_c_508_4: [S-2, U]
 
 # [NY] Table 509.1 (p.150), every row, in the table's order: `room` and `protection` are the table's own words, and the
@@ -166,6 +168,7 @@ quotes:
   '707.3.7': 'The fire barrier separating incidental uses from other spaces in the building shall have a fire-resistance rating of not less than that indicated in Table 509.1.'
   '707.3.9': 'Where the provisions of Section 508.4 are applicable, the fire barrier separating mixed occupancies shall have a fire-resistance rating of not less than that indicated in Table 508.4 based on the occupancies being separated.'
   '707.5': 'Fire barriers shall extend from the top of the foundation or floor/ceiling assembly below to the underside of the floor or roof sheathing, slab or deck above and shall be securely attached thereto.'
+  '406.6.4.1': 'Mechanical-access enclosed parking garages shall be separated from other occupancies and accessory uses by not less than 2-hour fire barriers constructed in accordance with Section 707 or by not less than 2-hour horizontal assemblies constructed in accordance with Section 711, or both.'
   '707.6': 'Openings in a fire barrier shall be protected in accordance with Section 716.'
   '708.1': 'Separation walls as required by Section 420.2 for Group I-1 and Group R occupancies.'
   '708.3': 'Fire partitions shall have a fire-resistance rating of not less than 1 hour.'

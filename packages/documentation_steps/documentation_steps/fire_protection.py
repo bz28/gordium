@@ -167,7 +167,7 @@ def door_minutes(kind: str, wall_minutes, corridor: bool) -> int | None:
 
 # ---- what the architect answered here -----------------------------------------------------------------------------------
 
-KINDS = ("incidental", "sprinklers", "unit", "garage")
+KINDS = ("incidental", "sprinklers", "mechanical", "unit", "garage")
 PAIRS = ("unit", "garage")          # answers about the wall or floor between two rooms
 
 
@@ -176,7 +176,7 @@ def pair_key(a: str, b: str) -> str:
 
 
 def marks(text: str | None) -> dict[str, dict]:
-    """`Gordium: Fire protection`: "incidental:<room>=<Table 509.1 row>; sprinklers:<room>=Yes; unit:<room>+<room>=No;
+    """`Gordium: Fire protection`: "incidental:<room>=<Table 509.1 row>; sprinklers:<room>=Yes; mechanical:<Group S-2 room>=No; unit:<room>+<room>=No;
     garage:<room>+<room>=No".
     Read strictly: a part that isn't one of these, or a key given two answers, is left out (so it is asked again)."""
     out = {k: {} for k in KINDS}
@@ -210,7 +210,7 @@ def writes(read: dict, action: dict):
     is a unit's edge or a garage's (Table 508.4 note c); null takes the answer back. Only rooms in the model as read are named."""
     key, value = action.get("key"), action.get("value")
     have = {r["id"] for r in read.get("rooms") or []}
-    ids = [action.get("room")] if key in ("incidental", "sprinklers") else list(action.get("rooms") or [])
+    ids = [action.get("room")] if key not in PAIRS and action.get("room") is not None else list(action.get("rooms") or [])
     if key not in KINDS or len(ids) != (2 if key in PAIRS else 1) or len(set(ids)) != len(ids):
         raise ValueError(f"{key}: {value} isn't an answer")
     if any(not isinstance(i, str) or i not in have or any(c in i for c in ";:=+") for i in ids):
@@ -225,7 +225,7 @@ def writes(read: dict, action: dict):
             all_["sprinklers"].pop(at, None)             # the answer was for that row
     else:
         all_[key][at] = value
-    undo = {"incidental": "Mark incidental use" if value else "Take back incidental use", "sprinklers": "Sprinklers in the room",
+    undo = {"mechanical": "Mechanical-access parking garage", "incidental": "Mark incidental use" if value else "Take back incidental use", "sprinklers": "Sprinklers in the room",
             "unit": "Edge of a dwelling or sleeping unit", "garage": "Garage beside a home"}[key]
     return undo, [(PROJECT, MARK, write_marks(all_))]
 
@@ -270,6 +270,27 @@ def _chosen(a, b, ctx: Ctx) -> dict:
 
 
 FIRE_AREAS = "Not checked here: whether this also bounds a fire area, which can ask for more (Table 508.4 note f)"
+
+
+def _mechanical(a, b, kind: str, ctx: Ctx) -> Part | None:
+    """406.6.4.1: a mechanical-access enclosed parking garage is 2 hours from every other occupancy, whatever the approach
+    and whatever Table 508.4 says. Asked once of each Group S-2 room; until answered, nothing beside it passes."""
+    group = _t()["mechanical_garage_group"]
+    rooms = [r for r in (a, b) if r.approved == group]
+    if len(rooms) != 1:
+        return None
+    r = rooms[0]
+    said = ctx.said["mechanical"].get(r.id)
+    ask = {"key": "mechanical", "ask": f"Is {r.name} a mechanical-access enclosed parking garage?", "rooms": [r.id], "value": said,
+           "tip": "406.6.4.1: one is separated from every other occupancy by 2 hours. No: not a parking garage, or one people drive through themselves"}
+    minutes = round(_t()["mechanical_garage_hours"] * 60)
+    apart = BARRIER if kind == WALL else HORIZONTAL
+    if said == NO:
+        return Part("Not a mechanical-access parking garage, 406.6.4.1", ["406.6.4.1"], ask=ask)
+    if said == YES:
+        return Part("Mechanical-access parking garage, 406.6.4.1", ["406.6.4.1", "707.3.9" if kind == WALL else "711.2.4.1"], lo=minutes, hi=minutes, kind=apart, ask=ask)
+    return Part("Group S-2 room, 406.6.4.1", ["406.6.4.1"], lo=0, hi=minutes, kind=apart, ask=ask,
+                block=f"Say whether {r.name} is a mechanical-access enclosed parking garage: one is separated from every other occupancy by 2 hours (406.6.4.1)")
 
 
 def _garage(a, b, ctx: Ctx) -> tuple[str | None, dict]:
@@ -584,7 +605,7 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
     one of the two is a stair, a shaft or the like, whose own walls aren't checked here: only what Table 509.1 asks
     around a room marked as its own is held."""
     floor = kind == FLOOR
-    between_rooms = () if marked_only else (_between_groups(a, b, kind, ctx), _unit(a, b, kind, ctx))
+    between_rooms = () if marked_only else (_between_groups(a, b, kind, ctx), _unit(a, b, kind, ctx), _mechanical(a, b, kind, ctx))
     parts = [p for p in (*between_rooms, _incidental(a, kind, ctx), _incidental(b, kind, ctx)) if p]
     if not parts or all(p.quiet for p in parts):
         return None
