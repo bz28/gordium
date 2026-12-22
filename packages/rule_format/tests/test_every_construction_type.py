@@ -131,18 +131,18 @@ def test_under_an_open_questions_readings_each_reading_is_tried_under_every_type
     assert row["outcome"] == "needs_review"
 
 
-def test_a_type_stated_but_unread_is_never_called_not_stated():
-    # review round 4: code_scope drops a type it can't read ("3B / 5B"); the pass must not say none was stated
+def test_a_type_stated_but_unread_never_rules_mixed_out():
+    # review round 4: code_scope drops a type it can't read ("3B / 5B"); it may be more than one type (PR #582's
+    # review round 13 sets the fire walls No aside beside it), so "mixed" stays tried and the proof never passes
     from design_checker import code_scope
     values = code_scope.building_measures({"occupancy_groups": ["R-2"], "construction_type": "3B / 5B",
                                            "fire_walls": False, "special_height_area_provisions": False})
-    assert "construction_type" not in values
+    assert "construction_type" not in values and "fire_walls" not in values
     rule = {"id": "x", "kind": "rule", "for_each": "story", "check": f"construction_type in {list(TYPES)}",
             "review_when": [{"when": 'construction_type in ["mixed"]', "reason": "mixed"}]}
     allowed = {"construction_type": set(TYPES) | {"mixed"}, "fire_walls": "boolean",
                "special_height_area_provisions": "boolean"}
-    why = parts.passes_whatever(rule, values, allowed)
-    assert why and "isn't stated" not in why and "isn't given as one of 602's" in why
+    assert parts.passes_whatever(rule, values, allowed) is None
 
 
 def test_a_blank_type_is_never_kinder_than_a_stated_one(typed_rules, allowed):

@@ -933,17 +933,21 @@ def building_measures(building: dict | None, interior=None) -> dict:
             out[fact] = True
         elif fact not in out:
             unread[fact] = words            # may show: no answer settles its rows, so none is asked
-    if out.get("other_fire_separations") is False and (why := _separation_shown(out, shown)):
+    if out.get("other_fire_separations") is False and (why := _separation_shown(out, shown, building)):
         del out["other_fire_separations"]       # a stated No the model or another answer contradicts isn't read
         clashes["other_fire_separations"] = why  # (review round 3 of GOD-95: the door's pass never rests on it)
-    if facts.get("construction_type") == CONSTRUCTION_MIXED:
+    held = building.get("construction_type") if isinstance(building, dict) else None
+    if facts.get("construction_type") == CONSTRUCTION_MIXED or (held is not None and held not in CONSTRUCTION_TYPES):
         # more than one type: portions separated by fire walls (503.1, 706.1) or 510's separations (510.2's 3-hour
-        # horizontal assembly and its fire barriers): a No to either contradicts it (review round 8 of GOD-95)
+        # horizontal assembly and its fire barriers): a No to either contradicts it (review round 8 of GOD-95); and a
+        # type stated that can't be read as one of 602's ("IIIB and VB") may be more than one (review round 13)
+        said = ("states more than one type" if facts.get("construction_type") == CONSTRUCTION_MIXED else
+                f"holds {value_words(held)}, which may be more than one type")
         for fact in ("fire_walls", "other_fire_separations"):
             if out.get(fact) is False:
                 del out[fact]
-                clashes[fact] = (f"{MARK[fact]} is No, but {MARK['construction_type']} states more than one type, "
-                                 "whose portions are separated by fire walls (503.1) or 510's fire barriers")
+                clashes[fact] = (f"{MARK[fact]} is No, but {MARK['construction_type']} {said}, whose portions are "
+                                 "separated by fire walls (503.1) or 510's fire barriers")
     ramps, clash = _ramps(interior, shown)
     if ramps is not None:
         out[RAMPS] = ramps
@@ -981,11 +985,13 @@ SEPARATION_SHOWN = {"horizontal_exits": "a horizontal exit, whose separation is 
                                         "may not show"}
 
 
-def _separation_shown(out: dict, shown: dict) -> str | None:
+def _separation_shown(out: dict, shown: dict, building=None) -> str | None:
     """Why a stated No to other fire separations can't be taken: the building is stated or shown (surely, or it may
-    be) to have a feature whose separation is one (SEPARATION_SHOWN), or None. Never a reading kinder than the No."""
+    be) to have a feature whose separation is one (SEPARATION_SHOWN), or its answer can't be read (review round 13),
+    or None. Never a reading kinder than the No."""
     for fact, words in SEPARATION_SHOWN.items():
-        if out.get(fact) is True or fact in shown:
+        held = building.get(fact) if isinstance(building, dict) else None
+        if out.get(fact) is True or fact in shown or (held is not None and type(held) is not bool):
             return f"{MARK['other_fire_separations']} is No, but the building has, or may have, {words}"
     return None
 
