@@ -28,6 +28,10 @@ public sealed record SleepingRoomRow(string Id, string Name, string? Level, bool
 
     /// <summary>Its floor area in square feet as Revit computes it, or null when not read.</summary>
     public double? Area { get; init; }
+
+    /// <summary>Gordium ticks it from what the model shows (its name, a bed, its room data) and its mark is blank: what
+    /// it shows with no answer of the architect's (GOD-76: a click clears it to blank, never to No).</summary>
+    public bool PreTicked { get; init; }
 }
 
 /// <summary>Where a room's tick comes from: what <see cref="SleepingRooms.Rows"/> read it by (the same reading as its
@@ -147,12 +151,6 @@ public static class SleepingRooms
             var name = ElementNames.Of("Rooms", r.Name, r.Number, null, 0);
             var marked = Marks.YesNo(MarkReading.Value(r, Marks.SleepingRoom));
             var said = Read(r.Name);
-            if (draft?.RoomTick(r.UniqueId) is { } mine)
-            {
-                rows.Add(new(r.UniqueId, name, r.LevelName, mine, marked, mine ? "Ticked by you" : "Unticked by you", true)
-                         { Source = RoomTickSource.You, Area = r.Area });
-                continue;
-            }
             var (ticked, why, source) = marked switch
             {
                 true => (true, "Marked a sleeping room", RoomTickSource.Marked),
@@ -165,9 +163,23 @@ public static class SleepingRooms
                 null when said is { Says: { } s, PartOf: { } part } => (false, $"Not ticked: its name says {s}, but also {part}", RoomTickSource.None),
                 null => (false, "Not ticked: nothing in its name or furniture says sleeping", RoomTickSource.None),
             };
+            var pre = marked is null && ticked;                  // Gordium's pre-tick, whatever the architect chose since
+            if (draft?.RoomTick(r.UniqueId) is { } mine)
+            {
+                rows.Add(new(r.UniqueId, name, r.LevelName, mine, marked, mine ? YesByYou : NoByYou, true)
+                         { Source = RoomTickSource.You, Area = r.Area, PreTicked = pre });
+                continue;
+            }
+            // Gordium's pre-tick cleared by the architect (GOD-76): blank, never written, its rules in review
+            if (pre && draft?.RoomLeftBlank(r.UniqueId) == true)
+            {
+                rows.Add(new(r.UniqueId, name, r.LevelName, false, marked, $"Left blank by you ({why[0..1].ToLowerInvariant()}{why[1..]}): its sleeping-room rules need review", false)
+                         { Source = RoomTickSource.You, Area = r.Area, PreTicked = pre });
+                continue;
+            }
             if (!ticked && marked is null && draft?.StatedNot(r.UniqueId, name) == true)
                 why += "; you said it isn't one";
-            rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false) { Source = source, Area = r.Area });
+            rows.Add(new(r.UniqueId, name, r.LevelName, ticked, marked, why, false) { Source = source, Area = r.Area, PreTicked = pre });
         }
         return rows;
     }
@@ -223,7 +235,7 @@ public static class SleepingRooms
         LeftOutByName(rows, draft) is { Count: > 0 } left
             ? (left.Count == 1 ? $"Not in that count, as its name says {Read(left[0].Name).Says}: {left[0].Name}. To mark it"
                                : $"Not in that count, as their names say sleeping: {PaneWords.And(left.Select(r => r.Name).ToList())}. To mark one") +
-              " not a sleeping room, tick it and untick it."
+              " not a sleeping room, use its Mark No."
             : null;
 
     /// <summary>The rooms the architect's statement covers, as the tab shows them (unticked, not marked).</summary>
@@ -251,6 +263,12 @@ public static class SleepingRooms
             : yes > 0 ? $"Marks {Rooms(yes)} as {(yes == 1 ? "a sleeping room" : "sleeping rooms")}."
             : $"Marks {Rooms(no)} as not {(no == 1 ? "a sleeping room" : "sleeping rooms")}.";
     }
+
+    /// <summary>Why a room the architect chose Yes for says so.</summary>
+    public const string YesByYou = "Yes, chosen by you";
+
+    /// <summary>Why a room the architect marked No (its Mark No) says so.</summary>
+    public const string NoByYou = "Marked No by you";
 
     /// <summary>The tab's one line on what Save does with a tick, said before anything is saved.</summary>
     public const string TabSaveLine = "Save marks each ticked room as a sleeping room (Gordium: Sleeping room). A room not ticked is marked not one only when you say so below; otherwise it stays blank and egress waits on it.";
