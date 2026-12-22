@@ -470,8 +470,9 @@ fire_ratings:
   only where every one of them is read, `roofs_other` is 0, no Generic Model or Mass 6 ft tall stands
   (`generic_or_mass`: one may be roof construction), and over each level that may be a story the rated roofs on its
   level or above and the rated floors of the stories above it (never a floor on a level marked Not a story: an unread
-  roof may stand over it), joined and cut to its `inner` outline, cover 99.5% of it; openings are never filled
-  (under a skylight, a dormer or a courtyard, the roof there isn't read: a person checks).
+  roof may stand over it), joined and cut to its `inner` outline, cover 99.5% of it with no uncovered piece wider
+  than 1 in (`ROOF_GAP_INCHES`: a curved edge's faceting is thinner; on a big story 0.5% can be a whole dormer);
+  openings are never filled (under a skylight, a dormer or a courtyard, the roof there isn't read: a person checks).
 - `roofs_other`: how many Roofs-category elements aren't Revit roofs (an in-place roof, a DirectShape from an import),
   whose ratings aren't read: any, or not sent, and the roofs' rating isn't measured.
 - `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;
