@@ -342,8 +342,11 @@ def check(found: dict, interior, values: dict, allowed: dict, ground: dict | Non
         measured = None if waiting else _measured(law, interior, readings, ground, values, routes_memo)
         law_values, law_allowed = _law_values(law, values, allowed, building, interior, measured, found.get("folder"))
         # rules that can't be used are said whether or not rooms are drawn: never hidden behind "waiting"
-        block = {**{k: values[k] for k in code_scope.FACTS if k in values},
-                 **(building if isinstance(building, dict) else {})}
+        # the facts stated as the law reads them: a level set aside unread (existing_work.without_level, GOD-81) is no
+        # answer, so its rows still ask and Setup's counts are those with no level (review round 1 of #616, finding A)
+        seen, seen_values = existing_work.without_level(building, values) if law.get("runs_for") else (building, values)
+        block = {**{k: seen_values[k] for k in code_scope.FACTS if k in seen_values},
+                 **(seen if isinstance(seen, dict) else {})}
         stated = {k for k, v in block.items() if k in code_scope.FACTS and v is not None}   # stated, or unreadable
         mine = _law_items(law, measured, law_values, law_allowed, rows, results, stated) \
             if not waiting or law["problems"]             else [_waiting_item(law)]

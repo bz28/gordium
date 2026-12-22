@@ -124,6 +124,32 @@ def test_no_row_asks_the_level_while_the_method_is_unstated(routes):
     assert any(ui_data.LEVEL_FIELD in f for f in asked(existing_building_method="work_area"))
 
 
+def test_a_level_set_aside_asks_and_settles_as_no_level_does(routes):
+    """Review round 1 of #616 (finding A): a level kept under another method, or none, is set aside unread, so it never
+    counts as an answer: every row asks what it asks with no level given (a blank is never read as an answer, never a
+    question silenced; the four-unit with Level 2 and no method left 43 rows asking nothing), and Setup's counts of
+    what each fact settles are those with no level. With no method stated, 802.4 asks the method."""
+    from design_checker import ui_data
+    ctx = {"site": None, "place": None, "open_ids": [], "rule_kinds": {}}
+    keys = ("setup_facts", "setup_fact_sets", "setup_fact_rules", "setup_fact_rules_with", "setup_fact_whole")
+
+    def seen(**facts):
+        got = _work(routes, existing_building_work=True, **facts)
+        rows = {i.get("rule") or i["id"]: (i["status"], i.get("waiting_facts"),
+                                           sorted(a.get("field") or "" for a in ui_data.asks_of(i, ctx) or []))
+                for i in _ebc(got)}
+        return rows, {k: got.get(k) for k in keys}
+    for method in (None, "prescriptive", "performance"):
+        given = {"existing_building_method": method} if method else {}
+        kept, kept_counts = seen(alteration_level="level_2", **given)
+        none, none_counts = seen(**given)
+        assert kept == none, method
+        assert kept_counts == none_counts, method
+        if method is None:
+            assert "work_area_method" in (kept["general.ebc_802_4_interior_finish"][1] or [])
+        assert present.COMPLIES not in {s for s, *_ in kept.values()}, method
+
+
 def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(routes):
     """Review round 2 of part c2: Level 1 and no change of occupancy in the building block, but a change of occupancy
     in the check's values: neither is read, so Chapter 8's flags show (802.4 needs review), never hidden by the
