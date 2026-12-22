@@ -32,6 +32,7 @@ MECHANICAL = "mechanical"
 BUDGET = 12.0                     # seconds of measuring in one check done here and now: the rest on the next check
 WAIT = 5.0                        # seconds one check waits on the measuring process (the pane waits 30)
 NEAR = 1.0                        # ft: a tick holds while the decision point is within this of where it was made
+SNAP = 3.0                        # ft: a door is placed on the nearest edge of each room Revit says it joins, when within this
 OWN_SAYS = "opens straight to the outside, or into an exit stair"          # what a tick on a room's own door says
 OWN_ASK = ("A room's own door is ticked only where it opens straight to the outside or into an exit stair: the path then ends at "
            "that door. A door into a corridor or space with no Room placed is not one: place a Room there, and the path is measured along it.")
@@ -355,8 +356,19 @@ def _plan(door: dict, rings: list) -> dict:
     faces = []
     for ring in rings:
         got = _nearest_side(ring, at)
-        if got is None or got[0] > (wall if isinstance(wall, (int, float)) and wall > 0 else 1.0) + 1.0:
-            raise ValueError("it isn't in a wall of the room it is said to open from")
+        # the rooms are Revit's own From and To rooms (as Step 07 takes them); the door's place is then the nearest edge of
+        # each. A curtain-wall door stands in a panel 1 in thick, a foot or two off the outlines Revit draws for the rooms.
+        if got is None or got[0] > SNAP:
+            raise ValueError(f"it is more than {SNAP:g} ft from the outline of a room it is said to open from")
+        if got[0] > (wall if isinstance(wall, (int, float)) and wall > 0 else 1.0) + 1.0:
+            # placed from further off than its wall and a foot: its whole opening must lie along that edge, or the edge
+            # found is only the nearest one, round a corner from the door (rac_advanced's stair doors, Revit run part 3)
+            for end in (-width / 2, width / 2):
+                jamb = (got[1][0] + got[2][0] * end, got[1][1] + got[2][1] * end)
+                near = _nearest_side(ring, jamb)
+                if near is None or near[0] > 0.01:
+                    raise ValueError(f"it stands {got[0]:.1f} ft off the outline of a room it is said to open from, past the end of that "
+                                     "wall: check the room's boundary reaches the door")
         faces.append(got)
     (_, q, along), ring = faces[0], rings[0]
     normal = (-along[1], along[0])
@@ -372,9 +384,18 @@ def _plan(door: dict, rings: list) -> dict:
         if not (isinstance(wall, (int, float)) and math.isfinite(wall) and wall > 0):
             raise ValueError("its wall's thickness isn't read")
         inward = 1 if _inside(ring, (q[0] + normal[0] * 0.05, q[1] + normal[1] * 0.05)) else -1
-        thickness = float(wall)
+        thickness = max(float(wall), 2 * faces[0][0])      # a door standing off the outline is walked to where it stands
         centre = (q[0] - normal[0] * inward * thickness / 2, q[1] - normal[1] * inward * thickness / 2)
     return {"centre": list(centre), "along": list(along), "clear_width": float(width), "wall_thickness": thickness}
+
+
+def _stands_off(door: dict, plan: dict) -> float:
+    """What is added to a path through a door between two rooms whose outlines stand further apart than its wall is
+    thick by over a foot (a curtain-wall door): half the gap. The route code takes a door at the middle of the gap, and
+    a path that stops at it would leave the far half unwalked; counted in full, the figure is never short."""
+    wall = door.get("wall_ft")
+    wall = wall if isinstance(wall, (int, float)) and math.isfinite(wall) and wall > 0 else 0.0
+    return plan["wall_thickness"] / 2 if plan["wall_thickness"] > wall + 1.0 else 0.0
 
 
 def _overlap(a, b):
@@ -404,7 +425,29 @@ def _engine_room(rid, name, shape, fixed, through: str | None) -> dict:
             "use": through or "other", "lockable": False, "pass_through": bool(through)}
 
 
-def _fixed_in(shape, things) -> list:
+def _stepped_onto(things, doors) -> dict:
+    """The stairs and ramps (`walked` in the read) that a door of the room opens onto: the door stands in the thing's
+    own box, as a door at the head of a stair does. {index of the thing: (the door's name, the thing's name)}. Such a
+    stair is the way on through that door, not something standing in front of it."""
+    from shapely.geometry import Point, Polygon
+    out = {}
+    for i, t in enumerate(things or []):
+        if not (isinstance(t, dict) and t.get("walked") is True):
+            continue
+        ring = _ring(t.get("outline"))
+        if ring is None:
+            continue
+        box = Polygon(ring)
+        for d, _ in doors or []:
+            at, wall = d.get("at"), d.get("wall_ft")
+            if isinstance(at, (list, tuple)) and len(at) == 2 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in at) \
+                    and box.distance(Point(at)) <= (wall / 2 if isinstance(wall, (int, float)) and 0 < wall <= 2 else 0) + 0.05:
+                out[i] = ((d.get("name") or "").strip() or "A door", str(t.get("name") or "a stair"))
+                break
+    return out
+
+
+def _fixed_in(shape, things, doors=()) -> list:
     """The parts of the fixed things (counters, casework, fixed equipment) that stand in this room, each as it is.
     (Joining those that touch into one outline was tried, review round 2: the route code's figure moved by 0.0004 ft
     on one of three rooms, so it isn't done: no length is traded for speed.)"""
@@ -413,8 +456,10 @@ def _fixed_in(shape, things) -> list:
     from shapely.geometry import Polygon
     room = Polygon(shape[0], shape[1])
     x0, y0, x1, y1 = room.bounds
-    out = []
-    for t in things:
+    out, onto = [], _stepped_onto(things, doors)
+    for i, t in enumerate(things):
+        if i in onto:
+            continue                                   # the stair a door of this room opens onto: the way on, not in the way
         ring = _ring(t.get("outline"))
         xs, ys = [p[0] for p in ring], [p[1] for p in ring]
         if max(xs) < x0 or min(xs) > x1 or max(ys) < y0 or min(ys) > y1:
@@ -429,11 +474,47 @@ def _fixed_in(shape, things) -> list:
     return out
 
 
+VOID = "it opens into an enclosed space with no Room: place a Room there"
+VOID_UNTOLD = ("it has no Room beyond, and this floor has an enclosed space with no Room that Gordium couldn't tell its doors for: "
+               "place a Room in that space")
+
+
+def held_doors(read: dict) -> tuple:
+    """The doors that open into an enclosed area with no Room (the read's `empty_areas[].doors`), and the levels where
+    that can't be told (an area listed without its doors); True in place of the levels when the areas weren't read at
+    all. Such a door has no Room beyond and yet doesn't lead outside: it is never a way out, never the end of a
+    measured path, and never asked as an exit, until a Room is placed there. A space the architect said in Step 01 is
+    "Not a room" (a courtyard) isn't waiting for one: a door onto it is asked as any door with no Room beyond.
+    (Step 07 holds the same doors by the same rule.)"""
+    areas = read.get("empty_areas")
+    if not isinstance(areas, list):
+        return set(), True
+    try:
+        from .stage1 import NOTHING, spaces_left
+        left = [id(s) for s in spaces_left(read)]
+        said = [id(a) for a in areas if id(a) not in left and (a["area_sf"] >= NOTHING or a.get("at"))]
+    except Exception:
+        said = []                       # can't tell which were said: every one still holds its doors
+    into, untold = set(), set()
+    for a in areas:
+        doors = a.get("doors") if isinstance(a, dict) else None
+        if isinstance(doors, list) and all(isinstance(d, str) for d in doors):
+            if id(a) not in said:
+                into.update(doors)
+        elif id(a) in said:
+            continue
+        elif isinstance(a, dict) and isinstance(a.get("level"), str):
+            untold.add(a["level"])
+        else:
+            return into, True
+    return into, untold
+
+
 class _Floor:
     """One level as the add-in read it, made ready for the route code: the corridors and lobbies with the doors
     between them and out of them (the same for every room), and each room's own doors."""
 
-    def __init__(self, floor: dict, uses: dict, names: dict, confirmed=()):
+    def __init__(self, floor: dict, uses: dict, names: dict, confirmed=(), held=None):
         if not all(isinstance(floor.get(k), list) for k in ("rooms", "doors", "fixed")):
             raise ValueError("its rooms, doors or fixed things are missing from the read")   # missing is never "none there"
         self.names = names
@@ -459,10 +540,13 @@ class _Floor:
             for mine, other in ((a, b), (b, a)):
                 if mine:
                     self.of.setdefault(mine, []).append((d, other))
+        self.void = {d["id"]: VOID if d["id"] in held[0] else VOID_UNTOLD for d in self.doors
+                     if None in (d.get("rooms") or [None]) and (d["id"] in held[0] or held[1] is True or floor.get("level") in held[1])} \
+            if held else {}                            # doors into a walled-in space with no Room: never a way out
         self.notes = []                                # doors of the corridors left out, and why
         self.rooms, self.net_doors, self.ways, self.asks = [], [], {}, []
         for rid in sorted(self.crossed):
-            self.rooms.append(_engine_room(rid, names.get(rid, "Corridor"), self.shapes[rid], _fixed_in(self.shapes[rid], self.things),
+            self.rooms.append(_engine_room(rid, names.get(rid, "Corridor"), self.shapes[rid], _fixed_in(self.shapes[rid], self.things, self.of.get(rid)),
                                            uses[rid]))
         seen = set()
         for rid in sorted(self.crossed):
@@ -471,7 +555,9 @@ class _Floor:
                     continue
                 link = other in self.crossed
                 stair = other is not None and uses.get(other) in BEYOND
-                if other is None:                      # nothing known beyond it: a way out only once the architect says so
+                if other is None and d["id"] in self.void:
+                    self.notes.append(f"{self._door(d)}: {self.void[d['id']]}")
+                elif other is None:                    # nothing known beyond it: a way out only once the architect says so
                     self.asks.append(self._ask(d, rid, "a corridor"))
                 away = stair or (other is None and self.sure(d))
                 if not (link or away):
@@ -490,7 +576,7 @@ class _Floor:
                 self.net_doors.append(door)
         for rid in sorted(self.geo):                   # a room's own door with nothing known beyond it is asked the same way
             if rid not in self.crossed and uses.get(rid) not in LEFT_OUT:
-                self.asks += [{**self._ask(d, rid, "a room"), "own": True} for d, other in self.of.get(rid, []) if other is None]
+                self.asks += [{**self._ask(d, rid, "a room"), "own": True} for d, other in self.of.get(rid, []) if other is None and d["id"] not in self.void]
         self.passages = []
         open_ = {rid: [s for s in self.geo[rid].get("open") or [] if isinstance(s, list) and len(s) == 2] for rid in self.crossed}
         ids = sorted(self.crossed)
@@ -508,6 +594,8 @@ class _Floor:
 
     def sure(self, d) -> bool:
         """The architect ticked this very door as leading to an exit, and it still stands where it stood then."""
+        if d.get("id") in self.void:
+            return False                               # whatever was ticked on it: nothing beyond it is known to lead out
         at, said = d.get("at"), self.confirmed.get(d.get("id"))
         return bool(said and isinstance(at, (list, tuple)) and len(at) == 2 and all(isinstance(v, (int, float)) and math.isfinite(v) for v in at)
                     and math.dist(said, at) <= NEAR)
@@ -594,6 +682,18 @@ class _Floor:
         return None
 
 
+PLAIN = (("has no walk on the floor out to its rings' clear edge", "a spot of the floor right at a corner is cut off from the rest of the room"),
+         ("rings round some corners have no clear edge with a route", "the floor at some corners is shut in, with no way to walk out of it"))
+
+
+def _plain(problem: str) -> str:
+    """The route code's reason in words an architect uses: its own terms (rings, clear edges) are never shown."""
+    for theirs, ours in PLAIN:
+        if theirs in problem:
+            return f"Gordium couldn't measure it: {ours}."
+    return problem
+
+
 def _to_do(problem: str, picked: bool) -> str:
     """What the architect can do about a reason the route code gives in its own terms (corners, rings, clear edges)."""
     if not any(w in problem for w in ("within 12 in of a corner", "has no route to the exit door", "no clear edge", "shut in")):
@@ -630,13 +730,14 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
     mixed = _building_mixed(read, rooms)
     ways_ok = _ways_said(saved.get(WAYS, {}).get("out"))   # the doors with no room beyond that the architect says lead to an exit
     plans = read.get("floors")
+    held = held_doors(read)
     names = {r.id: r.name for r in rooms}
     uses = {r.id: r.use.id for r in rooms if r.use}
     floors, broken = {}, {}
     for f in plans if isinstance(plans, list) else []:
         if isinstance(f, dict) and f.get("level"):
             try:
-                floors[f["level"]] = _Floor(f, uses, names, ways_ok)
+                floors[f["level"]] = _Floor(f, uses, names, ways_ok, held)
             except Exception as x:                     # a floor Gordium can't make sense of is never guessed at
                 broken[f["level"]] = f"{type(x).__name__}: {x}"
     level_ids = [l["id"] for l in levels]
@@ -700,7 +801,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                 if not lobby:                              # only a door known to lead out counts: an unknown one never softens a fail
                     card["doors"] = sum(1 for d, o in mine_doors if sure(o, d))
                 direct = [(d, o) for d, o in mine_doors if o is None and f.sure(d)]      # its own doors confirmed as leading to an exit
-                unknown = [f._door(d) for d, o in mine_doors if o is None and not f.sure(d)]
+                unknown = [f._door(d) for d, o in mine_doors if o is None and not f.sure(d) and d["id"] not in f.void]
+                void = [f"{f._door(d)}: {f.void[d['id']]}" for d, o in mine_doors if d["id"] in f.void]
                 via = f.chain(r.id) if host else None      # the rooms it leaves through, to the first on a corridor
                 job = None
                 if f.geo[r.id].get("open") and not lobby:
@@ -714,6 +816,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                                "(Step 05): their people leave through here (§1004.2.1).")
                 elif not to_corridor and not lobby and direct:
                     kind, mine_out = "direct", direct      # it has reached an exit at its own door: the walk to that door
+                elif not to_corridor and not lobby and void and not unknown and not host:
+                    problem = "; ".join(void[:4]) + ". Until then it is never taken as a way out, and the room has no other."
                 elif not to_corridor and not lobby and unknown and not host:
                     problem = (f"Its door has no room beyond ({', '.join(unknown[:4])}): tick it at the top of this step only if it opens "
                                "straight to the outside or into an exit stair, and the path is measured to it. If a corridor or another "
@@ -730,25 +834,28 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                 else:
                     kind, mine_out = ("lobby", []) if lobby else ("through", [(d, o) for d, o in mine_doors if o == host]) if host else ("room", to_corridor)
                 if problem is None and unmeasured is None:
-                    doors, bad, more_rooms, more_doors = [], None, [], []
+                    doors, bad, more_rooms, more_doors, off = [], None, [], [], []
                     try:
                         for d, o in mine_out:
                             door = {"id": d["id"], "name": f._door(d), "level": "L", "sides": [r.id, o or "outside"],
                                     "plan": _plan(d, [shape[0]] + ([f.shapes[o][0]] if o else []))}
                             if o is None:
                                 door.update(exit_kind="exterior_at_discharge", exit_id=d["id"])
+                            else:
+                                off.append((_stands_off(d, door["plan"]), door["name"]))
                             doors.append(door)
                         if kind == "through":              # the rooms it leaves through are walked through, as the route code reads them
                             for h, nxt in zip(via, [*via[1:], None]):
-                                more_rooms.append(_engine_room(h, names.get(h, "Room"), f.shapes[h], _fixed_in(f.shapes[h], f.things), "other"))
+                                more_rooms.append(_engine_room(h, names.get(h, "Room"), f.shapes[h], _fixed_in(f.shapes[h], f.things, f.of.get(h)), "other"))
                                 for d, o in f.of.get(h, []):
                                     if o == nxt or (nxt is None and o in f.crossed):
                                         more_doors.append({"id": d["id"], "name": f._door(d), "level": "L", "sides": [h, o],
                                                            "plan": _plan(d, [f.shapes[h][0], f.shapes[o][0]])})
+                                        off.append((_stands_off(d, more_doors[-1]["plan"]), more_doors[-1]["name"]))
                     except ValueError as x:
                         bad = f"{f._door(d)}: {x}."
                     point = pick.get("at") if pick.get("shape") == fingerprint(shape[0]) and pick.get("at") and _inside(shape[0], pick["at"]) else None
-                    job = {"room": {"id": r.id} if lobby else _engine_room(r.id, r.name, shape, _fixed_in(shape, f.things), None),
+                    job = {"room": {"id": r.id} if lobby else _engine_room(r.id, r.name, shape, _fixed_in(shape, f.things, mine_doors), None),
                            "through": lobby, "direct": kind == "direct", "doors": doors, "rooms": [*f.rooms, *more_rooms],
                            "net_doors": [*f.net_doors, *more_doors], "passages": f.passages,
                            "ways": {**f.ways, **{d["id"]: f"{d['name']}, confirmed as leading to an exit" for d in doors if d.get("exit_id")}},
@@ -771,7 +878,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                         problem, more, card["measuring"] = "Still measuring: Gordium is working through the rooms.", True, True
                     else:
                         if got.get("problem"):
-                            problem = got["problem"] + _to_do(got["problem"], card["start"] != "far") + (asked if got.get("one_way") else "")
+                            problem = _plain(got["problem"]) + _to_do(got["problem"], card["start"] != "far") + (asked if got.get("one_way") else "")
                             if kind == "through":
                                 unmeasured, problem = (f"It opens only through {names.get(host, 'another room')}, and its path, which runs on "
                                                        f"through there, was not measured ({problem}): a person's check."), None
@@ -786,6 +893,12 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                                 if got["mine"]["ft"] > used:
                                     used, decides = got["mine"]["ft"], got["mine"]
                             card["note"] = got["mine_note"] or card["note"]
+                            extra, which = max(off, default=(0.0, None))
+                            if extra:                      # a door standing off the outlines: the gap is counted in full
+                                used += extra
+                                card["note"] = (card["note"] + " " if card["note"] else "") + \
+                                    (f"{which} stands off the outlines of the rooms it joins (a curtain wall): {extra:.1f} ft is added so "
+                                     "the gap between them is counted in full.")
                             card["used_ft"], card["stops_at"], card["stop"] = used, decides["at"], decides["stop"]
                             ok = pick.get("ok")
                             card["to"] = decides["to"]         # the tick is for these two ways, at this place
@@ -803,12 +916,20 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                             if kind == "direct":           # said on the card: nothing past that door is measured
                                 card["note"] = (card["note"] + " " if card["note"] else "") + \
                                     f"The path ends at {', '.join(x['name'] for x in doors)}, ticked as opening straight to the outside or into an exit stair: nothing beyond it is measured."
+                            onto = _stepped_onto(f.things, mine_doors)
+                            if onto:                       # said: the plan length runs to the door, over where the stair is drawn
+                                card["note"] = (card["note"] + " " if card["note"] else "") + "; ".join(
+                                    f"{d} opens onto {t}, which is not taken as standing in its way" for d, t in list(onto.values())[:3]) + "."
+                            if void:                       # a door into a walled-in space: never a way out or a path's end, and said
+                                card["note"] = (card["note"] + " " if card["note"] else "") + "; ".join(void[:4]) + ". It is not taken as a way out."
+                            if kind == "direct":
+                                pass
                             elif unknown:                  # a door to no room, not ticked: never a way out, and said
                                 card["note"] = (card["note"] + " " if card["note"] else "") + \
                                     f"{', '.join(unknown[:4])} {'has' if len(unknown) == 1 else 'have'} no room beyond and {'is' if len(unknown) == 1 else 'are'}n't taken as a way out."
                             if len(doors) > 1:
                                 card["note"] = (card["note"] + " " if card["note"] else "") + \
-                                    f"The path out of each of its {len(doors)} corridor doors was measured; the longest decides, and the tick is for all of them."
+                                    f"The path out of each of its {len(doors)} {'ticked' if kind == 'direct' else 'corridor'} doors was measured; the longest decides" + ("." if kind == "direct" else ", and the tick is for all of them.")
         except Exception as x:                         # never a crash, and never a pass, on a plan the code didn't expect
             problem, used = f"Gordium couldn't measure it ({type(x).__name__}: {x}).", None
             card.update(used_ft=None, far_ft=None, mine_ft=None, stop=None, to=None, stops_at=None, lines=[], confirmed=False, start="far")
