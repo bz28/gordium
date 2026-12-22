@@ -116,8 +116,8 @@ public sealed class SleepingRoomsTests
         draft.TickRoom("bed1", false);
         draft.TickRoom("office", true);
         var rows = SleepingRooms.Rows(model, draft).ToDictionary(r => r.Id);
-        Assert.Equal((false, "Unticked by you", true), (rows["bed1"].Ticked, rows["bed1"].Why, rows["bed1"].ByYou));
-        Assert.Equal((true, "Ticked by you", true), (rows["office"].Ticked, rows["office"].Why, rows["office"].ByYou));
+        Assert.Equal((false, "Marked No by you", true), (rows["bed1"].Ticked, rows["bed1"].Why, rows["bed1"].ByYou));
+        Assert.Equal((true, "Yes, chosen by you", true), (rows["office"].Ticked, rows["office"].Why, rows["office"].ByYou));
         Assert.False(rows["den"].ByYou);
         Assert.True(draft.RoomsSeen);
     }
@@ -339,7 +339,7 @@ public sealed class SleepingRoomsTests
         Assert.Equal(3, rows.Count(r => !r.Ticked));
         Assert.Equal(["living", "kitchen"], SleepingRooms.Uncovered(rows, draft).Select(r => r.Id));
         Assert.Equal(["closet"], SleepingRooms.LeftOutByName(rows, draft).Select(r => r.Id));
-        Assert.Equal("Not in that count, as its name says Bedroom: Bedroom 1 closet. To mark it not a sleeping room, tick it and untick it.",
+        Assert.Equal("Not in that count, as its name says Bedroom: Bedroom 1 closet. To mark it not a sleeping room, use its Mark No.",
                      SleepingRooms.LeftOutWords(rows, draft));
         // the count and the named rooms are every room shown unticked
         Assert.Equal(rows.Count(r => !r.Ticked),

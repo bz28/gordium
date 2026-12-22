@@ -321,9 +321,17 @@ public sealed class ListPagesTests
         Assert.Equal("No (suggested)", TickBoxes.ChipWord(B(TickAnswer.No, pending: true, suggested: true)));
         Assert.Equal("Yes (suggested)", TickBoxes.ChipWord(B(TickAnswer.Yes, pending: true, suggested: true)));
         Assert.Equal("Yes (pre-ticked)", TickBoxes.ChipWord(B(TickAnswer.Yes, suggested: true), sleeping: true));
-        Assert.Equal("?", TickBoxes.ChipWord(B(TickAnswer.Blank)));
-        // the chip draws it, whatever its answer (never a Yes with no word)
-        Assert.Contains("var mark = TickBoxes.ChipWord(b, list.Key == RoomsMarks.SleepingKey);", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Equal("not answered", TickBoxes.ChipWord(B(TickAnswer.Blank)));   // GOD-76: no question marks
+        // GOD-76: the chip shows it by its mark (a drawn check for Yes, an empty outline for blank) and a word where the
+        // mark alone can't ("No", "pre-ticked", "suggested"); a screen reader hears the word (BoxStatus)
+        Assert.Null(TickBoxes.ChipLabel(B(TickAnswer.Yes)));
+        Assert.Null(TickBoxes.ChipLabel(B(TickAnswer.Blank)));
+        Assert.Equal("No", TickBoxes.ChipLabel(B(TickAnswer.No)));
+        Assert.Equal("pre-ticked", TickBoxes.ChipLabel(B(TickAnswer.Yes, suggested: true), sleeping: true));
+        Assert.Equal("suggested", TickBoxes.ChipLabel(B(TickAnswer.Yes, pending: true, suggested: true)));
+        Assert.Equal("No (suggested)", TickBoxes.ChipLabel(B(TickAnswer.No, pending: true, suggested: true)));
+        Assert.Contains("if (TickBoxes.ChipLabel(b, sleeping) is { } word)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("content.Children.Add(ChipMark(b.Answer == TickAnswer.Yes, dark));", Env.SetupUi, StringComparison.Ordinal);
     }
 
     [Fact]
