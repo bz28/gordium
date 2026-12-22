@@ -192,7 +192,10 @@ def test_a_vestibule_function_beside_another_use_is_no_vestibule():
 
 
 @pytest.mark.parametrize("use, fn", [("corridor", "assembly_standing"), ("toilet", "business"), ("closet", "mercantile"),
-                                     ("accessory_storage", "classroom")])
+                                     ("accessory_storage", "classroom"), ("corridor", "parking_garage"),
+                                     ("toilet", "mall"), ("closet", "warehouse"), ("corridor", "library_stack"),
+                                     ("corridor", "kitchenette"), ("corridor", "storage_stock_shipping"),
+                                     ("corridor", "accessory_storage_mechanical")])
 def test_a_function_of_people_beside_a_use_of_none_holds_the_row(use, fn):
     """Orchestrator, 2026-12-21 (never a false pass): a room whose use says no occupancy (corridor, toilet, closet,
     storage) but whose function is one people occupy, outside the main occupancy, holds the storage area: which is
@@ -201,7 +204,7 @@ def test_a_function_of_people_beside_a_use_of_none_holds_the_row(use, fn):
     desc = _covered()
     desc["rooms"][1].update(use=use, function=fn)
     assert _stop(desc) == STOPS["area_use_function_contradict"].format(
-        name="C", use=room_use.USE_WORDS[use], function=room_use.FUNCTION_WORDS[fn])
+        name="C", use=room_use.USE_WORDS[use], function=room_use.FUNCTION_WORDS.get(fn, fn.replace("_", " ")))
     desc["rooms"][1]["function"] = "residential"            # the main occupancy's own function: no contradiction
     _only(desc)
 
@@ -215,4 +218,15 @@ def test_use_other_beside_storage_or_mechanical_may_be_storage_for_508_2_3():
     desc["rooms"][0].update(use="other", function=room_use.MECHANICAL)
     assert _stop(desc) == STOPS["area_mechanical_maybe_storage"].format(name="L")
     desc["rooms"][0]["use"] = room_use.MECHANICAL_USE
+    _only(desc)
+
+
+@pytest.mark.parametrize("use, fn", [("closet", "storage_stock_shipping"), ("toilet", "accessory_storage_mechanical"),
+                                     ("accessory_storage", "storage_stock_shipping"), ("corridor", "vestibule"),
+                                     ("corridor", "porch")])
+def test_a_function_that_agrees_with_a_use_of_none_lets_it_stand(use, fn):
+    """A storeroom's function beside a closet, toilet or storage use (the Dec 2 reading), a vestibule's, or an outdoor
+    word (read by outdoor.py) says nothing else: the storage area stands."""
+    desc = _covered()
+    desc["rooms"][1].update(use=use, function=fn)
     _only(desc)
