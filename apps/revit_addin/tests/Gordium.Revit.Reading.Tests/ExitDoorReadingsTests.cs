@@ -68,6 +68,20 @@ public sealed class ExitDoorReadingsTests
     }
 
     [Fact]
+    public void The_exits_card_says_a_door_out_waits_to_be_confirmed_and_stops_once_the_architect_picks()
+    {
+        // review of the live check's fix: the card read "Exits: 1 door marked as an exit", as if finished
+        var line = Exits(new Dictionary<string, string> { ["d22"] = Why }, Door("d22"), Door("d05", exit: "Exterior door at discharge"));
+        var screen = new SetupScreen("building", [], [line], [], []);
+        Assert.StartsWith("Exits: 1 door marked as an exit · 1 suggested", ListPages.CardLine(screen, null, line), StringComparison.Ordinal);
+        var draft = new SetupDraft();
+        draft.Pick(Marks.Exit, "d22", line.Picks.Single(e => e.Id == "d22").Name, PickLists.NotAnExit);
+        Assert.DoesNotContain("suggested", ListPages.CardLine(screen, draft, line), StringComparison.Ordinal);
+        var none = Exits(null, Door("d22"), Door("d05", exit: "Exterior door at discharge"));
+        Assert.DoesNotContain("suggested", ListPages.CardLine(new SetupScreen("building", [], [none], [], []), null, none), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Never_suggested_over_a_word_the_mark_holds_or_the_architects_contrary_note()
     {
         var read = new Dictionary<string, string> { ["a"] = Why, ["b"] = Why, ["c"] = Why, ["d"] = Why };

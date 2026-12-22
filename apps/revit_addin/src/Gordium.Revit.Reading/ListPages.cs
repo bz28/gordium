@@ -333,7 +333,7 @@ public static class ListPages
     {
         ArgumentNullException.ThrowIfNull(line);
         if (line.CountWords is not null)
-            return RoomsMarks.OwnLine(line);
+            return RoomsMarks.OwnLine(line, NotAnswered(screen, draft, line.Key, line.Suggestions).Count);
         var (need, total) = Counts(screen, draft, line.Key);
         if (need <= 0 && Unsaved(screen, draft, line.Key) > 0)
             return RoomsMarks.NeedsLine(line, 0, total);
