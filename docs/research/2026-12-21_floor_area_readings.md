@@ -126,7 +126,8 @@ New York State Department of State, Division of Building Standards and Codes, se
   and for a gross factor that area is, by definition, everything inside the exterior walls "without deduction for
   corridors, stairways, ramps, closets, the thickness of interior walls". So a story's people under a gross factor are
   (the story's gross floor area − the rooms counted by a net factor) / the factor. With one gross factor on the
-  story, that is Gordium's upper reading summed over the story (with two, see 1c). The lower reading (the rooms only) undercounts the story and is dropped for a story's total
+  story, that is Gordium's gross-up (its upper reading before 1004.5.1's increase) summed over the story (with two,
+  see 1c). The lower reading (the rooms only) undercounts the story and is dropped for a story's total
   and for anything the whole story uses (its exits, a stair's or exit door's capacity, a corridor serving the story).
   A row that needed review because the rooms-only count passed and the whole count failed now fails: stricter, never a
   false pass.
@@ -141,7 +142,8 @@ New York State Department of State, Division of Building Standards and Codes, se
   between, say, residential (200 gross) and accessory storage (300 gross). Gordium is to count the area outside every
   room at the denser factor: more people than any split gives, so it never passes a story a split would fail. Today's
   checker doesn't yet: it shares that area among the gross rooms in proportion to their areas, each at its own factor
-  (`occupant_load.py`, the story's upper reading), which gives fewer people on such a story; GOD-140 changes it (a
+  (`occupant_load.py`, the story's upper reading), which, where the 1004.5.1 increase is stated not taken, gives fewer
+  people on such a story; GOD-140 changes it (a
   door's bound already uses the denser factor). Rare in the buildings Gordium checks; not sent to the architects (the
   default can only make a row stricter).
 - **The 1004.5.1 increase** isn't part of this question: it is the design's choice, stated (`occupant_load_increased`).
