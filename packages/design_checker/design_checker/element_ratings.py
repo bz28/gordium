@@ -386,6 +386,10 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
     if unread:
         say(least, f"{_count(len(unread), 'floor has', 'floors have')} no level read{_types(unread)}: one above the "
             "lowest story may be a roof", unread, fix="level")
+        unrated = [f for f, h in zip(floors, floor_hours) if h is None and f in unread]
+        if unrated:
+            say(least, f"{_count(len(unrated), 'of them has', 'of them have')} no Fire Rating read either"
+                f"{_types(unrated)}", unrated)
     roof_shapes = [_shape(r, interior) for r in roofs]
     unshaped = [r for r, g in zip(roofs, roof_shapes) if g is None]
     if unshaped:

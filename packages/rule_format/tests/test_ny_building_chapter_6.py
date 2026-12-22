@@ -206,6 +206,11 @@ def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs
     assert "table_601_roofs_least_hours" not in er.measures(d)
     line = _rows_and_line(rule, d, ctx)[1]
     assert "1 floor has no level read" in line and "Fire Rating" not in line, line
+    # a floor with neither: both are said (the cold check of this fix)
+    d = _description([], floors + [{"id": "lost", "fire_rating": None, "level": None}], roofs=[dict(roof)])
+    d["fire_ratings"]["roofs_other"] = 0
+    line = _rows_and_line(rule, d, ctx)[1]
+    assert "1 floor has no level read" in line and "1 of them has no Fire Rating read either" in line, line
     # the live eval of GOD-100: the levels read, the floors' ratings blank, says only the ratings are missing
     d = _description([], [dict(f, fire_rating=None) for f in floors], roofs=[dict(roof)])
     d["fire_ratings"]["roofs_other"] = 0
