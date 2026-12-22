@@ -128,7 +128,7 @@ def test_nothing_known_is_guessed():
     assert c["filter"] == NEEDS and c["area"]["ask"]
     assert story(*rooms, facts=IIA_13, mixed="Level 1: area=2000")[1]["filter"] == ARCHITECT    # stated instead
     assert story(*rooms, facts=IIA_13, floor=1200)[1]["filter"] == NEEDS                       # less than its rooms
-    assert story(rooms[0], room("Store", use="retail", area=500), facts=IIA_13, floor=2000)[1]["filter"] == PASS    # no group: not counted
+    assert story(rooms[0], room("Store", use="retail", area=500), facts=IIA_13, floor=2000)[1]["filter"] == NEEDS   # a room with no group
 
 
 def test_one_group_is_no_mixed_use():
@@ -517,7 +517,10 @@ def test_groups_on_floors_not_ticked_count_for_the_building():
     c = stage1.check(rd)["mixed"]["levels"][0]
     assert c["approaches"] and any("Basement: not A-2, 1.00" in l for l in c["approaches"][0]["math"])
     rd["groups_elsewhere"] = []
-    assert stage1.check(rd)["mixed"]["levels"][0]["filter"] == PASS                   # its rooms there have no group
+    c = stage1.check(rd)["mixed"]["levels"][0]                                        # its rooms there have no group: which isn't known
+    assert c["filter"] == NEEDS and "Basement" in c["reason"] and "tick the floor plan" in c["reason"]
+    rd["groups_elsewhere"] = [{"level": "Basement", "group": "none", "area_sf": 50}]  # approved as needing none
+    assert stage1.check(rd)["mixed"]["levels"][0]["filter"] == PASS
 
 
 def test_an_outline_drawn_before_is_let_go():

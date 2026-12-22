@@ -17,16 +17,19 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `levels` | array | The levels of the floor plans the architect ticked, lowest first | `[]` if there are none |
 | `rooms` | array | The rooms on those levels, and rooms on no level, in the phase read, from the main model and one option of each design option set | `[]` if there are none |
 | `unread_levels` | array | Names of the levels with rooms (in the phase read) whose plans weren't chosen. Asked for only by a read without `groups_elsewhere` | `[]` when every level with rooms was read; absent in an older read |
-| `groups_elsewhere` | array | Floor by floor: each room on a level whose plan wasn't chosen that has an occupancy group, as `{level, elevation_ft, group, area_sf}` (level by name; `area_sf` null for a room not enclosed, whose area is then unknown; a redundant room is left out). Step 03 counts these groups for the building (508.1), and each such level as another story above grade plane, however low it is (`elevation_ft` is not used): a level is a basement only by the tests of Section 202, ticked on its own card once its plan is ticked. Rooms there with no group don't count | `[]` when none; absent in an older read |
+| `groups_elsewhere` | array | Floor by floor: each room on a level whose plan wasn't chosen, as `{level, elevation_ft, room, group, area_sf}` (level by name; `room` its name and number; `group` null when it has none; `area_sf` null for a room not enclosed, whose area is then unknown; a redundant room is left out). Step 03 counts these groups for the building (508.1), and each such level as another story above grade plane, however low it is (`elevation_ft` is not used): a level is a basement only by the tests of Section 202, ticked on its own card once its plan is ticked. While a room there has no approved group, or a level in `unread_levels` has no entry here (an older read left such rooms out), no story passes step 03 | `[]` when none; absent in an older read |
 | `empty_areas` | array | Enclosed areas with no room, on those levels. `[]` means none were found | Null if they could not be read: no phase, a read-only document, a transaction already open, or Revit refused a level. The checker then asks for another check |
 | `building` | object | Marks on Project Information | `{}` if the project has no Project Information |
 
 ## `elsewhere[]`
 
+Every room with an area in another phase is counted, on every level of the model, whether or not its plan is ticked or offered for ticking. A level listed in `levels` that has no room in the phase read is named and asked about (`mixed_use.other_phase_levels`, `mixed_use.other_phase_open`).
+
 | Field | Type | Meaning | Null when |
 |---|---|---|---|
 | `phase` | string | Phase name | The phase cannot be found |
 | `rooms` | integer | How many rooms with an area it has | Never |
+| `levels` | array | The same rooms by level, lowest first: `[{"level": name, "rooms": n}]` | Absent in an older read: step 03 then asks for another check |
 
 ## `levels[]`
 
@@ -81,7 +84,7 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
 | `groups` | string | Gordium's building occupancy groups, separated by commas. Read only. Helps suggest uses. Unknown groups are ignored | Blank or absent |
 | `facts` | string | `Gordium: Group facts` on Project Information. See below | Nothing answered |
 | `not_rooms` | string | `Gordium: Not rooms`. See below | Nothing marked |
-| `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group and stated area, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120; ...` (step 03; `story` is the level's number above grade plane. Beside `story=0` only, `basement=floor+6ft+12ft+half` keeps the tests of Section 202 the architect ticked for that floor: it is a basement only with all four, and until then it needs input and counts as a story) | Nothing saved |
+| `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group and stated area, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120; ...` (step 03; `story` is the level's number above grade plane. Beside `story=0` only, `basement=floor+6ft+12ft+half` keeps the tests of Section 202 the architect ticked for that floor: it is a basement only with all four, and until then it needs input and counts as a story. `Second Floor: rooms=none` is the answer for a level with rooms only in another phase: no occupied rooms on it in the finished building) | Nothing saved |
 | `setup` | object | Gordium Setup's own marks on Project Information, read only: `construction_type` and `sprinkler_system` (text), `stories_above_grade` (integer). They answer step 03's building questions first | `{}`, or a key left out, when Setup has no value |
 | `dwelling_units` | integer | Gordium's own dwelling unit count. Read only. If above 0, it answers the `dwelling_units` fact. If the two differ, the question is asked again | Absent, not set, or not an integer parameter |
 
@@ -92,7 +95,7 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
   "format": "gordium_docs_read/1",
   "project": "Example",
   "phase": "New Construction",
-  "elsewhere": [{"phase": "Existing", "rooms": 2}],
+  "elsewhere": [{"phase": "Existing", "rooms": 2, "levels": [{"level": "Level 1", "rooms": 2}]}],
   "levels": [{"id": "L1", "name": "Level 1", "elevation_ft": 0.0}],
   "rooms": [
     {

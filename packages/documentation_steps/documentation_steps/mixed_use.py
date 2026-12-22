@@ -182,6 +182,8 @@ def picks(text: str | None) -> dict[str, dict]:
                 got[k] = v
             elif k in ("area", "story") and v.isascii() and v.isdecimal() and len(v) <= 9 and (int(v) > 0 or k == "story"):
                 got[k] = int(v)
+            elif k == "rooms" and v == "none":
+                got[k] = v
             elif k == "basement":               # given twice, the last one read; one that doesn't read is no ticks
                 got.pop(k, None)
                 if ticked := _ticked(v):
@@ -190,7 +192,7 @@ def picks(text: str | None) -> dict[str, dict]:
     return out
 
 
-KEPT = ("approach", "main", "story", "area")     # an outline's walls= kept before 2026-12-21 is let go on the next save
+KEPT = ("approach", "main", "story", "area", "rooms")     # an outline's walls= kept before 2026-12-21 is let go on the next save
 
 
 def write_picks(all_: dict[str, dict]) -> str:
@@ -205,6 +207,56 @@ def write_picks(all_: dict[str, dict]) -> str:
                 out.append("basement=" + "+".join(ticked))
         return out
     return "; ".join(f"{n.replace(';', ',').replace(':', ' ')}: " + ", ".join(kept(v)) for n, v in all_.items() if kept(v))
+
+
+def kept_name(level: str) -> str:
+    """A level's name as `Gordium: Mixed use` keeps it."""
+    return level.replace(";", ",").replace(":", " ").strip()
+
+
+# ---- levels with rooms only in another phase ------------------------------------------------------------------------------
+
+NO_ROOMS = "No occupied rooms on this floor in the finished building"
+
+
+def _named(read: dict) -> set[str]:
+    """The levels not ticked that have rooms in the phase read, by name."""
+    return {str(e.get("level")) for e in read.get("groups_elsewhere") or []} | {str(n) for n in read.get("unread_levels") or []}
+
+
+def other_phase_levels(read: dict) -> list[dict] | None:
+    """The levels with rooms only in another phase, none in the phase read, so in no step's count: each as `{id, level,
+    rooms, answered, says}`. `answered`: the architect said NO_ROOMS (kept in `Gordium: Mixed use` as rooms=none); until
+    then a step that speaks for the whole building needs input, and `says` is why. None: an older read, which counts the
+    other phases' rooms and not their levels."""
+    there = [e for e in read.get("elsewhere") or [] if e.get("rooms")]
+    if any(not isinstance(e.get("levels"), list) for e in there):
+        return None
+    ids = {r.get("level") for r in read["rooms"] if r["state"] != "not_placed"}
+    here = {str(l["name"]) for l in read.get("levels") or [] if l["id"] in ids} | _named(read)
+    found = defaultdict(list)
+    for e in there:
+        for l in e["levels"]:
+            if l.get("rooms") and str(l.get("level")) not in here:
+                found[str(l.get("level"))].append((l["rooms"], e.get("phase") or "another phase"))
+    saved = picks((read.get("building") or {}).get("mixed_use"))
+    keys = Counter(kept_name(n) for n in {str(l["name"]) for l in read.get("levels") or []} | _named(read) | set(found))
+    out = []
+    for name, held in found.items():
+        n, clash = sum(k for k, _ in held), keys[kept_name(name)] > 1       # an answer two levels share is neither's
+        phases = " and ".join(f"{k} in phase {p}" for k, p in held)
+        out.append({"id": f"other_phase:{name}", "level": name, "rooms": n,
+                    "answered": not clash and saved.get(kept_name(name), {}).get("rooms") == "none",
+                    "says": f"Another level's name reads the same as {name} where answers are kept: rename one in Revit" if clash else
+                            f"Rooms: {phases}, none in {read.get('phase')}. Add this floor's rooms in phase {read.get('phase')}, or tick the box if it has none"})
+    return out
+
+
+def other_phase_open(read: dict) -> bool:
+    """Whether a level with rooms only in another phase still waits for its answer (or an older read can't tell): a step
+    that speaks for the whole building isn't done while this is true."""
+    levels = other_phase_levels(read)
+    return levels is None or any(not p["answered"] for p in levels)
 
 
 # ---- a basement (202) ---------------------------------------------------------------------------------------------------
@@ -289,7 +341,8 @@ LOOSE = 1.5                     # a walls area over 1.5 times the story's rooms 
 def check(read: dict, levels: list[dict], rooms: list) -> dict:
     """Step 03's answer: the building's facts, and one card for each story read with rooms. Whether the building is mixed is
     the building's (508.1): every story's groups count.
-    Only rooms the architect has given a group count (Luke, 2026-12-20)."""
+    Only rooms the architect has given a group count in the sums (Luke, 2026-12-20); while a placed room has none approved
+    ("no group needed" is an approval), or a level's rooms are all in another phase, no story passes."""
     b, shown = building(read)
     saved = picks((read.get("building") or {}).get("mixed_use"))
     floors = {l["id"]: l.get("floor_sf") for l in read.get("levels") or []}
@@ -301,11 +354,12 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
         if on or lost:
             stories.append((lv, on, lost, _groups(on)))
     def _key(lv):
-        return lv["name"].replace(";", ",").replace(":", " ").strip()
+        return kept_name(lv["name"])
+    phased = other_phase_levels(read)
     # every level the read names, ticked or not, with rooms or not: an answer kept under a name two of them share may have
     # been given for the other one (while its plan was the one ticked)
     named = {str(lv["name"]) for lv in levels}
-    others_named = ({str(e.get("level")) for e in read.get("groups_elsewhere") or []} | {str(n) for n in read.get("unread_levels") or []}) - named
+    others_named = (_named(read) | {p["level"] for p in phased or []}) - named
     keys = Counter([_key(lv) for lv in levels] + [_key({"name": n}) for n in others_named])
     def _mine(lv):
         """The level's own answers. Two levels whose names read the same where answers are kept: whose the kept answer is
@@ -318,6 +372,11 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
     nowhere = 0                                 # a room on no level isn't in the building: it doesn't count
     elsewhere = defaultdict(lambda: defaultdict(float))     # floor by floor: groups given on levels not ticked (508.1)
     unknown = set()
+    bare = defaultdict(list)                    # level by level: the rooms with no approved group, whose use could be any
+    for lv in levels:
+        for r in rooms:
+            if r.raw.get("level") == lv["id"] and r.raw["state"] in ("placed", "not_enclosed") and not r.approved:
+                bare[lv["name"]].append(r.name)
     for e in read.get("groups_elsewhere") or []:
         g, a = str(e.get("group") or "").strip(), e.get("area_sf")
         if g in tables.all_groups() and g != "none":
@@ -326,6 +385,11 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
             else:                               # a room with a group and no area: its group counts, its area is unknown
                 elsewhere[str(e.get("level"))][g] += 0.0
                 unknown.add(str(e.get("level")))
+        elif g != "none":
+            bare[str(e.get("level"))].append(e.get("room") or "Unnamed room")
+    if "groups_elsewhere" in read:              # a level not ticked that has rooms and none listed: none has a group
+        for n in _named(read) - {str(e.get("level")) for e in read["groups_elsewhere"] or []}:
+            bare[n] = bare[n]
     # an add-in that doesn't read them still asks for the other plans
     unread = read.get("unread_levels") if "groups_elsewhere" not in read else []
     everyone = {g for *_, by in stories for g in by} | {g for by in elsewhere.values() for g in by}
@@ -348,6 +412,17 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
                            + "Give each floor its story number (the same number for floors of one story; 0, with its tests ticked, for a basement)"
                            + (f"; tick the floor plan of {', '.join(unticked)} to give {'it' if len(unticked) == 1 else 'each'} one" if unticked else "")
                            + "; or correct the building's stories above grade plane")
+    def _held(lv):
+        """What on the other levels keeps this story from passing: every story's groups decide it (508.1)."""
+        if phased is None:
+            return "Check again: this read doesn't say which levels the rooms of other phases are on (508.1)"
+        if left := {n: names for n, names in bare.items() if n != lv["name"]}:
+            tick = [n for n in left if n not in named]
+            return ("Rooms with no occupancy group on " + "; ".join(n + (f" ({_some(names)})" if names else "") for n, names in left.items())
+                    + ": see step 02" + (f" (tick the floor plan of {', '.join(tick)} to list them)" if tick else "") + EVERY)
+        if left := [p["level"] for p in phased if not p["answered"]]:
+            return f"{', '.join(left)} {'has' if len(left) == 1 else 'have'} rooms only in another phase: answer for {'it' if len(left) == 1 else 'each'} below" + EVERY
+        return None
     shared = defaultdict(list)                  # levels given one story number: one story's area, split
     for lv, *_ in stories:
         if _n(lv):
@@ -359,10 +434,20 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
                             [w for w in waiting if w != lv["name"]], (read.get("building") or {}).get("setup") or {},
                             None if unread is None else [str(n) for n in unread], nowhere,
                             [o for o in shared.get(_n(lv), []) if o != lv["name"]], _numbering(_n(lv), b, _mine(lv)),
-                            keys[_key(lv)] > 1, sorted(unknown)))
+                            keys[_key(lv)] > 1, sorted(unknown), bare.get(lv["name"], ()), _held(lv)))
     cards = _basements(cards, b, everyone)
-    out = {"building": shown, "levels": cards, "done": bool(cards) and all(c["filter"] == PASS for c in cards)}
+    cards += [{"id": p["id"], "name": p["level"], "approaches": [], "groups": [], "main": None, "chosen": None, "rooms": [],
+               "other_phase": {"text": NO_ROOMS, "confirmed": p["answered"]}, "filter": PASS if p["answered"] else NEEDS,
+               "reason": "Nothing to settle on this floor, by your answer" if p["answered"] else p["says"]} for p in phased or []]
+    out = {"building": shown, "levels": cards, "done": bool(stories) and all(c["filter"] == PASS for c in cards)}
     return out
+
+
+EVERY = "; every story's groups decide whether the building is mixed (508.1)"
+
+
+def _some(names) -> str:
+    return ", ".join(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
 
 
 def _basements(cards: list[dict], b: dict, everyone: set) -> list[dict]:
@@ -427,7 +512,7 @@ def _groups(on: list) -> dict:
 
 
 def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, setup, unread, nowhere=0, shares=(),
-           numbering=None, clash=False, unknown_levels=()) -> dict:
+           numbering=None, clash=False, unknown_levels=(), bare=(), held=None) -> dict:
     card = {"id": lv["id"], "name": lv["name"], "approaches": [], "groups": [], "main": None, "chosen": saved.get("approach"),
             "rooms": [r.raw["id"] for r in rooms]}
     if clash:
@@ -472,6 +557,8 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
     card["main"] = main
     if lost:
         return {**card, "filter": NEEDS, "reason": f"{len(lost)} room{'s' if len(lost) > 1 else ''} with a group on this story but no area (not placed or not enclosed): see step 01"}
+    if bare:
+        return {**card, "filter": NEEDS, "reason": f"{len(bare)} room{'s have' if len(bare) > 1 else ' has'} no occupancy group ({_some(bare)}): see step 02"}
     if nowhere:
         return {**card, "filter": NEEDS, "reason": f"{nowhere} room{'s' if nowhere > 1 else ''} with a group but not placed on any level: see step 01; every group counts (508.1)"}
     if unread is None:
@@ -479,6 +566,8 @@ def _story(lv, rooms, lost, by, b, floor_sf, saved, everyone, others, waiting, s
     if unread:
         return {**card, "filter": NEEDS, "reason": f"Rooms on {', '.join(unread)} aren't checked: tick {'its floor plan' if len(unread) == 1 else 'their floor plans'} (or make one); "
                                                    "every story's groups decide whether the building is mixed (508.1)"}
+    if held:
+        return {**card, "filter": NEEDS, "reason": held}
     if waiting:
         return {**card, "filter": NEEDS, "reason": f"A room with a group on {', '.join(waiting)} has no area: see step 01{' (tick its floor plan to list it)' if set(waiting) & set(unknown_levels) else ''}; every story's groups decide whether the building is mixed (508.1)"}
     if by and grouped <= 0:
