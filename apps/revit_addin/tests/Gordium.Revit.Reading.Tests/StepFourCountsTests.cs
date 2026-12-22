@@ -186,6 +186,19 @@ public sealed class SameRulesTests
     }
 
     [Fact]
+    public void A_line_never_names_a_fact_step_four_doesnt_ask()
+    {
+        // review round 1: the occupancy groups (a step's own fact) settle the same rules as the glazing line; the glazing
+        // line names no fact off step 4, so it reads as a count of its own
+        var answer = Answer.Replace("\"fire_rated_glazing\": [\"special_rooms_or_uses\"]", "\"fire_rated_glazing\": [\"occupancy_groups\"]",
+                                    StringComparison.Ordinal);
+        var rules = SetupSettles.ReadRules(Of(answer))!;
+        var screen = SetupScreen.Build(Model(), [], null, null, settleRules: rules);
+        Assert.Null(BuildingChecklist.StepTitle(screen, "occupancy_groups"));
+        Assert.Null(rules.SameAs("fire_rated_glazing", f => BuildingChecklist.StepTitle(screen, f)));
+    }
+
+    [Fact]
     public void Two_lines_settling_the_same_rules_say_so_and_never_read_as_adding_up()
     {
         var rules = SetupSettles.ReadRules(Of(Answer))!;

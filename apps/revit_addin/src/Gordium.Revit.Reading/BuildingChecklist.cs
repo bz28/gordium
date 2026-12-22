@@ -185,9 +185,15 @@ public static class BuildingChecklist
         ArgumentNullException.ThrowIfNull(screen);
         ArgumentNullException.ThrowIfNull(fact);
         static string? Key(MarkDefinition m) => m.Feeds.StartsWith("building.", StringComparison.Ordinal) ? m.Feeds["building.".Length..] : null;
-        if (Facts.FirstOrDefault(x => Key(x.Mark) == fact) is { Mark: not null } line && screen.Fields.Any(f => f.Mark == line.Mark))
-            return line.Title ?? screen.Fields.First(f => f.Mark == line.Mark).Label;
-        return screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } field ? SetupSteps.Question(field) ?? field.Label : null;
+        // only a fact step 4 asks (never a step's own fact, one asked with the code, or one folded off-topic: review
+        // round 1, a line pointing at a fact not on this step)
+        bool OnStepFour(SetupField f) => !f.OffTopic && !SetupFacts.Required.Contains(f.Mark)
+                                         && !(screen.Governing?.Deciding.Contains(f.Mark) ?? false);
+        if (Facts.FirstOrDefault(x => Key(x.Mark) == fact) is { Mark: not null } line
+            && screen.Fields.FirstOrDefault(f => f.Mark == line.Mark) is { } lf && OnStepFour(lf))
+            return line.Title ?? lf.Label;
+        return screen.Fields.FirstOrDefault(f => Key(f.Mark) == fact) is { } field && OnStepFour(field)
+            ? SetupSteps.Question(field) ?? field.Label : null;
     }
 
     /// <summary>The words under the heading while no counts are held (eval 2026-12-15, U7): before the first check, after
