@@ -25,7 +25,7 @@ public sealed class RulesDraftTests
         Assert.DoesNotContain("net8.0-windows</", csproj, StringComparison.Ordinal);
         var install = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "install_trial_addin.ps1"), Encoding.UTF8);
         Assert.Contains("if ($Revit -ne \"2027\") { throw \"Gordium requires Revit 2027", install, StringComparison.Ordinal);
-        Assert.Contains("throw \"Gordium requires Revit 2027: $what under $autodesk.", install, StringComparison.Ordinal);
+        Assert.Contains("throw \"Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $autodesk, $what.", install, StringComparison.Ordinal);
         var commands = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "Commands.cs"), Encoding.UTF8);
         Assert.Contains("RulesDraft.About(revit, Trial.Build(), Trial.Runtime(), Trial.LogPath())", commands, StringComparison.Ordinal);
         // the Summary's first page

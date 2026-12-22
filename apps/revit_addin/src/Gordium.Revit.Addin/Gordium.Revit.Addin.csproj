@@ -69,8 +69,10 @@
     <ItemGroup>
       <OlderRevit Include="$([System.IO.Directory]::GetDirectories('$(ProgramW6432)\Autodesk', 'Revit 20*'))"
                   Condition="Exists('$(ProgramW6432)\Autodesk')" />
+      <!-- a Revit 2027 folder with no RevitAPI.dll (left by an uninstall) is not another Revit (review round 1) -->
+      <OlderRevit Remove="@(OlderRevit)" Condition="'%(Filename)%(Extension)' == 'Revit 2027'" />
     </ItemGroup>
-    <Error Text="Gordium requires Revit 2027: no Revit 2027 found under $(ProgramW6432)\Autodesk (found: @(OlderRevit->'%(Filename)%(Extension)', ', ')). Install Revit 2027, then build again" Condition="'@(OlderRevit)' != ''" />
-    <Error Text="Gordium requires Revit 2027: no Revit found under $(ProgramW6432)\Autodesk. The add-in builds only on a Windows machine with Revit 2027 installed" Condition="'@(OlderRevit)' == ''" />
+    <Error Text="Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $(ProgramW6432)\Autodesk, only @(OlderRevit->'%(Filename)%(Extension)', ', '). Install Revit 2027, then build again" Condition="'@(OlderRevit)' != ''" />
+    <Error Text="Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $(ProgramW6432)\Autodesk, no other Revit either. The add-in builds only on a Windows machine with Revit 2027 installed" Condition="'@(OlderRevit)' == ''" />
   </Target>
 </Project>

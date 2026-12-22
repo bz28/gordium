@@ -20,9 +20,10 @@ if ($Revit -ne "2027") { throw "Gordium requires Revit 2027 (it is no longer bui
 $tfm = "net10.0-windows"
 $autodesk = Join-Path $env:ProgramW6432 "Autodesk"
 if (-not (Test-Path (Join-Path $autodesk "Revit 2027\RevitAPI.dll"))) {
-    $found = @(Get-ChildItem -Directory $autodesk -Filter "Revit 20*" -ErrorAction SilentlyContinue | ForEach-Object { $_.Name })
-    $what = if ($found.Count) { "found only $($found -join ', ')" } else { "found no Revit" }
-    throw "Gordium requires Revit 2027: $what under $autodesk. Install Revit 2027, then run this again"
+    $found = @(Get-ChildItem -Directory $autodesk -Filter "Revit 20*" -ErrorAction SilentlyContinue |
+        Where-Object { $_.Name -ne "Revit 2027" } | ForEach-Object { $_.Name })   # a Revit 2027 folder left without its API isn't another Revit
+    $what = if ($found.Count) { "only $($found -join ', ')" } else { "no other Revit either" }
+    throw "Gordium requires Revit 2027: no Revit 2027 (its RevitAPI.dll) under $autodesk, $what. Install Revit 2027, then run this again"
 }
 if (Get-Process Revit -ErrorAction SilentlyContinue) { throw "Revit is running: close it first (it locks the add-in's files)" }
 # where the build goes: Revit loads current; the new build is put together and signed beside it (current.new) and swapped
