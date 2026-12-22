@@ -107,14 +107,18 @@ def _not_rooms(read, action):
 
 def _mixed(read, action):
     """Step 03: a story's approach (saved, or taken back with null), its main group, its number above grade plane, the tests
-    of 202 ticked for a floor given as 0, or its floor area when the walls don't give it. Kept by level name in one mark on Project Information (mixed_use.picks)."""
-    level = next((l for l in read["levels"] if l["id"] == action.get("level")), None)
+    of 202 ticked for a floor given as 0, its floor area when the walls don't give it, or that a level with rooms only in
+    another phase has none in the finished building (rooms: none). Kept by level name in one mark on Project Information (mixed_use.picks)."""
+    key, value = action.get("key"), action.get("value")
+    if key == "rooms":
+        level = next(({"name": p["level"]} for p in mixed_use.other_phase_levels(read) or [] if p["id"] == action.get("level")), None)
+    else:
+        level = next((l for l in read["levels"] if l["id"] == action.get("level")), None)
     if level is None:
         raise ValueError("that level isn't in the model any more: check again")
-    key, value = action.get("key"), action.get("value")
     if key == "approach" and value not in (None, *mixed_use.APPROACHES) or key == "main" and value not in (None, *tables.groups()) \
             or key in ("area", "story") and value is not None and not (str(value).isascii() and str(value).isdecimal() and len(str(value)) <= 9 and (int(value) > 0 or key == "story")) \
-            or key not in ("approach", "main", "area", "story", "basement"):
+            or key == "rooms" and value not in (None, "none") or key not in ("approach", "main", "area", "story", "basement", "rooms"):
         raise ValueError(f"{key}: {value} isn't an answer")
     all_ = mixed_use.picks((read.get("building") or {}).get(MIXED))
     name = level["name"].replace(";", ",").replace(":", " ").strip()
@@ -130,7 +134,7 @@ def _mixed(read, action):
         mine.pop("basement", None)          # another number, or none: the tests ticked for a basement don't carry over
     mine[key] = int(value) if key in ("area", "story") and value is not None else value
     undo = {"approach": "Save mixed-use approach" if value else "Take back mixed-use approach", "main": "Main group", "area": "Story area",
-            "story": "Story above grade plane", "basement": "Basement tests (202)"}[key]
+            "story": "Story above grade plane", "basement": "Basement tests (202)", "rooms": "No occupied rooms on a floor"}[key]
     return undo, [(PROJECT, MIXED, mixed_use.write_picks(all_))]
 
 

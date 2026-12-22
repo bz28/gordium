@@ -1,0 +1,20 @@
+<Project>
+  <!-- Tests which rooms stand side by side (src/PlanRoom.cs) without Revit: dotnet run in this folder; it exits 1 if any fails.
+       What it builds is kept out of OneDrive. -->
+  <PropertyGroup>
+    <BaseIntermediateOutputPath>$(LOCALAPPDATA)\GordiumDocs\build\plan_check_obj\</BaseIntermediateOutputPath>
+    <OutputPath>$(LOCALAPPDATA)\GordiumDocs\build\plan_check\</OutputPath>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\src\PlanRoom.cs" />
+  </ItemGroup>
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+</Project>

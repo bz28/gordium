@@ -167,7 +167,7 @@ def door_minutes(kind: str, wall_minutes, corridor: bool) -> int | None:
 
 # ---- what the architect answered here -----------------------------------------------------------------------------------
 
-KINDS = ("incidental", "sprinklers", "garage", "unit")
+KINDS = ("incidental", "sprinklers", "garage", "unit", "beside")
 PAIRS = ("unit",)          # answers about the wall or floor between two rooms
 
 
@@ -209,7 +209,7 @@ def write_marks(all_: dict[str, dict]) -> str:
 
 def writes(read: dict, action: dict):
     """What a click of step 04 writes: a room's row of Table 509.1, whether it has sprinklers, or whether a wall or floor
-    is a unit's edge or a garage's (Table 508.4 note c); null takes the answer back. Only rooms in the model as read are named."""
+    is a unit's edge or a garage's (Table 508.4 note c), or whether a room none was found beside shares a wall with one; null takes the answer back. Only rooms in the model as read are named."""
     key, value = action.get("key"), action.get("value")
     have = {r["id"] for r in read.get("rooms") or []}
     ids = [action.get("room")] if key not in PAIRS and action.get("room") is not None else list(action.get("rooms") or [])
@@ -228,7 +228,7 @@ def writes(read: dict, action: dict):
     else:
         all_[key][at] = value
     undo = {"incidental": "Mark incidental use" if value else "Take back incidental use", "sprinklers": "Sprinklers in the room",
-            "unit": "Edge of a dwelling or sleeping unit", "garage": "Garage or not"}[key]
+            "unit": "Edge of a dwelling or sleeping unit", "garage": "Garage or not", "beside": "Rooms beside this one"}[key]
     return undo, [(PROJECT, MARK, write_marks(all_))]
 
 
@@ -712,6 +712,21 @@ def _unread(id_: str, kind: str, known, name: str, reason: str) -> dict:
             "walls": [], "floors": [], "doors": [], "door_required": None, "asks": [], "notes": [], "code": [], "elements": [known.id]}
 
 
+def _no_neighbour(r, others: bool, answer: str | None) -> dict:
+    """A room no room was found beside. The walls are read from the model, and a neighbour the read missed would never be
+    a card: so it is asked, and only a person's "No" settles it."""
+    where = "on its floor" if others else "in the building"
+    card = _unread(f"beside:{r.id}", WALL, r, f"{r.name} / the rooms beside it",
+                   f"{r.name} shares a wall with another room, and Gordium didn't find which: a person checks what that wall needs" if answer == YES else
+                   f"No room was found beside {r.name} {where}: say whether one shares a wall with it")
+    if answer == NO:
+        card.update(status=NONE_NEEDED, filter=PASS, verdict=VERDICTS[NONE_NEEDED], reason=f"You said no other room {where} shares a wall with {r.name}",
+                    required={"lo": 0, "hi": 0, "kind": None, "text": _needed(0, 0, None)})
+    card["asks"] = [{"key": "beside", "ask": f"Does another room {where} share a wall with {r.name}?", "rooms": [r.id], "value": answer,
+                     "tip": "No: only the outside, or a space that isn't a room, is past its walls. Yes: a room is there and wasn't found"}]
+    return card
+
+
 def _types(listed) -> list[dict]:
     """The wall or door types in the model, those used in the project first, each with its rating as read."""
     out = []
@@ -825,7 +840,7 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
             known = a or b_
             if known.approved and not out_of_scope(known):
                 cards.append(_unread(f"wall:{pair_key(*sorted(map(str, pair)))}", WALL, known, f"{known.name} / a room not read",
-                                     f"The room on the other side of a wall of {known.name} wasn't read: it may be in another phase or design option. A person's check"))
+                                     f"The room on the other side of a wall of {known.name} wasn't read: it may be on a floor that isn't ticked, or in another phase or design option. A person's check"))
             continue
         if not a.approved or not b_.approved:
             continue                            # a room with no group: said once, above
@@ -885,6 +900,18 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
             lone.update(status=FAIL, filter=FAIL, verdict=VERDICTS[FAIL])
         lone.update(why=[part.why], notes=list(part.notes), code=[_cite(c) for c in dict.fromkeys(part.cites)])
         cards.append(lone)
+    found = {}                                  # room -> the levels of the rooms found beside it
+    for pair in side:
+        for i in pair:
+            found.setdefault(i, set()).update(by_id[o].raw.get("level") if o in by_id else None for o in pair - {i})
+    for r in placed:                            # a room with no neighbour found on its own floor: said, or a wall the read missed ends as done
+        if not r.approved or out_of_scope(r) and not is_marked(r) or is_marked(r) and r.id not in spoken:
+            continue                            # said above, or its walls aren't checked here
+        others = any(o is not r and o.raw.get("level") == r.raw.get("level") for o in placed)
+        beside = found.get(r.id, set())
+        if r.raw.get("level") in beside or beside and not others or len(placed) == 1 and not read.get("unread_levels"):
+            continue
+        cards.append(_no_neighbour(r, others, said["beside"].get(r.id)))
     cards.sort(key=lambda c: (min((order.get(lv, -1) for lv in c["levels"]), default=-1), RANK[c["status"]], c["name"].casefold(), c["id"]))
 
     hints = _t()["incidental_hints"]
