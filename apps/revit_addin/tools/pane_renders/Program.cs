@@ -252,9 +252,11 @@ internal static class Program
                         var card = FindAll<StackPanel>(form).Single(x => Equals(x.Tag, SetupView.ChecklistTag));
                         scroll.ScrollToVerticalOffset(card.TranslatePoint(new Point(0, 0), form).Y - 8);
                     });
-                    // plan A3: the checklist biggest first, from the twelve-unit's real answer (its setup_facts and
-                    // setup_fact_rules: the facts that can still settle a row and how many rules each)
-                    if (File.Exists(twelvePath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelvePath)).RootElement.GetProperty("result").Clone() is var twelveRaw
+                    // plan A3: the checklist biggest first, from the twelve-unit's real answer with its checklist left
+                    // blank (make_apartment_answer.py twelve_unit_unstated: its setup_facts and setup_fact_rules, the
+                    // facts that can still settle a row and how many rules each)
+                    var twelveUnstatedPath = Path.Combine(answers, "twelve_unit_apartment_unstated_check_answer.json");
+                    if (File.Exists(twelveUnstatedPath) && System.Text.Json.JsonDocument.Parse(File.ReadAllText(twelveUnstatedPath)).RootElement.GetProperty("result").Clone() is var twelveRaw
                         && SetupSettles.ReadRules(twelveRaw) is { } twelveRules && SetupSettles.Read(twelveRaw) is { } twelveSettles)
                     {
                         var rankedScreen = SetupScreen.Build(model, sides, options, null, settles: twelveSettles, settleRules: twelveRules);
@@ -325,6 +327,16 @@ internal static class Program
                             Check(FindAll<TextBox>(form).Any(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.SearchTag)), "03m: the search over the facts");
                             scrollTo(p, card);
                         });
+                    }
+                    else
+                    {
+                        const string missingUnstated = "no twelve-unit answer with its checklist left blank, so renders 03f and 03m are left out (make it " +
+                                                       "from the repository folder: python apps/revit_addin/tools/evals/make_apartment_answer.py twelve_unit_unstated)";
+                        // on CI its pictures are wanted: a missing answer fails, never passes quietly (as the twelve-unit's)
+                        if (Environment.GetEnvironmentVariable("GORDIUM_PANE_RENDERS_CI") == "1")
+                            Check(false, missingUnstated);
+                        else
+                            Console.WriteLine(missingUnstated);
                     }
                     // plan A2: the checklist pre-ticked from the model: an elevator and a ramp drawn (as a model would
                     // list them), suggested with what was found, a shaft none drawn said; "None of the others" never
