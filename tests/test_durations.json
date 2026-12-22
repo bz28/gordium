@@ -11,6 +11,7 @@
 "apps/revit_addin/tools/tests/test_twelve_unit_eval.py::test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth[as sent]": 1.7,
 "apps/revit_addin/tools/tests/test_twelve_unit_eval.py::test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth[no basement, four stories]": 204.7,
 "apps/revit_addin/tools/tests/test_twelve_unit_eval.py::test_1023_2_asks_one_hour_of_a_three_story_enclosure_only_once_no_basement_may_be_a_fourth[no basement]": 458.3,
+"apps/revit_addin/tools/tests/test_twelve_unit_eval.py::test_a_face_sent_with_a_hole_outside_its_outline_still_sends_zonings_building_rows_to_review": 120.9,
 "apps/revit_addin/tools/tests/test_twelve_unit_eval.py::test_with_each_faces_loops_split_the_yards_pass_with_the_hand_worked_figures": 206.0,
 "apps/revit_addin/tools/tests/test_twelve_unit_eval.py::test_with_every_flight_read_each_doors_load_is_its_rooms_and_none_serves_50": 197.0,
 "packages/design_checker/tests/four_unit_apartment/test_four_unit_apartment_ceiling_height.py::test_a_low_porch_outside_an_exit_door_keeps_1003_2_a_persons_check": 15.8,
