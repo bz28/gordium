@@ -1002,40 +1002,62 @@ def test_a_door_into_an_enclosed_space_with_no_room_is_never_the_end_of_a_measur
     assert got["used_ft"] is None and "couldn't tell its doors" in got["why"] and exits(rd)["ways"] == []
 
 
-def test_a_ticked_door_at_the_head_of_a_stair_is_measured_to_not_blocked_by_the_stair():
-    """N2: Door 8 ticked made the Showroom unmeasurable: the stair it opens onto is read as standing in its way."""
-    rd, r = showroom(ticked=("8", "11"), walked=True)
-    got = card(rd, r)
-    assert got["used_ft"] and 15 <= got["used_ft"] <= 16 and got["doors"] == 2
-    assert "Door 8 opens onto existing stair: the path reaches it over a strip of the stair as wide as the door" in got["note"]
-    rd, r = showroom(ticked=("8", "11"))                                           # not said to be a stair (an older add-in): never guessed
-    got = card(rd, r)
-    assert got["used_ft"] is None and "no route to the exit door Door 8" in got["why"]
-    rd, r = showroom(ticked=("11",), walked=True)                                  # Door 8 not ticked: nothing of the stair is taken out
+STAIR_WORDS = "opens onto a stair that stands in the room's floor: Gordium can't measure past it. Measure this room by hand, or check the stair's outline"
+
+
+def test_a_ticked_door_at_the_head_of_a_stair_is_never_measured_to():
+    """N2, then review rounds 6 and 7: Door 8 stands at the head of a stair whose box reaches into the Showroom. Every
+    way of opening the stair for it made some path too short, so the room is not measured and says why."""
+    for walked in (True, False):
+        rd, r = showroom(ticked=("8", "11"), walked=walked)
+        got = card(rd, r)
+        assert got["used_ft"] is None and got["k"] == "input" and got["filter"] == NEEDS
+        assert (f"Door 8 {STAIR_WORDS}." == got["why"]) is walked                   # an older read (no `walked`): the route code's own refusal
+    rd, r = showroom(ticked=("11",), walked=True)                                  # Door 8 not ticked: measured to Door 11, round the stair
     assert 26.3 <= card(rd, r)["used_ft"] <= 27.3
 
 
-def test_a_stair_is_walked_round_by_every_path_even_with_a_door_at_its_foot():
-    """Review of the stack, round 6 (1): a stair 14 ft by 4 ft against the west wall, between the far corner and Door d,
-    with Door s at its foot. Taking the whole stair out let the path run straight across it: 18.4 ft where the walk
-    round it is 27.6 ft."""
-    def plan(walked, ticked=False):
-        rd, r, c = on_a_corridor(fixed=[{"id": "st", "name": "stair", "walked": walked, "outline": [[0, 8], [14, 8], [14, 12], [0, 12]]}])
+def stair_room(fixed, doors, ticked):
+    """The test room 20 ft by 15 ft with these things fixed in it; its doors are `doors` (to no room), `ticked` of them ticked."""
+    rd, r, c = on_a_corridor(fixed=fixed)
+    plan = rd["floors"][0]
+    plan["doors"][0:1] = [door(i, at, r, None, width=w) for i, at, w in doors]
+    rd["building"]["exit_limits"] = said(plan, *ticked)
+    return card(rd, r)
+
+
+def test_a_stair_or_ramp_is_always_a_whole_obstacle_never_a_shorter_path():
+    """Review rounds 6 and 7 (stair3.py, narrow.py, angle3.py, ramp.py): each case gives needs input, or a length no
+    shorter than the walk round the stair. Nothing of a stair or ramp is ever taken out of the floor."""
+    st = lambda y0=8, y1=12, walked=True: [{"id": "st", "name": "stair", "walked": walked, "outline": [[0, y0], [14, y0], [14, y1], [0, y1]]}]
+    # stair3: the room's exit is Door d to the corridor; Door s at the stair's foot, ticked or not: 27.6 ft round the stair
+    for ticked in (False, True):
+        rd, r, c = on_a_corridor(fixed=st())
         rd["floors"][0]["doors"].append(door("s", (-0.25, 10), r, None))
         if ticked:
             rd["building"]["exit_limits"] = said(rd["floors"][0], "w", "e", "s")
-        return card(rd, r)
-    round_it = plan(False)["used_ft"]
-    assert 27.5 <= round_it <= 27.7 and plan(True)["used_ft"] == round_it           # Door s not ticked: nothing of the stair is taken out
-    assert plan(True, ticked=True)["used_ft"] == round_it                          # ticked, but the path here ends in the corridor: the same
-    # the doorway alone: with Door s the room's one door out, the far corner's walk to it still goes round the stair's long side
-    rd, r, c = on_a_corridor(fixed=[{"id": "st", "name": "stair", "walked": True, "outline": [[0, 8], [14, 8], [14, 12], [0, 12]]}])
-    rd["floors"][0]["doors"][0] = door("s", (-0.25, 10), r, None)
-    rd["building"]["exit_limits"] = said(rd["floors"][0], "s")
-    got = card(rd, r)
-    whole = json.loads(json.dumps(rd))
-    whole["floors"][0]["fixed"] = []
-    assert got["used_ft"] > card(whole, r)["used_ft"] + 3 and "over a strip of the stair as wide as the door" in got["note"]
+        assert 27.5 <= card(rd, r)["used_ft"] <= 27.7
+    unmeasured = lambda got, what="stair": got["used_ft"] is None and got["k"] == "input" and STAIR_WORDS.replace("stair", what) in got["why"]
+    # narrow: the only door out at the stair's head, the stair 4 ft or 3 ft wide, the door centred, wider, or at its edge (was 22.5 ft; the walk about 33)
+    for y0, y1, dy, w in ((8, 12, 10, 3.0), (8, 11, 9.5, 3.0), (8, 11, 9.5, 3.5), (8, 12, 9.5, 3.0)):
+        assert unmeasured(stair_room(st(y0, y1), [("s", (-0.25, dy), w)], ("s",)))
+    # angle3: a stair running at an angle from the door (was 22.2 ft; the walk 33.2)
+    for ang, length in ((-15, 14), (-25, 12), (-35, 10)):
+        a = math.radians(ang)
+        ux, uy, nx, ny = math.cos(a), math.sin(a), -math.sin(a), math.cos(a)
+        h = (abs(math.sin(a)) * 2, 9.0)
+        p0, p1 = (h[0] + nx * 2, h[1] + ny * 2), (h[0] - nx * 2, h[1] - ny * 2)
+        outline = [list(p0), list(p1), [p1[0] + ux * length, p1[1] + uy * length], [p0[0] + ux * length, p0[1] + uy * length]]
+        got = stair_room([{"id": "st", "name": "stair", "walked": True, "outline": outline}], [("s", (-0.25, p1[1]), 3.0)], ("s",))
+        assert unmeasured(got), (ang, got["used_ft"], got["why"])
+    # ramp: a ramp along the north wall with the door at its top end (was 23.9 ft; the walk about 34); two doors at a stair's head
+    ramp = [{"id": "rp", "name": "ramp", "walked": True, "outline": [[2, 11], [16, 11], [16, 15], [2, 15]]}]
+    assert unmeasured(stair_room(ramp, [("s", (3.5, 15.25), 3.0)], ("s",)), "ramp")
+    assert unmeasured(stair_room(st(), [("s1", (-0.25, 9), 2.0), ("s2", (-0.25, 11), 2.0)], ("s1", "s2")))
+    assert unmeasured(stair_room(st(), [("s1", (-0.25, 9), 2.0)], ("s1",)))
+    # and with no `walked` word (an older read) the stair is in the way all the same: never a length
+    assert stair_room(st(walked=False), [("s", (-0.25, 10), 3.0)], ("s",))["used_ft"] is None
+    assert not hasattr(exit_limits, "_doorway")
 
 
 def test_a_curtain_wall_door_is_placed_on_the_nearest_edge_of_the_rooms_it_joins():
@@ -1096,3 +1118,7 @@ def test_a_door_onto_a_court_said_to_be_not_a_room_is_asked_in_step_07s_words():
     says = {w["id"]: w["says"] for w in exits(rd)["ways"]}
     assert says["7"] == ('opens into an enclosed space marked "Not a room" in Step 01: an exit only if that space is outdoors and leads away '
                          "from the building") and says["8"] == plain["8"]
+    rd["building"]["exit_limits"] = said(rd["floors"][0], "7")                     # round 7 (3): ticked, its card says what the tick claims
+    note = card(rd, r)["note"]
+    assert 'The path ends at Door 7, ticked as leading out through an enclosed space marked "Not a room" in Step 01' in note
+    assert "opening straight to the outside" not in note
