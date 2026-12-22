@@ -142,8 +142,9 @@ New York State Department of State, Division of Building Standards and Codes, se
   between, say, residential (200 gross) and accessory storage (300 gross). Gordium is to count the area outside every
   room at the denser factor: more people than any split gives, so it never passes a story a split would fail. Today's
   checker doesn't yet: it shares that area among the gross rooms in proportion to their areas, each at its own factor
-  (`occupant_load.py`, the story's upper reading), which, where the 1004.5.1 increase is stated not taken, gives fewer
-  people on such a story; GOD-140 changes it (a
+  (`occupant_load.py`, the story's upper reading), which can give fewer people on such a story (always where the
+  1004.5.1 increase is stated not taken; with it, where a net room's factor is under 7, such as standing space at 5);
+  GOD-140 changes it, whether or not the increase is taken (a
   door's bound already uses the denser factor). Rare in the buildings Gordium checks; not sent to the architects (the
   default can only make a row stricter).
 - **The 1004.5.1 increase** isn't part of this question: it is the design's choice, stated (`occupant_load_increased`).
