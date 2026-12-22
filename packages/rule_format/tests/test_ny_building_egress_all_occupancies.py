@@ -952,7 +952,8 @@ def test_no_text_calls_a_brought_in_section_not_brought_in():
             m = said.search(clause)
             if not m:
                 continue
-            head = clause[:m.start()]
+            # another book's section ("the Fire Code's 1207"): this book's Chapter 12 has a 1207 too
+            head = re.sub(r"Fire Code''?s " + num, "Fire Code", clause[:m.start()])
             if head.count("(") > head.count(")"):          # said inside a bracket: the bracket's own list
                 head = head[head.rindex("(") + 1:]
             while re.search(r"\([^()]*\)", head):
@@ -970,10 +971,12 @@ def test_no_text_calls_a_brought_in_section_not_brought_in():
 
     assert said_stale("1023 isn't brought in yet.") and said_stale("1006.1 to 1006.3.2 and 1011 aren't brought in.")
     assert said_stale("1023.9 to 1023.11 aren't brought in yet.") and said_stale("1012.2 to 1012.10 aren't brought in.")
-    assert not said_stale("1104 and 3006 aren't brought in (1023 is its own).")
-    assert not said_stale("Exits meet 1003 to 1015 (1104 and 3006 aren't brought in yet).")   # 1014: 7f's
-    assert not said_stale("1012.9 was a reference, so nothing showed while 1104 isn't brought in.")
+    assert not said_stale("2702 and 3006 aren't brought in (1023 is its own).")
+    assert not said_stale("Exits meet 1003 to 1015 (2702 and 3006 aren't brought in yet).")   # 1014: 7f's
+    assert not said_stale("1012.9 was a reference, so nothing showed while 3006 isn't brought in.")
     assert said_stale("1012.9 was a reference, so nothing showed while 1015 isn't brought in.")   # 7f brought it in
+
+    assert not said_stale("The Fire Code's 1207 isn't brought in;") and said_stale("1207 isn't brought in;")
 
     def stale(t):
         out = [m.group(0) for m in pat.finditer(t) if brought_in(m.group(1))] + said_stale(t)
@@ -1300,6 +1303,8 @@ def test_the_readmes_not_brought_in_list_names_no_section_brought_in():
     listed = re.sub(single, "", listed)
     listed = re.sub(rf"Table {num}'s", "", listed)       # a table named as a reference's source
     listed = re.sub(r"\([^()]*\)", "", listed)             # what a reference is for, in brackets, may name a section
+    # another book's own numbers (the Fire Code's 1207, the standard TMS 302): this book has a 1207 and a 302 too
+    listed = re.sub(r"\b\d{3,4}(?:\.\d+)* of the Fire Code of New York State|\bTMS \d+", "", listed)
     # the parts under a section brought in alone ("903.3.1.2's parts"); a section brought in whole has its parts in
     listed = re.sub(r"(\d{3,4}(?:\.\d+)*)'s parts", lambda m: "" if m.group(1) in brought["alone"] else m.group(1),
                     listed)
@@ -1703,10 +1708,10 @@ def test_each_section_group_9_flag_names_what_it_points_to_that_isnt_brought_in(
         # review round 1 of section group 9b: chapters and standards too (Chapter 27, UL 924, NFPA 72, ASME A17.1)
         named |= set(re.findall(r"\b((?:Chapter|UL|NFPA) \d+|ICC A117\.1|ASME A17\.1)\b", quotes))
         # review round 4: in a sentence of the notes saying it isn't brought in, the reference whole; a section is
-        # brought in only where its own id is a piece (Chapter 11 isn't; 1030 is, whole, since section group 9i)
+        # brought in only where its own id is a piece (Chapter 30 isn't; 1030 is, whole, since section group 9i)
         said = [s for s in re.split(r"(?<=\.) ", r.get("notes") or "") if re.search(r"(?:n't|not) brought in", s)]
         for ref in sorted(named):
-            if ref in brought:
+            if ref in brought or ref == "Chapter 11":          # brought in whole on 2026-12-22, labeled
                 continue
             assert any(re.search(rf"(?<![\d.]){re.escape(ref)}(?![\d]|\.\d)", s) for s in said), (r["id"], ref)
 
@@ -1925,10 +1930,10 @@ def test_1022_1s_notes_name_what_of_1003_to_1015_isnt_brought_in(rules):
 
 
 def test_the_readme_names_each_section_group_9e_flag_that_reads_icc_a117_1():
-    """Review round 1 of section group 9e (P3): the README's 'Chapter 11 and ICC A117.1' entry names the flag reading
+    """Review round 1 of section group 9e (P3): the README's 'ICC A117.1' entry names the flag reading
     it in each place; 1023.11's (tactile floor-level signs) was missing."""
     readme = (NY / "README.md").read_text(encoding="utf-8")
-    entry = readme.split("Chapter 11 and ICC A117.1 (", 1)[1].split("), ", 1)[0]
+    entry = readme.split("), ICC A117.1 (how an accessible space", 1)[1].split("), ", 1)[0]
     for r in load(RULEBOOK)["rules"]:
         sid = r["id"].removeprefix("general.bc_").split("_")[0]
         if r.get("kind") == "flag" and sid in GROUP_9E_ON and "ICC A117.1 isn't brought in" in (r.get("notes") or ""):
