@@ -750,9 +750,12 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         for part in [sp] + (parts.get("space") or [])[first_space:]:               # figure that routes to it
             for m in UNTRACED_WITHHELD:
                 base = Stop("exits_not_traced", names=_room_names(story, untraced)).reason
-                if m in part["measures"] or part["not_measured"].get(m) == base:
-                    part["measures"].pop(m, None)
+                if m in part["measures"] or m in (part.get("readings") or {}) or part["not_measured"].get(m) == base:
+                    part["measures"].pop(m, None)            # (a figure given as two readings too: the space's
+                    (part.get("readings") or {}).pop(m, None)   # ratio, round 3 of GOD-136's review)
                     part["not_measured"][m] = why
+            if part.get("readings") == {}:
+                del part["readings"]
     derived = getattr(discharging, "derived", frozenset())   # the coordinator (after merge train 2): every figure
     if routes is not None and derived and not untraced:     # routing to a stair whose door out was derived from the
         names = sorted({getattr(discharging, "derived_names", {}).get(r, r[1])   # model, not marked, says so (the
@@ -3172,11 +3175,12 @@ def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
     alone = diagonal([room.id])
     if alone <= 0:
         raise Stop("space_ratio_no_diagonal", name=room.name)
-    how = {"doors": [a, b], "apart_in": round(apart, 2), "diagonal_in": round(alone, 2)}
+    how = {"doors": [a, b], "apart": _feet(apart), "diagonal": _feet(alone)}   # ft, the ratio their quotient (the
+                                                                               # pane says them: RATIO_LENGTHS)
     if not served:
         return apart / alone, how
     whole = diagonal([room.id, *sorted(served)])
-    how.update({"rooms_through": sorted(served), "diagonal_with_them_in": round(whole, 2)})
+    how.update({"rooms_through": sorted(served), "diagonal_with_them": _feet(whole)})
     return [(apart / alone, SPACE_RATIO_QUESTION, SPACE_RATIO_ALONE),
             (apart / whole, SPACE_RATIO_QUESTION, SPACE_RATIO_WITH)], how
 

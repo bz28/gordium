@@ -53,3 +53,14 @@ def test_a_lobby_two_rooms_pass_through_never_passes_on_its_own_diagonal():
     for d in desc["doors"]:
         d["sides"] = ["r" if s == "b" else s for s in d["sides"]]
     assert _row(desc)["outcome"] == "needs_review"
+
+
+def test_the_pane_says_a_rooms_ratio_as_lengths():
+    """Round 3 of the review: the room's doorways apart and its diagonal (ft, `more`), said beside the ratio as the
+    story's are: 21 ft apart, needs at least 18.73 ft (1/2 of the room's 37.45 ft diagonal, rounded up)."""
+    from design_checker import panel_data
+    more = measure(shop())["parts"]["space"]
+    more = next(p for p in more if p["id"] == "r")["more"]["space_exit_remoteness_ratio"]
+    ratio = more["apart"] / more["diagonal"]
+    got = panel_data._ratio_lengths("space_exit_remoteness_ratio", [ratio], [0.5], more)
+    assert got["words"] == "doorways 21 ft apart, needs ≥ 18.73 ft (1/2 of the room's 37.45 ft diagonal)"

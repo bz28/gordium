@@ -2,6 +2,7 @@
 two farthest-apart exit access doorways of a room (nearest edges of their clear openings, each through its whole
 wall) over the room's longest diagonal. Hand figures in each test."""
 
+import copy
 import math
 import sys
 from pathlib import Path
@@ -46,7 +47,8 @@ def test_two_doors_at_either_end_of_the_wall_are_21_ft_apart_over_a_36_ft_diagon
     assert p["measures"]["space_exit_count"] == 2
     assert p["measures"][SPACE_RATIO] == pytest.approx(21 * FT / DIAGONAL)
     assert p["measures"][SPACE_RATIO] == pytest.approx(0.5608, abs=1e-4)
-    assert p["more"][SPACE_RATIO] == {"doors": ["d0", "d1"], "apart_in": 252.0, "diagonal_in": round(DIAGONAL, 2)}
+    assert p["more"][SPACE_RATIO] == {"doors": ["d0", "d1"], "apart": pytest.approx(21.0),
+                                      "diagonal": pytest.approx(DIAGONAL / FT)}
 
 
 def test_two_doors_side_by_side_are_4_ft_apart():
@@ -160,3 +162,24 @@ def test_a_room_not_read_behind_the_room_stops_the_area_served():
     with pytest.raises(Stop) as e:
         _served_rooms(story, SimpleNamespace(id="b", name="b"), set(), {})
     assert e.value.key == "space_ratio_unread"
+
+
+def test_a_ratio_given_as_two_readings_is_withheld_with_the_count_on_a_story_with_an_untraced_stair():
+    """Round 3 of the review: a living room l1 (two doors onto the corridor, a bedroom behind it) on a story whose
+    east stair isn't traced to its door out: its exit count is withheld, and its ratio's two readings with it, the
+    same reason (a door of it may reach only the untraced stair), never the readings' own."""
+    from test_routes_exits_reached import corridor, discharged, outline
+    d = corridor(exits=(), served=True)
+    d["story_outlines"] = [outline(-9.5, -7, 45, 18.5)]
+    d["rooms"] += [room("SW", rect(-9, -6.5, -0.5, -0.5), use="other", lockable=True),
+                   room("SE", rect(36, -6.5, 44.5, -0.5), use="other", lockable=True)]
+    d["doors"] += [door("dW", (-0.25, -3.5), (0, 1), ("c", "SW"), exit_id="SW", kind="exit_enclosure", width=2.5),
+                   door("dE", (35.75, -3.5), (0, 1), ("c", "SE"), exit_id="SE", kind="exit_enclosure", width=2.5),
+                   door("e1b", (12 + 9, -0.25), (1, 0), ("l1", "c"))]
+    traced = next(p for p in measure(discharged(copy.deepcopy(d), ("SW", "SE")))["parts"]["space"]
+                  if p["id"] == "l1" and p.get("within") == "L1")
+    assert SPACE_RATIO in traced["readings"]                 # both traced: the two readings
+    p = next(p for p in measure(discharged(d, ("SW",)))["parts"]["space"] if p["id"] == "l1" and p.get("within") == "L1")
+    assert "space_exit_count" not in p["measures"]
+    assert SPACE_RATIO not in p["measures"] and SPACE_RATIO not in (p.get("readings") or {})
+    assert p["not_measured"][SPACE_RATIO] == p["not_measured"]["space_exit_count"]

@@ -63,7 +63,9 @@ UNIT_WORDS = {"ft": "ft", "in": "in", "sf": "sq ft"}
 # a ratio of two lengths the measuring gives beside the ratio (`more`): the measure, its numerator and denominator
 # keys, and how the row says them. Only where the ratio is exactly their quotient (checked) is a length worked out.
 RATIO_LENGTHS = {"exit_remoteness_ratio": ("nearest_edges", "diagonal", "exits {measured} apart",
-                                           "of the {of} diagonal")}
+                                           "of the {of} diagonal"),
+                 "space_exit_remoteness_ratio": ("apart", "diagonal", "doorways {measured} apart",   # a room's own
+                                                 "of the room's {of} diagonal")}                    # (GOD-136)
 FLAG_WORDS = "a flag rule: a person decides, even once it is measured"
 REVIEW_WHEN_WORDS = "the law asks a person to decide here (its review condition holds)"
 NO_ROUTE = ("no_route", "no_route_host_blocked", "no_route_via_host", "no_exit_access")
