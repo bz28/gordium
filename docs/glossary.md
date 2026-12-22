@@ -58,7 +58,7 @@ Other documents link here the first time they use a term. The legal meaning of z
 | <a id="repository"></a>**Repository (repo)** | The project's folder of files with its full history, kept on GitHub |
 | <a id="commit"></a>**Commit** | One saved change to the repository, with a message saying what and why |
 | <a id="branch"></a>**Branch** | A separate line of changes, worked on without touching the main version until it is merged |
-| <a id="pr"></a>**PR (pull request)** | A proposed set of changes on a branch, with a description, waiting for review. Ben merges every PR |
+| <a id="pr"></a>**PR (pull request)** | A proposed set of changes on a branch, with a description, waiting for review. The cloud orchestrator merges a PR that needs no live Revit check; Ben merges one that does (CLAUDE.md, Git workflow) |
 | <a id="stack"></a>**Stack** | PRs built on top of each other: each one's starting point is the PR below it |
 | <a id="ci"></a>**CI (continuous integration)** | GitHub re-running every test and check automatically on every change; a red result blocks the merge |
 | <a id="test"></a>**Test** | A small program that checks one behaviour and fails loudly if it breaks |

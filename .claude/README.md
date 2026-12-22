@@ -13,6 +13,6 @@ The commands in `commands/`, tailored to this repo (this index lives here, not i
 | `/debug` | Something is wrong: find the root cause, propose a fix. |
 | `/explain-simple` | Plain-English summary for architects and shareholders. |
 
-**Loop per PR:** `/plan` → (Ben approves) → `/implement` or `/autopilot` → `/review` → `/explain-simple` → Ben merges.
+**Loop per PR:** `/plan` → (Ben approves) → `/implement` or `/autopilot` → `/review` → `/explain-simple` → merge (the cloud orchestrator for a PR with no live Revit checks, Ben for one with them; CLAUDE.md, Git workflow).
 
 Every command follows `CLAUDE.md`: the six core principles, the git workflow, and "resolve before asking" (never guess a zoning or egress interpretation; research it, then ask the architects what is still unclear).

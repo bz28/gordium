@@ -35,7 +35,10 @@ python3 -m venv .venv && .venv/bin/pip install -e ".[dev]"   # once: set up and 
 
 The full list of automatic checks that run on every change is in [.github/workflows/ci.yml](.github/workflows/ci.yml); the same checks on Windows ([.github/workflows/windows.yml](.github/workflows/windows.yml)) run nightly on main and when a PR is about to merge.
 CI splits the tests into 8 parts that run at once (`pytest --shard K/8`, conftest.py; SHARDS in ci.yml) and first proves
-the parts add up to the whole suite (`python tests/check_shards.py 8`). A push to a PR that changes only the Revit
-add-in's C# files (`.cs`, `.xaml`, `.csproj`, `.props`, `.slnx` under apps/revit_addin; tests/affected.py) skips the
-Python parts and runs the C# tests; the full suite runs once the PR is labelled merge-ready, and nothing merges without
-it (`linux full suite`).
+the parts add up to the whole suite (`python tests/check_shards.py 8`). A push to a **draft** PR runs a subset in two
+jobs: the tests of the packages it changes, the quick rule checks, and the C# tests where C# changed. The full suite runs
+when the **`full-ci`** label goes on (and on every push while it stays), when the PR is marked ready for review, and when
+the merge scripts label it merge-ready, each only if no full run passed on that head yet; agents mark a PR ready only
+once its full run is green (CLAUDE.md, Git workflow). A push to a PR that changes only the Revit add-in's C# files
+(`.cs`, `.xaml`, `.csproj`, `.props`, `.slnx` under apps/revit_addin) skips the Python parts and runs the C# tests. Which
+run a push gets is decided by tests/affected.py, and nothing merges without a full run (`linux full suite`).
