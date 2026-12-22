@@ -529,7 +529,7 @@ public static class CalmPane
             m => Split(m, whole, work), System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         // nothing asked of the architect: every rule in review to confirm, a law that didn't run among them said apart
         s = System.Text.RegularExpressions.Regex.Replace(s,
-            @"\b(\d+) (rules? needs? review): (?:it|each) is for you to confirm against the code",
+            @"\b(\d+) (rules?(?: \(\d+ places?\))? needs? review): (?:it|each) is for you to confirm against the code",
             m => AllReview(m, whole, work) ?? m.Value, System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         s = s.Replace("for you to confirm against the code", "for architect review", StringComparison.Ordinal);
         if (mayComply)

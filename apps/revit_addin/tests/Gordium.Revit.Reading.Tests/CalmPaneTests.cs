@@ -344,6 +344,10 @@ public sealed class CalmPaneTests
         var byHand = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("h1", "needs_review"), "confirm"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
         Assert.Equal("1 rule for architect review · 1 law didn't run", CalmPane.Verdict(byHand, At).Line);
         Assert.Contains("2 rules need review: 1 rule is for architect review and 1 rule is of a law that didn't run", CalmPane.DetailsSentence(byHand, null, null, At), StringComparison.Ordinal);
+        // (its rule at two places: the places said in brackets, the split still said: focused review of round 4)
+        var twoPlaces = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("h1", "needs_review", "H"), "confirm", rule: "H"),
+                                     In("zoning", UxAnswers.Item("h2", "needs_review", "H"), "confirm", rule: "H"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
+        Assert.Contains("2 rules (3 places) need review: 1 rule is for architect review and 1 rule is of a law that didn't run", CalmPane.DetailsSentence(twoPlaces, null, null, At), StringComparison.Ordinal);
         var onlyDown = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
         Assert.DoesNotContain("for architect review", CalmPane.DetailsSentence(onlyDown, null, null, At), StringComparison.Ordinal);
         var noReview = Model(Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("q1", "needs_review"), "mark"), (System.Text.Json.Nodes.JsonObject)waiting.DeepClone()), CheckSetChoice.All);
