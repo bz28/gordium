@@ -1030,10 +1030,18 @@ def under_bounds(rule: dict, part: dict, own: set, known: dict, allowed: dict):
             span = "from the least it can be to the most" if proved else "up to the most it can be"
             return "proven", out, f"{SETTLED_WORDS[out]} at any value {span} ({said(set(proved))})"
         if readings and (out := settles(tops, lows)) == "fail":   # only Gordium's reading of the least fails it
-            # (a fail only: a pass or a "does not apply" on a reading would stand on it unseen)
-            what = "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} is at least {lows[n]:g} at a point Gordium "
-                             f"sampled, which can be longer than the law's own figure" for n in readings)
-            return ("reading", out, f"fails on Gordium's reading, to confirm: {what} ({said(set(proved))})",
+            # (a fail only: a pass or a "does not apply" on a reading would stand on it unseen). Said in one sentence
+            # with no colon (a printed line keeps its first clause), each figure once, with its unit; how Gordium
+            # reads it is in `confirm` alone
+            units = {m: d.get("unit") for m, d in (registry().get(kind) or {}).get("measures", {}).items()}
+
+            def amount(n, v):
+                unit = units.get(n)
+                return f"{v:.2f} {unit}" if unit in ("ft", "in") else f"{v:g}"
+            what = ", and ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} is at least {amount(n, lows[n])} at a "
+                                 f"point Gordium sampled, which can be longer than the law's own "
+                                 f"figure (at most {amount(n, tops[n])})" for n in readings)
+            return ("reading", out, f"fails on Gordium's reading, to confirm, as {what}",
                     [f"Gordium's reading, to confirm: {readings[n]}" for n in readings])
     hoped, facts = {}, []
     for n in open_:

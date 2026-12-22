@@ -86,7 +86,7 @@ def test_a_limit_between_the_sampled_figure_and_the_true_one_is_never_a_pass():
     assert least == space["more"]["space_common_path"]["greatest_sample"] and least <= most
     for limit in (1.0, round(least - 0.01, 2)):              # a fail on Gordium's reading, said as one, to confirm
         got = _row(limit, space)
-        assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm: ")
+        assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm, as ")
         assert "can be longer than the law's own figure" in got["reason"] and "at any value" not in got["reason"]
         assert any("pair that shares the most walk" in c for c in got["confirm"])
 

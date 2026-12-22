@@ -3124,9 +3124,9 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
 
 # GOD-159: the least a common path can be, as the rules read it, is Gordium's own measure at a point it sampled, on
 # decision 5's cautious reading, never a proof (Ben, 2026-12-22: option A; option B, no least, can replace it)
-COMMON_LEAST_READING = ("of the points Gordium sampled, the one with the longest common path has {least} ft, where "
-                        "two routes tying take the pair that shares the most walk and a dead end is walked on to the "
-                        "farther point where the routes leave it")
+COMMON_LEAST_READING = ("its common path at a point is the walk two routes share, where two routes tying take the "
+                        "pair that shares the most walk and a dead end is walked on to the farther point where the "
+                        "routes leave it")
 PROVED = "proved"     # a space's common path's `more`: {"at_most": its travel figure, ft} or {"not_proved": why}
 
 
@@ -3197,7 +3197,7 @@ def _ceiling_of(p, m, whose) -> None:
         sloped = m in ((p["more"].get("lengthened_for_slope") or {}) if isinstance(p["more"], dict) else {})
         if isinstance(least, float) and math.isfinite(least) and 0 <= least <= proved["at_most"] and not sloped:
             p["bounds"][m]["at_least"] = least
-            p["bounds"][m]["least_reading"] = COMMON_LEAST_READING.format(least=f"{least:.2f}")
+            p["bounds"][m]["least_reading"] = COMMON_LEAST_READING
     else:
         words = proved.get("not_proved") or (
             "its travel distance, which would bound it, is under a point measured on its floor" if under else

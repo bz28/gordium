@@ -134,7 +134,7 @@ def test_a_floor_that_is_gordiums_reading_fails_only_as_a_reading_to_confirm():
     given = floored(520, 600)
     given["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "the most Gordium counts in a room"
     got = row(rule(THREE_EXITS), given)
-    assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm: ")
+    assert got["outcome"] == "fail" and got["reason"].startswith("fails on Gordium's reading, to confirm, as ")
     assert "at any value" not in got["reason"] and "can be longer than the law's own figure" in got["reason"]
     assert got["confirm"] == ["Gordium's reading, to confirm: the most Gordium counts in a room"]
     passing = floored(100, 360)
@@ -143,7 +143,9 @@ def test_a_floor_that_is_gordiums_reading_fails_only_as_a_reading_to_confirm():
     assert got["outcome"] == "pass" and got["reason"].startswith("complies at any value up to the most it can be")
     better = floored(520, 600)
     better["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "w"
-    assert row(rule("space_occupant_load >= 510"), better)["outcome"] == "needs_review"
+    got = row(rule("space_occupant_load >= 510"), better)
+    assert got["outcome"] == "needs_review" and not (got.get("reason") or "").startswith(parts.ON_A_READING)
+    assert "confirm" not in got                          # a pass is never worked out on a reading at all
 
 
 
@@ -162,5 +164,5 @@ def test_a_reading_floor_is_said_once_and_never_as_what_it_can_be():
     given = floored(520, 600)
     given["space"][0]["bounds"]["space_occupant_load"]["least_reading"] = "the most Gordium counts in a room"
     got = row(rule(THREE_EXITS), given)
-    assert "can be at least" not in got["reason"] and "can be at most 600" in got["reason"]
+    assert "can be at least" not in got["reason"] and "(at most 600)" in got["reason"]
     assert "the most Gordium counts in a room" not in got["reason"]
