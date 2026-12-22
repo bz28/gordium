@@ -94,3 +94,40 @@ def test_one_exit_its_common_path_is_its_travel_distance_and_read_as_ever():
 def test_the_words_are_in_the_stop_table():
     for key in ("common_path_at_most_travel", "common_path_unproved"):
         assert key in STOPS
+
+
+def sloped_room(slope):
+    """Review round 1 of #606: a room 250 by 8 ft, sloped 1:20, its door to exit A at its east end, and a room q with
+    exit B of its own (the story has two exits; r reaches A alone, so its common path is its travel)."""
+    kw = {"floor_slope": slope} if slope else {}
+    return description([room("r", rect(0, 0, 250, 8), use="other", lockable=False, **kw),
+                        room("q", rect(0, 20, 10, 30), use="other", lockable=False)],
+                       [door("x", (250.25, 4), (0, 1), ("r", "outside"), exit_id="A"),
+                        door("y", (10.25, 25), (0, 1), ("q", "outside"), exit_id="B")])
+
+
+def test_on_a_sloped_floor_the_most_it_can_be_is_lengthened_too():
+    """The figures are lengthened for a sloped floor (√(1 + s²)); the most it can be was left flat, under a point's
+    own sloped walk, and a limit between them passed (review round 1 of #606)."""
+    space = {p["id"]: p for p in measure(sloped_room(1 / 20))["parts"]["space"]}["r"]
+    shown = space["more"]["space_common_path"]
+    most = space["bounds"]["space_common_path"]["at_most"]
+    assert most >= shown["greatest_sample"]                  # never under a real point's walk
+    assert most == shown[PROVED]["at_most"]
+    flat = {p["id"]: p for p in measure(sloped_room(None))["parts"]["space"]}["r"]
+    assert most > flat["bounds"]["space_common_path"]["at_most"]
+    assert _row((shown["greatest_sample"] + flat["bounds"]["space_common_path"]["at_most"]) / 2,
+                space)["outcome"] != "pass"
+
+
+def test_the_storys_common_path_is_read_as_at_most_its_travel_figure_too():
+    """A story's common path (Maine's rules read common_path_of_travel and its NFPA twin) is sampled the same way:
+    with two exits the rules read it as at most the story's travel figure (review round 1 of #606)."""
+    story = measure(obstructed_room())["parts"]["story"][0]
+    assert "common_path_of_travel" not in story["measures"]
+    most = story["bounds"]["common_path_of_travel"]["at_most"]
+    assert most == story["measures"]["egress_travel_distance"]
+    point = _CommonPathSampler(routes(obstructed_room())).travel(BEATEN_AT) / FT
+    assert most >= point > story["more"]["common_path_of_travel"]["figure"]
+    one = measure(one_exit_room())["parts"]["story"][0]               # one exit: the travel figure itself, proved
+    assert one["measures"]["common_path_of_travel"] == one["measures"]["egress_travel_distance"]

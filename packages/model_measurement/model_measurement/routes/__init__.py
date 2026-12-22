@@ -827,6 +827,9 @@ def _lengthen(parts, k) -> None:
                     if isinstance(shown.get(f), (int, float)):
                         shown[f] *= k
                         p["more"].setdefault("lengthened_for_slope", {})[m] = words
+                proved = shown.get(PROVED)                # what is proved of a sampled common path: a travel figure,
+                if isinstance(proved, dict) and isinstance(proved.get("at_most"), (int, float)):   # lengthened too
+                    proved["at_most"] *= k                # (review round 1 of #606: left flat, a pass under it)
             for r in (p.get("readings") or {}).get(m) or []:
                 if isinstance(r.get("value"), (int, float)):
                     r["value"] *= k
@@ -3134,29 +3137,60 @@ def _proved_at_most(routes, rid) -> dict:
 
 
 def _common_path_ceilings(parts) -> None:
-    """GOD-152: a space's sampled common path (story with two exits or more) goes to the rules only as the most it
-    can be, its own travel figure (`bounds`: rule_format.parts.under_bounds, a pass only where every value up to it
+    """GOD-152: a space's sampled common path (story with two exits or more), and a story's (review round 1 of #606),
+    goes to the rules only as the most it can be, its own travel figure (`bounds`: rule_format.parts.under_bounds, a pass only where every value up to it
     passes, a needs review where they differ); the sampled figure stays in `more` and in the words. Worked last,
     after every step that withholds the figure (an untraced or merged exit, a solid story): a figure withheld stays
     withheld. A figure standing on a reading to confirm, a requirement or a statement of the architect's (`confirm`,
     `rests_on`, `architect_stated`): not measured (a most-it-can-be carries no such words: they would be dropped)."""
-    m = "space_common_path"
-    for p in parts.get("space") or []:
-        value, proved = p["measures"].get(m), ((p["more"].get(m) or {}).get(PROVED) if isinstance(p["more"].get(m),
-                                                                                                   dict) else None)
-        if not isinstance(proved, dict) or isinstance(value, bool) or not isinstance(value, (int, float)):
-            continue
-        del p["measures"][m]
-        sampled = f"{value:.2f}"
-        stated = any(m in (p.get(k) or {}) for k in ("confirm", "rests_on", "architect_stated"))
-        if isinstance(proved.get("at_most"), float) and math.isfinite(proved["at_most"]) and not stated:
-            why = Stop("common_path_at_most_travel", sampled=sampled, most=f"{proved['at_most']:.2f}").reason
-            p["not_measured"][m] = why
-            p.setdefault("bounds", {})[m] = {"at_most": proved["at_most"], "why": why}
-        else:
-            words = proved.get("not_proved") or ("it stands on " + "; ".join(
-                str((p.get(k) or {})[m]) for k in ("confirm", "rests_on", "architect_stated") if m in (p.get(k) or {})))
-            p["not_measured"][m] = Stop("common_path_unproved", sampled=sampled, why=words).reason
+    for kind, m, travel, whose in [("space", "space_common_path", None, "this space's"),
+                                   ("story", "common_path_of_travel", "egress_travel_distance", "the story's"),
+                                   ("story", OCCUPIED["common_path_of_travel"], OCCUPIED["egress_travel_distance"],
+                                    "the story's (over the rooms occupied)")]:
+        for p in parts.get(kind) or []:
+            if travel is not None:                # a story's: its own travel figure, proved, over the same rooms
+                _story_common_proved(p, m, travel)
+            _ceiling_of(p, m, whose)
+
+
+def _story_common_proved(p, m, travel) -> None:
+    """A story's sampled common path (review round 1 of #606: Maine's rules read it) is proved only up to the story's
+    own travel figure over the same rooms, when that is measured: `PROVED` beside it, as a space's. Equal to it (one
+    exit: the common path is the travel distance itself), it is proved: nothing to add."""
+    value, most = p["measures"].get(m), p["measures"].get(travel)
+    shown = p["more"].get(m)
+    if not isinstance(value, (int, float)) or isinstance(value, bool) or not isinstance(shown, dict):
+        return
+    if isinstance(most, (int, float)) and not isinstance(most, bool) and most == value:
+        return
+    shown[PROVED] = ({"at_most": float(most)} if isinstance(most, (int, float)) and not isinstance(most, bool)
+                     else {"not_proved": "the story's travel distance, which would bound it, isn't measured"})
+
+
+def _ceiling_of(p, m, whose) -> None:
+    """One part's sampled common path m moved to `bounds` (the most it can be: PROVED's), or not measured."""
+    value, proved = p["measures"].get(m), ((p["more"].get(m) or {}).get(PROVED) if isinstance(p["more"].get(m),
+                                                                                               dict) else None)
+    if not isinstance(proved, dict) or isinstance(value, bool) or not isinstance(value, (int, float)):
+        return
+    del p["measures"][m]
+    sampled = f"{value:.2f}"
+    stated = any(m in (p.get(k) or {}) for k in ("confirm", "rests_on", "architect_stated"))
+    least = (p["more"].get(m) or {}).get("greatest_sample")     # a real point's: never over what is proved
+    under = isinstance(least, (int, float)) and isinstance(proved.get("at_most"), (int, float)) and \
+        proved["at_most"] < least
+    if isinstance(proved.get("at_most"), float) and math.isfinite(proved["at_most"]) and not stated and not under:
+        why = Stop("common_path_at_most_travel", sampled=sampled, most=f"{proved['at_most']:.2f}",
+                   whose=whose).reason
+        p["not_measured"][m] = why
+        p.setdefault("bounds", {})[m] = {"at_most": proved["at_most"], "why": why}
+    else:
+        words = proved.get("not_proved") or (
+            "its travel distance, which would bound it, is under a point measured on its floor" if under else
+            "it stands on " + "; ".join(str((p.get(k) or {})[m]) for k in ("confirm", "rests_on",
+                                                                            "architect_stated")
+                                        if m in (p.get(k) or {})))
+        p["not_measured"][m] = Stop("common_path_unproved", sampled=sampled, why=words).reason
 
 
 def _enclosure_rating(p: dict, item: dict) -> None:
