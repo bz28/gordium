@@ -1,7 +1,7 @@
 # What the model shows none of: a reading to confirm, never a statement (2026-12-21)
 
 **Purpose:** why Gordium offers "the model shows none" on a building checklist line as a reading to confirm, stated only by the architect's one click, never as an answer of its own; which lines it reads, and the proof each needs.\
-**For:** engineers changing the building checklist (`BuildingChecklist.cs`, `ChecklistFromModel.cs`, `NoneReadings.cs`) or the readings (`model_measurement/interior/none_readings.py`); Ben; reviewers of GOD-97.\
+**For:** engineers changing the building checklist (`BuildingChecklist.cs`, `ChecklistFromModel.cs`, `NoneReadings.cs`) or the readings (`model_measurement/interior/none_readings.py`); Ben; reviewers of GOD-97 and GOD-96.\
 **Kept current by:** the engineer who adds a reading or changes what one needs, in that same PR.
 
 The plan "Read everything from the model" (GOD-91, the coordinator's decision 1, 2026-12-21) asks the architect only
@@ -91,9 +91,9 @@ isn't one: open parking under a building, beside a lobby on the same story, is n
 roof deck isn't a room either. No "No" read from the rooms is certain, so none is offered: the line stays for the
 architect.
 
-Two more wait for GOD-96's follow-up, both on the doors being read whole (the add-in sends doors with a workset closed or a
-link unloaded, since a missed escape door can only make a bedroom fail; a missed rolling fire door could hide one):
-**special fire protectives** (BCNYS 716: every door drawn as a door side-hinged, with shutters, curtains and doors
-drawn as something else for the click to confirm), and **special door hardware**, which also waits on a door hardware
-vocabulary that rules out panic hardware, delayed egress (1010.2.13) and access control (1010.2.11) in one word:
-today's "Other latch or lock" can be any of them.
+Two more wait for GOD-96's follow-up, both on the doors being read whole (the add-in sends doors with a workset
+closed or a link unloaded, since a missed escape door can only make a bedroom fail; a missed rolling fire door could
+hide one): **special fire protectives** (BCNYS 716: every door drawn as a door side-hinged, with shutters, curtains
+and doors drawn as something else for the click to confirm), and **special door hardware**, which also waits on a
+door hardware vocabulary that rules out panic hardware, delayed egress (1010.2.12) and access control (1010.2.9) in
+one word: today's "Other latch or lock" can be any of them.
