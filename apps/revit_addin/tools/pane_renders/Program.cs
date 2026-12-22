@@ -715,8 +715,8 @@ internal static class Program
                                                         "Andersen 400 Series casement CN35, net clear opening (catalogue p.12)", "An Architect");
                             var recordDoors = new[] { "clear-d1", "clear-d2" }.Select(id => Stamped(id, true, "Single-Flush", "36 x 81", "clear-td", 3, 6.75,
                                                         "Side-hinged", 2.667, 6.5, null, madeUp, recordHouses)).ToList();
-                            foreach (var (label, opening) in new[] { ("05j_setup_clear_opening_test_stamp_apartment", recordDoors.Append(stampedWindow).ToList()),
-                                                                     ("05k_setup_clear_opening_confirmed_sources_apartment", new List<MarkedElement> { stampedWindow }) })
+                            foreach (var (label, opening) in new[] { ("05q_setup_clear_opening_test_stamp_apartment", recordDoors.Append(stampedWindow).ToList()),
+                                                                     ("05r_setup_clear_opening_confirmed_sources_apartment", new List<MarkedElement> { stampedWindow }) })
                             {
                                 var clearModel = flatsModel with { Marked = [.. flatsModel.Marked.Where(e => e.BuiltInCategory != Marks.Doors && e.BuiltInCategory != Marks.Windows), .. opening] };
                                 var clearDraft = new SetupDraft();

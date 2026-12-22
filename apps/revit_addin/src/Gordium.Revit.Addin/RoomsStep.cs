@@ -437,7 +437,7 @@ internal sealed class RoomsStep : ISetupStep
             row.Children.Add(Muted("Based on: " + sug.Basis, wrap: true));
             inside.Children.Add(row);
         }
-        foreach (var n in l.Notes)
+        foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
         // what a blank leaves (the Why fold's words; each suggestion's caveats are in its basis above: never listed twice)
         if (!l.Done)
@@ -452,7 +452,7 @@ internal sealed class RoomsStep : ISetupStep
     {
         var inside = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 8), Tag = MarkWhyTag };
         inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
-        foreach (var n in l.Notes)
+        foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
         // what its count counts, named (never a count over an empty page)
         foreach (var name in l.UnsetNames)
@@ -495,7 +495,7 @@ internal sealed class RoomsStep : ISetupStep
         inside.Children.Add(Muted(l.WhyAsked, top: 0, wrap: true));
         // its notes too, as on the needs page: each confirmed clear opening's source, seen once every type is confirmed
         // (GOD-74: "each confirmed type shows its source")
-        foreach (var n in l.Notes)
+        foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
         var tags = new C.WrapPanel { Margin = new W.Thickness(0, 8, 0, 0) };
         foreach (var v in l.Saved)
@@ -1037,7 +1037,7 @@ internal sealed class RoomsStep : ISetupStep
         if (select.Count > 0)
             _foot.Children.Add(ShowButton(select, drop, n => needs ? RoomsMarks.SelectedLine(line, n) : RoomsMarks.SelectedSavedLine(line, n),
                 needs ? $"Selects the {select.Count} not set in Revit" : $"Selects the {select.Count} holding these values in Revit"));
-        foreach (var n in line.Notes)
+        foreach (var n in line.Notes.Concat(line.Sources))      // each set one's source after the notes (GOD-74)
             drop.Children.Add(Muted(n, top: 3, wrap: true));
         inside.Children.Add(drop);                            // on its page, no drop-down (Ben, 2026-12-19)
         if (list.NotAnswered > 0)

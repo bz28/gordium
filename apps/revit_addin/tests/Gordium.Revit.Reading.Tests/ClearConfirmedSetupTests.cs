@@ -63,8 +63,10 @@ public sealed class ClearConfirmedSetupTests
         var notes = SetupScreen.Build(Model(Window(type: "tw-copy")), [], null).Lines.Single(l => l.Key == "clear_opening").Notes;
         Assert.Contains(notes, n => n.Contains("another type", StringComparison.Ordinal));
         // a stamp that holds gets no reason, only its source (GOD-74's agreed fix: each confirmed type shows its source)
-        Assert.Equal(["Casement: 36 x 60: confirmed by An Architect on 2026-12-21, Clear source “the maker's catalogue”"],
-                     SetupScreen.Build(Model(Window()), [], null).Lines.Single(l => l.Key == "clear_opening").Notes);
+        var held = SetupScreen.Build(Model(Window()), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Empty(held.Notes);
+        // on the page, never in the card's tooltip (Notes): one line a type (review round 2)
+        Assert.Equal(["Casement: 36 x 60: confirmed by An Architect on 2026-12-21, Clear source “the maker's catalogue”"], held.Sources);
     }
 
     // GOD-74's own case: the trial's Record houses stamp each door type in its own scene, the stamp valid for the type's
@@ -111,6 +113,23 @@ public sealed class ClearConfirmedSetupTests
         Assert.Contains("Except a test stamp's: the check still takes its size.", line.IfBlank, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("resized")]
+    [InlineData("copied")]
+    public void A_test_stamp_that_no_longer_holds_never_says_the_check_takes_its_size(string how)
+    {
+        // the checker drops a stamp that no longer holds, test stamp or not (review round 2)
+        var door = how == "resized" ? Door(ClearStamp.TestBy) with { TypeWidth = 3.5 } : Door(ClearStamp.TestBy) with { TypeUniqueId = "td-copy" };
+        Assert.False(SetupFacts.TestStampTaken(door));
+        var line = SetupScreen.Build(Model(door), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(0, line.Set);
+        var note = Assert.Single(line.Notes);
+        Assert.Contains("test stamp", note, StringComparison.Ordinal);
+        Assert.Contains(how == "resized" ? "changed since its clear opening was confirmed" : "made on another type", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("still takes", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("still takes", line.IfBlank, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void An_eval_stamp_counts_as_the_check_takes_it_and_its_note_says_who_wrote_it()
     {
@@ -118,7 +137,7 @@ public sealed class ClearConfirmedSetupTests
         const string eval = "eval assumption (Gordium standing in for a careful architect)";
         var line = SetupScreen.Build(Model(Door(eval)), [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.Equal(1, line.Set);
-        Assert.Equal([$"Single-Flush: 36 x 81: confirmed by {eval} on 2026-12-21, Clear source “{MadeUp}”"], line.Notes);
+        Assert.Equal([$"Single-Flush: 36 x 81: confirmed by {eval} on 2026-12-21, Clear source “{MadeUp}”"], line.Sources);
     }
 
     [Fact]
@@ -151,7 +170,8 @@ public sealed class ClearConfirmedSetupTests
         var b = confirmedB with { TypeUniqueId = "tb", Type = Restamp(confirmedB, "tb") };
         var z = Door(ClearStamp.TestBy) with { UniqueId = "d1", Family = "Z-Door", TypeUniqueId = "tz", Type = Restamp(Door(ClearStamp.TestBy), "tz", ClearStamp.TestBy) };
         var model = Model(z) with { Marked = [z, b, confirmedA] };
-        var notes = SetupScreen.Build(model, [], null).Lines.Single(l => l.Key == "clear_opening").Notes;
+        var built = SetupScreen.Build(model, [], null).Lines.Single(l => l.Key == "clear_opening");
+        var notes = built.Notes.Concat(built.Sources).ToList();          // as the page lists them
         Assert.Equal(3, notes.Count);
         Assert.StartsWith("Z-Door: 36 x 81: test stamp", notes[0], StringComparison.Ordinal);
         Assert.StartsWith("A-Door: 36 x 81: confirmed", notes[1], StringComparison.Ordinal);
@@ -170,7 +190,7 @@ public sealed class ClearConfirmedSetupTests
         // the author alone decides a test stamp: the same values confirmed by an architect count, their source shown
         var line = SetupScreen.Build(Model(Door("An Architect")), [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.Equal(1, line.Set);
-        Assert.Equal([$"Single-Flush: 36 x 81: confirmed by An Architect on 2026-12-21, Clear source “{MadeUp}”"], line.Notes);
+        Assert.Equal([$"Single-Flush: 36 x 81: confirmed by An Architect on 2026-12-21, Clear source “{MadeUp}”"], line.Sources);
         Assert.Equal("Not confirmed: no clear opening is sent, so the opening's size rules need review.", line.IfBlank);
     }
 
