@@ -180,12 +180,14 @@ def _many_floors(description: dict, ft: float) -> bool:
     return len(zs) >= 2 and (max(zs) - min(zs)) * ft > HALF_STORY_FT
 
 
-def stairs_through_floors(description: dict) -> list[dict]:
+def stairs_through_floors(description: dict, more_floors: bool = False) -> list[dict]:
     """Each flight reaching a floor above the one it starts on and not an interior exit stairway's; each flight rising a
     story to no floor known, alone or with the runs above it at its landings; each flight whose rise can't be read in a
     building of more than one floor or beside a run reaching no floor known; and, with the stairs not sent (`stairs` left
     out) in a building that may have more than one floor, "(the stairs)": {"stair": its name, "from", "to" (the levels'
-    names, or None), "sure": False, "words"}; [] where none (or the description can't be read: model_shows says so)."""
+    names, or None), "sure": False, "words"}; [] where none (or the description can't be read: model_shows says so).
+    `more_floors`: the check is given more than one story (model_shows' story count), so a flight whose rise can't be
+    read may run through a floor the model doesn't draw (the orchestrator's review of #603 at db2c86c)."""
     if not isinstance(description, dict) or (ft := _feet(description)) is None:
         return []
     floors = _floors(description)
@@ -250,7 +252,7 @@ def stairs_through_floors(description: dict) -> list[dict]:
         if rise is None:
             # beside a run reaching no floor known, it may be that stair's other part, so the two may rise a story
             # together (review rounds 1 and 2 of #603's fixes)
-            if many or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms) \
+            if many or more_floors or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms) \
                     or climbs:
                 out.append({"stair": name, "from": None, "to": None, "sure": False,
                             "words": f"stair {name}'s rise can't be read, so it may run through a floor"})
@@ -273,7 +275,7 @@ def stairs_through_floors(description: dict) -> list[dict]:
             f"exit enclosure opens into" if open_ else "",
             f"with no room found around it on {missing} of the floors it stands on" if missing else "") if x) \
             or "in rooms Gordium can't tell are its enclosure"
-        where = f"{start or 'its floor'} to {to or 'the floor above'}"
+        where = f"from {start or 'its floor'} to {to or 'the floor above'}"
         out.append({"stair": name, "from": start, "to": to, "sure": False,
                     "words": f"stair {name} runs {where}, {why}: the floor it reaches needs an opening"})
     if not isinstance(description.get("stairs"), list) and _may_be_floors(description, ft, rooms):

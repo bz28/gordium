@@ -618,12 +618,7 @@ def test_the_architects_no_stairs_on_two_floors_is_not_taken_as_the_egress_check
     d = _two_storeys(stairs=[])
     got = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]
     assert got["sure"] is False and "'no stairs' isn't taken" in got["words"]
-    assert got["words"].endswith("and a stair may run through a floor")
-    # the very test the egress check makes, never a copy of it
-    from design_checker import egress
-    from model_measurement.interior import BUILDING_LANDING, _stairs_against_floors
-    from model_measurement.interior.read import Reader
-    assert egress.no_stairs_refused(d, {}) == _stairs_against_floors(d, Reader("ft"), None, landing=BUILDING_LANDING)
+    assert got["words"].endswith("; a stair may run through a floor")
 
 
 def test_the_architects_no_stairs_on_one_floor_is_taken():
@@ -635,7 +630,74 @@ def test_the_architects_no_stairs_on_one_floor_is_taken():
 def test_shafts_reads_no_stairs_through_the_egress_checks_own_test(monkeypatch):
     from design_checker import egress
     d = _two_storeys(stairs=[])
-    monkeypatch.setattr(egress, "no_stairs_refused", lambda interior, values=None: None)
+    monkeypatch.setattr(egress, "no_stairs_refused", lambda *a: None)
     assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
-    monkeypatch.setattr(egress, "no_stairs_refused", lambda interior, values=None: "refused for a test")
+    monkeypatch.setattr(egress, "no_stairs_refused", lambda *a: "refused for a test")
     assert model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["words"].startswith("refused for a test")
+
+
+
+# ---- the orchestrator's review of #603 at db2c86c ----------------------------------------------------------------------
+
+def _one_floor(**more):
+    return _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)],
+                        doors=[], **more)
+
+
+@pytest.mark.parametrize("case", ["upper level empty", "block count unread", "stories at most", "count as text"])
+def test_no_stairs_the_routes_refuse_is_never_taken_for_shafts(case):
+    # finding 1: the routes refuse "no stairs" beside two levels listed (nothing drawn on the upper), a block count
+    # that can't be read, a place's most stories or a count given as text; Shafts reads the very same refusal
+    from design_checker import egress
+    from model_measurement import routes
+    d, facts = _one_floor(stairs=[]), {}
+    if case == "upper level empty":
+        d["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})
+    elif case == "block count unread":
+        d["building"] = {"stories_above_grade_plane": "two"}
+    elif case == "stories at most":
+        facts = {"stories_at_most": 2}
+    else:
+        facts = {"stories": "2"}
+    got = model_shows.shown(d, facts)["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "'no stairs' isn't taken" in got["words"]
+    # where the routes place a stair anywhere (they refuse it), egress.no_stairs_refused says why
+    plain = routes._stair_points(_one_floor(stairs=[]))         # a ramp or ladder not ruled out, each anywhere
+    anywhere = len(routes._stair_points(d, egress._routes_stories(d, facts))) == len(plain) + 1
+    assert anywhere and egress.no_stairs_refused(d, facts) is not None
+
+
+def test_no_stairs_on_one_floor_with_no_count_is_taken_by_both():
+    from design_checker import egress
+    from model_measurement import routes
+    d = _one_floor(stairs=[])
+    assert routes._stair_points({**d, "ramps": [], "alternating_tread_devices": [], "ships_ladders": []}) == []
+    assert egress.no_stairs_refused(d, {}) is None
+    assert "shafts_or_floor_openings" not in model_shows.shown(d, {})["features"]
+
+
+@pytest.mark.parametrize("where", ["facts", "block"])
+def test_a_flight_whose_rise_cant_be_read_beside_a_count_of_two_stories_may_run_through_a_floor(where):
+    # finding 2: the model draws only Level 1 (its upper floor not modelled yet), with a curved stair
+    d = _one_floor(stairs=[{"id": "c", "name": "Curved", "nosings": []}])
+    facts = {"stories_above_grade_plane": 2} if where == "facts" else {}
+    if where == "block":
+        d["building"] = {"stories_above_grade_plane": 2}
+    got = model_shows.shown(d, facts)["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "Curved" in got["words"]
+    assert "shafts_or_floor_openings" not in model_shows.shown(_one_floor(stairs=[{"id": "c", "name": "Curved",
+                                                                                    "nosings": []}]), {})["features"]
+
+
+def test_a_stair_runs_from_one_floor_to_another_in_words():
+    assert "runs from Level 1 to Level 2" in stairs_through_floors(_two_storeys())[0]["words"]
+    d = _two_storeys(levels=[])                          # floors known only from the rooms'
+    assert "runs from its floor to the floor above" in stairs_through_floors(d)[0]["words"]
+
+
+def test_no_stairs_and_stairs_not_sent_read_the_same_story_count():
+    # a half story above the first: the stairs not sent show Shafts may-be, and so does "no stairs" beside it
+    sent, not_sent = _one_floor(stairs=[]), _one_floor()
+    not_sent.pop("stairs")
+    for d in (sent, not_sent):
+        assert model_shows.shown(d, {"stories": 1.5})["features"]["shafts_or_floor_openings"]["sure"] is False
