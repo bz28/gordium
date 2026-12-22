@@ -1,7 +1,10 @@
 using System.Diagnostics;
 using System.IO;
 using System.Text;
+using System.Text.Json;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
 using Gordium.Revit.Reading;
 using Gordium.Worker;
 
@@ -15,11 +18,12 @@ using Gordium.Revit.Addin;
 /// answer's own names for the labels in place of Revit's, each the median of five runs after one to warm up, per
 /// answer. What the show reads from Revit itself (each element's label, the project's marks) is in the check's log
 /// line (show_answer_s, show_marks), measured in Revit.
-/// <c>Gordium.Revit.PaneRenders &lt;out&gt; --timing</c>: a table on the console and in pane_timing.tsv.
+/// <c>Gordium.Revit.PaneRenders &lt;out&gt; --timing</c>: a table on the console and in pane_timing.tsv; then the Setup
+/// form's own (GOD-126: each click draws the whole form again), in setup_timing.tsv (<see cref="Setup"/>).
 /// </summary>
 internal static class Timing
 {
-    internal static int Run(string output, string answers)
+    internal static int Run(string output, string answers, PlaceOptions options, RevitModel model, List<OpeningSides> sides)
     {
         var table = new StringBuilder("answer\tresults\trows_ms\twords_ms\tpane_show_ms\tpane_drawn_ms\ttotal_ms\n");
         foreach (var name in new[] { "ithaca_106_house_check_answer.json", "children_odyssey_check_answer.json",
@@ -47,7 +51,148 @@ internal static class Timing
         }
         File.WriteAllText(Path.Combine(output, "pane_timing.tsv"), table.ToString(), new UTF8Encoding(false));
         Console.Write(table);
+        Setup(output, answers, options, model, sides);
         return 0;
+    }
+
+    /// <summary>The columns of setup_timing.tsv, in order.</summary>
+    internal static readonly string[] SetupColumns =
+        ["answer", "facts", "form_elements", "screen_build_ms", "first_draw_ms", "yes_no_ms", "menu_open_ms", "menu_choice_ms",
+         "fold_open_ms", "fold_close_ms", "search_key_ms"];
+
+    /// <summary>
+    /// How long the Setup form takes to answer a click (GOD-126, measured before its fixes), on its More facts step: the
+    /// four-unit apartment's form (the Revit request's model the Setup renders draw) with each answer's own counts of what
+    /// each fact settles (its setup_facts and setup_fact_rules, as SetupFlow reads them after a check), so the twelve-unit's
+    /// form is the one with the most facts listed. Each action goes through the form's own controls and handlers, which do
+    /// what SetupFlow's do (the draft changed, the screen built again, ResultsView.RedrawSetup: the whole form made anew),
+    /// timed until the form is laid out and the pane's thread idle, as <see cref="Once"/> times the results:
+    /// the form's first draw (the screen built, ShowSetup); a Yes / No toggle answered (its Y key: a click with no half
+    /// answers nothing on a blank toggle); a "Choose… ▾" menu opened, then a choice in it; a closed topic's fold opened,
+    /// then closed; one key typed in the search (from empty: the topics with a match open). Each the median of five runs
+    /// after one to warm up. Revit's own share (reading the model, its window) is in the Revit log (setup_click_ms).
+    /// </summary>
+    private static void Setup(string output, string answers, PlaceOptions options, RevitModel model, List<OpeningSides> sides)
+    {
+        var table = new StringBuilder(string.Join("\t", SetupColumns) + "\n");
+        foreach (var name in new[] { "four_unit_apartment_check_answer.json", "twelve_unit_apartment_check_answer.json" })
+        {
+            var path = Path.Combine(answers, name);
+            if (!File.Exists(path))
+            {
+                Console.WriteLine($"setup timing: {name} not there, left out");
+                continue;
+            }
+            var raw = JsonDocument.Parse(File.ReadAllText(path)).RootElement.GetProperty("result").Clone();
+            var settles = SetupSettles.Read(raw);
+            var rules = SetupSettles.ReadRules(raw);
+            SetupScreen Build(SetupDraft draft) => SetupScreen.Build(model, sides, options, draft, settles: settles, settleRules: rules);
+            var runs = new List<double[]>();
+            var (facts, elements) = (0, 0);
+            for (var n = 0; n < 6; n++)
+            {
+                var (times, f, e) = SetupOnce(Build);
+                (facts, elements) = (f, e);
+                if (n > 0)                                                    // the first warms up
+                    runs.Add(times);
+            }
+            string Median(int i)
+            {
+                var got = runs.Select(r => r[i]).Where(t => !double.IsNaN(t)).Order().ToList();
+                return got.Count == 0 ? "n/a" : got[got.Count / 2].ToString("F0", System.Globalization.CultureInfo.InvariantCulture);
+            }
+            var line = string.Join("\t", new[] { Path.GetFileNameWithoutExtension(name), facts.ToString(System.Globalization.CultureInfo.InvariantCulture),
+                                                 elements.ToString(System.Globalization.CultureInfo.InvariantCulture) }
+                                         .Concat(Enumerable.Range(0, SetupColumns.Length - 3).Select(Median)));
+            table.AppendLine(line);
+            Console.WriteLine("setup timing: " + line);
+        }
+        File.WriteAllText(Path.Combine(output, "setup_timing.tsv"), table.ToString(), new UTF8Encoding(false));
+        Console.Write(table);
+    }
+
+    /// <summary>One run on a new pane: the form drawn on More facts, then each action once. Milliseconds of each (NaN where
+    /// the form has no such control), the facts the step lists, and the form's elements once drawn (its size).</summary>
+    private static (double[] Times, int Facts, int Elements) SetupOnce(Func<SetupDraft, SetupScreen> build)
+    {
+        var draft = new SetupDraft();
+        var open = new HashSet<string> { SetupPages.MoreFactsKey };
+        var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
+        // the flow's handlers for what these actions reach (SetupFlow.Handlers): the draft changed, then Redraw, which
+        // builds the screen again and draws the whole form anew
+        SetupHandlers? h = null;
+        void Redraw() => view.RedrawSetup(build(draft), draft, h!, null, open);
+        h = new SetupHandlers((mark, value) => { draft.Choose(mark, value); Redraw(); }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { },
+                              () => { }, () => { }, () => { }, Redraw)
+        {
+            Forget = mark => { draft.Forget(mark); Redraw(); },
+            Page = (page, from) => { SetupPages.Show(open, page, from); Redraw(); },
+        };
+        var window = new Window
+        {
+            Content = view, Width = 340, Height = 900, WindowStyle = WindowStyle.None, ShowInTaskbar = false,
+            Left = -20000, Top = -20000, ShowActivated = false, SizeToContent = SizeToContent.Manual,
+        };
+        window.Show();
+        Program.Settle(view);
+        var times = Enumerable.Repeat(double.NaN, SetupColumns.Length - 3).ToArray();
+        var clock = Stopwatch.StartNew();
+        var screen = build(draft);
+        times[0] = clock.Elapsed.TotalMilliseconds;                         // screen_build_ms
+        view.ShowSetup("Timing", screen, draft, h, null, open);
+        Program.Settle(view);
+        times[1] = clock.Elapsed.TotalMilliseconds;                         // first_draw_ms (the build with it)
+        var facts = MoreFacts.Items(screen, draft).Count + BuildingChecklist.Items(screen).Count;
+        SetupView Form() => Program.FindAll<SetupView>(view).Single();
+        var elements = Program.FindAll<FrameworkElement>(Form()).Count();
+        double Timed(Action act)
+        {
+            var c = Stopwatch.StartNew();
+            act();
+            Program.Settle(view);
+            return c.Elapsed.TotalMilliseconds;
+        }
+        // a control shown: its topic's fold opened first when closed (not timed), as the architect opens it to reach it
+        Button? Shown(string tag)
+        {
+            var b = Program.FindAll<Button>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, tag));
+            if (b is not null)
+                return b;
+            foreach (var fold in Program.FindAll<Expander>(Form()).Where(x => x.IsVisible && Equals(x.Tag, MoreFactsStep.TopicTag) && !x.IsExpanded).ToList())
+            {
+                fold.IsExpanded = true;
+                Program.Settle(view);
+                if (Program.FindAll<Button>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, tag)) is { } found)
+                    return found;
+            }
+            return null;
+        }
+        // (a) a Yes / No answered: the toggle's own key handler, as a click on its Yes half answers it
+        if (Shown(AnswerSwitch.ToggleTag) is { } toggle && PresentationSource.FromVisual(toggle) is { } source)
+            times[2] = Timed(() => toggle.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Y) { RoutedEvent = Keyboard.PreviewKeyDownEvent }));
+        // (b) a "Choose… ▾" menu: opened by its click, then its first choice clicked (the menu closes, as a click closes it)
+        if (Shown(AnswerSwitch.MenuTag) is { ContextMenu: { } menu } button)
+        {
+            times[3] = Timed(() => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, button)));
+            if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsEnabled) is { } item)
+                times[4] = Timed(() =>
+                {
+                    item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
+                    menu.IsOpen = false;
+                });
+            menu.IsOpen = false;
+        }
+        // (c) a topic's fold opened, then closed (a closed one: the first is open)
+        if (Program.FindAll<Expander>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, MoreFactsStep.TopicTag) && !x.IsExpanded) is { } topic)
+        {
+            times[5] = Timed(() => topic.IsExpanded = true);
+            times[6] = Timed(() => topic.IsExpanded = false);
+        }
+        // (d) one key typed in the search, from empty
+        if (Program.FindAll<TextBox>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, MoreFactsStep.SearchTag)) is { } search)
+            times[7] = Timed(() => search.Text = "s");
+        window.Close();
+        return (times, facts, elements);
     }
 
     /// <summary>One show of <paramref name="answer"/>, as CheckProject.Answered shows it: its rows, its words (the pane's

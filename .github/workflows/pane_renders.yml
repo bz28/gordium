@@ -72,13 +72,15 @@ jobs:
         env:
           GORDIUM_PANE_RENDERS_CI: "1"
         run: dotnet run -c Release --project tools/pane_renders -- "../../$RENDERS" 2>&1 | tee pane_renders.log
-      # how long showing each answer takes (rows, words, the pane's Show, drawn), in the job summary: the pane's draw
-      # time measured on every pane PR (Timing.cs)
-      - name: Time showing each answer
+      # how long showing each answer takes (rows, words, the pane's Show, drawn), and how long the Setup form takes to
+      # answer a click on More facts (a Yes / No, a menu, a topic's fold, a search key, its first draw: GOD-126), in the
+      # job summary: measured on every pane PR (Timing.cs)
+      - name: Time showing each answer and the Setup form's clicks
         working-directory: apps/revit_addin
         run: |
           dotnet run -c Release --no-build --project tools/pane_renders -- "../../$RENDERS" --timing 2>&1 | tee pane_timing.log
           { echo "### Showing an answer (ms, median of 5)"; echo; echo '```'; cat "../../$RENDERS/pane_timing.tsv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          { echo "### Setup form, More facts: each click until drawn (ms, median of 5)"; echo; echo '```'; cat "../../$RENDERS/setup_timing.tsv"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
       - name: Keep the tool's log with the pictures
         if: always()
         run: mkdir -p "$RENDERS" && cp apps/revit_addin/pane_renders.log "$RENDERS/" || true
