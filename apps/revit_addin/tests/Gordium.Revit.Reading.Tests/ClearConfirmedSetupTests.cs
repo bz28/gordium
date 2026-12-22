@@ -112,7 +112,7 @@ public sealed class ClearConfirmedSetupTests
         // never that the check takes it
         Assert.Contains("the check takes no size from it, so this type's size rules need review", note, StringComparison.Ordinal);
         Assert.DoesNotContain("take", line.IfBlank.Replace("takes no clear opening", "", StringComparison.Ordinal), StringComparison.Ordinal);
-        Assert.Equal(SetupFacts.TestStampTag, line.UnsetTags["Single-Flush: 36 x 81 (1)"]);
+        Assert.Equal(SetupFacts.TestStampTag, Assert.Single(line.UnsetTags));
     }
 
     [Theory]
@@ -150,7 +150,7 @@ public sealed class ClearConfirmedSetupTests
         Assert.Contains("the check takes this size", note, StringComparison.Ordinal);
         // the check takes it, so the blank's words never say none is taken without the exception (review round 1)
         Assert.Contains("Except one set on an assumption (To confirm): the check takes its size", line.IfBlank, StringComparison.Ordinal);
-        Assert.Equal(SetupFacts.ToConfirmTag, line.UnsetTags["Single-Flush: 36 x 81 (1)"]);
+        Assert.Equal(SetupFacts.ToConfirmTag, Assert.Single(line.UnsetTags));
     }
 
     [Theory]
@@ -182,22 +182,45 @@ public sealed class ClearConfirmedSetupTests
         };
         var line = SetupScreen.Build(Model(door), [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.False(line.Done);
-        var name = Assert.Single(line.UnsetNames);
-        Assert.Equal(tag, line.UnsetTags[name]);
+        Assert.Single(line.UnsetNames);
+        Assert.Equal(tag, Assert.Single(line.UnsetTags));
         // a type with no stamp has no tag: it is simply not set
         var bare = Door("An Architect") with { Type = door.Type.Where(kv => kv.Key != Marks.ClearConfirmed.Guid).ToDictionary() };
-        Assert.Empty(SetupScreen.Build(Model(bare), [], null).Lines.Single(l => l.Key == "clear_opening").UnsetTags);
+        Assert.Equal([null], SetupScreen.Build(Model(bare), [], null).Lines.Single(l => l.Key == "clear_opening").UnsetTags);
     }
 
     [Fact]
     public void Two_types_of_one_name_never_take_each_others_tag()
     {
-        // review round 1: the tags were keyed by the line's name, the first type's kept for both
+        // review rounds 1 and 2: the tags were keyed by the line's name, so two types of one name and count shared one,
+        // and a type with no stamp read "Test stamp"; now each row keeps its own, by position
         const string eval = "eval assumption (x)";
         var test = Door(ClearStamp.TestBy);
         var assumed = Door(eval) with { UniqueId = "d2", TypeUniqueId = "td2", Type = Restamp(Door(eval), "td2", eval) };
-        var line = SetupScreen.Build(Model(test) with { Marked = [test, assumed] }, [], null).Lines.Single(l => l.Key == "clear_opening");
-        Assert.Equal($"{SetupFacts.TestStampTag} / {SetupFacts.ToConfirmTag}", line.UnsetTags["Single-Flush: 36 x 81 (1)"]);
+        var bare = Door("An Architect") with
+        {
+            UniqueId = "d3", TypeUniqueId = "td3", Type = Door("An Architect").Type.Where(kv => kv.Key != Marks.ClearConfirmed.Guid).ToDictionary(),
+        };
+        var line = SetupScreen.Build(Model(test) with { Marked = [test, assumed, bare] }, [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(["Single-Flush: 36 x 81 (1)", "Single-Flush: 36 x 81 (1)", "Single-Flush: 36 x 81 (1)"], line.UnsetNames);
+        Assert.Equal(new string?[] { SetupFacts.TestStampTag, SetupFacts.ToConfirmTag, null }.Order(), line.UnsetTags.Order());
+        Assert.Equal(3, line.UnsetTags.Count);
+    }
+
+    [Theory]
+    [InlineData("resized")]
+    [InlineData("copied")]
+    public void An_eval_stamp_no_longer_holding_is_never_said_to_confirm_nor_confirmed(string how)
+    {
+        // review round 2: its tag said "Not confirmed now" while its note began "to confirm", and "since … was confirmed"
+        const string eval = "eval assumption (x)";
+        var door = how == "resized" ? Door(eval) with { TypeWidth = 3.5 } : Door(eval) with { TypeUniqueId = "td-copy" };
+        var line = SetupScreen.Build(Model(door), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(SetupFacts.NotConfirmedTag, Assert.Single(line.UnsetTags));
+        var note = Assert.Single(line.Notes);
+        Assert.StartsWith($"Single-Flush: 36 x 81: set by {eval} on 2026-12-21 on an assumption, not by an architect", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("to confirm:", note, StringComparison.Ordinal);
+        Assert.DoesNotContain("was confirmed", note, StringComparison.Ordinal);
     }
 
     [Fact]

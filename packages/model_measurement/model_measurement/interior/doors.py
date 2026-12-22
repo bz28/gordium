@@ -31,7 +31,7 @@ STOP_LAP_WORDS = "3/4"
 DRAWN = {"width": ("stops", "hinge_pin", "leaf_closed"), "height": ("threshold_top", "head_stop_bottom")}
 STATED_KEYS = ("width", "height", "source", "test_stamp")
 # the host's word that a maker's clear opening rests on a test stamp (the Revit trial's Record houses: a size made up
-# for a hand-worked house, confirmed by no architect; GOD-74): never measured from, so every rule that needs it is
+# for a hand-worked house, not an architect's; GOD-74): never measured from, so every rule that needs it is
 # needs review, never a pass (principle 4, "never a false pass")
 TEST_STAMP = "test_stamp"
 

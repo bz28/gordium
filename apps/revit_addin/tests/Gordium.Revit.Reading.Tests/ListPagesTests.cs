@@ -384,7 +384,7 @@ public sealed class ListPagesTests
         var screen = new SetupScreen("building", [], [line], [], []);
         Assert.Equal((2, 6), ListPages.Counts(screen, null, "clear_opening"));      // types, never their 33 elements
         Assert.StartsWith("2 window and door types", RoomsMarks.NeedsLine(line), StringComparison.Ordinal);
-        Assert.Contains("foreach (var name in l.UnsetNames)", Env.SetupUi, StringComparison.Ordinal);
+        Assert.Contains("var row = Words(l.UnsetNames[n], Body, wrap: true, top: 4);", Env.SetupUi, StringComparison.Ordinal);
     }
 
     [Fact]

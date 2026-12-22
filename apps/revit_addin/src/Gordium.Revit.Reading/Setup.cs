@@ -146,9 +146,10 @@ public sealed record ChecklistLine(string Key, MarkDefinition Mark, string Title
     /// Empty when not named.</summary>
     public IReadOnlyList<string> UnsetNames { get; init; } = [];
 
-    /// <summary>A tag shown beside an unset name on its page, by the name (the clear opening: "Test stamp", "To confirm",
-    /// "Not confirmed now", "The check decides": GOD-74 live re-check). Empty for every other line.</summary>
-    public IReadOnlyDictionary<string, string> UnsetTags { get; init; } = new Dictionary<string, string>();
+    /// <summary>The tag shown beside each unset name on its page, in <see cref="UnsetNames"/>' order, null for none (the
+    /// clear opening: "Test stamp", "To confirm", "Not confirmed now", "The check decides": GOD-74 live re-check). By
+    /// position, never by name: two types of one name keep their own (review round 2). Empty for every other line.</summary>
+    public IReadOnlyList<string?> UnsetTags { get; init; } = [];
 
     /// <summary>Where each set one's value came from, one line each, said on the line's page after its notes, never in its
     /// card's tooltip (the clear opening: each confirmed type, who confirmed it and its Clear source; GOD-74). Empty for
@@ -693,9 +694,13 @@ public static class SetupFacts
         // marking checklist"; GOD-74 live re-check: four eval-stamped door types counted as answered). The check takes its
         // size while it holds
         if (ClearStamp.IsAssumption(stamp))
-            return $"to confirm: set{ByAt(stamp)}, not confirmed by an architect, Clear source {SourceWords(e)}" + (why is null
-                ? ": the check takes this size (where it fits the opening as drawn) until the type is confirmed; confirm this type's clear opening"
-                : $"; {why}");
+            return why is null
+                ? $"to confirm: set{ByAt(stamp)}, not confirmed by an architect, Clear source {SourceWords(e)}: the check takes this size " +
+                  "(where it fits the opening as drawn) until the type is confirmed; confirm this type's clear opening"
+                // no longer holding, or against a maker's parameter: tagged as the check reads it, never "To confirm", and
+                // never "since … was confirmed" of a stamp no architect confirmed (review round 2)
+                : $"set{ByAt(stamp)} on an assumption, not by an architect, Clear source {SourceWords(e)}; " +
+                  why.Replace("since its clear opening was confirmed", "since it was set", StringComparison.Ordinal);
         // a test stamp (the trial's Record houses): its sizes are the trial's, made up, never an architect's confirmation,
         // so never counted confirmed here (GOD-74: two door types read "confirmed" over a Clear source saying "made up"),
         // and never measured from by the check either (InteriorReader.TestStamped; GOD-74 live re-check: four doors
@@ -2226,10 +2231,7 @@ public static class SetupChecklist
                 UnsetNames = [.. types.Where(t => !SetupFacts.ClearConfirmedNow(t.First()))
                                       .Select(t => $"{TypeName(t.First())} ({t.Count()})")],
                 // each unconfirmed type's tag beside its name, where the architect looks: never only on a done line
-                UnsetTags = types.Where(t => !SetupFacts.ClearConfirmedNow(t.First()) && SetupFacts.ClearTag(t.First()) is not null)
-                                 .GroupBy(t => $"{TypeName(t.First())} ({t.Count()})", StringComparer.Ordinal)   // two types of one name: one line
-                                 .ToDictionary(g => g.Key, g => string.Join(" / ", g.Select(t => SetupFacts.ClearTag(t.First())!).Distinct(StringComparer.Ordinal)),
-                                               StringComparer.Ordinal),
+                UnsetTags = [.. types.Where(t => !SetupFacts.ClearConfirmedNow(t.First())).Select(t => SetupFacts.ClearTag(t.First()))],
                 Sources = clearSources,
             },
         };

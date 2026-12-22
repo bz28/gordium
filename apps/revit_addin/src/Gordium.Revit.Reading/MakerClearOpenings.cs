@@ -182,7 +182,7 @@ public static class ClearPrefills
     internal static ClearPrefill? For(MarkedElement e, string? writeFailed = null)
     {
         if (Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed)) is not null)
-            return null;                                     // confirmed by the architect: Gordium proposes nothing
+            return null;                                     // any stamp (an architect's, an eval's, a test stamp): Gordium proposes nothing
         var label = Label(e);
         var windowType = Shared(e, MakerClearOpenings.Entries.Select(x => x.WindowTypeParameter)) is { } wt ? Marks.Text(wt) : null;
         var entry = MakerClearOpenings.Match(e.TypeManufacturer, windowType, e.TypeModel);

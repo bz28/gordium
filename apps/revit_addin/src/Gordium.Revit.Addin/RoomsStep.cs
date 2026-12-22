@@ -455,11 +455,11 @@ internal sealed class RoomsStep : ISetupStep
         foreach (var n in l.Notes.Concat(l.Sources))      // each set one's source after the notes (GOD-74)
             inside.Children.Add(Muted(n, top: 4, wrap: true));
         // what its count counts, named (never a count over an empty page)
-        foreach (var name in l.UnsetNames)
+        for (var n = 0; n < l.UnsetNames.Count; n++)
         {
-            var row = Words(name, Body, wrap: true, top: 4);
+            var row = Words(l.UnsetNames[n], Body, wrap: true, top: 4);
             row.Tag = UnsetNameTag;
-            if (l.UnsetTags.TryGetValue(name, out var said))
+            if (n < l.UnsetTags.Count && l.UnsetTags[n] is { } said)
             {
                 // its tag beside it, where the architect reads the type ("Test stamp", "To confirm": GOD-74 live re-check)
                 var named = new C.WrapPanel { Margin = new W.Thickness(0, 4, 0, 0) };

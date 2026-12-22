@@ -1,5 +1,5 @@
 """GOD-74 live re-check: a maker's clear opening resting on a test stamp (the Revit trial's Record houses: a size made
-up for a hand-worked house, confirmed by no architect) is never measured from, so every rule that needs it is needs
+up for a hand-worked house, not an architect's) is never measured from, so every rule that needs it is needs
 review, never a pass. The add-in says so in the description (`test_stamp` in the opening's or door's stated_clear); only
 the recorded houses' own comparison (recordings.house_sizes) takes it, as the house's own figure."""
 
@@ -60,6 +60,11 @@ def test_a_test_stamped_clear_opening_is_never_measured_from(name):
             if k not in stamped[key][0]:
                 lost.append((key, k, stamped[key][1].get(k)))
     assert lost, "a measure taken from the maker's clear opening"
+    # every stamped window and door itself loses a measure, never only the house as a whole (review round 2: a house's
+    # doors could hide its windows still measured from the stamp)
+    stamped_ids = {i["id"] for k in ("openings", "doors") for i in interior.get(k) or []
+                   if isinstance(i.get("stated_clear"), dict)}
+    assert stamped_ids <= {key[1] for key, _, _ in lost}, stamped_ids - {key[1] for key, _, _ in lost}
     for key, k, why in lost:
         assert why and "test stamp" in why, (key, k, why)
     # nothing is measured that wasn't before: the stamp only ever takes a value away
