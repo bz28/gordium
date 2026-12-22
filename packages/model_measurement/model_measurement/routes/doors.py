@@ -279,9 +279,11 @@ def _corridor_unit_wall(part, sides, space_by, corridor_by, exit_rooms, stair_ro
     elif not (c["measures"].get("corridor_fire_rating_hours") or 0) > 0:
         reason = Stop("door_not_corridor_unit", name=name,
                       what=f"the corridor {c['name']} isn't stated rated (its corridor fire rating)").reason
-    elif corridor[0] in exit_rooms or corridor[0] in stair_rooms or (units or {}).get(corridor[0]) is not None:
+    elif (corridor[0] in exit_rooms or corridor[0] in stair_rooms or (units or {}).get(corridor[0]) is not None
+          or corridor[0] in not_occupied):                   # stated not occupied: may be a shaft (review round 17)
         reason = Stop("door_not_corridor_unit", name=name,
-                      what=f"the corridor {c['name']} is an exit, holds a flight or carries a unit mark").reason
+                      what=f"the corridor {c['name']} is an exit, holds a flight, carries a unit mark or is stated "
+                           "not occupied").reason
     elif isinstance(unit, Stop):
         reason = unit.reason
     elif not isinstance(unit, str):
