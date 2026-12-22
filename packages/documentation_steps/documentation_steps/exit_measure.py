@@ -104,6 +104,26 @@ def measure(job: dict) -> dict:
                                                    [*[m for m in more if isinstance(m, dict) and "plan" in m], *job["net_doors"]],
                                                    job["passages"])
     try:
+        if job.get("direct"):                          # its own door is an exit: the walk to the nearest such door
+            alone = _routes(decision_point.room_alone(room, doors))
+            far = remote.farthest(alone)
+            ids = [d["id"] for d in doors]
+
+            def out_of(p):
+                path = decision_point.to_decision_point(alone, p)
+                return decision_point.Path(alone.travel(p, ids), path.line[-1] if path.line else None, (min(ids, key=lambda i: alone.travel(p, [i])),),
+                                           path.line, [])
+            line = lambda path, start: {**_line(path, start, names, "exit"), "at": "At " + names.get(path.exits[0], "its door")}
+            first = out_of(far.at)
+            got = {"far_ft": float(max(far.figure, first.length)) / IN, "far": line(first, far.at), "mine": None, "mine_note": None}
+            if point is not None:
+                p = (point[0] * IN, point[1] * IN)
+                try:
+                    mine = out_of(p)
+                    got["mine"] = {**line(mine, p), "ft": float(mine.length) / IN}
+                except Stop as s:
+                    got["mine_note"] = f"From your point: {s.reason}. The farthest point is used."
+            return got
         if job.get("through"):                         # a lobby: itself part of the way out, measured on the corridors' own routes
             whole = _routes(net())
             if len(whole.exits) < 2:
@@ -147,9 +167,9 @@ def measure(job: dict) -> dict:
                                     if s.key == "not_on_floor" else f"From your point: {s.reason}. The farthest point is used.")
         return got
     except Stop as s:
-        return {"problem": f"Gordium couldn't measure it: {s.reason}."}
-    except Exception as x:                             # the route code failing is a room not measured, never a pass
-        return {"problem": f"Gordium couldn't measure it ({type(x).__name__}: {x})."}
+        return {"problem": f"Gordium couldn't measure it: {s.reason}."}      # the route code's own reason: the same next time
+    except Exception as x:                             # the route code failing is a room not measured, never a pass;
+        return {"problem": f"Gordium couldn't measure it ({type(x).__name__}: {x}).", "keep": False}     # it may work next time
 
 
 # ---- what was measured before ------------------------------------------------------------------------------------------
@@ -158,10 +178,14 @@ def _file(k: str) -> Path | None:
     return CACHE_DIR / f"{k}.json" if CACHE_DIR else None
 
 
-def _store(k: str, got: dict, disk: bool = True):
+def _store(k: str, got: dict, disk: bool = True, again: bool = False):
+    """Keeps an answer. `disk` False: not between runs. `again`: a failure that may not happen next time (the measuring
+    process died): it is given once, and measured again on the next check."""
     if len(_MEM) >= KEEP:
         _MEM.clear()
     keep = got.pop("keep", True)
+    if again:
+        got["again"] = True
     _MEM[k] = got
     f = _file(k)
     if f and disk and keep:
@@ -186,6 +210,10 @@ def have(job: dict) -> dict | None:
             return None
         if isinstance(got, dict) and ("problem" in got or "far_ft" in got):
             _MEM[k] = got
+            try:
+                os.utime(f)                            # used today: not the next to be cleared
+            except OSError:
+                pass
             return got
     return None
 
@@ -193,9 +221,12 @@ def have(job: dict) -> dict | None:
 def get(job: dict, deadline: float | None = None) -> dict | None:
     """The room's measurement; None while the child process is still at it (BACKGROUND, past the deadline)."""
     got = have(job)
-    if got is not None:
-        return got
     k = key(job)
+    if got is not None:
+        if got.get("again"):                           # said once; the next check measures it again
+            with _LOCK:
+                _MEM.pop(k, None)
+        return got
     if not BACKGROUND:
         _store(k, measure(job))
         return _MEM[k]
@@ -209,7 +240,28 @@ def get(job: dict, deadline: float | None = None) -> dict | None:
             if left <= 0:
                 return None
             _LOCK.wait(left)
-        return _MEM[k]
+        return _MEM.pop(k) if _MEM[k].get("again") else _MEM[k]
+
+
+KEEP_DAYS, KEEP_FILES = 30, 20000
+
+
+def tidy():
+    """The answers kept on disk, cleared when the checker starts: those not used for KEEP_DAYS, and the oldest past
+    KEEP_FILES."""
+    if not CACHE_DIR or not CACHE_DIR.is_dir():
+        return
+    try:
+        files = sorted(((f.stat().st_mtime, f) for f in CACHE_DIR.iterdir() if f.suffix in (".json", ".tmp")), reverse=True)
+    except OSError:
+        return
+    old = time.time() - KEEP_DAYS * 86400
+    for n, (when, f) in enumerate(files):
+        if when < old or n >= KEEP_FILES or f.suffix == ".tmp":
+            try:
+                f.unlink()
+            except OSError:
+                pass
 
 
 def begin():
@@ -269,7 +321,7 @@ def _pump():
             while not _QUEUE:
                 _LOCK.wait()
             k, job = next(iter(_QUEUE.items()))
-        got, disk = None, True
+        got, disk, again = None, True, False
         try:
             proc, lines = _child()
             proc.stdin.write(json.dumps({"k": k, "job": job}) + "\n")
@@ -278,7 +330,7 @@ def _pump():
             while got is None:
                 line = lines.get(timeout=max(0.01, until - time.monotonic()))
                 if line is None:
-                    got, disk = {"problem": "Gordium couldn't measure it: the measuring stopped unexpectedly. Check again."}, False
+                    got, disk, again = {"problem": "Gordium couldn't measure it: the measuring stopped unexpectedly. Check again."}, False, True
                     stop()
                 else:
                     said = json.loads(line)
@@ -290,9 +342,9 @@ def _pump():
                                     "things in it make the search long). A person's check."}, False
         except Exception as x:
             stop()
-            got, disk = {"problem": f"Gordium couldn't measure it ({type(x).__name__}: {x})."}, False
+            got, disk, again = {"problem": f"Gordium couldn't measure it ({type(x).__name__}: {x})."}, False, True
         with _LOCK:
-            _store(k, got, disk)
+            _store(k, got, disk, again)
             _QUEUE.pop(k, None)
             _LOCK.notify_all()
 

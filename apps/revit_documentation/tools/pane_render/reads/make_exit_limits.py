@@ -47,10 +47,10 @@ read = {
                 "doors": [{"id": i, "name": f"Door {mark}", "at": list(at), "width_ft": 3.0, "wall_ft": 0.5, "rooms": [a, b]} for i, mark, at, a, b in DOORS],
                 "fixed": [{"id": "counter", "name": "Bar counter", "outline": rect(55, 3, 57, 12)}]}],
 }
-read["building"]["exit_limits"] = "@ways: out=d9"        # the architect has said the west door leads to an exit
+read["building"]["exit_limits"] = "@ways: out=d9@-0.25/34.00"        # the architect has said the west door leads to an exit
 cards = {c["room"]: c for c in stage1.check(read)["exits"]["rooms"]}
 ok = lambda i: f"ok={cards[i]['stop'][0]:.2f} {cards[i]['stop'][1]:.2f}, to={cards[i]['to']}"
-read["building"]["exit_limits"] = f"@ways: out=d9; office: {ok('office')}; mech: un=1, {ok('mech')}"
+read["building"]["exit_limits"] = f"@ways: out=d9@-0.25/34.00; office: {ok('office')}; mech: un=1, {ok('mech')}"
 Path(__file__).with_name("exit_limits.json").write_text(json.dumps(read, indent=1), encoding="utf-8", newline="\n")
 for c in stage1.check(read)["exits"]["rooms"]:
     print(c["name"], "|", c["title"], "|", c["people"], c["used_ft"] and round(c["used_ft"], 1), "|", c["why"])

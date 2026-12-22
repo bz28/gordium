@@ -442,7 +442,7 @@ def _distinct(sets: list) -> bool:
     return pick(0, frozenset())
 
 
-def different_exits(f: Floor, room: str, space: str, leave: list[list[str]]) -> bool | None:
+def different_exits(f: Floor, room: str, space: str, leave: list[list[str]], banned=frozenset(), start=None, ends=None) -> bool | None:
     """THE SEAM FOR STEP 06. Step 06 stops a room's path at its first decision point and asks the architect to tick that
     each way there leads to a different exit. Once the routes are traced this answers it, so Step 06's tick can be made
     (True) or cleared (False) by Gordium; None while an unanswered door or room on those ways leaves it open (the tick
@@ -457,26 +457,30 @@ def different_exits(f: Floor, room: str, space: str, leave: list[list[str]]) -> 
     if any(d not in {x.id for x in f.of.get(space, [])} for way in leave for d in way) or not all(leave):
         raise ValueError("a way at a decision point goes on through doors of that space")
     o = f.spaces[room]
-    to_space, _, _ = _search(f, o, o.id)
-    if space not in to_space:
-        return False
+    if start is None:               # `start`: what the way from the room to the point costs, when the caller has judged that very way
+        to_space, _, _ = _search(f, o, o.id)
+        if space not in to_space:
+            return False
+        start = to_space[space]
     sure, may, through_ = [], [], []
-    for way in leave:
+    for n, way in enumerate(leave):
         got, crossed = {}, set()
         for d in (d for d in f.of.get(space, []) if d.id in way):
-            through = _add(to_space[space], _COST[judge_door(f, o, d).state])
+            through = _add(start, _COST[judge_door(f, o, d).state])
             if d.leads and d.leads != space and d.exit != "No":
                 found = {d.id: (through if d.exit == "Yes" else _add(through, (0, 1, 0, 0)), space)}
             else:
                 t = d.other(space)
-                if t is None:
+                if t is None or t in banned:        # `banned`: spaces no way on may go through
                     continue
                 into = through if t == o.id else _add(through, _COST[judge_space(f, o, f.spaces[t]).state][:3] + (0,))
-                reach, _, found = _search(f, o, t, into, frozenset({space}))
+                reach, _, found = _search(f, o, t, into, frozenset({space}) | banned)
                 crossed |= {s for s, c in reach.items() if _state(c) != CUT}
             for e, (cost, _) in found.items():
                 if e not in got or cost < got[e]:
                     got[e] = cost
+        if ends is not None:        # `ends`: the exit doors each way was found to end at; another exit it could reach is not that way's
+            got = {e: c for e, c in got.items() if e in ends[n]}
         # an exit is what the door leads to: two doors into one stair are one exit. Two doors straight to the outside may
         # be one way out or two (how far apart they are isn't looked at here), so they never make the tick
         led = {d.id: d.leads for d in f.doors}
@@ -491,26 +495,52 @@ def different_exits(f: Floor, room: str, space: str, leave: list[list[str]]) -> 
     return True if apart and _distinct(sure) else None
 
 
-def tick(f: Floor | None, room: str, space: str, ways: list[str], ticked=()) -> tuple:
-    """Step 07's word on Step 06's tick "each way leads to a different exit", for a room stopped at a decision point in
-    `space` whose two ways end at Step 06's ways out `ways` ("stair:<room id>", or a door's id). (True, words): Gordium
-    traced them to two different exits. (False, words): they don't lead to two exits that count, so the tick can't stand.
-    (None, words): a door Step 06 has ticked as leading to an exit is "not an exit" here, to be settled. (None, None):
-    it can't say (unanswered doors or rooms, ways it can't match to doors), and the architect's tick stays as it is."""
+def tick(f: Floor | None, room: str, space: str | None, ways, ticked=(), measured: dict | None = None) -> tuple:
+    """Step 07's word on Step 06's tick "each way leads to a different exit", for the very way Step 06 measured.
+
+    `measured`: the doors of the room its line goes out through (`doors`), the rooms it runs on through and their doors
+    for a room reached only through others (`via`, `via_doors`), and the spaces Step 06 walks a way on through (`walk`:
+    its corridors). `space`: the space the decision point is in; `ways`: the two ways out the ways end at
+    ("stair:<room id>", or a door's id); `ticked`: the doors Step 06 has ticked as leading to an exit.
+
+    (False, words): a door or room on the measured line is ruled out for this room's people (it can be locked, is staff
+    only, may not be crossed), naming it; or the ways on don't lead to two exits that count: no tick stands.
+    (True, words): every door and room on the measured line counts, and each way on from the point reaches a different
+    exit through the spaces Step 06 walks, never back through the room or the point's space.
+    (None, words): a door ticked in Step 06 is "not an exit" here, to be settled.
+    (None, None): it can't say (anything unanswered, a line whose doors it can't tell), and the architect's tick stays."""
     try:
-        if f is None or room not in f.spaces or space not in f.spaces or len(ways) != 2 or len(set(ways)) != 2:
+        if f is None or room not in f.spaces or not isinstance(measured, dict):
             return None, None
-        o, ends = f.spaces[room], []
-        for w in ways:
+        o, by_id = f.spaces[room], {d.id: d for d in f.doors if not d.join}
+        doors, via = [*measured.get("doors", []), *measured.get("via_doors", [])], list(measured.get("via", []))
+        if not measured.get("doors") or any(d not in by_id or by_id[d].broken for d in doors) or any(v not in f.spaces for v in via) \
+                or any(room not in by_id[d].sides for d in measured["doors"]) or any(not set(via) & set(by_id[d].sides) for d in measured.get("via_doors", [])):
+            return None, None                   # which doors the line used can't be told
+        unknown = False
+        for said_ in [judge_door(f, o, by_id[d]) for d in doors] + [judge_space(f, o, f.spaces[v]) for v in via]:
+            if said_.state == CUT:
+                return False, f"Step 06 measured the way out through a door or room that Step 07 rules out: {said_.why}. See Step 07; a tick here can't pass it."
+            unknown = unknown or said_.state != OK
+        ends = []
+        for w in ways if isinstance(ways, list) and space is not None else []:
             stair = w[len("stair:"):] if w.startswith("stair:") else None
-            doors = [d for d in f.doors if not d.join and not d.broken and (d.leads == stair if stair else d.id == w and d.leads)]
-            if not doors:
+            found = [d for d in by_id.values() if not d.broken and (d.leads == stair if stair else d.id == w and d.leads)]
+            if not found:
                 return None, None
-            said_no = [d for d in doors if d.id in ticked and d.said.get("exit") == "No" and d.said.get(TO) == d.leads]
+            said_no = [d for d in found if d.id in ticked and d.said.get("exit") == "No" and d.said.get(TO) == d.leads]
             if said_no:
                 return None, (f"{said_no[0].label} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
                               "settle which it is before this choice can be confirmed.")
-            ends.append({d.id for d in doors})
+            ends.append({d.id for d in found})
+        reached = {room, *via, *(s for d in doors for s in by_id[d].sides if s is not None)}
+        if unknown or len(ends) != 2 or len(set(ways)) != 2 or space not in f.spaces or space not in reached:
+            return None, None
+        # a way on is Step 06's: through the spaces it walks only, never back through the room, the rooms it came through or the point's space
+        walk = set(measured.get("walk") or [])
+        if space != room and space not in walk:
+            return None, None                   # a point in a space Step 06 doesn't walk: not its line
+        banned = frozenset(s for s in f.spaces if s not in walk or s == room or s in via) - {space}
         leave = []
         for mine in ends:
             on = []
@@ -520,12 +550,12 @@ def tick(f: Floor | None, room: str, space: str, ways: list[str], ticked=()) -> 
                         on.append(d.id)
                     continue
                 t = d.other(space)
-                if t in f.spaces and mine & set(_search(f, o, t, _NONE, frozenset({space}))[2]):
+                if t in f.spaces and t not in banned and mine & set(_search(f, o, t, _NONE, frozenset({space}) | banned)[2]):
                     on.append(d.id)
             if not on:
                 return None, None
             leave.append(on)
-        got = different_exits(f, room, space, leave)
+        got = different_exits(f, room, space, leave, banned, _NONE, ends)
     except Exception:
         return None, None
     if got is True:

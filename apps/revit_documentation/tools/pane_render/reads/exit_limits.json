@@ -130,7 +130,7 @@
   "facts": "sprinkler_system=NFPA 13; hazard_any=No",
   "dwelling_units": null,
   "not_rooms": null,
-  "exit_limits": "@ways: out=d9; office: ok=10.00 38.25, to=57ba34e7; mech: un=1, ok=30.00 38.25, to=a7bc7773"
+  "exit_limits": "@ways: out=d9@-0.25/34.00; office: ok=10.00 38.25, to=57ba34e7; mech: un=1, ok=30.00 38.25, to=a7bc7773"
  },
  "floors": [
   {

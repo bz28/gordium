@@ -24,6 +24,12 @@ def corridor(name="Corridor"):
     return room(name, use="corridor", area=480.0, group="none")
 
 
+def said(plan, *doors):
+    """The saved text for these doors ticked as leading to an exit, each where it stands."""
+    at = {d["id"]: d["at"] for d in plan["doors"]}
+    return "@ways: out=" + " ".join(f"{d}@{at[d][0]:.2f}/{at[d][1]:.2f}" for d in sorted(doors))
+
+
 def on_a_corridor(r=None, sprinklers="NFPA 13", extra_rooms=(), extra_geo=(), extra_doors=(), fixed=(), room_loops=None, facts_more=None, ways=("w", "e"), **kw):
     """The route note's test 4 (docs/decisions/2026-11-20_route_measurement.md): a room 20 ft by 15 ft, its one 3-ft door
     in the middle of its north wall, on a corridor 8 ft wide that runs 20 ft past it to the west and 20 ft to the east,
@@ -39,5 +45,5 @@ def on_a_corridor(r=None, sprinklers="NFPA 13", extra_rooms=(), extra_geo=(), ex
     rd["floors"] = [plan]
     rd["groups_elsewhere"] = []
     if ways:                               # the architect has said the two end doors lead to exits (nothing is known beyond them)
-        rd["building"]["exit_limits"] = "@ways: out=" + " ".join(sorted(ways))
+        rd["building"]["exit_limits"] = said(plan, *ways)
     return rd, r, c

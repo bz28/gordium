@@ -1,6 +1,8 @@
 """Step 07's word on Step 06's tick "each way leads to a different exit" (connect_rooms.tick, wired in stage1.check):
 False takes the tick's pass away, True is shown and makes it, and anything Step 07 can't say leaves the architect's tick
 as it is. Step 07 untouched never blocks Step 06."""
+import json
+
 import pytest
 from documentation_steps import connect_rooms as cr, stage1
 from exit_plans import door, geo, office, on_a_corridor, rect
@@ -79,3 +81,130 @@ def test_the_word_is_never_true_on_what_it_cant_match():
     assert cr.tick(None, r["id"], "c", ["w", "e"]) == (None, None)
     for ways in (["w"], ["w", "w"], ["w", "nope"], ["stair:nope", "w"], [3, None]):
         assert cr.tick(cr.Floor({"id": "L1", "name": "L1"}), r["id"], "c", ways) == (None, None)
+
+
+# ---- the word is for the very way Step 06 measured (the stacked review, finding 1) -------------------------------------
+
+def suite(d="access=Public", xc="access=Public", x_said=True, tick=False):
+    """The room on the corridor with a stair at the east end and a door out at the west, and a next-door office X the room
+    also opens into, which has its own corridor door: a second way round, that Step 06 does not measure."""
+    st, x, r = room("Stair", use="stair", area=80.0, group="none"), office("Next office"), office()
+    rd, r, c = on_a_corridor(r=r, extra_rooms=[st, x], extra_geo=[geo(st, rect(40.5, 15.5, 50, 23.5)), geo(x, rect(20.5, 0, 38, 15))],
+                             extra_doors=[door("rx", (20.25, 7), r, x), door("xc", (30, 15.25), x, None)], ways=("w",))
+    doors = rd["floors"][0]["doors"]
+    doors[2], doors[4] = door("e", (40.25, 19.5), c, st), door("xc", (30, 15.25), x, c)
+    marks = {"d": d, "w": "exit=Yes; access=Public; to=outside", "e": f"exit=Yes; access=Public; to={st['id']}", "rx": "access=Public", "xc": xc}
+    rd["connect"] = {"joins": [], "rooms": [
+        {"id": r["id"], "at": [10.0, 7.0], "connect": None}, {"id": c["id"], "at": [10.0, 19.5], "connect": f"shared=Yes; on={c['id']}"},
+        {"id": x["id"], "at": [30.0, 7.0], "connect": f"lockable=No; pass_through=Yes; from={r['id']}; on={x['id']}" if x_said else None}],
+        "doors": [{"id": k["id"], "level": "L1", "at": k["at"], "sides": k["rooms"], "mark": None, "connect": f"{marks[k['id']]}; on={k['id']}"} for k in doors]}
+    if tick:
+        click(rd, room=r["id"], key="confirmed", value=True)
+    return rd, r
+
+
+def test_another_way_round_never_makes_the_tick_for_a_measured_door_that_can_be_locked():
+    rd, r = suite()
+    assert (card(rd, r)["k"], card(rd, r)["traced"]) == ("pass", True)                  # the measured door counts: traced
+    for tick in (False, True):                                                          # also when the architect ticked
+        for d in ("access=Can be locked", "access=Staff only"):
+            rd, r = suite(d=d, tick=tick)
+            got = card(rd, r)
+            assert (got["k"], got["filter"], got["traced"]) == ("confirm", "needs_input", False), (d, tick)
+            assert got["why"].startswith("Step 06 measured the way out through a door or room that Step 07 rules out: Door ") and "See Step 07" in got["why"]
+            assert ("can be locked" if "locked" in d else "is staff only") in got["why"]
+            row = next(i for i in stage1.check(rd)["connect"]["items"] if i["room"] == r["id"])
+            assert row["verdict"] == cr.CONNECTS                                        # Step 07 itself still connects it, the way round
+    rd, r = suite(d="access=Sometimes")                                                 # the measured door not answered: the tick stays the architect's
+    assert (card(rd, r)["k"], card(rd, r)["traced"]) == ("confirm", None)
+
+
+def traced_floor(rd):
+    seen, real = {}, cr.check
+    def spy(read, levels, rooms):
+        seen.update(levels=levels, rooms=rooms)
+        return real(read, levels, rooms)
+    cr.check = spy
+    try:
+        stage1.check(rd)
+    finally:
+        cr.check = real
+    return cr.floors(rd, seen["levels"], seen["rooms"])["L1"]
+
+
+def test_a_way_on_through_a_room_step_06_doesnt_walk_is_no_way_on():
+    import test_step7 as t7
+    def word(between, measured=None, **more):
+        rd = t7.floor({"a": "office", "c1": "corridor", "c2": "corridor", "s1": "stair", "s2": "stair", "x": "office"},
+                      [("a", "c1", t7.PUB), ("c1", "s1", t7.EXIT), ("c1", "c2", between), ("c2", "s2", t7.EXIT), ("x", "c1", t7.PUB), ("x", "c2", t7.PUB)],
+                      said={"x": t7.OPEN}, **more)
+        return cr.tick(traced_floor(rd), "a", "c1", ["stair:s1", "stair:s2"], (), measured or {"doors": ["d1"], "via": [], "via_doors": [], "walk": ["c1", "c2"]})[0]
+    assert word(t7.PUB) is True
+    assert word("access=Can be locked") is False                        # the corridor door locked: the way round through office x is not Step 06's
+    assert word(None) is None
+    assert word(t7.PUB, {"doors": [], "via": [], "via_doors": [], "walk": ["c1", "c2"]}) is None          # which door the line used isn't known
+    assert word(t7.PUB, {"doors": ["d9"], "via": [], "via_doors": [], "walk": ["c1", "c2"]}) is None
+    assert word(t7.PUB, {"doors": ["d5"], "via": [], "via_doors": [], "walk": ["c1", "c2"]}) is None      # a door that isn't the room's, nor into the point's space
+
+
+def test_an_inner_room_measured_on_through_an_outer_room():
+    import test_step7 as t7
+    def word(outer, d2=t7.PUB, d1=t7.PUB):
+        rd = t7.floor({"in": "office", "out": "office", "c": "corridor", "st": "stair"},
+                      [("in", "out", d1), ("out", "c", d2), ("c", "st", t7.EXIT), ("c", None, t7.EXIT)], said={"out": outer})
+        return cr.tick(traced_floor(rd), "in", "c", ["stair:st", "d4"], (), {"doors": ["d1"], "via": ["out"], "via_doors": ["d2"], "walk": ["c"]})
+    assert word(t7.OPEN)[0] is True
+    assert word(None) == (None, None) and word("lockable=No") == (None, None)                    # nobody has answered for the outer room
+    got = word("lockable=Yes; pass_through=Yes")
+    assert got[0] is False and "can be locked" in got[1] and got[1].startswith("Step 06 measured the way out through")
+    assert word(t7.OPEN, d2="access=Can be locked")[0] is False and word(t7.OPEN, d1="access=Can be locked")[0] is False
+    assert word(t7.OPEN, d2=None) == (None, None)
+    # a room whose own door is its exit (no decision point): a lock on that door still takes the pass away
+    rd = t7.floor({"a": "office"}, [("a", None, "exit=Yes; access=Can be locked")])
+    assert cr.tick(traced_floor(rd), "a", None, None, (), {"doors": ["d1"], "via": [], "via_doors": [], "walk": []})[0] is False
+    rd = t7.floor({"a": "office"}, [("a", None, t7.EXIT)])
+    assert cr.tick(traced_floor(rd), "a", None, None, (), {"doors": ["d1"], "via": [], "via_doors": [], "walk": []}) == (None, None)
+
+
+def test_random_floors_the_word_is_true_only_by_conditions_written_again_here():
+    """Never True when a measured door can be locked (or is anything but passable by the room's people), when the two ways
+    end at one exit or both straight outside, or when an exit isn't confirmed."""
+    import random
+    import test_step7 as t7
+    rnd, yes, no, tried = random.Random(5), 0, 0, 0
+    staff = {"commercial_kitchen", "storage", "mechanical"}
+    def friendly():
+        """A floor where a tick can come true: mostly corridors and stairs, mostly doors that are answered."""
+        ids = [f"s{i}" for i in range(rnd.randint(4, 7))]
+        rooms = {i: rnd.choice(["corridor"] * 4 + ["office", "office", "stair", "stair", "meeting"]) for i in ids}
+        texts = [t7.EXIT] * 5 + [t7.PUB] * 4 + ["access=Can be locked", "exit=Yes; access=Can be locked", "access=Staff only", "exit=No; access=Public", None]
+        doors = [(rnd.choice(ids), rnd.choice(ids + [None, None]), rnd.choice(texts)) for _ in range(rnd.randint(3, 11))]
+        return t7.floor(rooms, doors, said={i: rnd.choice([t7.OPEN, t7.OPEN, None]) for i in ids if rooms[i] != "corridor"})
+    for n in range(1500):
+        rd = t7.any_floor(rnd) if n % 3 == 0 else friendly()
+        f = traced_floor(rd)
+        use = {s: sp.use.id if sp.use else None for s, sp in f.spaces.items()}         # each room's confirmed use (step 01's, not the tick's)
+        doors = {d["id"]: (d, cr.said(d["connect"], "door")) for d in rd["connect"]["doors"]}
+        kind = {i: ("outside" if None in d["sides"] else next((s for s in d["sides"] if use.get(s) == "stair"), None)) for i, (d, _) in doors.items() if d["sides"][0] != d["sides"][1]}
+        ends = [i for i, k in kind.items() if k]
+        walk = [s for s, u in use.items() if u == "corridor"]
+        for o in f.spaces:
+            for i, (d, a) in doors.items():
+                if o not in d["sides"] or len(ends) < 2:
+                    continue
+                space = d["sides"][1] if d["sides"][0] == o else d["sides"][0]
+                e1, e2 = rnd.sample(ends, 2)
+                ways = [f"stair:{kind[e]}" if kind[e] != "outside" else e for e in (e1, e2)]
+                got = cr.tick(f, o, space, ways, (), {"doors": [i], "via": [], "via_doors": [], "walk": walk})[0]
+                tried += 1
+                if got is True:
+                    yes += 1
+                    passable = a.get("access") == "Public" or a.get("access") == "Staff only" and f.spaces[o].use.id in staff
+                    assert passable and space in walk and kind[e1] != kind[e2], json.dumps(rd["connect"])
+                    stair_doors = lambda e: [x for x, k in kind.items() if k == kind[e]] if kind[e] != "outside" else [e]
+                    assert all(any(doors[x][1].get("exit") == "Yes" and doors[x][1].get("access") in ("Public", "Staff only") for x in stair_doors(e)) for e in (e1, e2)), \
+                        json.dumps([[(d["id"], d["sides"], d["connect"]) for d in rd["connect"]["doors"]], use, o, i, ways])
+                elif a.get("access") == "Can be locked" and not next(x for x in f.doors if x.id == i).broken:
+                    no += 1
+                    assert got is False
+    assert yes > 15 and no > 100 and tried > 3000, (yes, no, tried)

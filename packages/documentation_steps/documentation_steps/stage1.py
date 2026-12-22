@@ -110,7 +110,7 @@ def check(read: dict) -> dict:
         traced_floors = connect_rooms.floors(read, levels, rooms)
     except Exception:                                  # Step 07 unread never blocks Step 06: the architect's tick stays
         traced_floors = None
-    traced = lambda room, level, space, ways, ticked: connect_rooms.tick((traced_floors or {}).get(level), room, space, ways, ticked)
+    traced = lambda room, level, space, ways, ticked, measured: connect_rooms.tick((traced_floors or {}).get(level), room, space, ways, ticked, measured)
     exits = exit_limits.check(read, levels, rooms, occupants=occupants["rooms"], traced=traced)        # step 06: each room's path to its first choice of two ways, with step 05's people
     connect = connect_rooms.check(read, levels, rooms)    # step 07: its rows are its own (connect.items), not the view's
     return {
@@ -118,7 +118,7 @@ def check(read: dict) -> dict:
         "phase": read.get("phase"),
         "levels": _levels(levels, rooms, read),
         "steps": {"1": _step(first), "2": _step(second), "3": {"done": mixed["done"]}, "4": {"done": fire["done"]},
-                  "5": {"done": occupants["done"]}, "6": {"done": exits["done"]},
+                  "5": {"done": occupants["done"]}, "6": {"done": exits["done"] and occupants["done"]},      # 6 stands on step 05's counts
                   "7": {"done": connect["done"] and _step(first)["done"]}},      # 7 is never done before step 01: a space with no room has doors too
         "mixed": mixed,
         "fire": fire,
