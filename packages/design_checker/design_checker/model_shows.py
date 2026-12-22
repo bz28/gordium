@@ -118,7 +118,10 @@ def shown(interior, facts: dict | None, place=None) -> dict:
     if stairs := out["stairs_through_floors"]:
         more = f" and {len(stairs) - 1} more" if len(stairs) > 1 else ""
         _add(out["features"], SHAFTS, False, f"{stairs[0]['words']}{more}")
-    if "stairs" in unread or "features" in unread or "units" in unread and (interior.get("stairs") or interior.get("stairs_found")):
+    # units that can't be read: the stairs sent, or not sent at all (not read: review of #603, finding 1), may run
+    # through a floor; only the architect's "no stairs" (an empty list) shows none
+    if "stairs" in unread or "features" in unread or "units" in unread and (
+            interior.get("stairs") or interior.get("stairs_found") or not isinstance(interior.get("stairs"), list)):
         _add(out["features"], SHAFTS, False, "the model's stairs can't be read, so one may run through a floor")
     basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:

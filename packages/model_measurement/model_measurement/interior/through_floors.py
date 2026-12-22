@@ -8,7 +8,12 @@ for Setup, words only, never a verdict and never read by a rule.
   shaft and no other opening through a floor or roof (its interior exit stairways' and ramps' enclosures aside)",
   design_checker/code_scope.py WHERE_PROVIDED), so "None of the others" never states that line none beside it (GOD-83:
   a stair through an uncut floor read "none found" and the No set 713 aside). A flight whose rise can't be read (a
-  curved or winding one sends no nosings) in a building of more than one floor may be one: said as such.
+  curved or winding one sends no nosings) in a building of more than one floor may be one: said as such. So may a stair
+  drawn as runs to landings (each run rises less than a story) where no floor is known at the top: runs that meet at a
+  landing are judged together (review of #603, finding 2). And where the stairs aren't sent at all (`stairs` left out:
+  none drawn, or not read; or only `stairs_found`, never every stair) in a building that may have more than one floor,
+  a stair may run through a floor: said as such, never "no stairs" (review of #603, finding 1; the format's "a list
+  left out entirely means that kind wasn't read", docs/interior/interior_description_format.md).
 - `levels_below_rooms`: each level listed more than 6 in below the lowest floor holding rooms, with no room on it and
   not stated no story (`not_a_story`; a level stated to hold no rooms may still be an unfinished basement), and each
   level whose elevation can't be read: a basement may stand there with its rooms not drawn, so the Basements line is never stated none beside it (GOD-86: a B1 level with plans and no rooms showed
@@ -21,6 +26,8 @@ says what couldn't be read).
 """
 
 from __future__ import annotations
+
+import math
 
 from model_measurement.interior.has_none import _name, _value, room_floors
 from model_measurement.interior.read import INCHES
@@ -39,6 +46,15 @@ def _feet(description: dict) -> float | None:
     return None if times is None else times / per / 12
 
 
+def _elevation(description: dict, lv: dict) -> float | None:
+    """A level's elevation in the description's units, or None where it can't be read: not a plain finite number, or
+    one whose height in feet isn't finite (metres near the largest float: the answer must stay valid JSON, review of
+    #603, finding 4)."""
+    z = _value(lv.get("elevation"))
+    ft = _feet(description)
+    return None if z is None or (ft is not None and not math.isfinite(z * ft)) else z
+
+
 def _ident(v) -> str | None:
     return v if isinstance(v, str) else None
 
@@ -50,7 +66,7 @@ def _levels(description: dict) -> list[tuple[str | None, str | None, float, dict
     for key in ("all_levels", "levels"):
         got = description.get(key)
         for lv in got if isinstance(got, list) else []:
-            if not isinstance(lv, dict) or (z := _value(lv.get("elevation"))) is None:
+            if not isinstance(lv, dict) or (z := _elevation(description, lv)) is None:
                 continue
             ident = _ident(lv.get("id"))
             if ident is not None:
@@ -187,8 +203,9 @@ def stairs_through_floors(description: dict) -> list[dict]:
         start_floor = next((f[1] for f in reversed(floors) if f[1] <= bottom + REACH_FT / ft / 2), bottom)
         foot = _room_at(rooms, plan, start_floor, ft, exact=True)
         if not reached:
-            # rising a story (7 ft or more: never a run to a landing) with no floor known at its top (that level not
-            # sent, or unread): it may reach one, whatever floors are known (review round 2)
+            # rising a story (7 ft or more) with no floor known at its top (that level not sent, or unread): it may
+            # reach one, whatever floors are known (review round 2); a run to a landing is judged below, with the
+            # runs above it
             flights.append((s, "no floor", foot, None) if (top - bottom) * ft >= STORY_FT else (s, rise, foot, "none"))
             continue
         # the room it stands in on every floor it reaches, each on that very floor (None: none there holds it)
@@ -207,10 +224,17 @@ def stairs_through_floors(description: dict) -> list[dict]:
     out = []
     many = _many_floors(description, ft)
     under = sorted(floors, key=lambda f: f[1])
+    climbs = _climbs([rise for _, rise, _, heads in flights if heads == "none"], ft)
     for s, rise, foot, heads in flights:
-        if heads == "none":
-            continue                     # a flight within one floor reaches none
         name = str(_name(s) or "(unnamed)") if isinstance(s, dict) else "(a stair that can't be read)"
+        if heads == "none":
+            # a run reaching no floor Gordium knows: within one floor, unless with the runs above it at its landings it
+            # rises a story (two half-story runs, review of #603, finding 2)
+            if (climbs[rise] - rise[0]) * ft >= STORY_FT:
+                out.append({"stair": name, "from": None, "to": None, "sure": False,
+                            "words": f"stair {name} rises a story with the runs above its landing but reaches no floor "
+                                     f"Gordium knows (its level not sent or not read), so it may run through a floor"})
+            continue
         if rise == "no floor":
             out.append({"stair": name, "from": None, "to": None, "sure": False,
                         "words": f"stair {name} rises a story but reaches no floor Gordium knows (its level not sent or "
@@ -231,7 +255,8 @@ def stairs_through_floors(description: dict) -> list[dict]:
         start = next((f[0] for f in reversed(under) if f[1] <= bottom + REACH_FT / ft / 2 and f[0]), None)
         to = next((f[0] for f in reversed(under) if bottom + REACH_FT / ft / 2 < f[1] <= top + REACH_FT / ft and f[0]),
                   None)
-        open_ = list(dict.fromkeys(str(_name(r)) for r in stands if _ident(r.get("id")) not in enclosed))
+        open_ = list(dict.fromkeys(str(_name(r) or "(unnamed)") for r in stands
+                                   if _ident(r.get("id")) not in enclosed))
         missing = (foot is None) + sum(r is None for r in heads)
         why = "; ".join(x for x in (
             f"in {'room ' + open_[0] if len(open_) == 1 else 'rooms ' + ' and '.join(open_)}, which no door marked an "
@@ -241,7 +266,40 @@ def stairs_through_floors(description: dict) -> list[dict]:
         where = f"{start or 'its floor'} to {to or 'the floor above'}"
         out.append({"stair": name, "from": start, "to": to, "sure": False,
                     "words": f"stair {name} runs {where}, {why}: the floor it reaches needs an opening"})
+    if not isinstance(description.get("stairs"), list) and _may_be_floors(description, ft, floors, rooms):
+        # the stairs not sent (none drawn, or not read), or only those found (never every stair): one not read may run
+        # through a floor wherever the building may have more than one (never "no stairs": review of #603, finding 1)
+        found = isinstance(description.get("stairs_found"), list) and bool(description["stairs_found"])
+        out.append({"stair": "(the stairs)", "from": None, "to": None, "sure": False,
+                    "words": "the stairs found may not be every stair of the model, so another may run through a floor"
+                    if found else "the model's stairs aren't read (none drawn, or they can't be read), so one may run "
+                                  "through a floor"})
     return out
+
+
+def _climbs(rises: list[tuple[float, float]], ft: float) -> dict:
+    """Each run's (bottom, top) mapped to the highest top reached by climbing from it through the runs starting at its
+    top (within REACH_FT: a landing between them), so two runs to a landing are judged as one stair."""
+    reach = REACH_FT / ft
+    out = {}
+    for r in sorted(set(rises), key=lambda r: -r[1]):           # the highest first: a run above is climbed already
+        out[r] = max([r[1], *(out[o] for o in out if o[1] > r[1] and abs(o[0] - r[1]) <= reach)])
+    return out
+
+
+def _may_be_floors(description: dict, ft: float, floors: list, rooms: list) -> bool:
+    """Whether the building may have more than one floor: floors more than 4 ft apart, none known at all, a level whose
+    elevation can't be read, a room whose floor can't be placed, or rooms, enclosed spaces with no room drawn or stories'
+    exterior walls on two or more levels."""
+    if _many_floors(description, ft) or not floors or _unread_levels(description) or _rooms_unplaced(description, rooms):
+        return True
+    on = set()
+    for key in ("rooms", "unknown_spaces", "story_outlines"):
+        got = description.get(key)
+        for p in got if isinstance(got, list) else []:
+            if isinstance(p, dict) and p.get("level") is not None:
+                on.add(p["level"] if isinstance(p["level"], (str, int)) and not isinstance(p["level"], bool) else "?")
+    return len(on) >= 2
 
 
 def levels_below_rooms(description: dict) -> list[dict]:
@@ -285,7 +343,7 @@ def _unread_levels(description: dict) -> list[dict]:
     for key in ("all_levels", "levels"):
         got = description.get(key)
         for lv in got if isinstance(got, list) else []:
-            if isinstance(lv, dict) and lv.get("not_a_story") is not True and _value(lv.get("elevation")) is None:
+            if isinstance(lv, dict) and lv.get("not_a_story") is not True and _elevation(description, lv) is None:
                 name = lv.get("name") if isinstance(lv.get("name"), str) else None
                 if any(o["level"] == name for o in out):
                     continue
