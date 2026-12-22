@@ -215,7 +215,7 @@ public sealed class RibbonBadgeTests
     {
         var pass = RibbonBadge.Of(Model("complies", UxAnswers.Item("a", "complies"), UxAnswers.Item("b", "not_applicable")), At);
         Assert.Equal(BadgeKind.Complies, pass.Kind);
-        Assert.Equal("Last check 14:32: complies. 1 rule complies; 1 not applicable. Click to check again.", pass.ToolTip);
+        Assert.Equal("Last check 14:32: complies with the rules Gordium checks. 1 rule complies; 1 not applicable. Click to check again.", pass.ToolTip);
         Assert.Null(RibbonBadge.Dot(pass));
         foreach (var theme in new[] { PanelTheme.Light, PanelTheme.Dark })
             foreach (var size in new[] { 16, 32 })

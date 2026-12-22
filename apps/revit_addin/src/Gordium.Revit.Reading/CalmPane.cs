@@ -59,6 +59,78 @@ public static class CalmPane
                                           + string.Join(" · ", new[] { b.Note, b.Line }.Where(w => !string.IsNullOrWhiteSpace(w))))];
     }
 
+    /// <summary>What Gordium checks, from what the check covered (GOD-121, Ben 2026-12-21): "Gordium checks rules from
+    /// Building Code chapters 3–10 and Zoning articles II and V. The rest of each code book is not part of this check."
+    /// Each code book of the tree with rules, by its short name (<see cref="ShortBookName"/>), and its chapters, articles or
+    /// appendices holding rules (the tree's lines Gordium checks: never a greyed one, never written here), in the code's
+    /// order, runs of numbers joined ("3–10"); so it changes by itself as rules come in (a chapter brought in is named).
+    /// Null where no part of any book holds a rule (nothing to say it covers).</summary>
+    public static string? ScopeLine(ResultViewsModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        var books = new List<string>();
+        foreach (var book in model.Code.Where(b => !b.Greyed))
+        {
+            // the book's own parts with rules: a chapter, article or appendix of the tree (a fold of greyed ones, and
+            // "About this check", have no number)
+            var parts = book.Children.Where(c => !c.Greyed && c.Level == CodeLevel.Chapter && c.Number is { Length: > 0 }).ToList();
+            if (parts.Count == 0)
+                continue;
+            var said = parts.GroupBy(c => c.Kind, StringComparer.Ordinal)
+                            .Select(g => $"{Plural(g.Key, g.Count())} {Joined(Runs([.. g.Select(c => c.Number!)]))}");
+            books.Add($"{ShortBookName(book.Title)} {Joined([.. said])}");
+        }
+        return books.Count == 0 ? null
+            : $"Gordium checks rules from {Joined(books)}. The rest of each code book is not part of this check.";
+    }
+
+    /// <summary>A code book's short name, from its title: the year, the place it is of and its letters taken off ("2025
+    /// Building Code of New York State (BCNYS)" is "Building Code"), a chapter of a city's code its own name ("City of
+    /// Ithaca Code, Chapter 325 Zoning (full text)" is "Zoning").</summary>
+    public static string ShortBookName(string title)
+    {
+        ArgumentNullException.ThrowIfNull(title);
+        var t = CountBar.Short(title)!.Trim();
+        if (t.LastIndexOf(", ", StringComparison.Ordinal) is var comma and > 0)
+            t = t[(comma + 2)..];
+        t = System.Text.RegularExpressions.Regex.Replace(t, @"^(?:\d{4}\s+|Chapter\s+\S+\s+)+", "", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        if (t.IndexOf(" of ", StringComparison.Ordinal) is var of and > 0)
+            t = t[..of];
+        return t.Length == 0 ? title : t;
+    }
+
+    private static string Plural(string kind, int n) => n == 1 ? kind : kind switch
+    {
+        "appendix" => "appendices",
+        _ => kind + "s",
+    };
+
+    /// <summary>Numbers in order, each run of whole numbers one after another joined: "3", "4", "5", "29" are "3–5", "29";
+    /// anything else ("II", "VA") as it is.</summary>
+    private static List<string> Runs(IReadOnlyList<string> numbers)
+    {
+        var out_ = new List<string>();
+        for (var i = 0; i < numbers.Count; i++)
+        {
+            var j = i;
+            if (int.TryParse(numbers[i], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var first))
+                while (j + 1 < numbers.Count && int.TryParse(numbers[j + 1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var next)
+                       && next == first + (j + 1 - i))
+                    j++;
+            out_.Add(j > i ? $"{numbers[i]}–{numbers[j]}" : numbers[i]);
+            i = j;
+        }
+        return out_;
+    }
+
+    /// <summary>"a", "a and b", "a, b and c".</summary>
+    private static string Joined(IReadOnlyList<string> items) => items.Count switch
+    {
+        0 => "",
+        1 => items[0],
+        _ => string.Join(", ", items.Take(items.Count - 1)) + " and " + items[^1],
+    };
+
     /// <summary>Whether an ask is a question for the architect (a fact about the project, or how the law reads here): what
     /// a result's "Answer N questions" goes to (marks, fixes in the model and what to measure or survey by hand are the
     /// others).</summary>
@@ -79,17 +151,13 @@ public static class CalmPane
     /// verdict says how many rules to check by hand are done; the verdict itself, its word and its status, never takes
     /// them: it is the one the badge, the Summary and Excel say (Ben, 2026-12-14: never Complies while anything is open,
     /// and one verdict everywhere).</remarks>
-    /// <remarks>With <paramref name="jobs"/> (the pane's own line, plan A4) the line counts jobs (<see cref="PaneJobs.Line"/>);
-    /// without (the Summary, Excel) the rules, as before. The verdict and its status are the same either way.</remarks>
-    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt, HandChecks? checks = null, bool jobs = false)
+    /// <remarks>The line counts rules (<see cref="CountLine"/>), the filter buttons' counts (GOD-121): the pane, the
+    /// Summary and Excel say the same line.</remarks>
+    public static PaneVerdict Verdict(ResultModel model, DateTime checkedAt, HandChecks? checks = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var work = model.Views?.Work ?? RuleWork.None;
         var done = HandChecks.DoneRules(work, checks).Count;
-        var tally = jobs && model.Views is { } v ? PaneJobs.Of(v, checks) : null;
-        var tasks = tally?.Counts;
-        // a rule ticked done leaves Architect review's count but is still open: said in the line (A4's review round 2)
-        string CountLine(RuleWork w, int d) => tasks is not null ? PaneJobs.Line(w, tasks, d) : CalmPane.CountLine(w, d);
         var stale = model.Stale is not null;
         var at = checkedAt.ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
         string Stamp(string title) => stale ? PaneWords.StaleState(title, checkedAt) : title;
@@ -178,7 +246,9 @@ public static class CalmPane
 
     public const string DoesNotComply = "Does not comply";
     public const string NeedsReview = "Needs review";
-    public const string ComplyTitle = "Complies";
+    /// <summary>"Complies with the rules Gordium checks" (GOD-121): never said as compliance with the whole code; what Gordium
+    /// checks is said under it (<see cref="ScopeLine"/>).</summary>
+    public const string ComplyTitle = "Complies with the rules Gordium checks";
 
     /// <summary>Said after the counts of a design that complies: what Gordium doesn't check is the architect's.</summary>
     public const string ComplyCaveat = "Gordium doesn't check every part of the code: the code books below show what it covers.";
@@ -188,18 +258,18 @@ public static class CalmPane
     /// Gordium checked complies).</summary>
     public const string NotWhole = "Gordium can't say this design meets the code yet: see Details.";
 
-    /// <summary>"1 fail · 166 rules wait on you · 244 to check by hand · 8 not checked yet · Local zoning: not checked":
-    /// every open rule, each once, zero counts left out; the first count after the fails names rules; a whole code book
-    /// not checked here is named, never counted as a rule (<see cref="RuleWork.NotCheckedBooks"/>).</summary>
-    /// <remarks><paramref name="done"/>: the rules to check by hand ticked done in the pane (HandChecks), said apart:
-    /// "82 left to check by hand (6 done)", "6 rules to check by hand · all 6 done by you"; 0 (the badge, the Summary,
-    /// Excel) says every one as before. The rules done are still counted open: the verdict never takes them.</remarks>
+    /// <summary>"2 rules fail · 253 need input · 253 for architect review · 8 not checked yet · Local zoning: not checked":
+    /// every open rule, each once, zero counts left out, the first count naming rules; each filter's count is its button's
+    /// (GOD-121: <see cref="PaneTree.FilterRules"/>, one unit everywhere), so the line, the buttons, the tree, the Summary
+    /// and Excel (present.py's verdict_line, its copy) say the same numbers; a whole code book not checked here is named,
+    /// never counted as a rule (<see cref="RuleWork.NotCheckedBooks"/>).</summary>
+    /// <remarks><paramref name="done"/>: the rules for architect review ticked Reviewed in the pane (HandChecks), said
+    /// beside their count: "253 for architect review (6 reviewed by you)"; they stay counted (GOD-30: a tick never
+    /// changes a count). 0 (the badge, the Summary, Excel) says none.</remarks>
     public static string CountLine(RuleWork work, int done = 0)
     {
         ArgumentNullException.ThrowIfNull(work);
         var parts = new List<string>();
-        if (work.Fails.Count > 0)
-            parts.Add(work.Fails.Count == 1 ? "1 fail" : $"{work.Fails.Count} fails");
         var named = false;
         string Rules(int n)
         {
@@ -208,13 +278,14 @@ public static class CalmPane
             named = true;
             return RuleCounts.RulesWords(n);
         }
-        // an older checker that sends no asks: its rules in review are said to need review (nothing is asked of you)
+        if (work.Fails.Count > 0)
+            parts.Add($"{Rules(work.Fails.Count)} {(work.Fails.Count == 1 ? "fails" : "fail")}");
+        // an older checker that sends no asks: its rules in review are said to need review (nothing told apart)
         if (work.FromYou.Count > 0)
-            parts.Add(work.Told ? $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you"
+            parts.Add(work.Told ? $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} input"
                                 : $"{Rules(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
-        // a rule reviewed stays counted (GOD-30: a Reviewed tick never changes a count), the ticks said beside it
         if (work.ByHand.Count > 0)
-            parts.Add($"{Rules(work.ByHand.Count)} to review" + (done > 0 ? $" ({done} reviewed by you)" : ""));
+            parts.Add($"{Rules(work.ByHand.Count)} for architect review" + (done > 0 ? $" ({done} reviewed by you)" : ""));
         // the rules Gordium doesn't check yet counted; a whole code book it doesn't check here named by its own line
         // ("Local zoning: not checked": client-model eval of 2026-12-08, the line said "1 not checked yet" and never what)
         var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
@@ -251,10 +322,9 @@ public static class CalmPane
         var filter = PaneTree.FilterOf(open);
         // the buttons count what the verdict line counts (RuleWork), the tree's books adding up to them (safety rule 4);
         // the rules done by hand said apart, still counted to check by hand (HandChecks rule 3)
-        // the job buttons count jobs (plan A4: the checker's own asks, a question each once; fixes by cause; a call one
-        // per rule), filtering the same tree
+        // every button counts rules (GOD-121), its filter's (PaneTree.FilterRules); each result's jobs still say its word
         var jobs = PaneJobs.Of(model, checks);
-        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale) { Jobs = jobs.Counts });
+        entries.Add(new FilterBarEntry(PaneTree.Buttons(model.Work, HandChecks.DoneRules(model.Work, checks)), filter, stale));
         // Architect review: one sentence first, what the list is and that Reviewed never makes a rule pass (GOD-30)
         if (filter == PaneFilter.Review)
             entries.Add(new ReviewIntroEntry(stale));

@@ -21,6 +21,10 @@ public sealed record IssueGroup(string Key, RowStatus Status, Job? Ask, IReadOnl
     /// <summary>Its results' fixes are all limits of Gordium's own (GOD-18): said "Gordium can't measure this yet".</summary>
     public bool Limit { get; init; }
 
+    /// <summary>Why its results aren't checked (<see cref="TreeMark.Why"/>: doesn't apply, met as stated, a law that didn't
+    /// run), the same for each (the group's key holds it), or null: its line says it as its rows do (GOD-121).</summary>
+    public string? Why { get; init; }
+
     /// <summary>"2 stair runs", "25 doors": how many, and of what (its rule's part, <see cref="IssueGroups.Noun"/>).</summary>
     public string CountWords => IssueGroups.Count(Rows.Count, Rows[0].Part);
 
@@ -336,7 +340,10 @@ public static class IssueGroups
             if (m.Done == true)
                 continue;
             var split = SplitOf(rows[i], facts);
+            // a place that doesn't apply, met as stated or of a law that didn't run is grouped by that why too: its group
+            // says it ("Doesn't apply"), never "Not checked" (GOD-121)
             var key = KeyOf(scope, rows[i].RuleKey, m.Status, m.Ask, CauseKey(rows[i])) + (m.Limit ? "|limit" : "")
+                      + (m.Why is { } why ? "|why:" + Fnv(why) : "")
                       + (split is null ? "" : "|" + split.By + ":" + Fnv(split.Key ?? split.Name));
             keys[i] = key;
             splits.TryAdd(key, split);                 // its first result's (Edit type opens that element's type)
@@ -356,7 +363,7 @@ public static class IssueGroups
             if (!drawn.Add(key))
                 continue;
             var m = mark(rows[i]);
-            items.Add((null, new IssueGroup(key, m.Status, m.Ask, members[key]) { Split = splits[key], Limit = m.Limit }));
+            items.Add((null, new IssueGroup(key, m.Status, m.Ask, members[key]) { Split = splits[key], Limit = m.Limit, Why = m.Why }));
         }
         return items;
     }

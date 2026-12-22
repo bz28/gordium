@@ -1368,7 +1368,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
         // stale: no banner here, the strip pinned under the header is the one notice (StaleStrip, the Revit spot-check)
         if (model.Code is { Decided: false } code)
             summary.Children.Add(CodeLine(code, stale));
-        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks, jobs: true);
+        var verdict = CalmPane.Verdict(model, _content?.When ?? DateTime.Now, _content?.Ticks);
         // ONE line (Ben, 2026-12-20): "✕ Does not comply · 2 fail · 227 to do · 8 not checked", always visible; a
         // zoning-only check says what the list shows on it ("Showing zoning only"); which codes were checked is under
         // Details (DetailsTop)

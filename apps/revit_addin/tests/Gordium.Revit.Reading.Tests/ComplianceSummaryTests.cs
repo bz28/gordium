@@ -44,7 +44,8 @@ public sealed class ComplianceSummaryTests
         // the pane's verdict and its one count line over every rule (the calm pane, 2026-12-07), then the sentence
         var verdict = CalmPane.Verdict(model, At);
         Assert.Contains("<p id=\"state\"><b>" + WebUtility.HtmlEncode(verdict.Title) + "</b></p>\n<p id=\"verdict-counts\">" +
-                        WebUtility.HtmlEncode(verdict.Line) + "</p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(top) + "</p>", html, StringComparison.Ordinal);
+                        WebUtility.HtmlEncode(verdict.Line) + "</p>\n<p id=\"scope\" class=\"muted\">" + WebUtility.HtmlEncode(CalmPane.ScopeLine(views)!) +
+                        "</p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(top) + "</p>", html, StringComparison.Ordinal);
         Assert.Contains("<p id=\"counts\" class=\"muted\">" + WebUtility.HtmlEncode(CalmPane.Calmed(views.Summary, false)) + "</p>", html, StringComparison.Ordinal);
         // safety rule 2: no pass word at the top while anything is open
         foreach (var w in CalmPane.PassWords)

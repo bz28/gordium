@@ -1,0 +1,234 @@
+using System.Net;
+using System.Text;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+using Gordium.Worker;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Gordium.Revit.Reading.Tests;
+
+/// <summary>GOD-121 (Ben, 2026-12-21): one count per filter, the same everywhere. Each filter (Fail, Needs input, Architect
+/// review, Pass) counts rules, each rule once (<see cref="PaneTree.FilterRules"/>): its button, the tree's lines under it,
+/// the rules it lists, the verdict line, the saved Summary and Excel say one number. Before, on the twelve-unit apartment,
+/// Needs input said 121 on its button (jobs), ?244 in the tree (rules) and listed 91 rows. Run on the apartments' real
+/// answers (the four-unit always made before the C# tests; the twelve-unit where it is made, as the pane renders make it);
+/// each test fails if any one of the six places counts something else. Also pinned here: a row the checker decided
+/// ("doesn't apply", "met as you stated") says so, never "Not checked", and what Gordium checks is said from what the
+/// check covered, never typed in.</summary>
+public sealed class OneCountPerFilterTests(ITestOutputHelper output)
+{
+    private static readonly DateTime At = new(2026, 12, 21, 9, 30, 0);
+    private static readonly WorkerAbout About = new("1.3", "gordium.site/1", new string('f', 64), new Dictionary<string, string>());
+    private static readonly string Answers = Path.Combine(Env.Repo, "apps", "revit_addin", "tests", "Gordium.Revit.Reading.Tests", "answers");
+
+    private static IEnumerable<(string Name, string File, ResultModel Model)> Apartments()
+    {
+        foreach (var (name, file) in new[] { ("four-unit", "four_unit_apartment_check_answer.json"), ("twelve-unit", "twelve_unit_apartment_check_answer.json") })
+        {
+            var path = Path.Combine(Answers, file);
+            if (!File.Exists(path))
+                continue;
+            var doc = JsonDocument.Parse(File.ReadAllText(path, Encoding.UTF8));
+            var r = CheckResult.Parse(new WorkerAnswer(doc.RootElement.GetProperty("result").Clone(), About));
+            yield return (name, path, ResultRows.Build(r, "New Construction", [], null) with { Views = ResultViews.Build(r, CheckSetChoice.All) });
+        }
+    }
+
+    private static IReadOnlyList<ListEntry> Layout(ResultModel m, IReadOnlySet<string> open) =>
+        CalmPane.Layout(m.Views!, ResultList.Place(m), open, null, null, false)!;
+
+    /// <summary>Every key the list opens under <paramref name="filter"/>: every book, chapter, section, rule line and group.</summary>
+    private static HashSet<string> AllOpen(ResultModel m, PaneFilter filter)
+    {
+        var open = new HashSet<string>();
+        PaneTree.Choose(open, filter);
+        for (var i = 0; i < 10; i++)
+            foreach (var e in Layout(m, open))
+                if (e is CodeNodeEntry or RuleLineEntry or IssueGroupEntry && ResultViewList.KeyToggles(e, "Right") is { } k)
+                    open.Add(k);
+        return open;
+    }
+
+    // the number a line says before its words ("253 need input", "2 rules fail"), 0 where it says none
+    private static int Said(string line, string words) =>
+        Regex.Match(line, @"(\d+) (?:rules? )?(?:" + words + ")") is { Success: true } x ? int.Parse(x.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture) : 0;
+
+    private static string WordsOf(PaneFilter f) => f switch
+    {
+        PaneFilter.Fail => "fails?",
+        PaneFilter.NeedsInput => "needs? input",
+        PaneFilter.Review => "for architect review",
+        _ => "(?:comply|complies|meets? the code)",
+    };
+
+    // Excel's line: the checker's own copy of the pane's verdict line (present.export_line), on every tab that gives the
+    // check's count (the Check tab's title, the zoning worksheet's line, Codes summary)
+    private const string ExcelLine = """
+import json, sys
+from design_checker import present
+view = json.load(open(sys.argv[1], encoding="utf-8"))["result"]["view"]
+sys.stdout.write(present.export_line(view))
+""";
+
+    [Fact]
+    public void Each_filter_says_one_count_on_its_button_tree_list_line_summary_and_excel()
+    {
+        var seen = 0;
+        foreach (var (name, file, m) in Apartments())
+        {
+            seen++;
+            var v = m.Views!;
+            var work = v.Work;
+            var buttons = PaneTree.Buttons(work);
+            var tally = PaneTree.Count(v);
+            var verdict = CalmPane.Verdict(m, At);
+            var html = ComplianceSummary.Html(m, name, At, At);
+            var excel = Env.RunCode(ExcelLine, file).Trim();
+            // the Summary and Excel say the pane's verdict line, word for word
+            Assert.Contains("<p id=\"verdict-counts\">" + WebUtility.HtmlEncode(CalmPane.Printed(verdict.Line)) + "</p>", html, StringComparison.Ordinal);
+            Assert.Equal($"{verdict.Title}: {CalmPane.Printed(verdict.Line).Replace("the code books below show", "the Codes summary tab shows", StringComparison.Ordinal)}", excel);
+            var summaryCounts = Regex.Match(html, "<p id=\"counts\" class=\"muted\">([^<]*)</p>").Groups[1].Value;
+            var said = new List<string>();
+            foreach (var f in PaneTree.Filters.Where(f => f != PaneFilter.All))
+            {
+                var button = PaneTree.FilterCount(f, buttons);
+                var status = PaneTree.StatusOfRules(f)!.Value;
+                // the button: its rules, each once
+                Assert.Equal(PaneTree.FilterRules(f, work)!.Count, button);
+                Assert.EndsWith($" {button}", PaneTree.ChipWords(f, buttons), StringComparison.Ordinal);
+                // the tree: its books' lines add up to it, under All and under the filter itself
+                Assert.Equal(button, tally.Total.Of(status));
+                var open = AllOpen(m, f);
+                var lay = Layout(m, open);
+                if (f == PaneFilter.Fail)
+                {
+                    // the Fail filter's list is the fails' letter: one item per failing rule
+                    Assert.Equal(button, lay.OfType<FailItemEntry>().Count());
+                }
+                else
+                {
+                    var books = lay.OfType<CodeNodeEntry>().Where(e => e.Depth == 0).ToList();
+                    Assert.Equal(button, books.Sum(b => b.Counts!.Of(status)));
+                    // and every line under the filter counts its filter's rules alone (and the fails, always shown)
+                    Assert.All(lay.OfType<CodeNodeEntry>(), e => Assert.Equal(PaneTree.Shown(e.Counts!, f), e.Counts));
+                    // the list: the rules it lists, the fails' rules set apart (every fail stays shown: safety rule 2)
+                    var listed = lay.OfType<ListRowEntry>().Select(e => e.Row.Row.RuleKey)
+                                    .Concat(lay.OfType<IssueGroupEntry>().SelectMany(g => g.Group.Rows.Select(r => r.RuleKey)))
+                                    .Concat(lay.OfType<RuleLineEntry>().Select(l => l.Rule))
+                                    .Where(r => !work.Fails.Contains(r)).Distinct(StringComparer.Ordinal).ToList();
+                    Assert.True(button == listed.Count, $"{name} {f}: button {button}, {listed.Count} rules listed");
+                    Assert.All(listed, r => Assert.Contains(r, PaneTree.FilterRules(f, work)!));
+                }
+                // the verdict line (the Summary's and Excel's, above) says it, the passes said in the Summary's counts
+                if (f == PaneFilter.Pass)
+                    Assert.Equal(button, Said(summaryCounts, WordsOf(f)));
+                else
+                    Assert.Equal(button, Said(verdict.Line, WordsOf(f)));
+                said.Add($"{f} {button}");
+            }
+            output.WriteLine($"{name}: {string.Join(" · ", said)} | {verdict.Title} · {verdict.Line} | Excel: {excel}");
+        }
+        Assert.True(seen >= 1, "no apartment answer made (make_apartment_answer.py)");
+    }
+
+    /// <summary>A rule's places in review split between the two job filters exactly: each rule in review is under Needs
+    /// input or Architect review, never both, never neither (an open question about the law is Architect review's, as
+    /// GOD-20 filed it); the checker's ask kinds decide it (<see cref="ResultViews.NeedsInput(FixKind)"/>, the same test
+    /// <see cref="PaneJobs.JobOf"/> files a job under Needs input by).</summary>
+    [Fact]
+    public void The_rules_in_review_split_once_between_needs_input_and_architect_review()
+    {
+        foreach (var kind in Enum.GetValues<FixKind>())
+        {
+            var card = new FixCard("k", kind, "h", null, null, [], []);
+            if (PaneJobs.JobOf(card) is { } job)
+                Assert.Equal(ResultViews.NeedsInput(kind), job != Job.Review);
+        }
+        Assert.False(ResultViews.NeedsInput(FixKind.OpenQuestion));
+        foreach (var (name, _, m) in Apartments())
+        {
+            var work = m.Views!.Work;
+            var input = PaneTree.FilterRules(PaneFilter.NeedsInput, work)!;
+            var review = PaneTree.FilterRules(PaneFilter.Review, work)!;
+            Assert.False(input.Overlaps(review), name);
+            Assert.Equal(work.FromYou.Count + work.ByHand.Count, input.Count + review.Count);
+            Assert.False(input.Overlaps(work.Fails) || review.Overlaps(work.Fails) || work.Passes.Overlaps(input) || work.Passes.Overlaps(review), name);
+        }
+    }
+
+    /// <summary>A row the checker decided isn't one Gordium left unchecked: "○ Doesn't apply" and "= Met as you stated",
+    /// grouped apart from what isn't checked, never headed "– Not checked" (PaneTree.cs before GOD-121); "–" means only that
+    /// Gordium didn't check it.</summary>
+    [Fact]
+    public void A_row_that_doesnt_apply_or_is_met_as_stated_says_so_never_not_checked()
+    {
+        var na = new TreeMark(RowStatus.NotChecked, null, 0, PaneTree.NotApplicableWhy);
+        var met = new TreeMark(RowStatus.NotChecked, null, 0, PaneTree.MetAsStatedWhy);
+        var not = new TreeMark(RowStatus.NotChecked, null, 0);
+        Assert.Equal("○ Doesn't apply", PaneTree.StatusText(na, false));
+        Assert.Equal("= Met as you stated", PaneTree.StatusText(met, false));
+        Assert.Equal("– Not checked", PaneTree.StatusText(not, false));
+        Assert.Null(PaneTree.WhyWords(na));                    // its word says it: no second line saying it again
+        Assert.Equal(PaneTree.MetAsStatedWhy, PaneTree.WhyWords(met));
+        var seen = 0;
+        foreach (var (name, _, m) in Apartments())
+        {
+            var lay = Layout(m, AllOpen(m, PaneFilter.All));
+            foreach (var e in lay.OfType<ListRowEntry>().Where(e => e.Row.Row.Verdict is Verdict.NotApplicable or Verdict.MetAsStated))
+            {
+                seen++;
+                Assert.DoesNotContain("Not checked", PaneTree.StatusText(e.Mark!, false), StringComparison.Ordinal);
+            }
+            // a group of them says the same (it was headed "– Not checked")
+            foreach (var g in lay.OfType<IssueGroupEntry>().Where(g => g.Group.Rows.All(r => r.Verdict is Verdict.NotApplicable or Verdict.MetAsStated)))
+                Assert.DoesNotContain("Not checked", IssueGroups.Head(g.Group, false), StringComparison.Ordinal);
+            output.WriteLine($"{name}: {seen} rows that don't apply or are met as stated");
+        }
+        Assert.True(seen > 0);
+    }
+
+    /// <summary>What Gordium checks is said from what the check covered (Ben, 2026-12-21: never typed in): the code books'
+    /// chapters and articles holding rules, by name, runs of numbers joined; a chapter brought in (Luke's Chapter 29,
+    /// GOD-104) is named by itself.</summary>
+    [Fact]
+    public void What_gordium_checks_is_said_from_what_the_check_covered_and_a_chapter_brought_in_changes_it()
+    {
+        Assert.Equal("Building Code", CalmPane.ShortBookName("2025 Building Code of New York State (BCNYS)"));
+        Assert.Equal("Zoning", CalmPane.ShortBookName("City of Ithaca Code, Chapter 325 Zoning (full text)"));
+        Assert.Equal("Residential Code", CalmPane.ShortBookName("2025 Residential Code of New York State (RCNYS)"));
+        foreach (var (name, _, m) in Apartments())
+        {
+            var v = m.Views!;
+            var line = CalmPane.ScopeLine(v);
+            Assert.NotNull(line);
+            output.WriteLine($"{name}: {line}");
+            Assert.EndsWith(" The rest of each code book is not part of this check.", line, StringComparison.Ordinal);
+            // each chapter or article it names holds a rule in the tree, and each one that does is named
+            foreach (var book in v.Code.Where(b => !b.Greyed))
+                foreach (var c in book.Children.Where(c => c.Level == CodeLevel.Chapter && c.Number is { Length: > 0 }))
+                    if (!c.Greyed)
+                        Assert.Matches($@"\b{Regex.Escape(c.Number!)}\b|\d+–\d+", line);
+            // a chapter brought in (Chapter 29 of the Building Code: rules of its own) is named, the rest unchanged
+            var bc = v.Code.First(b => b.Title.Contains("Building Code", StringComparison.Ordinal) && !b.Greyed);
+            var ten = bc.Children.ToList().FindLastIndex(c => c.Number == "10");
+            if (ten < 0)
+                continue;
+            var row = bc.Children[ten].Children.SelectMany(Rows).First();
+            var ch29 = new CodeNode(CodeLevel.Chapter, "29", "PLUMBING SYSTEMS", null, CodeState.Review, "1 rule needs review", false, [], [row])
+            { Kind = "chapter" };
+            var more = v with { Code = [.. v.Code.Select(b => ReferenceEquals(b, bc) ? b with { Children = [.. bc.Children.Take(ten + 1), ch29, .. bc.Children.Skip(ten + 1)] } : b)] };
+            var after = CalmPane.ScopeLine(more)!;
+            Assert.NotEqual(line, after);
+            Assert.Contains("chapters 3–10 and 29", after, StringComparison.Ordinal);
+            Assert.Equal(line, after.Replace("chapters 3–10 and 29", "chapters 3–10", StringComparison.Ordinal));
+            if (name == "twelve-unit")
+                Assert.Equal("Gordium checks rules from Zoning articles II and V and Building Code chapters 3–10. "
+                             + "The rest of each code book is not part of this check.", line);
+        }
+        // nothing covered: nothing said
+        Assert.Null(CalmPane.ScopeLine(new ResultViewsModel("", "", [], [])));
+    }
+
+    private static IEnumerable<ResultRow> Rows(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Rows));
+}

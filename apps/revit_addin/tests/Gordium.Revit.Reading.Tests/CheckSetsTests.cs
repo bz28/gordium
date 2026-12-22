@@ -379,8 +379,8 @@ public sealed class CheckSetsTests
                         partial, StringComparison.Ordinal);
         Assert.DoesNotContain("turn every topic on", partial, StringComparison.Ordinal);
 
-        Assert.DoesNotContain("<p id=\"state\"><b>Complies</b></p>", partial, StringComparison.Ordinal);
-        Assert.Contains("<p id=\"state\"><b>Complies</b></p>", ComplianceSummary.Html(allComply, "House", at, at), StringComparison.Ordinal);
+        Assert.DoesNotContain($"<p id=\"state\"><b>{CalmPane.ComplyTitle}</b></p>", partial, StringComparison.Ordinal);
+        Assert.Contains($"<p id=\"state\"><b>{CalmPane.ComplyTitle}</b></p>", ComplianceSummary.Html(allComply, "House", at, at), StringComparison.Ordinal);
     }
 
     [Fact]

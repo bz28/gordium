@@ -69,7 +69,9 @@ public static class HandSections
         Name((e ?? throw new ArgumentNullException(nameof(e))).Section)
         + (e.Done ? ", reviewed by you, still open" : "") + (e.Stale ? ", out of date" : "");
 
-    /// <summary>The rules with a call for the architect to make (a <see cref="FixKind.Decide"/> ask on a place in review):
+    /// <summary>The rules with a call for the architect to make (a <see cref="FixKind.Decide"/> ask on a place in review), or
+    /// an open question about the law (<see cref="FixKind.OpenQuestion"/>: since GOD-121 its rule is Architect review's, as
+    /// GOD-20 filed it, never one to check by hand in a section):
     /// each is an item of its own under Architect review, in no section, so a section's tick never ticks it. It is done
     /// only once each of its places is ticked "Reviewed" on its own, and a tick given before its call came up
     /// never counts: the call is in that place's fingerprint (<see cref="HandChecks.KeyOf"/>, review round 5).</summary>
@@ -81,7 +83,7 @@ public static class HandSections
         if (!work.Told)
             return rules;
         foreach (var g in model.WholeFix ?? model.Fix)
-            foreach (var c in g.Cards.Where(c => c.Kind == FixKind.Decide))
+            foreach (var c in g.Cards.Where(c => c.Kind is FixKind.Decide or FixKind.OpenQuestion))
                 foreach (var r in c.Rows.Where(r => r.Verdict == Gordium.Worker.Verdict.NeedsReview && !work.LawsDown.Contains(r.RuleKey)))
                     if (work.ByHand.Contains(r.RuleKey))
                         rules.Add(r.RuleKey);

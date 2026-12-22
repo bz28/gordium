@@ -1206,7 +1206,7 @@ public sealed class EntryView : C.Border
         foreach (var f in PaneTree.Filters)
         {
             var status = PaneTree.ColourOf(f);
-            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts, e.Jobs) }, Caption);
+            var words = Typed(new C.TextBlock { Text = PaneTree.ChipWords(f, e.Counts) }, Caption);
             var chosen = e.Filter == f;
             // the chosen button filled with its status's colour, its words on it; the others in their colour, words and
             // frame (the design of 2026-12-14). Once stale, muted: never the pass green (nor any status colour) over
@@ -1240,7 +1240,7 @@ public sealed class EntryView : C.Border
                 chip.Padding = new W.Thickness(0);
                 chip.BorderThickness = new W.Thickness(0);
             }
-            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen, e.Jobs));
+            W.Automation.AutomationProperties.SetName(chip, PaneTree.ChipName(f, e.Counts, e.Stale, chosen));
             var pressed = f;
             chip.Click += (_, a) =>
             {
@@ -1588,7 +1588,7 @@ public sealed class EntryView : C.Border
         {
             Content = Blockers.OpenWords(b), Padding = new W.Thickness(8, 0, 8, 0), Margin = new W.Thickness(0, 4, 0, 0),
             HorizontalAlignment = W.HorizontalAlignment.Right, Focusable = false, Tag = BlockerOpenTag,
-            ToolTip = $"Show the results that wait on this under {PaneTree.FilterWord(Blockers.FilterOf(b.Job))}",
+            ToolTip = $"Show the results that wait on this under {PaneTree.FilterWord(b.Filter)}",
         };
         open.Click += (_, a) =>
         {
@@ -1856,7 +1856,7 @@ public sealed class EntryView : C.Border
             q.ToolTip = quote;
             text.Children.Add(q);
         }
-        if (mark is { Why: { } why })
+        if (mark is not null && PaneTree.WhyWords(mark) is { } why)
             text.Children.Add(Muted(why, top: 2));
 
         // line 3: the section on its own line (muted, trimmed, the whole on hover), Show at its right, and before it

@@ -22,7 +22,9 @@ public enum Job
     Review,
 }
 
-/// <summary>The jobs the results hold, counted as jobs (plan A4: "count tasks, not rules"): the rules that fail, the
+/// <summary>The jobs the results hold, counted as jobs (plan A4's "count tasks, not rules"; since GOD-121, Ben 2026-12-21, every
+/// filter button, tree line, list, verdict line, the Summary and Excel count rules: <see cref="PaneTree.FilterRules"/>; these
+/// counts are what each result asks, by kind, for its row's word and the blockers): the rules that fail, the
 /// building checklist's lines still asked, the questions, the fixes in the model by cause (103 doors and windows asked of
 /// one twelve-unit building are some twenty fixes), the rules left to the architect's review, and the rules that pass.
 /// Every count is of the checker's own asks (<see cref="FixCard"/>, one per ask key) and verdicts (<see cref="RuleWork"/>):
@@ -39,18 +41,12 @@ public sealed record JobCounts(int Fail, int Checklist, int Questions, int Fixes
 {
     public static JobCounts Zero { get; } = new(0, 0, 0, 0, 0, 0);
 
-    /// <summary>What the "Needs input" button counts (GOD-20): the checklist lines, questions and fixes, each once.</summary>
+    /// <summary>The checklist lines, questions and fixes, each once: the things to put in the model.</summary>
     public int NeedsInput => Checklist + Questions + Fixes;
-
-    /// <summary>The things to do: every job but a fail or a pass (the two buttons' counts added).</summary>
-    public int ToDo => NeedsInput + Review;
 
     /// <summary>Of <see cref="Review"/>, the law sections of rules to check by hand still open (<see cref="HandSections"/>:
     /// a section counted once, reviewed or not: GOD-30).</summary>
     public int Sections { get; init; }
-
-    /// <summary>The things to do but those sections: what the line says as "N to do".</summary>
-    public int Items => ToDo - Sections;
 
     /// <summary>The count of one job.</summary>
     public int Of(Job j) => j switch
@@ -147,7 +143,7 @@ public static class PaneJobs
     /// under the filter (in their section's "Reviewed by you"). An answer that tells nothing apart (an older checker:
     /// <see cref="RuleWork.Told"/> false, every row a card of its own, none to check by hand) asks nothing the pane can
     /// tell apart: each of its results in review is architect review (review round 1 of GOD-20: they were reachable
-    /// under All alone), its line still saying its rules in review (<see cref="Line"/>).</summary>
+    /// under All alone), the verdict line saying its rules in review (<see cref="CalmPane.CountLine"/>).</summary>
     public static JobTally Of(ResultViewsModel model, HandChecks? checks = null)
     {
         ArgumentNullException.ThrowIfNull(model);
@@ -233,50 +229,4 @@ public static class PaneJobs
 
     /// <summary>What a law section of rules to check by hand is counted under (never a rule key: those have no unit separator).</summary>
     private const string SectionItem = "\u001fsection:";
-
-    /// <summary>"36 sections to review" (GOD-20; GOD-30 says review).</summary>
-    public static string SectionsWords(int n) => n == 1 ? "1 section to review" : $"{n} sections to review";
-
-    /// <summary>"20 on the checklist", "2 questions", "20 fixes", "33 for architect review": a job's count in words.</summary>
-    public static string Words(Job j, int n) => j switch
-    {
-        Job.Checklist => $"{n} on the checklist",
-        Job.Question => n == 1 ? "1 question" : $"{n} questions",
-        Job.Fix => n == 1 ? "1 fix" : $"{n} fixes",
-        _ => $"{n} for architect review",
-    };
-
-    /// <summary>The pane's counts after the verdict, in jobs (plan A4): "2 fail · 227 to do · 8 not checked" (the passes
-    /// are the ✓ button's, beside it). "N to do" is exactly the two job buttons' counts added (Needs input and Architect
-    /// review, GOD-20; Ben, 2026-12-20: the counts add up on screen), so nothing is counted twice or left out. Zero counts
-    /// are left out. The Summary, Excel and the ribbon's badge keep the rule counts (a permit's record counts rules); the
-    /// verdict is the same everywhere.</summary>
-    /// <remarks><paramref name="reviewDone"/>: the rules the architect ticked Reviewed, which stay in Architect review's count (GOD-30: a tick never
-    /// changes a count) and are still open: said ("2 rules reviewed by you": say review, Ben 2026-12-19), never left out of the line (A4's review round 2).</remarks>
-    public static string Line(RuleWork work, JobCounts jobs, int reviewDone = 0)
-    {
-        ArgumentNullException.ThrowIfNull(work);
-        ArgumentNullException.ThrowIfNull(jobs);
-        var parts = new List<string>();
-        if (work.Fails.Count > 0)
-            parts.Add(work.Fails.Count == 1 ? "1 fail" : $"{work.Fails.Count} fail");
-        // an older checker that sends no asks: nothing is told apart, so its rules in review are said as rules
-        if (!work.Told && work.FromYou.Count > 0)
-            parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "needs" : "need")} review");
-        else if (jobs.ToDo > 0)
-            parts.Add($"{jobs.ToDo} to do");
-        else if (work.FromYou.Count > 0)
-            // a safety net: since GOD-20 every result waiting on the architect has a job, so this shouldn't be reached;
-            // were one ever left without, its rules are said, never hidden
-            parts.Add($"{RuleCounts.RulesWords(work.FromYou.Count)} {(work.FromYou.Count == 1 ? "waits" : "wait")} on you");
-        if (reviewDone > 0)
-            parts.Add($"{RuleCounts.RulesWords(reviewDone)} reviewed by you");
-        var notCheckedRules = work.NotChecked.Count - work.NotCheckedBooks.Count;
-        if (notCheckedRules > 0)
-            parts.Add($"{notCheckedRules} not checked");
-        parts.AddRange(work.NotCheckedBooks);
-        if (work.LawsDown.Count > 0)
-            parts.Add(work.LawsDown.Count == 1 ? "1 law didn't run" : $"{work.LawsDown.Count} laws didn't run");
-        return string.Join(" · ", parts);
-    }
 }
