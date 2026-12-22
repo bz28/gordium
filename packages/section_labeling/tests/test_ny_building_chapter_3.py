@@ -5,6 +5,7 @@ never run into their numbers.
 """
 
 import json
+import re
 
 import yaml
 
@@ -81,3 +82,38 @@ def test_the_hazard_tables_keep_every_number_a_note_letter_or_a_ring_ran_into():
         assert [n for n in numbers if n not in read[pid]["numbers"]] == [], pid
     assert (len(read["Table 307.1(1)"]["numbers"]), len(read["Table 307.1(2)"]["numbers"]),
             len(read["Table 307.1.1"]["numbers"])) == (206, 43, 19)
+
+
+def test_a_definition_printed_only_in_roman_type_says_so():
+    """Section 201.1 gives the defined meaning to italic words only, so a term no brought-in piece prints in italics
+    is not "by the book's italics" (review round 1): its label's note says roman type."""
+    used = {u.removeprefix("202:") for p in PIECES.values() for u in p.get("uses") or []}
+    new = {pid for pid, e in LABELS.items() if pid.startswith("202:")
+           and "2026-12-22_ny_building_chapter_3.md" in " ".join(e["notes"].split())}
+    roman = {pid for pid in new if pid.removeprefix("202:") not in used}
+    assert (len(new), len(roman)) == (30, 9)
+    for pid in new:
+        assert ("roman type" in LABELS[pid]["notes"]) == (pid in roman), pid
+        assert ("by the book's italics" in LABELS[pid]["notes"]) == (pid not in roman), pid
+
+
+def test_words_read_as_numbers_are_flagged():
+    """The number reader takes "by 10 in accordance with" as 10 inches and "living quarters" as a fraction; both
+    readings go through it, so they agree on the error, and only a flag says so (review round 1)."""
+    read = yaml.safe_load((NY / "text_verification.yaml").read_text(encoding="utf-8"))["pieces"]
+    for pid, wrong in {"Table 307.1(1)": "10 inch", "Table 307.1(2)": "10 inch", "310.3": "quarters",
+                       "310.4": "quarters"}.items():
+        assert wrong in read[pid]["numbers"], pid
+        assert any(f"'{wrong}' is no" in " ".join(flag.split()) for flag in read[pid]["flags"]), pid
+
+
+def test_the_plan_links_only_files_that_exist_and_leaves_accumulatively_open():
+    """Review round 1: the plan linked a file on an unmerged branch, and stated how the two increases combine
+    ("shall be applied accumulatively") as fact, with no source."""
+    plan = REPO / "docs" / "decisions" / "2026-12-22_ny_building_chapter_3.md"
+    text = plan.read_text(encoding="utf-8")
+    links = [x for x in re.findall(r"\]\(([^)#]+)", text) if not x.startswith("http")]
+    assert links and [x for x in links if not (plan.parent / x).exists()] == []
+    assert '"shall be applied accumulatively"' in text and "not settled here" in text and "multiply" not in text
+    assert "space_occupant_load" in text and "None exists yet" not in text
+    assert "part of 1 of its 16 pages" in text

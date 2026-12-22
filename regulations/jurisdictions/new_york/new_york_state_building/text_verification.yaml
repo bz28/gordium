@@ -5205,6 +5205,8 @@ pieces:
       of liquid''; ''3.9 inch'' (<=): ''burning velocity of 3.9 inches per second (10 cm/s) or less''; the recorded words
       miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right.
       Used by no rule.'
+    - '''10 inch'' is no length: note l says to divide the amount in pounds ''by 10 in accordance with'' a section, and numbers.py
+      reads its ''in'' as inches (both readings go through it, so they agree). No rule may use it (review round 1).'
   Table 307.1(2):
     piece_sha256: b2272c752fb5a681d7926be1caeb8bd89efd81c0e279f91afe4c058d396dd7e1
     numbers:
@@ -5340,6 +5342,9 @@ pieces:
     - none
     - none
     - none
+    flags:
+    - '''10 inch'' is no length: note i says to divide the amount in pounds ''by 10 in accordance with'' a section, and numbers.py
+      reads its ''in'' as inches (both readings go through it, so they agree). No rule may use it (review round 1).'
   307.1.1:
     piece_sha256: 33afe0935cd384b1b6888c219f5eb23afc970a8c04282b367fee2bd00b95a542
     numbers: []
@@ -5983,6 +5988,9 @@ pieces:
     - none
     - '>'
     - '>'
+    flags:
+    - '''quarters'' is no number: ''Emergency services living quarters'', which numbers.py reads as a fraction (both readings
+      go through it, so they agree). No rule may use it (review round 1).'
   '310.4':
     piece_sha256: 5becd097cf76b916924809760757da48db8985374f36838e1e0522dde4b9d134
     numbers:
@@ -6016,6 +6024,9 @@ pieces:
     - <=
     - <=
     - <=
+    flags:
+    - '''quarters'' is no number: ''Emergency services living quarters'', which numbers.py reads as a fraction (both readings
+      go through it, so they agree). No rule may use it (review round 1).'
   310.4.1:
     piece_sha256: 37f5cb08816f049286cec521ab3246e15bb178c3635369508ce3a0f06eeb4807
     numbers:
