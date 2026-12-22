@@ -1301,7 +1301,7 @@ def _check_state_law(site: dict, facts: dict, place_here, chosen: set, report_pa
                     "code": "; ".join(b["title"] for b in code_books.books(place_here) if b["key"] in chosen),
                     "draft": present.DRAFT, "lot": "", "grade": "", "actions": [], "main": None, "sources": []},
          "groups": []}
-    egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here))
+    egress.add_to_view(v, law, place_here.name, zoning_title=code_books.zoning_title(place_here, facts))
     v["code_books"] = code_books.listed(place_here, chosen, law.get("ran"))
     try:                             # a hint for the high-rise question only, never a value (high_rise_hint.py)
         from design_checker import high_rise_hint

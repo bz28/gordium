@@ -46,6 +46,16 @@ internal sealed class CheckRun
     /// <summary>The document this check reads.</summary>
     internal Document Doc { get; }
 
+    /// <summary>The checked project's name for the error screen's header, or null when Revit can't say it (closed).</summary>
+    internal string? ProjectName
+    {
+        get
+        {
+            try { return Doc.IsValidObject ? Doc.Title : null; }
+            catch (Exception) { return null; }          // never out of the failure's own path
+        }
+    }
+
     /// <summary>The log line (Revit's thread only: the pool thread hands its figures over through the answer's action).</summary>
     internal Dictionary<string, object?> Log { get; } = new();
 
@@ -209,7 +219,7 @@ internal sealed class CheckRun
         }
         End("failed");
         ResultsPane.Failed(CheckFailures.NotStarted($"Revit didn't take {what}: nothing was checked.", afterRead: Prepared is not null)
-                                         .After(ClearPrefills.StatusLine(MarksAdded, Clear), Wrote));   // after a read: what it wrote
+                                         .After(ClearPrefills.StatusLine(MarksAdded, Clear), Wrote) with { Project = ProjectName });   // after a read: what it wrote
     });
 
     /// <summary>Cancels the running check (the panel's Cancel, or the project read closing; on Revit's thread, no API

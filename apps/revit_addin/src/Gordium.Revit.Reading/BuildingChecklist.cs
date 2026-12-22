@@ -307,7 +307,7 @@ public sealed record BasementShown(string? Level, double Elevation, int Rooms)
 {
     /// <summary>"The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms".</summary>
     public string Words =>
-        $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it by hand.";
+        $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it yourself.";
 
     /// <summary>The answer's <c>basement_shown</c>, or null: none sent (an older worker, nothing below the way in), or
     /// one not read.</summary>

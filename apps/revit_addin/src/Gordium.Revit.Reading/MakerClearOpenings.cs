@@ -227,7 +227,7 @@ public static class ClearPrefills
                 // the write just failed: the type is still empty, and is never said to be filled or to fill
                 return new(e.TypeUniqueId!, label, PrefillState.NotFilled,
                     $"{label}: Gordium couldn't write its clear opening from {entry.Maker} {entry.FormulaPage} ({writeFailed}): " +
-                    $"fill it by hand from {entry.Maker}'s tables ({entry.Url}); until then its clear opening needs review.");
+                    $"fill it in from {entry.Maker}'s tables ({entry.Url}); until then its clear opening needs review.");
             return new(e.TypeUniqueId!, label, PrefillState.Fill, Line(label, entry, done: false) + ask, f.Width, f.Height, f.Source);
         }
         if (!gordiums)
@@ -254,7 +254,7 @@ public static class ClearPrefills
     /// <summary>The dialog's first words: the types just filled, or why the write failed (empty when there was none).</summary>
     public static string Head(int filled, string? failed) =>
         failed is not null
-        ? $"Gordium couldn't write the makers' clear openings ({failed}): fill them by hand from the maker's tables; until " +
+        ? $"Gordium couldn't write the makers' clear openings ({failed}): fill them in from the maker's tables; until " +
           "then their clear opening needs review.\n\n"
         : filled == 0 ? ""
         : $"Gordium filled the maker's clear opening of {(filled == 1 ? "1 window type" : $"{filled} window types")} " +
@@ -265,7 +265,7 @@ public static class ClearPrefills
     public static string OnScreen(string words)
     {
         ArgumentNullException.ThrowIfNull(words);
-        return Regex.Replace(words, @"(Gordium couldn't write the makers' clear openings) \(.*\)(: fill them by hand)", "$1$2",
+        return Regex.Replace(words, @"(Gordium couldn't write the makers' clear openings) \(.*\)(: fill them in)", "$1$2",
                              RegexOptions.Singleline | RegexOptions.CultureInvariant);
     }
 
