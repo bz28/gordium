@@ -79,6 +79,11 @@ public sealed record InteriorRecords
     /// part of a story's floor); null when they couldn't be listed (then no story's floors pass).</summary>
     public IReadOnlyList<OtherElement>? RoofElements { get; init; }
 
+    /// <summary>How many elements in the Roofs category aren't a <c>RoofBase</c> (an in-place roof, a DirectShape from an
+    /// import), whose ratings aren't read (GOD-100: then Table 601's roof construction isn't measured); null when they
+    /// couldn't be counted.</summary>
+    public int? OtherRoofs { get; init; }
+
     /// <summary>Every Generic Model and Mass at least <see cref="FireRatings.TallFeet"/> tall (the Stack B eval's probe:
     /// one may be a bearing wall, whose rating isn't read); null when they couldn't be listed (then no wall row
     /// passes on every wall).</summary>
@@ -195,7 +200,13 @@ public sealed record FloorElement(string UniqueId, string? FireRating, string? L
 /// a bearing wall whose rating isn't read. Its <c>UniqueId</c>, its level's, its phase demolished and design option
 /// (never one not in the design checked).</summary>
 public sealed record OtherElement(string UniqueId, string? LevelId, string? PhaseDemolished = null,
-                                  string? DesignOption = null);
+                                  string? DesignOption = null, string? FireRating = null, string? TypeName = null,
+                                  IReadOnlyList<IReadOnlyList<IReadOnlyList<Xyz>>>? Faces = null);
+// FireRating, TypeName, Faces: a roof's only (GOD-100): its type's Gordium: Roof fire rating as typed (Revit's roof
+// types carry no Fire Rating: FIRE_RATING is null on every RoofType, checked live in Revit 2027.4, 2026-12-21), null
+// when blank; its type's name; its top faces' edge loops (HostObjectUtils.GetTopFaces), in internal coordinates, null
+// where they couldn't be read. Table 601's roof construction passes only where every roof is rated and the rated roofs
+// and floors above each story cover it
 
 /// <summary>A level (<c>Level</c>): its <c>UniqueId</c>, <c>Name</c> and <c>ProjectElevation</c> (internal).</summary>
 public sealed record LevelRecord(string UniqueId, string Name, double Elevation);

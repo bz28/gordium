@@ -100,9 +100,17 @@ public static class FireRatings
         {
             var roofList = new JsonArray();
             foreach (var r in roofs.Where(r => InDesign(r.PhaseDemolished, r.DesignOption)).OrderBy(r => r.UniqueId, StringComparer.Ordinal))
-                roofList.Add(new JsonObject { ["id"] = r.UniqueId, ["level"] = r.LevelId });
+                roofList.Add(new JsonObject
+                {
+                    ["id"] = r.UniqueId, ["level"] = r.LevelId, ["fire_rating"] = r.FireRating, ["type"] = r.TypeName,
+                    ["faces"] = Faces(r.Faces),
+                });
             out_["roofs"] = roofList;
         }
+        // the roofs that aren't Revit roofs (in-place, imported), whose ratings aren't read (GOD-100): left out where
+        // they weren't counted, so no roof construction passes on what can't be seen
+        if (records.OtherRoofs is { } otherRoofs)
+            out_["roofs_other"] = otherRoofs;
         // their ids, so the row's card lists them (review round 1 of the Stack B eval fixes; was a count)
         if (records.TallGenericOrMass is { } tall)
             out_["generic_or_mass"] = new JsonArray(tall.Where(t => InDesign(t.PhaseDemolished, t.DesignOption))

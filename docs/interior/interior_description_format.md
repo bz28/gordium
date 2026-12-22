@@ -428,7 +428,9 @@ fire_ratings:
   floors:                    # every floor, by id
   - {id: f-1, fire_rating: null, level: L1, faces: [[[[0, 0], [30, 0], [30, 27], [0, 27]]]], type: "Slab 6in"}
   roofs:                     # every roof, by id (optional: not read, no story's floors pass)
-  - {id: r-1, level: ROOF}
+  - {id: r-1, level: ROOF, fire_rating: "1 hr", type: "Roof 1hr", faces: [[[[0, 0], [30, 0], [30, 27], [0, 27]]]]}
+  roofs_other: 0             # Roofs-category elements that aren't Revit roofs (in-place, imported) (optional: not
+                             # read, the roofs' rating isn't measured)
   generic_or_mass: [g-1]     # Generic Models and Masses 6 ft tall or more, by id (optional: not read, no every-wall
                              # rating; a count is read as before)
 ```
@@ -461,7 +463,14 @@ fire_ratings:
   fixes). A level with no inner outline, or more than one, or any floor with no faces (an add-in before them) leaves
   it unmeasured.
 - `roofs`: a roof on a level below the top story may be part of a story's floor, so every floor's rating isn't measured
-  while one stands, or while the roofs aren't sent.
+  while one stands, or while the roofs aren't sent. Each roof's `fire_rating` is its type's Gordium: Roof fire rating
+  (Revit's roof types have no Fire Rating: `FIRE_RATING` is null on every RoofType, checked live in Revit 2027.4), read
+  as a wall's is; `faces` its top faces in plan, as a floor's (GOD-100). Table 601's roof construction is measured
+  (`table_601_roofs_least_hours`: the least of every roof and every floor above the lowest level that may be a story)
+  only where every one of them is read, `roofs_other` is 0, and over each level that may be a story the rated roofs on
+  its level or above and the rated floors above it, joined and cut to its `inner` outline, cover 95% of it.
+- `roofs_other`: how many Roofs-category elements aren't Revit roofs (an in-place roof, a DirectShape from an import),
+  whose ratings aren't read: any, or not sent, and the roofs' rating isn't measured.
 - `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;
   an add-in before them sent how many). One may be a bearing wall
   whose rating isn't read, so neither every-wall rating is measured while any stands, or while it isn't sent (the

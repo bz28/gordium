@@ -30,13 +30,21 @@ read, so a fail rests on an element the model marks bearing. Curtain walls are l
   open parking story with
   nothing drawn below the lowest drawn story is a story under its floor); the upper floors' least, of
   those above the lowest story and at most the highest (a slab on the ground needs no rating, and a roof drawn as a
-  floor above the stories is a roof's: neither is ever a fail)."""
+  floor above the stories is a roof's: neither is ever a fail).
+- Roofs (GOD-100): every roof's least, with every Floor above the lowest level that may be a story (a roof drawn as a
+  floor, or a floor that is a lower wing's roof, is roof construction too; a floor needs at least what a roof does in
+  every column of Table 601, so counting floors can only hold a roof back), measured only where every roof's type's
+  Gordium: Roof fire rating and every such floor's Fire Rating is read, no roof is in-place or imported (`roofs_other`,
+  0), and over every level that may be a story the rated roofs (on its level or above) and rated floors (above it),
+  joined and cut to its inside outline, cover COVER_SHARE of it: a story whose roof isn't drawn as rated Roof or Floor
+  elements is never passed. Revit's roof types carry no Fire Rating (FIRE_RATING is null on every RoofType, checked
+  live in Revit 2027.4, 2026-12-21), so the add-in reads Gordium's own mark on the roof type."""
 
 from model_measurement.fire_rating import minutes
 
 NAMES = ("table_601_exterior_walls_least_hours", "table_601_exterior_bearing_walls_least_hours",
          "table_601_interior_walls_least_hours", "table_601_interior_bearing_walls_least_hours",
-         "table_601_floors_least_hours", "table_601_upper_floors_least_hours")
+         "table_601_floors_least_hours", "table_601_upper_floors_least_hours", "table_601_roofs_least_hours")
 # the add-in's reasons the ratings weren't sent (its `fire_ratings_not_read`), by measure, for a row's words only
 # (each_part._measures_why), never a formula's (review round 2)
 NOT_READ = "_table_601_not_read"
@@ -90,6 +98,12 @@ FIX_WORDS = {
     "outlines_sent": "update the Gordium add-in: this one doesn't send the floors' outlines",
     "level": "the add-in sent a level Gordium can't read: re-run the check with the current add-in",
     "nothing": "draw them as Revit Walls and Floors",
+    # the roofs (GOD-100)
+    "roof_rating": "set each roof type's Gordium: Roof fire rating (Revit's roof types have no Fire Rating of their "
+                   "own): select the roof, Edit Type, Gordium: Roof fire rating, e.g. \"1 hr\"",
+    "roof_redraw": "re-draw each as a Revit Roof with its rated type (an in-place or imported roof's rating isn't read), "
+                   "or keep it out of the design checked",
+    "roofs_drawn": "draw the roof over each story as Roof elements (or Floors) with their ratings set",
 }
 SAY_TYPES = 3                        # a reason names this many types at most
 SAID = (NOT_READ, REASONS, ELEMENTS, FIXES)  # never a value a caller sends
@@ -290,6 +304,7 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
         out["table_601_floors_least_hours"] = min(hours)
     elif not floors:
         say(floors_least, "no floor is read", fix="nothing")
+    _roofs(block, interior, floors, hours, elevation, stories, names, say, out)
     if elevation and stories:
         # above the lowest story and at most the highest: never a slab on the ground (or under a footing level drawn
         # below it), never a roof drawn with the floor tool on a roof level above the stories (review round 1)
@@ -300,6 +315,84 @@ def _read(interior) -> tuple[dict, dict, dict, dict]:
             out["table_601_upper_floors_least_hours"] = min(upper)
     return (out, {n: w for n, w in why.items() if n not in out}, {n: v for n, v in ids.items() if n not in out and v},
             {n: v for n, v in fixes.items() if n not in out and v})
+
+
+def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say, out) -> None:
+    """table_601_roofs_least_hours (module words, GOD-100), into `out`, or its reasons through `say`."""
+    least = ("table_601_roofs_least_hours",)
+    held = []                            # any reason said holds the measure out
+
+    def say(names, words, items=(), fix="rating", _say=say):
+        held.append(words)
+        _say(names, words, items, fix)
+
+    roofs = block.get("roofs")
+    if not isinstance(roofs, list) or any(not isinstance(r, dict) for r in roofs):
+        say(least, "the roofs weren't read", fix="not_counted")
+        return
+    hours = [_hours(r.get("fire_rating")) for r in roofs]
+    blank = [r for r, h in zip(roofs, hours) if h is None]
+    if blank:
+        say(least, f"{_count(len(blank), 'roof has', 'roofs have')} no Gordium: Roof fire rating read on "
+            f"{_its(blank)}{_types(blank)}", blank, fix="roof_rating")
+    other = block.get("roofs_other")
+    if type(other) is not int:
+        say(least, "the roofs that aren't Revit roofs weren't counted", fix="not_counted")
+    elif other > 0:
+        say(least, f"{_count(other, 'in-place or imported roof', 'in-place or imported roofs')}: "
+            f"{'its rating isn' if other == 1 else 'their ratings aren'}'t read", fix="roof_redraw")
+    if not elevation or not stories:
+        say(least, "the levels aren't read", fix="level")
+        return
+    maybe = sorted({round(z, 6) for z in stories + _unmarked(interior, elevation)})
+    lowest = maybe[0]
+    # every floor above the lowest level that may be a story is roof construction where nothing stands over it: each
+    # must be read, and counts in the least (a floor needs at least a roof's rating in every column)
+    above = [(f, h) for f, h in zip(floors, floor_hours)
+             if isinstance(f.get("level"), str) and f["level"] in elevation and elevation[f["level"]] > lowest + 1 / 16]
+    unread = [f for f in floors if not isinstance(f.get("level"), str) or f["level"] not in elevation]
+    blank_floors = [f for f, h in above if h is None]
+    if blank_floors or unread:
+        said = blank_floors + unread
+        say(least, f"{_count(len(said), 'floor above the lowest story has', 'floors above the lowest story have')} "
+            f"no Fire Rating or level read{_types(said)}: a floor may be a roof", said)
+    roof_shapes = [_shape(r, interior) for r in roofs]
+    unshaped = [r for r, g in zip(roofs, roof_shapes) if g is None]
+    if unshaped:
+        say(least, _count(len(unshaped), "roof's outline wasn't", "roofs' outlines weren't") + f" read{_types(unshaped)}",
+            unshaped, fix="shape")
+    floor_shapes = [_shape(f, interior) for f in floors]
+    inside = _inside(interior, elevation)
+    drawn = {round(z, 6) for z in stories}
+    short, bare, unoutlined = [], [], []
+    from shapely.ops import unary_union
+    for z in maybe:
+        outline = inside.get(z)
+        if outline is None:
+            (unoutlined if z in drawn else bare).append(z)
+            continue
+        # over the story: a rated roof on its level or above, a rated floor above it
+        cover = [g for r, h, g in zip(roofs, hours, roof_shapes) if h is not None and g is not None
+                 and isinstance(r.get("level"), str) and r["level"] in elevation and elevation[r["level"]] > z - 1 / 16]
+        cover += [g for f, h, g in zip(floors, floor_hours, floor_shapes) if h is not None and g is not None
+                  and isinstance(f.get("level"), str) and f["level"] in elevation and elevation[f["level"]] > z + 1 / 16]
+        covered = unary_union(cover).intersection(outline).area if cover else 0.0
+        if covered < COVER_SHARE * outline.area:
+            short.append(z)
+    if short:
+        said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in short)
+        say(least, f"what is over {said} isn't all drawn as rated Roof or Floor elements", fix="roofs_drawn")
+    if bare:
+        said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in bare)
+        say(least, f"{said} {'has' if len(bare) == 1 else 'have'} no rooms or outline read but counts as a story, so "
+            "its roof can't be checked", fix="not_a_story")
+    if unoutlined:
+        said = ", ".join(names.get(z) or f"the level at {z / 12:g} ft" for z in unoutlined)
+        say(least, f"the inside outline of {said} isn't read", fix="story_by_hand")
+    # a roof drawn with the floor tool (the twelve-unit sample's flat roof) is one of the floors above: no Roof element
+    # is needed, every story's cover is
+    if not held and hours + [h for _, h in above]:
+        out[least[0]] = min(hours + [h for _, h in above])
 
 
 def _level_names(interior) -> dict:

@@ -898,6 +898,14 @@ public sealed class ReaderTests(RealWorker worker) : IClassFixture<RealWorker>
         Assert.Equal("finished_spots", finished["source"]!.GetValue<string>());
         Assert.Equal(2.0, Assert.Single(finished["points"]!.AsArray())![2]!.GetValue<double>());
         Assert.Equal("none", (await Site(m))["grade"]!["source"]!.GetValue<string>());
+        // GOD-100: Finished spot grades with only spot markers (no Revit tool places a finished one) reads the spot
+        // markers as the finished ground stated; Spot grades never reads a finished marker
+        var spotsOnly = House(Marker("s", GordiumMark.SpotGrade, 1));
+        var stated = (await Site(spotsOnly, Facts("finished_spots")))["grade"]!;
+        Assert.Equal("finished_spots", stated["source"]!.GetValue<string>());
+        Assert.Equal(1.0, Assert.Single(stated["points"]!.AsArray())![2]!.GetValue<double>());
+        var finishedOnly = House(Marker("f", GordiumMark.FinishedGrade, 2));
+        Assert.Equal("none", (await Site(finishedOnly, Facts("spot")))["grade"]!["source"]!.GetValue<string>());
         await Assert.ThrowsAsync<ReadRefusedException>(() => Site(m, Facts("terrain")));
         await Assert.ThrowsAsync<ReadRefusedException>(() => Site(House(Marker("s", GordiumMark.SpotGrade, 1) with { Location = null }), Facts("spot")));
     }

@@ -69,15 +69,87 @@ def test_every_cell_of_table_601_is_its_columns_rating(element, rules, ctx):
         assert _row(rule, given, ctx) == "needs_review"
 
 
-def test_the_frame_and_the_roof_are_a_persons_check_where_their_column_asks_a_rating(rules, ctx):
-    for rid in ("general.bc_602_1_primary_structural_frame", "general.bc_table_601_roof_construction"):
-        rule = rules[rid]
-        assert rule["kind"] == "flag"
-        for kind in TYPES:
-            want = "not_applicable" if kind in ("IIB", "IIIB", "VB") else "needs_review"
-            assert _row(rule, {"construction_type": kind}, ctx) == want, (rid, kind)
-        assert _row(rule, {}, ctx) == "needs_review"
-        assert _row(rule, {"construction_type": "mixed"}, ctx) == "needs_review"
+def test_the_frame_is_a_persons_check_where_its_column_asks_a_rating(rules, ctx):
+    rule = rules["general.bc_602_1_primary_structural_frame"]
+    assert rule["kind"] == "flag"
+    for kind in TYPES:
+        want = "not_applicable" if kind in ("IIB", "IIIB", "VB") else "needs_review"
+        assert _row(rule, {"construction_type": kind}, ctx) == want, kind
+    assert _row(rule, {}, ctx) == "needs_review"
+    assert _row(rule, {"construction_type": "mixed"}, ctx) == "needs_review"
+
+
+# Table 601's roof construction row (p.154), typed from the page image: notes b and c on every rated cell but IV's
+ROOF_601 = "1.5 1 1 0 1 0 1.5 1 1 HT 1 0"
+
+
+def test_every_cell_of_the_roof_row_passes_at_its_rating_and_never_fails(rules, ctx):
+    """GOD-100: the roofs' ratings are read (Gordium: Roof fire rating). A roof at its column's rating passes; under it
+    is a person's check, never a fail (note b: 20 ft above the floor below needs no protection; note c: heavy timber)."""
+    rule = rules["general.bc_table_601_roof_construction"]
+    assert rule["kind"] == "rule"
+    for kind, cell in zip(TYPES, ROOF_601.split()):
+        for hours in (None, 0, 0.5, 1, 1.5, 2):
+            got = _row(rule, {"construction_type": kind, "table_601_roofs_least_hours": hours}
+                       if hours is not None else {"construction_type": kind}, ctx)
+            if cell == "0":
+                want = "not_applicable"
+            elif cell == "HT" or hours is None or hours < float(cell):
+                want = "needs_review"
+            else:
+                want = "pass"
+            assert got == want, (kind, hours)
+    assert _row(rule, {"table_601_roofs_least_hours": 9}, ctx) == "needs_review"
+    assert _row(rule, {"construction_type": "mixed", "table_601_roofs_least_hours": 9}, ctx) == "needs_review"
+
+
+def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs_or_floors(rules, ctx):
+    """GOD-100: every roof's rating and every floor above the lowest story counts; a blank roof type, an in-place or
+    imported roof, a floor above the lowest story with no rating, or a story whose roof isn't drawn as rated Roof or
+    Floor elements leaves the least out, so the row is a person's check, never a pass."""
+    from design_checker import element_ratings as er
+    rule = rules["general.bc_table_601_roof_construction"]
+    floors = [{"id": "slab", "fire_rating": None, "level": "L1"}, {"id": "f2", "fire_rating": "2 hr", "level": "L2"}]
+    roof = {"id": "r", "level": "L2", "fire_rating": "1 hr", "type": "Roof 1hr", "faces": [[SQUARE]]}
+    whole = _description([], floors, roofs=[roof])
+    whole["fire_ratings"]["roofs_other"] = 0
+    assert er.measures(whole)["table_601_roofs_least_hours"] == 1.0     # a slab on the ground needs none
+    assert _rows_and_line(rule, whole, ctx)[0] == "pass"
+    assert _rows_and_line(rule, whole, ctx, "IA")[0] == "needs_review"  # 1 1/2 asked: never a fail
+
+    def left_out(change, words):
+        d = _description([], floors, roofs=[dict(roof)])
+        d["fire_ratings"]["roofs_other"] = 0
+        change(d["fire_ratings"])
+        assert "table_601_roofs_least_hours" not in er.measures(d), words
+        outcome, line, _ = _rows_and_line(rule, d, ctx)
+        assert outcome == "needs_review" and words in line, (words, line)
+
+    left_out(lambda b: b["roofs"][0].update(fire_rating=None), "1 roof has no Gordium: Roof fire rating read")
+    left_out(lambda b: b.update(roofs_other=1), "1 in-place or imported roof")
+    left_out(lambda b: b.pop("roofs_other"), "the roofs that aren't Revit roofs weren't counted")
+    left_out(lambda b: b["floors"][1].update(fire_rating=None), "a floor may be a roof")
+    left_out(lambda b: b["roofs"][0].update(faces=[[_rect(0, 0, 10, 5)]]), "what is over L2 isn't all drawn")
+    left_out(lambda b: b["roofs"][0].update(faces=None), "roof's outline wasn't read")
+    left_out(lambda b: b.update(roofs=[]), "what is over L2 isn't all drawn")
+    left_out(lambda b: b.pop("roofs"), "the roofs weren't read")
+    # a lower floor's rating holds the least back (a floor that is a lower wing's roof is roof construction)
+    low = _description([], [floors[0], dict(floors[1], fire_rating="30 min")], roofs=[roof])
+    low["fire_ratings"]["roofs_other"] = 0
+    assert er.measures(low)["table_601_roofs_least_hours"] == 0.5
+    # a flat roof drawn with the floor tool on a roof level marked Not a story: no Roof element needed
+    flat = _description([], floors + [{"id": "roof slab", "fire_rating": "1 hr", "level": "R"}],
+                        levels=(("L1", 0), ("L2", 10), ("R", 20)), stories=("L1", "L2"), roofs=[])
+    flat["all_levels"][2]["not_a_story"] = True
+    flat["fire_ratings"]["roofs_other"] = 0
+    assert er.measures(flat)["table_601_roofs_least_hours"] == 1.0
+    # ...but not marked Not a story, the roof level may be a story with nothing over it: never measured
+    flat["all_levels"][2]["not_a_story"] = False
+    assert "table_601_roofs_least_hours" not in er.measures(flat)
+    # a roof on a level below the story it would cover never covers it
+    under = _description([], floors, roofs=[dict(roof, level="L1")])
+    under["fire_ratings"]["roofs_other"] = 0
+    assert "table_601_roofs_least_hours" not in er.measures(under)
 
 
 SQUARE = [[0, 0], [10, 0], [10, 10], [0, 10]]           # each story's inside outline: 100 sq ft

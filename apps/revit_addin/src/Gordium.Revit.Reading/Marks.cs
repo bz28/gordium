@@ -1183,6 +1183,17 @@ public static class Marks
         "deck or porch or cantilever over an escape opening", "820cd2d1-5b6d-416d-afa8-01cb1f0c4515",
         "has_none: deck_porch_or_cantilever_over_escape_opening", "deck, porch or cantilever over any escape opening");
     public const string Floors = "OST_Floors";
+    public const string Roofs = "OST_Roofs";
+
+    /// <summary>A roof type's fire-resistance rating (<c>fire_ratings.roofs[].fire_rating</c>, GOD-100): Revit's roof
+    /// types have no Fire Rating parameter (FIRE_RATING is null on every RoofType: checked live in Revit 2027.4,
+    /// 2026-12-21), so Gordium adds its own. Blank: unknown, never 0.</summary>
+    public static readonly MarkDefinition RoofFireRating = new(
+        "Gordium: Roof fire rating", new("62139512-046d-4a4d-ad0b-3694b960dad4"), MarkValueKind.Text, MarkBinding.Type,
+        [Roofs], "fire_ratings.roofs[].fire_rating",
+        "The roof assembly's fire-resistance rating as its listing or design gives it, typed as a wall's Fire Rating is (\"1 hr\", \"90 min\", \"0\" for an unrated roof). " +
+        "Revit's roof types have no Fire Rating of their own, so Gordium reads this one. BCNYS Table 601: \"Roof construction and associated secondary structural members\" (1 1/2 hours in Types IA and IV-A, 1 hour in IB, IIA, IIIA, IV-B, IV-C and VA, 0 in IIB, IIIB and VB). " +
+        "Blank: Table 601's roof construction needs review.");
 
     /// <summary>What a site slab is (reading design note, section 1, "Site slabs"): on a Floor under none of the
     /// house's walls or roofs, which Revit can't tell from a porch. Read only on such a floor (<see cref="SiteSlabs"/>);
@@ -1304,7 +1315,7 @@ public static class Marks
         DoorLeaves, DoorHardware,
         ToposolidFinished, BelowGrade, WellArea, WellWidth, WellProjection, WellDepth, WellLadder, WellLadderWidth, WellRungProjection,
         WellRungSpacing, WellStepTread, WellStepRiser, WellLadderFullHeight, WellLadderEncroachment, WellOtherEncroachment,
-        CorridorFireRating, SmokePartitionWalls,
+        CorridorFireRating, SmokePartitionWalls, RoofFireRating,
         Address, Place, CodeBooks,
     ];
 
