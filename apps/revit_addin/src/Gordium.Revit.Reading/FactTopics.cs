@@ -48,10 +48,14 @@ public static class FactTopics
         ["building.emergency_voice_alarm_system"] = Fire, ["building.nfpa_13r_heights_within"] = Fire,
         ["building.construction_type"] = Fire, ["building.high_rise_building"] = Fire, ["building.underground_building"] = Fire,
         ["building.special_height_area_provisions"] = Fire, ["building.stories_above_grade_plane"] = Fire,
-        // work on an existing building
+        // work on an existing building: only the facts work on an existing building has (existing_work.py WORK_SIGNS
+        // and the work itself), so a new building may leave the topic out while it is empty (ExistingWorkFacts.Hidden)
         ["building.existing_building_work"] = Existing, ["building.existing_building_method"] = Existing,
         ["building.alteration_level"] = Existing, ["building.change_of_occupancy"] = Existing,
-        ["building.previous_occupancy_groups"] = Existing, ["building.occupant_load_increased"] = Existing,
+        ["building.previous_occupancy_groups"] = Existing,
+        // exits and egress: the occupant load's increase is the Building Code's for any building (1004.5.1,
+        // occupant_load.py), never existing work's (review of GOD-59: filed there, a new building hid it)
+        ["building.occupant_load_increased"] = Egress,
     };
 
     /// <summary>The fact a mark feeds: its Feeds up to the first space ("facts.use (on Project Information), …" is
