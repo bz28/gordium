@@ -187,7 +187,8 @@ def marks(text: str | None) -> dict[str, dict]:
         kind, key, value = kind.strip(), key.strip(), value.strip()
         if not colon or not eq or not key or kind not in out:
             continue
-        if value not in (rows() if kind == "incidental" else GARAGE_ANSWERS if kind == "garage" else (YES, NO)):
+        named = kind == "beside" and value not in (YES, NO) and bool(value) and not any(c in value for c in ";:=+") and value != key
+        if not named and value not in (rows() if kind == "incidental" else GARAGE_ANSWERS if kind == "garage" else (YES, NO)):
             continue
         if kind not in PAIRS and "+" in key:    # an answer of the older kind, about two rooms: not read, so it is asked again
             continue
@@ -217,7 +218,8 @@ def writes(read: dict, action: dict):
         raise ValueError(f"{key}: {value} isn't an answer")
     if any(not isinstance(i, str) or i not in have or any(c in i for c in ";:=+") for i in ids):
         raise ValueError("that room isn't in the model any more: check again")
-    if value is not None and value not in (rows() if key == "incidental" else GARAGE_ANSWERS if key == "garage" else (YES, NO)):
+    named = key == "beside" and isinstance(value, str) and value in have and value != ids[0] and not any(c in value for c in ";:=+")
+    if value is not None and not named and value not in (rows() if key == "incidental" else GARAGE_ANSWERS if key == "garage" else (YES, NO)):
         raise ValueError(f"{key}: {value} isn't an answer")
     all_ = marks((read.get("building") or {}).get(MARK))
     at = pair_key(*ids) if key in PAIRS else ids[0]
@@ -712,18 +714,34 @@ def _unread(id_: str, kind: str, known, name: str, reason: str) -> dict:
             "walls": [], "floors": [], "doors": [], "door_required": None, "asks": [], "notes": [], "code": [], "elements": [known.id]}
 
 
-def _no_neighbour(r, others: bool, answer: str | None) -> dict:
+def _beside_ask(r, others: bool, answer: str | None, same_floor: list) -> dict:
+    """The question about a room no room was found beside: No, the room that is there (so its wall gets a card of its
+    own), or a room that isn't in the list."""
+    where = "on its floor" if others else "in the building"
+    return {"key": "beside", "ask": f"Does another room {where} share a wall with {r.name}?", "rooms": [r.id], "value": answer,
+            "options": [{"value": NO, "label": "No: only the outside, or a space that isn't a room"},
+                        *[{"value": o.id, "label": f"Yes: {o.name}"} for o in same_floor],
+                        {"value": YES, "label": "Yes: a room that isn't in this list"}],
+            "tip": "No: only the outside, or a space that isn't a room, is past its walls. A room named here gets a card for the wall between them"}
+
+
+def _no_neighbour(r, others: bool, answer: str | None, same_floor: list = (), named=None) -> dict:
     """A room no room was found beside. The walls are read from the model, and a neighbour the read missed would never be
-    a card: so it is asked, and only a person's "No" settles it."""
+    a card: so it is asked. Only a person's "No" settles it, or naming the room (`named`), where the code asks nothing
+    between the two; a named room the code does ask something of gets its own card, never this one."""
     where = "on its floor" if others else "in the building"
     card = _unread(f"beside:{r.id}", WALL, r, f"{r.name} / the rooms beside it",
-                   f"{r.name} shares a wall with another room, and Gordium didn't find which: a person checks what that wall needs" if answer == YES else
+                   f"{r.name} shares a wall with a room that isn't listed: check that room is placed and enclosed on this floor, then check again; "
+                   "until then a person checks what that wall needs" if answer == YES else
                    f"No room was found beside {r.name} {where}: say whether one shares a wall with it")
     if answer == NO:
         card.update(status=NONE_NEEDED, filter=PASS, verdict=VERDICTS[NONE_NEEDED], reason=f"You said no other room {where} shares a wall with {r.name}",
                     required={"lo": 0, "hi": 0, "kind": None, "text": _needed(0, 0, None)})
-    card["asks"] = [{"key": "beside", "ask": f"Does another room {where} share a wall with {r.name}?", "rooms": [r.id], "value": answer,
-                     "tip": "No: only the outside, or a space that isn't a room, is past its walls. Yes: a room is there and wasn't found"}]
+    elif named is not None:
+        card.update(status=NONE_NEEDED, filter=PASS, verdict=VERDICTS[NONE_NEEDED], rooms=[r.id, named.id], elements=[r.id, named.id],
+                    reason=f"You said {named.name} shares a wall with {r.name}: the code asks nothing of the wall between them",
+                    required={"lo": 0, "hi": 0, "kind": None, "text": _needed(0, 0, None)})
+    card["asks"] = [_beside_ask(r, others, answer, list(same_floor))]
     return card
 
 
@@ -804,6 +822,15 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
     if blockers[:1] != [UNREAD] and (odd or any(not isinstance(fire.get(k), list) for k in ("pairs", "stacks", "walls", "floors", "doors"))
                                      or not isinstance(fire.get("problems", []), list)):
         blockers.append("The model's walls, floors and doors weren't read as they should be: check again")
+    named = {}                                   # room -> the room the architect says shares a wall with it, where the read found none
+    for rid, other in said["beside"].items():
+        r, o = by_id.get(rid), by_id.get(other)
+        if r is None or o is None or r not in placed or o not in placed or r.raw.get("level") != o.raw.get("level"):
+            continue
+        if any(rid in pair and all(i in by_id and by_id[i].raw.get("level") == r.raw.get("level") for i in pair) for pair in side):
+            continue                            # the read has found a room beside it since: its own cards speak
+        side.setdefault(frozenset((rid, other)), [])        # no wall read between them: never a pass by itself
+        named[rid] = o
     pairs_of_wall = {}
     for pair, between in side.items():
         for w in between:
@@ -900,6 +927,7 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
             lone.update(status=FAIL, filter=FAIL, verdict=VERDICTS[FAIL])
         lone.update(why=[part.why], notes=list(part.notes), code=[_cite(c) for c in dict.fromkeys(part.cites)])
         cards.append(lone)
+    same_floor = lambda r: sorted((o for o in placed if o is not r and o.raw.get("level") == r.raw.get("level")), key=lambda o: (o.name.casefold(), o.id))
     found = {}                                  # room -> the levels of the rooms found beside it
     for pair in side:
         for i in pair:
@@ -911,7 +939,18 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
         beside = found.get(r.id, set())
         if r.raw.get("level") in beside or beside and not others or len(placed) == 1 and not read.get("unread_levels"):
             continue
-        cards.append(_no_neighbour(r, others, said["beside"].get(r.id)))
+        cards.append(_no_neighbour(r, others, said["beside"].get(r.id) if said["beside"].get(r.id) in (YES, NO) else None, same_floor(r)))
+    for rid, o in named.items():                # the wall the architect named: its card carries the question, so it can be answered again
+        r = by_id[rid]
+        ask = _beside_ask(r, True, o.id, same_floor(r))
+        mine = [c for c in cards if c["kind"] == WALL and set(c["rooms"]) == {rid, o.id} and not c["id"].startswith("beside:")]
+        for c in mine:
+            c["asks"] = [*c["asks"], ask]
+            c["notes"] = [*c["notes"], f"You said {o.name} shares a wall with {r.name}: Gordium found no wall between them in the model"]
+            if c["status"] == PASS:              # nothing was read between them: a rating can't have been met
+                c.update(status=NEEDS, filter=NEEDS, verdict=VERDICTS[NEEDS], reason="No wall found between them")
+        if not mine:
+            cards.append(_no_neighbour(r, True, o.id, same_floor(r), o))
     cards.sort(key=lambda c: (min((order.get(lv, -1) for lv in c["levels"]), default=-1), RANK[c["status"]], c["name"].casefold(), c["id"]))
 
     hints = _t()["incidental_hints"]
