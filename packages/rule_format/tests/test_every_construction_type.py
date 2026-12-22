@@ -169,6 +169,7 @@ def test_a_blank_type_is_never_kinder_than_a_stated_one(typed_rules, allowed):
                 assert (row["outcome"] == MET) == met, (rule["id"], row)
                 if met:
                     assert "Fire walls = No" in row["reason"] and "Special height and area provisions = No" in row["reason"]
+                    assert "It holds whatever the building's construction type, which isn't given as one of 602's"                         in row["reason"]                                 # the proof's words kept (review round 6)
                     checked += 1
     assert checked
 

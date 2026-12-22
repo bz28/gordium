@@ -305,6 +305,8 @@ def _met(rule: dict, row: dict, values: dict, allowed: dict) -> None:
     if said:
         row["outcome"] = MET
         row["reason"] = present.MET_WHY.format(stated="; ".join(said))
+        if tries is not None:   # the proof stays in its words: tried under every type, none given (review round 6)
+            row["reason"] += f" It holds{tries[1].removeprefix('complies')}."
 
 
 def _met_said(rule: dict, row: dict, building: dict, allowed: dict) -> list[str]:
