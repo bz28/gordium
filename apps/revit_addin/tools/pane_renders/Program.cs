@@ -329,6 +329,26 @@ internal static class Program
                             Check(menuSaid.All(x => x.Said == YesNoToggle.NotAnswered),
                                   $"03m: every blank yes/no fact with other answers is a menu, not answered ({string.Join(", ", menuSaid.Select(x => $"{x.Name}: {x.Said}"))})");
                             Check(FindAll<TextBox>(form).Any(b => b.IsVisible && Equals(b.Tag, MoreFactsStep.SearchTag)), "03m: the search over the facts");
+                            // T10: R101.2's "Designed to the Building Code" asked once, on the code books step, never here
+                            var four = MoreFacts.Asked(rankedScreen, moreDraft);
+                            var allSaid = FindAll<TextBlock>(form).Select(TextOf).ToList();
+                            Check(!allSaid.Any(t => t.Contains("Designed to the Building Code", StringComparison.Ordinal))
+                                  && !four.Fields.Any(f => f.Mark == Marks.FollowsBuildingCode),
+                                  "03m: step 4 never asks \"Designed to the Building Code\" (the code books step's choice)");
+                            // T10: one total: each topic's count, as its fold says it, adds up to the summary row's
+                            var drawnTopics = FactTopics.Group(four.Facts).Select(t => (t.Name, Fields: t.Facts.Select(f => f.Field).ToList()))
+                                .Append((Name: FactTopics.Building, Fields: four.Checklist.Select(i => i.Field).ToList())).Where(t => t.Fields.Count > 0).ToList();
+                            var headsSay = drawnTopics.All(t => names.Any(n => n.Contains(t.Name)
+                                && n.Contains(FactTopics.CountWords(t.Fields.Count(f => FactTopics.Answered(f, moreDraft)), t.Fields.Count))));
+                            var counted = drawnTopics.Sum(t => t.Fields.Count);
+                            var line = SetupSummary.MoreLine(rankedScreen, moreDraft);
+                            Check(headsSay && counted + four.OffTopic.Count == four.Total && line.Contains($" of {four.Total} answered", StringComparison.Ordinal),
+                                  $"03m: each topic's fold says its count, and they add up ({counted}, + {four.OffTopic.Count} folded) to the summary row's total (“{line}”)");
+                            // T10: two facts settling the same rules say so on both lines, never two counts that look added
+                            var sameNamed = four.Facts.Where(i => i.SameAs is not null).Select(MoreFacts.RulesWords)
+                                .Concat(four.Checklist.Where(i => i.SameAs is not null).Select(BuildingChecklist.RulesWords)).ToList();
+                            Check(sameNamed.All(w => w is not null && w.Contains("the same ", StringComparison.Ordinal)),
+                                  $"03m: each fact settling the same rules as another says so ({sameNamed.Count}: {string.Join(" | ", sameNamed.Take(4))})");
                             scrollTo(p, card);
                         });
                     }
