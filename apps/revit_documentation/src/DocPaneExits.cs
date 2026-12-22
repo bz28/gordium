@@ -332,6 +332,6 @@ internal sealed partial class DocPane
             right(next);
         }
         if (StepBy(1) is > 0 and var after)
-            right(Look.Button("Next", Step == 6 ? Exits?["done"]?.GetValue<bool>() == true : _answer!["steps"]?[$"{Step}"]?["done"]?.GetValue<bool>() == true, () => GoTo(after)));
+            right(Look.Button("Next", _answer!["steps"]?[$"{Step}"]?["done"]?.GetValue<bool>() == true, () => GoTo(after)));
     }
 }

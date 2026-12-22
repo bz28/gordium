@@ -218,7 +218,7 @@ The mark, on Project Information, holds what the architect answered in step 04, 
 semicolons:
 
 ```
-incidental:<room id>=boiler; sprinklers:<room id>=Yes; unit:<room id>+<room id>=No; garage:<room id>+<room id>=No
+incidental:<room id>=boiler; sprinklers:<room id>=Yes; garage:<room id>=No | Garage | Mechanical; unit:<room id>+<room id>=No
 ```
 
 `incidental`: the room's row of Table 509.1 (a row id of `rules/separations.yaml`). `sprinklers`: whether that room has

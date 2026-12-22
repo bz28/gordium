@@ -129,6 +129,7 @@ class _Count:
         self.pending = False            # counted by its area: its readings wait on the floor's share
         self.decked = False             # a pool or a rink: its water (or ice) and its deck, two factors
         self.asked_none = False         # the architect's answer that it holds no occupants of its own
+        self.stated_floor = False       # its floor's area is only stated: no wall outline confirms it
         self.split = False              # its share is split with rooms of another gross factor
 
     @property
@@ -331,6 +332,8 @@ def _second(c: _Count, share: float | None, floor_words: str | None, mixed: bool
             why = "State its occupant load with the spectators' seats" if said is None else f"The {said:,} stated is fewer than its floor alone holds, {high:,}"
             return c.fact("stated_load", why, at="1004.6")
         return c.person(said, STATED, f"{said:,} as stated, with the spectators' seats: a person's check", "1004.6")
+    if gross and share is not None and c.stated_floor:       # the share is of an area someone stated, as step 03 holds it too
+        return c.person(high, TABLE, f"{high:,} with its share of the story's floor area as stated, which the walls don't confirm: a person checks the area", "202 gross", low)
     if c.split:                         # how the corridors and walls fall to rooms of different factors is a reading
         return c.person(high, TABLE, f"{high:,} by Gordium's reading of the floor's share, between rooms with different gross factors: a person checks which rooms the corridors and walls serve", "202 gross", low)
     return c.passes(low, high, TABLE)
@@ -374,6 +377,7 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict) -> dict:
     building = stated.read((read.get("building") or {}).get("facts"), "building")
     floors_sf = {c["id"]: (c.get("area") or {}).get("sf") for c in mixed.get("levels") or []}
     story = {c["id"]: (c.get("story") or {}).get("number") for c in mixed.get("levels") or []}
+    unconfirmed = {c["id"] for c in mixed.get("levels") or [] if (c.get("area") or {}).get("source") == "stated"}
     names = {l["id"]: l["name"] for l in levels}
     by_level = defaultdict(list)
     counts = []
@@ -389,6 +393,7 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict) -> dict:
                 c.pending = False
                 c.needs(ask(FIX, f"state:{c.r.id}", "Its level isn't one of the floors read: check again", [c.r.id]))
             if c.pending:
+                c.stated_floor = level in unconfirmed
                 _second(c, share, words, len(factors) > 1)
     for mine in by_level.values():      # a room with no occupants of its own: its floor is counted with a gross room's, or with none
         taken = any(c.area_kind == "gross" and c.people is not None for c in mine)

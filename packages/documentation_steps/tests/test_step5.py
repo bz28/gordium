@@ -28,8 +28,14 @@ def model(*rooms, floor=None, facts=None, schedule=None, floor2=None):
     return rd
 
 
+def alone(rd):
+    """Step 05's page on its own: these reads don't confirm steps 01 and 02, which it stands on (see the test of the chain)."""
+    o = stage1.check(rd)["occupants"]
+    return {**o, "done": o["alone"]}
+
+
 def occ(*rooms, **kw):
-    return stage1.check(model(*rooms, **kw))["occupants"]
+    return alone(model(*rooms, **kw))
 
 
 def row(o, r):
@@ -189,18 +195,18 @@ def test_a_space_with_no_room_leaves_its_floor_uncounted():
     the floor's total is "so far" and the step isn't done, until the space has a room or is said to be none."""
     d = room("Dining", use="dining", area=1200.0)
     rd = model(d, facts="outdoor_areas=No")
-    assert stage1.check(rd)["occupants"]["done"]
+    assert alone(rd)["done"]
     rd["empty_areas"] = [{"id": "s1", "level": "L1", "area_sf": 800.0, "at": [5, 5]}]
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["done"], o["floors"][0]["complete"], o["floors"][0]["people"]) == (False, False, 80) and "step 01" in o["floors"][0]["gap"]
     rd["building"]["not_rooms"] = "Level 1@5,5,800"
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["done"], o["floors"][0]["complete"], o["floors"][0]["gap"]) == (True, True, None)
     rd["empty_areas"] = None                    # the spaces couldn't be read
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["done"], o["floors"][0]["complete"]) == (False, False) and "couldn't read" in o["floors"][0]["gap"]
     rd["empty_areas"] = [{"id": "s2", "level": "L2", "area_sf": 800.0, "at": [5, 5]}]       # another floor's space is that floor's
-    assert stage1.check(rd)["occupants"]["floors"][0]["gap"] is None
+    assert alone(rd)["floors"][0]["gap"] is None
 
 
 @pytest.mark.parametrize("level", ["LX", None])
@@ -211,7 +217,7 @@ def test_a_room_on_no_floor_that_was_read_has_no_count(level):
     assert (row(o, r)["people"], row(o, r)["filter"], out(o, r)["people"], o["done"]) == (None, NEEDS, None, False)
     rd = model(r2 := room("Dining", use="dining", area=300.0), facts="outdoor_areas=No", schedule=None)
     rd["levels"] = None                         # the list of floors missing from the read: nothing is counted
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (row(o, r2)["people"], o["done"], o["floors"]) == (None, False, [])
 
 
@@ -235,7 +241,7 @@ def test_a_gross_room_has_no_count_without_the_floors_area(floor):
     f, d = room("Office", use="office", area=1000.0), room("Dining", use="dining", area=300.0)
     rd = model(f, d)
     rd["levels"][0]["floor_sf"] = floor
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (row(o, f)["people"], row(o, f)["filter"], out(o, f)["people"]) == (None, NEEDS, None)
     assert row(o, f)["asks"][0]["goto"] == 3 and row(o, d)["people"] == 20
     assert not o["done"] and not o["floors"][0]["complete"]
@@ -254,7 +260,7 @@ def test_floors_are_never_added_together():
     a, b = room("Dining", use="dining", area=300.0), room("Dining", use="dining", area=450.0, level="L2")
     o = occ(a, b)
     assert [(f["name"], f["people"]) for f in o["floors"]] == [("Level 1", 20), ("Level 2", 30)]
-    assert set(o) == {"items", "floors", "schedule", "rooms", "reading", "done", "not_counted"}           # no figure anywhere for the building
+    assert set(o) - {"stands_on"} == {"items", "floors", "schedule", "rooms", "reading", "done", "alone", "not_counted"}           # no figure anywhere for the building
 
 
 def test_levels_of_one_story_are_a_persons_check():
@@ -262,10 +268,10 @@ def test_levels_of_one_story_are_a_persons_check():
     a, b = room("Dining", use="dining", area=300.0, group="A-2"), room("Dining", use="dining", area=450.0, level="L2", group="A-2")
     rd = model(a, b, facts="outdoor_areas=No")
     rd["building"]["mixed_use"] = "Level 1: story=1; Level 2: story=1"
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert all("1004.2.2" in f["note"] for f in o["floors"]) and not o["done"]
     rd["building"]["mixed_use"] = "Level 1: story=1; Level 2: story=2"
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert all(f["note"] is None for f in o["floors"]) and o["done"]
 
 
@@ -384,23 +390,23 @@ def test_a_ticked_floor_with_a_space_and_no_room_is_shown_and_holds_the_step_ope
     d = room("Dining", use="dining", area=1200.0)
     rd = model(d, facts="outdoor_areas=No")
     rd["empty_areas"] = [{"id": "s2", "level": "L2", "area_sf": 800.0, "at": [5, 5]}]
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert not o["done"] and [(f["name"], f["people"], f["complete"], bool(f["gap"])) for f in o["floors"]] == [("Level 1", 80, True, False), ("Level 2", 0, False, True)]
     rd["empty_areas"] = None
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert not o["done"] and [f["name"] for f in o["floors"] if "couldn't read" in f["gap"]] == ["Level 1", "Level 2"]
 
 
 def test_the_page_names_the_floors_that_werent_counted():
     """Only the floors ticked are counted (Luke, 2026-12-21): done is about those, and the page says which weren't."""
     rd = model(room("Dining", use="dining", area=1200.0), facts="outdoor_areas=No")
-    assert stage1.check(rd)["occupants"]["not_counted"] is None
+    assert alone(rd)["not_counted"] is None
     rd["unread_levels"] = ["Level 3"]
     rd["groups_elsewhere"] = [{"level": "Level 3", "elevation_ft": 20, "group": "A-2", "area_sf": 5000}, {"level": "Roof", "elevation_ft": 30, "group": "A-3", "area_sf": None}]
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert "Level 3, Roof" in o["not_counted"] and o["not_counted"].count("Level 3") == 1
     del rd["unread_levels"], rd["groups_elsewhere"]
-    assert "couldn't tell" in stage1.check(rd)["occupants"]["not_counted"]
+    assert "couldn't tell" in alone(rd)["not_counted"]
 
 
 def test_rooms_in_copies_of_a_group_with_different_counts_are_never_written():
@@ -416,7 +422,7 @@ def test_rooms_in_copies_of_a_group_with_different_counts_are_never_written():
         if schedule:
             c["occupants"] = ({"function": "Assembly without fixed seats: Unconcentrated (tables and chairs)", "factor": "15 sf net per person", "load": "10"}
                               if schedule["ours"] else {"schedule": "10"})
-            o = stage1.check(rd)["occupants"]
+            o = alone(rd)
             assert (o["schedule"]["filter"], o["schedule"]["button"], o["done"]) == (ARCHITECT, None, False) and "copies of a group" in o["schedule"]["says"]
             assert "copy of a group" in row(o, a)["notes"][-1]
             b["area_sf"] = 300.0                # the copies agree: written like any room
@@ -446,7 +452,7 @@ def test_only_a_number_written_as_gordium_writes_it_is_written_over(text):
     d = room("Dining", use="dining", area=30000.0)          # 2,000 counted
     d["occupants"] = {"schedule": text}
     rd = model(d, schedule=FIRM, facts="outdoor_areas=No")
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     if text == "035 ":
         assert actions.writes(rd, {"do": "occupants"})["writes"] == [{"element": d["id"], "mark": "schedule_count", "text": "2000"}]
         return
@@ -596,7 +602,7 @@ def test_taking_away_what_a_count_stands_on_takes_the_count_away():
     tried = 0
     for _ in range(300):
         rd = a_model(rnd)
-        o = stage1.check(rd)["occupants"]
+        o = alone(rd)
         for e in o["rooms"]:
             if e["people"] is None or e["basis"] == "none":
                 continue
@@ -642,7 +648,7 @@ def two():
 def test_no_schedule_one_click_makes_it():
     d, s = two()
     rd = model(d, s, floor=630.0, schedule=None)
-    card = stage1.check(rd)["occupants"]["schedule"]
+    card = alone(rd)["schedule"]
     assert (card["state"], card["button"], card["filter"]) == ("none", "Make the schedule", None)
     got = actions.writes(rd, {"do": "occupants"})
     assert got["undo"] == "Make occupant load schedule"
@@ -659,12 +665,12 @@ def test_gordiums_own_schedule_is_kept_up_to_date():
     s["occupants"] = {"function": "Accessory storage areas, mechanical equipment room", "factor": "300 sf gross per person", "load": "1", "schedule": "1"}
     ours = {"name": "Occupant Load", "ours": True, "count": "parameter", "field": "Gordium: Occupant load"}
     rd = model(d, s, floor=700.0, schedule=ours, facts="outdoor_areas=No")
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["schedule"]["filter"], o["schedule"]["button"], o["done"]) == (PASS, None, True)
     with pytest.raises(ValueError):
         actions.writes(rd, {"do": "occupants"})
     d["area_sf"] = 600.0                        # the room grew: 40 now
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["schedule"]["filter"], o["schedule"]["button"], o["done"]) == (NEEDS, "Update the schedule", False)
     assert actions.writes(rd, {"do": "occupants"}) == {"undo": "Update occupant load schedule", "writes": [{"element": d["id"], "mark": "occupant_load", "text": "40"}]}
     d["use"] = None                             # no count any more: its fields are cleared, never left saying 40
@@ -681,7 +687,7 @@ def test_the_architects_own_schedule_a_lower_count_is_written_a_higher_one_left(
     x = room("Bar", use="bar", area=100.0)
     d["occupants"], s["occupants"], k["occupants"], x["occupants"] = {"schedule": "35"}, {"schedule": "4"}, {"schedule": None}, {"schedule": "20"}
     rd = model(d, s, k, x, floor=1130.0, schedule=FIRM)
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["schedule"]["filter"], o["schedule"]["button"]) == (NEEDS, "Update the schedule") and not o["done"]
     assert "35" in row(o, d)["notes"][-1] and "lower" in row(o, d)["notes"][-1] and row(o, d)["filter"] == PASS          # no review for the rounding
     assert out(o, s)["scheduled"] == 4 and "higher, left as it is" in row(o, s)["notes"][-1] and out(o, d)["scheduled"] is None
@@ -689,7 +695,7 @@ def test_the_architects_own_schedule_a_lower_count_is_written_a_higher_one_left(
     assert got == {"undo": "Update occupant load schedule", "writes": [{"element": d["id"], "mark": "schedule_count", "text": "36"},
                                                                        {"element": k["id"], "mark": "schedule_count", "text": str(out(o, k)["people"])}]}
     d["occupants"], k["occupants"] = {"schedule": "36"}, {"schedule": str(out(o, k)["people"])}
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["schedule"]["filter"], o["schedule"]["button"]) == (PASS, None)
 
 
@@ -766,12 +772,12 @@ def test_two_columns_that_could_be_the_count_are_a_persons_check():
     d = room("Dining", use="dining", area=530.0)
     d["occupants"] = {"schedule": "35"}
     rd = model(d, schedule={**FIRM, "fields": ["Occupant Load", "Fire Load"]}, facts="outdoor_areas=No")
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["schedule"]["filter"], o["schedule"]["button"], o["done"]) == (ARCHITECT, None, False) and "Fire Load" in o["schedule"]["says"]
     with pytest.raises(ValueError):
         actions.writes(rd, {"do": "occupants"})
     rd["occupant_schedule"]["fields"] = ["Occupant Load"]
-    assert stage1.check(rd)["occupants"]["schedule"]["button"] == "Update the schedule"
+    assert alone(rd)["schedule"]["button"] == "Update the schedule"
 
 
 def test_a_room_no_longer_counted_keeps_nothing_gordium_wrote():
@@ -783,11 +789,11 @@ def test_a_room_no_longer_counted_keeps_nothing_gordium_wrote():
     gone["occupants"] = {"function": None, "factor": None, "load": "99", "schedule": "99"}
     ours = {"name": "Occupant Load", "ours": True, "count": "parameter", "field": "Gordium: Occupant load"}
     rd = model(d, s, gone, floor=700.0, schedule=ours, facts="outdoor_areas=No")
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert (o["schedule"]["filter"], o["schedule"]["button"], o["done"]) == (NEEDS, "Update the schedule", False)
     assert actions.writes(rd, {"do": "occupants"})["writes"] == [{"element": gone["id"], "mark": "occupant_load", "text": ""}]
     gone["occupants"]["load"] = None
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert o["schedule"]["filter"] == PASS and "floors ticked" in o["schedule"]["says"]
 
 
@@ -796,7 +802,7 @@ def test_a_count_that_doesnt_read_is_never_written_over(text):
     d = room("Dining", use="dining", area=530.0)
     d["occupants"] = {"schedule": text}
     rd = model(d, schedule=FIRM)
-    o = stage1.check(rd)["occupants"]
+    o = alone(rd)
     assert o["schedule"]["filter"] == NEEDS and o["schedule"]["button"] is None and "doesn't read" in row(o, d)["notes"][-1] and not o["done"]
     with pytest.raises(ValueError):
         actions.writes(rd, {"do": "occupants"})
@@ -808,7 +814,7 @@ def test_a_formula_is_compared_never_changed():
     for text, filter_, word in (("35", NEEDS, "comes out lower than counted here: see each room's row"), ("36", PASS, "no room fewer"), (None, ARCHITECT, "a person compares"), ("36.4", ARCHITECT, "a person compares")):
         d["occupants"] = {"schedule": text}
         rd = model(d, schedule=formula, facts="outdoor_areas=No")
-        o = stage1.check(rd)["occupants"]
+        o = alone(rd)
         assert o["schedule"]["filter"] == filter_ and word in o["schedule"]["says"] and o["schedule"]["button"] is None, text
         assert "its column “Occupants”" in o["schedule"]["says"] and "rounded up" not in o["schedule"]["says"] and o["done"] == (filter_ == PASS)
         with pytest.raises(ValueError):
@@ -825,7 +831,7 @@ def test_a_schedule_with_no_count_column_is_a_persons_check():
 def test_an_add_in_that_doesnt_read_schedules_offers_nothing():
     d = room("Dining", use="dining", area=530.0)
     rd = model(d, schedule="absent")
-    assert stage1.check(rd)["occupants"]["schedule"]["button"] is None
+    assert alone(rd)["schedule"]["button"] is None
     with pytest.raises(ValueError):
         actions.writes(rd, {"do": "occupants"})
 
@@ -838,7 +844,7 @@ def test_random_schedules_never_lower_a_count_or_write_over_a_persons_text():
         rd["occupant_schedule"] = dict(FIRM)
         for r in rd["rooms"]:
             r["occupants"] = {"schedule": rnd.choice([None, "", " ", "0", "3", "36", "500", "n/a", "12 max"])}
-        o = stage1.check(rd)["occupants"]
+        o = alone(rd)
         if not o["schedule"]["button"]:
             continue
         people = {e["room"]: e["people"] for e in o["rooms"]}
@@ -943,3 +949,35 @@ def test_the_rows_under_a_heading_say_so():
             "residential": (200, "gross"), "business": (150, "gross"), "storage_stock_shipping": (300, "gross"), "vocational_shop": (50, "net"),
             "commercial_kitchen": (200, "gross"), "classroom": (20, "net"), "exercise_room": (50, "gross"), "rink_pool": (50, "gross"), "pool_deck": (15, "gross")}
     assert {k: (tables.load_factors()[k]["factor"], tables.load_factors()[k]["area"]) for k in want} == want
+
+
+# ---- review of the stacked steps ---------------------------------------------------------------------------------------
+
+def test_a_gross_rooms_share_of_a_floor_area_only_stated_is_a_persons_check():
+    r = room("Office", use="office", area=1000, group="B")
+    rd = model(r, floor=1400)
+    walls = alone(rd)
+    assert row(walls, r)["filter"] == PASS and row(walls, r)["people"] == 10
+    rd = model(r)                                                # the walls don't close: the story's area is only stated
+    rd["building"]["mixed_use"] = "Level 1: area=1400, story=1"
+    got = stage1.check(rd)
+    assert got["mixed"]["levels"][0]["area"]["source"] == "stated"
+    i = row(got["occupants"], r)
+    assert i["filter"] == ARCHITECT and i["people"] == 10 and "as stated, which the walls don't confirm" in i["reason"] and not got["occupants"]["alone"]
+
+
+def test_step_05_is_done_only_when_steps_01_and_02_are():
+    r = room("Office", use="office", area=1000, group="B")
+    got = stage1.check(model(r, floor=1000))
+    below = got["steps"]["1"]["done"] and got["steps"]["2"]["done"]
+    assert got["steps"]["5"]["done"] == got["occupants"]["done"] == (got["occupants"]["alone"] and below)
+    r2 = room("Office", use="office", area=1000)                 # its group isn't approved: step 02 isn't done
+    got = stage1.check(model(r2, floor=1000))
+    assert not got["steps"]["2"]["done"] and not got["steps"]["5"]["done"] and "02" in got["occupants"]["stands_on"]
+
+
+def test_an_area_of_true_gives_no_count():
+    r = room("Dining", use="dining", area=100, group="A-2")
+    r["area_sf"] = True
+    i = row(occ(r, floor=1000), r)
+    assert i["people"] is None and i["filter"] != PASS
