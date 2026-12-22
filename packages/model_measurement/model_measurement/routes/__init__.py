@@ -668,7 +668,8 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
         _enclosure_rating(parts["space"][-1], item)
         if routes is not None and rid in story.served_by:
             words = READING.format(rooms=f"{name} through {story.rooms[story.served_by[rid]].name}")
-            parts["space"][-1]["confirm"] = {m: words for m in ("space_exit_count", "space_common_path")}
+            parts["space"][-1]["confirm"] = {m: words for m in ("space_exit_count", "space_common_path",
+                                                                  SPACE_RATIO)}
             parts["space"][-1]["more"]["served_through"] = story.served_by[rid]   # its egress is through that room
             # (1004.2: its occupant load adds to that room's; design_checker/occupant_load.py)
         if routes is not None and room is not None:     # the separate exits it reaches: 1031.2 item 1's reach for a
@@ -906,8 +907,10 @@ SOLID_EXACT = ("No route can pass through any part not read (each is marked a ro
 SOLID_CEILING = ("A route may pass through a part not read, so a room's common path is given only as the most it can be "
                  "(a pass on an at-most limit holds; a fail needs review), and its exits only where every door of it "
                  "reaches one. Not given: the story's own figures. Each room's occupant load is its own only.")
-SPACE_ROUTED = ("space_exit_count", "space_common_path", *intervening.MEASURES)   # a space's figures from the routes
-SPACE_ROUTED_MORE = ("exit_access", "space_common_path", "exits_reached", work_area.SEPARATE, "served_through")
+SPACE_RATIO = "space_exit_remoteness_ratio"   # 1007.1.1 for a space's own exit access doorways (_space_ratio)
+SPACE_ROUTED = ("space_exit_count", "space_common_path", SPACE_RATIO, *intervening.MEASURES)   # a space's figures from
+SPACE_ROUTED_MORE = ("exit_access", "space_common_path", "exits_reached", work_area.SEPARATE, "served_through",   # the
+                     SPACE_RATIO)                                                                                 # routes
 
 
 def _solid_words(held, named, ids) -> dict:
@@ -1139,7 +1142,7 @@ PLAN_ONLY = ("Gordium's reading, to confirm: {names} taken to run on between the
 UNTRACED_WITHHELD = ("story_exit_count", "egress_travel_distance", "egress_travel_from_room_door",
                      "egress_travel_in_sleeping_room", "common_path_of_travel", "exit_remoteness_ratio",
                      *OCCUPIED.values(), "space_common_path",   # every figure that routes to an exit (an untraced
-                     "space_exit_count", *intervening.MEASURES)  # stair: 130 ft read where 271 is real, a pass; merge
+                     "space_exit_count", SPACE_RATIO, *intervening.MEASURES)  # stair: 130 ft read where 271 is real, a pass; merge
 # train 2: a space's own exit count counted a door reaching only an untraced stair, so EBCNYS 804.6.1.1 could pass on
 # two; and the rooms its routes pass (1016.2) end at the stair too, the way on beyond it not read)
 
@@ -3068,14 +3071,14 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
     _floor_area(p, name, (items or {}).get(rid), reader)          # whatever its routes (section group 3)
     if room is None:
         why = Stop("room_not_measured", name=name, reason="its story's routes need review").reason
-        for m in ("space_exit_count", "space_common_path", *intervening.MEASURES):
+        for m in ("space_exit_count", "space_common_path", SPACE_RATIO, *intervening.MEASURES):
             p["not_measured"][m] = why
         p["more"][ROUTES_NOT_MEASURED] = Stop("story_not_measured", reasons="; ".join(
             story.stops or [story.left_out.get(rid) or "its floor isn't read"])).reason   # (the solid story: its own)
         return p
     if routes is None:
         why = Stop("story_not_measured", reasons="; ".join(story.stops)).reason
-        for m in ("space_exit_count", "space_common_path", *intervening.MEASURES):
+        for m in ("space_exit_count", "space_common_path", SPACE_RATIO, *intervening.MEASURES):
             p["not_measured"][m] = why
         p["more"][ROUTES_NOT_MEASURED] = why
         return p
@@ -3085,9 +3088,16 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
         p["not_measured"]["space_is_exit"] = s.reason
     if isinstance(access, Stop):
         p["not_measured"]["space_exit_count"] = access.reason
+        p["not_measured"][SPACE_RATIO] = access.reason
     else:
         p["measures"]["space_exit_count"] = len(access or {})
         p["more"]["exit_access"] = sorted(access or {})
+        try:
+            p["measures"][SPACE_RATIO], how = _space_ratio(story, room, access or {})
+            if how is not None:
+                p["more"][SPACE_RATIO] = how
+        except Stop as s:
+            p["not_measured"][SPACE_RATIO] = s.reason
     # the rooms its routes pass through before an exit (1016.2: routes/intervening.py)
     counts, why = intervening.passed(story, rid, access, uses or {}, items, drawn_apart=drawn_apart)
     p["measures"].update(counts)
@@ -3103,6 +3113,36 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
         p["measures"]["space_common_path"] = _feet(common.figure)
         p["more"]["space_common_path"] = _figure(common)
     return p
+
+
+def _space_ratio(story, room, access: dict) -> tuple:
+    """(the space's own `space_exit_remoteness_ratio`, how it was worked or None): BCNYS 1007.1.1 asks that the exits
+    or exit access doorways of "spaces, including individual building stories" be placed apart (1007.1: "Exits or exit
+    access doorways from spaces, including individual building stories ..."), measured as the story's is (straight.py:
+    the nearest edges of the two doors' clear openings, each taken through its whole wall, in a straight line, the
+    shortest choice; 1007.1.1.1 item 1 "to any point along the width of the doorway"), over the space's maximum
+    overall diagonal (the longest straight line between two points of its outline: the outline's convex hull's
+    corners, exact). Its exit access doorways are the room's doors a route leaves by (`access`); the two farthest
+    apart count. Fewer than two: 0 (parts.yaml), never asked by 1007.1.1.
+
+    Never a figure for a room that opens into another without a door (a passage: a room separation line, an opening
+    drawn as a gap): the space then runs on beyond the room, its own diagonal longer and its exit access doorways
+    others (an open kitchen and living room drawn as two rooms), and the room's own ratio could read close doors as
+    placed apart (a false pass). Never for a doorway not read as a door (its width unknown)."""
+    if len(access) < 2:
+        return 0.0, None
+    if any(room.id in (a, b) for a, b, _ in story.passages):
+        raise Stop("space_ratio_open", name=room.name)
+    doors = [story.doors.get(k) for k in sorted(access)]
+    if any(d is None for d in doors):
+        raise Stop("space_ratio_open", name=room.name)
+    hull = list(room.outline.convex_hull.exterior.coords)[:-1]
+    across = max((math.dist(p, q) for p, q in itertools.combinations(hull, 2)), default=0.0)
+    if across <= 0:
+        raise Stop("space_ratio_no_diagonal", name=room.name)
+    apart, a, b = max((straight.opening(x).distance(straight.opening(y)), x.id, y.id)
+                      for x, y in itertools.combinations(doors, 2))
+    return apart / across, {"doors": [a, b], "apart_in": round(apart, 2), "diagonal_in": round(across, 2)}
 
 
 def _enclosure_rating(p: dict, item: dict) -> None:

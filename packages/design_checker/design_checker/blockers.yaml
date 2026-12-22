@@ -42,6 +42,8 @@ gordium:
   - readings_both
   - passed_served_through
   - exit_access_unclear
+  - space_ratio_open
+  - space_ratio_no_diagonal
   - passage_in_ring
   - place_too_many_levels
   - egress_side_unclear
