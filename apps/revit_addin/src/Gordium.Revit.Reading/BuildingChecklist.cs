@@ -234,7 +234,8 @@ public static class BuildingChecklist
             // what the pass read the model (or the lot facts) to show of it (GOD-124): said on the line, never covered by
             // "None of the others"; while the pass hasn't answered, no line is covered (Waits)
             var shows = m == Marks.NoBasements ? (screen.Pass?.Shown?.Basement ?? screen.BasementShown)?.Words : null;
-            shows ??= Key(m) is { } k && screen.Pass?.Shown?.Features.TryGetValue(k, out var seen) == true ? ShownWords(seen!) : null;
+            shows ??= (m == Marks.NoRamps ? RampsShown : Key(m)) is { } k && screen.Pass?.Shown?.Features.TryGetValue(k, out var seen) == true
+                ? ShownWords(seen!) : null;
             var waits = screen.Pass is { State: not ModelPassState.Read };
             if (IsNoneTick(m))
                 items.Add(Counted(new(f, title!, [new("No", "Yes"), new("Yes", "No")], "Yes", shows) { Waits = waits }));
@@ -293,11 +294,22 @@ public static class BuildingChecklist
         if (screen.Pass?.Shown?.Basement is not null || screen.BasementShown is not null)
             shown.Add(Marks.NoBasements.Guid);
         if (screen.Pass?.Shown is { } read)
+        {
             foreach (var m in Marks.All)
                 if (m.Feeds.StartsWith("building.", StringComparison.Ordinal) && read.Features.ContainsKey(m.Feeds["building.".Length..]))
                     shown.Add(m.Guid);
+            if (read.Features.ContainsKey(RampsShown))
+                shown.Add(Marks.NoRamps.Guid);         // the worker's ramp reading, on the "no ramps" tick
+        }
+        // and what the add-in's own read draws on a line (an elevator, a ramp, a shaft drawn: focused review)
+        foreach (var (guid, hint) in screen.Drawn)
+            if (hint.Drawn)
+                shown.Add(guid);
         return shown;
     }
+
+    /// <summary>The worker's key for a ramp the model draws (design_checker code_scope.RAMPS): the "no ramps" tick's.</summary>
+    public const string RampsShown = "building_has_ramps";
 
     /// <summary>How a line says what the pass read (GOD-124): "The model shows one: …" or "The model may show one: …",
     /// then that the architect answers it.</summary>

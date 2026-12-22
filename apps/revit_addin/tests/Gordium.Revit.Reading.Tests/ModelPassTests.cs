@@ -241,4 +241,14 @@ public sealed class ModelPassTests
         var (_, problems) = SetupFacts.SaveWrites(model, draft, Screen(new(ModelPassState.Unread, Why: "x"), draft, model));
         Assert.Equal(["“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line by hand."], problems);
     }
+
+    [Fact]
+    public void The_workers_ramp_reading_is_said_on_the_no_ramps_tick_and_never_stated_none()
+    {
+        var shown = Shown("""{"shown": {"features": {"building_has_ramps": {"sure": true, "words": "the model draws 1 ramp"}}}}""");
+        var s = Screen(new(ModelPassState.Read, shown));
+        Assert.StartsWith("The model shows one: the model draws 1 ramp", BuildingChecklist.Items(s).Single(i => i.Mark == Marks.NoRamps).Shows);
+        Assert.Contains(Marks.NoRamps.Guid, BuildingChecklist.ShownMarks(s));
+        Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(s), null), x => x.Mark == Marks.NoRamps);
+    }
 }
