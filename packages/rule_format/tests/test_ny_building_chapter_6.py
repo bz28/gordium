@@ -137,15 +137,33 @@ def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs
     low = _description([], [floors[0], dict(floors[1], fire_rating="30 min")], roofs=[roof])
     low["fire_ratings"]["roofs_other"] = 0
     assert er.measures(low)["table_601_roofs_least_hours"] == 0.5
-    # a flat roof drawn with the floor tool on a roof level marked Not a story: no Roof element needed
-    flat = _description([], floors + [{"id": "roof slab", "fire_rating": "1 hr", "level": "R"}],
+    # review round 1: a Floor on a level marked Not a story (an attic's ceiling joists, or a flat roof drawn with the
+    # floor tool) never covers the top story: an unread roof may stand over it
+    flat = _description([], floors + [{"id": "attic", "fire_rating": "1 hr", "level": "R"}],
                         levels=(("L1", 0), ("L2", 10), ("R", 20)), stories=("L1", "L2"), roofs=[])
     flat["all_levels"][2]["not_a_story"] = True
     flat["fire_ratings"]["roofs_other"] = 0
-    assert er.measures(flat)["table_601_roofs_least_hours"] == 1.0
-    # ...but not marked Not a story, the roof level may be a story with nothing over it: never measured
-    flat["all_levels"][2]["not_a_story"] = False
     assert "table_601_roofs_least_hours" not in er.measures(flat)
+    assert _rows_and_line(rule, flat, ctx)[0] == "needs_review"
+    # with a rated Roof over it, it is measured (the attic floor counts in the least)
+    flat["fire_ratings"]["roofs"] = [dict(roof, level="R")]
+    assert er.measures(flat)["table_601_roofs_least_hours"] == 1.0
+    # review round 1: roof construction may be a tall Generic Model or Mass (a bay's, a dormer's), whose rating isn't
+    # read; or they weren't counted
+    for tall, words in ((["g"], "1 Generic Model or Mass element 6 ft tall or more may be roof construction"),
+                        (None, "the Generic Models and Masses weren't counted")):
+        d = _description([], floors, roofs=[dict(roof)], generic_or_mass=tall)
+        d["fire_ratings"]["roofs_other"] = 0
+        assert "table_601_roofs_least_hours" not in er.measures(d), words
+        assert words in _rows_and_line(rule, d, ctx)[1]
+    # review round 1: 96% of the top story under rated roofs leaves 4% that may be an unread roof; a skylight in the
+    # roof is filled, never a gap
+    part = _description([], floors, roofs=[dict(roof, faces=[[_rect(0, 0, 10, 9.6)]])])
+    part["fire_ratings"]["roofs_other"] = 0
+    assert "table_601_roofs_least_hours" not in er.measures(part)
+    skylit = _description([], floors, roofs=[dict(roof, faces=[[SQUARE, _rect(4, 4, 6, 6)]])])
+    skylit["fire_ratings"]["roofs_other"] = 0
+    assert er.measures(skylit)["table_601_roofs_least_hours"] == 1.0
     # a roof on a level below the story it would cover never covers it
     under = _description([], floors, roofs=[dict(roof, level="L1")])
     under["fire_ratings"]["roofs_other"] = 0

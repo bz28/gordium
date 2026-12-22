@@ -467,8 +467,10 @@ fire_ratings:
   (Revit's roof types have no Fire Rating: `FIRE_RATING` is null on every RoofType, checked live in Revit 2027.4), read
   as a wall's is; `faces` its top faces in plan, as a floor's (GOD-100). Table 601's roof construction is measured
   (`table_601_roofs_least_hours`: the least of every roof and every floor above the lowest level that may be a story)
-  only where every one of them is read, `roofs_other` is 0, and over each level that may be a story the rated roofs on
-  its level or above and the rated floors above it, joined and cut to its `inner` outline, cover 95% of it.
+  only where every one of them is read, `roofs_other` is 0, no Generic Model or Mass 6 ft tall stands
+  (`generic_or_mass`: one may be roof construction), and over each level that may be a story the rated roofs on its
+  level or above and the rated floors of the stories above it (never a floor on a level marked Not a story: an unread
+  roof may stand over it), openings filled, joined and cut to its `inner` outline, cover 99.5% of it.
 - `roofs_other`: how many Roofs-category elements aren't Revit roofs (an in-place roof, a DirectShape from an import),
   whose ratings aren't read: any, or not sent, and the roofs' rating isn't measured.
 - `generic_or_mass`: the Generic Models and Masses at least 6 ft tall in the design, by id (the row's card lists them;

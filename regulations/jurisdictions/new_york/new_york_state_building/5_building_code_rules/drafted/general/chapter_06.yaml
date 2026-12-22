@@ -630,9 +630,11 @@ rules:
       table_601_roofs_least_hours >= (1.5 if construction_type in ["IA", "IV-A"] else 1))
     reason: 'Not every roof (and every floor above the lowest story, which may be a roof) is read at the column''s rating:
       a roof type with no Gordium: Roof fire rating, an in-place or imported roof, or a story whose roof isn''t all drawn
-      as rated Roof or Floor elements isn''t read. Never a fail: note b needs no fire protection where every part of the
-      roof construction is 20 feet or more above the floor below (but in Groups F-1, H, M and S-1), and note c allows
-      heavy timber where 1 hour or less is required, neither of which the model shows, so a person checks.'
+      as rated Roof elements isn''t read. Never a fail: the least counts the floors above the lowest story, which may
+      not be roof construction at all, and in the columns the notes mark (b on IA; b and c on IB, IIA, IIIA and VA),
+      note b needs no fire protection where every part of the roof construction is 20 feet or more above the floor
+      below (but in Groups F-1, H, M and S-1) and note c allows heavy timber where 1 hour or less is required, neither
+      of which the model shows, so a person checks.'
   for_each: story
   when_none: needs_review
   sources:
@@ -746,7 +748,7 @@ rules:
   notes: 'Each roof''s rating is its Revit type''s Gordium: Roof fire rating as typed (Revit''s roof types carry no Fire Rating
     of their own; GOD-100), each floor''s its type''s Fire Rating, read as a duration in hours as every rating is; blank or not
     a duration is not read. A pass needs every roof, and every floor above the lowest story, read at the column''s hours, with
-    each story wholly under rated Roof or Floor elements; anything else is a person''s check, never a fail (notes b and c).
+    each story wholly under rated Roof elements or the floors of stories above; anything else is a person''s check, never a fail (the floors counted may not be roof construction; notes b and c where they apply).
     Hand-drafted in a Claude Code session (2026-12-16), Chapters 5 and 6''s B4; measured in GOD-100 (2026-12-21).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
