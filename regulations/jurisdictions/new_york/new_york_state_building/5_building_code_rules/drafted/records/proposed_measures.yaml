@@ -2390,7 +2390,6 @@ exit_passageways:
     left unstated, they show: docs/decisions/2026-12-01_where_provided_features.md)'
   unit: yes_no
   needed_by:
-  - general.bc_1005_3_2_other_components
   - general.bc_1023_3_1_extension
   - general.bc_1024_1_exit_passageways_general
   - general.bc_1024_2_exit_passageway_width
@@ -2579,7 +2578,6 @@ building_has_ramps:
     isn''t read'
   unit: yes_no
   needed_by:
-  - general.bc_1005_3_2_other_components
   - general.bc_1012_10_edge_protection
   - general.bc_1012_2_slope
   - general.bc_1012_3_cross_slope

@@ -33,9 +33,6 @@ opening shall be sufficient for the occupant load thereof").
   own factors, a mixed building's Group H or I-2 portion, and Group I-1 with an NFPA 13R system, which counts only in a Condition 1
   facility per 903.2.6 exception 1, not stated, all fall here), and also a
   door with enough where:
-  - the building may have a ramp or an exit passageway (not stated no): 1005.3.2 sizes those too, and Gordium
-    doesn't measure them. A door passes only where the building says it has neither (the model's readings of none,
-    confirmed by the architect's click, GOD-97);
   - the building may hold a space the code gives its own egress rules, a covered or open mall among them: 402.8.2.1
     sizes a mall's egress from its gross leasable area, which may be more;
   - the door isn't stated side-hinged (its kind from the door's stated operation): a revolving or power-operated
@@ -43,13 +40,18 @@ opening shall be sufficient for the occupant load thereof").
 - **The 1010.1.1 capacity flag is retired.** It asked a person to check each door's capacity; this rule now answers
   it door by door, so the flag would only repeat it.
 
-**On the test buildings.** The twelve-unit building as sent: all 60 door rows need review (ramps, alternating tread
-devices, ship's ladders and exit passageways not ruled out). With those confirmed none: all 60 pass, the stair doors
-at 63 occupants at most (12.6 in needed, 33.5 in given), the rule passes, and nothing else moves but the ramp and
-exit-passageway rules (not applicable). The four-unit building stays needs review (its mezzanine fact isn't stated,
-so no door's load is worked out).
+**Ramps and exit passageways** are 1005.3.2's other components. Their capacity is each one's own flag, "Ramp width
+and capacity" (1012.5.1) and "Exit passageways at least 44 in wide" (1024.2), shown only where the building may have
+one. A door row doesn't read those facts: a where-provided feature's No only ever sets rows aside, never helps a pass
+(docs/decisions/2026-12-01_where_provided_features.md).
 
-**Not done.** Ramps and exit passageways aren't measured for capacity (they are ruled out instead). Corridors are
+**On the test buildings.** The twelve-unit building as sent: all 60 door rows need review (no door's load is worked
+out while ramps, alternating tread devices and ship's ladders aren't ruled out). With the model's readings of none
+confirmed (GOD-97's one click): all 60 pass, the stair doors at 63 occupants at most (12.6 in needed, 33.5 in
+given), and the rule passes. The four-unit building stays needs review (its mezzanine fact isn't stated, so no door's
+load is worked out).
+
+**Not done.** Ramps and exit passageways aren't measured for capacity (their own flags). Corridors are
 1020.3's rule. Stairways are 1005.3.1's. The special-spaces fact is broad: it is yes for a boiler, electrical or
 refrigeration machinery room as well as a mall, so a building stating one of those keeps every door in review. A
 mall fact of its own (402.8) would let those doors pass; it is a new fact, left for a later PR.

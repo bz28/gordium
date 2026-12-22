@@ -1,7 +1,7 @@
 """1005.3.2 for doors (GOD-107): each door's clear width against 0.2 in (0.15 with exception 1's facts stated) for the
 most occupants it may serve (never failed: a short door needs review), on the twelve-unit test building's Revit request
-(test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment). It complies only at the door's most
-and needs review while a ramp or an exit passageway isn't ruled out. Plain code, no AI."""
+(test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment). It complies only at the door's most; as sent, its
+rows need review (no door's load is worked out until the model's readings of none are confirmed). Plain code, no AI."""
 
 from __future__ import annotations
 
@@ -17,8 +17,8 @@ REPO = Path(__file__).resolve().parents[3]
 SITE = REPO / "test_data/test_sites/new_york/ithaca_city/twelve_unit_apartment"
 RULE = "general.bc_1005_3_2_other_components"
 FT = 12.0       # inches in a foot: the request gives clear widths in feet
-# the confirmations C2 offers the architect (the model's readings of none), and Exit passageways No, as an eval
-# assumption standing in for the architect's clicks
+# the confirmations C2 offers the architect (the model's readings of none), as an eval assumption standing in for
+# the architect's clicks
 NONE_KINDS = ("ramp", "alternating_tread_device", "ships_ladder")
 
 
@@ -29,7 +29,6 @@ def _request():
 def _confirmed(req):
     req = copy.deepcopy(req)
     req["interior"]["has_none"] = [{"kind": k, "source": "eval assumption: the architect's click"} for k in NONE_KINDS]
-    req["interior"]["building"]["exit_passageways"] = False
     return req
 
 
@@ -63,7 +62,7 @@ def confirmed():
     return _egress(_confirmed(_request()))
 
 
-def test_with_a_ramp_or_an_exit_passageway_not_ruled_out_no_door_passes(as_sent):
+def test_as_sent_no_door_passes_with_its_load_not_worked_out(as_sent):
     rows = _rows(as_sent)
     assert len(rows) == 60
     assert {r["outcome"] for r in rows.values()} == {"needs_review"}

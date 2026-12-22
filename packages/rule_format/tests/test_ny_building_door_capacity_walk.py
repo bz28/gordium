@@ -1,5 +1,5 @@
 """A property walk over New York's Building Code door capacity (BCNYS 1005.3.2, p.314; GOD-107,
-docs/decisions/2026-12-21_door_capacity.md): the rule "Capacity of doors and of any ramp or exit passageway".
+docs/decisions/2026-12-21_door_capacity.md): the rule "Door capacity for the occupants it serves".
 
 The rule is walked over every occupancy group (and a building of two or more, and one whose group isn't stated), each
 sprinkler fact (903.3.1.1, 903.3.1.2) and the voice/alarm fact stated yes, no or not at all, and a grid of widths and
@@ -8,9 +8,9 @@ occupant loads around 0.15 and 0.2 in per occupant. The oracle is written from t
   stated facts: not Group H or I-2 (nor a building of two or more groups, which may hold either), sprinklered per
   903.3.1.1, or per 903.3.1.2 in Group R-1 to R-4 (Group I-1 may use 903.3.1.2 only as a Condition 1 facility, 903.2.6
   exception 1, which isn't a fact here, so I-1 counts only 903.3.1.1), and a voice/alarm system;
-- it passes only where the building is stated to have no ramp, no exit passageway and no mall (1005.3.2 and 402.8
-  size those too, and they aren't measured), and only for a side-hinged swinging door (a revolving or power-operated
-  door's capacity has limits of its own, 1010.3);
+- it passes only where the building is stated to have no space with its own egress rules (a mall among them: 402.8
+  sizes a mall's egress from its gross leasable area, which may be more), and only for a side-hinged swinging door (a
+  revolving or power-operated door's capacity has limits of its own, 1010.3);
 - it never fails: the load is the most the door may serve, and a door given as one leaf may be one opening of a pair
   with a mullion, so a short door is reviewed;
 - where every fact is stated and nothing is ruled in, it passes wherever that factor is met (never reviewed for
@@ -36,7 +36,7 @@ NFPA_13R_GROUPS = {"R-1", "R-2", "R-3", "R-4"}                    # 903.3.1.2: G
 WIDTHS = (20, 29.9, 30, 31.95, 32, 36, 40, 44)
 LOADS = (0, 9, 150, 160, 161, 200, 213, 214)
 SWINGING_LEAF = {"moe_door_leaves": 1, "moe_door_swinging": True}
-NONE_STATED = {"building_has_ramps": False, "exit_passageways": False, "special_egress_spaces": False}
+NONE_STATED = {"special_egress_spaces": False}
 
 
 def factor(group, s13, s13r, voice):
@@ -89,7 +89,7 @@ def test_a_door_passes_only_at_the_laws_factor_and_never_fails(ctx, rule, group)
 
 @pytest.mark.parametrize("fact", sorted(NONE_STATED))
 @pytest.mark.parametrize("state", [True, UNSTATED])
-def test_a_door_never_passes_where_a_ramp_an_exit_passageway_or_a_mall_isnt_ruled_out(ctx, rule, fact, state):
+def test_a_door_never_passes_where_a_mall_isnt_ruled_out(ctx, rule, fact, state):
     others = {k: v for k, v in NONE_STATED.items() if k != fact}
     if state is not UNSTATED:
         others[fact] = state
