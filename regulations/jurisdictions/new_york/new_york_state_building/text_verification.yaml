@@ -43,7 +43,9 @@ second_reading:
     Section 803 with Table 803.13, Section 804, 806.1, 806.6 to 806.8 and 9 definitions, 2026-11-29) and one for its 6
     more (Section 806's heading, 806.2 to 806.5 and FABRIC PARTITION, its review round 2), one for the 188 of Chapters 5 and 6 (501 to 510, 601 to 603, their eight
     tables and 21 definitions, 2026-12-15), three for the 125 of Chapter 3 (one for Tables 307.1(1), 307.1(2) and 307.1.1, one for the 92
-    sections of 301 to 312, one for 30 definitions, 2026-12-22, by claude_code/claude-fable-5-2), and a helper for the comparison words)
+    sections of 301 to 312, one for 30 definitions, 2026-12-22, by claude_code/claude-fable-5-2), four for the 367 of Chapters 11 and 12 (three for Sections
+    1101 to 1112 with their nine tables, one for Sections 1201 to 1211 with Table 1202.3 and the 28 definitions, 2026-12-22, by
+    claude_code/claude-opus-5-6), and a helper for the comparison words)
   'on': 2026-11-21
   how: 'Each brought-in page was rendered from the PDF at 170 dpi with a red box around every brought-in piece,
     labeled by its id (48 pages, 159 boxes, p.317''s Table 1006.3.4(1) on 2026-11-23 as step_4, 14 pages, 24 boxes
@@ -51,10 +53,12 @@ second_reading:
     step_8 (section group 4a), 4 pages, 6 boxes as step_9 (section group 4b), 3 pages, 6 boxes as step_10 (section group 4c), 2 pages, 5 boxes as step_11 (section group 5a), 1 page, 3 boxes as step_12 (section group 5b), 3 pages, 6 boxes as step_13 (section group 5c), 7 pages, 10 boxes as step_14 (section group 6a), 6 pages, 11 boxes as step_15 (section group 6b), 5 pages, 13 boxes as step_16 (section group 6c), and 12 pages, 23 boxes as step_17 (section group 6d, Table 1010.2.4 also cell by cell, and its three raised note letters by position on p.325), and 2 pages, 2 boxes as step_18, and 10 pages, 22 boxes as step_19 (section group 6e), and 4 pages, 6 boxes as step_20 (section group 8a), and 2 pages, 6 boxes as step_21 (section group 8b), and 2 pages, 8 boxes as step_22 (section group 8c), and 7 pages, 39 boxes as step_g9a (section group 9a), and 11 pages, 31 boxes as step_g9b (section group 9b), and 8 pages, 35 boxes as step_g9c (section group 9c), and 4 pages, 11 boxes as step_g9d (section group 9d), and 1 page, 1 box as step_g9d2 (1018''s heading), and 10 pages, 42 boxes as step_g9e (section group 9e), and 4 pages, 30 boxes as step_g9f (section group 9f), and 9 pages, 32 boxes as step_g9g (section group 9g), and 7 pages, 33 boxes as step_g9h (section group 9h, Table 1030.6.2 also cell by cell, its last row''s label wrapped around its values read by position on p.354), and 9 pages, 48 boxes as step_g9i (section group 9i, Table 1030.13.2.1 also cell by cell, its two-line heading placed by position on p.357), and 12 pages, 30 boxes as step_ch04a (Chapter 4 part a), 16 pages, 39 boxes as step_ch04b (Chapter 4 part b), 13 pages, 44 boxes as step_ch04c and 2 pages, 2 boxes as step_ch04c2 (Chapter 4 part c), 6 pages, 29 boxes as step_ch04d (Chapter 4 part d), 5 pages, 25 boxes as step_ch04e (Chapter 4 part e), 24 pages, 47 boxes as step_ch04f (Chapter 4 part f), 18 pages, 53 boxes as step_ch07a (Chapter 7 part a), 13 pages, 44 boxes as step_ch07b (Chapter 7 part b), 7 pages, 40 boxes as step_ch07c (Chapter 7 part c), 14 pages, 39 boxes as step_ch07d and 6 pages, 13 boxes as step_ch07d2 (Chapter 7 part d), 8 pages, 27 boxes as step_ch07e1 (Chapter 7 part e1, Tables 705.5 and 705.9 transcribed line by line as printed, each cell at its own height) and 4 pages, 10 boxes as step_ch07e1b (its review round 1) and 1 page, 1 box as step_ch07e1c (its review round 2), 6 pages, 50 boxes as step_ch07e2 (Chapter 7 part e2; 716.3.4''s stacked 1/2 put right by line, brought_in.misread p.190) and 1 page, 2 boxes as step_ch07e2b (its review round 1), 16 pages, 29 boxes as step_ch09a (Chapter 9 part a), 16 pages, 47 boxes as step_ch09b (Chapter 9 part b), 28 pages, 70 boxes as step_ch09c (Chapter 9 part c), 16 pages, 55 boxes as step_ch09d (Chapter 9 part d), 19 pages, 50 boxes as step_ch09e (Chapter 9 part e), 14 pages, 60 boxes as step_ch08 and 2 pages, 6 boxes as step_ch08b (Chapter 8), 12 pages, 20 boxes as step_g7c (section group 7c), and 5 pages, 26 boxes as step_g7f (section group 7f), and 38 pages, 188 boxes as step_ch05_06 (Chapters 5 and 6, Tables
     504.3, 504.4, 506.2, 508.4 and 601 transcribed line by line as printed, each cell at its own height, their raised
     note letters read by position on pp.139, 142, 148 and 154, brought_in.misread; the comparison reader''s two swapped
-    marks on Table 509.1''s boiler row put right against the page image, its flag says so), and 36 pages, 135 boxes as ch03 (Chapter 3, 2026-12-22: the three tables also from crops at 280 dpi, typed line by line as printed, each cell at its own height, their raised note letters put right by line on pp.73-75, brought_in.misread, and the two degree signs of Table 307.1.1 on p.76 the second reading found; a box''s red name tag covered the end of a line in a few places, no number but 311.2.1''s section number 412.3, which both readings give); p.47''s two and pp.42,
+    marks on Table 509.1''s boiler row put right against the page image, its flag says so), and 36 pages, 135 boxes as ch03 (Chapter 3, 2026-12-22: the three tables also from crops at 280 dpi, typed line by line as printed, each cell at its own height, their raised note letters put right by line on pp.73-75, brought_in.misread, and the two degree signs of Table 307.1.1 on p.76 the second reading found; a box''s red name tag covered the end of a line in a few places, no number but 311.2.1''s section number 412.3, which both readings give), and 44 pages, 377 boxes as ch11_12 (Chapters 11 and 12, 2026-12-22: each box''s
+    name in the page''s margin, covering no word; Table 1108.6.1.1''s last row, whose cells wrap over two lines, typed cell by cell
+    and then put in printed-line order, the same words); p.47''s two and pp.42,
     55, 316-317''s seven on 2026-11-22); helpers that never saw the extracted text transcribed every line of every
     box from the images alone (tables row by row, raised characters written as sealed marks); the transcript went
-    through document_extraction/numbers.py: 1712 pieces, 7642 numbers, every piece agrees but Table 716.1(2), whose extracted text loses its stacked fractions, and HIGHLY TOXIC, whose extracted text reads the subscript 50 of LD50 and LC50 as a number (each flag says the second reading is right). The tables were also read
+    through document_extraction/numbers.py: 2079 pieces, 8739 numbers, every piece agrees but Table 716.1(2), whose extracted text loses its stacked fractions, and HIGHLY TOXIC, whose extracted text reads the subscript 50 of LD50 and LC50 as a number (each flag says the second reading is right). The tables were also read
     a third way, by position: each cell''s characters with their sizes and x positions (pdfplumber, pp.315-317, p.341, and p.264 for Table 803.13''s A-3 note letter f, 2026-11-29), which shows each raised note letter (5.04-point beside 8.4-point digits) the plain text runs into its
     cell; sources.yaml brought_in.misread puts each right by line, and both readings agree with the cells so read.
     A third helper that saw only each piece''s transcribed text and its numbers'' values (and, for a table, the
@@ -172,6 +176,21 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:air_impermeable_insulation:
+    piece_sha256: 30c25845eef27ac180b3811eee5780a686d1c0dd4c14d6e256c89272ee2639df
+    numbers:
+    - less than 0.02
+    - '75'
+    second_reading: agrees
+    second_reading_numbers:
+    - less than 0.02
+    - '75'
+    second_reading_comparisons:
+    - <=
+    - none
+    flags:
+    - '''less than 0.02'' (<=): ''equal to or less than 0.02 l/s''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
   202:aisle:
     piece_sha256: 1c9d4afb83000e62ce00aeea7586d1a63fdce836ef28d65c377e3996a3415f8c
     numbers: []
@@ -288,6 +307,24 @@ pieces:
     second_reading_comparisons: []
   202:area_of_refuge:
     piece_sha256: 9a9a657f6dc04e44604a847cea69341ffc583f3bfd6396507a5fb966d5e64d85
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:area_of_sport_activity:
+    piece_sha256: da4c1136d4f6d3b3fc1e7cad7ed6bdb9273b27c40391ef389f6b178a0ce82fb7
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:assembly_seating_multilevel:
+    piece_sha256: 627d74cd4d556a0a5eb7cd69737989c81d32341ccf5556ad66758ec48e210b9d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:assistive_listening_system:
+    piece_sha256: 6b6f59a94af624b37c497d44079a1a3d5d4d4f84a2c91555a3e73294e4df2299
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -555,6 +592,18 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:climate_zone:
+    piece_sha256: a705f3df7d981869998af2ffcdf9b1207a6352a9f33c0775237f08b4fc9065a6
+    numbers:
+    - '3'
+    - and 3
+    second_reading: agrees
+    second_reading_numbers:
+    - '3'
+    - and 3
+    second_reading_comparisons:
+    - none
+    - none
   202:clinic_outpatient:
     piece_sha256: b8578c56e9c4023ca9ed890f923d96384b45c2da2217c59f9a1ef316df34582d
     numbers:
@@ -1064,8 +1113,20 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:design_professional_registered:
+    piece_sha256: 46d5e5158a04ab6f880bf3cbc574c5270211e590203d86155b8bee07a8431878
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
   202:detached_building:
     piece_sha256: 09a7ad74ff897cb1e1485c31d6d4e4e39d3b8b525c16793f296589a4e991d16d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:detectable_warning:
+    piece_sha256: e3603add86165207b20e6f589534a509a54326b18bca37c9c0f0d9989251b298
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -1185,8 +1246,29 @@ pieces:
     - one or more
     second_reading_comparisons:
     - '>='
+  202:dwelling_unit_efficiency:
+    piece_sha256: d1249d2699ec19239df18b105005179b37ec9095641b3db1a282af16d427e60e
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:dwelling_unit_or_sleeping_unit_multistory:
+    piece_sha256: 9cc2a6b6bed8ee505aeac755bd4cb4797457e3cf78e2e20a8c27d8a0dbcdb222
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
   202:egress_court:
     piece_sha256: d85feeeb4ad45650b08673f5d6868ceac974b6b026613ae44999bf3e5eb2201c
+    numbers:
+    - one or more
+    second_reading: agrees
+    second_reading_numbers:
+    - one or more
+    second_reading_comparisons:
+    - '>='
+  202:electric_vehicle_charging_station:
+    piece_sha256: d3d7c93b9c46ac375a66371bd80213c9940a7f36b51a645e9512c76ccd321a59
     numbers:
     - one or more
     second_reading: agrees
@@ -1221,6 +1303,24 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:employee_work_area:
+    piece_sha256: 274bd5271f43d7fd4b270ecd758bba5fbf229e866c006156ffcd3ca7f653305a
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:energy_conservation_construction_code_of_new_york_state:
+    piece_sha256: 60b4cdd3b599d124ef91aa8994ad09699972ff6cc0d8e9b5581ec24ae954ffde
+    numbers:
+    - '2025'
+    - '2025'
+    second_reading: agrees
+    second_reading_numbers:
+    - '2025'
+    - '2025'
+    second_reading_comparisons:
+    - none
+    - none
   202:entrance_public:
     piece_sha256: fa28d21463f33107f725b0bd6e772b9ffd33c7f9bc3a9a3f14516fc3796a6349
     numbers: []
@@ -1930,6 +2030,18 @@ pieces:
     - one
     second_reading_comparisons:
     - none
+  202:flood_hazard_area:
+    piece_sha256: 49f7b5d1af742cac1639fdd32e8815f6fba11ac056fa6b23efc35bf3684fc438
+    numbers:
+    - two
+    - 0.2 percent or greater
+    second_reading: agrees
+    second_reading_numbers:
+    - two
+    - 0.2 percent or greater
+    second_reading_comparisons:
+    - none
+    - '>='
   202:floor_area_gross:
     piece_sha256: 0ec1037debb30ee5bd3fd4f383d4abba9c572dda5e5a847377a9619ed01ddd04
     numbers: []
@@ -2001,6 +2113,18 @@ pieces:
     second_reading_comparisons: []
   202:gaming_area:
     piece_sha256: bb7b438df5537cbff484fdc856b43e7dd7ae7541fe7164b8c4ec7feca45ae936
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:gaming_machine_type:
+    piece_sha256: 47ff149029217ffa8cd9e76e265a6845c29434096f181a899a329caefad67831
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:gaming_table_type:
+    piece_sha256: b14dd60643aea05d56fa94d3c0dd8e279d1ccd076bfcf8dbfdcd64a2b43d900a
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -2388,6 +2512,12 @@ pieces:
     second_reading_comparisons: []
   202:initiating_device:
     piece_sha256: cc894770432afd043a419d391c740984fe3780e2e27c017257e091c958747fa6
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:intended_to_be_occupied_as_a_residence:
+    piece_sha256: 50aae3977904acf837c8b2310744d01db6f3849cb359eebc2b49ee6b85df695d
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -2797,6 +2927,12 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:multilevel_assembly_seating:
+    piece_sha256: bcf3dcb7b8136b5e6871e4ecdac96c2d0fba096cddde5a7063bac4c84344c9d6
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
   202:multiple_station_smoke_alarm:
     piece_sha256: c5958f9960caf83ded00d6509c1d5903f6f5681c8a778a379d67185e49ffcd54
     numbers:
@@ -2809,6 +2945,15 @@ pieces:
     second_reading_comparisons:
     - '>='
     - none
+  202:multistory_unit:
+    piece_sha256: 4cf8a681bdaa0378f75b22d003a5c25f17eae91f5328975dc724ad04951c7b90
+    numbers:
+    - more than one
+    second_reading: agrees
+    second_reading_numbers:
+    - more than one
+    second_reading_comparisons:
+    - '>'
   202:nominal_loads:
     piece_sha256: 733f4e17e658a76826670f3aef98e59263808433eb9d791339b42163cdc7ea8c
     numbers:
@@ -2853,6 +2998,12 @@ pieces:
     second_reading_comparisons: []
   202:occupiable_roof:
     piece_sha256: 147025df4dc91f66629e0181e397529266df09bf2fb79182e9c5622482bd5cc9
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:occupiable_space:
+    piece_sha256: 7e6e36a2e65ffd910f75606d848d9be72477b8b1c54f7f5e072ce6e9b3410c40
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -3215,6 +3366,18 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:registered_design_professional:
+    piece_sha256: 6414691047f13971aba7a74b8ac2b6faf7279a22fb681a64c79856560f2eb304
+    numbers:
+    - '147'
+    - '145'
+    second_reading: agrees
+    second_reading_numbers:
+    - '147'
+    - '145'
+    second_reading_comparisons:
+    - none
+    - none
   202:religious_worship_place_of:
     piece_sha256: d5da82230e1dbc082510d11001d2a109f1631cbf3e50a45ae824632a32e76edd
     numbers: []
@@ -3308,6 +3471,12 @@ pieces:
     second_reading_comparisons: []
   202:roof_deck:
     piece_sha256: ef2e3f546bb2922fff24ca5da91880a53fb6528c3c913a9f4fbd12f8d3d2d623
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:roof_ventilation:
+    piece_sha256: 670632b5221f12b01f4be8e0e0fcb631f686bb5299775eb11ee9054e0dba6e4b
     numbers: []
     second_reading: agrees
     second_reading_numbers: []
@@ -3502,6 +3671,15 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:soft_contained_play_equipment_structure:
+    piece_sha256: 0d88be0514cd43470e4fc0bd10f1a35feeb2ab49823a539065a5214faf9fbf9d
+    numbers:
+    - one or more
+    second_reading: agrees
+    second_reading_numbers:
+    - one or more
+    second_reading_comparisons:
+    - '>='
   202:solid:
     piece_sha256: 2e0d9d2c5eca10b9fc5e6e668fbaeaa1fb6e9d4729fdaf08859c017a55724a9c
     numbers:
@@ -3523,6 +3701,12 @@ pieces:
     - one or more
     second_reading_comparisons:
     - '>='
+  202:sport_activity_area_of:
+    piece_sha256: 94be027368b71a3eb199d8f323e460410c2f2338bfafc13df2881d1f4410ee92
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
   202:sprayed_fire_resistive_materials_sfrm:
     piece_sha256: fdc786d92b1a2e985d51a27cf67e6f62a8a8a02e6d94bd13370b2579ccafd5dd
     numbers: []
@@ -3729,6 +3913,21 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:sunroom:
+    piece_sha256: 21da0a02703bea5cf4c96162692840e961af17b08c9ddea427d5560572039b09
+    numbers:
+    - one
+    - 40 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - 40 percent
+    second_reading_comparisons:
+    - none
+    - '>'
+    flags:
+    - '''40 percent'' (>): ''excess of 40 percent''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
   202:supervisory_service:
     piece_sha256: 5ca7d5ab06a4289b3ef0294534e8fc891e2b93bf1e6fb86307cb5370327832be
     numbers: []
@@ -3814,6 +4013,12 @@ pieces:
     second_reading_comparisons:
     - <=
     - none
+  202:thermal_isolation:
+    piece_sha256: 8177a17ff66184bc127320316881fcdedc72feb97f23b8484f78d15bcb23b1fa
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
   202:through_penetration:
     piece_sha256: 102c3115bc4d22fc3776fe5b6a1c522f310205c2b983d237fd01ad89f34975eb
     numbers: []
@@ -4008,6 +4213,60 @@ pieces:
     second_reading: agrees
     second_reading_numbers: []
     second_reading_comparisons: []
+  202:vapor_diffusion_port:
+    piece_sha256: 008a9375d120681ee13a56748d403b4886d6994e5eff4c31a2f758f2b1ffc49f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  202:vapor_permeable:
+    piece_sha256: 3aaa89735d1e667b2b2ecb1390d89b8e1b6e9dbbb6e60fc95efd79473abd22a8
+    numbers:
+    - '5'
+    - 2.9 kg
+    - 10 kg
+    second_reading: agrees
+    second_reading_numbers:
+    - '5'
+    - 2.9 kg
+    - 10 kg
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''5'' (>=): ''5 perms (2.9 × 10[fn-10] kg/Pa × s × m[fn2]) or greater''; ''2.9 kg'' (>=): ''(2.9 × 10[fn-10] kg/Pa
+      × s × m[fn2]) or greater''; ''10 kg'' (>=): ''10[fn-10] kg/Pa × s × m[fn2]) or greater''; the recorded words miss it
+      (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right. Used
+      by no rule.'
+    - '''2.9 kg'' and ''10 kg'' are no two weights: the definition prints one permeance, 2.9 × 10 to the power -10 kg/Pa ×
+      s × m2, which the number reader takes as two; both readings go through it. Used by no rule.'
+  202:vapor_retarder_class:
+    piece_sha256: 98c6254cf6b76673e70dfcadedc271028e6135550f652172e4d3a8ee519d896f
+    numbers:
+    - '0.1'
+    - '0.1'
+    - '1.0'
+    - '1.0'
+    - '10'
+    second_reading: agrees
+    second_reading_numbers:
+    - '0.1'
+    - '0.1'
+    - '1.0'
+    - '1.0'
+    - '10'
+    second_reading_comparisons:
+    - <=
+    - '>'
+    - <=
+    - '>'
+    - <=
+    flags:
+    - '''0.1'' (<=): ''Class I: 0.1 perm or less. Class II:''; ''0.1'' (>): ''or less. Class II: 0.1 < perm''; ''1.0'' (<=):
+      ''0.1 < perm ≤ 1.0 perm''; ''1.0'' (>): ''Class III: 1.0 < perm ≤ 10 perm.''; ''10'' (<=): ''1.0 < perm ≤ 10 perm'';
+      the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The
+      second reading is right. Used by no rule.'
   202:vegetative_roof:
     piece_sha256: 264074bc9ebfb5ad73e75deb1db7cf05d253a2668c6f8537037fcf01b350e912
     numbers: []
@@ -34826,5 +35085,5565 @@ pieces:
     - and 1031.5
     second_reading_comparisons:
     - none
+    - none
+    - none
+  '1101':
+    piece_sha256: bf38621e40753c9b392c7330d189f25e10a7bc6f8d44bcfd92eef480d0c7b9da
+    numbers:
+    - '1101'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1101'
+    second_reading_comparisons:
+    - none
+  '1101.1':
+    piece_sha256: 9a9ad649ce7b940dd553d49477434f7236903500c730ef9f92b6e88a2972525d
+    numbers:
+    - '1101.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1101.1'
+    second_reading_comparisons:
+    - none
+  '1102':
+    piece_sha256: 7b97e5c335e773274956f00ab13e880a19461c23224e7cc96907c48567f49587
+    numbers:
+    - '1102'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1102'
+    second_reading_comparisons:
+    - none
+  '1102.1':
+    piece_sha256: 31402af0532fbbf4c7a57c139d74634f693791889d18df7af5afca9ed0e4f44e
+    numbers:
+    - '1102.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1102.1'
+    second_reading_comparisons:
+    - none
+  '1103':
+    piece_sha256: 42b08b2366c0197c0d2cf79942c492cc7f2760d804870e0539548dd5d60500a6
+    numbers:
+    - '1103'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1103'
+    second_reading_comparisons:
+    - none
+  '1103.1':
+    piece_sha256: 472d0a6a7078d83f010e6bbb0079d6540726f64d559942f613c88f1ca57afe54
+    numbers:
+    - '1103.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1103.1'
+    second_reading_comparisons:
+    - none
+  '1103.2':
+    piece_sha256: f4e140628aa0532e99bd054c8c1719c64ba967e3520df724e9bdc0a9c1729d1f
+    numbers:
+    - '1103.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1103.2'
+    second_reading_comparisons:
+    - none
+  1103.2.1:
+    piece_sha256: 336ebb4e232e68a24c58258c186301f8e2644e15b81634d2ac891a40c668f7cd
+    numbers:
+    - '1104'
+    - '1112'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104'
+    - '1112'
+    second_reading_comparisons:
+    - none
+    - none
+  1103.2.2:
+    piece_sha256: 404a8045b6ed6f8597fb3cb597bd53e2fcae9480df55745b8ded8be93de5e96b
+    numbers:
+    - '1009'
+    - less than 300 square foot
+    - 30 m
+    - 7 inch or more
+    - 178 mm or more
+    second_reading: agrees
+    second_reading_numbers:
+    - '1009'
+    - less than 300 square foot
+    - 30 m
+    - 7 inch or more
+    - 178 mm or more
+    second_reading_comparisons:
+    - none
+    - <
+    - <
+    - '>='
+    - '>='
+    flags:
+    - '''30 m'' (<): ''less than 300 square feet (30 m2)''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1103.2.3:
+    piece_sha256: f74f52ba6206c268684a273f27f8e28805286aa18d1995839bb361dcdd3b253f
+    numbers:
+    - one
+    - and two
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - and two
+    second_reading_comparisons:
+    - none
+    - none
+  1103.2.4:
+    piece_sha256: 2a161a35f356730f7533c299357275cef32e2e77e558f6315542d68c72bf4961
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.5:
+    piece_sha256: 733963ecebc9eac92cb62837b310aa238a6cab15c87444c27c5c6dfc83990feb
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.6:
+    piece_sha256: 999e91211d007473717a43339d75c425d4640a5c74ce5c1897eeaa6e0e29d1c9
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.7:
+    piece_sha256: 43373d4d551dca23c7b09d3d5a38a23526a2f760a4240d183f44bb532ceb1ed0
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.8:
+    piece_sha256: f384f7f47874473d25b2f202ab1288f9599d1f197fb90deb6825ca444e731f05
+    numbers:
+    - less than 300 square foot
+    - 30 m
+    - 7 inch or more
+    - 178 mm or more
+    second_reading: agrees
+    second_reading_numbers:
+    - less than 300 square foot
+    - 30 m
+    - 7 inch or more
+    - 178 mm or more
+    second_reading_comparisons:
+    - <
+    - <
+    - '>='
+    - '>='
+    flags:
+    - '''30 m'' (<): ''less than 300 square feet (30 m[fn2])''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1103.2.9:
+    piece_sha256: 9fc7f7f68294c913a4ca8dc18d96fecbbc13edce58db2ae65fc632195b00410a
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.10:
+    piece_sha256: d90eeb44193136770e98b8ff8f40d38c0ade8bbbde9cb597b738038627b691a5
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.11:
+    piece_sha256: 1235fa5909a916778a74333adbd4b1d3133f572195c1cbe4e63fc919fab73020
+    numbers:
+    - not more than five
+    - not more than five
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than five
+    - not more than five
+    second_reading_comparisons:
+    - <=
+    - <=
+  1103.2.12:
+    piece_sha256: af0b7e232f10be16bd1c8e7227271681c574991f1318778fe97c8f8d24ef3eb6
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.13:
+    piece_sha256: d1d0606ab6d28a4f4ebbcc3bf81481994630cbe704d855a01e9fea120f006a31
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1103.2.14:
+    piece_sha256: f0192fd9d86b07e561607ee76837a6f7616e8e04d61f134894ca0128e367bacf
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1104':
+    piece_sha256: 9f288ede0892dff80c3059a7a444b392f82d20bc9e6b947370d8c1f00c0a231d
+    numbers:
+    - '1104'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104'
+    second_reading_comparisons:
+    - none
+  '1104.1':
+    piece_sha256: 46f09593311d8639f02854c174d4b50c456cd0886d2c21e3dfa804f1f60f2e45
+    numbers:
+    - '1104.1'
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104.1'
+    - at least one
+    second_reading_comparisons:
+    - none
+    - '>='
+  '1104.2':
+    piece_sha256: 622404af97c39e5a91d61fe7deb9e416c9ecf2d415df71ef7ddf12f75974eb5e
+    numbers:
+    - '1104.2'
+    - at least one
+    - '1111'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104.2'
+    - at least one
+    - '1111'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - none
+  '1104.3':
+    piece_sha256: e2fff6d521a44328b5d6a5a0189120ba35160960fe830952d751299d5515d541
+    numbers:
+    - '1104.3'
+    - at least one
+    - '1104.4'
+    - '1111'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104.3'
+    - at least one
+    - '1104.4'
+    - '1111'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - none
+    - none
+  1104.3.1:
+    piece_sha256: 653c98b51feb334e32e569f66c966368e73a1762f89a0853540c875392ed7009
+    numbers:
+    - less than 1,000 square foot
+    - 93 m
+    second_reading: agrees
+    second_reading_numbers:
+    - less than 1,000 square foot
+    - 93 m
+    second_reading_comparisons:
+    - <
+    - <
+    flags:
+    - '''93 m'' (<): ''less than 1,000 square feet (93 m[fn2])''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1104.3.2:
+    piece_sha256: 5b40ee63a7c1725f3b4884d4156e4ccb6f4175e1ce726270fd93d29673b9bf86
+    numbers:
+    - not more than 500 square foot
+    - 46 m
+    - more than 12 foot
+    - 3660 mm
+    - not more than 500 square foot
+    - 46 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than 500 square foot
+    - 46 m
+    - more than 12 foot
+    - 3660 mm
+    - not more than 500 square foot
+    - 46 m
+    second_reading_comparisons:
+    - <=
+    - <=
+    - '>'
+    - '>'
+    - <=
+    - <=
+    flags:
+    - '''46 m'' (<=): ''not more than 500 square feet (46 m[fn2]).''; ''3660 mm'' (>): ''more than 12 feet (3660 mm)''; the
+      recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second
+      reading is right. Used by no rule.'
+  '1104.4':
+    piece_sha256: b4c9b33a3a9a2aba78b8190ae9c81ad9badaa81a542069ca3defa1387bde89ac
+    numbers:
+    - '1104.4'
+    - at least one
+    - not more than 3,000 square foot
+    - 278.7 m
+    - five or more
+    - at least one
+    - four or more
+    - '1108'
+    - '1109'
+    - two
+    - one
+    - five or fewer
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104.4'
+    - at least one
+    - not more than 3,000 square foot
+    - 278.7 m
+    - five or more
+    - at least one
+    - four or more
+    - '1108'
+    - '1109'
+    - two
+    - one
+    - five or fewer
+    second_reading_comparisons:
+    - none
+    - '>='
+    - <=
+    - <=
+    - '>='
+    - '>='
+    - '>='
+    - none
+    - none
+    - none
+    - none
+    - <=
+    flags:
+    - '''278.7 m'' (<=): ''not more than 3,000 square feet (278.7 m[fn2])''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  '1104.5':
+    piece_sha256: 3d9eb995748a8dbf1bafca73a589d59178547d6149339b79d7c50519f49b5c10
+    numbers:
+    - '1104.5'
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104.5'
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+  '1104.6':
+    piece_sha256: f2cc3a344acf5302e563689b5fafd84397c130e5596b4d5eb9800195edbc2542
+    numbers:
+    - '1104.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104.6'
+    second_reading_comparisons:
+    - none
+  '1105':
+    piece_sha256: 8033c0fa5f5be5c7c61fa10c53935a0b7b6cea6796036c6dfc32b03ce0d9749e
+    numbers:
+    - '1105'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1105'
+    second_reading_comparisons:
+    - none
+  '1105.1':
+    piece_sha256: 30b2cdeedbedad771e7f924ceb254f73f7c3d6de9f6f82f1f4b5aadd8e8de29e
+    numbers:
+    - '1105.1'
+    - at least 60 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1105.1'
+    - at least 60 percent
+    second_reading_comparisons:
+    - none
+    - '>='
+  1105.1.1:
+    piece_sha256: 6b0b5c71cd2444d5d3d9753e9cf922335732d22563cc10fdf561efe801c31ec3
+    numbers:
+    - one
+    - one
+    - two
+    - less than 1
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - one
+    - two
+    - less than 1
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - none
+    - <
+    flags:
+    - '''one'' (>=): ''minimum of one door''; ''one'' (>=): ''minimum of one set''; the recorded words miss it (numbers.py
+      reads comparison words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  Table 1105.1.1:
+    piece_sha256: b66514abd955f0c8118e381ebf80f8945e480fa96b6b394973c80880ac69f7ab
+    numbers:
+    - '300'
+    - '500'
+    second_reading: agrees
+    second_reading_numbers:
+    - '300'
+    - '500'
+    second_reading_comparisons:
+    - none
+    - none
+  1105.1.2:
+    piece_sha256: 2ae3f7bafde9d57bfbae2e334bb3467e3b4a76e4b4ac66dac7991e29cf4d4855
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1105.1.3:
+    piece_sha256: d34badf602ce213ec5b4571c969e13a509268b64e3c3344a815fe3753dc95482
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1105.1.4:
+    piece_sha256: e6f52eefe644739ea64efdf78e85e62666676465d74d7375972ae623a2410c59
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1105.1.5:
+    piece_sha256: 2ecb414f851bf4dcebceed9d387017abd52df8b6730bcd494727d391892cb099
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1105.1.6:
+    piece_sha256: be471663e592928cf01cd7e7e16cd934b0c5e461aeb3d4d488e5bcc146dff41f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1105.1.7:
+    piece_sha256: 6f4d7e7c5a2cd5b10117145d6fc68371a154d2ae5913e1f60ea5bea8a7ddc859
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1105.1.8:
+    piece_sha256: ad1b129bad75225dd99e9d651e067d54ed9a35b7f4d7b4b76daa9a48c5a837cf
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  '1106':
+    piece_sha256: 28b6de7503491771e5d330e238c914f272f27675d487d9353c9df4544e76cd53
+    numbers:
+    - '1106'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106'
+    second_reading_comparisons:
+    - none
+  '1106.1':
+    piece_sha256: f78194bd26d14552c3d00c2523e3b4bd360eb648383047afad04f444cc8d5f1c
+    numbers:
+    - '1106.1'
+    - '1106.2'
+    - '1106.8'
+    - '1106.9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.1'
+    - '1106.2'
+    - '1106.8'
+    - '1106.9'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '1106.2':
+    piece_sha256: 7e19a82726f1448be4e134965b1eb4b51ef7ab0e59edcaa39602b94d2a68d1e7
+    numbers:
+    - '1106.2'
+    - '1106.2'
+    - '1106.3'
+    - '1106.5'
+    - more than one
+    - at least 5
+    - '1106.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.2'
+    - '1106.2'
+    - '1106.3'
+    - '1106.5'
+    - more than one
+    - at least 5
+    - '1106.2'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>='
+    - none
+  Table 1106.2(1):
+    piece_sha256: fa65c48f108aebc9f385536a1d20796ca81e37fd3ac85c7a4c26cf8b55158b96
+    numbers:
+    - '1106.2'
+    - '1'
+    - '25'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '51'
+    - '75'
+    - '3'
+    - '76'
+    - '100'
+    - '4'
+    - '101'
+    - '150'
+    - '5'
+    - '151'
+    - '200'
+    - '6'
+    - '201'
+    - '300'
+    - '7'
+    - '301'
+    - '400'
+    - '8'
+    - '401'
+    - '500'
+    - '9'
+    - '501'
+    - 1,000
+    - '2'
+    - 1,001
+    - '20'
+    - one
+    - '100'
+    - 1,000
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.2'
+    - '1'
+    - '25'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '51'
+    - '75'
+    - '3'
+    - '76'
+    - '100'
+    - '4'
+    - '101'
+    - '150'
+    - '5'
+    - '151'
+    - '200'
+    - '6'
+    - '201'
+    - '300'
+    - '7'
+    - '301'
+    - '400'
+    - '8'
+    - '401'
+    - '500'
+    - '9'
+    - '501'
+    - 1,000
+    - '2'
+    - 1,001
+    - '20'
+    - one
+    - '100'
+    - 1,000
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - none
+    - none
+    - none
+    - '>'
+    flags:
+    - '''1,001'' (>=): ''of total 1,001 and over 20, plus one''; ''1,000'' (>): ''or fraction thereof, over 1,000''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. Used by no rule.'
+  Table 1106.2(2):
+    piece_sha256: 90d51a8d35f15eedebfb84754c02e9b52fa8dfc6ba8f355879b74a02c36a5ff2
+    numbers:
+    - '1106.2'
+    - '1'
+    - '20'
+    - '1'
+    - '21'
+    - '40'
+    - '2'
+    - '41'
+    - '60'
+    - '3'
+    - '61'
+    - '80'
+    - '4'
+    - '81'
+    - '100'
+    - '5'
+    - '101'
+    - '120'
+    - '6'
+    - '121'
+    - '140'
+    - '7'
+    - '141'
+    - '160'
+    - '8'
+    - '161'
+    - '180'
+    - '9'
+    - '181'
+    - '500'
+    - '10'
+    - '501'
+    - 1,000
+    - '2'
+    - 1,001
+    - '20'
+    - one
+    - '100'
+    - 1,000
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.2'
+    - '1'
+    - '20'
+    - '1'
+    - '21'
+    - '40'
+    - '2'
+    - '41'
+    - '60'
+    - '3'
+    - '61'
+    - '80'
+    - '4'
+    - '81'
+    - '100'
+    - '5'
+    - '101'
+    - '120'
+    - '6'
+    - '121'
+    - '140'
+    - '7'
+    - '141'
+    - '160'
+    - '8'
+    - '161'
+    - '180'
+    - '9'
+    - '181'
+    - '500'
+    - '10'
+    - '501'
+    - 1,000
+    - '2'
+    - 1,001
+    - '20'
+    - one
+    - '100'
+    - 1,000
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - none
+    - none
+    - none
+    - '>'
+    flags:
+    - '''1,001'' (>=): ''of total 1,001 and over 20, plus one''; ''1,000'' (>): ''or fraction thereof, over 1,000''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. Used by no rule.'
+  1106.2.1:
+    piece_sha256: adf53f75ee4397714e7e93756dc24efe5dc34458c6da176e350ef48b74116bb3
+    numbers:
+    - at least 8 foot
+    - 2440 mm
+    - '1112.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 8 foot
+    - 2440 mm
+    - '1112.7'
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - none
+    flags:
+    - '''2440 mm'' (>=): ''least 8 feet (2440 mm)''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  '1106.3':
+    piece_sha256: 88ed1d9b1406758181b9fe6ce8d92fcfc671f3c024e64a8eed8292d8348d56d8
+    numbers:
+    - '1106.3'
+    - at least 2 percent
+    - not less than one
+    - at least one
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.3'
+    - at least 2 percent
+    - not less than one
+    - at least one
+    - at least one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+  '1106.4':
+    piece_sha256: ebf3f7ac9f7cf1272458ceefb4366f7ba64a525b127a77f0dbca63600da03194
+    numbers:
+    - '1106.4'
+    - at least 10 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.4'
+    - at least 10 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  '1106.5':
+    piece_sha256: a46a7d0f23bd0f1b28050adc8e779fc608336ad7a9008cdede1e66cedd1d9b07
+    numbers:
+    - '1106.5'
+    - at least 20 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.5'
+    - at least 20 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  '1106.6':
+    piece_sha256: ef4f109047dd93fa4e089c42059b4c42e732ca8d7d304cf6b32b63c400a454b7
+    numbers:
+    - '1106.6'
+    - six
+    - six
+    - at least one
+    - 7 foot
+    - 2134 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.6'
+    - six
+    - six
+    - at least one
+    - 7 foot
+    - 2134 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''7 foot'' (>=): ''minimum vertical clearance of 7 feet''; ''2134 mm'' (>=): ''minimum vertical clearance of 7 feet
+      (2134 mm).''; the recorded words miss it (numbers.py reads comparison words only directly before a number or after its
+      unit). The second reading is right. Used by no rule.'
+  '1106.7':
+    piece_sha256: 35704aed17940ab82f955a04cdd85c9064208162f5450cc3af216c131a7b86ee
+    numbers:
+    - '1106.7'
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.7'
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+  1106.7.1:
+    piece_sha256: 479ffd7abe9e6f144f1219aa6e99e34d228d72b5ded617f81c84a56cb0c444f8
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1106.8':
+    piece_sha256: 4afd19d2a196351d319fdc35352a876c788c47e722a9465fc0f1a8d70e4639a8
+    numbers:
+    - '1106.8'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.8'
+    second_reading_comparisons:
+    - none
+  '1106.9':
+    piece_sha256: 94baf62d729a4b6599e174cf76dd0f69ad412316e81cd2743e84b0e63a9f7078
+    numbers:
+    - '1106.9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1106.9'
+    second_reading_comparisons:
+    - none
+  1106.9.1:
+    piece_sha256: a1b7bdbf0e9d5237acc07a284ec2b40b2f5e3c692ac9a5787c8ec6750c6bd7b4
+    numbers:
+    - one
+    - '100'
+    - 30.4 m
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - '100'
+    - 30.4 m
+    second_reading_comparisons:
+    - none
+    - <=
+    - <=
+    flags:
+    - '''100'' (<=): ''continu- ous 100 linear feet (30.4 m) maximum''; ''30.4 m'' (<=): ''linear feet (30.4 m) maximum of
+      loading zone''; the recorded words miss it (numbers.py reads comparison words only directly before a number or after
+      its unit). The second reading is right. Used by no rule.'
+  1106.9.2:
+    piece_sha256: f152642f66af7791bc93d825dcc2c4a1cc7eaabd1657e8a58a8f5da9620bfad1
+    numbers:
+    - '24'
+    second_reading: agrees
+    second_reading_numbers:
+    - '24'
+    second_reading_comparisons:
+    - '>'
+    flags:
+    - '''24'' (>): ''period of stay exceeds 24 hours.''; the recorded words miss it (numbers.py reads comparison words only
+      directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1106.9.3:
+    piece_sha256: d1879b9a04253bc7fdb81d7c562b8fa6a7a414ffc24de0a59ef9a003282c2d6f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1106.9.4:
+    piece_sha256: 0d963200ba0bcd55821c37d491b511f7919742f145ee675083e1e26e09ae476a
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  '1107':
+    piece_sha256: cf01594995133c8f2eb6b17e4de2137578e50836996361f41a62b2329f645746
+    numbers:
+    - '1107'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1107'
+    second_reading_comparisons:
+    - none
+  '1107.1':
+    piece_sha256: 32e21169f9922234b803a89924f3b27a3195343d7ece1281c349a1602e0c8d3a
+    numbers:
+    - '1107.1'
+    - '1107.2'
+    - '1107.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1107.1'
+    - '1107.2'
+    - '1107.3'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '1107.2':
+    piece_sha256: 33e6863e2eb5acdeba24ee41a931cb89c237318694b30d870bb804b585b2b350
+    numbers:
+    - '1107.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1107.2'
+    second_reading_comparisons:
+    - none
+  1107.2.1:
+    piece_sha256: 0eecdaaf232531674001075f7cc98a7c77ff97b1649095db27855208bf04620d
+    numbers:
+    - not less than 5 percent
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 5 percent
+    - one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    flags:
+    - '''one'' (>=): ''not fewer than one for''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  1107.2.2:
+    piece_sha256: 51a13708184a40d8e811337a0037232ebccfd724d5b2e783fd2d322dbf830d84
+    numbers:
+    - 132 inch
+    - 3350 mm
+    - 60 inch
+    - 1525 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - 132 inch
+    - 3350 mm
+    - 60 inch
+    - 1525 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''132 inch'' (>=): ''that is 132 inches (3350 mm) minimum in''; ''3350 mm'' (>=): ''132 inches (3350 mm) minimum in
+      width with''; ''60 inch'' (>=): ''that is 60 inches (1525 mm) minimum in''; ''1525 mm'' (>=): ''60 inches (1525 mm)
+      minimum in width.''; the recorded words miss it (numbers.py reads comparison words only directly before a number or
+      after its unit). The second reading is right. Used by no rule.'
+  1107.2.3:
+    piece_sha256: 3eccf94b5c8ee35ee8285d118cfb96ab522741d03695352b5e463d8a1fa3693b
+    numbers:
+    - '502.11'
+    second_reading: agrees
+    second_reading_numbers:
+    - '502.11'
+    second_reading_comparisons:
+    - none
+  1107.2.3.1:
+    piece_sha256: 0d003526519b856cff82531866b3f4d2e41e5c96ca678af1726a217982fb872d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1107.3':
+    piece_sha256: 82e3ef873a1f52fcc6394b87f8a503e8d7775b584cbdd1666bb871ae0061ae2f
+    numbers:
+    - '1107.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1107.3'
+    second_reading_comparisons:
+    - none
+  '1108':
+    piece_sha256: 899870bbd80c23db040f3acbadc28d4f9c2a499d3737ad7176282d30816abbe5
+    numbers:
+    - '1108'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108'
+    second_reading_comparisons:
+    - none
+  '1108.1':
+    piece_sha256: 94aa59ee1ab8087cd73e16e7485c31ca85ddfd01414aead476045c1c9d690c80
+    numbers:
+    - '1108.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108.1'
+    second_reading_comparisons:
+    - none
+  '1108.2':
+    piece_sha256: 43f19df4ee5747afffd1c906a7bbf1f83881c970cb965f5412f993141ef655f5
+    numbers:
+    - '1108.2'
+    - '11'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108.2'
+    - '11'
+    second_reading_comparisons:
+    - none
+    - none
+  '1108.3':
+    piece_sha256: 16c657bc54bf9c12984bfca8020c37020582588df76b371e8a0da0926d632c64
+    numbers:
+    - '1108.3'
+    - '1108.4'
+    - '1111.2'
+    - not more than 4 inch
+    - 102 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108.3'
+    - '1108.4'
+    - '1111.2'
+    - not more than 4 inch
+    - 102 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - <=
+    - <=
+    flags:
+    - '''102 mm'' (<=): ''not more than 4 inches (102 mm)''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  '1108.4':
+    piece_sha256: 2865b50523e7b94644f84f4032d42ba9bc42477008271d814451ceb147ddc8bc
+    numbers:
+    - '1108.4'
+    - one
+    - one unit vertical
+    - 12 unit horizontal
+    - '1'
+    - '12'
+    - '1106'
+    - two
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108.4'
+    - one
+    - one unit vertical
+    - 12 unit horizontal
+    - '1'
+    - '12'
+    - '1106'
+    - two
+    - '1108.7'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>'
+    - none
+    - '>'
+    - none
+    - none
+    - '>='
+    - none
+    flags:
+    - '''one'' (>=): ''Not fewer than one accessible''; ''one unit vertical'' (>): ''facilities and buildings exceeds one
+      unit vertical''; ''1'' (>): ''exceeds one unit vertical in 12 units horizontal (1:12)''; ''two'' (>=): ''accommodations
+      for two persons minimum and a toilet''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  '1108.5':
+    piece_sha256: 6660e6d7110e003f713c5e2de7c6813d947b6c4602abee5e4e86f1ea53064c9a
+    numbers:
+    - '1108.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108.5'
+    second_reading_comparisons:
+    - none
+  1108.5.1:
+    piece_sha256: 02dbcb8c3db31facc4d580de82f994531251ee59f9d0d8b09e37a0b5bd0568d8
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.5.1.1:
+    piece_sha256: fc4fd6fd4c546db738892072e911c8838c19f37444df8c24d9dba9ad568d875f
+    numbers:
+    - '1'
+    - at least 4 percent
+    - not less than one
+    - not more than 50 percent
+    - not more than 50 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    - at least 4 percent
+    - not less than one
+    - not more than 50 percent
+    - not more than 50 percent
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - <=
+    - <=
+  1108.5.1.2:
+    piece_sha256: 3eb5d8f0994a30b9cd2b5e37d1a51198e100a73f2a692ef0236d732d8d1f44e2
+    numbers:
+    - '2'
+    - '2'
+    - at least 10 percent
+    - not less than one
+    - not more than 50 percent
+    - not more than 50 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '2'
+    - '2'
+    - at least 10 percent
+    - not less than one
+    - not more than 50 percent
+    - not more than 50 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - '>='
+    - '>='
+    - <=
+    - <=
+  1108.5.1.3:
+    piece_sha256: 0c1c21079bdbbd801c5efd31675fac0dba9934f72eb75d5982a04bc8b4460624
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  1108.5.2:
+    piece_sha256: cd3d12d0c15d037329603308a91e323ffc0d4f145af953861d8f6f6f8809cfa1
+    numbers:
+    - '1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    second_reading_comparisons:
+    - none
+  1108.5.2.1:
+    piece_sha256: a84684374a8ad00c363c73efb39ab411e27192d30c1ae6fb584e59d1b1123681
+    numbers:
+    - at least 50 percent
+    - not less than one
+    - not more than 90 percent
+    - not more than 90 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 50 percent
+    - not less than one
+    - not more than 90 percent
+    - not more than 90 percent
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - <=
+    - <=
+  1108.5.2.2:
+    piece_sha256: 868d5aecc81b565eaf7a700f2a2eea86b95e93856dc1e516b708d9a63c56fe4a
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  1108.5.3:
+    piece_sha256: ba63cdf6fb10989751e5bd8cb2bce177edb3abd5f0329039677392092e4f0f0b
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.5.3.1:
+    piece_sha256: 03db60855674daf75f4b35ad7b8e37b9fec233306ac482a3352f66ff8891c79c
+    numbers:
+    - at least 10 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 10 percent
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  1108.5.3.2:
+    piece_sha256: a895bae967807b92f8c0445e792852e03fb45757c1466d7547c46ee4dc1b6383
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  1108.5.4:
+    piece_sha256: e42e33c1e599b9275580e20f6cf9de8f58ad497ae89511df71e68412f8464ea6
+    numbers:
+    - 100 percent
+    - not more than 50 percent
+    - not more than 50 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - 100 percent
+    - not more than 50 percent
+    - not more than 50 percent
+    second_reading_comparisons:
+    - none
+    - <=
+    - <=
+  1108.5.5:
+    piece_sha256: 91af746cf40e1eb1cda515365ba1efd4d585cccfc657e093decc2469d0b8559d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.5.5.1:
+    piece_sha256: c072848d6c01bc5e7fd42fb4557baf49cde37cdd834f563d10c634f4f6329f38
+    numbers:
+    - at least 3 percent
+    - not less than one unit
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 3 percent
+    - not less than one unit
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  1108.5.5.2:
+    piece_sha256: ae51d7aa75f0f25aa775e45f8fc16b7e9b0dc82cb5ad99e9f18c4e6f891d1b46
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1108.5.5.3:
+    piece_sha256: 30898ad177a9591ad652fd9e8335a20566a56101049dd8f8ced666682867f5b5
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1108.6':
+    piece_sha256: 4042aecb57753080f9b1e5508a3bc8578cf92758cddddf276b19f1ed4c3ea3c3
+    numbers:
+    - '1108.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108.6'
+    second_reading_comparisons:
+    - none
+  1108.6.1:
+    piece_sha256: ff6a0363c82bfa98b4f8b00a3335e033e10c246e48b3c5fa9f4c17e6c2b8fce7
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.6.1.1:
+    piece_sha256: b1d45ab7e0a335fa8fc673da1de597205177edcbf3ba0da154e98fa9bb67cf42
+    numbers:
+    - more than 50
+    - 50 or fewer
+    - '1'
+    - '1'
+    second_reading: agrees
+    second_reading_numbers:
+    - more than 50
+    - 50 or fewer
+    - '1'
+    - '1'
+    second_reading_comparisons:
+    - '>'
+    - <=
+    - none
+    - none
+  Table 1108.6.1.1:
+    piece_sha256: 8d869c2e4df17410c35084c390991f9c913a7a89a7d0fdf78b7077f6e931e5d8
+    numbers:
+    - '1'
+    - '25'
+    - '1'
+    - '0'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '0'
+    - '2'
+    - '51'
+    - '75'
+    - '3'
+    - '1'
+    - '4'
+    - '76'
+    - '100'
+    - '4'
+    - '1'
+    - '5'
+    - '101'
+    - '150'
+    - '5'
+    - '2'
+    - '7'
+    - '151'
+    - '200'
+    - '6'
+    - '2'
+    - '8'
+    - '201'
+    - '300'
+    - '7'
+    - '3'
+    - '10'
+    - '301'
+    - '400'
+    - '8'
+    - '4'
+    - '12'
+    - '401'
+    - '500'
+    - '9'
+    - '4'
+    - '13'
+    - '501'
+    - 1,000
+    - '2'
+    - '1'
+    - '3'
+    - '20'
+    - '1'
+    - '100'
+    - '10'
+    - '1'
+    - '100'
+    - '30'
+    - '2'
+    - '100'
+    - 1,000
+    - 1,000
+    - 1,000
+    - 1,000
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    - '25'
+    - '1'
+    - '0'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '0'
+    - '2'
+    - '51'
+    - '75'
+    - '3'
+    - '1'
+    - '4'
+    - '76'
+    - '100'
+    - '4'
+    - '1'
+    - '5'
+    - '101'
+    - '150'
+    - '5'
+    - '2'
+    - '7'
+    - '151'
+    - '200'
+    - '6'
+    - '2'
+    - '8'
+    - '201'
+    - '300'
+    - '7'
+    - '3'
+    - '10'
+    - '301'
+    - '400'
+    - '8'
+    - '4'
+    - '12'
+    - '401'
+    - '500'
+    - '9'
+    - '4'
+    - '13'
+    - '501'
+    - 1,000
+    - '2'
+    - '1'
+    - '3'
+    - '20'
+    - '1'
+    - '100'
+    - '10'
+    - '1'
+    - '100'
+    - '30'
+    - '2'
+    - '100'
+    - 1,000
+    - 1,000
+    - 1,000
+    - 1,000
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    - '>'
+    - '>'
+    flags:
+    - '''1,000'' (>): ''each 100, or Over 1,000 fraction thereof,''; ''1,000'' (>): ''1,000 fraction thereof, over 1,000 fraction
+      thereof,''; ''1,000'' (>): ''1,000 fraction thereof, over 1,000''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1108.6.1.2:
+    piece_sha256: a4b5644859c973ffed6e9a190da99c0a030bc643a84d4998d453840dc2ed831c
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  1108.6.2:
+    piece_sha256: 438ca39f756cf672252391e62d9d3365f05a84469a34276bf4977ba6459c4f64
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.6.2.1:
+    piece_sha256: 6def30eb4a53af4edbbbabbce89d0380ec119d6440c7e36a4cca354a9e6d88b5
+    numbers:
+    - '508.5'
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '508.5'
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - none
+  1108.6.2.2:
+    piece_sha256: 19b626705c37e689296a7d2bdf3e10739055e24178255c272e469b2d03932ddd
+    numbers:
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    second_reading_comparisons:
+    - none
+  1108.6.2.2.1:
+    piece_sha256: 4e53814c61f8bd9dd4b9ca095410e147908e876120fbe80112f867f806d59738
+    numbers:
+    - more than 20
+    - at least 20 percent
+    - not less than one
+    - two or more
+    - at least 5 percent
+    - not less than one
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - more than 20
+    - at least 20 percent
+    - not less than one
+    - two or more
+    - at least 5 percent
+    - not less than one
+    - '1108.7'
+    second_reading_comparisons:
+    - '>'
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - none
+  1108.6.2.2.2:
+    piece_sha256: d56b45a8f8da24ab4892cef8ed6b51b7a5bf46bbb3d4c5a687cde6bfdba2d229
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  1108.6.2.3:
+    piece_sha256: b2a8d658d612b55b14228e471cdcffc2fe9e1bd8a6c6f36797c032ee69f1e61f
+    numbers:
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    second_reading_comparisons:
+    - none
+  1108.6.2.3.1:
+    piece_sha256: 7310839490b69b3ad33b636f4a6f96c0eee5cfdfb53fe81b35879127ac691257
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.6.2.3.2:
+    piece_sha256: 855b052110d5db082502377b4b1065858c894080c7302bce0e6d49fcb7e8232b
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  1108.6.3:
+    piece_sha256: dc0927a11d3323275760de1431ab3ed78e85f5fba377edc43186d17284c37708
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.6.3.1:
+    piece_sha256: 46ce1819e3f537b4182f3837fad772dbd216cec4ca110493fb12405c75d8a700
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.6.3.2:
+    piece_sha256: c2b6cf2d9843e7ed20b0de3a6ef38465d601c38d13e8beef49657989e8786a4e
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  1108.6.4:
+    piece_sha256: 76a3a839bd37bd8280432395d2a0f0d37671d264c7570aafc73a2b8d0301f5df
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.6.4.1:
+    piece_sha256: a5000be026fba3f577f0ad5bda651ce9ea4a21ea33f4ab15158b263b30a5721d
+    numbers:
+    - '1'
+    - at least one
+    - '4'
+    - '2'
+    - at least two
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    - at least one
+    - '4'
+    - '2'
+    - at least two
+    second_reading_comparisons:
+    - none
+    - '>='
+    - none
+    - none
+    - '>='
+  1108.6.4.2:
+    piece_sha256: a12d150abaf43d8b6a28ba644adc43f8d244fda79d2ac2a534d3c22ddc9b34af
+    numbers:
+    - four or more
+    - '1108.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - four or more
+    - '1108.7'
+    second_reading_comparisons:
+    - '>='
+    - none
+  '1108.7':
+    piece_sha256: 8afaf87f159d163f5c676bfdbab549114bd905f688c7e56deaa08ba4788c31c9
+    numbers:
+    - '1108.7'
+    - '1108.5'
+    - '1108.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1108.7'
+    - '1108.5'
+    - '1108.6'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  1108.7.1:
+    piece_sha256: eee9ad88ea98b57c46190dfa83b15449c2155cfa4207324e02730d7d5249ca9f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.7.1.1:
+    piece_sha256: d512821baa0227c91824873954cb48dad62d9f70198b302ef009524d8d5b876a
+    numbers:
+    - one
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - at least one
+    second_reading_comparisons:
+    - none
+    - '>='
+  1108.7.1.2:
+    piece_sha256: edd9f86625ca4287e77454249bb227adeca01f99a036398b1cfb99fb037d2b7c
+    numbers:
+    - '1'
+    - and 2
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - 10 percent or less
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - 10 percent or less
+    - not within 50 foot
+    - 15 mm
+    - 240 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    - and 2
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - 10 percent or less
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - 10 percent or less
+    - not within 50 foot
+    - 15 mm
+    - 240 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - <=
+    - <=
+    - <=
+    - <=
+    - <=
+    - <=
+    - <=
+    - <=
+    - '>'
+    - '>'
+    - '>'
+    flags:
+    - '''15 mm'' (<=): ''within 50 feet (15 240''; ''240 mm'' (<=): ''within 50 feet (15 240 mm)''; ''15 mm'' (>): ''not within
+      50 feet (15 240''; ''240 mm'' (>): ''not within 50 feet (15 240 mm)''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+    - '''15 mm'' and ''240 mm'' are no two numbers: the book prints the metric value of 50 feet with a space, ''(15 240 mm)'',
+      which the number reader takes as two; both readings go through it, so they agree on the error. It is 15,240 mm. Used
+      by no rule.'
+  1108.7.2:
+    piece_sha256: a96fcd9cc8a25cae9b650c710ca48bc917dc15e16076711efba267e741eae66d
+    numbers:
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    second_reading_comparisons:
+    - none
+  1108.7.3:
+    piece_sha256: c68bdc15fb6a7c160a7e3eeb5c703e02f15ab7a3e35e588c9768885c548d0cc4
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1108.7.4:
+    piece_sha256: d456feb0e1072d3ac2bef1e47d2431169be24b99359db0766f45c53c7455212c
+    numbers:
+    - less than 10 percent
+    - not less than 20 percent
+    - not greater than 8.33 percent
+    - 10 percent or less
+    second_reading: agrees
+    second_reading_numbers:
+    - less than 10 percent
+    - not less than 20 percent
+    - not greater than 8.33 percent
+    - 10 percent or less
+    second_reading_comparisons:
+    - <
+    - '>='
+    - <=
+    - <=
+  1108.7.5:
+    piece_sha256: 308206efb6efad5bc5051457093f7ef47fd70331e5a66a274cea279a711f59a8
+    numbers:
+    - '1612.3'
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - exceeding 30 inch
+    - 762 mm
+    - exceeding 10 percent
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - not within 50 foot
+    - 15 mm
+    - 240 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1612.3'
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - exceeding 30 inch
+    - 762 mm
+    - exceeding 10 percent
+    - within 50 foot
+    - 15 mm
+    - 240 mm
+    - not within 50 foot
+    - 15 mm
+    - 240 mm
+    second_reading_comparisons:
+    - none
+    - <=
+    - <=
+    - <=
+    - '>'
+    - '>'
+    - '>'
+    - <=
+    - <=
+    - <=
+    - '>'
+    - '>'
+    - '>'
+    flags:
+    - '''15 mm'' (<=): ''within 50 feet (15 240''; ''240 mm'' (<=): ''within 50 feet (15 240 mm)''; ''762 mm'' (>): ''exceeding
+      30 inches (762 mm).''; ''240 mm'' (<=): ''within 50 feet (15 240 mm).''; ''15 mm'' (>): ''not within 50 feet (15 240'';
+      ''240 mm'' (>): ''not within 50 feet (15 240 mm)''; the recorded words miss it (numbers.py reads comparison words only
+      directly before a number or after its unit). The second reading is right. Used by no rule.'
+    - '''15 mm'' and ''240 mm'' are no two numbers: the book prints the metric value of 50 feet with a space, ''(15 240 mm)'',
+      which the number reader takes as two; both readings go through it, so they agree on the error. It is 15,240 mm. Used
+      by no rule.'
+  '1109':
+    piece_sha256: b12bbf3489b5ac7ffd508c2b8c0d6963c604786ae6791473f9e1ca142e486350
+    numbers:
+    - '1109'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1109'
+    second_reading_comparisons:
+    - none
+  '1109.1':
+    piece_sha256: 4d1ca1f4e657ee019cb555da3029c225348b5af55ba1b8267f510c7e8ed32ce2
+    numbers:
+    - '1109.1'
+    - '1109.2'
+    - '1109.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1109.1'
+    - '1109.2'
+    - '1109.4'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '1109.2':
+    piece_sha256: e616a3b8b81b20cfea5121134560a95bb8c6cdee030a487031ae0ea806aab05b
+    numbers:
+    - '1109.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1109.2'
+    second_reading_comparisons:
+    - none
+  1109.2.1:
+    piece_sha256: 1063de2f39df3c12d375786659a511de407f1a00fe30b61b988c10459250eb48
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.2.2:
+    piece_sha256: 6a0748620372f916db5888b869facd81ea83fc5003210c491a85423216bba1b1
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.2.2.1:
+    piece_sha256: 98eb2f945a5fb9ca3eaac1f14caeea7c538e4f4b633dc7948f2b4b2ba24b1189
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  Table 1109.2.2.1:
+    piece_sha256: 5ba04bb8ff5e3b67e87e3b3e992fee914b8b0395c6116b592c2458075b9e8b91
+    numbers:
+    - '4'
+    - '25'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '51'
+    - '100'
+    - '4'
+    - '101'
+    - '300'
+    - '5'
+    - '301'
+    - '500'
+    - '6'
+    - '501'
+    - 5,000
+    - '6'
+    - '1'
+    - '150'
+    - between 501
+    - 5,000
+    - 5,001
+    - '36'
+    - '1'
+    - '200'
+    - 5,000
+    second_reading: agrees
+    second_reading_numbers:
+    - '4'
+    - '25'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '51'
+    - '100'
+    - '4'
+    - '101'
+    - '300'
+    - '5'
+    - '301'
+    - '500'
+    - '6'
+    - '501'
+    - 5,000
+    - '6'
+    - '1'
+    - '150'
+    - between 501
+    - 5,000
+    - 5,001
+    - '36'
+    - '1'
+    - '200'
+    - 5,000
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - none
+    - none
+    - none
+    - '>'
+    flags:
+    - '''between 501'' (none): ''or fraction thereof, between 501 through 5,000''; ''5,001'' (>=): ''through 5,000 5,001 and
+      over 36 plus 1''; ''5,000'' (>): ''or fraction thereof, over 5,000''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1109.2.2.2:
+    piece_sha256: 84db0ca2c04ef53fd796e6b1381a1fa687d03461d8bdbe44e53ca539e9714056
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.2.2.3:
+    piece_sha256: 1ab96c7de8f7b0ecf408bd8a4eb3997bc0848e2cb62aa51c4351122c428fa997
+    numbers:
+    - not less than 20 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 20 percent
+    second_reading_comparisons:
+    - '>='
+  1109.2.3:
+    piece_sha256: c1ad8b7836c4b26bc757e70036e427913466204539cc5df5da34a743255feb83
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1109.2.4:
+    piece_sha256: b6dc4cc3759ac6fc644fe6a9c43def1bf688c22a56e4df2723639060efef4573
+    numbers:
+    - one
+    - two
+    - 25 percent or less
+    - 25 percent or less
+    - and 300 or fewer
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - two
+    - 25 percent or less
+    - 25 percent or less
+    - and 300 or fewer
+    second_reading_comparisons:
+    - none
+    - none
+    - <=
+    - <=
+    - <=
+    flags:
+    - '''and 300 or fewer'' (<=): ''capacity and 300 or fewer seats, all wheelchair''; the recorded words miss it (numbers.py
+      reads comparison words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1109.2.5:
+    piece_sha256: dc3ac108ce1590bc2fe875a5e618be9be5dd56c63a2bd5c2356773ef33a070ae
+    numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  1109.2.6:
+    piece_sha256: 40bff8eae14c821be9c9a2fb8b7ea10b8120517463d0e196016973a13c42dc65
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.2.7:
+    piece_sha256: ca96df62f11ffad52bdac77e91e156d27d9a25c836e02f05254dd04f5e6596f1
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.2.7.1:
+    piece_sha256: d7be72bad556d88d07616b86c04ac01ad5625ebb47eae20ec7fcced6312c6395
+    numbers:
+    - more than one
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - more than one
+    - one
+    second_reading_comparisons:
+    - '>'
+    - none
+  Table 1109.2.7.1:
+    piece_sha256: ebc8b1fdc67d055b27a17c0a6e1d3434dbd0d616528928e98852d56fea644cc5
+    numbers:
+    - 50 or less
+    - '2'
+    - '2'
+    - '51'
+    - '200'
+    - '2'
+    - '1'
+    - '25'
+    - '50'
+    - '2'
+    - '201'
+    - '500'
+    - '2'
+    - '1'
+    - '25'
+    - '50'
+    - '1'
+    - '4'
+    - '501'
+    - 1,000
+    - '20'
+    - '1'
+    - '33'
+    - '500'
+    - '1'
+    - '4'
+    - 1,001
+    - 2,000
+    - '35'
+    - '1'
+    - '50'
+    - 1,000
+    - '1'
+    - '4'
+    - 2,000
+    - '55'
+    - '1'
+    - '100'
+    - 2,000
+    - '1'
+    - '4'
+    second_reading: agrees
+    second_reading_numbers:
+    - 50 or less
+    - '2'
+    - '2'
+    - '51'
+    - '200'
+    - '2'
+    - '1'
+    - '25'
+    - '50'
+    - '2'
+    - '201'
+    - '500'
+    - '2'
+    - '1'
+    - '25'
+    - '50'
+    - '1'
+    - '4'
+    - '501'
+    - 1,000
+    - '20'
+    - '1'
+    - '33'
+    - '500'
+    - '1'
+    - '4'
+    - 1,001
+    - 2,000
+    - '35'
+    - '1'
+    - '50'
+    - 1,000
+    - '1'
+    - '4'
+    - 2,000
+    - '55'
+    - '1'
+    - '100'
+    - 2,000
+    - '1'
+    - '4'
+    second_reading_comparisons:
+    - <=
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    - none
+    - '>'
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    - none
+    flags:
+    - '''50'' (>): ''per 25 seats over 50 seats* 2''; ''50'' (>): ''per 25 seats over 50 seats* 1''; ''500'' (>): ''per 33
+      seats over 500 seats* 1''; ''1,000'' (>): ''per 50 seats over 1,000 seats* 1''; ''2,000'' (>): ''per 4 receivers* Over
+      2,000 55, plus''; ''2,000'' (>): ''per 100 seats over 2,000 seats* 1''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1109.2.7.2:
+    piece_sha256: 575d674b0c1ab155526bed7cac886548fcef1523242430287083d3fb9a16160d
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1109.2.7.3:
+    piece_sha256: bad58099a403cdc6c54684d669277072f45c9c6b16acd6bfbdc943bd02180968
+    numbers:
+    - 15,000
+    second_reading: agrees
+    second_reading_numbers:
+    - 15,000
+    second_reading_comparisons:
+    - '>='
+    flags:
+    - '''15,000'' (>=): ''grandstands have 15,000 fixed seats or more and''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1109.2.8:
+    piece_sha256: af237a05b5a198cbc7216369a0df2a06ffb482b9a0174ab242339b1aee6be5b5
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.2.9:
+    piece_sha256: bc9b3fb6f0a44934e0bea3be443ae073fa7a72c43215292dfcd815f196f4ef84
+    numbers:
+    - '1104.4'
+    - '1'
+    - less than 25 percent
+    - at least 25 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1104.4'
+    - '1'
+    - less than 25 percent
+    - at least 25 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - <
+    - '>='
+  1109.2.9.1:
+    piece_sha256: 9ad730124b5425292bf9566614ea513aea4856e7c2fa7411f0e4022bd27c687d
+    numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  '1109.3':
+    piece_sha256: 6d7d48672e88826e0d115b2f825af176dc053e5bf40e5c06208c751c4b238edb
+    numbers:
+    - '1109.3'
+    - '1109.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1109.3'
+    - '1109.3'
+    second_reading_comparisons:
+    - none
+    - none
+  Table 1109.3:
+    piece_sha256: 0bafb0d83bb4003e5545d3487e13b7bb9bd35c59e1af1015d955ad13ebf92d23
+    numbers:
+    - '1109.3'
+    - '1'
+    - '200'
+    - '5'
+    - not less than 1
+    - '200'
+    - '10'
+    - '2'
+    - '200'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1109.3'
+    - '1'
+    - '200'
+    - '5'
+    - not less than 1
+    - '200'
+    - '10'
+    - '2'
+    - '200'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - '>'
+    - none
+    - none
+    - '>'
+    flags:
+    - '''200'' (>): ''less than 1 Over 200 10, plus''; ''200'' (>): ''number of units over 200''; the recorded words miss
+      it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right.
+      Used by no rule.'
+  1109.3.1:
+    piece_sha256: 9850e60ed564bf84ec79b0705ab77bd953199db3d9fa07dcac696c3f144ba8aa
+    numbers:
+    - '1109.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1109.3'
+    second_reading_comparisons:
+    - none
+  '1109.4':
+    piece_sha256: 9bc259a5387f7b6aeca382fbba7b088e5c9475d52bed99f6efc54abfc3d48347
+    numbers:
+    - '1109.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1109.4'
+    second_reading_comparisons:
+    - none
+  1109.4.1:
+    piece_sha256: 910c8ac5beb928a9cb9493470b095f90deab8d3d3c1d5ebbe1716051a0ea9a1b
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.4.1.1:
+    piece_sha256: 6e82110dda85e4d7ec4ba725f1c1e7271b2304ffb0e30c57f077988df47c41fc
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.4.1.2:
+    piece_sha256: f2c0a2437f21394794fb012de37ddf9d3dd8549ebb73915574c3fc0e691bae06
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.4.1.3:
+    piece_sha256: c081b7cd11c815f22e3f5d36fe80d07d550e6be043285ffecb3e4a221180f83f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.4.1.4:
+    piece_sha256: 9e27c4840adf48fa13bf405046a465280fe43b279e4c3705952143286ac06a5f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.4.1.5:
+    piece_sha256: 896f964e9ed618932876d14ae35800e047ab89538b26eddad90f1394133e5c1f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.4.2:
+    piece_sha256: f5381de2397b2462b883c848de39557edd098d6c2d96aea615ff27b48098d908
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1109.4.2.1:
+    piece_sha256: 2a33029c409f5c745af2832124f3d0d30a9922f7aa793e2052a83d5e92c12706
+    numbers:
+    - one
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - at least one
+    second_reading_comparisons:
+    - none
+    - '>='
+  1109.4.2.2:
+    piece_sha256: 7e4fccfc44fd355fb89dde77558fbefd7c181dfa0540a6bed8427ce0271f46cc
+    numbers:
+    - one
+    - at least one
+    - more than one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - at least one
+    - more than one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>'
+  '1110':
+    piece_sha256: ebed2ba0bc1aacc5c0fa558cec75879d9577f84fbb2d17c100330fa7a55721d9
+    numbers:
+    - '1110'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110'
+    second_reading_comparisons:
+    - none
+  '1110.1':
+    piece_sha256: 8f3702f36c32c3fa3d0e7c264692d80866530cb3085c2d9e6b62a2cc713e836f
+    numbers:
+    - '1110.1'
+    - '1110.2'
+    - '1110.19'
+    - '11'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.1'
+    - '1110.2'
+    - '1110.19'
+    - '11'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '1110.2':
+    piece_sha256: a1618f6e235179be20c3753b063930d3bf48aa052c7e751674d9c63c05a34aa4
+    numbers:
+    - '1110.2'
+    - at least one
+    - '1108'
+    - at least 50 percent
+    - not less than one
+    - no more than one
+    - '1108'
+    - '1108'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.2'
+    - at least one
+    - '1108'
+    - at least 50 percent
+    - not less than one
+    - no more than one
+    - '1108'
+    - '1108'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - none
+    - '>='
+    - '>='
+    - <=
+    - none
+    - none
+  1110.2.1:
+    piece_sha256: 869d618bf60816700f4deb3271cfbef6c8157060d9e512de785b1b7ae9e15132
+    numbers:
+    - six or more
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - six or more
+    - one
+    second_reading_comparisons:
+    - '>='
+    - none
+  1110.2.1.1:
+    piece_sha256: af4c2b407f419c408794f5f895b1c5217281a3141759b6110daf22e5ea0e1abe
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.1.2:
+    piece_sha256: d42a12d51011093f47ff447289bee5384dc6a25272ec44814e3cfdb67c708d00
+    numbers:
+    - one
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+  1110.2.1.3:
+    piece_sha256: e144ad2d156761bb7b9a38368989608c4b0a187fbd1bb5f64b674671186f592e
+    numbers:
+    - one
+    - one
+    - and one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - one
+    - and one
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  1110.2.1.4:
+    piece_sha256: 377ed75ca5360c5774fad00c45bb623518a91a8f7c3e440b3753b73489d6fc79
+    numbers:
+    - not more than one
+    - not exceed 500 foot
+    - 152 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than one
+    - not exceed 500 foot
+    - 152 m
+    second_reading_comparisons:
+    - <=
+    - <=
+    - <=
+    flags:
+    - '''152 m'' (<=): ''not exceed 500 feet (152 m).''; the recorded words miss it (numbers.py reads comparison words only
+      directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.2.1.5:
+    piece_sha256: 56c1ca8c1ec1581b7ff284fbae59d1e3874df820b9f120afb36a9207d946cdec
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.1.6:
+    piece_sha256: 4b4eb7fed2ef068189655e94f858a9d823a63a9c0aebbdaafbdfe80be81099c9
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.2:
+    piece_sha256: 150a6ffcdaf81f1ae8195993bb79f2ef85520bf655e3adc6c0571d53e25a9115
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.2.1:
+    piece_sha256: f42fa2caadea34f45e669c10fdb6a34ffb3df1f18965b143c13623b713e1cf5e
+    numbers:
+    - not less than 24 inch
+    - 610 mm
+    - not greater than 26 inch
+    - 660 mm
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 24 inch
+    - 610 mm
+    - not greater than 26 inch
+    - 660 mm
+    - one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - <=
+    - <=
+    - none
+    flags:
+    - '''610 mm'' (>=): ''not less than 24 inches (610 mm)''; ''660 mm'' (<=): ''not greater than 26 inches (660 mm)''; the
+      recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second
+      reading is right. Used by no rule.'
+  1110.2.2.2:
+    piece_sha256: e61cd9b2113de855693f48d2f54b68c0126f18ed53672b3adafff1b0f5efa714
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.2.2.1:
+    piece_sha256: c4188384ee3ec777b25d7a30a8841e46b3a126b1577364382165f211a91a7f41
+    numbers:
+    - not less than 66 inch
+    - 1675 mm
+    - not less than 24 inch
+    - 610 mm
+    - not greater than 26 inch
+    - 660 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 66 inch
+    - 1675 mm
+    - not less than 24 inch
+    - 610 mm
+    - not greater than 26 inch
+    - 660 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - <=
+    - <=
+    flags:
+    - '''1675 mm'' (>=): ''not less than 66 inches (1675 mm)''; ''610 mm'' (>=): ''not less than 24 inches (610 mm)''; ''660
+      mm'' (<=): ''not greater than 26 inches (660 mm)''; the recorded words miss it (numbers.py reads comparison words only
+      directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.2.2.2.2:
+    piece_sha256: b1276cb256943f48645cf8a4927464a1574d11e0765fc607f41b5069f26ccea7
+    numbers:
+    - not less than 78 inch
+    - 1980 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 78 inch
+    - 1980 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    flags:
+    - '''1980 mm'' (>=): ''not less than 78 inches (1980 mm)''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.2.2.2.3:
+    piece_sha256: 435272d3778c6661fa644def97063b37bd8784b7c6c217cf033863c8170cbbc4
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.2.3:
+    piece_sha256: 9e2202573683b208ea6f407fa2592e82e2ef7bdb5f6eee1f00281eeae6d37953
+    numbers:
+    - '604.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '604.4'
+    second_reading_comparisons:
+    - none
+  1110.2.2.4:
+    piece_sha256: 40f4042ca173eac1014398183645e6fcd21c338f07531fdc6a7ff6643ea50cff
+    numbers:
+    - '609.2'
+    - and 609.8
+    - not less than 14 inch
+    - 356 mm
+    - not greater than 16 inch
+    - 405 mm
+    - not less than 36 inch
+    - 915 mm
+    - not less than 30 inch
+    - 760 mm
+    - not greater than 34 inch
+    - 865 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '609.2'
+    - and 609.8
+    - not less than 14 inch
+    - 356 mm
+    - not greater than 16 inch
+    - 405 mm
+    - not less than 36 inch
+    - 915 mm
+    - not less than 30 inch
+    - 760 mm
+    - not greater than 34 inch
+    - 865 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - '>='
+    - '>='
+    - <=
+    - <=
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - <=
+    - <=
+    flags:
+    - '''356 mm'' (>=): ''not less than 14 inches (356 mm)''; ''405 mm'' (<=): ''not greater than 16 inches (405 mm)''; ''915
+      mm'' (>=): ''not less than 36 inches (915 mm)''; ''760 mm'' (>=): ''not less than 30 inches (760 mm)''; ''865 mm'' (<=):
+      ''not greater than 34 inches (865 mm)''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.2.2.5:
+    piece_sha256: 523da5777e194174eff132b0e6d5b34d9ee1919192f21bcc8c6090754f5c225e
+    numbers:
+    - '604.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '604.6'
+    second_reading_comparisons:
+    - none
+  1110.2.2.6:
+    piece_sha256: 78962f843824c3e02183a3186c013b5a0440b04e877dac81140f48d2b21838e7
+    numbers:
+    - at least one
+    - not less than 24 inch
+    - 610 mm
+    - not greater than 36 inch
+    - 915 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    - not less than 24 inch
+    - 610 mm
+    - not greater than 36 inch
+    - 915 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - <=
+    - <=
+    flags:
+    - '''610 mm'' (>=): ''not less than 24 inches (610 mm)''; ''915 mm'' (<=): ''not greater than 36 inches (915 mm)''; the
+      recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second
+      reading is right. Used by no rule.'
+  1110.2.3:
+    piece_sha256: 3aa204154706918cf22ca76c074934b8a67be729e7ffbd2f5f53aa5a974ee9eb
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.3.1:
+    piece_sha256: 788a607ce829c75f7dbd3352f977f9d253747911b077878b6332a17f25793c01
+    numbers:
+    - not less than 60 inch
+    - 1525 mm
+    - and 30 inch
+    - 760 mm
+    - not less than 60 inch
+    - 1525 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 60 inch
+    - 1525 mm
+    - and 30 inch
+    - 760 mm
+    - not less than 60 inch
+    - 1525 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''1525 mm'' (>=): ''not less than 60 inches (1525 mm)''; ''and 30 inch'' (>=): ''width and 30 inches (760 mm) in depth,'';
+      ''760 mm'' (>=): ''30 inches (760 mm) in depth, measured at''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.2.3.2:
+    piece_sha256: 62555b11bfe4eef5aa13d9f608589c25f927d1d7dd9269babc60bdc5ebbe7d1b
+    numbers:
+    - not less than 60 inch
+    - 1525 mm
+    - 60 inch
+    - 1525 mm
+    - not less than 30 inch
+    - 760 mm
+    - '606'
+    - one
+    - not less than 30 inch
+    - 762 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 60 inch
+    - 1525 mm
+    - 60 inch
+    - 1525 mm
+    - not less than 30 inch
+    - 760 mm
+    - '606'
+    - one
+    - not less than 30 inch
+    - 762 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - none
+    - none
+    - '>='
+    - '>='
+    - none
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''1525 mm'' (>=): ''not less than 60 inches (1525 mm)''; ''760 mm'' (>=): ''not less than 30 inches (760 mm)''; ''762
+      mm'' (>=): ''not less than 30 inches (762 mm)''; the recorded words miss it (numbers.py reads comparison words only
+      directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.2.3.3:
+    piece_sha256: 7223ec20d94469cc97fcf444cc87a6d03ac7ea5ec1435dfd7d566ad3b132881e
+    numbers:
+    - '609'
+    - three
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - '609'
+    - three
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  1110.2.3.3.1:
+    piece_sha256: 4ba6a845fe2ebff2a82733605ac9689e464dce724bbdf5972b47f43915010ce4
+    numbers:
+    - within 6 inch
+    - 150 mm
+    - two
+    - not be required to exceed 48 inch
+    - 1220 mm
+    - one
+    - within 6 inch
+    second_reading: agrees
+    second_reading_numbers:
+    - within 6 inch
+    - 150 mm
+    - two
+    - not be required to exceed 48 inch
+    - 1220 mm
+    - one
+    - within 6 inch
+    second_reading_comparisons:
+    - <=
+    - <=
+    - none
+    - <=
+    - <=
+    - none
+    - <=
+    flags:
+    - '''150 mm'' (<=): ''within 6 inches (150 mm)''; ''not be required to exceed 48 inch'' (<=): ''shall not be required
+      to exceed 48 inches''; ''1220 mm'' (<=): ''not be required to exceed 48 inches (1220 mm)''; the recorded words miss
+      it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right.
+      Used by no rule.'
+  1110.2.3.3.2:
+    piece_sha256: 04ddf7dccd027f90121671e4172efdf2ead80d326b83d7a738a51cc712d617ff
+    numbers:
+    - within 6 inch
+    - 150 mm
+    - not be required to exceed 30 inch
+    - 760 mm
+    - one
+    - within 6 inch
+    - 152 mm
+    - 72 inch or greater
+    - 1830 mm or greater
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - within 6 inch
+    - 150 mm
+    - not be required to exceed 30 inch
+    - 760 mm
+    - one
+    - within 6 inch
+    - 152 mm
+    - 72 inch or greater
+    - 1830 mm or greater
+    - one
+    second_reading_comparisons:
+    - <=
+    - <=
+    - <=
+    - <=
+    - none
+    - <=
+    - <=
+    - '>='
+    - '>='
+    - none
+    flags:
+    - '''150 mm'' (<=): ''within 6 inches (150 mm)''; ''not be required to exceed 30 inch'' (<=): ''shall not be required
+      to exceed 30 inches''; ''760 mm'' (<=): ''not be required to exceed 30 inches (760 mm)''; ''152 mm'' (<=): ''within
+      6 inches (152 mm)''; the recorded words miss it (numbers.py reads comparison words only directly before a number or
+      after its unit). The second reading is right. Used by no rule.'
+  1110.2.3.4:
+    piece_sha256: b3005807a391d5d2733f9383f9a03360075f0a4652a85b4f3bc73108212ab164
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.2.3.5:
+    piece_sha256: acbb0cb7c6419b63d4ce5eb8d8c2e74f68bd2ae0f3aa45949bf4f08b5f76bf67
+    numbers:
+    - not less than 38 inch
+    - 965 mm
+    - not greater than 48 inch
+    - 1220 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 38 inch
+    - 965 mm
+    - not greater than 48 inch
+    - 1220 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - <=
+    - <=
+    flags:
+    - '''965 mm'' (>=): ''not less than 38 inches (965 mm)''; ''1220 mm'' (<=): ''not greater than 48 inches (1220 mm)'';
+      the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The
+      second reading is right. Used by no rule.'
+  1110.2.3.6:
+    piece_sha256: a2f0b503b20992e1ddd6a6dbb0dc15ee5f61fb6bbd45d6d7842166b8d1fac46e
+    numbers:
+    - '608.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '608.5'
+    second_reading_comparisons:
+    - none
+  1110.2.3.7:
+    piece_sha256: aa62c4b080dccd965df749f0aa918080fc0c24ca04e1049ffb67dbac4785cd2e
+    numbers:
+    - '608.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '608.6'
+    second_reading_comparisons:
+    - none
+  1110.2.3.8:
+    piece_sha256: 685638109379300f4facad9484fb41055d148dbe3561dfafda7bcac8101c305e
+    numbers:
+    - '608.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '608.7'
+    second_reading_comparisons:
+    - none
+  1110.2.3.9:
+    piece_sha256: 5dd7270ecf2a07b5d06b003af5c1cd2c39b0434e19504de4fb930d2e0060c389
+    numbers:
+    - '608.8'
+    second_reading: agrees
+    second_reading_numbers:
+    - '608.8'
+    second_reading_comparisons:
+    - none
+  1110.2.4:
+    piece_sha256: 654bffbd02e6509406f2e28028e9679211182041573604c3d468abac03f226bb
+    numbers:
+    - at least 5 percent
+    - six or more
+    - at least 5 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - six or more
+    - at least 5 percent
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+  1110.2.5:
+    piece_sha256: bfd93719504521c882084902c802b1ad39f296141d08e6489bf1c1ee32d090f3
+    numbers:
+    - at least 5 percent
+    - not less than one
+    - at least one
+    - six or more
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    - at least one
+    - six or more
+    - at least one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+  '1110.3':
+    piece_sha256: d67d0fa75bb0c63b00293ddfad6ae0a49a1251550c1e236f9e846e3488521b9c
+    numbers:
+    - '1110.3'
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.3'
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  '1110.4':
+    piece_sha256: e1175559a560ce59bfe2ecade1a20f7dc1b5d209eebd722d9e7578fc410e1d23
+    numbers:
+    - '1110.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.4'
+    second_reading_comparisons:
+    - none
+  1110.4.1:
+    piece_sha256: b1016d3553628c24d29c9eb78d7ac1b8bb56874198d60e64f48c498b5b7227c5
+    numbers:
+    - one
+    - 12 or more
+    - six or more
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - 12 or more
+    - six or more
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''one'' (>=): ''Not fewer than one adult''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.4.2:
+    piece_sha256: 1fd6c4953a68ee872470d4227d81c4efa34752f0e7df1c1348ec4bb4e88f9610
+    numbers:
+    - one
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+  1110.4.3:
+    piece_sha256: 3d55cfdc110720ffdc1860ddcc19e1643c3402a7c4de35150156e5c4f8d861be
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.4.4:
+    piece_sha256: 9663fe2cafd0749b1000efa96a5c644cd5c091128fd808c082c052a81970b577
+    numbers:
+    - not more than two
+    - not exceed 2,000 foot
+    - 609.6 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than two
+    - not exceed 2,000 foot
+    - 609.6 m
+    second_reading_comparisons:
+    - <=
+    - <=
+    - <=
+    flags:
+    - '''609.6 m'' (<=): ''not exceed 2,000 feet (609.6 m).''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  '1110.5':
+    piece_sha256: acf568ad0cc85880d20ccb3d311306a4d423ad56672fef285a824bb87c946ddd
+    numbers:
+    - '1110.5'
+    - '1110.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.5'
+    - '1110.3'
+    second_reading_comparisons:
+    - none
+    - none
+  '1110.6':
+    piece_sha256: c9e5e80c25c241a79e292816454a4fbfff9f495127bc676870c833b3fd401729
+    numbers:
+    - '1110.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.6'
+    second_reading_comparisons:
+    - none
+  1110.6.1:
+    piece_sha256: 583087938c20ee00154216771ff371f05d0b950664db8270edff04153aca03ee
+    numbers:
+    - three or fewer
+    - one
+    - more than three
+    - two
+    second_reading: agrees
+    second_reading_numbers:
+    - three or fewer
+    - one
+    - more than three
+    - two
+    second_reading_comparisons:
+    - <=
+    - '>='
+    - '>'
+    - '>='
+    flags:
+    - '''one'' (>=): ''not fewer than one shall''; ''two'' (>=): ''not fewer than two shall''; the recorded words miss it
+      (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right. Used
+      by no rule.'
+  1110.6.2:
+    piece_sha256: 7db56ee8ab85ea28f7efc665ed737b80610cd6083b36299e59da85078639f4f1
+    numbers:
+    - three or fewer
+    - one
+    - more than three
+    - two
+    second_reading: agrees
+    second_reading_numbers:
+    - three or fewer
+    - one
+    - more than three
+    - two
+    second_reading_comparisons:
+    - <=
+    - '>='
+    - '>'
+    - '>='
+    flags:
+    - '''one'' (>=): ''not fewer than one shall''; ''two'' (>=): ''not fewer than two shall''; the recorded words miss it
+      (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right. Used
+      by no rule.'
+  '1110.7':
+    piece_sha256: 46cf064dec7d12c37104e3180eb0c64f22e42f8d2b3bedbbf3959b38fae6be91
+    numbers:
+    - '1110.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.7'
+    second_reading_comparisons:
+    - none
+  1110.7.1:
+    piece_sha256: 4d4516fe212b51498be3add7848c558255ba094fb6fa35909e782c6ab3838f11
+    numbers:
+    - two
+    - one
+    - and one
+    - two
+    - two
+    - 30 inch
+    - 762 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - two
+    - one
+    - and one
+    - two
+    - two
+    - 30 inch
+    - 762 mm
+    second_reading_comparisons:
+    - '>='
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''two'' (>=): ''Not fewer than two drinking''; ''30 inch'' (>=): ''spout at 30 inches (762 mm) minimum above''; ''762
+      mm'' (>=): ''30 inches (762 mm) minimum above the floor.''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.7.2:
+    piece_sha256: 1138b0399d196d15d71c6319e1c5676c4e8061e554e619bba9f4b30f407dff7a
+    numbers:
+    - 50 percent
+    - and 50 percent
+    - 50 percent
+    - 50 percent
+    - 100 percent
+    - 30 inch
+    - 762 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - 50 percent
+    - and 50 percent
+    - 50 percent
+    - 50 percent
+    - 100 percent
+    - 30 inch
+    - 762 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''30 inch'' (>=): ''spout at 30 inches (762 mm) minimum above''; ''762 mm'' (>=): ''30 inches (762 mm) minimum above
+      the floor.''; the recorded words miss it (numbers.py reads comparison words only directly before a number or after its
+      unit). The second reading is right. Used by no rule.'
+  '1110.8':
+    piece_sha256: 25a56d389f9334a714a3c0d5d316b1db4ef39f3e668c7df7d88ae8eef301710d
+    numbers:
+    - '1110.8'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.8'
+    second_reading_comparisons:
+    - none
+  '1110.9':
+    piece_sha256: 1bd46e4d594373918844435c43e32017a3fc492b70c13b68232436133b18abf8
+    numbers:
+    - '1110.9'
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.9'
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  '1110.10':
+    piece_sha256: 0a0985b4e7558e04048b35831c55d674b851b757ca02149ae6778b5841de7828
+    numbers:
+    - '1110.10'
+    - '30'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.10'
+    - '30'
+    second_reading_comparisons:
+    - none
+    - none
+  '1110.11':
+    piece_sha256: f1cacd806edcbdf958ef1f847cff06aff18e51f85e8675ca4f4eb7923dc1b38a
+    numbers:
+    - '1110.11'
+    - '1'
+    - '10'
+    - not more than five
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.11'
+    - '1'
+    - '10'
+    - not more than five
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - <=
+  '1110.12':
+    piece_sha256: cee9245597ce016c9e85f42eba0cc2d2966efe0a08aba4130411c8aaeb2a96df
+    numbers:
+    - '1110.12'
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.12'
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  1110.12.1:
+    piece_sha256: 9c8a395b93ed4c11dd89136a2de02b4ae5803179c0805602a0037d1358f4f9ac
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1110.12.2:
+    piece_sha256: 2196eb7d7d09bab1c5f3d8060c6ab5ccb29c882cdc0c0f2e0d7d7d309acc7f34
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1110.13':
+    piece_sha256: ce7f005ce16d3f6e60a8de97c457dbdc1f9e01fcc529404737dd9c47d873206a
+    numbers:
+    - '1110.13'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.13'
+    second_reading_comparisons:
+    - none
+  '1110.14':
+    piece_sha256: afe607639c64c32203f8c93e784eeb714dee4823a3e5f4391c4c3b92c168a962
+    numbers:
+    - '1110.14'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.14'
+    second_reading_comparisons:
+    - none
+  1110.14.1:
+    piece_sha256: 19bdc2b575252be283eefe7fa1f72292725e12891174244f24dff1cc7fa534c1
+    numbers:
+    - not less than 5 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 5 percent
+    second_reading_comparisons:
+    - '>='
+  1110.14.2:
+    piece_sha256: 2e3e687d5cc96834b2bb8f62cef9e44d16c132779342479e45929063de5bc0ca
+    numbers:
+    - not less than 5 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 5 percent
+    second_reading_comparisons:
+    - '>='
+  1110.14.3:
+    piece_sha256: 3b0e5f9d85dbaf299f276d724c12117c410c7999289b7b5cfc9d8b9b348ccc74
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1110.15':
+    piece_sha256: d21b4fdef79200aeccc143be830e5dcb323295814cc74063f8d1ece65ba8148a
+    numbers:
+    - '1110.15'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.15'
+    second_reading_comparisons:
+    - none
+  1110.15.1:
+    piece_sha256: 14f5104b7404255f28d2836156b20e115031ad2fc32637085a02998c34986891
+    numbers:
+    - at least 5 percent
+    - not less than one
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    - at least one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+  1110.15.2:
+    piece_sha256: e5d0976ab9ac8ca270f7ecf1f6e1fb8c120c8082cac3ea1a8a24539ac25973b9
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  '1110.16':
+    piece_sha256: df6d91819634e519595fcf0bbe393652268c6c3e43b98b4446e672396bd59940
+    numbers:
+    - '1110.16'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.16'
+    second_reading_comparisons:
+    - none
+  1110.16.1:
+    piece_sha256: 0f9d1f6a5ab03315f6ce712194f47243858c2c086e5f4d9db9db34c2ce55e48f
+    numbers:
+    - 5,000 square foot
+    - 465 m
+    - not more than one
+    second_reading: agrees
+    second_reading_numbers:
+    - 5,000 square foot
+    - 465 m
+    - not more than one
+    second_reading_comparisons:
+    - <
+    - <
+    - <=
+    flags:
+    - '''5,000 square foot'' (<): ''use area is under 5,000 square feet''; ''465 m'' (<): ''under 5,000 square feet (465 m[fn2])'';
+      the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The
+      second reading is right. Used by no rule.'
+  Table 1110.16.1:
+    piece_sha256: dd576e4c7355bee5d78b1ed3783596b994b1cf6ac13ae80c35b3809da6e01737
+    numbers:
+    - '1'
+    - '4'
+    - '1'
+    - '5'
+    - '8'
+    - '2'
+    - '9'
+    - '15'
+    - '3'
+    - '15'
+    - '3'
+    - '20'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    - '4'
+    - '1'
+    - '5'
+    - '8'
+    - '2'
+    - '9'
+    - '15'
+    - '3'
+    - '15'
+    - '3'
+    - '20'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    - none
+    flags:
+    - '''15'' (>): ''to 15 3 Over 15 3, plus''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  1110.16.2:
+    piece_sha256: 3bfdbf228d6aca44bf90faec68d7bcccd3e55ed54fb6b60abfb4eef9320125d4
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1110.16.3:
+    piece_sha256: c2c41bd420c153055ec5526de4447734443b5ed309032bf6d446f751f4c9e45f
+    numbers:
+    - at least 50 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 50 percent
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  1110.16.4:
+    piece_sha256: 2f5379583a93ff6579fb914881af6b60cf8196c8d85a295172c7374e9af21b99
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1110.17':
+    piece_sha256: 721f718794bd646332da10cfa5808a9ece01955183275ad54d64d440e68daaae
+    numbers:
+    - '1110.17'
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.17'
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  '1110.18':
+    piece_sha256: 90b673ff78c422c16bb489e470dc3db138776f98dc281092b850b10a6a72d118
+    numbers:
+    - '1110.18'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.18'
+    second_reading_comparisons:
+    - none
+  '1110.19':
+    piece_sha256: e5019b306fff8c6d6427c97f92ca88f2ebee3da62be0f07e213b4bfcee71fdb0
+    numbers:
+    - '1110.19'
+    - at least two percent
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - '1110.19'
+    - at least two percent
+    - one
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''one'' (>=): ''not fewer than one, of''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  '1111':
+    piece_sha256: 8dbfa325794cac0fcb1b4bea68cddc414b35a4843730139985f7b2f73dca01a4
+    numbers:
+    - '1111'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1111'
+    second_reading_comparisons:
+    - none
+  '1111.1':
+    piece_sha256: 7c3a68e1eff7604d446eb9086cfe5274dac3945f2ff361f44dfe1e0e3ab060ce
+    numbers:
+    - '1111.1'
+    - '1111.2'
+    - '1111.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1111.1'
+    - '1111.2'
+    - '1111.4'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '1111.2':
+    piece_sha256: 7417dba855012a81ff9395391b554eeaa090c15afc6d1ae5b75f817d386380a1
+    numbers:
+    - '1111.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1111.2'
+    second_reading_comparisons:
+    - none
+  1111.2.1:
+    piece_sha256: a6adce5999e7e4c8476e95e8107168c7f786ecd07ea675b25ce23278943ca6b2
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.2.2:
+    piece_sha256: cfe92c835dc6a01d682d8f8dc0a7b3e24cc5ed159b03975c802ed958f185cb50
+    numbers:
+    - 25 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - 25 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+  1111.2.3:
+    piece_sha256: 7968ffa77ea71907bac341f4488a898f823ae25140d86a546affca3bf3ed33e8
+    numbers:
+    - 25 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - 25 percent
+    - not less than one
+    second_reading_comparisons:
+    - none
+    - '>='
+  '1111.3':
+    piece_sha256: 2997e55dd7af0adc3b39a5fdce89974978ffb388b55852bdb64261e78cab2905
+    numbers:
+    - '1111.3'
+    - '1111.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1111.3'
+    - '1111.2'
+    second_reading_comparisons:
+    - none
+    - none
+  '1111.4':
+    piece_sha256: cc61fd7c9a49d122da1c026f7f30785ef9b02f590e76caae1a536d33f6c2ab1a
+    numbers:
+    - '1111.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1111.4'
+    second_reading_comparisons:
+    - none
+  1111.4.1:
+    piece_sha256: b894e4c5758464ab89b6a1d39e7174223f45328495ed2d206b5d9116d7d331fb
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.2:
+    piece_sha256: d19fdec0f5adf53d11cde491e4ec089550a51befcd16f7e65703c755d9beef04
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1111.4.3:
+    piece_sha256: f3dfaea5998aee022be28d0f46d4e9a45b6afb8fe683c54fbdf073904e9099ba
+    numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  1111.4.4:
+    piece_sha256: 9827051b7871c9ebab2912685093494a1b5086a7c529cd2fe7709b00807e21f3
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1111.4.5:
+    piece_sha256: 7908fb6bf8263225c6b1a3932a96de2274e21e989a8996c444d8e63c228024e7
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.6:
+    piece_sha256: 8df04c5fa76db9cbe716a0a710756c54a1285c1dd4837f3bd5c137d604f04f11
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.7:
+    piece_sha256: af611fb5bdb82a006a9ce6876947d51d7bdda4cb8bbca9aa967e7f737fb868af
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.8:
+    piece_sha256: 83b82a223e7b8af9574b350225039ef39a16fc6a249fb67d8cc918e5a7a1bacb
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.8.1:
+    piece_sha256: 9b1971a95b25231227ddb7a7db19d519e45761b10ba926df4078b0f3c55f28aa
+    numbers:
+    - more than one
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - more than one
+    - at least one
+    second_reading_comparisons:
+    - '>'
+    - '>='
+  1111.4.8.2:
+    piece_sha256: 94767e4f915e32d72e41506e9f0faf8568d672bd1138ea319ea829a89f8a5479
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.8.3:
+    piece_sha256: 8f6a93524947b021ec700010a0c48f63ac5818b62cace71a4b76e740eed2e3be
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1111.4.9:
+    piece_sha256: e6b82443c5864a9599e570bad880610736e4de98fcd8ae6fd5fc3f538abd08cd
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.9.1:
+    piece_sha256: d3a6772cd1a4ecbae1dadcfa0ec54439f580e319bac34c08f29055f4ba680313
+    numbers:
+    - 40 foot
+    - 12 m
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - 40 foot
+    - 12 m
+    - one
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  Table 1111.4.9.1:
+    piece_sha256: 91c32d79cc60282ebcd14ffb77144c9f5b3dc0c9ba8090220f0351192629a468
+    numbers:
+    - '1'
+    - '25'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '51'
+    - '100'
+    - '3'
+    - '101'
+    - '150'
+    - '4'
+    - '151'
+    - '300'
+    - '5'
+    - '301'
+    - '400'
+    - '6'
+    - '401'
+    - '500'
+    - '7'
+    - '501'
+    - '600'
+    - '8'
+    - '601'
+    - '700'
+    - '9'
+    - '701'
+    - '800'
+    - '10'
+    - '801'
+    - '900'
+    - '11'
+    - '901'
+    - 1,000
+    - '12'
+    - 1,001
+    - '12'
+    - '1'
+    - '100'
+    - 1,000
+    second_reading: agrees
+    second_reading_numbers:
+    - '1'
+    - '25'
+    - '1'
+    - '26'
+    - '50'
+    - '2'
+    - '51'
+    - '100'
+    - '3'
+    - '101'
+    - '150'
+    - '4'
+    - '151'
+    - '300'
+    - '5'
+    - '301'
+    - '400'
+    - '6'
+    - '401'
+    - '500'
+    - '7'
+    - '501'
+    - '600'
+    - '8'
+    - '601'
+    - '700'
+    - '9'
+    - '701'
+    - '800'
+    - '10'
+    - '801'
+    - '900'
+    - '11'
+    - '901'
+    - 1,000
+    - '12'
+    - 1,001
+    - '12'
+    - '1'
+    - '100'
+    - 1,000
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - none
+    - none
+    - none
+    - '>'
+    flags:
+    - '''1,001'' (>=): ''1,000 12 1,001 and over 12, plus 1''; ''1,000'' (>): ''or fraction thereof, over 1,000''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. Used by no rule.'
+  1111.4.9.2:
+    piece_sha256: 0845c63bcb053abbd6eb379d6071a4ed54715ae0de70b285eafc61404c39798a
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.9.3:
+    piece_sha256: 96e22fe8acbda944e9afe87993f5d5b7b1d0f0db2cb88cde476816b5ed5f027d
+    numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  1111.4.10:
+    piece_sha256: bee9379eed87746690f55ccf90d0c332b79b189acb3cdf32eac6802c7801c43b
+    numbers:
+    - at least one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least one
+    second_reading_comparisons:
+    - '>='
+  1111.4.11:
+    piece_sha256: 79402926dd38e42eaa07906b7aab91cae236d1ab49b47eb7215cad0e5e44f0a4
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.12:
+    piece_sha256: 0e684143f63db2a1400586c92da3b6e6636ba105ffc11d7920f3ae024b02d84d
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.12.1:
+    piece_sha256: 3d6291969812f40db935e93dc2bf59953a575af0903df2b19c3036f636573a58
+    numbers:
+    - at least 50 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 50 percent
+    second_reading_comparisons:
+    - '>='
+  1111.4.12.2:
+    piece_sha256: b51ad41a4c02f2f14c588a9e4c641aa6f9db3d4f33f46438adeaaa28e2012c42
+    numbers:
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - one
+    second_reading_comparisons:
+    - none
+  1111.4.12.3:
+    piece_sha256: 3ec15947fa30cad18ea14d94aa75890e07a1aee20d298725164967a38c3fb14f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.13:
+    piece_sha256: 83f898d8b024ffb510161d63f43e8067ecdb5f55f63c16e48400f3c9d65c4c36
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.14:
+    piece_sha256: 9f76966db511b5a26cbc946b2e4e08342dc49c82d24bf07c5b17defac6bdd5b8
+    numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    second_reading_comparisons:
+    - '>='
+    - '>='
+  1111.4.14.1:
+    piece_sha256: 37090cd532c680583d1b768f77278ab14a669ff991f010b76579ea8f2e8d7c5c
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.14.2:
+    piece_sha256: af05bea53074863fa2e64e489317f3413ea0ae1779c3913421be06a568c8d5f5
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1111.4.15:
+    piece_sha256: 6da7849c6ad46cd4d5b35ff1ff434156d879879e29f7dcc787f563df53ccc3e0
+    numbers:
+    - at least 5 percent
+    - not less than one
+    - more than 12 foot
+    - 3660 mm
+    - not more than 500 square foot
+    - 46 m
+    second_reading: agrees
+    second_reading_numbers:
+    - at least 5 percent
+    - not less than one
+    - more than 12 foot
+    - 3660 mm
+    - not more than 500 square foot
+    - 46 m
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>'
+    - '>'
+    - <=
+    - <=
+    flags:
+    - '''3660 mm'' (>): ''more than 12 feet (3660 mm)''; ''46 m'' (<=): ''not more than 500 square feet (46 m[fn2]),''; the
+      recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second
+      reading is right. Used by no rule.'
+  '1112':
+    piece_sha256: 9b0e3a640918472bd6415e3d8267e43a2c9c9a346cfac4cadd336c2a6d07c5da
+    numbers:
+    - '1112'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112'
+    second_reading_comparisons:
+    - none
+  '1112.1':
+    piece_sha256: 3f74fd100351f16a546422858f7fabb197772d00b2715104320828172573beac
+    numbers:
+    - '1112.1'
+    - '1106.2'
+    - four or less
+    - '1106.3'
+    - '1009.9'
+    - '1009.9'
+    - '1110.12'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.1'
+    - '1106.2'
+    - four or less
+    - '1106.3'
+    - '1009.9'
+    - '1009.9'
+    - '1110.12'
+    second_reading_comparisons:
+    - none
+    - none
+    - <=
+    - none
+    - none
+    - none
+    - none
+  '1112.2':
+    piece_sha256: aa663fea5db11510c66d5b00b0f16d9460f196b8140340c7c6f422b5785e5d5c
+    numbers:
+    - '1112.2'
+    - '403.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.2'
+    - '403.4'
+    second_reading_comparisons:
+    - none
+    - none
+  '1112.3':
+    piece_sha256: 7e7d74183c86ca5601ff3b435c97c6edd5d33e79035d34bd4d4c4cc4ba53c1e8
+    numbers:
+    - '1112.3'
+    - '1009.10'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.3'
+    - '1009.10'
+    second_reading_comparisons:
+    - none
+    - none
+  '1112.4':
+    piece_sha256: 24ce7d87523604b7c790104415038e7b4861c9fc8d63bf5815fb5b7a9a958ed3
+    numbers:
+    - '1112.4'
+    - '1013.4'
+    - '1009.11'
+    - '1009.11'
+    - two
+    - '1023.9'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.4'
+    - '1013.4'
+    - '1009.11'
+    - '1009.11'
+    - two
+    - '1023.9'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '1112.5':
+    piece_sha256: 44c1543513f092478c6909370546f16e6c6c3169cb3862a7d2401c5e4cddedaa
+    numbers:
+    - '1112.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.5'
+    second_reading_comparisons:
+    - none
+  1112.5.1:
+    piece_sha256: 8e1e786495ed559f116b231287204e1b964f4f0b1ecd9096c7b3e2bc8efbee5b
+    numbers:
+    - '1112.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.5'
+    second_reading_comparisons:
+    - none
+  1112.5.2:
+    piece_sha256: c807ff5b53d8c89ae58dd07bfe9e2228949c212a0a8ffef7e92d47f421215e42
+    numbers:
+    - '1112.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.5'
+    second_reading_comparisons:
+    - none
+  '1112.6':
+    piece_sha256: 8aa2f5ef3d878326c9a57fa3ebe06a17cdabdab37ab99643c350b35c52650791
+    numbers:
+    - '1112.6'
+    - '7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.6'
+    - '7'
+    second_reading_comparisons:
+    - none
+    - <=
+    flags:
+    - '''7'' (<=): ''not required to comply. 4. Temporary (7 days''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  '1112.7':
+    piece_sha256: ada621513d0c70f9914ce2bfbcbe35189f51e881fbfbb8acf3f9bb5a2643485f
+    numbers:
+    - '1112.7'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1112.7'
+    second_reading_comparisons:
+    - none
+  '1201':
+    piece_sha256: b06dd1dfede653cda327830095a577e0c7c50d2bc8f779a13cd24dbc0f3c7e81
+    numbers:
+    - '1201'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1201'
+    second_reading_comparisons:
+    - none
+  '1201.1':
+    piece_sha256: 73a22be907bf130fc660f696073d12a6af06fbcb92c76eb267b40205ccffacfb
+    numbers:
+    - '1201.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1201.1'
+    second_reading_comparisons:
+    - none
+  '1202':
+    piece_sha256: 4ccdd247c2cb625f02847fdce1fd234339997ac022bc1d54d78dbfe3f38b7101
+    numbers:
+    - '1202'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202'
+    second_reading_comparisons:
+    - none
+  '1202.1':
+    piece_sha256: 9d5638cb1e925a1b38f29876c8368f5e7951d21ff4a6a6a0b472dd7cfc1cbb4e
+    numbers:
+    - '1202.1'
+    - '1202.5'
+    - '2024'
+    - '90.1'
+    - '403'
+    - '407'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202.1'
+    - '1202.5'
+    - '2024'
+    - '90.1'
+    - '403'
+    - '407'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '1202.2':
+    piece_sha256: 27276f6f758238abece524db68c2ac48adad03a4dec4f56ac31073407375e38b
+    numbers:
+    - '1202.2'
+    - '1202.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202.2'
+    - '1202.3'
+    second_reading_comparisons:
+    - none
+    - none
+  1202.2.1:
+    piece_sha256: 33ab15d5beb3ba67d839762587dbdae239ca7b07e147b47cff72370be796ad21
+    numbers:
+    - not less than 1 inch
+    - 25 mm
+    - not less than 1/150
+    - 1/300
+    - '6'
+    - '7'
+    - and 8
+    - at least 40 percent
+    - not more than 50 percent
+    - not more than 3 foot
+    - 914 mm
+    - more than 3 foot
+    - 914 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 1 inch
+    - 25 mm
+    - not less than 1/150
+    - 1/300
+    - '6'
+    - '7'
+    - and 8
+    - at least 40 percent
+    - not more than 50 percent
+    - not more than 3 foot
+    - 914 mm
+    - more than 3 foot
+    - 914 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - none
+    - none
+    - none
+    - none
+    - '>='
+    - <=
+    - <=
+    - <=
+    - '>'
+    - '>'
+    flags:
+    - '''25 mm'' (>=): ''not less than 1 inch (25 mm)''; ''914 mm'' (<=): ''not more than 3 feet (914 mm)''; ''914 mm'' (>):
+      ''more than 3 feet (914 mm)''; the recorded words miss it (numbers.py reads comparison words only directly before a
+      number or after its unit). The second reading is right. Used by no rule.'
+  1202.2.2:
+    piece_sha256: 4217e2b6c624ae3addd6ffabfd2889d1bcc666d5169c2ec81f5df40dfe9cc5cc
+    numbers:
+    - not less than 1/16 inch
+    - 1.6 mm
+    - not more than 1/4 inch
+    - 6.4 mm
+    - 1/4 inch
+    - 6.4 mm
+    - not less than 1/16 inch
+    - 1.6 mm
+    - not more than 1/4 inch
+    - 6.4 mm
+    - '7'
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 1/16 inch
+    - 1.6 mm
+    - not more than 1/4 inch
+    - 6.4 mm
+    - 1/4 inch
+    - 6.4 mm
+    - not less than 1/16 inch
+    - 1.6 mm
+    - not more than 1/4 inch
+    - 6.4 mm
+    - '7'
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - <=
+    - <=
+    - '>'
+    - '>'
+    - '>='
+    - '>='
+    - <=
+    - <=
+    - none
+    flags:
+    - '''1.6 mm'' (>=): ''not less than 1/16 inch (1.6 mm)''; ''6.4 mm'' (<=): ''not more than 1/4 inch (6.4 mm)''; ''1/4
+      inch'' (>): ''larger than 1/4 inch''; ''6.4 mm'' (>): ''larger than 1/4 inch (6.4 mm)''; ''6.4 mm'' (<=): ''not more
+      than 1/4 inch (6.4 mm).''; the recorded words miss it (numbers.py reads comparison words only directly before a number
+      or after its unit). The second reading is right. Used by no rule.'
+  '1202.3':
+    piece_sha256: 22e04fd386885d4ddc197a84919f544e43391641fb6d5ce91d2f65d2dc5ade96
+    numbers:
+    - '1202.3'
+    - 1/4 inch
+    - 6.4 mm
+    - '5'
+    - '6'
+    - '7'
+    - and 8
+    - '5.1'
+    - '5.2'
+    - '5.3'
+    - '1202.3'
+    - '1202.3'
+    - '45'
+    - '7'
+    - '68'
+    - '20'
+    - three
+    - '1'
+    - '2'
+    - and 3
+    - not more than 12 inch
+    - 305 mm
+    - 1/150
+    - '20'
+    - 2 inch
+    - 50 mm
+    - 3 unit vertical
+    - 12 unit horizontal
+    - '3'
+    - '12'
+    - 50 cubic foot
+    - '23.6'
+    - 1,000 square foot
+    - 93 m
+    - '1202.3'
+    - '1202.3'
+    - '5'
+    - '8'
+    - 35 percent
+    - three
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202.3'
+    - 1/4 inch
+    - 6.4 mm
+    - '5'
+    - '6'
+    - '7'
+    - and 8
+    - '5.1'
+    - '5.2'
+    - '5.3'
+    - '1202.3'
+    - '1202.3'
+    - '45'
+    - '7'
+    - '68'
+    - '20'
+    - three
+    - '1'
+    - '2'
+    - and 3
+    - not more than 12 inch
+    - 305 mm
+    - 1/150
+    - '20'
+    - 2 inch
+    - 50 mm
+    - 3 unit vertical
+    - 12 unit horizontal
+    - '3'
+    - '12'
+    - 50 cubic foot
+    - '23.6'
+    - 1,000 square foot
+    - 93 m
+    - '1202.3'
+    - '1202.3'
+    - '5'
+    - '8'
+    - 35 percent
+    - three
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - <=
+    - <=
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - none
+    - '>='
+    - none
+    - '>='
+    - '>='
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    flags:
+    - '''1/4 inch'' (>=): ''not less than a 1/4-inch (6.4''; ''6.4 mm'' (>=): ''not less than a 1/4-inch (6.4 mm)''; ''45''
+      (>): ''structural roof sheathing above 45°F (7°C). For''; ''7'' (>): ''above 45°F (7°C). For''; ''305 mm'' (<=): ''not
+      more than 12 inches (305 mm)''; ''1/150'' (>=): ''greater than or equal to 1/150 of the ceiling''; ''20'' (>=): ''greater
+      than or equal to 20 perms''; ''2 inch'' (>=): ''Not less than a 2-inch (50''; ''50 mm'' (>=): ''Not less than a 2-inch
+      (50 mm)''; ''3 unit vertical'' (>=): ''greater than or equal to 3 units vertical''; ''3'' (>=): ''greater than or equal
+      to 3 units vertical in 12 units horizontal (3:12)''; ''50 cubic foot'' (>=): ''greater than or equal to 50 cubic feet
+      per minute''; ''23.6'' (>=): ''greater than or equal to 50 cubic feet per minute (23.6 L/s)''; ''35 percent'' (>): ''that
+      are humidified beyond 35 percent during''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  Table 1202.3:
+    piece_sha256: 3ee190e8d1bafe3b17769dc11c55a58620f98b9efd448e0d133fe4f0398a9280
+    numbers:
+    - '1202.3'
+    - '0'
+    - '1'
+    - '10'
+    - '20'
+    - '30'
+    - '5'
+    - '40'
+    - '6'
+    - '50'
+    - '7'
+    - '60'
+    - '8'
+    - '70'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202.3'
+    - '0'
+    - '1'
+    - '10'
+    - '20'
+    - '30'
+    - '5'
+    - '40'
+    - '6'
+    - '50'
+    - '7'
+    - '60'
+    - '8'
+    - '70'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+    - none
+  '1202.4':
+    piece_sha256: afa9f5cbf9f660833ba747186826101f5efa0e7ad1f0fb63dc699480ed4ded5f
+    numbers:
+    - '1202.4'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202.4'
+    second_reading_comparisons:
+    - none
+  1202.4.1:
+    piece_sha256: 51898f76d4779384d6280d54ffdc4271263560761f397e85b8f9d8ba021804f9
+    numbers:
+    - not greater than 1/4 inch
+    - 6.4 mm
+    - not less than 0.070 inch
+    - 1.8 mm
+    - not less than 0.047 inch
+    - 1.2 mm
+    - 0.035 inch
+    - 0.89 mm
+    - not greater than 1/8 inch
+    - 3.2 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not greater than 1/4 inch
+    - 6.4 mm
+    - not less than 0.070 inch
+    - 1.8 mm
+    - not less than 0.047 inch
+    - 1.2 mm
+    - 0.035 inch
+    - 0.89 mm
+    - not greater than 1/8 inch
+    - 3.2 mm
+    second_reading_comparisons:
+    - <=
+    - <=
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - <=
+    - <=
+    flags:
+    - '''6.4 mm'' (<=): ''not greater than 1/4 inch (6.4 mm):''; ''1.8 mm'' (>=): ''not less than 0.070 inch (1.8 mm)''; ''1.2
+      mm'' (>=): ''not less than 0.047 inch (1.2 mm)''; ''0.035 inch'' (>=): ''cloth of 0.035-inch (0.89 mm) wire or heavier.'';
+      ''0.89 mm'' (>=): ''of 0.035-inch (0.89 mm) wire or heavier. 6.''; ''3.2 mm'' (<=): ''not greater than 1/8 inch (3.2
+      mm).''; the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit).
+      The second reading is right. Used by no rule.'
+  1202.4.1.1:
+    piece_sha256: 6dd7ca10ac26b57b64b3535f93fd6c2eacf121a7b41b3bc452b896cd20be21bd
+    numbers:
+    - not less than 1 square foot
+    - 150 square foot
+    - 0.67 m
+    - 100 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 1 square foot
+    - 150 square foot
+    - 0.67 m
+    - 100 m
+    second_reading_comparisons:
+    - '>='
+    - none
+    - '>='
+    - none
+    flags:
+    - '''0.67 m'' (>=): ''not less than 1 square foot for each 150 square feet (0.67 m[fn2]''; the recorded words miss it
+      (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right. Used
+      by no rule.'
+  1202.4.1.2:
+    piece_sha256: 08962d1ce8f56c02186110b76fac44e45713f43f15ad04870d5a093f5b015c6c
+    numbers:
+    - not less than 1 square foot
+    - 1,500 square foot
+    - 0.67 m
+    - 1000 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 1 square foot
+    - 1,500 square foot
+    - 0.67 m
+    - 1000 m
+    second_reading_comparisons:
+    - '>='
+    - none
+    - '>='
+    - none
+    flags:
+    - '''0.67 m'' (>=): ''not less than 1 square foot for each 1,500 square feet (0.67 m[fn2]''; the recorded words miss it
+      (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right. Used
+      by no rule.'
+  1202.4.2:
+    piece_sha256: b410ac4970498fd848d2cdacda8e7c4dc82073821c9f44f5286f1fab02362ad4
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1202.4.3:
+    piece_sha256: 18e17f0a550fe5a82b6f28521fa22f88acdb633ee08795a3470152abfc8858d9
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1202.4.3.1:
+    piece_sha256: 518c816c5abf563748cf1055d2a30b4a7b2dd5171ab3fa098b8ca4e6632405b9
+    numbers:
+    - 1.0 cubic foot
+    - 50 square foot
+    - '1.02'
+    - 10 m
+    second_reading: agrees
+    second_reading_numbers:
+    - 1.0 cubic foot
+    - 50 square foot
+    - '1.02'
+    - 10 m
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  1202.4.3.2:
+    piece_sha256: 5a31112d16b14f2b821e30d14b8022a2858663ea33c0cb3bcf8afd8e93050d90
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1202.4.4:
+    piece_sha256: 59bd8a28556a6c8c9b81c767fda466ef7b685c5768dee6f0d1823952e1ae9222
+    numbers:
+    - '1612.3'
+    - '24'
+    - '24'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1612.3'
+    - '24'
+    - '24'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+  '1202.5':
+    piece_sha256: 11587275f414219d8f3678460231b82b72845ee1024561c0f2e09fdbded53b01
+    numbers:
+    - '1202.5'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202.5'
+    second_reading_comparisons:
+    - none
+  1202.5.1:
+    piece_sha256: b229ef46f17f8c8711ba3f939bf07880dbeeb26a691355e645f4e6c53c9be48f
+    numbers:
+    - not less than 4 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 4 percent
+    second_reading_comparisons:
+    - '>='
+  1202.5.1.1:
+    piece_sha256: 5b7ac761fc8acebf873ebad181f2bd9c9164d2cb163aa36bc689f29ef4aaaa70
+    numbers:
+    - not less than 8 percent
+    - not less than 25 square foot
+    - 2.3 m
+    - not less than 8 percent
+    - not less than 20 square foot
+    - 1.86 m
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 8 percent
+    - not less than 25 square foot
+    - 2.3 m
+    - not less than 8 percent
+    - not less than 20 square foot
+    - 1.86 m
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''2.3 m'' (>=): ''not less than 25 square feet (2.3 m[fn2]).''; ''1.86 m'' (>=): ''not less than 20 square feet (1.86
+      m[fn2]).''; the recorded words miss it (numbers.py reads comparison words only directly before a number or after its
+      unit). The second reading is right. Used by no rule.'
+  1202.5.1.2:
+    piece_sha256: 12616161c195601a358d71edc8b649de7b0c7619dfeb2a6fffcb00e5e3b56549
+    numbers:
+    - one and one-half
+    second_reading: agrees
+    second_reading_numbers:
+    - one and one-half
+    second_reading_comparisons:
+    - none
+  1202.5.2:
+    piece_sha256: 702252b40b0dbcdff5dc76ba39f305983309aa9e885371baf455ac846a3bca1a
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1202.5.2.1:
+    piece_sha256: e652014f3f1563ab3c41c3c15d246e192659dbb7de9d59905cbe9cd98aabdf1f
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1202.5.3:
+    piece_sha256: a61e7c5fbcda880d3ab73066e109d50aefbeb6528d90ee6884863b6d3f743c1a
+    numbers:
+    - '1205'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1205'
+    second_reading_comparisons:
+    - none
+  '1202.6':
+    piece_sha256: 62e385671de850ec9f1aef4d7f46fa1bc82495216ba4efc0cca6ae39b5895750
+    numbers:
+    - '1202.6'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1202.6'
+    second_reading_comparisons:
+    - none
+  '1203':
+    piece_sha256: 836e5e401b36ff2e919da9b937b83e02b0a82b22255cd3d6ecdd5ea0bed343b0
+    numbers:
+    - '1203'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1203'
+    second_reading_comparisons:
+    - none
+  '1203.1':
+    piece_sha256: 5290a5e586bcf225dd763bd87f70e16f46f36ec30a96ac90b74ba1ec39a56797
+    numbers:
+    - '1203.1'
+    - not less than 68
+    - '20'
+    - 3 foot
+    - 914 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1203.1'
+    - not less than 68
+    - '20'
+    - 3 foot
+    - 914 mm
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - none
+    - none
+    flags:
+    - '''20'' (>=): ''not less than 68°F (20°C) at''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  '1204':
+    piece_sha256: a15edd42168033e464fca8140c66857fa70aff2b65f4b5eaa6d0ac5f4437cc86
+    numbers:
+    - '1204'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1204'
+    second_reading_comparisons:
+    - none
+  '1204.1':
+    piece_sha256: fe2bbebb6170755f783299ec85b92a6454114ba6a4877eb55319f7f3cdc589b8
+    numbers:
+    - '1204.1'
+    - '1204.2'
+    - '1204.3'
+    - '1205'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1204.1'
+    - '1204.2'
+    - '1204.3'
+    - '1205'
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+  '1204.2':
+    piece_sha256: d599a079e986b95c0cd33d9b35ecc75b965c668d7d0cf8443282e5070dbe4ec1
+    numbers:
+    - '1204.2'
+    - not less than 8 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1204.2'
+    - not less than 8 percent
+    second_reading_comparisons:
+    - none
+    - '>='
+  1204.2.1:
+    piece_sha256: f02ea8428cb844ecd4b099c3f04a6321533708b8bbc6822802e5fa0a304d5c8a
+    numbers:
+    - one-half
+    - not less than one
+    - 25 square foot
+    - 2.32 m
+    - not less than one
+    - 20 square foot
+    - 1.86 m
+    second_reading: agrees
+    second_reading_numbers:
+    - one-half
+    - not less than one
+    - 25 square foot
+    - 2.32 m
+    - not less than one
+    - 20 square foot
+    - 1.86 m
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''25 square foot'' (>=): ''room or 25 square feet (2.32 m[fn2]), whichever''; ''2.32 m'' (>=): ''square feet (2.32
+      m[fn2]), whichever is greater. Exception:''; ''20 square foot'' (>=): ''room or 20 square feet (1.86 m[fn2]), whichever'';
+      ''1.86 m'' (>=): ''square feet (1.86 m[fn2]), whichever is greater.''; the recorded words miss it (numbers.py reads
+      comparison words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+    - '''not less than one'' is no count: the sentence says ''not less than one-tenth of the floor area'' (and ''one-'' /
+      ''tenth'' across a line break the first time), a fraction the number reader cuts to ''one''; both readings go through
+      it. The number is one-tenth. Used by no rule.'
+  1204.2.2:
+    piece_sha256: a2876383c43fd02b619a23f8b5c14cca0e5113c406e5e7ea5c63383ff54b635c
+    numbers:
+    - '1204.2'
+    - '1205'
+    - not less than 7 foot
+    - 2134 mm
+    - at least 65 percent
+    second_reading: agrees
+    second_reading_numbers:
+    - '1204.2'
+    - '1205'
+    - not less than 7 foot
+    - 2134 mm
+    - at least 65 percent
+    second_reading_comparisons:
+    - none
+    - none
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''2134 mm'' (>=): ''not less than 7 feet (2134 mm).''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  '1204.3':
+    piece_sha256: afb3219397e779473bf3121df3ab03d8a8abc3e4a385fe039d337ddebf1b4e52
+    numbers:
+    - '1204.3'
+    - 10 footcandle
+    - 107 lux
+    - 30 inch
+    - 762 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1204.3'
+    - 10 footcandle
+    - 107 lux
+    - 30 inch
+    - 762 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - none
+    - none
+  '1204.4':
+    piece_sha256: 8a3f4882db573319753529ddfe646b99c9ab1e3c3191c8d53b90ac19cf014662
+    numbers:
+    - '1204.4'
+    - not less than 1 footcandle
+    - 11 lux
+    - '10'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1204.4'
+    - not less than 1 footcandle
+    - 11 lux
+    - '10'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - none
+    flags:
+    - '''11 lux'' (>=): ''not less than 1 footcandle (11 lux).''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1204.4.1:
+    piece_sha256: a0c88ac041ad362ab2984a99611a640e782c73580481f62d60d20c64900a5f4f
+    numbers:
+    - '70'
+    second_reading: agrees
+    second_reading_numbers:
+    - '70'
+    second_reading_comparisons:
+    - none
+  '1204.5':
+    piece_sha256: ec3ab790d752b0911d7279dfa780e4ef758bc7d692a8c64d14d9bf7d2347ec53
+    numbers:
+    - '1204.5'
+    - '1008.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1204.5'
+    - '1008.1'
+    second_reading_comparisons:
+    - none
+    - none
+  '1205':
+    piece_sha256: a4a2d58e9f40011a98da9e34bd891f94f32cd8f651d7c01b28f86fae9285e798
+    numbers:
+    - '1205'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1205'
+    second_reading_comparisons:
+    - none
+  '1205.1':
+    piece_sha256: f93eb6570668fba532edbcd4f24325501c825d3e2750a1c247dd684225976709
+    numbers:
+    - '1205.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1205.1'
+    second_reading_comparisons:
+    - none
+  '1205.2':
+    piece_sha256: db659e22d9ac2ea5679b8536aee96a3bffa90242ea40ef71185c531e1d7b27b2
+    numbers:
+    - '1205.2'
+    - not less than 3 foot
+    - 914 mm
+    - two
+    - more than two
+    - 1 foot
+    - 305 mm
+    - exceeding 14
+    - '14'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1205.2'
+    - not less than 3 foot
+    - 914 mm
+    - two
+    - more than two
+    - 1 foot
+    - 305 mm
+    - exceeding 14
+    - '14'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - <=
+    - '>'
+    - none
+    - none
+    - '>'
+    - none
+    flags:
+    - '''914 mm'' (>=): ''not less than 3 feet (914 mm)''; ''two'' (<=): ''for buildings two stories or less above grade'';
+      the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The
+      second reading is right. Used by no rule.'
+  '1205.3':
+    piece_sha256: 5c78a3378df1abc26bf1bbd8f90678b21456d296adcf9cd8fb69aa1405c82b40
+    numbers:
+    - '1205.3'
+    - not less than 3 foot
+    - 914 mm
+    - not less than 6 foot
+    - 1829 mm
+    - not less than 10 foot
+    - 3048 mm
+    - one
+    - more than two
+    - 1 foot
+    - 305 mm
+    - and 2 foot
+    - 610 mm
+    - exceeding 14
+    - '14'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1205.3'
+    - not less than 3 foot
+    - 914 mm
+    - not less than 6 foot
+    - 1829 mm
+    - not less than 10 foot
+    - 3048 mm
+    - one
+    - more than two
+    - 1 foot
+    - 305 mm
+    - and 2 foot
+    - 610 mm
+    - exceeding 14
+    - '14'
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - none
+    - '>'
+    - none
+    - none
+    - none
+    - none
+    - '>'
+    - none
+    flags:
+    - '''914 mm'' (>=): ''not less than 3 feet (914 mm)''; ''1829 mm'' (>=): ''not less than 6 feet (1829 mm)''; ''3048 mm''
+      (>=): ''not less than 10 feet (3048 mm)''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  1205.3.1:
+    piece_sha256: 38d3187cc75a3c67dfa309194de7172a89f9a6ce75c8a7c31973d1d041493f62
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  1205.3.2:
+    piece_sha256: b1f3d6faefb7a840c17d35df6e23c12495d39b38ea480210a538f204a104834e
+    numbers:
+    - more than two
+    - not less than 10 square foot
+    - 0.93 m
+    second_reading: agrees
+    second_reading_numbers:
+    - more than two
+    - not less than 10 square foot
+    - 0.93 m
+    second_reading_comparisons:
+    - '>'
+    - '>='
+    - '>='
+    flags:
+    - '''0.93 m'' (>=): ''not less than 10 square feet (0.93 m[fn2])''; the recorded words miss it (numbers.py reads comparison
+      words only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1205.3.3:
+    piece_sha256: 336f9d77f777451a09b80a548c3667f6bae7cda13ab482e30c4a68c2bca9a6e9
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1206':
+    piece_sha256: 7378cd43aba09aae54bba933094df78ca98b3879a75ca082d077cf228be062cc
+    numbers:
+    - '1206'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1206'
+    second_reading_comparisons:
+    - none
+  '1206.1':
+    piece_sha256: cd6afce305f24de4997b0a3a746c488c95cbfead55106486a979f5ea9e668948
+    numbers:
+    - '1206.1'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1206.1'
+    second_reading_comparisons:
+    - none
+  '1206.2':
+    piece_sha256: c4e612daad9b1dc5fe9498c2f9d7c13ff69b8d006ea1946b67ce3ab54b94944c
+    numbers:
+    - '1206.2'
+    - not less than 50
+    - not less than 45
+    second_reading: agrees
+    second_reading_numbers:
+    - '1206.2'
+    - not less than 50
+    - not less than 45
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  1206.2.1:
+    piece_sha256: 6f4d0175d7842fdf83723ed43b86e0f6f054d43139d436571d8ab2cd18493ec6
+    numbers:
+    - '302'
+    second_reading: agrees
+    second_reading_numbers:
+    - '302'
+    second_reading_comparisons:
+    - none
+  '1206.3':
+    piece_sha256: 1684e10b6d8403c0655742c115058852908c6020d79a08da61b30bd2dc06fb97
+    numbers:
+    - '1206.3'
+    - not less than 50
+    - not less than 45
+    second_reading: agrees
+    second_reading_numbers:
+    - '1206.3'
+    - not less than 50
+    - not less than 45
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+  '1207':
+    piece_sha256: 7086092504249e7d1a8d3ac62889ceeb85befdbb4446b4df886a7a7052cab7d7
+    numbers:
+    - '1207'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1207'
+    second_reading_comparisons:
+    - none
+  '1208':
+    piece_sha256: 6c75bcd2f617a914a8686de120a5855d88ff9eaef3ca596788a86f5e1d16b292
+    numbers:
+    - '1208'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1208'
+    second_reading_comparisons:
+    - none
+  '1208.1':
+    piece_sha256: 551a5bfaf916c42b7015ca996335565b95a3ba31729d7db37c2b49a214f82d4c
+    numbers:
+    - '1208.1'
+    - not less than 7 foot
+    - 2134 mm
+    - not less than 3 foot
+    - 914 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1208.1'
+    - not less than 7 foot
+    - 2134 mm
+    - not less than 3 foot
+    - 914 mm
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''2134 mm'' (>=): ''not less than 7 feet (2134 mm)''; ''914 mm'' (>=): ''not less than 3 feet (914 mm)''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. Used by no rule.'
+  '1208.2':
+    piece_sha256: f77f6b011e469c8999f4eef69d952c98fb6b6a70045ecd92e29ae5e3a048fd50
+    numbers:
+    - '1208.2'
+    - not less than 7 foot
+    - 6 inch
+    - 2286 mm
+    - not less than 7 foot
+    - 2134 mm
+    - one
+    - and two
+    - not less than 4 foot
+    - 1219 mm
+    - not more than 6 inch
+    - 152 mm
+    - one-half
+    - less than 5 foot
+    - 1524 mm
+    - '505.2'
+    - not less than 7 foot
+    - 2134 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1208.2'
+    - not less than 7 foot
+    - 6 inch
+    - 2286 mm
+    - not less than 7 foot
+    - 2134 mm
+    - one
+    - and two
+    - not less than 4 foot
+    - 1219 mm
+    - not more than 6 inch
+    - 152 mm
+    - one-half
+    - less than 5 foot
+    - 1524 mm
+    - '505.2'
+    - not less than 7 foot
+    - 2134 mm
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - none
+    - none
+    - '>='
+    - '>='
+    - <=
+    - <=
+    - none
+    - <
+    - <
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''6 inch'' (>=): ''not less than 7 feet 6 inches''; ''2286 mm'' (>=): ''not less than 7 feet 6 inches (2286 mm)'';
+      ''2134 mm'' (>=): ''not less than 7 feet (2134 mm)''; ''1219 mm'' (>=): ''not less than 4 feet (1219 mm)''; ''152 mm''
+      (<=): ''not more than 6 inches (152 mm)''; ''1524 mm'' (<): ''less than 5 feet (1524 mm)''; the recorded words miss
+      it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right.
+      Used by no rule.'
+  1208.2.1:
+    piece_sha256: 40f722210438d21432620c15affc5e0faa04225075bda5b9912b73a416f84be5
+    numbers:
+    - two-thirds
+    - less than 7 foot
+    - 2134 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - two-thirds
+    - less than 7 foot
+    - 2134 mm
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''less than 7 foot'' (>=): ''in no case shall the height of the furred ceiling be less than 7 feet''; ''2134 mm'' (>=):
+      ''be less than 7 feet (2134 mm)''; the recorded words miss it (numbers.py reads comparison words only directly before
+      a number or after its unit). The second reading is right. Used by no rule.'
+  '1208.3':
+    piece_sha256: eeae65db20693ed14c71c45ac5500792128079c2040f8eeb42bbb8aeaf4f4b2f
+    numbers:
+    - '1208.3'
+    - 190 square foot
+    - 17.7 m
+    second_reading: agrees
+    second_reading_numbers:
+    - '1208.3'
+    - 190 square foot
+    - 17.7 m
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''190 square foot'' (>=): ''minimum of 190 square''; ''17.7 m'' (>=): ''minimum of 190 square feet (17.7 m[fn2])'';
+      the recorded words miss it (numbers.py reads comparison words only directly before a number or after its unit). The
+      second reading is right. Used by no rule.'
+  '1208.4':
+    piece_sha256: 502fcaf0bceaf9628a6b0a066c5d369cc6f034b1964da201a9afe3dc68a51a21
+    numbers:
+    - '1208.4'
+    - not less than one
+    - not less than 120 square foot
+    - 11.2 m
+    - not less than 70 square foot
+    - 6.5 m
+    second_reading: agrees
+    second_reading_numbers:
+    - '1208.4'
+    - not less than one
+    - not less than 120 square foot
+    - 11.2 m
+    - not less than 70 square foot
+    - 6.5 m
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''11.2 m'' (>=): ''not less than 120 square feet (11.2 m[fn2])''; ''6.5 m'' (>=): ''not less than 70 square feet (6.5
+      m[fn2]).''; the recorded words miss it (numbers.py reads comparison words only directly before a number or after its
+      unit). The second reading is right. Used by no rule.'
+  '1208.5':
+    piece_sha256: e064e1d14ffb773f591ce55f3ba6fce6ce2c2b8437c20520edfd84536bd6d377
+    numbers:
+    - '1208.5'
+    - '1208.1'
+    - '1208.4'
+    - not less than 30 inch
+    - 762 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1208.5'
+    - '1208.1'
+    - '1208.4'
+    - not less than 30 inch
+    - 762 mm
+    second_reading_comparisons:
+    - none
+    - none
+    - none
+    - '>='
+    - '>='
+    flags:
+    - '''762 mm'' (>=): ''not less than 30 inches (762 mm)''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  '1209':
+    piece_sha256: 6df6aa2de444dae7640a7f82407ba31335d966d7cc81c7f0c12d9df57596238c
+    numbers:
+    - '1209'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1209'
+    second_reading_comparisons:
+    - none
+  '1209.1':
+    piece_sha256: 06189e720f7784f40c353ffcd32f54a0f7d5711622246c6f0ce75a7e12b9315e
+    numbers:
+    - '1209.1'
+    - not less than one
+    - not less than 18 inch
+    - 24 inch
+    - 457 mm
+    - 610 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1209.1'
+    - not less than one
+    - not less than 18 inch
+    - 24 inch
+    - 457 mm
+    - 610 mm
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    flags:
+    - '''24 inch'' (>=): ''not less than 18 inches by 24 inches''; ''457 mm'' (>=): ''not less than 18 inches by 24 inches
+      (457 mm''; ''610 mm'' (>=): ''mm by 610 mm).''; the recorded words miss it (numbers.py reads comparison words only directly
+      before a number or after its unit). The second reading is right. Used by no rule.'
+  '1209.2':
+    piece_sha256: 2bca25ab448e5a017f5d7d4b3a052c3202b0380e30a4df14267102c626d9e70b
+    numbers:
+    - '1209.2'
+    - not less than 20 inch
+    - 30 inch
+    - 559 mm
+    - 762 mm
+    - 30 inch
+    - 762 mm
+    - not less than 30 inch
+    - 762 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - '1209.2'
+    - not less than 20 inch
+    - 30 inch
+    - 559 mm
+    - 762 mm
+    - 30 inch
+    - 762 mm
+    - not less than 30 inch
+    - 762 mm
+    second_reading_comparisons:
+    - none
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>'
+    - '>'
+    - '>='
+    - '>='
+    flags:
+    - '''30 inch'' (>=): ''not less than 20 inches by 30 inches''; ''559 mm'' (>=): ''not less than 20 inches by 30 inches
+      (559 mm''; ''762 mm'' (>=): ''mm by 762 mm) shall be provided to''; ''30 inch'' (>): ''clear height of over 30 inches
+      (762''; ''762 mm'' (>): ''over 30 inches (762 mm).''; ''762 mm'' (>=): ''not less than 30 inches (762 mm)''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. Used by no rule.'
+    - 'The book prints ''20 inches by 30 inches (559 mm by 762 mm)'' (page image checked): 559 mm is 22 inches, so its inch
+      and metric values disagree. Kept as printed. Used by no rule.'
+  '1209.3':
+    piece_sha256: acfb40a4929e3861d7616cc20e28368622afa06d9f43b947b9484872d623b50f
+    numbers:
+    - '1209.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1209.3'
+    second_reading_comparisons:
+    - none
+  '1210':
+    piece_sha256: 084e3a7266cb5b2d467edc368cbf43a0a9108512f84eeae6eba73858d0203d29
+    numbers:
+    - '1210'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1210'
+    second_reading_comparisons:
+    - none
+  '1210.1':
+    piece_sha256: 79cab46d691004fe5a098017b5039ba420cbca7cc8a4cd2ec262a7b1828701df
+    numbers:
+    - '1210.1'
+    - '29'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1210.1'
+    - '29'
+    second_reading_comparisons:
+    - none
+    - none
+  '1210.2':
+    piece_sha256: fe28a60fd64a877617cb09b0951bdf5548f03196d6c22326ddbbe1e4bcc392f6
+    numbers:
+    - '1210.2'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1210.2'
+    second_reading_comparisons:
+    - none
+  1210.2.1:
+    piece_sha256: 9c52a0b7b596b572f25d605f82e390b927dba131dddda39464addb9d666546fb
+    numbers:
+    - not less than 4 inch
+    - 102 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 4 inch
+    - 102 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    flags:
+    - '''102 mm'' (>=): ''not less than 4 inches (102 mm).''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1210.2.2:
+    piece_sha256: 176b7732c9f1a978092092e9effa10fec2d05064b0e911a6c3a057e7023edfbd
+    numbers:
+    - within 2 foot
+    - 610 mm
+    - not less than 4 foot
+    - 1219 mm
+    - not more than one
+    second_reading: agrees
+    second_reading_numbers:
+    - within 2 foot
+    - 610 mm
+    - not less than 4 foot
+    - 1219 mm
+    - not more than one
+    second_reading_comparisons:
+    - <=
+    - <=
+    - '>='
+    - '>='
+    - <=
+    flags:
+    - '''610 mm'' (<=): ''within 2 feet (610 mm)''; ''1219 mm'' (>=): ''not less than 4 feet (1219 mm)''; the recorded words
+      miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading is right.
+      Used by no rule.'
+  1210.2.3:
+    piece_sha256: 06588fdf88eadf18ea5e2c1c19977943346ec09a18bc9e2a201fa84857c5aed8
+    numbers:
+    - within 2 foot
+    - 610 mm
+    - not less than 72 inch
+    - 1829 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - within 2 foot
+    - 610 mm
+    - not less than 72 inch
+    - 1829 mm
+    second_reading_comparisons:
+    - <=
+    - <=
+    - '>='
+    - '>='
+    flags:
+    - '''610 mm'' (<=): ''within 2 feet (610 mm)''; ''1829 mm'' (>=): ''not less than 72 inches (1829 mm)''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. Used by no rule.'
+  1210.2.4:
+    piece_sha256: fc2e7ac6d4b0a86f951b77ad9e45ae38105854644233028c6604c6f683e514c1
+    numbers:
+    - not less than 72 inch
+    - 1829 mm
+    second_reading: agrees
+    second_reading_numbers:
+    - not less than 72 inch
+    - 1829 mm
+    second_reading_comparisons:
+    - '>='
+    - '>='
+    flags:
+    - '''1829 mm'' (>=): ''not less than 72 inches (1829 mm)''; the recorded words miss it (numbers.py reads comparison words
+      only directly before a number or after its unit). The second reading is right. Used by no rule.'
+  1210.2.5:
+    piece_sha256: 2f81c28b794428939f30acf59005eabb52f67781bd3b94a50ef8eea78c94a32c
+    numbers: []
+    second_reading: agrees
+    second_reading_numbers: []
+    second_reading_comparisons: []
+  '1210.3':
+    piece_sha256: 2e0089fc6273e71c11395413ef3191af7109657f56d73c5138bfdd214c3598ee
+    numbers:
+    - '1210.3'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1210.3'
+    second_reading_comparisons:
+    - none
+  1210.3.1:
+    piece_sha256: 23cd7159426b5ca96d883618235d052f68047ea8ad31994f438228d6f9243de8
+    numbers:
+    - two or more
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - two or more
+    - one
+    second_reading_comparisons:
+    - '>='
+    - none
+  1210.3.2:
+    piece_sha256: bfbe1041ab38306eadbd65e1c7516b6caa4808a2b03171df54d441c58915590c
+    numbers:
+    - not more than 12 inch
+    - 305 mm
+    - not less than 60 inch
+    - 1524 mm
+    - not less than 18 inch
+    - 457 mm
+    - not less than 6 inch
+    - 152 mm
+    - two or more
+    - one
+    second_reading: agrees
+    second_reading_numbers:
+    - not more than 12 inch
+    - 305 mm
+    - not less than 60 inch
+    - 1524 mm
+    - not less than 18 inch
+    - 457 mm
+    - not less than 6 inch
+    - 152 mm
+    - two or more
+    - one
+    second_reading_comparisons:
+    - <=
+    - <=
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - '>='
+    - none
+    flags:
+    - '''305 mm'' (<=): ''not more than 12 inches (305 mm)''; ''1524 mm'' (>=): ''not less than 60 inches (1524 mm)''; ''457
+      mm'' (>=): ''not less than 18 inches (457 mm)''; ''152 mm'' (>=): ''not less than 6 inches (152 mm)''; the recorded
+      words miss it (numbers.py reads comparison words only directly before a number or after its unit). The second reading
+      is right. Used by no rule.'
+  '1211':
+    piece_sha256: 754fd247e0ad0e6fbcd192f932b62b5f554b3b0eec72882c9aa00272f91fabb6
+    numbers:
+    - '1211'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1211'
+    second_reading_comparisons:
+    - none
+  '1211.1':
+    piece_sha256: 7753f559ca3a43306d120215d0ee282d8621794086fb374a255bc758677e1a7b
+    numbers:
+    - '1211.1'
+    - '8802'
+    second_reading: agrees
+    second_reading_numbers:
+    - '1211.1'
+    - '8802'
+    second_reading_comparisons:
     - none
     - none
