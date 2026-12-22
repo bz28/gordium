@@ -954,6 +954,7 @@ def _own_reviews(rule: dict, known: dict, allowed: dict, combos: list) -> list:
 # that truth for every value between, so no value the measure can really take decides it otherwise.
 BOUNDS = "bounds"
 CEILING, IF_STATED = "at_most", "if_stated"
+FLOOR = "at_least"         # a bound's least the measure can be, proved (GOD-159: a real point's figure); else 0
 MAX_BOUNDED = 3                     # more ceilings on one row than this: not tried (2 ** n corners)
 SETTLED_WORDS = {"pass": "complies", "fail": "does not comply", "not_applicable": "does not apply"}
 
@@ -988,8 +989,9 @@ def under_bounds(rule: dict, part: dict, own: set, known: dict, allowed: dict):
     from .rulebook import _condition, _kinds
     kinds = _kinds(allowed, measure_kinds(rule.get("for_each")))
 
-    def settles(tops: dict):
-        corners = [dict(zip(open_, c)) for c in itertools.product(*[(0, tops[n]) for n in open_])]
+    def settles(tops: dict, lows: dict | None = None):
+        lows = lows or {}
+        corners = [dict(zip(open_, c)) for c in itertools.product(*[(lows.get(n, 0), tops[n]) for n in open_])]
         for t in texts:
             if not formula.names(t) & set(open_):
                 continue
@@ -1005,17 +1007,23 @@ def under_bounds(rule: dict, part: dict, own: set, known: dict, allowed: dict):
         return got.pop() if len(got) == 1 and got != {"needs_review"} else None
 
     tops = {n: given[n].get(CEILING) for n in open_}
-    if all(_ceiling(v) for v in tops.values()) and (out := settles(tops)):
+    # the least each can be, where proved (FLOOR, GOD-159): never over its most, else none (0, as ever)
+    lows = {n: given[n][FLOOR] for n in open_ if _ceiling(given[n].get(FLOOR)) and _ceiling(tops[n])
+            and given[n][FLOOR] <= tops[n]}
+    if all(_ceiling(v) for v in tops.values()) and (out := settles(tops, lows)):
         kind = rule.get("for_each")
-        said = "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} can be at most {tops[n]:g}" + (
+        said = "; ".join(f"its {_plain(n.removeprefix(f'{kind}_'))} can be "
+                         + (f"at least {lows[n]:g} and " if n in lows else "") + f"at most {tops[n]:g}" + (
             f": {given[n]['why']}" if isinstance(given[n].get("why"), str) else "") for n in open_)
-        return "proven", out, f"{SETTLED_WORDS[out]} at any value up to the most it can be ({said})"
+        span = "from the least it can be to the most" if lows else "up to the most it can be"
+        return "proven", out, f"{SETTLED_WORDS[out]} at any value {span} ({said})"
     hoped, facts = {}, []
     for n in open_:
         stated = given[n].get(IF_STATED) if isinstance(given[n].get(IF_STATED), dict) else {}
         hoped[n] = stated.get(CEILING, tops[n])
         facts += [f for f in stated.get("facts") or [] if isinstance(f, str) and f not in facts]
-    if facts and all(_ceiling(v) for v in hoped.values()) and settles(hoped):
+    if facts and all(_ceiling(v) for v in hoped.values()) and settles(hoped, {n: v for n, v in lows.items()
+                                                                              if v <= hoped[n]}):
         return "hoped", facts
     return None
 

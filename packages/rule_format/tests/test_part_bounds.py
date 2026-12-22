@@ -89,3 +89,38 @@ def test_a_part_that_may_not_be_of_its_kind_is_never_passed_on_a_ceiling():
     given = space(360)
     given["space"][0]["maybe"] = "it may be a corridor"
     assert row(rule(THREE_EXITS), given)["outcome"] == "needs_review"
+
+
+# --- a floor too (GOD-159): the least the measure can be, proved ------------------------------------------------------
+
+def floored(low, high, **measures):
+    got = space(high, **measures)
+    got["space"][0]["bounds"]["space_occupant_load"]["at_least"] = low
+    return got
+
+
+def test_a_floor_over_the_limit_makes_a_fail_a_fail():
+    """At least 520, at most 600: over 500 at every value it can be, so the three-exit rule fails there (with two
+    exits), proved; without the floor it can be anything up to 600, and only needs review."""
+    got = row(rule(THREE_EXITS), floored(520, 600))
+    assert got["outcome"] == "fail"
+    assert got["reason"] == ("does not comply at any value from the least it can be to the most (its occupant load "
+                             "can be at least 520 and at most 600: the story's area at the densest factor)")
+    assert row(rule(THREE_EXITS), space(600))["outcome"] == "needs_review"
+
+
+def test_a_floor_under_the_limit_settles_nothing_and_a_pass_stays_a_pass():
+    assert row(rule(THREE_EXITS), floored(400, 600))["outcome"] == "needs_review"
+    got = row(rule(THREE_EXITS), floored(100, 360))
+    assert got["outcome"] == "pass" and "from the least it can be to the most" in got["reason"]
+
+
+@pytest.mark.parametrize("low", [None, -1, float("nan"), float("inf"), "520", 700])
+def test_a_floor_that_isnt_a_number_or_is_over_the_most_is_none(low):
+    """Not a finite number at or above 0, or over the most it can be: no floor (0, as before), never a fail on it."""
+    assert row(rule(THREE_EXITS), floored(low, 600))["outcome"] == "needs_review"
+
+
+def test_a_floor_never_decides_a_rule_the_proof_cant_show_monotone():
+    got = row(rule("space_occupant_load <= 10 or space_occupant_load >= 300"), floored(50, 400))
+    assert got["outcome"] == "needs_review"

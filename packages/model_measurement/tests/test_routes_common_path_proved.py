@@ -75,14 +75,17 @@ def test_the_rules_never_read_a_common_path_under_a_point_of_the_floor():
 def test_a_limit_between_the_sampled_figure_and_the_true_one_is_never_a_pass():
     """A limit of 5.045 ft lies between the sampled 5.036 ft and the 5.056 ft measured at BEATEN_AT: main passed it
     (a false pass); now it needs review. A limit over the space's travel figure passes (proved at every value up to
-    it). A limit under the sampled figure needs review too: the sampled figure isn't proved either way, only that
-    the common path is no longer than the travel figure."""
+    it). A limit under the greatest point measured fails, proved: that point's common path is over it (GOD-159; with
+    the ceiling alone it only needed review)."""
     space = _space(obstructed_room())
     most = space["bounds"]["space_common_path"]["at_most"]
     assert _row(5.045, space)["outcome"] == "needs_review"
     assert _row(round(most + 0.5, 2), space)["outcome"] == "pass"
-    assert "at any value up to the most it can be" in _row(round(most + 0.5, 2), space)["reason"]
-    assert _row(1.0, space)["outcome"] == "needs_review"
+    assert "at any value from the least it can be to the most" in _row(round(most + 0.5, 2), space)["reason"]
+    least = space["bounds"]["space_common_path"]["at_least"]
+    assert least == space["more"]["space_common_path"]["greatest_sample"] and least <= most
+    assert _row(1.0, space)["outcome"] == "fail"
+    assert _row(round(least - 0.01, 2), space)["outcome"] == "fail"
 
 
 def test_one_exit_its_common_path_is_its_travel_distance_and_read_as_ever():
@@ -166,3 +169,18 @@ def test_a_travel_figure_that_isnt_finite_sends_no_ceiling():
          "more": {"space_common_path": {"figure": 40.0, "greatest_sample": 39.5, PROVED: {"at_most": float("inf")}}}}
     _ceiling_of(p, "space_common_path", "this space's")
     assert "bounds" not in p and "isn't a finite number" in p["not_measured"]["space_common_path"]
+
+
+def test_on_a_sloped_floor_there_is_no_least():
+    """The figures lengthened for a sloped floor (a plan walk times the steepest slope's factor) may be more than a
+    point's own walk: no least is sent there, a limit under the greatest sample needs review, never a fail on it."""
+    space = {p["id"]: p for p in measure(sloped_room(1 / 20))["parts"]["space"]}["r"]
+    assert "at_least" not in space["bounds"]["space_common_path"]
+    flat = {p["id"]: p for p in measure(sloped_room(None))["parts"]["space"]}["r"]
+    assert "at_least" in flat["bounds"]["space_common_path"]
+
+
+def test_the_storys_common_path_has_its_least_too():
+    story = measure(obstructed_room())["parts"]["story"][0]
+    b = story["bounds"]["common_path_of_travel"]
+    assert b["at_least"] == story["more"]["common_path_of_travel"]["greatest_sample"] <= b["at_most"]

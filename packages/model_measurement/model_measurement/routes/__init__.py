@@ -3186,6 +3186,12 @@ def _ceiling_of(p, m, whose) -> None:
                    whose=whose).reason
         p["not_measured"][m] = why
         p.setdefault("bounds", {})[m] = {"at_most": proved["at_most"], "why": why}
+        # and the least it can be (GOD-159): the common path at a point measured, a real point's (so a fail stays a
+        # fail). Not where the figures were lengthened for a sloped floor: a plan walk times the steepest slope's
+        # factor may be more than that point's own walk, so it bounds nothing from below
+        sloped = m in ((p["more"].get("lengthened_for_slope") or {}) if isinstance(p["more"], dict) else {})
+        if isinstance(least, float) and math.isfinite(least) and 0 <= least <= proved["at_most"] and not sloped:
+            p["bounds"][m]["at_least"] = least
     else:
         words = proved.get("not_proved") or (
             "its travel distance, which would bound it, is under a point measured on its floor" if under else
