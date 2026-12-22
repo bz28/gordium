@@ -38,6 +38,8 @@ opening shall be sufficient for the occupant load thereof").
     confirmed by the architect's click, GOD-97);
   - the building may hold a space the code gives its own egress rules, a covered or open mall among them: 402.8.2.1
     sizes a mall's egress from its gross leasable area, which may be more.
+  - the door isn't stated side-hinged (its kind from the door's stated operation): a revolving or power-operated
+    door's capacity has limits of its own (1010.3).
 - **The 1010.1.1 capacity flag is retired.** It asked a person to check each door's capacity; this rule now answers
   it door by door, so the flag would only repeat it.
 
@@ -48,4 +50,6 @@ exit-passageway rules (not applicable). The four-unit building stays needs revie
 so no door's load is worked out).
 
 **Not done.** Ramps and exit passageways aren't measured for capacity (they are ruled out instead). Corridors are
-1020.3's rule. Stairways are 1005.3.1's.
+1020.3's rule. Stairways are 1005.3.1's. The special-spaces fact is broad: it is yes for a boiler, electrical or
+refrigeration machinery room as well as a mall, so a building stating one of those keeps every door in review. A
+mall fact of its own (402.8) would let those doors pass; it is a new fact, left for a later PR.

@@ -15102,8 +15102,8 @@ rules:
   check: (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
   review_when:
   - when: not (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
-    reason: 'Short of 0.2 in for each occupant (0.15 in where a sprinkler system and a voice/alarm system are stated) for the
-      most it may serve. Not a fail: that figure is the most the door could carry, not a proven count; where the door is
+    reason: 'Short of 0.2 in for each occupant for the most it may serve (0.15 in only in a building of one group other than
+      H or I-2, with a sprinkler system per 903.3.1.1, or 903.3.1.2 in Group R, and a voice/alarm system, all stated). Not a fail: that figure is the most the door could carry, not a proven count; where the door is
       one opening of a pair with a mullion, the other opening adds capacity; and smoke-protected or open-air assembly
       seating has factors of its own (exceptions 2 and 3): to review.'
   - when: special_egress_spaces and (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
@@ -15113,8 +15113,11 @@ rules:
   - when: (building_has_ramps or exit_passageways) and (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
     reason: 'The door has enough, but the building may have a ramp or an exit passageway (stated, or not ruled out), whose
       capacity 1005.3.2 also asks and Gordium doesn''t measure: to review.'
+  - when: not moe_door_swinging and (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
+    reason: 'The door has enough on its clear width, but it isn''t a side-hinged swinging door (or its kind isn''t stated):
+      a revolving or power-operated door''s capacity has limits of its own (1010.3): to review.'
   for_each: means_of_egress_door
-  fixed_on: placement
+  fixed_on: type
   when_none: needs_review
   sources:
   - file: gov.ny.building.2025.pdf
@@ -15194,6 +15197,7 @@ rules:
       - id: p1
         name: Single door 32 in clear, serving 160
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 160
           moe_door_leaves: 1
@@ -15216,6 +15220,7 @@ rules:
       - id: p1
         name: Single door 32 in clear, serving 161
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 161
           moe_door_leaves: 1
@@ -15238,6 +15243,7 @@ rules:
       - id: p1
         name: R-2 with NFPA 13R and voice alarm, 32 in serving 213
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 213
           moe_door_leaves: 1
@@ -15260,6 +15266,7 @@ rules:
       - id: p1
         name: B with NFPA 13 and voice alarm, 32 in serving 213
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 213
           moe_door_leaves: 1
@@ -15282,6 +15289,7 @@ rules:
       - id: p1
         name: R-2 with voice alarm but no sprinkler system, 32 in serving 200
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 200
           moe_door_leaves: 1
@@ -15304,6 +15312,7 @@ rules:
       - id: p1
         name: H-3 with NFPA 13 and voice alarm, 32 in serving 200
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 200
           moe_door_leaves: 1
@@ -15326,6 +15335,7 @@ rules:
       - id: p1
         name: I-2 with NFPA 13 and voice alarm, 32 in serving 200
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 200
           moe_door_leaves: 1
@@ -15348,6 +15358,7 @@ rules:
       - id: p1
         name: Mixed groups with NFPA 13 and voice alarm, 32 in serving 200
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 200
           moe_door_leaves: 1
@@ -15371,6 +15382,7 @@ rules:
       - id: p1
         name: I-1 with NFPA 13R and voice alarm, 32 in serving 200
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 200
           moe_door_leaves: 1
@@ -15390,6 +15402,7 @@ rules:
       - id: p1
         name: Sprinkler system and voice alarm not stated, 32 in serving 200
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 200
           moe_door_leaves: 1
@@ -15409,6 +15422,7 @@ rules:
       - id: p1
         name: Sprinkler system and voice alarm not stated, 36 in serving 9
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 36
           moe_door_occupant_load: 9
           moe_door_leaves: 1
@@ -15431,6 +15445,7 @@ rules:
       - id: p1
         name: A pair, 32 in clear, serving 200
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 32
           moe_door_occupant_load: 200
           moe_door_leaves: 2
@@ -15453,6 +15468,7 @@ rules:
       - id: p1
         name: Door 36 in serving 9, a ramp not ruled out
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 36
           moe_door_occupant_load: 9
           moe_door_leaves: 1
@@ -15475,6 +15491,7 @@ rules:
       - id: p1
         name: Door 36 in serving 9, an exit passageway stated
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 36
           moe_door_occupant_load: 9
           moe_door_leaves: 1
@@ -15497,6 +15514,7 @@ rules:
       - id: p1
         name: Door 36 in serving 9, a mall not ruled out
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 36
           moe_door_occupant_load: 9
           moe_door_leaves: 1
@@ -15517,8 +15535,32 @@ rules:
     parts:
       means_of_egress_door:
       - id: p1
+        name: Sliding door 36 in serving 9
+        measures:
+          moe_door_swinging: false
+          moe_door_clear_width: 36
+          moe_door_occupant_load: 9
+          moe_door_leaves: 1
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Enough on its width, but a door that doesn''t swing may have capacity limits of its own (1010.3): to review.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      emergency_voice_alarm_system: false
+      assembly_fixed_seating: false
+      special_egress_spaces: false
+      building_has_ramps: false
+      exit_passageways: false
+    parts:
+      means_of_egress_door:
+      - id: p1
         name: Door 36 in, its occupant load not worked out
         measures:
+          moe_door_swinging: true
           moe_door_clear_width: 36
           moe_door_leaves: 1
     rows:

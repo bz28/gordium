@@ -9,7 +9,8 @@ occupant loads around 0.15 and 0.2 in per occupant. The oracle is written from t
   903.3.1.1, or per 903.3.1.2 in Group R-1 to R-4 (Group I-1 may use 903.3.1.2 only as a Condition 1 facility, 903.2.6
   exception 1, which isn't a fact here, so I-1 counts only 903.3.1.1), and a voice/alarm system;
 - it passes only where the building is stated to have no ramp, no exit passageway and no mall (1005.3.2 and 402.8
-  size those too, and they aren't measured);
+  size those too, and they aren't measured), and only for a side-hinged swinging door (a revolving or power-operated
+  door's capacity has limits of its own, 1010.3);
 - it never fails: the load is the most the door may serve, and a door given as one leaf may be one opening of a pair
   with a mullion, so a short door is reviewed;
 - where every fact is stated and nothing is ruled in, it passes wherever that factor is met (never reviewed for
@@ -34,6 +35,7 @@ EXCEPTION_1_OUT = {"H-1", "H-2", "H-3", "H-4", "H-5", "I-2"}      # 1005.3.2 exc
 NFPA_13R_GROUPS = {"R-1", "R-2", "R-3", "R-4"}                    # 903.3.1.2: Group R buildings up to four stories
 WIDTHS = (20, 29.9, 30, 31.95, 32, 36, 40, 44)
 LOADS = (0, 9, 150, 160, 161, 200, 213, 214)
+SWINGING_LEAF = {"moe_door_leaves": 1, "moe_door_swinging": True}
 NONE_STATED = {"building_has_ramps": False, "exit_passageways": False, "special_egress_spaces": False}
 
 
@@ -73,7 +75,7 @@ def _outcome(rule, part, given, ctx):
 def test_a_door_passes_only_at_the_laws_factor_and_never_fails(ctx, rule, group):
     bad = []
     for s13, s13r, voice, w, n in itertools.product(STATES, STATES, STATES, WIDTHS, LOADS):
-        got = _outcome(rule, {"measures": {"moe_door_clear_width": w, "moe_door_occupant_load": n, "moe_door_leaves": 1}},
+        got = _outcome(rule, {"measures": {"moe_door_clear_width": w, "moe_door_occupant_load": n, **SWINGING_LEAF}},
                        _given(group, s13, s13r, voice), ctx)
         if got == "pass" and w < factor(group, s13, s13r, voice) * n:
             bad.append((s13, s13r, voice, w, n, "passes short of the law's factor"))
@@ -92,7 +94,7 @@ def test_a_door_never_passes_where_a_ramp_an_exit_passageway_or_a_mall_isnt_rule
     if state is not UNSTATED:
         others[fact] = state
     for w, n in itertools.product(WIDTHS, LOADS):
-        got = _outcome(rule, {"measures": {"moe_door_clear_width": w, "moe_door_occupant_load": n, "moe_door_leaves": 1}},
+        got = _outcome(rule, {"measures": {"moe_door_clear_width": w, "moe_door_occupant_load": n, **SWINGING_LEAF}},
                        _given("B", True, False, True, others), ctx)
         assert got == "needs_review", (fact, state, w, n, got)
 
@@ -105,7 +107,7 @@ def test_given_as_its_least_and_its_most_a_door_passes_only_at_its_most(ctx, rul
     for w, lo, hi in itertools.product(WIDTHS, LOADS, LOADS):
         if lo > hi:
             continue
-        part = {"measures": {"moe_door_clear_width": w, "moe_door_leaves": 1},
+        part = {"measures": {"moe_door_clear_width": w, "moe_door_leaves": 1, "moe_door_swinging": True},
                 "not_measured": {"moe_door_occupant_load": "two readings"},
                 "readings": {"moe_door_occupant_load": [{"value": lo, "named": {"door_load": "least"}},
                                                         {"value": hi, "named": {"door_load": "most"}}]}}
@@ -117,3 +119,13 @@ def test_given_as_its_least_and_its_most_a_door_passes_only_at_its_most(ctx, rul
         if lo == hi and w >= 0.2 * hi and got != "pass":
             bad.append((w, lo, hi, f"{got} where both readings have enough at 0.2 in"))
     assert not bad, f"{len(bad)} wrong answers, e.g. {bad[:5]}"
+
+
+@pytest.mark.parametrize("swinging", [False, UNSTATED])
+def test_a_door_that_doesnt_swing_or_isnt_said_to_never_passes(ctx, rule, swinging):
+    for w, n in itertools.product(WIDTHS, LOADS):
+        m = {"moe_door_clear_width": w, "moe_door_occupant_load": n, "moe_door_leaves": 1}
+        if swinging is not UNSTATED:
+            m["moe_door_swinging"] = swinging
+        got = _outcome(rule, {"measures": m}, _given("B", True, False, True), ctx)
+        assert got == "needs_review", (swinging, w, n, got)
