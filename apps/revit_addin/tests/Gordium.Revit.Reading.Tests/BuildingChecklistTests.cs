@@ -179,6 +179,31 @@ public sealed class BuildingChecklistTests
         Assert.All(HasNone.Claims, k => Assert.Null(HasNone.Tick(model, k)));
     }
 
+    /// <summary>Revit eval of #572: the twelve-unit's four readings of none sat under "17 more", the button far above
+    /// them, and with the fold closed nothing said they waited (the button offers no reading over a line unseen). A line
+    /// carrying a reading now comes first, right under the button; the others keep their order.</summary>
+    [Fact]
+    public void Lines_carrying_a_reading_come_first_under_the_button_never_folded()
+    {
+        var plain = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null));
+        Assert.True(plain.Count > BuildingChecklist.Shown);
+        // a reading on every line the worker reads; without the order, some of them sit under the fold
+        var none = NoneReadings.Kinds.ToDictionary(k => k.Mark.Guid, k => $"none read: {k.Kind}");
+        var items = BuildingChecklist.Items(SetupScreen.Build(Model(), [], null, null, noneReadings: none));
+        // the lines that show a reading (a line the add-in reads itself shows its own hint instead: WithReading)
+        var marks = items.Where(i => i.Hint is { ReadNone: true }).Select(i => i.Mark).ToList();
+        Assert.Contains(plain.Skip(BuildingChecklist.Shown), i => marks.Contains(i.Mark));
+        // first, in the card's own order among themselves; the others as before
+        Assert.Equal(plain.Select(i => i.Mark).Where(marks.Contains), items.Take(marks.Count).Select(i => i.Mark));
+        Assert.Equal(plain.Select(i => i.Mark).Where(m => !marks.Contains(m)), items.Skip(marks.Count).Select(i => i.Mark));
+        // with the fold closed, the button offers every one
+        var use = ChecklistFromModel.Suggested(items, null, BuildingChecklist.OnScreen(items, foldOpen: false));
+        Assert.All(marks, m => Assert.Contains((m, "Yes"), use));
+        // still never stated over a line unseen (review round 2 of #572): a reading line left out of what is seen isn't
+        // offered (the readings now always sit on screen, so this is pinned directly)
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(items, null, items.Skip(1).ToList()), x => x.Mark == items[0].Mark);
+    }
+
     /// <summary>Plan A3: the lines the last check counted come first, the most rules settled first (a stable order: two
     /// of one count keep the card's), the lines not counted after in the card's order; each says its count. A line the
     /// check said settles nothing isn't shown (moot), as before; the order never answers a line.</summary>

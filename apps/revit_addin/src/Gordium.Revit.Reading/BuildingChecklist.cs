@@ -242,8 +242,12 @@ public static class BuildingChecklist
         // the lines already answered (the checker counts the facts left to answer: review round 1). A line it said
         // settles nothing isn't here at all (setup_facts: moot, not asked), but one it took from the model (ModelSettled:
         // drawn, so read Yes), said with nothing to answer; an order only, never an answer
+        // first of all the lines carrying a reading of none (GOD-97), right under the "Use what the model shows" that
+        // takes them: never folded under "N more", where nothing said a reading waits (Revit eval of #572: the
+        // twelve-unit's four sat under "17 more", the button far above, and with the fold closed it didn't offer them)
         static int Group(ChecklistItem i) => i.Rules is > 0 ? 0 : i.Rules is not null ? 1 : i.Whole ? 2 : 3;
-        return [.. items.Select((item, i) => (item, i)).OrderBy(x => Group(x.item))
+        return [.. items.Select((item, i) => (item, i)).OrderBy(x => x.item.Hint is { ReadNone: true } ? 0 : 1)
+                         .ThenBy(x => Group(x.item))
                          .ThenByDescending(x => x.item.Rules ?? 0).ThenByDescending(x => x.item.MoreRules)
                          .ThenBy(x => x.i).Select(x => x.item)];
     }

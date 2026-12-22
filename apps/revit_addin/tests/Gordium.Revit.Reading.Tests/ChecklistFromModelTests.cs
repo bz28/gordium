@@ -619,13 +619,30 @@ public sealed class ChecklistFromModelTests
         var back = new SetupDraft();
         back.Choose(Marks.AllStairs, "Yes");
         Assert.Equal(4, NoneReadings.Current(held, all, back, "read").Count);
-        // its own line answered since (the click, or by hand): no longer offered (only a blank line's reading is read)
+        // its own line answered since, either way (the click: Yes, none; by hand: No, has one): kept only to hold the
+        // line's place first on the card, offered nowhere (the line isn't blank)
         var clicked = new SetupDraft();
         clicked.Choose(Marks.NoShipLadders, "Yes");
-        Assert.DoesNotContain(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, clicked, "read").Keys);
-        // nothing held: nothing offered; every kind rests on its own tick, every stair-read one on These are all the stairs
+        Assert.Contains(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, clicked, "read").Keys);
+        var clickedItems = Read(all, clicked, NoneReadings.Current(held, all, clicked, "read"));
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(clickedItems, clicked), x => x.Mark == Marks.NoShipLadders);
+        Assert.False(ChecklistFromModel.HintWords(clickedItems.Single(i => i.Mark == Marks.NoShipLadders), clicked)?
+                         .StartsWith(ChecklistFromModel.ReadNoneWords, StringComparison.Ordinal) ?? false);
+        // a line already answered in the model at the check (No saved: the add-in sends only a Yes, so the worker read
+        // it): its reading isn't held, so it neither shows nor lifts the line first
+        var savedNo = all with { ProjectMarks = new Dictionary<Guid, MarkValue>(all.ProjectMarks) { [Marks.NoShipLadders.Guid] = new(true, Integer: 0) } };
+        Assert.DoesNotContain(Marks.NoShipLadders.Guid, NoneReadings.Current(NoneReadings.Hold(read, savedNo, "read"), savedNo, null, "read").Keys);
+        Assert.Equal(3, NoneReadings.Current(NoneReadings.Hold(read, savedNo, "read"), savedNo, null, "read").Count);
+        var hasOne = new SetupDraft();
+        hasOne.Choose(Marks.NoShipLadders, "No");
+        Assert.Contains(Marks.NoShipLadders.Guid, NoneReadings.Current(held, all, hasOne, "read").Keys);
+        var hasOneItems = Read(all, hasOne, NoneReadings.Current(held, all, hasOne, "read"));
+        Assert.DoesNotContain(ChecklistFromModel.Suggested(hasOneItems, hasOne), x => x.Mark == Marks.NoShipLadders);
+        Assert.Null(ChecklistFromModel.HintWords(hasOneItems.Single(i => i.Mark == Marks.NoShipLadders), hasOne));
+        Assert.Equal(Marks.NoShipLadders, hasOneItems.First(i => i.Mark == Marks.NoShipLadders || i.Mark == Marks.NoBasements).Mark);
+        // nothing held: nothing offered; no kind rests on its own tick, every stair-read one on These are all the stairs
         Assert.Empty(NoneReadings.Current(null, all, null, "read"));
-        Assert.All(NoneReadings.Kinds, k => Assert.Contains(k.Mark, k.RestsOn));
+        Assert.All(NoneReadings.Kinds, k => Assert.DoesNotContain(k.Mark, k.RestsOn));   // never its own: it holds its place
         Assert.All(NoneReadings.Kinds.Where(k => k.Kind != "basement"), k => Assert.Contains(Marks.AllStairs, k.RestsOn));
         // the basement's reading compares floors with the ground read, read only from a Toposolid taken as finished
         // ground: that answer set to No (or cleared) since drops it, and only it (review round of GOD-162)

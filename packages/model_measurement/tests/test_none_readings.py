@@ -4,6 +4,7 @@ Synthetic descriptions, the shapes a real model gives (no client model in the re
 part of the reading is taken out."""
 
 import copy
+import re
 
 from model_measurement.interior import has_none
 from model_measurement.interior.none_readings import ATD_LEAST_DEGREES, RISER_MOST, TREAD_LEAST, WALKING_SLOPE_MOST, readings
@@ -38,10 +39,22 @@ def test_the_sample_shape_offers_all_four_and_never_claims_them():
     assert set(got) == {"basement", "ramp", "alternating_tread_device", "ships_ladder"}
     assert got["ramp"].startswith("each of the 2 rooms has its floor read on its slab")
     assert "outside 2 openings" in got["basement"] and "3.0 in or more" in got["basement"]
-    assert "each of the 1 flight" in got["ships_ladder"]
+    assert got["ships_ladder"].startswith("the only flight drawn (every stair, as stated) is within a stairway's limits")
     # review round 3: each device's reading says what that device is
     assert "R318.7.13.1" in got["ships_ladder"] and "alternating tread device" not in got["ships_ladder"]
-    assert "BCNYS 202: an alternating tread device is 50 to 70 degrees)" in got["alternating_tread_device"]
+    assert got["alternating_tread_device"].endswith("an alternating tread device is 50 to 70 degrees (BCNYS 202)")
+    # Revit eval of #572: the law's limits and what was measured said apart ("at most 34 degrees" beside the two
+    # limits read as a third limit; it is the steepest flight measured)
+    for kind in ("alternating_tread_device", "ships_ladder"):
+        words = got[kind]
+        assert "within a stairway's limits (RCNYS R318.7.5: risers at most 8.25 in, treads at least 9 in); measured: " in words
+        assert "measured: its highest riser 7 in, its shallowest tread 11 in, its slope 32 degrees;" in words
+        assert not re.search(r"at most \d+ degrees", words)
+        assert words.count("(") == words.count(")")
+    # two flights: the highest riser, the shallowest tread and the steepest flight of them, said as measured
+    two = readings(model(stairs=[flight(), flight(bottom=10, riser_in=7.5, tread_in=10, x0=20)]))["ships_ladder"]
+    assert two.startswith("each of the 2 flights drawn")
+    assert "measured: the highest riser 7.5 in, the shallowest tread 10 in, the steepest flight 37 degrees;" in two
     # a reading is never a claim: the description, and what the rules read of it, are as they were
     before = copy.deepcopy(d)
     readings(d)
