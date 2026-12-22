@@ -729,7 +729,7 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// floor plans of the level most of them are on, then the 3D views, the first one that shows an element), so Revit's
     /// ShowElements zooms there at once instead of asking to search its closed views. The active view kept when it shows
     /// one, or when no view does (Revit's own search then, as before). Never changes the model.</summary>
-    private static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
+    internal static void OpenViewShowing(UIDocument uidoc, Document doc, IReadOnlyList<ElementId> ids)
     {
         try
         {

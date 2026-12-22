@@ -39,6 +39,8 @@ internal sealed class MoreFactsStep : ISetupStep
 
     public string SummaryLine => SetupSummary.MoreLine(_screen, _draft);
 
+    public bool Done => SetupSummary.MoreDone(_screen, _draft);
+
     public bool NeedsConfirm => false;
 
     /// <summary>The More facts card said "counts show after the next check": the checklist below doesn't say it again.</summary>

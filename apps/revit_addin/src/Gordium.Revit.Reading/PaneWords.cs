@@ -419,6 +419,15 @@ public static class PaneWords
     public const string SummaryItem = "Summary (print or save as PDF)";
     public const string ExcelItem = "Excel workbook";
 
+    /// <summary>Each Export item's caption under its name (the design pass, screen 14), and the item not built yet,
+    /// shown greyed with "later" so the menu says what is coming without offering it.</summary>
+    public static string SummaryCaption(CheckSetsShown? sets) =>
+        sets is { IsAll: false }
+            ? "Verdict, the topics on and every fail, with the code's words. Stamped “Partial check”. Not a permit or an approval."
+            : "Verdict, every result and the code's words. Not a permit or an approval.";
+    public const string ExcelCaption = "The zoning worksheet where zoning is checked, one tab per code chapter, one row per result.";
+    public const string PermitSheetsItem = "Permit sheets", Later = "later";
+
     /// <summary>The foot's hint, where a second button was (one primary a screen: the header's): "Fixed something? Run the
     /// check again." (CheckWords.RunAgain: no words but the button's own label name it).</summary>
     public static string FootHint { get; } = $"Fixed something? {Capital(CheckWords.RunAgain)}.";

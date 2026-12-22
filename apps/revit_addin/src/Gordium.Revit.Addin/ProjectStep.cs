@@ -33,6 +33,8 @@ internal sealed class ProjectStep : ISetupStep
 
     public string SummaryLine => SetupSummary.ProjectLine(_screen, _draft);
 
+    public bool Done => SetupSummary.ProjectDone(_screen, _draft);
+
     public bool NeedsConfirm => false;
 
     W.UIElement ISetupStep.Body()
@@ -311,23 +313,28 @@ internal sealed class ProjectStep : ISetupStep
             W.Automation.AutomationProperties.SetName(name, name.Text);
             W.Automation.AutomationProperties.SetHelpText(name, help);
         }
+        // the label and its source chip in one wrapping line: the chip goes under the label when both don't fit, never
+        // over it (02d3: a long "…zoning map, not sure" chip, docked beside it, left the label "Zoni")
+        var named = new C.WrapPanel { Tag = TitleTag };
+        name.Margin = new W.Thickness(0, 0, 6, 0);
+        named.Children.Add(name);
         // where a value chosen here came from (the City's map, the model's levels, the use), until Save (GOD-21)
         if (helps.FirstOrDefault(f => _draft.SourceOf(f.Mark) is not null) is { } sourced)
         {
             var source = _draft.SourceOf(sourced.Mark)!;
             var chip = SetupFrame.Chip(sourced.Mark == Marks.Zone ? ScreenOne.ChipWords(source, ScreenOne.Doubt(_screen, _draft)) : source);
-            C.DockPanel.SetDock(chip, C.Dock.Right);
-            chip.Margin = new W.Thickness(6, 0, 6, 0);
-            title.Children.Add(chip);
+            chip.Margin = new W.Thickness(0, 1, 6, 1);
+            named.Children.Add(chip);
             _chips.Add((sourced.Mark, chip));
         }
-        title.Children.Add(name);
+        title.Children.Add(named);
         body.Children.Add(title);
         if (step.Field is { } f)
             _c.FieldBody(body, f);
-        // a district the lookup isn't sure of: said on the field itself, with Confirm beside the picker above (GOD-21
+        // a district the lookup isn't sure of: said on the field itself, with Confirm and Change under the picker (GOD-21
         // walkthrough, 2026-12-19: it sat in a closed fold while the field showed it "used live")
-        if (step.Field?.Mark == Marks.Zone && ScreenOne.Doubt(_screen, _draft) is { } doubt)
+        var doubted = step.Field?.Mark == Marks.Zone ? ScreenOne.Doubt(_screen, _draft) : null;
+        if (doubted is { } doubt)
             body.Children.Add(ZoneDoubtRow(doubt));
         if (step.Second is { } second)
         {
@@ -339,7 +346,17 @@ internal sealed class ProjectStep : ISetupStep
         if (step.Field is null && step.Line is { } l)
             _c.LineBody(body, l);
         var row = new C.DockPanel { Margin = new W.Thickness(0, 6, 0, 0), Tag = StepTag };
-        row.Children.Add(body);
+        if (doubted is not null)
+        {
+            // the doubt frames the whole field in amber, its label, picker and buttons (the design pass, screen 2: "The
+            // doubt sits on the district field itself, in amber"; Decision 4: amber is what waits on the architect)
+            var frame = new C.Border { Child = body, BorderThickness = new W.Thickness(1), CornerRadius = new W.CornerRadius(6), Padding = new W.Thickness(8, 6, 8, 8), Tag = ZoneFrameTag };
+            frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.StatusReview);
+            frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.StatusReviewFill);
+            row.Children.Add(frame);
+        }
+        else
+            row.Children.Add(body);
         W.Automation.AutomationProperties.SetName(row, RowName(step.Title, step));
         if (help is not null)
             W.Automation.AutomationProperties.SetHelpText(row, help);
@@ -423,9 +440,15 @@ internal sealed class ProjectStep : ISetupStep
     }
 
     /// <summary>The district field's doubt: "Gordium isn't sure of the district: confirm or change." in the review colour,
-    /// and Confirm (the district the map shows: chosen if not shown, and confirmed); the lookup's reason on hover. Change
-    /// is the picker right above it.</summary>
+    /// then "Confirm CBD-60" (the district the map shows: chosen if not shown, and confirmed) and "Change" (opens the
+    /// picker above, its list dropped: the design pass, screen 2); the lookup's reason on hover.</summary>
     internal const string ZoneDoubtTag = "setup.zone_doubt";
+
+    /// <summary>The amber frame round a doubted district's field, and a step's label line (its label and source chip).</summary>
+    internal const string ZoneFrameTag = "setup.zone_frame", TitleTag = "setup.step_title";
+
+    /// <summary>The doubt's Change button.</summary>
+    internal const string ZoneChangeTag = "setup.zone_change";
 
     private W.UIElement ZoneDoubtRow(ZoneDoubt doubt)
     {
@@ -436,10 +459,18 @@ internal sealed class ProjectStep : ISetupStep
         if (doubt.Why is { } why)
             said.ToolTip = Tip(why);
         row.Children.Add(said);
-        var confirm = Button(doubt.Shown ? "Confirm" : $"Confirm {doubt.Zone}", primary: false,
-                             $"Confirms {doubt.Zone} as the lot's district; it is written only when you click Save. To change it, choose another district above");
+        var buttons = new C.StackPanel { Orientation = C.Orientation.Horizontal, Margin = new W.Thickness(0, 4, 0, 0) };
+        // Confirm filled, Change plain, as the design draws them (screen 2)
+        var confirm = Button($"Confirm {doubt.Zone}", primary: true,
+                             $"Confirms {doubt.Zone} as the lot's district; it is written only when you click Save");
+        confirm.Margin = new W.Thickness(0, 0, 6, 0);
         confirm.Click += (_, _) => _do.ConfirmZone(doubt.Zone);
-        row.Children.Add(confirm);
+        buttons.Children.Add(confirm);
+        var change = Button("Change", primary: false, "Choose another district in the box above; the one there stays unconfirmed until you confirm it or pick another");
+        change.Tag = ZoneChangeTag;
+        change.Click += (_, _) => OpenZonePicker();
+        buttons.Children.Add(change);
+        row.Children.Add(buttons);
         W.Automation.AutomationProperties.SetName(row, doubt.Words);
         return row;
     }
@@ -468,15 +499,20 @@ internal sealed class ProjectStep : ISetupStep
         {
             row.Visibility = W.Visibility.Collapsed;
             _c.Open.Add(AskKey + value);                   // kept through redraws (review: it came back under the architect's pick)
-            if (_stepParts.FirstOrDefault(p => p.Key == Marks.Zone.Name) is { } z
-                && First<C.ComboBox>(z.Row) is { } box)
-            {
-                box.Focus();
-                box.IsDropDownOpen = true;
-            }
+            OpenZonePicker();
         };
         row.Children.Add(change);
         return row;
+    }
+
+    /// <summary>The district's picker focused with its list dropped, for the architect's own choice (a Change).</summary>
+    private void OpenZonePicker()
+    {
+        if (_stepParts.FirstOrDefault(p => p.Key == Marks.Zone.Name) is { } z && First<C.ComboBox>(z.Row) is { } box)
+        {
+            box.Focus();
+            box.IsDropDownOpen = true;
+        }
     }
 
     /// <summary>The line under the address box saying why it is needed, while none is given (null otherwise).</summary>
