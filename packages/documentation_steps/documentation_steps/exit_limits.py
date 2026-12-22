@@ -555,8 +555,6 @@ class _Floor:
         for rid in sorted(self.crossed):
             self.rooms.append(_engine_room(rid, names.get(rid, "Corridor"), self.shapes[rid], _fixed_in(self.shapes[rid], self.things),
                                            "corridor"))     # a lobby too: see CROSSED
-        # the same rooms with each lobby as the architect called it: asked for only where the hall's dead ends can't be worked out
-        self.rooms_said = [{**x, "use": uses[x["id"]]} for x in self.rooms] if any(uses[rid] != "corridor" for rid in self.crossed) else None
         seen = set()
         for rid in sorted(self.crossed):
             for d, other in self.of.get(rid, []):
@@ -711,40 +709,6 @@ REWORDED = (      # the route code's reasons, each in words an architect can act
      r"path by hand, to where the two ways really separate."),
     (r" ?\(decision \d+\)", ""),               # Gordium's own decision numbers mean nothing on a card
 )
-
-
-DEAD_ENDS_UNKNOWN = "whose dead ends aren't worked out"       # the route code's words (stops.common_path_dead_ends_unknown)
-
-
-COME_BACK = 1.0              # ft: two ways that have parted may come back toward each other by no more than this, all the way
-
-
-def _apart(got: dict) -> bool:
-    """Whether, in every path measured, the two ways really part where the path stops: they leave that point more than
-    a right angle apart, and from there to their exits the whole of each only draws away from the other, never coming
-    back toward it by more than 1 ft (two ways round either side of a planter that run on together up one hall beyond
-    it have not parted; nor, to be safe, have two that meet again anywhere else). A way with no length
-    ends at the point itself (the exit is there). Anything else, or anything unread: not apart."""
-    def heading(way, stop):
-        v = (way[-1][0] - way[0][0], way[-1][1] - way[0][1])     # where the way drawn (a few feet of it) has got to: past a door's jambs
-        return v if math.hypot(*v) > 0.05 else None
-    try:
-        for path in (got.get("far"), got.get("mine")):
-            if path is None:
-                continue
-            ways = path["ways"]
-            if len(ways) != 2 or path.get("stop") is None:
-                return False
-            if path.get("back_ft") is None or path["back_ft"] > COME_BACK:
-                return False
-            a, b = (heading(w, path["stop"]) for w in ways)
-            if a is None or b is None:
-                continue
-            if (a[0] * b[0] + a[1] * b[1]) >= 0:
-                return False
-        return got.get("far") is not None
-    except (KeyError, TypeError, IndexError):
-        return False
 
 
 def _plain(problem: str) -> str:
@@ -944,15 +908,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                                 return exit_measure.get(j, deadline)
                             return exit_measure.get(j) if exit_measure.have(j) is not None or time.monotonic() - started <= budget else None
                         got = ask(job)
-                        if got and DEAD_ENDS_UNKNOWN in (got.get("problem") or "") and f.rooms_said:
-                            # the hall is a lobby whose dead ends can't be worked out. Measured as a lobby, the figure stands only
-                            # where the two ways leave the point they part at in clearly different directions (over a right angle
-                            # apart): two that set off side by side down the hall have not parted, and the room needs input
-                            as_said = ask({**job, "rooms": [*f.rooms_said, *more_rooms]})
-                            if as_said is None:
-                                got = None
-                            elif not as_said.get("problem") and _apart(as_said):
-                                got = as_said
+                        # where a hall's dead ends can't be worked out (an island in it, say) the route code stops and the
+                        # room needs input: no second measuring with the hall as an open room, which twice gave a short figure
                     if bad:
                         pass
                     elif got is None:
