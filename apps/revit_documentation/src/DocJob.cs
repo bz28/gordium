@@ -338,7 +338,7 @@ internal sealed partial class DocJob : IExternalEventHandler, IDocActions
                 t.SetFailureHandlingOptions(t.GetFailureHandlingOptions().SetFailuresPreprocessor(held));
             work();
             if (t.Commit() != TransactionStatus.Committed)
-                throw new InvalidOperationException(held.Why is { } why ? $"Revit warned: {why}. Nothing was changed; make the change in Revit"
+                throw new InvalidOperationException(held.Why is { } why ? $"Revit warned: {why}. Nothing was changed"
                                                                          : "Revit didn't keep the change: nothing was changed");
             _unseen = true;
         }
@@ -358,9 +358,15 @@ internal sealed partial class DocJob : IExternalEventHandler, IDocActions
                 if (f.GetSeverity() == FailureSeverity.Warning && letBe.Contains(f.GetFailureDefinitionId()))
                     a.DeleteWarning(f);
                 else
-                    Why ??= f.GetDescriptionText();
+                    Why ??= f.GetFailureDefinitionId() == BuiltInFailures.OverlapFailures.WallsOverlap
+                        ? "a wall already stands along this line. Delete the room separation line so that wall bounds the rooms, then give it the type"
+                        : f.GetDescriptionText();
             }
-            return Why is null ? FailureProcessingResult.Continue : FailureProcessingResult.ProceedWithRollBack;
+            if (Why is null)
+                return FailureProcessingResult.Continue;
+            var o = a.GetFailureHandlingOptions();
+            a.SetFailureHandlingOptions(o.SetClearAfterRollback(true));        // said in the pane: no Revit dialog left behind
+            return FailureProcessingResult.ProceedWithRollBack;
         }
     }
 
