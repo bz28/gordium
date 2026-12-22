@@ -97,8 +97,10 @@ FACTS = {
     # a control area, an atrium, an exit passageway (1024), a horizontal exit, an enclosed elevator lobby (3006.3), a
     # discharge vestibule (1028.2), or units' 1-hour separations from common areas taken for 907.2.8.1's or
     # 907.2.9.1's exception 1 (708.1 item 7). Construction the architect provides, never read from the model: asked only
-    # where it would change a row. Not where-provided features: a No here holds a door's pass (a stated construction fact, as the sprinkler
-    # system's), and the rule's line says it rests on it
+    # where it would change a row. Not where-provided features: a No here holds a door's pass (a stated construction
+    # fact, as the sprinkler system's). That pass also needs the door's measured rating, so it shows as Complies, not
+    # met as stated (docs/decisions/2026-11-30_met_as_stated.md); the rule's review reasons name these statements
+    # wherever one is left blank
     "fire_walls": "yes_no",
     "other_fire_separations": "yes_no",
     # Chapter 4 part f: the building has a stage, a platform or a technical production area (202; 410.5, and Table

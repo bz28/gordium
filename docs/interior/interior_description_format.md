@@ -310,7 +310,8 @@ building:
                                        # areas, atriums, exit passageways, horizontal exits, enclosed elevator
                                        # lobbies, discharge vestibules, 708.1 item 7; false: as fire_walls above;
                                        # left out: not stated. Not read beside a horizontal exit, exit passageway,
-                                       # atrium or discharge vestibule fire partition stated or shown, nor beside
+                                       # atrium or discharge vestibule fire partition stated, shown or
+                                       # that may be shown, or whose answer can't be read, nor beside
                                        # construction_type mixed or unreadable
   existing_building_work: false        # work on an existing building (an alteration, a change of use, an addition),
                                        # which the 2025 Existing Building Code of New York State governs (19 NYCRR
