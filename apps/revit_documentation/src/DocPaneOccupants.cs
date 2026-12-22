@@ -62,7 +62,7 @@ internal sealed partial class DocPane
             rows.Add(() => FloorTotal(f));          // a ticked floor with no room, and a space with none: said, never left out
         if (Str(occ, "stands_on") is { } under)             // the steps this one stands on aren't done: why Next is off
             rows.Add(() => Look.Words(under, Look.Caption, Mark("needs_input").Ink, 1));
-        if (Str(occ, "not_counted") is { } left)          // the floors with rooms whose plans aren't ticked
+        if (Str(occ, "not_counted") is { } left)          // rooms in no count: on floors not ticked, or of another phase
             rows.Add(() => Look.Words(left, Look.Caption, Mark("architect_review").Ink, 1));
         if (Str(occ, "reading") is { } reading)
             rows.Add(() => Look.Muted(reading, 12));
