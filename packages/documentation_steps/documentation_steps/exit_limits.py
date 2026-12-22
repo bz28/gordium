@@ -716,9 +716,15 @@ REWORDED = (      # the route code's reasons, each in words an architect can act
 DEAD_ENDS_UNKNOWN = "whose dead ends aren't worked out"       # the route code's words (stops.common_path_dead_ends_unknown)
 
 
+COME_BACK = 1.0              # ft: two ways that have parted may come back toward each other by no more than this, all the way
+
+
 def _apart(got: dict) -> bool:
-    """Whether, in every path measured, the two ways leave the point they part at more than a right angle apart. A way
-    with no length ends at the point itself (the exit is there). Anything else, or anything unread: not apart."""
+    """Whether, in every path measured, the two ways really part where the path stops: they leave that point more than
+    a right angle apart, and from there to their exits the whole of each only draws away from the other, never coming
+    back toward it by more than 1 ft (two ways round either side of a planter that run on together up one hall beyond
+    it have not parted; nor, to be safe, have two that meet again anywhere else). A way with no length
+    ends at the point itself (the exit is there). Anything else, or anything unread: not apart."""
     def heading(way, stop):
         v = (way[-1][0] - way[0][0], way[-1][1] - way[0][1])     # where the way drawn (a few feet of it) has got to: past a door's jambs
         return v if math.hypot(*v) > 0.05 else None
@@ -728,6 +734,8 @@ def _apart(got: dict) -> bool:
                 continue
             ways = path["ways"]
             if len(ways) != 2 or path.get("stop") is None:
+                return False
+            if path.get("back_ft") is None or path["back_ft"] > COME_BACK:
                 return False
             a, b = (heading(w, path["stop"]) for w in ways)
             if a is None or b is None:
