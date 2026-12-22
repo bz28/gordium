@@ -2364,7 +2364,11 @@ rules:
       have no required fire protection rating unless in a wall rated for 509.4, a vertical opening or an exit) or Group
       A-1 (716.2.2.1 exception 3: unprotected openings in a multitheater complex''s corridors): a person checks. (Group
       I-3''s smoke barrier doors, 408.6 and 408.8.4, and 716.2.2.1''s tests, NFPA 252 and UL 10C, and Table 716.1(2)''s
-      glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags.)'
+      glazing and markings, 716.1.2.3, 716.1.2.2.1, Table 716.1(1) and ASTM E119, stay their flags; and the fire
+      partitions 708 (708.1) lists besides corridor walls (which it names 1020.3; 1020.2 sends rated corridor walls there),
+      which a door may also be in: 420.2''s unit separation walls, 1021.2''s egress balconies, 1028.2''s vestibules,
+      3006.3''s elevator lobbies, 402.4.2.1''s mall tenant separations, 422.2''s ambulatory care separations, and
+      907.2.8.1''s and 907.2.9.1''s unit separations.)'
   - given:
       occupancy_group: R-2
     parts:
