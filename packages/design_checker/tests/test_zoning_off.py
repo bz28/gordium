@@ -100,3 +100,23 @@ def test_zoning_off_workbook_has_no_zoning_sheet_and_says_why(tmp_path):
     words = " ".join(str(c.value) for ws in wb for row in ws.iter_rows() for c in row if c.value is not None)
     assert "Zoning: no worksheet. Gordium doesn't check zoning for now" in words
     assert "Ithaca" not in words and "R-3a" not in words and "Look" not in words
+
+
+def test_facts_read_derives_each_book_s_facts_so_zoning_s_drop_out_where_zoning_isnt_a_book():
+    """GOD-109 review (Revit check of #626): step 4 asks a lot fact only where a code book in use reads it. Derived
+    from the rules and the code choice, never a hand list: New York State's books read no §325 fact."""
+    from design_checker.__main__ import answer
+    state = code_books.facts_read("regulations/jurisdictions/new_york/new_york_statewide")
+    assert set(state) == {"new_york/new_york_state", "new_york/new_york_state_building",
+                          "new_york/new_york_state_existing_building"}
+    read = set().union(*map(set, state.values()))
+    for building in ("use", "dwelling_units", "stories", "grade_from", "rooms_let_for_profit"):
+        assert building in read, building
+    for zoning in ("stream_near_lot", "stream_distance", "abuts_r1_district", "primary_buildings",
+                   "primary_buildings_same_use", "primary_floor_area", "unrelated_persons", "zone", "lot_surveyed",
+                   "corner_lot", "street_line"):
+        assert zoning not in read, zoning
+    ithaca = code_books.facts_read(ITHACA)
+    assert "stream_near_lot" in ithaca["zoning"] and ithaca["new_york/new_york_state"] == state["new_york/new_york_state"]
+    got = answer({"cmd": "options", "address": "NY 14850", "codes": True})["result"]
+    assert got["facts_read"] == state

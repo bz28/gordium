@@ -21,8 +21,17 @@ public sealed class ZoningSwitchTests
     private const string Statewide = "regulations/jurisdictions/new_york/new_york_statewide";
     private const string Ithaca106 = "109 E Seneca St, Ithaca, NY 14850";
 
-    private static readonly PlaceInfo NewYorkState = new(Statewide, "New York State", false, null,
-                                                         "Gordium has no zoning rulebook for this address's town or city. If the lot is in the City of Ithaca, look its address up", null);
+    /// <summary>What the worker's facts_read says of New York State's three books (design_checker code_books.facts_read,
+    /// as it answered on 2026-12-22): the code choice's facts and the ground, never a zoning fact.</summary>
+    private static readonly IReadOnlyDictionary<string, IReadOnlyList<string>> StateRead = new[]
+        { "new_york/new_york_state", "new_york/new_york_state_building", "new_york/new_york_state_existing_building" }
+        .ToDictionary(k => k, _ => (IReadOnlyList<string>)["accessory_dwelling_unit", "adu_detached", "adus_on_parcel",
+            "attached_units_in_building", "dwelling_units", "grade_elevation", "grade_from", "grade_is", "grade_points",
+            "ground_assumed", "ground_is_flat", "home_occupation", "rooms_let_for_profit", "stories", "use"]);
+
+    private static readonly PlaceInfo NewYorkState = new PlaceInfo(Statewide, "New York State", false, null,
+                                                         "Gordium has no zoning rulebook for this address's town or city. If the lot is in the City of Ithaca, look its address up", null)
+                                                     { FactsRead = StateRead };
 
     private static RevitModel Model(Dictionary<Guid, MarkValue> marks, string? projectAddress = null) =>
         new() { Document = "house.rvt", ProjectMarks = marks, ProjectAddress = projectAddress };
@@ -150,7 +159,7 @@ public sealed class ZoningSwitchTests
     [Fact]
     public void Off_setup_asks_no_zoning_and_only_the_state_and_zip_code()
     {
-        var options = new PlaceOptions([], [], new Dictionary<string, IReadOnlyList<UseChoice>>()) { Place = NewYorkState };
+        var options = new PlaceOptions([], [], new Dictionary<string, IReadOnlyList<UseChoice>>()) { Place = NewYorkState, FactsRead = StateRead };
         var on = SetupScreen.Build(Model(IthacaProject()), [], options with { Place = PlaceInfo.Ithaca });
         Assert.Contains(on.Fields, f => f.Mark == Marks.Zone);
 
@@ -158,8 +167,10 @@ public sealed class ZoningSwitchTests
         foreach (var place in new[] { options, options with { Place = PlaceInfo.Ithaca }, null })
         {
             var screen = SetupScreen.Build(Model(IthacaProject()), [], place);
-            foreach (var m in new[] { Marks.Zone, Marks.LotSurveyed, Marks.CornerLot, Marks.StreetEdge })
-                Assert.DoesNotContain(screen.Fields, f => f.Mark == m);
+            Assert.DoesNotContain(screen.Fields, f => f.Mark == Marks.Zone);
+            if (place is not null)                                  // the worker's map: the lot's zoning facts drop out
+                foreach (var m in new[] { Marks.LotSurveyed, Marks.CornerLot, Marks.StreetEdge })
+                    Assert.DoesNotContain(screen.Fields, f => f.Mark == m);
             Assert.False(SetupSteps.ZoningOnly(screen, new SetupDraft()));
             Assert.True(ScreenOne.Settled(screen, new SetupDraft()));
             Assert.Null(SetupSteps.AddressStep(screen));            // its state and ZIP code is saved
@@ -172,5 +183,65 @@ public sealed class ZoningSwitchTests
         draft.Choose(Marks.Address, StateZip.Into("109 E Seneca St", "NY 14850"));
         Assert.True(SetupSteps.Done(step!, draft));
         Assert.True(ScreenOne.Settled(street, draft));             // never greyed waiting for a Look up
+    }
+
+    /// <summary>Review of #626 (Revit check, step 4 "Lot and site"): with zoning off, a fact no rule of a code book in
+    /// use reads (here §325's stream and unrelated persons) is not shown, not sent and never missing, whatever it holds;
+    /// it stays in the model. Every fact a building-code rule reads is still shown. With zoning on, each flips back.</summary>
+    [Fact]
+    public void Off_a_fact_no_book_in_use_reads_is_not_shown_sent_or_missing_and_every_building_code_fact_still_is()
+    {
+        var marks = IthacaProject();
+        marks[Marks.StreamNearLot.Guid] = new(true, 1);
+        marks[Marks.UnrelatedPersons.Guid] = new(true, -1);
+        marks[Marks.GroundFrom.Guid] = new(true, Text: Marks.GroundWords[0].Word);
+        var model = Model(marks);
+        var options = new PlaceOptions([], [], new Dictionary<string, IReadOnlyList<UseChoice>>()) { Place = NewYorkState, FactsRead = StateRead };
+        bool Shown(SetupScreen s, MarkDefinition m) => s.Fields.Any(f => f.Mark == m);
+
+        var onRead = ProjectFacts.Read(Model(marks), PlaceInfo.Ithaca);
+        Assert.True((bool?)onRead.Facts["stream_near_lot"]);
+        Assert.Contains(onRead.Missing, m => m.StartsWith(Marks.UnrelatedPersons.Name, StringComparison.Ordinal));
+        Assert.Contains(Marks.UnrelatedPersons, SetupFacts.NotSent(model, onRead));
+        var onScreen = SetupScreen.Build(model, [], options with { Place = PlaceInfo.Ithaca });
+        Assert.True(Shown(onScreen, Marks.StreamNearLot) && Shown(onScreen, Marks.UnrelatedPersons));
+
+        using var _ = ZoningSwitch.Scoped(false);
+        var off = ProjectFacts.Read(model, NewYorkState);
+        Assert.Null(off.Facts["stream_near_lot"]);
+        Assert.Null(off.Facts["unrelated_persons"]);
+        Assert.DoesNotContain(off.Missing, m => m.StartsWith(Marks.UnrelatedPersons.Name, StringComparison.Ordinal) || m.StartsWith(Marks.StreamNearLot.Name, StringComparison.Ordinal));
+        Assert.Empty(off.Missing);
+        Assert.DoesNotContain(Marks.UnrelatedPersons, SetupFacts.NotSent(model, off));
+        Assert.DoesNotContain(Marks.StreamNearLot, SetupFacts.NotSent(model, off));
+        var screen = SetupScreen.Build(model, [], options);
+        // no fact a book in use doesn't read: §325's facts gone on their own (derived from facts_read, never listed here)
+        Assert.All(screen.Fields, f => Assert.True(ZoningSwitch.Reads(ZoningSwitch.LotFactsInUse(StateRead, null), f.Mark), f.Mark.Name));
+        foreach (var m in new[] { Marks.StreamNearLot, Marks.StreamDistance, Marks.AbutsR1, Marks.PrimaryBuildings, Marks.PrimaryBuildingsSameUse,
+                                  Marks.MainBuildingFloorArea, Marks.UnrelatedPersons, Marks.Zone, Marks.LotSurveyed })
+            Assert.False(Shown(screen, m), m.Name);
+        // every building-code fact still asked
+        foreach (var m in new[] { Marks.Use, Marks.DwellingUnits, Marks.Stories, Marks.GroundFrom, Marks.RoomsLetForProfit })
+            Assert.True(Shown(screen, m), m.Name);
+        // and the request's building-code facts are as with zoning on
+        foreach (var key in new[] { "use", "stories", "dwelling_units", "grade_from", "address" })
+            Assert.Equal(onRead.Facts[key]?.ToJsonString(), off.Facts[key]?.ToJsonString());
+        Assert.True(Marks.YesNo(model.ProjectMarks[Marks.StreamNearLot.Guid]));   // kept in the model, unread
+    }
+
+    [Fact]
+    public void Off_the_pane_s_words_name_neither_zoning_nor_the_address()
+    {
+        using var _ = ZoningSwitch.Scoped(false);
+        Assert.Equal("Checking egress rules", CheckSteps.Check);
+        Assert.Equal("Add the state and ZIP code to continue.", PaneWords.NoAddress);
+        foreach (var words in new[] { PaneWords.WelcomeIntro, PaneWords.FirstTimeWords, PaneWords.ExcelCaption, PaneWords.ExcelTip,
+                                      SetupWords.CodesLeadNowhere, ExcelExport.FileName("House", new DateTime(2026, 12, 22)) })
+        {
+            Assert.DoesNotContain("zoning worksheet", words, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("Ithaca", words, StringComparison.Ordinal);
+            Assert.DoesNotContain("address", words, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("zoning and", words, StringComparison.OrdinalIgnoreCase);
+        }
     }
 }

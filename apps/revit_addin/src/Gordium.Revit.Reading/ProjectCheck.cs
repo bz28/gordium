@@ -369,6 +369,10 @@ public sealed record ProjectFactsRead(JsonObject Facts, IReadOnlyList<KeptEdge>?
 {
     /// <summary>Gordium checks the place's zoning (it has a rulebook there): only then is the zone needed and sent.</summary>
     public bool Zoning { get; init; } = true;
+
+    /// <summary>With zoning off, the lot facts a code book in use reads (<see cref="ZoningSwitch.LotFactsInUse"/>), or
+    /// null: every one.</summary>
+    public IReadOnlySet<string>? LotFactsInUse { get; init; }
 }
 
 /// <summary>The lot facts from the marks. The place is the one the project's address is in, as the worker decided it (Ben's
@@ -531,7 +535,9 @@ public static class ProjectFacts
                 facts[key] = yes;
         // the house's own facts Ithaca's zoning reads (UI design change 20): each sent as stated; blank is not stated
         // (its rows need review, never No or 0); a value Gordium can't read, or under its least, is said and not sent
-        foreach (var (mark, problem) in HouseFacts(model, facts))
+        // zoning off (GOD-109): a fact no code book in use reads is neither sent nor said to be missing (kept in the model)
+        var inUse = ZoningSwitch.LotFactsInUse(known?.FactsRead, ticked ?? known?.Books);
+        foreach (var (mark, problem) in HouseFacts(model, facts, inUse))
             missing.Add($"{mark.Name} {problem}{Where}.");
         IReadOnlyList<KeptEdge>? edges = null;
         var street = Marks.Text(Get(Marks.StreetEdge));
@@ -543,7 +549,7 @@ public static class ProjectFacts
         else if ((edges = StreetEdges.Parse(street)) is null && zoning)
             missing.Add($"{Marks.StreetEdge.Name} holds \"{street}\", which isn't an edge Gordium wrote: clear it, then " +
                         "click the lot edge along the street when Check asks.");
-        return new ProjectFactsRead(facts, ZoningSwitch.On ? edges : null, missing) { Zoning = zoning };   // zoning off: no street edge sent
+        return new ProjectFactsRead(facts, ZoningSwitch.On ? edges : null, missing) { Zoning = zoning, LotFactsInUse = inUse };   // zoning off: no street edge sent
     }
 
     /// <summary>The house's own facts Ithaca's zoning reads and no drawing shows (UI design change 20), each with the
@@ -566,7 +572,8 @@ public static class ProjectFacts
     /// send, each with why in plain words: a value of another kind than the mark's (a Yes/No that isn't 1 or 0, text in
     /// a number), a count under its least, a length or an area under 0 or not a number. A blank one is neither: not
     /// stated.</summary>
-    public static IReadOnlyList<(MarkDefinition Mark, string Problem)> HouseFacts(RevitModel model, JsonObject? facts = null)
+    public static IReadOnlyList<(MarkDefinition Mark, string Problem)> HouseFacts(RevitModel model, JsonObject? facts = null,
+                                                                                   IReadOnlySet<string>? inUse = null)
     {
         ArgumentNullException.ThrowIfNull(model);
         var problems = new List<(MarkDefinition, string)>();
@@ -574,6 +581,8 @@ public static class ProjectFacts
         var areaUnit = AreaUnits.Of(model.AreaDisplayUnits);    // an area's, likewise
         foreach (var (mark, key, least) in HouseFactMarks)
         {
+            if (!ZoningSwitch.Reads(inUse, mark))
+                continue;                                         // no code book in use reads it (zoning off): kept, unread
             if (!model.ProjectMarks.TryGetValue(mark.Guid, out var v) || !v.HasValue)
                 continue;                                         // not stated
             switch (mark.Kind)

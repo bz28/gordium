@@ -53,8 +53,32 @@ public static class ZoningSwitch
     /// words, never a place's own "no rulebook here" (design_checker/code_books.py ZONING_OFF).</summary>
     public const string Fact = "zoning_off";
 
+    /// <summary>With zoning off, the lot facts a code book in use reads: the union of what the worker says each book
+    /// reads (<paramref name="read"/>, its <c>facts_read</c>) over the books in use (<paramref name="books"/>: the ones
+    /// ticked, null for every book it names). Null (every fact asked, sent and checked as before) with zoning on, or with
+    /// no map from the worker. Derived, never a hand list: with zoning off the place's zoning isn't a book there, so
+    /// its facts drop out on their own.</summary>
+    public static IReadOnlySet<string>? LotFactsInUse(IReadOnlyDictionary<string, IReadOnlyList<string>>? read, IReadOnlyCollection<string>? books)
+    {
+        if (On || read is null)
+            return null;
+        return read.Where(kv => books is null || books.Contains(kv.Key)).SelectMany(kv => kv.Value).ToHashSet(StringComparer.Ordinal);
+    }
+
+    /// <summary>Whether a fact <paramref name="mark"/> holds is read by a book in use (<see cref="LotFactsInUse"/>): every
+    /// fact that isn't a lot fact (<c>facts.</c>), and every one while the set isn't known. A fact not read is never
+    /// asked, sent or counted as missing; its saved value stays in the model, unread.</summary>
+    public static bool Reads(IReadOnlySet<string>? inUse, MarkDefinition mark)
+    {
+        var fact = FactTopics.FactOf(mark);
+        return inUse is null || !fact.StartsWith("facts.", StringComparison.Ordinal) || inUse.Contains(fact["facts.".Length..]);
+    }
+
     /// <summary>The one line the results and Setup say of zoning while it is off.</summary>
     public const string NotChecked = "Zoning: not checked";
+
+    /// <summary>The results' line for zoning while it is off, where a filter would have said it "Hidden".</summary>
+    public const string NotCheckedLine = "Zoning: not checked for now (review it against the local code)";
 
     /// <summary>Why, said under <see cref="NotChecked"/> in Setup (the checker's own words in the results).</summary>
     public const string Why = "Gordium doesn't check zoning for now: it checks the building codes. Review zoning against the local zoning code yourself.";
