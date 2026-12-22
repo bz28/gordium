@@ -246,6 +246,16 @@ internal static class Program
                               && FindAll<Button>(form).Any(b => b.IsVisible && (b.Content as string == GroupsFollowUse.KeepWords || FindAll<TextBlock>(b).Select(TextOf).Contains(GroupsFollowUse.KeepWords)))
                               && staleScreen.Needed.Contains(SetupScreen.GroupsStaleKey),
                               "03c2: groups ticked for a house, the use now a bed and breakfast: the step asks to confirm them, Keep offered, no check sent");
+                        // the live eval's wording (#601): the use by its plain name, the tag "To confirm" (never "Needed" over
+                        // groups shown), and the summary "groups to confirm" (never "blank")
+                        var line = said.Single(t => t.Contains("confirm them for", StringComparison.Ordinal));
+                        var tags = FindAll<TextBlock>(form).Where(t => t.IsVisible && Equals(t.Tag, ProjectStep.NeededTag)).Select(TextOf).ToList();
+                        var summary = SetupSummary.ProjectLine(staleScreen, staleDraft);
+                        Check(line.EndsWith("confirm them for “Bed-and-breakfast inn”.", StringComparison.Ordinal)
+                              && tags.Contains(SetupSteps.ConfirmWord)
+                              && summary.Contains(SetupSummary.ConfirmGroupsWords, StringComparison.Ordinal),
+                              $"03c2: the line names the use plainly ({line}), a step's tag says To confirm ({string.Join(" | ", tags)}), " +
+                              $"the summary says groups to confirm ({summary})");
                     });
                     // the building checklist (plan A1): the "does it have X?" facts once, on one card; blank, then with
                     // "None of the others" ticked over two lines answered by hand (its other lines folded open)

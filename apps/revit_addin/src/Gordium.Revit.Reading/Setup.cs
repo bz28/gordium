@@ -38,7 +38,13 @@ public enum FieldKind
 }
 
 /// <summary>One choice of a <see cref="FieldKind.Choice"/> field: the word written to the mark, and its label.</summary>
-public sealed record FieldChoice(string Value, string Label);
+public sealed record FieldChoice(string Value, string Label)
+{
+    /// <summary>The choice's plain name, without the notes the dropdown adds to its label (a use's zoning note: "(Not
+    /// permitted by right in B-2a: …)", "— not allowed in R-1a"): what a sentence naming it says (GOD-64 live eval: the
+    /// groups' confirm line repeated the whole zoning note). The label itself when the choice has no note.</summary>
+    public string Name { get; init; } = Label;
+}
 
 /// <summary>One project fact in the form: a mark on Project Information, how it is entered, its allowed values, what it
 /// holds now, and the law it answers (the mark's own tooltip, in the building's words).</summary>
@@ -1054,10 +1060,10 @@ public static class SetupFacts
             var district = zone is not null && options.DistrictUses.TryGetValue(zone, out var d) ? d : null;
             if (district is not { Count: > 0 })
                 return options.Uses.Select(u => new FieldChoice(u.Id, u.Name)).ToList();
-            var listed = district.Select(u => new FieldChoice(u.Id, u.Permitted == false && u.Note is { } note ? $"{u.Name} ({note})" : u.Name)).ToList();
+            var listed = district.Select(u => new FieldChoice(u.Id, u.Permitted == false && u.Note is { } note ? $"{u.Name} ({note})" : u.Name) { Name = u.Name }).ToList();
             var ids = district.Select(u => u.Id).ToHashSet(StringComparer.Ordinal);
             return listed.Concat(options.Uses.Where(u => !ids.Contains(u.Id))
-                .Select(u => new FieldChoice(u.Id, $"{u.Name} — not allowed in {zone}"))).ToList();
+                .Select(u => new FieldChoice(u.Id, $"{u.Name} — not allowed in {zone}") { Name = u.Name })).ToList();
         }
         return Listed.TryGetValue(m.Guid, out var list) ? list() : null;
     }

@@ -180,6 +180,9 @@ public static class SetupSummary
     /// <summary>The open set's key prefix for code books confirmed with the facts as they are.</summary>
     public const string ConfirmedPrefix = "books_confirmed:";
 
+    /// <summary>Step 1's line's words while the occupancy groups shown wait to be confirmed for the use (GOD-64).</summary>
+    public const string ConfirmGroupsWords = "groups to confirm";
+
     /// <summary>A fact as the form holds it: chosen and not saved, else saved; null when blank.</summary>
     private static string? Held(SetupField f, SetupDraft? draft) =>
         (draft?.Chosen(f.Mark) ?? f.CurrentChoice?.Value ?? f.Current) is { } v && v.Trim().Length > 0 ? v.Trim() : null;
@@ -206,9 +209,13 @@ public static class SetupSummary
         if (F(Marks.StoriesAboveGradePlane) is { } s && Held(s, draft) is { } stories)
             parts.Add(stories == "1" ? "1 story" : stories + " stories");
         var facts = SetupSteps.Of(screen, draft).Where(SetupSteps.IsFact).ToList();
-        var blank = facts.Count(x => !x.Done);
+        // a value shown and waiting to be confirmed (the groups set for another use) isn't blank: said apart (GOD-64 live
+        // eval: "1 of 5 facts blank" with R-2 shown)
+        var blank = facts.Count(x => !x.Done && !x.ToConfirm);
         if (blank > 0)
             parts.Add($"{blank} of {facts.Count} facts blank");
+        if (facts.Any(x => !x.Done && x.ToConfirm))
+            parts.Add(ConfirmGroupsWords);
         return string.Join(" · ", parts);
     }
 

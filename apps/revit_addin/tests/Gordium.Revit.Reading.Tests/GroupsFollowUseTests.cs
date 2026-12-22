@@ -62,6 +62,81 @@ public sealed class GroupsFollowUseTests
         Assert.Equal("A-1", GroupsStep(s).Field!.Current);
     }
 
+    // the live Revit eval's wording defects (comment 7943581867 on #601): a use marked SP in the district (its dropdown label
+    // carries the zoning note), the groups shown and waiting
+    private static readonly PlaceOptions SpOptions = Options with
+    {
+        DistrictUses = new Dictionary<string, IReadOnlyList<UseChoice>>
+        {
+            ["R-3a"] =
+            [
+                new("one_family_detached", "One-family dwelling, detached", true, null),
+                new("multiple_family", "Multiple family dwelling", true, null),
+                new("bed_and_breakfast_inn", "Bed-and-breakfast inn", false,
+                    "Not permitted by right in R-3a: a special permit from the Planning and Development Board."),
+            ],
+        },
+    };
+
+    [Fact]
+    public void The_confirm_line_names_the_use_plainly_never_with_the_dropdowns_zoning_note()
+    {
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(Model("multiple_family", "R-2", "multiple_family"), [], SpOptions, draft);
+        // the dropdown still carries the note (said under Use); the groups' line names the use alone
+        Assert.Contains(s.Fields.Single(f => f.Mark == Marks.Use).Choices, c => c.Label.Contains("Not permitted by right", StringComparison.Ordinal));
+        Assert.Equal("Set for “Multiple family dwelling”, before the use changed: confirm them for “Bed-and-breakfast inn”.",
+                     GroupsFollowUse.Stale(s, draft));
+    }
+
+    [Fact]
+    public void A_use_not_listed_for_the_district_is_named_plainly_too()
+    {
+        // the "— not allowed in R-3a" label of a use the district doesn't list
+        var only = SpOptions with { DistrictUses = new Dictionary<string, IReadOnlyList<UseChoice>> { ["R-3a"] = [new("multiple_family", "Multiple family dwelling", true, null)] } };
+        var s = SetupScreen.Build(Model("bed_and_breakfast_inn", "R-2", "multiple_family"), [], only);
+        Assert.Equal("Set for “Multiple family dwelling”, before the use changed: confirm them for “Bed-and-breakfast inn”.",
+                     GroupsFollowUse.Stale(s, null));
+    }
+
+    [Fact]
+    public void Groups_waiting_to_be_confirmed_are_tagged_To_confirm_and_never_counted_blank()
+    {
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var s = SetupScreen.Build(Model("multiple_family", "R-2", "multiple_family"), [], SpOptions, draft);
+        var live = SetupSteps.Of(s, draft).Single(t => t.Field?.Mark == Marks.OccupancyGroups);
+        Assert.False(live.Done);
+        Assert.Equal("To confirm", SetupSteps.Tag(live));
+        var line = SetupSummary.ProjectLine(s, draft);
+        Assert.Contains("R-2", line, StringComparison.Ordinal);
+        Assert.Contains("groups to confirm", line, StringComparison.Ordinal);
+        Assert.DoesNotContain("blank", line, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void A_blank_step_still_says_Needed_and_counts_blank_beside_groups_to_confirm()
+    {
+        var draft = new SetupDraft();
+        draft.Choose(Marks.Use, "bed_and_breakfast_inn");
+        var model = Model("multiple_family", "R-2", "multiple_family");
+        var marks = new Dictionary<Guid, MarkValue>(model.ProjectMarks) { [Marks.StoriesAboveGradePlane.Guid] = new(false) };
+        var s = SetupScreen.Build(model with { ProjectMarks = marks }, [], SpOptions, draft);
+        var steps = SetupSteps.Of(s, draft);
+        Assert.Equal("Needed", SetupSteps.Tag(steps.Single(t => t.Field?.Mark == Marks.StoriesAboveGradePlane)));
+        Assert.Equal("Set", SetupSteps.Tag(steps.Single(t => t.Field?.Mark == Marks.Zone)));
+        var line = SetupSummary.ProjectLine(s, draft);
+        Assert.Contains("1 of 5 facts blank", line, StringComparison.Ordinal);
+        Assert.Contains("groups to confirm", line, StringComparison.Ordinal);
+        // groups unticked altogether: blank, the step's own ask ("Needed"), never "To confirm"
+        var none = new SetupDraft();
+        none.Choose(Marks.Use, "bed_and_breakfast_inn");
+        none.Choose(Marks.OccupancyGroups, "");
+        var g = SetupSteps.Of(SetupScreen.Build(model, [], SpOptions, none), none).Single(t => t.Field?.Mark == Marks.OccupancyGroups);
+        Assert.Equal("Needed", SetupSteps.Tag(g));
+    }
+
     [Fact]
     public void The_use_changed_in_Properties_since_the_groups_were_kept_asks_the_same()
     {

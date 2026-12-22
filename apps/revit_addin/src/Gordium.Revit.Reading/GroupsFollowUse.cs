@@ -93,6 +93,8 @@ public static class GroupsFollowUse
         return new MarkWrite(SetupFacts.ProjectInformation, false, Marks.GroupsSetForUse, new MarkValue(true, Text: now), "Project Information");
     }
 
+    /// <summary>The use by its plain name, never the dropdown's label with its zoning note (the note is said under Use;
+    /// GOD-64 live eval: "confirm them for “Bed-and-breakfast inn (Not permitted by right in B-2a: …)”").</summary>
     private static string Label(SetupField? use, string value) =>
-        use?.Choices.FirstOrDefault(c => c.Value == value)?.Label is { } label ? $"“{label}”" : $"“{value}”";
+        use?.Choices.FirstOrDefault(c => c.Value == value)?.Name is { } name ? $"“{name}”" : $"“{value}”";
 }
