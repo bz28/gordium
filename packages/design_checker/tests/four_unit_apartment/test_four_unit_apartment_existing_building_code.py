@@ -106,6 +106,24 @@ def test_a_level_kept_under_another_method_or_none_is_never_read(routes):
         assert present.COMPLIES not in mine.values(), method
 
 
+def test_no_row_asks_the_level_while_the_method_is_unstated(routes):
+    """GOD-81 (review of the hidden fields): with no method stated, Setup doesn't ask the alteration level, and the
+    level given then is set aside unread; so no row's asks name the level (they name the method), with a level given or
+    not. Under the work area method, rows ask it again; nothing passes."""
+    from design_checker import ui_data
+    ctx = {"site": None, "place": None, "open_ids": [], "rule_kinds": {}}
+
+    def asked(**facts):
+        got = _ebc(_work(routes, existing_building_work=True, **facts))
+        assert present.COMPLIES not in {i["status"] for i in got}
+        return [{a.get("field") for a in ui_data.asks_of(i, ctx) or []} for i in got]
+    for facts in ({}, {"alteration_level": "level_2"}):
+        rows = asked(**facts)
+        assert any(ui_data.METHOD_FIELD in f for f in rows), facts
+        assert not any(ui_data.LEVEL_FIELD in f for f in rows), facts
+    assert any(ui_data.LEVEL_FIELD in f for f in asked(existing_building_method="work_area"))
+
+
 def test_a_work_fact_the_block_and_values_state_two_ways_is_read_as_neither(routes):
     """Review round 2 of part c2: Level 1 and no change of occupancy in the building block, but a change of occupancy
     in the check's values: neither is read, so Chapter 8's flags show (802.4 needs review), never hidden by the
