@@ -120,7 +120,7 @@ internal static class RoomRead
 
     /// <summary>The walls a floor plan of the level cuts, 4 ft above it, in the phase read: those its story area is measured
     /// on.</summary>
-    private static List<Wall> CutWalls(Document doc, Level level, Phase? phase)
+    internal static List<Wall> CutWalls(Document doc, Level level, Phase? phase)
     {
         var cut = level.ProjectElevation + 4;
         return [.. new FilteredElementCollector(doc).OfClass(typeof(Wall)).Cast<Wall>()
@@ -128,6 +128,8 @@ internal static class RoomRead
                 && (phase is null ? w.DemolishedPhaseId == ElementId.InvalidElementId : w.GetPhaseStatus(phase.Id) is ElementOnPhaseStatus.Existing or ElementOnPhaseStatus.New)
                 && w.get_BoundingBox(null) is { } b && b.Min.Z <= cut && b.Max.Z >= cut)];
     }
+
+    internal static Phase? PhaseOf(Document doc) => PhaseOf(doc, Rooms(doc));
 
     private static double? StoryArea(Document doc, Level level, List<Room> rooms, Phase? phase)
     {
@@ -165,12 +167,12 @@ internal static class RoomRead
     private static string Ends(Wall w) =>
         w.Location is LocationCurve { Curve: { } c } ? $"{c.GetEndPoint(0)}{c.GetEndPoint(1)}{(c is Arc a ? a.Center.ToString() : "")}" : "";
 
-    /// <summary>Adds a wall's footprint to the merged solid; false where Revit can't.</summary>
-    private static bool Merge(ref Solid? all, Wall w)
+    /// <summary>Adds a wall's footprint (a hair fatter by grow) to the merged solid; false where Revit can't.</summary>
+    private static bool Merge(ref Solid? all, Wall w, double grow)
     {
         try
         {
-            if (Footprint(w.Document, w) is not { } loop)
+            if (Footprint(w.Document, w, grow) is not { } loop)
             {
                 Settings.Log($"story area: wall {w.Id} has no footprint (its gap leaves rooms outside, so the area is asked)");
                 return true;
@@ -194,13 +196,13 @@ internal static class RoomRead
         // where it lies wholly inside the outline, so can't change the area; otherwise the story is asked
         var waiting = new List<Wall>();
         foreach (var w in walls)
-            if (!Merge(ref all, w))
+            if (!Merge(ref all, w, 0))
                 waiting.Add(w);
         var unmerged = new List<Wall>();
         foreach (var w in waiting)
         {
             skipped++;
-            if (!Merge(ref all, w))
+            if (!Merge(ref all, w, 0))
                 unmerged.Add(w);
         }
         if (all is null)
