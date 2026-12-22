@@ -697,7 +697,9 @@ def test_a_lobby_gets_a_card_like_any_room():
     rd["floors"][0]["rooms"].append(geo(lobby, rect(-20, 24, 0, 30)))
     rd["floors"][0]["doors"].append(door("l", (-10, 23.75), lobby, c))
     got = card(rd, lobby)
-    assert got["used_ft"] and 6 <= got["used_ft"] <= 14 and got["stop"] and got["k"] in ("confirm", "input")
+    # the lobby is crossed like a corridor, and the route code can't work out the dead ends of the two together: since
+    # review r11 nothing measures it a second way, so its card needs input (it measured 6 to 14 ft before)
+    assert got["k"] == "input" and got["used_ft"] is None and got["filter"] != "pass"
     assert "lobby" not in (exits(rd)["left_out"] or "")
 
 
@@ -1150,53 +1152,52 @@ def test_two_ways_that_run_together_down_a_hall_have_not_parted(use):
     A hall is one path until the two ways really separate; where that can't be found, the room needs input."""
     short = HAND + OVER + 2                                                         # about 20 ft: to just outside the room's door
     got = hall(use)
-    assert got["used_ft"] is None and got["k"] == "input" or got["used_ft"] >= short + 25, got["used_ft"]
-    assert got["used_ft"] is None or 45 <= got["used_ft"] <= 49                    # 18.4 ft to the door and 27 ft on along the hall
+    assert got["used_ft"] is not None and 45 <= got["used_ft"] <= 49, got["used_ft"]   # a plain hall is still measured, by the route
+                                                                                    # code's own dead-end rule: 18.4 ft to the door and 27 ft on
     assert hall(use, far=False)["used_ft"] <= short                                # one way out at each end: they part at the door
 
 
-def island(form, use="lobby", old_tick=None, stem=True):
-    """Review r10: the test room's door opens into a hall marked as a lobby, 40 ft wide, with a planter 12 ft square
-    right in front of the door (a fixed thing, or a hole in the lobby's outline). With `stem`, both exits are at the
-    far end of a stem 4 ft wide and 100 ft long: the two ways go round either side of the planter, about 140 degrees
-    apart at the door, then run on together up the stem; the true common path is about 120 ft."""
+def island(form, lane=None, stem=True):
+    """Reviews r10 and r11: the test room's door opens into a hall marked as a lobby, with a planter right in front of
+    the door (a fixed thing, or a hole in the lobby's outline), and both exits at the far end of a hall 100 ft long
+    beyond it. r10: a planter 12 ft wide and a hall 4 ft wide, the two ways meeting again at its mouth. r11 (`lane`,
+    the hall's width): a planter 6 ft wide and a hall 10 or 12 ft wide, an exit in each side wall at its far end, the
+    two ways running up it side by side a steady 8 ft apart. The true common path is 120 ft or more. Without `stem`
+    there is no hall beyond: an exit at each end of the lobby."""
     rd, r, c = on_a_corridor(room("Classroom", use="classroom", area=300.0, group="E"), ways=())   # 15 people, by its own net area
-    next(x for x in rd["rooms"] if x["id"] == c["id"])["use"] = tables.uses()[use].label
+    next(x for x in rd["rooms"] if x["id"] == c["id"])["use"] = tables.uses()["lobby"].label
     plan = rd["floors"][0]
-    outer = ([[-10, 15.5], [30, 15.5], [30, 35.5], [12, 35.5], [12, 135.5], [8, 135.5], [8, 35.5], [-10, 35.5]] if stem
-             else [[-10, 15.5], [30, 15.5], [30, 35.5], [-10, 35.5]])
-    planter = rect(4, 18.5, 16, 31)
+    w, x0, x1 = (20, 10 - lane / 2, 10 + lane / 2) if lane else (10, 8, 12)
+    outer = ([[-w, 15.5], [20 + w, 15.5], [20 + w, 35.5], [x1, 35.5], [x1, 135.5], [x0, 135.5], [x0, 35.5], [-w, 35.5]] if stem
+             else [[-w, 15.5], [20 + w, 15.5], [20 + w, 35.5], [-w, 35.5]])
+    planter = rect(7, 18.5, 13, 31) if lane else rect(4, 18.5, 16, 31)
     lobby = next(x for x in plan["rooms"] if x["id"] == c["id"])
     lobby["loops"] = [outer] if form == "planter" else [outer, planter[::-1]]
     if form == "planter":
         plan["fixed"] = [{"id": "isl", "name": "Planter", "outline": planter}]
-    ends = [door("A", (7.75, 133), c, None), door("B", (12.25, 133), c, None)] if stem else \
-        [door("A", (-10.25, 20), c, None), door("B", (30.25, 20), c, None)]
+    ends = [door("A", (x0 - 0.25, 133), c, None), door("B", (x1 + 0.25, 133), c, None)] if stem else \
+        [door("A", (-w - 0.25, 20), c, None), door("B", (20 + w + 0.25, 20), c, None)]
     plan["doors"] = [door("d", (10, 15.25), r, c), *ends]
     rd["building"]["exit_limits"] = said(plan, "A", "B")
-    if old_tick:                                                                    # a tick saved while the short figure was still shown
-        old_tick.setattr(exit_limits, "_apart", lambda got: True)
-        short = card(rd, r)
-        assert short["k"] == "confirm" and short["used_ft"] < 20, (short["k"], short["used_ft"])
-        for w in actions.writes(rd, {"do": "exit", "room": r["id"], "key": "confirmed", "value": True})["writes"]:
-            rd["building"][w["mark"]] = w["text"]
-        assert card(rd, r)["k"] == "pass"
-        old_tick.undo()
-    return card(rd, r)
+    return rd, r
 
 
+@pytest.mark.parametrize("lane", [None, 10, 12])
 @pytest.mark.parametrize("form", ["planter", "hole"])
-def test_two_ways_round_an_island_that_run_on_together_have_not_parted(form, monkeypatch):
-    """Review r10, a false pass: the two ways left the room's door over a right angle apart, round either side of a
-    planter, so 18.4 ft was kept and passed after the tick, where the walk to where they really part is about 120 ft.
-    The whole of each way is read now: two that come back toward each other have not parted, and the room needs input,
-    a tick saved earlier or not."""
-    for old_tick in (None, monkeypatch):
-        got = island(form, old_tick=old_tick)
-        assert got["k"] == "input" and got["used_ft"] is None and got["filter"] != "pass", (old_tick, got["k"], got["used_ft"])
-        assert "by hand" in got["why"] and "really separate" in got["why"], got["why"]
-    away = island(form, stem=False)                                                 # an exit at each end of the lobby: the ways only draw apart
-    assert away["used_ft"] is not None and away["used_ft"] <= HAND + OVER + 2, (away["k"], away["used_ft"], away["why"])
+def test_a_hall_whose_dead_ends_cant_be_worked_out_is_never_measured_short(form, lane):
+    """Reviews r10 and r11, two false passes: where the route code couldn't work out a lobby's dead ends (an island in
+    it) the hall was measured again as an open room, and 18.4 ft was kept, a pass after the tick, where the walk to
+    where the ways really part is 120 ft or more. There is no second measuring now: the room needs input, and can't
+    be ticked."""
+    rd, r = island(form, lane)
+    got = card(rd, r)
+    assert got["k"] == "input" and got["used_ft"] is None and got["filter"] != "pass", (got["k"], got["used_ft"])
+    assert "by hand" in got["why"] and "really separate" in got["why"], got["why"]
+    with pytest.raises(ValueError):
+        actions.writes(rd, {"do": "exit", "room": r["id"], "key": "confirmed", "value": True})
+    rd, r = island(form, lane, stem=False)                     # an exit at each end of the lobby: the route code itself finds the
+    away = card(rd, r)                                         # ways part at the room's door, or stops; never more than that
+    assert away["used_ft"] is None and away["k"] == "input" or 18 <= away["used_ft"] <= HAND + OVER + 2, (away["k"], away["used_ft"])
 
 
 def test_a_room_through_a_room_with_a_door_to_nowhere_is_no_program_error():
@@ -1239,7 +1240,8 @@ def test_the_route_codes_reasons_are_said_so_an_architect_can_act():
 def test_rac_basics_entry_hall_never_measures_short():
     """N1 on the saved read (steps_part4/rac_basic/033_step6_ways_ticked_read.json, Level 2): the Entry Hall (201), called
     a lobby, with its stair and railings, Doors 201A and 201B at its far end. Master Bedroom (206), 29 ft down the hall,
-    read 28.4 ft; it needs input now. Bedroom (202), whose door is at the hall's end where the ways do part, still measures."""
+    read 28.4 ft; it needs input now. So does Bedroom (202), whose door is at the hall's end: the hall's dead ends
+    can't be worked out (the stair stands in it), and no figure is guessed."""
     master, bed = office("Master Bedroom", people=2), office("Bedroom", people=2)
     rd, master, hall_ = on_a_corridor(master, extra_rooms=[bed], ways=(), room_loops=[
         [[3.28718, 9.18112], [-16.03697, 9.18112], [-16.03697, -10.50392], [-4.71807, -10.50392], [-4.71807, 0.126], [-4.71807, 4.65356],
@@ -1262,5 +1264,6 @@ def test_rac_basics_entry_hall_never_measures_short():
     got = card(rd, master)
     assert got["used_ft"] is None and got["k"] == "input" and "both ways out run on together along" in got["why"]
     assert "Measure this room's path by hand, to where the two ways really separate" in got["why"]
-    near = card(rd, bed)
-    assert near["used_ft"] and near["used_ft"] < 20 and "Where the ways part" in near["stops_at"]
+    near = card(rd, bed)                                       # its door is where the ways do part, but that was the second measuring's
+    assert near["used_ft"] is None and near["k"] == "input"    # figure (review r11: removed), so it needs input too
+    assert "Measure this room's path by hand, to where the two ways really separate" in near["why"]

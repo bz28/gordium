@@ -36,8 +36,6 @@ class Path:
     exits: tuple                                   # the ways out that gave it
     line: list = field(default_factory=list)       # the walk from the point to where it ends, as points
     ways: list = field(default_factory=list)       # the first stretch of each way on, as points
-    back: float | None = None                      # in: how far the two whole ways on come back toward each other after
-                                                   # parting (see _back); None when there aren't two
 
 
 def description(rooms: list, doors: list, passages=()) -> dict:
@@ -75,7 +73,7 @@ def to_decision_point(routes: StoryRoutes, point) -> Path:
     """The engine's common path from the point (common_path.at_point), with the line it runs along cut at its end."""
     got = common_path.at_point(routes, point)
     lines = [ln for ln in (_points(r.pieces) for r in got.routes) if ln is not None]
-    line, ways, rest = [], [], []
+    line, ways = [], []
     if lines:
         first = lines[0]
         line = _drawn(substring(first, 0.0, min(got.length, first.length)))
@@ -83,27 +81,4 @@ def to_decision_point(routes: StoryRoutes, point) -> Path:
             for ln in lines[:2]:
                 if ln.length > got.length + 1e-6:
                     ways.append(_drawn(substring(ln, got.length, min(got.length + WAY, ln.length))))
-                    rest.append(substring(ln, got.length, ln.length))
-    return Path(got.length, got.at, tuple(got.exits), line, ways, _back(*rest) if len(rest) == 2 else None)
-
-
-STEP = 3.0                    # in: how often the gap between the two ways on is read along them
-
-
-def _back(a, b) -> float:
-    """How far two ways on from one point come back toward each other (in): each is walked whole, to its exit, the gap
-    to the other read every 3 in; the answer is the most that gap falls below what it had reached earlier on that way.
-    0 for two ways that only ever draw apart; about the island's width for two that go round either side of an island
-    and then run on side by side up one hall (there they may stay a foot or two apart, each keeping to its own side,
-    which is why a least gap alone doesn't tell). A way with no length (the exit is at the point) says nothing; the
-    other is still walked. Reads the routes the engine found; it measures nothing of the plan."""
-    worst = 0.0
-    for one, other in ((a, b), (b, a)):
-        if one.length <= 0:
-            continue
-        most, n = 0.0, max(1, int(one.length // STEP))
-        for i in range(n + 1):
-            gap = one.interpolate(one.length * i / n).distance(other)
-            most = max(most, gap)
-            worst = max(worst, most - gap)
-    return worst
+    return Path(got.length, got.at, tuple(got.exits), line, ways)
