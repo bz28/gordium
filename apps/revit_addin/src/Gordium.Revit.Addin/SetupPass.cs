@@ -26,6 +26,8 @@ internal static class SetupPass
     private static readonly Dictionary<string, (long Edits, ModelPass Pass)> Failed = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (long Edits, RevitModel Inside)> Read = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, long> Edits = new(StringComparer.Ordinal);
+    /// <summary>What was settled (CheckRead.SettledWhole) when the pass last looked at each project.</summary>
+    private static readonly Dictionary<string, string> SettledAt = new(StringComparer.Ordinal);
     private static Run? _running;
     private static (string Key, long Edits, string Facts)? _asking;
 
@@ -42,6 +44,21 @@ internal static class SetupPass
         Edits[key] = Edits.GetValueOrDefault(key) + 1;
         if (SetupRun.ShowsFor(doc))
             ResultsPane.AfterInput(() => ResultsPane.Post("Read what the model shows", _ => Begin(doc), quiet: true));
+    }
+
+    /// <summary>A change Revit makes with no DocumentChanged (#607 review: the design option, phases, worksets, a link
+    /// unloaded), or the form opening on a project whose changes aren't all reported (links, workshared), counted as an
+    /// edit (Revit's thread: the form's read, and Save): what the pass held is then of the model before it, so it is read
+    /// again and "None of the others" waits meanwhile (<see cref="PassKept.ReadAgain"/>). True when it was.</summary>
+    internal static bool Settle(Document doc, bool opening)
+    {
+        var key = DocKeys.Of(doc);
+        var now = CheckRead.SettledWhole(doc);
+        var again = PassKept.ReadAgain(SettledAt.GetValueOrDefault(key), now, opening && (doc.IsWorkshared || CheckRead.HasLinks(doc)));
+        SettledAt[key] = now;
+        if (again)
+            Edits[key] = Edits.GetValueOrDefault(key) + 1;
+        return again;
     }
 
     /// <summary>Stops the pass's read (Check's read begins: one read at a time); begun again by the form's next read.</summary>

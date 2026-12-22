@@ -651,9 +651,9 @@ public static class SetupFacts
             if (drop.Count > 0 && draft.TakeBackNoneOfTheOthers(drop))
                 notSaved = [pass.State switch
                 {
-                    ModelPassState.Read => "“None of the others” wasn't saved on the lines the model now shows one of: answer them by hand.",
+                    ModelPassState.Read => "“None of the others” wasn't saved on the lines the model now shows one of: answer them.",
                     ModelPassState.Reading => "“None of the others” wasn't saved: Gordium hadn't read what the model shows yet. Tick it again once it has.",
-                    _ => "“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line by hand.",
+                    _ => "“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line.",
                 }];
         }
         var (writes, problems) = draft.Writes(screen.Fields);

@@ -20,7 +20,7 @@ public sealed class ModelPassTests
     private static ModelShown Shown(string json) => ModelShown.Read(JsonDocument.Parse(json).RootElement)!;
 
     private const string StairThroughAFloor = """
-        {"shown": {"features": {"shafts_or_floor_openings": {"sure": false, "words": "stair Stair A runs Level 1 to Level 2, in room Hall, which no door marked an exit enclosure opens into: the floor it reaches needs an opening"}},
+        {"shown": {"features": {"shafts_or_floor_openings": {"sure": false, "words": "stair Stair A runs from Level 1 to Level 2, in room Hall, which no door marked an exit enclosure opens into: the floor it reaches needs an opening"}},
                    "levels_below_rooms": [], "stairs_through_floors": [], "levels": []}}
         """;
 
@@ -39,7 +39,7 @@ public sealed class ModelPassTests
     {
         var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, Shown(StairThroughAFloor))));
         var shafts = items.Single(i => i.Mark == Marks.ShaftsOrFloorOpenings);
-        Assert.StartsWith("The model may show one: stair Stair A runs Level 1 to Level 2", shafts.Shows);
+        Assert.StartsWith("The model may show one: stair Stair A runs from Level 1 to Level 2", shafts.Shows);
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.ShaftsOrFloorOpenings);
         // the other blank lines are covered as before
         Assert.Contains((Marks.ElevatorsOrLifts, "No"), BuildingChecklist.NoneOfTheOthersChoices(items, null));
@@ -52,7 +52,7 @@ public sealed class ModelPassTests
         Assert.Equal(("Level B1", -9.0, 0), (shown.Basement!.Level, shown.Basement.Elevation, shown.Basement.Rooms));
         Assert.Equal([("Level B1", -9.0, 0), ("Level 1", 0.0, 4)], shown.Levels);
         var items = BuildingChecklist.Items(Screen(new(ModelPassState.Read, shown)));
-        Assert.Equal("The model may show one: Level B1 (-9 ft) is below the lowest floor of rooms (0 ft) and has no room drawn: a basement may stand there. Answer it by hand.",
+        Assert.Equal("The model may show one: Level B1 (-9 ft) is below the lowest floor of rooms (0 ft) and has no room drawn: a basement may stand there. Answer it.",
                      items.Single(i => i.Mark == Marks.NoBasements).Shows);
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(items, null), x => x.Mark == Marks.NoBasements);
     }
@@ -232,14 +232,14 @@ public sealed class ModelPassTests
     }
 
     [Fact]
-    public void A_read_that_failed_says_answer_each_line_by_hand()
+    public void A_read_that_failed_says_answer_each_line()
     {
         var model = Model();
         var draft = new SetupDraft();
         draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
             BuildingChecklist.Items(Screen(new(ModelPassState.Read, new ModelShown()), model: model)), draft));
         var (_, problems) = SetupFacts.SaveWrites(model, draft, Screen(new(ModelPassState.Unread, Why: "x"), draft, model));
-        Assert.Equal(["“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line by hand."], problems);
+        Assert.Equal(["“None of the others” wasn't saved: Gordium couldn't read what the model shows. Answer each line."], problems);
     }
 
     [Fact]
@@ -250,5 +250,40 @@ public sealed class ModelPassTests
         Assert.StartsWith("The model shows one: the model draws 1 ramp", BuildingChecklist.Items(s).Single(i => i.Mark == Marks.NoRamps).Shows);
         Assert.Contains(Marks.NoRamps.Guid, BuildingChecklist.ShownMarks(s));
         Assert.DoesNotContain(BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(s), null), x => x.Mark == Marks.NoRamps);
+    }
+
+    // ---- #607 review (orchestrator's cold review, head 89173fa22) ---------------------------------------------------
+
+    /// <summary>Finding 1: a "None of the others" ticked while Elevators read none, then a linked model unloaded, so the
+    /// add-in's own read can't be sure of the line ("none found in what Gordium could read"): Save writes no No there
+    /// (features_drawn sends only what is drawn, so the checker would never learn of the gap) and says so.</summary>
+    [Fact]
+    public void Save_writes_no_none_over_a_line_the_read_now_cant_be_sure_of()
+    {
+        var model = Model() with { Phases = ["p1", "p2"], PhaseChecked = "p2", Drawn = [] };      // the features read, none drawn
+        var draft = new SetupDraft();
+        draft.StateNoneOfTheOthers(BuildingChecklist.NoneOfTheOthersChoices(
+            BuildingChecklist.Items(Screen(new(ModelPassState.Read, new ModelShown()), model: model)), draft));
+        Assert.Contains(Marks.ElevatorsOrLifts.Guid, draft.NoneOfTheOthersMarks!);
+        var unloaded = model with { DrawnGaps = [new(null, "linked model \"Core.rvt\" isn't loaded, so what it draws isn't read")] };
+        var now = Screen(new(ModelPassState.Read, new ModelShown()), draft, unloaded);
+        Assert.True(now.Drawn[Marks.ElevatorsOrLifts.Guid].Unsure);
+        Assert.Contains(Marks.ElevatorsOrLifts.Guid, BuildingChecklist.ShownMarks(now));
+        var (writes, problems) = SetupFacts.SaveWrites(unloaded, draft, now);
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.ElevatorsOrLifts);
+        Assert.Equal(["“None of the others” wasn't saved on the lines the model now shows one of: answer them."], problems);
+    }
+
+    /// <summary>Finding 2: the pass is read again when what Revit changes with no edit counted (a design option, phases,
+    /// worksets, a link's status) differs from when it last looked, and on each opening of a project with links or
+    /// workshared; never on the first look, nor when nothing changed.</summary>
+    [Fact]
+    public void The_pass_is_read_again_when_whats_settled_changed_or_a_project_with_links_opens()
+    {
+        Assert.False(PassKept.ReadAgain(null, "option 1|phases 2", openedUnreported: false));     // first look: nothing held
+        Assert.False(PassKept.ReadAgain("option 1|phases 2", "option 1|phases 2", openedUnreported: false));
+        Assert.True(PassKept.ReadAgain("option 1|phases 2", "option 7|phases 2", openedUnreported: false));
+        Assert.True(PassKept.ReadAgain("option 1|phases 2", "option 1|phases 2", openedUnreported: true));
+        Assert.True(PassKept.ReadAgain(null, "option 1|phases 2", openedUnreported: true));
     }
 }

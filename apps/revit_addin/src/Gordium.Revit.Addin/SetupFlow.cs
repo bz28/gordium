@@ -38,7 +38,7 @@ internal static class SetupRun
 
     /// <summary>The form's screen for <paramref name="doc"/>, read now (Revit's thread): its marks, and the openings'
     /// sides once per project shown.</summary>
-    private static SetupScreen Read(Document doc)
+    private static SetupScreen Read(Document doc, bool opening = false)
     {
         if (_doc is null || !_doc.Equals(doc))
         {
@@ -50,6 +50,7 @@ internal static class SetupRun
         }
         _model = RevitMarks.Model(doc);
         _sides = RevitMarks.Sides(doc);                      // read again each time: a window added since has its rooms
+        SetupPass.Settle(doc, opening);                      // a change with no edit counted, or links on opening: read again
         SetupPass.Begin(doc);                                // what the model shows, read in slices (GOD-124)
         var kept = Marks.Text(SetupFacts.Value(_model, Marks.StreetEdge));
         _streetWords = EdgeWords.OfMark(kept, RevitRead.LotLines(doc), RevitRead.InternalToShared(doc), doc.Application.VertexTolerance);
@@ -291,7 +292,10 @@ internal static class SetupRun
     /// results' Set up button); <paramref name="notice"/> says why it shows (a check that couldn't be sent).</summary>
     internal static void Show(UIApplication ui, Document doc, SetupScreen? screen = null, string? notice = null)
     {
-        screen ??= Read(doc);
+        // opened: a project whose changes aren't all reported is read again (the screen given by Check is then read anew)
+        if (screen is not null && SetupPass.Settle(doc, opening: true))
+            screen = Read(doc);
+        screen ??= Read(doc, opening: true);
         _noticeFor = screen.Needed;                         // a new notice (or none): made for the facts missing now
         // opened afresh: the summary for a project already set up, else step 1 (GOD-21; the screen shown is kept only
         // while the form stays open)
@@ -307,7 +311,7 @@ internal static class SetupRun
     {
         if (_doc is null || !_doc.Equals(doc) || _shown is null)
             return false;
-        ShowKept(ui, doc, Read(doc), _notice);
+        ShowKept(ui, doc, Read(doc, opening: true), _notice);
         return true;
     }
 
@@ -464,7 +468,12 @@ internal static class SetupRun
             // the model read now (Revit's thread): a room renamed or drawn since the form last read it is never written
             // under what the tab showed (SleepingRooms.Writes keeps only rooms shown under the names they have now)
             if (_doc is { IsValidObject: true } now)
+            {
                 _model = RevitMarks.Model(now);
+                // a change with no edit counted since the pass read (a design option switched, a link unloaded with the
+                // form open): the pass is read again, so "None of the others" isn't saved on it (#607 review)
+                SetupPass.Settle(now, opening: false);
+            }
             // the facts, the place for the address saved with them, and the Sleeping rooms tab's ticks: one undo
             return SetupFacts.SaveWrites(_model!, Draft, Screen());
         }, checkAfter: true);

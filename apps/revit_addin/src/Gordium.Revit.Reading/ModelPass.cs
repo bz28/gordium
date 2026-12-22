@@ -105,6 +105,21 @@ public static class DraftFacts
         chosen is null ? "" : string.Join("|", Read.Where(m => chosen.ContainsKey(m.Guid)).Select(m => $"{m.Guid}={chosen[m.Guid]}"));
 }
 
+/// <summary>When the pass held for a project is no longer of the model as it is (#607 review: Revit changes some things
+/// with no DocumentChanged, so no edit is counted: the design option, the phases, which worksets are open, each linked
+/// model's status, the bound parameters; and a linked model or CAD file reloaded, or a teammate's changes, are reported
+/// by nothing Gordium can rely on). A stair through a floor (GOD-83) and a level below the rooms (GOD-86) are read only
+/// by the pass, so a pass kept over such a change would let "None of the others" state none over them.</summary>
+public static class PassKept
+{
+    /// <summary>Whether to read the model again: what is settled differs from when the pass last looked
+    /// (<paramref name="settledBefore"/>; null: it never looked, nothing is held), or the form opens on a project whose
+    /// changes aren't all reported (<paramref name="openedUnreported"/>: links other models or CAD files, or workshared),
+    /// read again on each opening as Check reads such a project whole (CheckRead).</summary>
+    public static bool ReadAgain(string? settledBefore, string settledNow, bool openedUnreported) =>
+        openedUnreported || settledBefore is not null && !string.Equals(settledBefore, settledNow, StringComparison.Ordinal);
+}
+
 /// <summary>The pass as the form holds it: its state, its answer once read, and why it couldn't be read.</summary>
 public sealed record ModelPass(ModelPassState State, ModelShown? Shown = null, string? Why = null)
 {
@@ -114,7 +129,7 @@ public sealed record ModelPass(ModelPassState State, ModelShown? Shown = null, s
     public string? NoneWaitsWords => State switch
     {
         ModelPassState.Read => null,
-        ModelPassState.Reading => "Reading what the model shows… “None of the others” waits for it: answer a line by hand meanwhile.",
-        _ => $"Gordium couldn't read what the model shows{(Why is { Length: > 0 } w ? $" ({w})" : "")}: answer each line by hand.",
+        ModelPassState.Reading => "Reading what the model shows… “None of the others” waits for it: answer any line meanwhile.",
+        _ => $"Gordium couldn't read what the model shows{(Why is { Length: > 0 } w ? $" ({w})" : "")}: answer each line.",
     };
 }

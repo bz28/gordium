@@ -105,7 +105,7 @@ internal sealed class CheckRead
         RevitModel? outside = null, inside = null;
         // the phase checked too: an edit anywhere can move it (a wall built in an empty last phase), and what is kept
         // from the last read (each door's rooms on its sides) was read in the phase checked then
-        var settled = Settled(_doc) + "|bindings " + Bindings(_doc) + "|phase checked " + RevitPhases.Checked(_doc).Id;
+        var settled = SettledWhole(_doc);
         var last = ReadCache.For(_doc);
         var whole = last is null ? "no earlier read of this project is kept"
             // a teammate's changes come in by Reload Latest and Synchronize, which Gordium doesn't follow element by element
@@ -148,6 +148,11 @@ internal sealed class CheckRead
             ["openings"] = insideReuse.Openings.Count,
         };
     }
+
+    /// <summary>What a read compares to know the model is as it was besides its edits: what is settled without a
+    /// transaction, the bound parameters, and the phase checked (the Setup pass compares it too: SetupPass.Settle).</summary>
+    internal static string SettledWhole(Document doc) =>
+        Settled(doc) + "|bindings " + Bindings(doc) + "|phase checked " + RevitPhases.Checked(doc).Id;
 
     /// <summary>Whether the project links any other Revit model or CAD file (review round 1: such a project is read
     /// whole, a reload of the same file being reported by no change to rely on).</summary>

@@ -284,9 +284,10 @@ public static class BuildingChecklist
     public static IReadOnlyList<ChecklistItem> Blank(IReadOnlyList<ChecklistItem> items, SetupDraft? draft) =>
         (items ?? throw new ArgumentNullException(nameof(items))).Where(i => i.Blank(draft) && !i.UsesModel(draft)).ToList();
 
-    /// <summary>Every mark the pass (or the last check's floor below the ground) shows one of, whether or not its line is
-    /// on the card now (folded off-topic, holding a problem, deciding the code: 2b review round 4): what a "None of the
-    /// others" statement is never saved over.</summary>
+    /// <summary>Every mark the pass (or the last check's floor below the ground) shows one of, or the add-in's own read
+    /// leaves to the architect (<see cref="ChecklistHint.LeftToYou"/>), whether or not its line is on the card now
+    /// (folded off-topic, holding a problem, deciding the code: 2b review round 4): what a "None of the others"
+    /// statement is never saved over.</summary>
     public static IReadOnlySet<Guid> ShownMarks(SetupScreen screen)
     {
         ArgumentNullException.ThrowIfNull(screen);
@@ -301,9 +302,12 @@ public static class BuildingChecklist
             if (read.Features.ContainsKey(RampsShown))
                 shown.Add(Marks.NoRamps.Guid);         // the worker's ramp reading, on the "no ramps" tick
         }
-        // and what the add-in's own read draws on a line (an elevator, a ramp, a shaft drawn: focused review)
+        // and every line the add-in's own read leaves to the architect: one it draws (an elevator, a ramp, a shaft drawn:
+        // focused review) or one it can't be sure of (a linked model unloaded: "none found in what Gordium could read"),
+        // as Coverable refuses them (#607 review: a "None of the others" ticked before was still saved No over an unsure
+        // line, and features_drawn sends only what was drawn, so the checker never learned of the gap)
         foreach (var (guid, hint) in screen.Drawn)
-            if (hint.Drawn)
+            if (hint.LeftToYou)
                 shown.Add(guid);
         return shown;
     }
@@ -314,7 +318,7 @@ public static class BuildingChecklist
     /// <summary>How a line says what the pass read (GOD-124): "The model shows one: …" or "The model may show one: …",
     /// then that the architect answers it.</summary>
     public static string ShownWords(ShownFeature f) =>
-        $"{(f.Sure ? "The model shows one" : "The model may show one")}: {f.Words}. Answer it by hand.";
+        $"{(f.Sure ? "The model shows one" : "The model may show one")}: {f.Words}. Answer it.";
 
     /// <summary>The lines "None of the others" can cover: blank, and none the model draws one on or its read can't be sure
     /// of (A2's review round 1: the card's count, words and notes say these, never the lines left to the architect;
@@ -353,8 +357,8 @@ public sealed record BasementShown(string? Level, double Elevation, int Rooms)
     /// <summary>"The model shows one: Basement Floor (−7'-4 1/2"), 2 rooms"; with no rooms, the worker's words: "The model
     /// may show one: Level B1 (-9 ft) is below the lowest floor of rooms …".</summary>
     public string Words => Rooms == 0 && What is { Length: > 0 } what
-        ? $"The model may show one: {what}. Answer it by hand."
-        : $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it by hand.";
+        ? $"The model may show one: {what}. Answer it."
+        : $"The model shows one: {Level ?? "a lower floor"} ({HasNone.SignedFeetInches(Elevation)}), {Rooms} room{(Rooms == 1 ? "" : "s")}. Answer it.";
 
     /// <summary>The answer's <c>basement_shown</c>, or null: none sent (an older worker, nothing below the way in), or
     /// one not read.</summary>

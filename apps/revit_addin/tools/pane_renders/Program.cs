@@ -259,9 +259,13 @@ internal static class Program
                     {
                         Features = new Dictionary<string, ShownFeature>
                         {
-                            ["shafts_or_floor_openings"] = new(false, "stair Stair A runs Level 1 to Level 2, in room Hall, which no door marked an exit enclosure opens into: the floor it reaches needs an opening"),
+                            ["shafts_or_floor_openings"] = new(false, "stair Stair A runs from Level 1 to Level 2, in room Hall, which no door marked an exit enclosure opens into: the floor it reaches needs an opening"),
                         },
-                        Basement = new BasementShown("Level B1", -9.0, 0),
+                        // as the worker sends it (model_shows: a level below the rooms always comes with its words)
+                        Basement = new BasementShown("Level B1", -9.0, 0)
+                        {
+                            What = "Level B1 (-9 ft) is below the lowest floor of rooms (0 ft) and has no room drawn: a basement may stand there",
+                        },
                     });
                     var shownScreen = SetupScreen.Build(model, sides, options, draft, pass: shownPass);
                     Step(make(theme, []), "03d3_setup_checklist_model_shows", 1150, dark, p =>
@@ -272,7 +276,7 @@ internal static class Program
                         var said = FindAll<TextBlock>(form).Where(t => t.IsVisible).Select(TextOf).ToList();
                         var covered = BuildingChecklist.NoneOfTheOthersChoices(BuildingChecklist.Items(shownScreen), draft);
                         Check(said.Any(t => t.Contains("The model may show one: stair Stair A", StringComparison.Ordinal))
-                              && said.Any(t => t.Contains("Level B1", StringComparison.Ordinal))
+                              && said.Any(t => t.Contains("The model may show one: Level B1", StringComparison.Ordinal))
                               && !covered.Any(c => c.Mark == Marks.ShaftsOrFloorOpenings || c.Mark == Marks.NoBasements) && covered.Count > 0,
                               "03d3: the stair and the level below the rooms are said on their lines and None of the others leaves them");
                         var scroll = FindAll<ScrollViewer>(p.View).First(v => v.Content == form);
