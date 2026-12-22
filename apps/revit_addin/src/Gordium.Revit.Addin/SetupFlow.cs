@@ -74,7 +74,9 @@ internal static class SetupRun
                                                              _doc is null ? null : Unread(_doc),
                                                              _doc is not null && Basements.TryGetValue(Key(_doc), out var low) ? low : null,
                                                              _doc is null ? null : SettledRules(_doc),
-                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none) ? none : null);
+                                                             // each reading only while the answers it rested on stand (#572 fix)
+                                                             _doc is not null && Readings.TryGetValue(Key(_doc), out var none)
+                                                                 ? NoneReadings.Current(none, _model!, Draft) : null);
 
     /// <summary>Which code each project's last check said governs it, with the deciding facts it was decided on (the
     /// form says the check's own decision only while those facts are as they were).</summary>
@@ -155,9 +157,20 @@ internal static class SetupRun
                                  SettleCounts? rules = null, IReadOnlyDictionary<Guid, string>? readings = null)
     {
         // what the model read to show none of (GOD-97), from a check that wasn't stale only: offered until the next check
-        // as a reading, taken only by the architect's click; an answer with none (or a stale one) keeps none
+        // as a reading, taken only by the architect's click, and only while the answers it rested on are as the check
+        // read them (NoneReadings.Hold: These are all the stairs set to No since, its stair readings dropped); an answer
+        // with none (or a stale one), or marks that can't be read, keeps none
         if (readings is { Count: > 0 })
-            Readings[Key(doc)] = readings;
+        {
+            try
+            {
+                Readings[Key(doc)] = NoneReadings.Hold(readings, marks.Value);
+            }
+            catch (Exception e) when (e is Autodesk.Revit.Exceptions.ApplicationException or InvalidOperationException or ArgumentException)
+            {
+                Readings.Remove(Key(doc));
+            }
+        }
         else if (answered)
             Readings.Remove(Key(doc));
         // a floor of rooms that may stand below the ground, kept until the next check whatever is typed since (it rests
@@ -197,7 +210,7 @@ internal static class SetupRun
     private static readonly Dictionary<string, BasementShown> Basements = new(StringComparer.Ordinal);
 
     /// <summary>What each project's last check read the model to show none of (GOD-97), by project.</summary>
-    private static readonly Dictionary<string, IReadOnlyDictionary<Guid, string>> Readings = new(StringComparer.Ordinal);
+    private static readonly Dictionary<string, NoneReadings.Held> Readings = new(StringComparer.Ordinal);
 
     /// <summary>The kept facts nothing the last check would run reads, only while the core facts and every fact the code
     /// choice reads are as they were when it was made (Follows Building Code, the use, the units changed in Revit since:
