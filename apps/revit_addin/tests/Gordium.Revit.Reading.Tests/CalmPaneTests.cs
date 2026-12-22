@@ -755,6 +755,34 @@ public sealed class CalmPaneTests
         Assert.Equal("BCNYS: no fails · 1 rule under other filters · 1 law didn't run", line.Words);
     }
 
+    /// <summary>GOD-109, Revit check of #626: with zoning off, a filter that shows nothing of zoning says its one plain
+    /// line, "Zoning: not checked for now (review it against the local code)", never "~ Hidden   Zoning: not checked".</summary>
+    [Fact]
+    public void Zoning_off_is_one_plain_line_under_a_filter_never_a_hidden_book()
+    {
+        var fail = new HashSet<string>();
+        PaneTree.Choose(fail, PaneFilter.Fail);
+        HiddenBookEntry Line()
+        {
+            var bc = UxAnswers.Item("e1", "does_not_comply");
+            bc["law_key"] = "new_york/new_york_state_building";
+            bc["in_code"] = new JsonObject { ["document"] = "2025 Building Code of New York State (BCNYS)", ["chapter"] = "10", ["chapter_title"] = "Means of Egress", ["section"] = "1006" };
+            var zoning = UxAnswers.Item("code_books.zoning", "not_checked");
+            zoning["code_not_checked"] = true;
+            zoning["name"] = "Zoning: not checked";
+            var m = Model(Answer("does_not_comply", In(null, bc), In("zoning", zoning)), CheckSetChoice.All);
+            return Assert.Single(CalmPane.Layout(m.Views!, ResultList.Place(m), fail, null, null, false)!.OfType<HiddenBookEntry>());
+        }
+        using (ZoningSwitch.Scoped(false))
+        {
+            var off = Line();
+            Assert.True(off.ZoningOff);
+            Assert.Equal(ZoningSwitch.NotCheckedLine, off.Words);
+            Assert.Equal(ZoningSwitch.NotCheckedLine, ResultViewList.Spoken(off));
+        }
+        Assert.False(Line().ZoningOff);                    // zoning on: the book's grey "Hidden" line, as before
+    }
+
     [Fact]
     public void An_older_checker_with_no_asks_says_need_review_never_wait_on_you()
     {

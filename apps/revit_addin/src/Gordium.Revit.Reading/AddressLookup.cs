@@ -245,6 +245,10 @@ public static class SavedPlace
     /// or null: nothing said of this address (none held, held for another address, or a text Gordium didn't write).</summary>
     public static string? Found(string? held, string? address)
     {
+        // zoning off (GOD-109): every lot reads as found outside every place Gordium has zoning for, whatever a Look up
+        // saved (kept in the model, unread, for when zoning is on again): its state's codes alone, no district
+        if (!ZoningSwitch.On)
+            return string.IsNullOrWhiteSpace(address) ? null : "";
         if (string.IsNullOrWhiteSpace(held) || string.IsNullOrWhiteSpace(address))
             return null;
         var at = held.IndexOf(Between, StringComparison.Ordinal);
