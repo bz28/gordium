@@ -1,19 +1,19 @@
 {
  "files": {
-  "A-601.svg": "62a0933fc744c2b9dc899710c68667329872bf75954eb8d200fb194691f9a7d5",
-  "G-001.svg": "52bf0a74e886293f5b4df02a48f842dd59192bfef5a3918c24ed34ccb66eb8e4",
-  "G-002.svg": "92e6fec5ee8b5a8e99050c3abc6b52e90f6e4ca0386a962b739ce959c57a4c19",
-  "LS-101.svg": "20e0acd2ad2b6d884bc3befe5ceb6f337bc7f48f9e20fbc5153cbe6e45bc6ba2",
-  "LS-102.svg": "777ff3d80eb50733c51a22bc7da4ca6dcbffe480073fe874b1a5a3273f8821f5",
-  "code_analysis.csv": "2107bbf0ff9f9fa8078ea8d7bb9a4865bbd4f1b1d5c8c426f5f2cefeaa6f0cfd",
-  "escape_window_schedule.csv": "3035d48c31ad6abc2f6e9eb16ceaa3dfc2b8fc9dbd716297bfcaff4ebd06b324",
-  "permit_sheets.pdf": "2402b5f2a274a65a4753aa49b39951d24f80bc6466ea5d112444850f838f3833"
+  "A-601.svg": "d4345af2f0c1a369a02cf75e201b507b98b2393d888f8ea6e8230f3a4ff4a7e8",
+  "G-001.svg": "6886cec609a87f7c8afd3b1bf3da4623a4e4a3618636a12b14176d537b37bccc",
+  "G-002.svg": "68f5997b5cb2f2a0af83183561e020065afa089b8c4f006ef3db59144df8f540",
+  "LS-101.svg": "7c9bc553167956b9083a7f4dbbed3321779e0d106ff75262d31780b74e247d20",
+  "LS-102.svg": "fa8b7bcfdeb91c147e3f7b6e38a1b9abc1691efd4f36b62e36ee7f7bfcd9ffa7",
+  "code_analysis.csv": "35c6f412e6ec417316e43e7da2040f4695d1ed2c094bde7bc1c45ef240b97b05",
+  "escape_window_schedule.csv": "f058816753a24fc9796972776f7d97098d207e478d55b3bbf485569b12c828cc",
+  "permit_sheets.pdf": "4dbe2f4e3970c98ae4426b26c774b67002173803e7359c3b63b7a9ffb243739b"
  },
  "rulebook_sha256": {
-  "new_york/new_york_state": "851dcd9c8dc42ecd6cb197c2149d346cf0b77d1883018a35f20e68de05158b63"
+  "new_york/new_york_state": "08dc7a8c541d6cf5b01cfbee858355e490147fc0428ff769d9345735ba791a30"
  },
  "rules_fingerprints": {
-  "new_york/ithaca_city": "9d7e1cf184de9a6cd42790d9ed8cf35d74770cc47d55a5e1b56b8368210c2179"
+  "new_york/ithaca_city": "80ac9bcbe7f439df2b8152f45380d04230d29dd00b84f5c5192679260b553859"
  },
- "worker_fingerprint": "b3bc68ab2624785194668a939f94a51b3195be988b8803eb04e445a1ca8b0faa"
+ "worker_fingerprint": "bdca7efc441b5b157f51bbd44c10543eaacf2078639a482edaeb1d1a2ae3169e"
 }
