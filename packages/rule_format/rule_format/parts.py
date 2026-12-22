@@ -731,21 +731,29 @@ def _answer_words_of(answer: dict, values: dict | None = None) -> str:
     that `shows` its figure (a door's occupant load, GOD-19's live eval: the pane named the readings but never their
     numbers) says it after the answer, from `values` (the reading's measures): the least rounded down, the most up,
     so a figure never reads kinder than it is."""
-    said = []
+    said, figures = [], []
     for tag, value in answer.items():
         q = READING_QUESTIONS.get(tag, {})
         words = q.get("answers", {}).get(value) or f"the answer to “{_plain(tag)}” is “{_plain(value)}”"
         shows = q.get("shows")
-        got = None
+        got, measure = None, None
         for m in ((shows["measure"],) if shows and isinstance(shows["measure"], str) else
                   (shows["measure"] if shows else ())):
-            got = (values or {}).get(m) if got is None else got
+            if got is None and (values or {}).get(m) is not None:
+                got, measure = values[m], m
+        figure = None
         if isinstance(got, (int, float)) and not isinstance(got, bool):
             down = value in shows.get("down", ())
             v = math.floor(got * 10 + 1e-9) / 10 if down else math.ceil(got * 10 - 1e-9) / 10
-            words += ": " + shows["words"].format(v=f"{v:,.1f}")
+            figure = (measure, ": " + shows["words"].format(v=f"{v:,.1f}"))
         said.append(words)
-    return " and ".join(said)
+        figures.append(figure)
+    shown = [f for f in figures if f is not None]
+    if len(shown) > 1 and len({m for m, _ in shown}) == 1:
+        # two questions naming one figure (a gross room's own area and the increase, GOD-140): the figure is the
+        # pair's, said once after both answers, never after each (review round 4 of #602: it read as the own area's)
+        return " and ".join(said) + shown[0][1]
+    return " and ".join(w + (f[1] if f else "") for w, f in zip(said, figures))
 
 
 # What a question researched to Gordium's reading (READING_QUESTIONS `reading`) is said as, in place of "is an open

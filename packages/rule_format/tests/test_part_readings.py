@@ -523,3 +523,20 @@ def test_a_question_researched_to_gordiums_reading_is_said_to_confirm_with_its_f
     assert why.startswith("whether the design takes 1004.5.1's increased occupant load (up to one occupant per 7 sq "
                           "ft) isn't stated: under one reading it complies")
     assert parts.is_reading_words(why)
+
+
+def test_two_questions_naming_one_figure_say_it_once_for_the_pair():
+    """Review round 4 of #602: a gross room's four readings, under its own-area question and the increase's, each one
+    figure; said once after both answers, so the grossed-up area never reads as 98.6 occupants, and the gross-up's
+    words name no 1004.5.1 increase (round 3: the increase is its own question now)."""
+    q, i = "occupant_load_area", "occupant_load_increase"
+    combos = [({q: "room_area", i: "as_table"}, 3.45), ({q: "grossed_up_or_increased", i: "as_table"}, 4.5),
+              ({q: "room_area", i: "increased"}, 98.57), ({q: "grossed_up_or_increased", i: "increased"}, 98.57)]
+    answers = [a for a, _ in combos]
+    shown = {id(a): {"space_occupant_load": v} for a, v in combos}
+    words = parts.reading_words(answers, answers[:1], answers[1:], shown)
+    assert words.count("3.5 occupants") == 1 and words.count("4.5 occupants") == 1, words
+    assert "walls: 98.6" not in words and "the room's own area: 98.6" not in words, words
+    assert "the room's own area and the occupants as Table 1004.5 counts them: 3.5 occupants" in words, words
+    assert parts.READING_QUESTIONS[q]["answers"]["grossed_up_or_increased"] == (
+        "its area grossed up by its share of the story's corridors, stairs and walls")
