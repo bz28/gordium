@@ -63,14 +63,19 @@ public static class CodeBookTicks
     public static bool ZoningLeftOut(IReadOnlyList<string>? ticked) => ticked is not null && !ticked.Contains(Zoning);
 
     /// <summary>Whether the books ticked now in the form (the draft's, else the mark's) leave zoning out.</summary>
-    public static bool ZoningLeftOut(RevitModel model, PlaceOptions? options, SetupDraft? draft)
+    public static bool ZoningLeftOut(RevitModel model, PlaceOptions? options, SetupDraft? draft) =>
+        ZoningLeftOut(SentNow(model, options, draft));
+
+    /// <summary>The keys of the books ticked now in the form (the draft's, else the mark's) that are books here, or null
+    /// (every book).</summary>
+    public static IReadOnlyList<string>? SentNow(RevitModel model, PlaceOptions? options, SetupDraft? draft)
     {
         ArgumentNullException.ThrowIfNull(model);
         var held = model.ProjectMarks.TryGetValue(Marks.CodeBooks.Guid, out var v) ? Marks.Text(v) : null;
         var place = options?.Place?.Jurisdiction;
         // the draft's choice only if made here, as the ticks show it (Chosen)
         var here = draft?.Chosen(Marks.CodeBooks) is { } text && SavedBooks.For(text, place) is not null ? text : null;
-        return ZoningLeftOut(Sent(here ?? held, place, Keys(options?.Codes)));
+        return Sent(here ?? held, place, Keys(options?.Codes));
     }
 
     /// <summary>The key a place's own zoning is ticked by.</summary>
