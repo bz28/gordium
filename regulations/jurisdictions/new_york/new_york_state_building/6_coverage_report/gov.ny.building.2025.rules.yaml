@@ -3803,7 +3803,7 @@ pieces:
     - general.bc_1011_5_2_riser_height
     - general.bc_1011_5_2_tread_depth
   1011.5.3:
-    label: rule
+    label: flag
     heading: Stair treads and risers › Winder treads
     rules:
     - general.bc_1011_5_3_winder_treads
@@ -3864,7 +3864,7 @@ pieces:
     rules:
     - general.bc_1011_7_4_enclosures_under_exterior_stairways
   '1011.8':
-    label: rule
+    label: flag
     heading: Vertical rise
     rules:
     - general.bc_1011_8_vertical_rise
@@ -3874,7 +3874,7 @@ pieces:
     rules:
     - general.bc_1011_9_curved_stairways
   '1011.10':
-    label: rule
+    label: flag
     heading: Spiral stairways
     rules:
     - general.bc_1011_10_spiral_stairways

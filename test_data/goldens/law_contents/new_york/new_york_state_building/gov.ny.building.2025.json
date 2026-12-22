@@ -10682,9 +10682,9 @@
     {
      "book_page": 310,
      "counts": {
-      "flag": 23,
+      "flag": 26,
       "not_for_checking": 3,
-      "rules": 8
+      "rules": 5
      },
      "coverage": "rules",
      "number": "1011",
@@ -10723,7 +10723,7 @@
        "title": "Riser height and tread depth"
       },
       {
-       "coverage": "rules",
+       "coverage": "flag",
        "id": "1011.5.3",
        "rules": [
         "general.bc_1011_5_3_winder_treads"
@@ -10820,7 +10820,7 @@
        "title": "Enclosures under exterior stairways"
       },
       {
-       "coverage": "rules",
+       "coverage": "flag",
        "id": "1011.8",
        "rules": [
         "general.bc_1011_8_vertical_rise"
@@ -10836,7 +10836,7 @@
        "title": "Curved stairways"
       },
       {
-       "coverage": "rules",
+       "coverage": "flag",
        "id": "1011.10",
        "rules": [
         "general.bc_1011_10_spiral_stairways"

@@ -23839,7 +23839,7 @@ labels:
   "1010.3.1":
     label: flag
     topic: means_of_egress
-    reason: "Revolving doors: BHMA A156.27, breakout, at least 36 in aggregate width, 10 ft from stairways, speed per Tables 1010.3.1(1) and (2), a stop switch, a side-hinged door beside, never on an accessible route: revolving doors aren't in the model, so a person's check where the building has one."
+    reason: "Revolving doors: BHMA A156.27, breakout, at least 36 in aggregate width, 10 ft from stairways, speed per Tables 1010.3.1(1) and (2), a stop switch, a side-hinged door beside, never on an accessible route: revolving doors aren't in the model, so a person's check."
     sources:
     - file: gov.ny.building.2025.pdf
       page: 329
@@ -23947,14 +23947,8 @@ labels:
       page: 330
       lines:
       - 35
-      - 36
-      quote: "1010.3.3 Special purpose horizontal sliding, accordion or folding doors. In other than Group H occupancies, special purpose horizontal sliding, accordion or folding door assemblies permitted to be a component of a means of egress in accordance with"
-    - file: gov.ny.building.2025.pdf
-      page: 330
-      lines:
-      - 37
       - 49
-      quote: "Exception 6 to Section 1010.1.2 shall comply with all of the following criteria: 1. The doors shall be power operated and shall be capable of being operated manually in the event of power failure. 2. The doors shall be openable by a simple method without special knowledge or effort from the egress side or sides. 3. The force required to operate the door shall not exceed 30 pounds (133 N) to set the door in motion and 15 pounds (67 N) to close the door or open it to the minimum required width. 4. The door shall be openable with a force not to exceed 15 pounds (67 N) when a force of 250 pounds (1100 N) is applied perpendicular to the door adjacent to the operating device. 5. The door assembly shall comply with the applicable fire protection rating and, where rated, shall be self-closing or auto- matic closing by smoke detection in accordance with Section 716.2.6.6, shall be installed in accordance with NFPA 80 and shall comply with Section 716. 6. The door assembly shall have an integrated standby power supply. 7. The door assembly power supply shall be electrically supervised. 8. The door shall open to the minimum required width within 10 seconds after activation of the operating device."
+      quote: "1010.3.3 Special purpose horizontal sliding, accordion or folding doors. In other than Group H occupancies, special purpose horizontal sliding, accordion or folding door assemblies permitted to be a component of a means of egress in accordance with Exception 6 to Section 1010.1.2 shall comply with all of the following criteria: 1. The doors shall be power operated and shall be capable of being operated manually in the event of power failure. 2. The doors shall be openable by a simple method without special knowledge or effort from the egress side or sides. 3. The force required to operate the door shall not exceed 30 pounds (133 N) to set the door in motion and 15 pounds (67 N) to close the door or open it to the minimum required width. 4. The door shall be openable with a force not to exceed 15 pounds (67 N) when a force of 250 pounds (1100 N) is applied perpendicular to the door adjacent to the operating device. 5. The door assembly shall comply with the applicable fire protection rating and, where rated, shall be self-closing or auto- matic closing by smoke detection in accordance with Section 716.2.6.6, shall be installed in accordance with NFPA 80 and shall comply with Section 716. 6. The door assembly shall have an integrated standby power supply. 7. The door assembly power supply shall be electrically supervised. 8. The door shall open to the minimum required width within 10 seconds after activation of the operating device."
     piece_sha256: 70b6a158acd6351c97bfa84caab76257c175ac29f6ec77c6952defff62589b0f
     notes: "Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. GOD-132 (Stack E): the stair sections never read and PDF page 330."
     drafted_by: claude_code/claude-opus-5-5
@@ -24058,14 +24052,8 @@ labels:
       page: 331
       lines:
       - 16
-      - 35
-      quote: "1010.5.2 Security access turnstiles. Security access turnstiles that inhibit travel in the direction of egress utilizing a physical barrier shall be permitted to be considered as a component of the means of egress, provided that all of the following criteria are met: 1. The building is protected throughout by an approved, supervised automatic sprinkler system in accordance with Section 903.3.1.1. 2. Each security access turnstile lane configuration has a minimum clear passage width of 22 inches (559 mm). 3. Any security access turnstile lane configuration providing a clear passage width of less than 32 inches (810 mm) shall be credited with a maximum egress capacity of 50 persons. 4. Any security access turnstile lane configuration providing a clear passage width of 32 inches (810 mm) or more shall be credited with a maximum egress capacity as calculated in accordance with Section 1005. 5. Each secured physical barrier shall automatically retract or swing to an unobstructed open position in the direction of egress, under each of the following conditions: 5.1. Upon loss of power to the turnstile or any part of the access control system that secures the physical barrier. 5.2. Upon actuation of a clearly identified manual release device with ready access that results in direct interruption of power to each secured physical barrier, after which such barriers remain in the open position for not less than 30 seconds. The manual release device shall be positioned at one of the following locations: 5.2.1. On the egress side of each security access turnstile lane. 5.2.2. At an approved location where it can be actuated by an employee assigned to the area at all times that the building is occupied. 5.3. Upon actuation of the building fire alarm system, if provided, after which the physical barrier remains in the open position until the fire alarm system is manually reset."
-    - file: gov.ny.building.2025.pdf
-      page: 331
-      lines:
-      - 36
       - 38
-      quote: "Exception: Actuation of a manual fire alarm box. 5.4. Upon actuation of the building automatic sprinkler system or fire detection system, after which the physical barrier remains in the open position until the fire alarm system is manually reset."
+      quote: "1010.5.2 Security access turnstiles. Security access turnstiles that inhibit travel in the direction of egress utilizing a physical barrier shall be permitted to be considered as a component of the means of egress, provided that all of the following criteria are met: 1. The building is protected throughout by an approved, supervised automatic sprinkler system in accordance with Section 903.3.1.1. 2. Each security access turnstile lane configuration has a minimum clear passage width of 22 inches (559 mm). 3. Any security access turnstile lane configuration providing a clear passage width of less than 32 inches (810 mm) shall be credited with a maximum egress capacity of 50 persons. 4. Any security access turnstile lane configuration providing a clear passage width of 32 inches (810 mm) or more shall be credited with a maximum egress capacity as calculated in accordance with Section 1005. 5. Each secured physical barrier shall automatically retract or swing to an unobstructed open position in the direction of egress, under each of the following conditions: 5.1. Upon loss of power to the turnstile or any part of the access control system that secures the physical barrier. 5.2. Upon actuation of a clearly identified manual release device with ready access that results in direct interruption of power to each secured physical barrier, after which such barriers remain in the open position for not less than 30 seconds. The manual release device shall be positioned at one of the following locations: 5.2.1. On the egress side of each security access turnstile lane. 5.2.2. At an approved location where it can be actuated by an employee assigned to the area at all times that the building is occupied. 5.3. Upon actuation of the building fire alarm system, if provided, after which the physical barrier remains in the open position until the fire alarm system is manually reset. Exception: Actuation of a manual fire alarm box. 5.4. Upon actuation of the building automatic sprinkler system or fire detection system, after which the physical barrier remains in the open position until the fire alarm system is manually reset."
     piece_sha256: 66246bb200453d6f521cc13650c6af48ae6e5f1ba9840821c0a472424e557e02
     notes: "Drafted by hand in a Claude Code session (2026-12-21); no recorded labeling run. GOD-132 (Stack E): the stair sections never read and PDF page 330."
     drafted_by: claude_code/claude-opus-5-5
@@ -24110,9 +24098,8 @@ labels:
     label: flag
     topic: means_of_egress
     reason: 'Stairways serving occupied portions comply with 1011.2 to 1011.13, alternating tread devices, ship''s ladders
-      and ladders with 1011.14 to 1011.16, stepped aisles in assembly rooms with 1030: what isn''t brought in (walkline, winders,
-      nosings and risers'' profile, construction, vertical rise, curved and spiral stairways, stair to roof, guards) is a
-      person''s check.'
+      and ladders with 1011.14 to 1011.16, stepped aisles in assembly rooms with 1030: a pointer whose parts are each labeled on
+      their own (GOD-132), a person''s check for what they don''t settle.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 331
@@ -24271,9 +24258,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   "1011.5.3":
-    label: rule
+    label: flag
     topic: means_of_egress
-    reason: "Winder treads are not permitted in means of egress stairways except within a dwelling unit, curved or spiral stairways excepted: a rule on whether a flight's treads are all rectangular (the stair geometry Gordium reads)."
+    reason: "Winder treads are not permitted in means of egress stairways except within a dwelling unit, curved or spiral stairways excepted: a person's check until the flight's treads are read as rectangular or not (GOD-133)."
     sources:
     - file: gov.ny.building.2025.pdf
       page: 332
@@ -24520,9 +24507,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   "1011.8":
-    label: rule
+    label: flag
     topic: means_of_egress
-    reason: "A flight of stairs rises at most 12 feet between floor levels or landings, spiral stairways from technical production areas excepted: a rule on the flight's measured vertical rise."
+    reason: "A flight of stairs rises at most 12 feet between floor levels or landings, spiral stairways from technical production areas excepted: a person's check until the flight's vertical rise is measured (GOD-133)."
     sources:
     - file: gov.ny.building.2025.pdf
       page: 333
@@ -24562,9 +24549,9 @@ labels:
     drafted_by: claude_code/claude-opus-5-5
     status: draft
   "1011.10":
-    label: rule
+    label: flag
     topic: means_of_egress
-    reason: "Spiral stairways only within dwelling units, from a space of 250 sq ft or less serving five or fewer, or from technical production areas, and their tread, headroom, riser and width limits: a rule on whether a flight is a spiral stairway (read from the stair geometry), its limits a person's check."
+    reason: "Spiral stairways only within dwelling units, from a space of 250 sq ft or less serving five or fewer, or from technical production areas, with a 6 3/4 in tread 12 in from the narrow edge, 78 in headroom, risers of 9 1/2 in or less and a 26 in clear width: a person's check until a spiral flight's treads, risers, headroom and width are measured (GOD-133)."
     sources:
     - file: gov.ny.building.2025.pdf
       page: 334
@@ -24612,7 +24599,7 @@ labels:
   "1011.12":
     label: flag
     topic: means_of_egress
-    reason: "In a building four or more stories above grade plane, one stairway extends to the roof unless the roof slopes steeper than 4 in 12, with its exception: the roof's slope and the stairway's reach aren't read, so a person's check where the building may have four stories."
+    reason: "In a building four or more stories above grade plane, one stairway extends to the roof unless the roof slopes steeper than 4 in 12, with its exception: the roof's slope and the stairway's reach aren't read, so a person's check (only in a building of four or more stories)."
     sources:
     - file: gov.ny.building.2025.pdf
       page: 334
@@ -24684,7 +24671,7 @@ labels:
   "1011.14":
     label: flag
     topic: means_of_egress
-    reason: "Alternating tread devices only from small mezzanines in Groups F, H and S, Group I-3 guard towers or unoccupiable roofs, rising at most 20 ft: not in the model, a person's check where the building may have one."
+    reason: "Alternating tread devices only from small mezzanines in Groups F, H and S, Group I-3 guard towers or unoccupiable roofs, rising at most 20 ft: not in the model, a person's check."
     sources:
     - file: gov.ny.building.2025.pdf
       page: 334
