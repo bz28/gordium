@@ -6,11 +6,14 @@ sprinkler fact (903.3.1.1, 903.3.1.2) and the voice/alarm fact stated yes, no or
 occupant loads around 0.15 and 0.2 in per occupant. The oracle is written from the law here, never from the rule:
 - a door passes only where its clear width is at least 0.2 in per occupant, or 0.15 in where exception 1 holds on
   stated facts: not Group H or I-2 (nor a building of two or more groups, which may hold either), sprinklered per
-  903.3.1.1, or per 903.3.1.2 in Group R-1 to R-4 (903.3.1.2's own scope), and a voice/alarm system;
+  903.3.1.1, or per 903.3.1.2 in Group R-1 to R-4 (Group I-1 may use 903.3.1.2 only as a Condition 1 facility, 903.2.6
+  exception 1, which isn't a fact here, so I-1 counts only 903.3.1.1), and a voice/alarm system;
 - it passes only where the building is stated to have no ramp, no exit passageway and no mall (1005.3.2 and 402.8
   size those too, and they aren't measured);
 - it never fails: the load is the most the door may serve, and a door given as one leaf may be one opening of a pair
   with a mullion, so a short door is reviewed;
+- where every fact is stated and nothing is ruled in, it passes wherever that factor is met (never reviewed for
+  nothing);
 - with the load given as two readings (the least and the most), a pass must hold at the most."""
 
 import itertools
@@ -76,6 +79,9 @@ def test_a_door_passes_only_at_the_laws_factor_and_never_fails(ctx, rule, group)
             bad.append((s13, s13r, voice, w, n, "passes short of the law's factor"))
         if got in ("fail", "not_applicable"):
             bad.append((s13, s13r, voice, w, n, got))
+        stated = group is not UNSTATED and UNSTATED not in (s13, s13r, voice)
+        if stated and got != "pass" and w >= factor(group, s13, s13r, voice) * n:
+            bad.append((s13, s13r, voice, w, n, f"{got} where the law's factor is met"))
     assert not bad, f"{len(bad)} wrong answers, e.g. {bad[:5]}"
 
 

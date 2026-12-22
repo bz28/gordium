@@ -30,13 +30,14 @@ opening shall be sufficient for the occupant load thereof").
   other opening adds capacity the model doesn't show; so even the least can't prove a door short. 1010.1.1's own
   32 in rule still fails a narrow door.
 - **Needs review** otherwise: any door short of the factor at its most (a pair's leaves together, assembly seating's
-  own factors, a mixed building's Group H or I-2 portion and Group I-1's NFPA 13R system all fall here), and also a
+  own factors, a mixed building's Group H or I-2 portion, and Group I-1 with an NFPA 13R system, which counts only in a Condition 1
+  facility per 903.2.6 exception 1, not stated, all fall here), and also a
   door with enough where:
   - the building may have a ramp or an exit passageway (not stated no): 1005.3.2 sizes those too, and Gordium
     doesn't measure them. A door passes only where the building says it has neither (the model's readings of none,
     confirmed by the architect's click, GOD-97);
-  - the building may hold a covered or open mall: 402.8.2.1 sizes a mall's egress from its gross leasable area, which
-    may be more.
+  - the building may hold a space the code gives its own egress rules, a covered or open mall among them: 402.8.2.1
+    sizes a mall's egress from its gross leasable area, which may be more.
 - **The 1010.1.1 capacity flag is retired.** It asked a person to check each door's capacity; this rule now answers
   it door by door, so the flag would only repeat it.
 
