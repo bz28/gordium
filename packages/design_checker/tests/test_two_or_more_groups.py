@@ -273,6 +273,32 @@ def test_a_moved_row_asks_the_fact_that_can_set_it_aside():
     assert check(r2_sleeping_units=True)["rows"][0]["outcome"] == "not_applicable"     # the answer moves it
 
 
+def test_the_i4_dead_end_fails_only_where_i4_is_the_only_group():
+    """Review rounds 1 and 2 of #609 (GOD-156, F3): the I-4 rule reaches every corridor of a building listing Group I-4,
+    so in a building of Groups I-4 and R-2 (13R) an apartment corridor on a second story of 4 dwelling units, which may
+    have a single exit (Table 1006.3.4(1), note a), where 1020.5 sets no limit, failed on the I-4 row's 20 ft. Its fail
+    is certain only where Group I-4 is the building's only group; with another group it needs review. Alone, Group I-4
+    still fails where Table 1006.3.4(2)'s Group I row ("10", first story only) makes two exits certain."""
+    def row(groups, sprinklers, **story):
+        values = _values(occupancy_groups=groups, **{**STATED, "sprinkler_system": sprinklers})
+        from design_checker import each_part
+        got = each_part.check_parts([RULES["general.bc_1020_5_dead_end"]], {"corridor": [
+            {"id": "c1", "name": "C1", "measures": {"corridor_dead_end_length": 30, "corridor_dead_end_least_width": 5,
+                                                    "corridor_story_rooms_exit_directly_outside": False, **story}}]},
+            values, BUILDING_KINDS)["rows"]
+        return got[0]["outcome"]
+    second = {"corridor_story_occupant_load": 20, "corridor_story_first_above_or_below_grade": False,
+              "corridor_story_dwelling_units": 4}
+    for sprinklers in ("nfpa_13r", "nfpa_13"):
+        assert row(["I-4", "R-2"], sprinklers, **second) == "needs_review", sprinklers
+        assert row(["I-4", "B"], sprinklers, corridor_story_occupant_load=300) == "needs_review", sprinklers
+        assert row(["I-4"], sprinklers, **second) == "fail", sprinklers          # alone, off the first story
+        assert row(["I-4"], sprinklers, corridor_story_occupant_load=11,
+                   corridor_story_first_above_or_below_grade=True) == "fail", sprinklers   # over Group I's 10
+        assert row(["I-4"], sprinklers, corridor_story_occupant_load=10,
+                   corridor_story_first_above_or_below_grade=True) == "needs_review", sprinklers
+
+
 def test_a_fail_under_every_group_says_a_line_alike_once():
     # Group M, not R-2: a sprinklered R-2 story may have a single exit (Table 1006.3.4(1) note a), so 1020.5 may not
     # apply to it and its row needs review (the citation audit, GOD-156)

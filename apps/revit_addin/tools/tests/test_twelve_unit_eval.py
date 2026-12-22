@@ -147,12 +147,9 @@ def test_every_except_names_a_row(result):
 
 def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
     rows = result["egress"]["rows"]
-    dead = "general.bc_1020_5_dead_end_other_groups"      # no planted dead end is left (the citation audit, GOD-156:
-    for f in EXPECTED["planted"]["fails"]:                # 1020.5 doesn't bind here); one put back needs review, never a pass
-        if f["rule"] == dead:
-            assert {r["outcome"] for r in rows if r["rule"] == dead and _named(f["part"], r)} == {"needs_review"}, (
-                UNTRACED_NOTE)
-            continue
+    # no planted dead end is left (the citation audit, GOD-156: 1020.5 doesn't bind here), so every planted mistake
+    # fails (test_the_docs_no_longer_count_the_dead_end_a_planted_mistake pins that none is the dead-end rule's)
+    for f in EXPECTED["planted"]["fails"]:
         got = [r for r in rows if r["rule"] == f["rule"] and _named(f["part"], r) and r["outcome"] == "fail"]
         assert got, f
         for k, v in f["figure"].items():
@@ -390,10 +387,14 @@ def test_the_docs_no_longer_count_the_dead_end_a_planted_mistake():
               ).read_text(encoding="utf-8")
     assert "the dead ends once the stairs are traced too" not in readme
     # every sentence that names the dead end among the planted mistakes says it isn't one (review round 4)
+    assert "**Three planted mistakes:**" not in readme      # its heading says two remain (review round 2 of #609)
+    named = 0
     for para in readme.split("\n\n"):
         flat = " ".join(para.split())
-        if "planted mistakes (the dead end" in flat:
+        if "planted" in flat and "dead end" in flat and ("Three mistakes" in flat or "mistakes planted" in flat):
+            named += 1
             assert "GOD-156" in flat, flat[:200]
+    assert named == 2, named                           # the two paragraphs that count it among them say it isn't one
     assert "three planted\nmistakes fail" not in __doc__ and "the three planted mistakes fail" not in __doc__
     assert all(f["rule"] != "general.bc_1020_5_dead_end_other_groups" for f in EXPECTED["planted"]["fails"])
 

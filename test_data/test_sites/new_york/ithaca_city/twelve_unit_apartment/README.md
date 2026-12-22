@@ -38,7 +38,7 @@ treads, 45 in flights); an entrance at each end of the Level 1 corridor. Ratings
 corridor walls 1 hr; stair doors 60 min; unit entry doors 20 min. Every bedroom has a 36 x 60 in casement at a 24 in
 sill. Lot: 25,152 sq ft in R-3a (12 units need 12,750), coverage 17%, every yard met with 2 ft to spare.
 
-**Three planted mistakes:** (1) Stair 2 sits 30.75 ft from the corridor's east end, a dead end on Levels 2 and 3
+**Three mistakes were planted; two remain:** (1) Stair 2 sits 30.75 ft from the corridor's east end, a dead end on Levels 2 and 3
 (1020.5: 20 ft; 50 ft only with NFPA 13, not 13R; but the citation audit, GOD-156, found it isn't a mistake: 1020.5 limits
 dead ends only where more than one exit is required, and with 4 units a story, 13R and escape openings Table 1006.3.4(1)
 permits a single exit, so Gordium says needs review there, never a fail); (2) Stair 2's Level 3 door is a 32 in leaf, 29.5 in clear
@@ -71,7 +71,7 @@ railing). Nothing a careful architect wouldn't know.
 **Since the stair rooms are read** (finding 1, fixed; the model checked again in Revit 2027.4 on 2026-11-29, the
 committed request that check's): the check's summary line reads **Egress: 4 do not comply · 565 to review · 403
 comply** (Zoning unchanged: 13 need review · 3 comply · 1 not checked in this release). The four that don't comply are
-the three planted mistakes (the dead end on Levels 2 and 3, since found not to be a 1020.5 violation, GOD-156; the 29.5 in
+the three mistakes planted then (the dead end on Levels 2 and 3, since found not to be a 1020.5 violation, GOD-156; the 29.5 in
 door, the 7.5 in risers of the planted flight's second run), each with its hand-worked figure. Each story's exit separation is measured (0.389 and 0.391 of the
 diagonal on Levels 2 and 3, as hand-worked), and so is the travel on Levels 2 and 3 (57.6 ft). The check took about 3
 minutes on the trial laptop, every silence of the checker 15 s. (Since merge train 2, the same request's dead ends,
