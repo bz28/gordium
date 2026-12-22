@@ -89,6 +89,7 @@ Measured with py-spy (sampling, no slowdown) and cProfile on #429's branch:
 | 7 | **Rulebooks read while Revit reads the model** (after `hello`, on the publish thread) | First check: the 2 s left after 2 | Low; competes with the Setup gate's `options` for Python's lock | Proposed |
 | 8 | **A formula's fixed facts once per text** (`formula._floats_in` walks the tree each evaluation) | About 3% of a check | Low | Proposed |
 | 9 | **A solid's plan once per exact solid across checks** (`measure._projection`, kept per check today) | A check again: about 14% of Europa's zoning | Low (as 1) | Proposed |
+| 10 | **What a row waits on, once per distinct set of facts** (`parts._stop_kept`: `_stop` kept by the rule's formula texts, whether it is a flag, and the value, type and kind of each measure they name; kind 1) | Twelve-unit check again 26.3 s to 8.2 s (1 run each, a loaded VM); its re-check asked 16,770 questions, 2,158 distinct | Low: the key is everything `_stop` reads; pinned (`test_stops_kept`) | PR #593 (GOD-143) |
 
 ## Checking one level at a time (GOD-6)
 
