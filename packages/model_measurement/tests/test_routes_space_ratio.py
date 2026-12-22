@@ -90,3 +90,42 @@ def test_no_exit_on_the_story_leaves_it_not_measured_with_the_counts_reason():
     p = space(desc)
     assert SPACE_RATIO not in p["measures"] and "space_exit_count" not in p["measures"]
     assert p["not_measured"][SPACE_RATIO] == p["not_measured"]["space_exit_count"]
+
+
+def lobby():
+    """A lobby b 0-16 by 0-4 ft (doors centred at x 2 and 14 onto the corridor), two rooms a1 (0-8) and a2 (8.5-16)
+    by 4.5-40 ft each with one door into the lobby and no other way out (round 1 of the review)."""
+    rooms = [room("b", rect(0, 0, 16, 4), use="day_care", pass_through=True),
+             room("a1", rect(0, 4.5, 8, 40), use="day_care"), room("a2", rect(8.5, 4.5, 16, 40), use="day_care"),
+             room("c", rect(-20, -6.5, 40, -0.5), pass_through=True)]
+    doors = [door("d0", (2, -0.25), (1, 0), ("b", "c")), door("d1", (14, -0.25), (1, 0), ("b", "c")),
+             door("x1", (4, 4.25), (1, 0), ("a1", "b")), door("x2", (12, 4.25), (1, 0), ("a2", "b")),
+             door("w", (-20.25, -3.5), (0, 1), ("c", "outside"), exit_id="A"),
+             door("e", (40.25, -3.5), (0, 1), ("c", "outside"), exit_id="B")]
+    return description(rooms, doors)
+
+
+def test_a_room_others_pass_through_reads_its_doors_against_the_area_they_serve_too():
+    """Openings 0.5-3.5 and 12.5-15.5 ft: 9 ft apart. The lobby alone: 9 / 16.49 = 0.546 (over 1/2); with a1 and a2,
+    whose only way out is through it (1007.1.1: "the area to be served"), 0-16 by 0-40 ft: 9 / 43.08 = 0.209. Two
+    readings, so a rule passes only on the larger area: never the lobby's own 0.546 alone."""
+    p = space(lobby(), "b")
+    assert SPACE_RATIO not in p["measures"]
+    got = {tuple(r["named"].items())[0][1]: r["value"] for r in p["readings"][SPACE_RATIO]}
+    assert got["room_alone"] == pytest.approx(9 / math.hypot(16, 4))
+    assert got["with_rooms_passing_through"] == pytest.approx(9 / math.hypot(16, 40))
+    assert p["more"][SPACE_RATIO]["rooms_through"] == ["a1", "a2"]
+    assert p["not_measured"][SPACE_RATIO] == Stop("space_ratio_readings", name="b", rooms="a1, a2").reason
+
+
+def test_two_doors_into_one_exit_are_never_measured_apart():
+    """Both of the room's doors open straight outside into one exit (A): one exit, not two placed apart (as the
+    story's ratio, straight._exits); 0, never 21 ft over the diagonal."""
+    desc = description([room("r", rect(0, 0, 30, 20), use="day_care")],
+                       [door("d0", (3, -0.25), (1, 0), ("r", "outside"), exit_id="A"),
+                        door("d1", (27, -0.25), (1, 0), ("r", "outside"), exit_id="A")])
+    p = space(desc)
+    assert p["measures"]["space_exit_count"] == 2
+    assert p["measures"][SPACE_RATIO] == 0.0 and p["more"][SPACE_RATIO]["one_exit"] is True
+    desc["doors"][1]["exit_id"] = "B"                    # two exits: 21 ft apart
+    assert space(desc)["measures"][SPACE_RATIO] == pytest.approx(21 * FT / DIAGONAL)

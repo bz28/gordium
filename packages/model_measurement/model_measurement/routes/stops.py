@@ -210,6 +210,10 @@ STOPS = {
     "space_ratio_open": "the room {name} opens into another without a door (a passage), or by a doorway not read as a "
                         "door, so the space its exit access doorways serve runs on beyond it: how far apart they are "
                         "against its diagonal (BCNYS 1007.1.1) isn't worked out",
+    "space_ratio_readings": "the exit access doorways of {name} also serve the rooms whose way out may pass through "
+                            "it ({rooms}): how far apart they are against the diagonal (BCNYS 1007.1.1: \"the area "
+                            "to be served\") is given for the room alone and with those rooms, and a rule reading it "
+                            "complies only with them, fails only on the room alone",
     "space_ratio_no_diagonal": "the room {name}'s outline has no length across, so its diagonal (BCNYS 1007.1.1) "
                                "isn't measured",
     "too_few_exits": "the story has {count} distinct exit(s) (counted by the exit each exit door leads into): "

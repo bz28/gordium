@@ -3093,7 +3093,13 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
         p["measures"]["space_exit_count"] = len(access or {})
         p["more"]["exit_access"] = sorted(access or {})
         try:
-            p["measures"][SPACE_RATIO], how = _space_ratio(story, room, access or {})
+            got, how = _space_ratio(story, room, access or {}, uses)
+            if isinstance(got, list):                    # the room alone, and with the rooms through it
+                p.setdefault("readings", {})[SPACE_RATIO] = [{"value": v, "named": {q: a}} for v, q, a in got]
+                p["not_measured"][SPACE_RATIO] = Stop("space_ratio_readings", name=name, rooms=", ".join(
+                    story.rooms[r].name for r in how["rooms_through"])).reason
+            else:
+                p["measures"][SPACE_RATIO] = got
             if how is not None:
                 p["more"][SPACE_RATIO] = how
         except Stop as s:
@@ -3115,20 +3121,27 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
     return p
 
 
-def _space_ratio(story, room, access: dict) -> tuple:
-    """(the space's own `space_exit_remoteness_ratio`, how it was worked or None): BCNYS 1007.1.1 asks that the exits
-    or exit access doorways of "spaces, including individual building stories" be placed apart (1007.1: "Exits or exit
-    access doorways from spaces, including individual building stories ..."), measured as the story's is (straight.py:
-    the nearest edges of the two doors' clear openings, each taken through its whole wall, in a straight line, the
-    shortest choice; 1007.1.1.1 item 1 "to any point along the width of the doorway"), over the space's maximum
-    overall diagonal (the longest straight line between two points of its outline: the outline's convex hull's
-    corners, exact). Its exit access doorways are the room's doors a route leaves by (`access`); the two farthest
-    apart count. Fewer than two: 0 (parts.yaml), never asked by 1007.1.1.
+def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
+    """(the space's own `space_exit_remoteness_ratio` or its two readings, how it was worked or None): BCNYS 1007.1.1
+    asks that the exits or exit access doorways of "spaces, including individual building stories" be placed apart
+    (1007.1: "Exits or exit access doorways from spaces, including individual building stories ..."), measured as the
+    story's is (straight.py: the nearest edges of the two doors' clear openings, each taken through its whole wall, in
+    a straight line, the shortest choice; 1007.1.1.1 item 1 "to any point along the width of the doorway"), over "the
+    maximum overall diagonal dimension of the building or area to be served" (the longest straight line between two
+    points of its outline: the outline's convex hull's corners, exact). Its exit access doorways are the room's doors
+    a route leaves by (`access`); the two farthest apart count, two doors into one exit (an exit's doors, joined exit
+    rooms: straight._exits) never measured apart, as the story's ratio never does (round 1 of #GOD-136's review).
+
+    The area those doors serve is the room and every room whose way out may pass through it (a bedroom off a living
+    room, a closet: reached through its other doors, never past a corridor or an exit): with none, one figure, exact;
+    with some, two readings, the room alone (the most the ratio can be) and the room with them (the least), so a rule
+    passes only on the larger area and fails only on the room alone (round 1: a lobby two rooms pass through read its
+    doors 0.55 of its own diagonal apart, 0.21 of the area they serve). Fewer than two doors: 0 (parts.yaml), never
+    asked by 1007.1.1.
 
     Never a figure for a room that opens into another without a door (a passage: a room separation line, an opening
-    drawn as a gap): the space then runs on beyond the room, its own diagonal longer and its exit access doorways
-    others (an open kitchen and living room drawn as two rooms), and the room's own ratio could read close doors as
-    placed apart (a false pass). Never for a doorway not read as a door (its width unknown)."""
+    drawn as a gap): the space then runs on beyond the room, its exit access doorways others too (an open kitchen and
+    living room drawn as two rooms). Never for a doorway not read as a door (its width unknown)."""
     if len(access) < 2:
         return 0.0, None
     if any(room.id in (a, b) for a, b, _ in story.passages):
@@ -3136,13 +3149,56 @@ def _space_ratio(story, room, access: dict) -> tuple:
     doors = [story.doors.get(k) for k in sorted(access)]
     if any(d is None for d in doors):
         raise Stop("space_ratio_open", name=room.name)
-    hull = list(room.outline.convex_hull.exterior.coords)[:-1]
-    across = max((math.dist(p, q) for p, q in itertools.combinations(hull, 2)), default=0.0)
-    if across <= 0:
+    alias = getattr(story, "exit_alias", None) or {}
+
+    def exit_of(d):                                      # one exit's doors share it; any other door is its own
+        return ("exit", alias.get(d.exit_id, d.exit_id)) if d.exit_kind and d.exit_id is not None else ("door", d.id)
+    pairs = [(straight.opening(x).distance(straight.opening(y)), x.id, y.id)
+             for x, y in itertools.combinations(doors, 2) if exit_of(x) != exit_of(y)]
+    if not pairs:                                        # every door into one exit: no two apart
+        return 0.0, {"doors": sorted(access), "one_exit": True}
+    apart, a, b = max(pairs)
+    served = _served_rooms(story, room, set(access), uses or {})
+
+    def diagonal(ids):
+        shape = unary_union([story.rooms[r].outline for r in ids]).convex_hull
+        hull = list(shape.exterior.coords)[:-1] if hasattr(shape, "exterior") else []
+        return max((math.dist(p, q) for p, q in itertools.combinations(hull, 2)), default=0.0)
+    alone = diagonal([room.id])
+    if alone <= 0:
         raise Stop("space_ratio_no_diagonal", name=room.name)
-    apart, a, b = max((straight.opening(x).distance(straight.opening(y)), x.id, y.id)
-                      for x, y in itertools.combinations(doors, 2))
-    return apart / across, {"doors": [a, b], "apart_in": round(apart, 2), "diagonal_in": round(across, 2)}
+    how = {"doors": [a, b], "apart_in": round(apart, 2), "diagonal_in": round(alone, 2)}
+    if not served:
+        return apart / alone, how
+    whole = diagonal([room.id, *sorted(served)])
+    how.update({"rooms_through": sorted(served), "diagonal_with_them_in": round(whole, 2)})
+    return [(apart / alone, SPACE_RATIO_QUESTION, SPACE_RATIO_ALONE),
+            (apart / whole, SPACE_RATIO_QUESTION, SPACE_RATIO_WITH)], how
+
+
+SPACE_RATIO_QUESTION = "space_ratio_area_served"         # parts.py READING_QUESTIONS
+SPACE_RATIO_ALONE, SPACE_RATIO_WITH = "room_alone", "with_rooms_passing_through"
+
+
+def _served_rooms(story, room, access: set, uses: dict) -> set:
+    """The rooms whose way out may pass through `room`: reached from it by its doors that aren't its exit access
+    doorways, and on by their doors, never into a corridor (shared circulation, its own way out), an exit (a door
+    marked one) or outside; a room reached keeps going (a closet off a bedroom off the living room). A room reached that
+    has a way out of its own is counted too: it may come through (the larger area, the cautious side)."""
+    got, todo = set(), [room.id]
+    while todo:
+        here = todo.pop()
+        for d in story.doors.values():
+            if here not in d.face or d.exit_kind or (here == room.id and d.id in access):
+                continue
+            for other in d.sides:
+                if other in (here, room.id, OUTSIDE) or other in got or story.rooms.get(other) is None:
+                    continue
+                if uses.get(other) == "corridor":
+                    continue
+                got.add(other)
+                todo.append(other)
+    return got
 
 
 def _enclosure_rating(p: dict, item: dict) -> None:

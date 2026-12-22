@@ -42,3 +42,14 @@ def test_a_room_open_to_another_needs_review_never_a_pass():
     row = _row(shop(passage=True))
     assert row["outcome"] == "needs_review"
     assert "opens into another without a door" in row["line"]
+
+
+def test_a_lobby_two_rooms_pass_through_never_passes_on_its_own_diagonal():
+    """Round 1 of the review: the lobby's doors are 0.546 of its own diagonal apart but 0.209 of the area they serve
+    (test_routes_space_ratio.lobby): needs review, never a pass."""
+    from test_routes_space_ratio import lobby
+    desc = lobby()
+    desc["rooms"] = [dict(r, id="r" if r["id"] == "b" else r["id"]) for r in desc["rooms"]]
+    for d in desc["doors"]:
+        d["sides"] = ["r" if s == "b" else s for s in d["sides"]]
+    assert _row(desc)["outcome"] == "needs_review"
