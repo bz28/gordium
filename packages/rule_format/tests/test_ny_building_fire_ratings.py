@@ -370,3 +370,21 @@ def test_a_no_sent_in_the_values_is_set_aside_as_in_the_block(book, ctx, values,
     assert not (set(clashed) & {k for k, v in got.items() if v is False})
     if unread:
         assert not any(got.get(k) is False for k in code_scope.STATEMENTS_A_PASS_RESTS_ON if k in building)
+
+
+def test_a_clashed_fact_outside_the_stripped_sets_is_never_read_back_from_the_values(ctx, monkeypatch):
+    # review round 12 of GOD-95: any fact building_measures sets aside as contradicted, not only today's, stays out
+    from design_checker import egress
+    fact = "care_facility"
+    assert fact not in set(code_scope.WHERE_PROVIDED) | {code_scope.RAMPS} | set(code_scope.STATEMENTS_A_PASS_RESTS_ON)
+    real = code_scope.building_measures
+
+    def clashing(facts, *a, **k):
+        out = real(facts, *a, **k)
+        out.pop(fact, None)
+        out[code_scope.FEATURE_CLASHES] = {**(out.get(code_scope.FEATURE_CLASHES) or {}), fact: "shown"}
+        return out
+    monkeypatch.setattr(code_scope, "building_measures", clashing)
+    got, _ = egress._law_values({"scope": code_scope.BUILDING}, {"occupancy_groups": ["R-2"], fact: False},
+                                ctx.allowed(), None, None, None)
+    assert fact not in got
