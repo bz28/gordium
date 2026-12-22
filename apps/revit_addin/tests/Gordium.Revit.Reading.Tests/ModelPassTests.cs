@@ -286,4 +286,27 @@ public sealed class ModelPassTests
         Assert.True(PassKept.ReadAgain("option 1|phases 2", "option 1|phases 2", openedUnreported: true));
         Assert.True(PassKept.ReadAgain(null, "option 1|phases 2", openedUnreported: true));
     }
+
+    /// <summary>Finding 2, where it is used (review of the fix: the rule alone pinned, its calls weren't): the form's read
+    /// settles before the pass begins, Show and Resume read as an opening, Save settles before the screen it saves from
+    /// is built, and only an opening reads a project with links or workshared again. These calls need Revit, so their
+    /// code is checked here and live in the Revit eval.</summary>
+    [Fact]
+    public void The_forms_read_its_opening_and_save_each_settle_the_pass()
+    {
+        string Addin(string f) => File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", f))
+            .Replace("\r\n", "\n", StringComparison.Ordinal);
+        var flow = Addin("SetupFlow.cs");
+        var read = flow[flow.IndexOf("private static SetupScreen Read(Document doc, bool opening = false)", StringComparison.Ordinal)..];
+        Assert.True(read.IndexOf("SetupPass.Settle(doc, opening);", StringComparison.Ordinal) is var s and >= 0
+                    && s < read.IndexOf("SetupPass.Begin(doc);", StringComparison.Ordinal));
+        Assert.Contains("screen ??= Read(doc, opening: true);", flow, StringComparison.Ordinal);
+        Assert.Contains("if (screen is not null && SetupPass.Settle(doc, opening: true))", flow, StringComparison.Ordinal);
+        Assert.Contains("ShowKept(ui, doc, Read(doc, opening: true), _notice);", flow, StringComparison.Ordinal);
+        var save = flow[flow.IndexOf("private static void SaveAndCheck()", StringComparison.Ordinal)..];
+        Assert.True(save.IndexOf("SetupPass.Settle(now, opening: false);", StringComparison.Ordinal) is var at and >= 0
+                    && at < save.IndexOf("SetupFacts.SaveWrites(_model!, Draft, Screen())", StringComparison.Ordinal));
+        Assert.Contains("PassKept.ReadAgain(SettledAt.GetValueOrDefault(key), now, opening && (doc.IsWorkshared || CheckRead.HasLinks(doc)))",
+                        Addin("SetupPass.cs"), StringComparison.Ordinal);
+    }
 }
