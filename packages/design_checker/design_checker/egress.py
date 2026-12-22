@@ -62,8 +62,8 @@ from rule_format.place import place as place_of
 from rule_format.published import frozen, unreadable as _unreadable   # the validation, frozen (published.py)
 from rule_format.rulebook import REPO, STATE_SETTINGS, cited_folders, generated_name, joined_rulebook, load
 
-from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, present, set_aside,
-                             setup_facts, units_at_most)
+from design_checker import (code_scope, each_part, escape_openings, existing_work, occupant_load, outline_areas, present,
+                             set_aside, setup_facts, units_at_most)
 
 WAITING = "waiting"                                 # a law's section state while no interior is read
 WAITING_REASON = "no rooms drawn yet"              # why a law waits: its waiting item's own `waiting` (the headline's words)
@@ -796,6 +796,9 @@ def _measured(law: dict, interior, readings: dict, ground: dict | None = None, v
             work_area.corridor_story_figures(got["parts"])   # the story's load, once worked out (EBCNYS 804.8)
             # a change in level of 1/4 in or less walked: the figures added here from the routes stand on it too
             confirm_level_changes(got["parts"], got.get("building"))
+            # a room outside a story's inner outline: its building and gross floor areas aren't known, so no area limit
+            # passes on them (GOD-173); after the occupant loads, which withhold their own figures on the same signal
+            outline_areas.withhold(got["parts"])
             inside = [_stairs_and_guards(interior, _stated_stories(interior, values))] if stairs else []
             if stairs:
                 # each flight's room (in an exit stair enclosure, so no dwelling-unit exception reaches it) and its

@@ -1,0 +1,94 @@
+"""The four-unit apartment's story areas where a room lies outside the story's outline (GOD-173): the story's building
+area and gross floor area are measured from its outlines, so where the inner outline doesn't hold a room, an area limit
+(Table 506.2's allowable area per story, 508.2.3's accessory limit) reads an area that may be too small. Neither area is
+given then, and every rule reading one needs review, naming the room; never a pass on the outline's area alone."""
+
+import sys
+from pathlib import Path
+
+from design_checker import egress, outline_areas
+from model_measurement.routes import OUTSIDE_UNREAD, ROOMS_OUTSIDE
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))   # four_unit_case beside this file
+from four_unit_case import ALLOWED, FLAT, VALUES, build  # noqa: E402
+
+AREA_ROW = "general.bc_table_506_2_r2_sm"           # R-2, sprinklered (NFPA 13), two stories: VB's 7,000 + 0.75 x 7,000
+ACCESSORY_ROW = "general.bc_508_2_3_accessory_area"
+# what makes Table 506.2's row give a verdict: an NFPA 13 system (its sm column), Type VB, the two stories stated, and no
+# covered area without walls (else the row waits on it)
+FACTS = {"sprinkler_system": "nfpa_13", "stories_above_grade_plane": 2, "construction_type": "VB",
+         "unwalled_covered_areas": False}
+
+
+def _check(top: float | None = None) -> dict:
+    """The building with FACTS stated; Level 1's outlines ending at `top` ft (30 as built) where given."""
+    desc = build.interior_of()
+    desc["building"] = {**(desc.get("building") or {}), **FACTS}
+    if top is not None:
+        l1 = next(o for o in desc["story_outlines"] if o["level"] == "L1")
+        l1["inner"] = [[0, 0], [60, 0], [60, top], [0, top]]
+        l1["outer"] = [[-0.5, -0.5], [60.5, -0.5], [60.5, top + 0.5], [-0.5, top + 0.5]]
+    return egress.check(egress.laws("regulations/jurisdictions/new_york/ithaca_city"), desc, VALUES, ALLOWED,
+                        ground=FLAT)
+
+
+def _rows(got: dict, rule: str) -> dict:
+    return {r["id"]: r for r in got["rows"] if r["rule"] == rule}
+
+
+def test_with_every_room_inside_the_outline_the_area_per_story_passes():
+    """The control: as built (each story 60 by 30 ft, 1,800 sq ft inside its walls, far under 12,250), Table 506.2's
+    row passes on both stories, reading the measured area."""
+    got = _check()
+    rows = _rows(got, AREA_ROW)
+    assert {k: r["outcome"] for k, r in rows.items()} == {"L1": "pass", "L2": "pass"}
+    stories = {s["id"]: s for s in got["interior"]["parts"]["story"]}
+    assert all(ROOMS_OUTSIDE not in (s.get("more") or {}) for s in stories.values())
+    assert all(s["readings"]["story_building_area"] for s in stories.values())
+
+
+def test_a_room_outside_the_outline_sends_the_area_rules_to_review_naming_it():
+    """Level 1's outline drawn 2 ft short of its north wall (to 28 ft): the north rooms lie partly outside it, so the
+    outline's 1,680 sq ft isn't the story's area. Table 506.2's row would pass on it (far under 12,250); it needs review
+    instead, saying which rooms, and 508.2.3's row doesn't read the gross floor area. Level 2, drawn whole, still
+    passes."""
+    got = _check(28.0)
+    stories = {s["id"]: s for s in got["interior"]["parts"]["story"]}
+    outside = stories["L1"]["more"][ROOMS_OUTSIDE]
+    assert "Apartment North L1" in outside, outside
+    for m in outline_areas.AREAS:
+        assert m not in stories["L1"]["measures"] and m not in (stories["L1"].get("readings") or {}), m
+        assert stories["L1"]["not_measured"][m] == outline_areas.words(outside), m
+    rows = _rows(got, AREA_ROW)
+    assert rows["L1"]["outcome"] == "needs_review", rows["L1"]
+    assert "Apartment North L1" in rows["L1"]["line"] and "outside the story's inner outline" in rows["L1"]["line"]
+    assert rows["L2"]["outcome"] == "pass", rows["L2"]
+    accessory = _rows(got, ACCESSORY_ROW)["L1"]
+    assert accessory["outcome"] == "needs_review" and accessory["values"].get("story_gross_floor_area") is None
+    assert "Apartment North L1" in accessory["line"]
+    # the occupant loads were worked out before the areas were withheld: the story's load says the rooms lie outside
+    # (GOD-172's words, given only where the gross floor area was there to read), never that it isn't measured
+    load = stories["L1"]["not_measured"]["story_occupant_load"]
+    assert load.startswith("Apartment North L1 lies partly or wholly outside the story's inner outline"), load
+
+
+def test_the_areas_are_withheld_only_where_a_room_lies_outside():
+    """withhold on its own: a story naming rooms outside loses both areas (a value and two readings), its reason
+    naming the first three and how many more; one whose comparison couldn't be read says so; one with none keeps
+    them."""
+    def story(outside):
+        return {"id": "L", "measures": {"story_gross_floor_area": 100.0}, "not_measured": {"story_building_area": "x"},
+                "readings": {"story_building_area": [{"value": 100.0}, {"value": 110.0}]},
+                "more": {ROOMS_OUTSIDE: outside} if outside is not None else {}}
+    parts = {"story": [story(["a", "b", "c", "d"]), story(OUTSIDE_UNREAD), story(None)]}
+    outline_areas.withhold(parts)
+    named, unread, kept = parts["story"]
+    for s in (named, unread):
+        assert not s["measures"] and not s["readings"]
+    assert named["not_measured"]["story_building_area"].startswith("a, b, c and 1 more lie partly or wholly outside")
+    assert named["not_measured"]["story_gross_floor_area"] == named["not_measured"]["story_building_area"]
+    assert unread["not_measured"]["story_gross_floor_area"].startswith(OUTSIDE_UNREAD + ", so the story's floor area")
+    assert kept["measures"] == {"story_gross_floor_area": 100.0} and len(kept["readings"]["story_building_area"]) == 2
+    one = {"story": [story(["a"])]}
+    outline_areas.withhold(one)
+    assert one["story"][0]["not_measured"]["story_gross_floor_area"].startswith("a lies partly")
