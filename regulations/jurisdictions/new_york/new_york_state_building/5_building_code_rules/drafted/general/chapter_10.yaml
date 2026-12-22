@@ -12420,6 +12420,15 @@ rules:
       not exceed a length equal to twice the width of the mall measured at the narrowest location within the dead-end portion
       of the mall.'
   - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
@@ -12438,13 +12447,15 @@ rules:
       the first story above grade plane H-4, H-5, I, R-1, R-2a, c 10 75 S[fnb,] [fnd] 29 75 Second story above grade plane
       B, F, M, S[fnd] 29 75 Third story above grade plane and higher NP NA NA
   review_when:
-  - when: not (corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width) and not (not corridor_story_rooms_exit_directly_outside
-      and (corridor_story_occupant_load > 49 or not corridor_story_first_above_or_below_grade))
-    reason: 'Over 1020.5''s 20 ft and not under 2.5 times its least width, but the story may not need more than one exit:
-      1006.3.4 permits one where Table 1006.3.4(2)''s row allows it (a Group I story of 10 occupants at most, first story only)
-      or the rooms exit directly outside, and 1020.5 limits dead ends only where more than one exit or exit access doorway
-      is required. Over 49 occupants, or above or below the first story, no row allows one exit; here the story isn''t
-      shown to be either (or its figures aren''t worked out), or its rooms exit directly outside: a person checks.'
+  - when: not (corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width) and not (occupancy_group
+      == "I-4" and not corridor_story_rooms_exit_directly_outside and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade))
+    reason: 'Over 1020.5''s 20 ft and not under 2.5 times its least width, but more than one exit may not be required, and
+      1020.5 limits dead ends only where it is. 1006.3.4 permits a single exit where Table 1006.3.4(2) allows it (Group I:
+      10 occupants at most, on the first story above or below grade plane only) or where the rooms exit directly outside
+      (item 2). Here the story isn''t shown to hold more than 10 or to be another story, with rooms that don''t exit directly
+      outside (or its figures aren''t worked out); or Group I-4 isn''t the building''s only group, so the corridor may serve
+      another group, with its own single-exit limits and dead-end length (50 ft for Group R-2 with NFPA 13, exception 2):
+      a person checks.'
   - when: special_egress_spaces and corridor_dead_end_length > corridor_dead_end_least_width + corridor_dead_end_least_width
       and (corridor_dead_end_length <= 20 or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width)
     reason: 'Within 1020.5''s limit but longer than twice its least width, in a building that may hold a covered or open mall
@@ -12454,6 +12465,7 @@ rules:
   examples:
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12472,6 +12484,7 @@ rules:
       than 2.5 x 10 ft = 25 ft: exception 3, passes.'
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12491,6 +12504,7 @@ rules:
     note: 26 ft is over 20 ft and not under 25 ft, on a story of 60 occupants (more than one exit required).
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12503,14 +12517,16 @@ rules:
           corridor_dead_end_least_width: 10
           corridor_story_occupant_load: 8
           corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
     rows:
     - part: p2
       outcome: needs_review
     expect: needs_review
-    note: 'The same dead end on a story of 8 occupants: Table 1006.3.4(2) may allow a single exit (a Group I first story of
-      10 at most), and then 1020.5 sets no limit: a person checks.'
+    note: 'The same dead end on a first story of 8 occupants: Table 1006.3.4(2) may allow a single exit (a Group I first story
+      of 10 at most), and then 1020.5 sets no limit: a person checks.'
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12532,6 +12548,51 @@ rules:
       so more than one is required and 20 ft holds.'
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
+      sprinklered_903_3_1_1: true
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p2
+        name: Long dead end, first story of 11
+        measures:
+          corridor_dead_end_length: 26
+          corridor_dead_end_least_width: 10
+          corridor_story_occupant_load: 11
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p2
+      outcome: fail
+    expect: fail
+    note: 'A first story of 11: over Table 1006.3.4(2)''s 10 for Group I, so more than one exit is required and 20 ft holds.'
+  - given:
+      occupancy_group_i4: true
+      occupancy_group: mixed
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p2
+        name: Apartment corridor in a building with a day care
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 20
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+    rows:
+    - part: p2
+      outcome: needs_review
+    expect: needs_review
+    note: 'Groups I-4 and R-2 (13R): the corridor may be the apartments'', and a sprinklered Group R-2 story of 4 dwelling
+      units may have a single exit (Table 1006.3.4(1), note a), where 1020.5 sets no limit: a person checks, never a fail
+      on the I-4 row''s 20 ft.'
+  - given:
+      occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12548,6 +12609,7 @@ rules:
     expect: pass
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: false
@@ -12559,6 +12621,7 @@ rules:
     note: 'No corridor: with none, the rule doesn''t apply.'
   - given:
       occupancy_group_i4: true
+      occupancy_group: I-4
       sprinklered_903_3_1_1: true
       sprinklered_903_3_1_2: false
       special_egress_spaces: true
@@ -12576,9 +12639,10 @@ rules:
     note: 'The same pass where the building states it may hold a covered or open mall (special egress spaces yes): 402.8 may
       ask more here, so a person checks.'
   notes: 'Exception 2''s 50 ft (sprinklered per 903.3.1.1) lists Groups B, E, F, I-1, M, R-1, R-2, S and U, not I-4; exceptions
-    1 and 4 are I-3 and I-2. It applies where more than one exit or exit access doorway is required (1006.2.1): with one,
-    there is no limit, so a dead end over the limit fails only where the story surely needs more than one exit and needs
-    review elsewhere (the citation audit, 2026-12-21). The 2009 IBC (1018.4, the Maine sheet''s code) set the same.
+    1 and 4 are I-3 and I-2. It applies where more than one exit or exit access doorway is required (1006.3.3, 1006.3.4):
+    with one, there is no limit, so a dead end over the limit fails only where Group I-4 is the building''s only group and
+    the story surely needs more than one exit (Table 1006.3.4(2)''s Group I row), and needs review elsewhere (the citation
+    audit, GOD-156). The 2009 IBC (1018.4, the Maine sheet''s code) set the same.
     Hand-drafted in a Claude Code session (2026-11-21).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
@@ -12625,6 +12689,50 @@ rules:
     why: 'Review round 1 (GOD-156): "surely needs more than one exit" read only the story''s load over 49; it now reads the
       story''s place too: Table 1006.3.4(2)''s Group I row allows a single exit only on the first story above or below grade
       plane, so above it more than one is required. Still only a fail becomes needs review.'
+  - field: review_when
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
+  - field: sources
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
+  - field: examples
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
+  - field: notes
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): the rule failed a long dead end in any building listing Group I-4, so in a
+      building of Groups I-4 and R-2 an apartment corridor that may have a single exit (Table 1006.3.4(1), note a) failed
+      on the I-4 row''s 20 ft. A fail now needs Group I-4 to be the building''s only group, and the story to surely need
+      more than one exit by Table 1006.3.4(2)''s own Group I row ("H-4, H-5, I, R-1, R-2a, c 10 75", first story above or
+      below grade plane only), not 49. 1006.3.3 (p.316) is cited: "Each story ... shall have the minimum number of
+      separate and distinct exits ... as specified in Table 1006.3.3. A single exit ... shall be permitted in accordance
+      with Section 1006.3.4". The small-story example states its first story. Only a fail can become needs review, or a
+      needs review a fail where the table makes two exits certain; no pass is added.'
 - id: general.bc_1020_5_other_occupancies
   kind: flag
   topic: means_of_egress
@@ -12675,19 +12783,24 @@ rules:
     "U"] and sprinklered_903_3_1_1 else 20) or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width
   review_when:
   - when: not (corridor_dead_end_length <= (50 if occupancy_group in ["B", "E", "F-1", "F-2", "I-1", "M", "R-1", "R-2", "S-1", "S-2",
-      "U"] and sprinklered_903_3_1_1 else 20) or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width) and not (not corridor_story_rooms_exit_directly_outside and (occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E",
-      "F-1", "F-2", "H-1", "H-2", "H-3", "H-4", "H-5", "I-1", "I-2", "I-3", "M", "R-1", "S-1", "U"] and (corridor_story_occupant_load
-      > 49 or not corridor_story_first_above_or_below_grade and (not corridor_story_second_above_grade_plane or occupancy_group
-      not in ["B", "F-1", "F-2", "M", "S-1"])) or occupancy_group == "R-2" and (not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2
-      or corridor_story_fourth_or_higher or not r2_sleeping_units and corridor_story_dwelling_units > 4 or r2_sleeping_units
-      and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade))))
-    reason: 'Over 1020.5''s limit and not under 2.5 times its least width, but the story may not need more than one exit:
-      1006.3.4 permits one where Table 1006.3.4(1) or (2) allows it (49 occupants at most on any row, on the first story, or
-      the second in Groups B, F, M and S; Group R-2 only sprinklered, below the fourth story, of dwelling units 4 at most
-      (Table 1006.3.4(1), notes a and b), of sleeping units 10 occupants at most on the first story (Table 1006.3.4(2))),
-      in Groups R-3 and R-4 (item 4), in mechanically parked garages (item 3), or where the rooms exit directly outside
-      (item 2), and 1020.5 limits dead ends only where more than one exit or exit access doorway is required. Here none of
-      that is ruled out (or the story''s figures aren''t worked out): a person checks.'
+      "U"] and sprinklered_903_3_1_1 else 20) or corridor_dead_end_length < 2.5 * corridor_dead_end_least_width) and not (not corridor_story_rooms_exit_directly_outside
+      and (occupancy_group == "H-1" or occupancy_group in ["H-2", "H-3"] and (corridor_story_occupant_load > 3 or not corridor_story_first_above_or_below_grade)
+      or occupancy_group in ["H-4", "H-5", "I-1", "I-2", "I-3", "R-1"] and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade)
+      or occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "E", "U"] and (corridor_story_occupant_load > 49 or not corridor_story_first_above_or_below_grade)
+      or occupancy_group in ["B", "F-1", "F-2", "M"] and (corridor_story_occupant_load > 49 or not corridor_story_first_above_or_below_grade and (corridor_story_occupant_load > 29 or not corridor_story_second_above_grade_plane))
+      or occupancy_group == "S-1" and (corridor_story_occupant_load > 29 or not corridor_story_first_above_or_below_grade and not corridor_story_second_above_grade_plane)
+      or occupancy_group == "R-2" and (not sprinklered_903_3_1_1 and not sprinklered_903_3_1_2 or not emergency_escape_openings_1031
+      or corridor_story_fourth_or_higher or corridor_story_dwelling_units > 4 and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade)
+      or not r2_sleeping_units and corridor_story_dwelling_units > 4 or r2_sleeping_units and (corridor_story_occupant_load > 10 or not corridor_story_first_above_or_below_grade))))
+    reason: 'Over 1020.5''s limit and not under 2.5 times its least width, but more than one exit may not be required, and
+      1020.5 limits dead ends only where it is. 1006.3.4 permits a single exit where Table 1006.3.4(1) or (2) allows it: on
+      the first story above or below grade plane, at most 49 occupants in Groups A, B, E, F, M and U, 29 in Group S, 10 in
+      Groups H-4, H-5, I and R-1 and 3 in Groups H-2 and H-3 (Group H-1 has no row); on the second story above grade plane,
+      29 in Groups B, F, M and S; for Group R-2, only sprinklered and with emergency escape and rescue openings (note a),
+      below the fourth story, 4 dwelling units at most (Table 1006.3.4(1)) or, of sleeping units, 10 occupants on the first
+      story (Table 1006.3.4(2), note c). It permits one too in a mechanically parked garage (item 3), in Groups R-3 and R-4
+      (item 4), and where the rooms exit directly outside (item 2). Here none of that is ruled out (or the story''s figures
+      aren''t worked out): a person checks.'
   - when: occupancy_group == "I-3" and corridor_dead_end_length > 20 and corridor_dead_end_length <= 50 and corridor_dead_end_length
       >= 2.5 * corridor_dead_end_least_width
     reason: 'Group I-3: within exception 1''s 50 ft, which applies in Conditions 2, 3 and 4 (the condition isn''t stated):
@@ -12775,15 +12888,30 @@ rules:
       means of egress shall require travel into a fabrication area. Doors from service corridors shall swing in the direction
       of egress travel and shall be self-closing.'
   - file: gov.ny.building.2025.pdf
+    page: 316
+    lines:
+    - 48
+    - 50
+    quote: 1006.3.3 Egress based on occupant load. Each story and occupiable roof shall have the minimum number of separate
+      and distinct exits, or access to exits, as specified in Table 1006.3.3. A single exit or access to a single exit shall
+      be permitted in accor- dance with Section 1006.3.4. The required number of exits, or exit access stairways or ramps
+      providing access to exits, from any
+  - file: gov.ny.building.2025.pdf
     page: 317
     lines:
     - 3
-    - 8
+    - 16
     quote: '1006.3.4 Single exits. A single exit or access to a single exit shall be permitted from any story or occupiable
       roof where one of the following conditions exists: 1. The occupant load, number of dwelling units and exit access travel
       distance do not exceed the values in Table 1006.3.4(1) or 1006.3.4(2). 2. Rooms, areas and spaces complying with Section
       1006.2.1 with exits that discharge directly to the exterior at the level of exit discharge, are permitted to have one
-      exit or access to a single exit.'
+      exit or access to a single exit. 3. Parking garages where vehicles are mechanically parked shall be permitted to have
+      one exit or access to a single exit. 4. Group R-3 and R-4 occupancies shall be permitted to have one exit or access
+      to a single exit. 5. Individual single-story or multistory dwelling units shall be permitted to have a single exit or
+      access to a single exit from the dwelling unit provided that both of the following criteria are met: 5.1. The dwelling
+      unit complies with Section 1006.2.1 as a space with one means of egress. 5.2. Either the exit from the dwelling unit
+      discharges directly to the exterior at the level of exit discharge, or the exit access outside the dwelling unit’s entrance
+      door provides access to not less than two approved independent exits.'
   - file: gov.ny.building.2025.pdf
     page: 317
     lines:
@@ -12807,6 +12935,18 @@ rules:
     quote: a.Buildings classified as Group R-2 equipped throughout with an automatic sprinkler system in accordance with Section
       903.3.1.1 or 903.3.1.2 and provided with emergency escape and rescue openings in accordance with Section 1031. b.This
       table is used for Group R-2 occupancies consisting of dwelling units.
+  - file: gov.ny.building.2025.pdf
+    page: 317
+    lines:
+    - 48
+    - 53
+    quote: a.Buildings classified as Group R-2 equipped throughout with an automatic sprinkler system in accordance with Section
+      903.3.1.1 or 903.3.1.2 and provided with emergency escape and rescue openings in accordance with Section 1031. b.Group
+      B, F and S occupancies in buildings equipped throughout with an automatic sprinkler system in accordance with Section
+      903.3.1.1 or an occupiable roof of such build- ings shall have a maximum exit access travel distance of 100 feet. c.
+      This table is used for Group R-2 occupancies consisting of sleeping units. For Group R-2 occupancies consisting of dwelling
+      units, use Table 1006.3.4(1). d.The length of exit access travel distance in a Group S-2 open parking garage shall be
+      not more than 100 feet.
   examples:
   - given:
       occupancy_group: B
@@ -12822,12 +12962,13 @@ rules:
           corridor_dead_end_least_width: 5
           corridor_story_occupant_load: 30
           corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
     rows:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'A 30 ft dead end on a story of 30 occupants: Table 1006.3.4(2) may allow one exit (49 at most, 75 ft of travel), and
-      then 1020.5 sets no limit, whatever the building provides: a person checks.'
+    note: 'A 30 ft dead end on a first story of 30 occupants: Table 1006.3.4(2) may allow one exit (49 at most, 75 ft of travel),
+      and then 1020.5 sets no limit, whatever the building provides: a person checks.'
   - given:
       occupancy_group: B
       sprinklered_903_3_1_1: false
@@ -13029,6 +13170,196 @@ rules:
     expect: fail
     note: 'A Group A story of 30 on the second story: Table 1006.3.4(2)''s second-story row is Groups B, F, M and S only, so
       more than one exit is required.'
+  - given:
+      occupancy_group: H-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Hazard storage corridor, first story
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 2
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group H-1 has no row in Table 1006.3.4(2), so even 2 occupants need more than one exit and 20 ft holds.'
+  - given:
+      occupancy_group: H-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Hazard corridor, first story of 5
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 5
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group H-2 on the first story: over Table 1006.3.4(2)''s 3, so more than one exit is required.'
+  - given:
+      occupancy_group: R-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Hotel corridor, first story of 20
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 20
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-1 on the first story: over Table 1006.3.4(2)''s 10, so more than one exit is required.'
+  - given:
+      occupancy_group: S-1
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Warehouse corridor, first story of 40
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 40
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group S-1 on the first story: over Table 1006.3.4(2)''s 29, so more than one exit is required.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Office corridor, second story of 40
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 40
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: true
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group B on the second story: over Table 1006.3.4(2)''s 29 there, so more than one exit is required.'
+  - given:
+      occupancy_group: B
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Office corridor, second story of 20
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 20
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: true
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group B on the second story, 20 occupants: Table 1006.3.4(2) may allow one exit (29 at most, 75 ft of travel), and then 1020.5 sets no limit: a person checks.'
+  - given:
+      occupancy_group: S-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Garage corridor, third story of 200
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 200
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: false
+    rows:
+    - part: p1
+      outcome: needs_review
+    expect: needs_review
+    note: 'Group S-2: a garage where vehicles are mechanically parked may have one exit (1006.3.4 item 3), which isn''t stated: a person checks, however many occupants.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Apartment corridor, 13R, eight units, units or sleeping units not stated
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 40
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: false
+          corridor_story_second_above_grade_plane: true
+          corridor_story_dwelling_units: 8
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-2 (13R) on the second story, 8 dwelling units, 40 occupants, whether its units are dwelling or sleeping units not stated: as dwelling units over Table 1006.3.4(1)''s 4, as sleeping units off Table 1006.3.4(2)''s first story; more than one exit either way, so 20 ft holds.'
+  - given:
+      occupancy_group: R-2
+      sprinklered_903_3_1_1: false
+      sprinklered_903_3_1_2: true
+      r2_sleeping_units: false
+      emergency_escape_openings_1031: false
+      special_egress_spaces: false
+    parts:
+      corridor:
+      - id: p1
+        name: Apartment corridor, 13R, no escape openings
+        measures:
+          corridor_dead_end_length: 30
+          corridor_dead_end_least_width: 5
+          corridor_story_occupant_load: 15
+          corridor_story_rooms_exit_directly_outside: false
+          corridor_story_first_above_or_below_grade: true
+          corridor_story_dwelling_units: 3
+          corridor_story_fourth_or_higher: false
+    rows:
+    - part: p1
+      outcome: fail
+    expect: fail
+    note: 'Group R-2 (13R), 3 dwelling units, without emergency escape and rescue openings: Table 1006.3.4(1) note a asks for them, so a single exit isn''t permitted and 20 ft holds.'
   - given:
       occupancy_group: B
       sprinklered_903_3_1_1: true
@@ -13259,8 +13590,10 @@ rules:
     2; a 13R system does not meet it); any length under 2.5 times the least width (exception 3). Exceptions 1 (Group I-3,
     Conditions 2 to 4: 50 ft) and 4 (Group I-2, Condition 2, corridors not serving patient rooms or treatment spaces: 30 ft)
     turn on a condition the architect doesn''t state yet, so within them it needs review, never a pass. As the I-4 rule: it
-    applies where more than one exit or exit access doorway is required, and with one there is no limit, so it may only be
-    stricter there. Hand-drafted in a Claude Code session (2026-11-23).'
+    applies where more than one exit or exit access doorway is required (1006.3.3, 1006.3.4), and with one there is no
+    limit, so a dead end over the limit fails only where the story surely needs more than one exit (Tables 1006.3.4(1)
+    and (2), each group''s own row) and needs review elsewhere (the citation audit, GOD-156). Hand-drafted in a Claude Code
+    session (2026-11-23).'
   drafted_by: claude_code/claude-opus-5-5
   status: draft
   revised:
@@ -13321,6 +13654,50 @@ rules:
       the fourth story, the dwelling units over 4 (Table 1006.3.4(1), only for R-2 of dwelling units: note b, "This table is
       used for Group R-2 occupancies consisting of dwelling units") and, for R-2 of sleeping units, Table 1006.3.4(2)''s 10
       occupants on the first story. Still only a fail becomes needs review; no pass is added.'
+  - field: review_when
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
+  - field: sources
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
+  - field: examples
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
+  - field: notes
+    by: Claude for Ben (review of #609, GOD-156)
+    date: 2026-12-22
+    why: 'Review round 2 of #609 (GOD-156): "surely needs more than one exit" used 49 occupants for every group, looser than
+      Table 1006.3.4(2) (p.317): "H-2, H-3 3 25", "H-4, H-5, I, R-1, R-2a, c 10 75", "S 29 75", "Second story above grade
+      plane B, F, M, S 29 75"; Group H-1 has no row. Each group now has its own row. Group R-2 also needs two exits
+      without note a''s emergency escape and rescue openings, and where its units aren''t stated dwelling or sleeping
+      units but both readings need two (more than 4 dwelling units, and over 10 occupants or off the first story).
+      Sources: 1006.3.3, 1006.3.4 items 3 to 5 (lines 3 to 16) and Table 1006.3.4(2) notes a to d. Notes no longer say the
+      rule may only be stricter. Only a needs review becomes a fail where the law makes two exits certain; no pass is
+      added.'
 - id: general.bc_table_1020_2_h1_h2_h3
   kind: rule
   topic: means_of_egress

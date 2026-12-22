@@ -551,6 +551,7 @@ occupancy_group:
   - general.bc_1019_3_exit_access_stairway_enclosure
   - general.bc_1019_4_exit_access_stairways_groups_i2_i3
   - general.bc_1020_3_corridor_capacity
+  - general.bc_1020_5_dead_end
   - general.bc_1020_5_dead_end_other_groups
   - general.bc_1020_5_other_occupancies
   - general.bc_1023_2_exit_enclosure_walls_rating
@@ -1631,6 +1632,7 @@ emergency_escape_openings_1031:
   unit: yes_no
   needed_by:
   - general.bc_table_1006_3_4_1__r2_dwelling_units
+  - general.bc_1020_5_dead_end_other_groups
   - general.bc_table_1006_3_4_2__h_i_r
 occupied_outdoor_areas:
   meaning: 'The building has outdoor areas accessible to and usable by its occupants (2025 BCNYS 1004.7: yards, patios, occupiable
