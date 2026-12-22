@@ -568,10 +568,18 @@ class _Floor:
         if self.out(rid):
             return got
         # a room with no door out of its own (a back office, its closet): only the rooms that can't leave without it
+        # and none through a dead end: people leave through this room only where something lies beyond it for them (a
+        # door of its own to no room, or rooms on its far side with a door that may lead out); a store room between a
+        # kitchen and a deeper store carries the deeper store's people, never the kitchen's
+        may_lead = lambda x: any(n is None or not inner(n) for _, n in self.of.get(x, []) if n != rid)
+        mine = any(n is None for _, n in self.of.get(rid, []))
         free = set()
         for o in got:
             near = reach(o, without=rid) | {o}
             if any(self.out(n) for x in near for _, n in self.of.get(x, []) if n and n != rid and n not in self.crossed):
+                free.add(o)
+            elif not mine and not any(may_lead(x) for x in got - near) and \
+                    not any(n and n not in near and not inner(n) for _, n in self.of.get(rid, [])):
                 free.add(o)
         return got - free
 
@@ -584,6 +592,15 @@ class _Floor:
             if host not in self.crossed and self.uses.get(host) not in BEYOND and rid not in self.crossed:
                 return host
         return None
+
+
+def _to_do(problem: str, picked: bool) -> str:
+    """What the architect can do about a reason the route code gives in its own terms (corners, rings, clear edges)."""
+    if not any(w in problem for w in ("within 12 in of a corner", "has no route to the exit door", "no clear edge", "shut in")):
+        return ""
+    return (" What to do: " + ("move the point measured from away from the corner, or " if picked else "") +
+            "check the room's walls close with no gap or sliver at a corner, that each of its doors sits in its wall, and that "
+            "nothing fixed (casework, a column) boxes in part of the floor; then check again.")
 
 
 def _hash(obj) -> str:
@@ -692,7 +709,9 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                 elif not mine_doors:
                     problem = "No door found: Gordium reads a door from the rooms Revit says it opens from and to."
                 elif serves and people is None:
-                    problem = "A room reached only through this one has no people count yet (Step 05): their people leave through here (§1004.2.1)."
+                    lacking = [names.get(x, "a room") for x in serves if own.get(x, (None,))[0] is None]
+                    problem = (f"{', '.join(lacking[:4]) or 'A room'}, reached only through this one, {'has' if len(lacking) < 2 else 'have'} no people count yet "
+                               "(Step 05): their people leave through here (§1004.2.1).")
                 elif not to_corridor and not lobby and direct:
                     kind, mine_out = "direct", direct      # it has reached an exit at its own door: the walk to that door
                 elif not to_corridor and not lobby and unknown and not host:
@@ -752,7 +771,7 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                         problem, more, card["measuring"] = "Still measuring: Gordium is working through the rooms.", True, True
                     else:
                         if got.get("problem"):
-                            problem = got["problem"] + (asked if got.get("one_way") else "")
+                            problem = got["problem"] + _to_do(got["problem"], card["start"] != "far") + (asked if got.get("one_way") else "")
                             if kind == "through":
                                 unmeasured, problem = (f"It opens only through {names.get(host, 'another room')}, and its path, which runs on "
                                                        f"through there, was not measured ({problem}): a person's check."), None
@@ -797,6 +816,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
         v = verdict(group=group, people=people, system=system, used_ft=used, doors=card["doors"], unoccupied=card["unoccupied"],
                     confirmed=card["confirmed"], mixed=mixed, use=r.use, review=review, area=r.area, problem=problem, setup_problem=setup_problem, unmeasured=unmeasured)
         lim = v.pop("limit")
+        if people is None and serves and own.get(r.id, (None,))[0] is not None and problem and v["k"] == "input" and "for this room" in v["why"]:
+            v["why"] = problem                         # its own count is there: the one missing is a room's that leaves through it
         card.update(v)
         card["can_confirm"] = card["stop"] is not None and not card.pop("direct", False)
         card["limit"] = None if lim is None else {"most": lim.most, "feet": lim.best, "row": lim.row, "column": lim.column,

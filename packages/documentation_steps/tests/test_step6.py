@@ -892,3 +892,67 @@ def test_a_room_measured_to_its_own_outside_door_never_says_to_the_corridor():
     click(rd, key="way", door="d", value=True)
     note = card(rd, r)["note"]
     assert "2 doors: measured to the door ticked as leading to an exit." in note and "corridor" not in note
+
+
+def europa_stores(cold_cuts_use="storage"):
+    """Europa restaurant's back of house as read in the Revit run (steps_01_07/europa_restaurant, 088_step6_after_step7_read):
+    Commercial Kitchen (7) has Door 26 to no room; Door 21 joins it to Vegetables (12), Door 22 joins Vegetables to
+    Meat (13), and Cold Cuts (14) lies behind Meat. Cold Cuts had no use, so Step 05 gave it no count."""
+    kitchen, veg, meat = office("Commercial Kitchen", people=6), office("Vegetables", people=1), office("Meat", people=1)
+    cold = office("Cold Cuts", people=1) if cold_cuts_use else room("Cold Cuts", use=None, area=94.9, group=None)
+    rd, kitchen, c = on_a_corridor(kitchen, extra_rooms=[veg, meat, cold])
+    plan = rd["floors"][0]
+    plan["doors"] = [door("26", (20.25, 7), kitchen, None), door("21", (10, -0.25), kitchen, veg), door("22", (10, -15.75), veg, meat),
+                     door("23", (10, -31.25), meat, cold)]
+    plan["rooms"] += [geo(veg, rect(0, -15.5, 20, -0.5)), geo(meat, rect(0, -31, 20, -16)), geo(cold, rect(0, -46.5, 20, -31.5))]
+    return rd, kitchen, veg, meat, cold
+
+
+def test_a_room_with_its_own_count_names_the_room_behind_it_that_has_none():
+    """Revit run of steps 01 to 07, D5: Step 05 counts Vegetables (12) as 1 and Step 06 said "No people count yet for
+    this room". The count missing is Cold Cuts (14)'s, which leaves through Meat and Vegetables: the card says so."""
+    rd, kitchen, veg, meat, cold = europa_stores(cold_cuts_use=None)
+    for r in (veg, meat):
+        got = card(rd, r)
+        assert got["k"] == "input" and "for this room" not in got["why"], got["why"]
+        assert got["why"].startswith("Cold Cuts") and "reached only through this one, has no people count yet (Step 05)" in got["why"]
+    assert "No occupancy group yet" in card(rd, cold)["why"]                         # the room that has none says so itself
+
+
+def test_a_dead_end_store_room_never_carries_the_kitchens_people():
+    """The same rooms with every count there: Vegetables carries Meat and Cold Cuts (they leave through it), never the
+    kitchen, which doesn't leave through a room that leads nowhere."""
+    rd, kitchen, veg, meat, cold = europa_stores()
+    assert (card(rd, veg)["people"], card(rd, meat)["people"], card(rd, cold)["people"]) == (3, 2, 1)
+    assert card(rd, kitchen)["people"] == 9                                           # all three leave through the kitchen
+
+
+def test_the_route_codes_own_reasons_say_what_the_architect_can_do():
+    """Revit run, D5: "a point within 12 in of a corner has no walk ... rings' clear edge" tells an architect nothing to do."""
+    for why in ("Gordium couldn't measure it: a point within 12 in of a corner has no walk on the floor out to its rings' clear edge.",
+                "Gordium couldn't measure it: part of the floor has no route to the exit door Door 3 (a path 12 in clear of every corner)."):
+        said = exit_limits._to_do(why, False)
+        assert said.startswith(" What to do: check the room's walls close") and "move the point" not in said
+        assert "move the point measured from away from the corner" in exit_limits._to_do(why, True)
+    assert exit_limits._to_do("Still measuring: Gordium is working through the rooms.", True) == ""
+
+
+def test_a_door_that_cant_be_placed_is_said_on_its_room_never_dropped():
+    """Revit run, D4: a door the add-in can't place (a curtain-wall door with no box) is listed with no place."""
+    rd, r, c = on_a_corridor()
+    rd["floors"][0]["doors"][0]["at"] = None
+    got = card(rd, r)
+    assert got["k"] == "input" and "A door of the room couldn't be read. Door d: where it stands isn't read" in got["why"]
+
+
+def test_the_add_in_reads_a_doors_width_from_its_type_and_the_doors_step_07_reads():
+    """Revit run, D1 and D4, as far as they can be held without Revit: the width is the first of the door's and its
+    type's parameters that has a value (an instance parameter that is there and empty no longer hides the type's), and
+    a door is read on the floor of the rooms it joins, a curtain-wall door at the middle of its box."""
+    from pathlib import Path
+    src = (Path(__file__).parents[3] / "apps/revit_documentation/src/ExitPlanRead.cs").read_text(encoding="utf-8")
+    assert '["width_ft"] = Length(d, BuiltInParameter.DOOR_WIDTH, BuiltInParameter.FAMILY_WIDTH_PARAM, "Width")' in src
+    assert "foreach (var e in new Element?[] { d, d.Symbol })" in src and "HasValue: true } && q.AsDouble() > 0" in src
+    assert "d.get_Parameter(BuiltInParameter.DOOR_WIDTH) ??" not in src
+    assert "d.LevelId != level.Id" not in src and "DoorLevel(d, from, to, on) != level.Id" in src
+    assert "d.get_BoundingBox(null) is { } box ? (box.Min + box.Max) / 2" in src and "d.Location is not LocationPoint" not in src
