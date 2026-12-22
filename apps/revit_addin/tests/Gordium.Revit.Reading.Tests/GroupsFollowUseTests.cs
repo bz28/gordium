@@ -219,4 +219,22 @@ public sealed class GroupsFollowUseTests
         Assert.Null(after.GroupsSetFor);
         Assert.Contains(SetupScreen.GroupsStaleKey, after.Needed);
     }
+
+    // ---- review round 3 ----------------------------------------------------------------------------------------------
+
+    [Fact]
+    public void Groups_ticked_again_as_they_were_and_saved_leave_nothing_to_hide_a_later_use_change()
+    {
+        var model = Model("multiple_family", "R-2", "multiple_family");
+        var draft = new SetupDraft();
+        draft.Choose(Marks.OccupancyGroups, "R-2");               // the same groups, ticked again
+        GroupsFollowUse.Confirm(SetupScreen.Build(model, [], Options, draft), draft);
+        var (writes, _) = SetupFacts.SaveWrites(model, draft, SetupScreen.Build(model, [], Options, draft));
+        Assert.DoesNotContain(writes, w => w.Mark == Marks.GroupsSetForUse);   // already kept for this use
+        Assert.Null(draft.Chosen(Marks.OccupancyGroups));
+        // the use changed to a hotel in Properties later in the session: asked again, never sent on R-2 unconfirmed
+        var later = SetupScreen.Build(Model("hotel_motel", "R-2", "multiple_family"), [], Options, draft);
+        Assert.NotNull(GroupsFollowUse.Stale(later, draft));
+        Assert.Contains(SetupScreen.GroupsStaleKey, later.Needed);
+    }
 }

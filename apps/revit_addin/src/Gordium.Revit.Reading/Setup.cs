@@ -643,6 +643,10 @@ public static class SetupFacts
         // the use the groups are ticked (or kept) for, beside them (GOD-64), worked out before the draft forgets the ticks
         var groupsFor = writes.Any(w => w.Mark == Marks.OccupancyGroups) || draft.Chosen(Marks.OccupancyGroups) is not null
             ? GroupsFollowUse.Write(screen, draft) : null;
+        // groups ticked here and confirmed for the use now (kept beside them now, or already): saved, so the form's own
+        // ticks go, never left to hide a use changed later in Properties (review rounds 1 and 3)
+        var groupsKept = draft.Chosen(Marks.OccupancyGroups) is not null && GroupsFollowUse.Stale(screen, draft) is null
+                         && screen.Fields.FirstOrDefault(f => f.Mark == Marks.OccupancyGroups) is { } gf && draft.Writes([gf]).Problems.Count == 0;
         if (groupsFor is not null)
             writes = [.. writes, groupsFor];
         // groups written while they wait to be confirmed for the use now: the use kept beside them is cleared, so they
@@ -654,7 +658,7 @@ public static class SetupFacts
             draft.Forget(w.Mark);
         // confirmed and kept: the form's own ticks go too, so a use changed later (in Properties) asks for them again,
         // never hidden behind a choice left in the form (review round 1)
-        if (groupsFor is not null)
+        if (groupsKept)
             draft.Forget(Marks.OccupancyGroups);
         draft.Forget(Marks.GroupsSetForUse);
         if (writes.Any(w => w.Mark == Marks.StreetEdge))
