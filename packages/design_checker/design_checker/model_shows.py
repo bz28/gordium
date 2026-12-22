@@ -29,7 +29,10 @@ from model_measurement.interior import has_none, none_readings
 from model_measurement.interior.through_floors import _feet, _levels, levels_below_rooms, \
     stairs_through_floors
 
-from model_measurement.routes import _levels_listed
+from model_measurement.interior import may_be_more_stories
+from model_measurement.interior.read import Reader
+from model_measurement.interior.through_floors import HALF_STORY_FT
+from model_measurement.routes import _above_the_ground, _levels_listed
 from model_measurement.routes.story_place import ground_of
 
 from . import code_scope, egress
@@ -121,6 +124,7 @@ def _stories_said(interior: dict, facts: dict) -> str | None:
 
 
 MAY_BE_MANY = "The building may have more than one story"
+STORY_APART_IN = HALF_STORY_FT * 12      # floors of rooms farther apart than this are two stories (through_floors)
 NO_STAIRS_SAID = "the model says there are no stairs, yet "
 
 
@@ -167,8 +171,16 @@ def _many_stories(interior: dict, facts: dict, said: str | None) -> str | None:
         shown = " and ".join(names) if len(names) <= 3 else ", ".join(names[:3]) + f" and {len(names) - 3} more"
         return (f"the model lists {len(names)} levels ({shown}), each may be a story (mark a roof or datum level "
                 "Gordium: Not a story)")
-    refused = egress.no_stairs_refused({**interior, "stairs": []}, facts, ground_of(facts, None))
-    return _why_many(refused) if refused else None
+    # the story part of the egress check's own reading (interior.may_be_more_stories: rooms', enclosed spaces' and
+    # story outlines' levels, a level or height that can't be read, floors a story apart), never its landing or step
+    # reasons (a step to grade or between rooms is no floor: the orchestrator's round 5 on #603); and the routes'
+    # floors a story from the ground stated (routes._above_the_ground)
+    reader = Reader(interior.get("units"))
+    if refused := may_be_more_stories(interior, reader, None, apart=STORY_APART_IN):
+        return _why_many(refused)
+    if _above_the_ground(interior, reader, ground_of(facts, None)):
+        return "its floors stand a story's height from the ground stated"
+    return None
 
 
 def shown(interior, facts: dict | None, place=None) -> dict:

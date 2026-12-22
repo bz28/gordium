@@ -149,6 +149,85 @@ def _inches(v: float) -> str:
     return _INCHES.get(v, f"{v:g}")
 
 
+def _story_reading(whole, reader, stated_stories=None, apart=SAME_FLOOR):
+    """(why the building may have more than one story, or None; its floors as (height in inches, whose), or None where
+    the description isn't a mapping): the stated count, a level that can't be read, rooms, enclosed spaces or story
+    outlines on two or more levels, a floor or level height that can't be read, or floors more than `apart` inches
+    apart (_stairs_against_floors: SAME_FLOOR, a step; may_be_more_stories' callers: a story's height)."""
+    count, said = stated_stories if isinstance(stated_stories, tuple) else \
+        (stated_stories, "the check gives the building {n} stories")
+    if (type(count) is int or type(count) is float and math.isfinite(count)) and count >= 2:   # any whole number
+        n = str(count) if type(count) is int else f"{count:g}"
+        return Stop("stairs_none_several_floors", what=said.format(n=n)).reason, None
+    if not isinstance(whole, dict):
+        return None, None
+    rooms = [r for r in whole.get("rooms") if isinstance(r, dict)] if isinstance(whole.get("rooms"), list) else []
+    spaces = [u for u in whole.get("unknown_spaces") if isinstance(u, dict)] \
+        if isinstance(whole.get("unknown_spaces"), list) else []
+    # each story's exterior walls (`story_outlines`, the Building Code's description): a story drawn with no room
+    # placed yet is a floor too (the merge with #231's stair rules: upper walls drawn, rooms not yet)
+    outlines = [o for o in whole.get("story_outlines") if isinstance(o, dict)] \
+        if isinstance(whole.get("story_outlines"), list) else []
+    odd = next((p for p in rooms + spaces + outlines if p.get("level") is not None and _level_id(p["level"]) is None),
+               None)
+    if odd is not None:                    # a level given that can't be read may be another floor (round 3)
+        return Stop("stairs_none_several_floors", what=f"{name_of(odd)}'s level can't be read, so it may be on "
+                                                       "another floor").reason, None
+    on_rooms = {_level_id(r.get("level")) for r in rooms} - {None}
+    levels = on_rooms | ({_level_id(u.get("level")) for u in spaces + outlines} - {None})
+    listed = {}                        # the description's levels by id (`levels`: {id, name, elevation})
+    for lv in whole.get("levels") if isinstance(whole.get("levels"), list) else []:
+        if isinstance(lv, dict) and _level_id(lv.get("id")) is not None:
+            listed[lv["id"]] = lv
+    if len(levels) > 1:
+
+        def named(level_id):
+            lv = listed.get(level_id) or {}
+            name = lv.get("name") if isinstance(lv.get("name"), str) and lv["name"].strip() else str(level_id)
+            z = lv.get("elevation")
+            return (0, z, name) if type(z) in (int, float) and math.isfinite(z) else (1, 0, name)
+        order = [n for _, _, n in sorted(named(lv) for lv in levels)]
+        shown = " and ".join(order) if len(order) <= 3 else ", ".join(order[:3]) + f" and {len(order) - 3} more"
+        who = "its rooms are" if levels == on_rooms else \
+            "its rooms, and enclosed spaces with no room drawn, are" if not outlines else \
+            "its rooms, enclosed spaces with no room drawn and stories' exterior walls are"
+        return Stop("stairs_none_several_floors", what=f"{who} on {len(order)} levels ({shown})").reason, None
+    floors = []
+    # a room with no floor given, or an enclosed space, stands at its level's height where `levels` gives one (rounds
+    # 3 and 4): a height given that can't be read may be another floor, as a room's floor that can't be
+    for p in spaces + [r for r in rooms if r.get("floor_elevation") is None]:
+        lv = listed.get(_level_id(p.get("level"))) if _level_id(p.get("level")) is not None else None
+        if lv is None or lv.get("elevation") is None:
+            continue
+        try:
+            floors.append((reader.length(lv["elevation"], "a level's elevation"), name_of(p)))
+        except Stop:
+            return Stop("stairs_none_several_floors", what=f"the height of {name_of(p)}'s level can't be read, so "
+                                                           "it may be on another floor").reason, None
+    for r in rooms:
+        if r.get("floor_elevation") is None:
+            continue
+        try:
+            floors.append((floor_elevation(r, reader), name_of(r)))
+        except Stop:
+            return Stop("stairs_none_several_floors", what=f"{name_of(r)}'s floor height can't be read, so it may "
+                                                           "be on another floor").reason, None
+    if floors:
+        (low, low_name), (high, high_name) = min(floors), max(floors)
+        if high - low > apart:
+            return Stop("stairs_none_several_floors", what=f"its rooms' floors are at different heights ({low_name}'s "
+                                                           f"at {tidy(low):g} in, {high_name}'s at {tidy(high):g} "
+                                                           "in)").reason, None
+    return None, floors
+
+
+def may_be_more_stories(whole, reader, stated_stories=None, apart=SAME_FLOOR) -> str | None:
+    """Why the building may have more than one story, in _stairs_against_floors' words, or None: its story part alone
+    (never the landing or the ground's), shared with Setup's "what the model shows" (design_checker.model_shows, with
+    `apart` a story's height), so the two read one building alike (the orchestrator's round 5 on #603)."""
+    return _story_reading(whole, reader, stated_stories, apart)[0]
+
+
 def _stairs_against_floors(whole, reader, stated_stories=None, landing=HOUSE_LANDING) -> str | None:
     """Why "no stairs" (an empty list of stairs) can't be taken beside what the description shows, or None. A stair
     or a ramp joins floors, or each floor has its own way out at grade, which the model doesn't show, so where the
@@ -169,70 +248,11 @@ def _stairs_against_floors(whole, reader, stated_stories=None, landing=HOUSE_LAN
     - the check gives two or more stories (`stated_stories`: a count, or (count, whose words with {n}),
       design_checker.egress._stated_stories).
     Rooms with neither level nor floor given show nothing against it (not given is never a second floor)."""
-    count, said = stated_stories if isinstance(stated_stories, tuple) else \
-        (stated_stories, "the check gives the building {n} stories")
-    if (type(count) is int or type(count) is float and math.isfinite(count)) and count >= 2:   # any whole number
-        n = str(count) if type(count) is int else f"{count:g}"
-        return Stop("stairs_none_several_floors", what=said.format(n=n)).reason
-    if not isinstance(whole, dict):
-        return None
-    rooms = [r for r in whole.get("rooms") if isinstance(r, dict)] if isinstance(whole.get("rooms"), list) else []
-    spaces = [u for u in whole.get("unknown_spaces") if isinstance(u, dict)] \
-        if isinstance(whole.get("unknown_spaces"), list) else []
-    # each story's exterior walls (`story_outlines`, the Building Code's description): a story drawn with no room
-    # placed yet is a floor too (the merge with #231's stair rules: upper walls drawn, rooms not yet)
-    outlines = [o for o in whole.get("story_outlines") if isinstance(o, dict)] \
-        if isinstance(whole.get("story_outlines"), list) else []
-    odd = next((p for p in rooms + spaces + outlines if p.get("level") is not None and _level_id(p["level"]) is None),
-               None)
-    if odd is not None:                    # a level given that can't be read may be another floor (round 3)
-        return Stop("stairs_none_several_floors", what=f"{name_of(odd)}'s level can't be read, so it may be on "
-                                                       "another floor").reason
-    on_rooms = {_level_id(r.get("level")) for r in rooms} - {None}
-    levels = on_rooms | ({_level_id(u.get("level")) for u in spaces + outlines} - {None})
-    listed = {}                        # the description's levels by id (`levels`: {id, name, elevation})
-    for lv in whole.get("levels") if isinstance(whole.get("levels"), list) else []:
-        if isinstance(lv, dict) and _level_id(lv.get("id")) is not None:
-            listed[lv["id"]] = lv
-    if len(levels) > 1:
-
-        def named(level_id):
-            lv = listed.get(level_id) or {}
-            name = lv.get("name") if isinstance(lv.get("name"), str) and lv["name"].strip() else str(level_id)
-            z = lv.get("elevation")
-            return (0, z, name) if type(z) in (int, float) and math.isfinite(z) else (1, 0, name)
-        order = [n for _, _, n in sorted(named(lv) for lv in levels)]
-        shown = " and ".join(order) if len(order) <= 3 else ", ".join(order[:3]) + f" and {len(order) - 3} more"
-        who = "its rooms are" if levels == on_rooms else \
-            "its rooms, and enclosed spaces with no room drawn, are" if not outlines else \
-            "its rooms, enclosed spaces with no room drawn and stories' exterior walls are"
-        return Stop("stairs_none_several_floors", what=f"{who} on {len(order)} levels ({shown})").reason
-    floors = []
-    # a room with no floor given, or an enclosed space, stands at its level's height where `levels` gives one (rounds
-    # 3 and 4): a height given that can't be read may be another floor, as a room's floor that can't be
-    for p in spaces + [r for r in rooms if r.get("floor_elevation") is None]:
-        lv = listed.get(_level_id(p.get("level"))) if _level_id(p.get("level")) is not None else None
-        if lv is None or lv.get("elevation") is None:
-            continue
-        try:
-            floors.append((reader.length(lv["elevation"], "a level's elevation"), name_of(p)))
-        except Stop:
-            return Stop("stairs_none_several_floors", what=f"the height of {name_of(p)}'s level can't be read, so "
-                                                           "it may be on another floor").reason
-    for r in rooms:
-        if r.get("floor_elevation") is None:
-            continue
-        try:
-            floors.append((floor_elevation(r, reader), name_of(r)))
-        except Stop:
-            return Stop("stairs_none_several_floors", what=f"{name_of(r)}'s floor height can't be read, so it may "
-                                                           "be on another floor").reason
+    why, floors = _story_reading(whole, reader, stated_stories)
+    if why or floors is None:
+        return why
     if floors:
         (low, low_name), (high, high_name) = min(floors), max(floors)
-        if high - low > SAME_FLOOR:
-            return Stop("stairs_none_several_floors", what=f"its rooms' floors are at different heights ({low_name}'s "
-                                                           f"at {tidy(low):g} in, {high_name}'s at {tidy(high):g} "
-                                                           "in)").reason
         below, above = landing
         grounds = _grounds(whole, reader)
         if grounds is None:

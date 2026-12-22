@@ -37,9 +37,11 @@ uses (GOD-85: about 51 rules).
      (the orchestrator's review, round 3: simple and safe over clever): **a building that has, or may have, more than
      one story shows Shafts "may be"**, whatever its stairs: a count of more than one (the architect's, the place's,
      at most, or one that can't be read; a half story counts), two or more levels listed and not marked no story, or
-     wherever the egress check doesn't take "no stairs" (`egress.no_stairs_refused`, the description read as saying
-     it: every room's, enclosed space's and story outline's level, a level that can't be read, the floors' and the
-     ground's heights), so Shafts and the egress check share one reading of "may have more than one story" (round 4).
+     the story part of the egress check's own reading of "no stairs" (`interior.may_be_more_stories`, which
+     `_stairs_against_floors` calls too: every room's, enclosed space's and story outline's level, a level or height
+     that can't be read, floors a story apart; never its landing or step reasons, rounds 4 and 5), or floors a story
+     from the ground stated (`routes._above_the_ground`), so Shafts and the egress check share one reading of "may
+     have more than one story".
      The words give the reason: the count, the levels listed ("mark a roof or datum level Gordium: Not a story"), or
      the egress check's own reason. An enclosed exit stair doesn't clear it: whether every opening through a floor is enclosed
      is the architect's one click. Its words: "{N}-story building: a stair, shaft or opening may run through a floor;
