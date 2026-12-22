@@ -58,6 +58,23 @@ public static class CalmPane
                                           + string.Join(" · ", new[] { b.Note, b.Line }.Where(w => !string.IsNullOrWhiteSpace(w))))];
     }
 
+    /// <summary>The headline's split in the calm pane's words. Of the whole check with its <paramref name="work"/>, the
+    /// architect review count is the button's (<see cref="RuleWork.ForReview"/>), and the rules of a law that didn't run,
+    /// which the headline counts among those to confirm and no button does, are said apart (review round 3: "2 rules are
+    /// for architect review" beside the button's 1).</summary>
+    private static string Split(System.Text.RegularExpressions.Match m, bool whole, RuleWork? work)
+    {
+        static string Rules(int n) => n == 1 ? "1 rule" : $"{n} rules";
+        var you = int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var check = int.Parse(m.Groups[3].Value, System.Globalization.CultureInfo.InvariantCulture);
+        var first = $"{Rules(you)} {m.Groups[2].Value} {(whole ? "input" : "something from you")}";
+        var review = whole && work is { Told: true } && work.ForReview.Count < check ? work.ForReview.Count : check;
+        var down = check - review;
+        var second = $"{Rules(review)} {(review == 1 ? "is" : "are")} for architect review";
+        return down == 0 ? $"{first} and {second}"
+            : $"{first}, {second} and {Rules(down)} {(down == 1 ? "is" : "are")} of a law that didn't run";
+    }
+
     /// <summary>Whether the views are of the whole check (every check set on): only then do its sentence's counts say the
     /// buttons' numbers.</summary>
     public static bool Whole(ResultViewsModel views) => (views ?? throw new ArgumentNullException(nameof(views))).Sets is not { IsAll: false };
@@ -440,7 +457,7 @@ public static class CalmPane
         if (model.Views is not { } views)
             return model.Headline;
         var said = ResultViews.InView(ResultViews.HeadlineOf(views, fields, draft), ResultsViewKind.Topics, views.Sets is not null);
-        return Calmed(said, Verdict(model, checkedAt).Title == ComplyTitle, Whole(views));
+        return Calmed(said, Verdict(model, checkedAt).Title == ComplyTitle, Whole(views), views.Work);
     }
 
     /// <summary>Details' counts (GOD-121: rules everywhere, the buttons' numbers): of the whole check, the verdict line's
@@ -456,8 +473,11 @@ public static class CalmPane
         if (!Whole(v))
             return v.Summary;
         var open = CountLine(v.Work);
+        // the first count names rules: the open part's, where it has one (a book not checked or a law that didn't run
+        // alone names none: review round 3)
+        var named = System.Text.RegularExpressions.Regex.IsMatch(open, @"\d+ rules?\b");
         var settled = RuleCounts.Said.Select(s => v.Work.Settled.FirstOrDefault(t => t.Verdict == s)).OfType<RuleTally>()
-                                     .Select((t, i) => RuleCounts.Words(t, first: open.Length == 0 && i == 0));
+                                     .Select((t, i) => RuleCounts.Words(t, first: !named && i == 0));
         return string.Join(" · ", new[] { open }.Where(w => w.Length > 0).Concat(settled));
     }
 
@@ -474,7 +494,7 @@ public static class CalmPane
     /// pass word: "Nothing fails yet." left off, "Nothing fails and nothing needs review" said as "Nothing needs review",
     /// "Every result Gordium checked complies." as "Nothing is open in the topics shown.", and any other "complies" as
     /// "meets the code".</summary>
-    public static string Calmed(string words, bool mayComply, bool whole = true)
+    public static string Calmed(string words, bool mayComply, bool whole = true, RuleWork? work = null)
     {
         ArgumentNullException.ThrowIfNull(words);
         // the split of the rules in review, said as rules in the filters' words (GOD-121: "818 rules need input and 226
@@ -483,9 +503,7 @@ public static class CalmPane
         // not the buttons' (every rule), in words of its own, never the filters' names over other numbers (review round 2)
         var s = System.Text.RegularExpressions.Regex.Replace(words,
             @"\b(\d+) (needs?) something from you and (\d+) (is|are) for you to confirm against the code",
-            m => $"{m.Groups[1].Value} {(m.Groups[1].Value == "1" ? "rule" : "rules")} {m.Groups[2].Value} {(whole ? "input" : "something from you")} and " +
-                 $"{m.Groups[3].Value} {(m.Groups[3].Value == "1" ? "rule" : "rules")} {m.Groups[4].Value} for architect review",
-            System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+            m => Split(m, whole, work), System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
         s = s.Replace("for you to confirm against the code", "for architect review", StringComparison.Ordinal);
         if (mayComply)
             return s;

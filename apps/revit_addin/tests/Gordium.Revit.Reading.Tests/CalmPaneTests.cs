@@ -322,6 +322,33 @@ public sealed class CalmPaneTests
         Assert.Equal("1 law didn't run", downV.Line);
     }
 
+    /// <summary>GOD-121 review round 3: the sentence's "for architect review" is the button's count, a law that didn't run
+    /// said apart (it counted among those to confirm: "2 rules are for architect review" beside the button's 1); and
+    /// Details' first count names rules where the verdict's line names none (a book not checked, a law that didn't run).</summary>
+    [Fact]
+    public void The_sentence_says_the_buttons_numbers_and_details_names_rules_once()
+    {
+        var waiting = UxAnswers.Item("egress.waiting", "needs_review");
+        waiting["law_key"] = "egress";
+        var r = Answer("needs_review", In("zoning", UxAnswers.Item("c1", "complies")), In("zoning", UxAnswers.Item("q1", "needs_review"), "mark"),
+                       In("zoning", UxAnswers.Item("h1", "needs_review"), "confirm"), waiting);
+        var m = Model(r, CheckSetChoice.All);
+        Assert.Equal("1 rule needs input · 1 for architect review · 1 law didn't run", CalmPane.Verdict(m, At).Line);
+        var sentence = CalmPane.DetailsSentence(m, null, null, At);
+        Assert.Contains("1 rule needs input, 1 rule is for architect review and 1 rule is of a law that didn't run", sentence, StringComparison.Ordinal);
+        // the Summary says the same, its counts line Details' own
+        var html = ComplianceSummary.Html(m, "House", At, At);
+        Assert.Contains(System.Net.WebUtility.HtmlEncode("1 rule is for architect review and 1 rule is of a law that didn't run"), html, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"counts\" class=\"muted\">" + System.Net.WebUtility.HtmlEncode(CalmPane.Calmed(CalmPane.DetailsLine(m), false)) + "</p>", html, StringComparison.Ordinal);
+        // a book not checked alone before the settled rules: those name rules
+        var zoning = In("zoning", UxAnswers.Item("zoning.not_checked", "not_checked", name: "Local zoning: not checked"));
+        zoning["code_not_checked"] = true;
+        zoning["reason"] = "no zoning rulebook here";
+        zoning["rule"] = "—";
+        var calm = Model(Answer("needs_review", zoning, In("escape_windows", UxAnswers.Item("c1", "complies")), In("escape_windows", UxAnswers.Item("c2", "complies"))), CheckSetChoice.All);
+        Assert.Equal("Local zoning: not checked · 2 rules comply", CalmPane.DetailsLine(calm));
+    }
+
     // ---- stale -----------------------------------------------------------------------------------------------------
 
     [Fact]

@@ -46,7 +46,7 @@ public sealed class ComplianceSummaryTests
         Assert.Contains("<p id=\"state\"><b>" + WebUtility.HtmlEncode(verdict.Title) + "</b></p>\n<p id=\"verdict-counts\">" +
                         WebUtility.HtmlEncode(verdict.Line) + "</p>\n<p id=\"scope\" class=\"muted\">" + WebUtility.HtmlEncode(CalmPane.ScopeLine(views)!) +
                         "</p>\n<p id=\"headline\">" + WebUtility.HtmlEncode(top) + "</p>", html, StringComparison.Ordinal);
-        Assert.Contains("<p id=\"counts\" class=\"muted\">" + WebUtility.HtmlEncode(CalmPane.Calmed(views.Summary, false)) + "</p>", html, StringComparison.Ordinal);
+        Assert.Contains("<p id=\"counts\" class=\"muted\">" + WebUtility.HtmlEncode(CalmPane.Calmed(CalmPane.DetailsLine(model), false)) + "</p>", html, StringComparison.Ordinal);
         // safety rule 2: no pass word at the top while anything is open
         foreach (var w in CalmPane.PassWords)
             Assert.DoesNotContain(w, html[html.IndexOf("<p id=\"state\"", StringComparison.Ordinal)..html.IndexOf("<p id=\"counts\"", StringComparison.Ordinal)],
