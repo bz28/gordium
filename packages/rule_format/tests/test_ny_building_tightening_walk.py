@@ -62,6 +62,9 @@ DERIVED = ("occupancy_group", "occupancy_group_i4", "other_occupancy_present", "
            "stories_above_lowest_at_most", "no_level_below_exit_discharge", "no_intermediate_level",
            # and the most occupants any story can hold, read only by 1007.1.2's flag (test_greatest_story_load.py)
            "story_occupant_loads_at_most",
+           # and the most dwelling and sleeping units the building contains, read only by 907.2.9.1's flag (GOD-93;
+           # its own walk: test_ny_building_levels_flags.py)
+           "dwelling_units_at_most",
            # the stories an exit stairway may connect, read only by 1023.2's walls rule (no affected measure; its own
            # check is test_twelve_unit_eval.py's and the rule's worked examples)
            "stories_connected_most",

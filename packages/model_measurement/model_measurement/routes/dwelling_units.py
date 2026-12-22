@@ -105,6 +105,28 @@ def marked(story, items: dict) -> bool:
     return any(_given((items.get(rid) or {}).get(UNIT)) for rid in story.rooms)
 
 
+def drawn_apart(story, items: dict) -> frozenset:
+    """The rooms of the story that are each one room of a dwelling unit drawn as several rooms (GOD-93, 1016.2): every
+    room the story's unit marks give a name that two or more of its rooms carry, where the story is read whole (no
+    stop: no enclosed space without a room, no room or door left out, so no bedroom, bathroom or closet of the unit is
+    hidden from the routes) and its marks count (_marked raises no Stop: one name per room, the unit's rooms joined,
+    none of them an exit). Such a room is no whole unit drawn as one room: its unit's bedrooms, bathrooms and closets
+    are drawn as rooms of their own (the architect's statement, MARKED). Empty otherwise: a room marked alone, a
+    story with any stop, or marks that don't count leave each room as before (intervening.passed's
+    passed_unit_inside)."""
+    if story.stops or not marked(story, items):
+        return frozenset()
+    try:
+        names = {rid: _name((items.get(rid) or {}).get(UNIT), room.name) for rid, room in story.rooms.items()}
+    except Stop:
+        return frozenset()
+    by_unit = {}
+    for rid, name in names.items():
+        if name is not None:
+            by_unit.setdefault(name, set()).add(rid)
+    return frozenset(r for rooms in by_unit.values() if len(rooms) >= 2 for r in rooms)
+
+
 def _given(value) -> bool:
     return value is not None and not (isinstance(value, str) and not value.strip())
 
