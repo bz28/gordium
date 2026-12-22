@@ -3137,7 +3137,7 @@ def _space_ratio(story, room, access: dict, uses: dict | None = None) -> tuple:
     rooms: straight._exits) never measured apart, as the story's ratio never does (round 1 of #GOD-136's review).
 
     The area those doors serve is the room and every room whose way out may pass through it (a bedroom off a living
-    room, a closet: reached through its other doors, never past a corridor or an exit): with none, one figure, exact;
+    room, a closet: _served_rooms, never past a corridor or an exit): with none, one figure, exact;
     with some, two readings, the room alone (the most the ratio can be) and the room with them (the least), so a rule
     passes only on the larger area and fails only on the room alone (round 1: a lobby two rooms pass through read its
     doors 0.55 of its own diagonal apart, 0.21 of the area they serve). Fewer than two doors: 0 (parts.yaml), never
@@ -3190,26 +3190,38 @@ SPACE_RATIO_ALONE, SPACE_RATIO_WITH = "room_alone", "with_rooms_passing_through"
 
 
 def _served_rooms(story, room, access: set, uses: dict) -> set:
-    """The rooms whose way out may pass through `room`: reached from it by any of its doors (an exit access doorway's
-    room beyond too, whose people may come back through it to its other doorways: round 4 of the review), and on by
-    their doors and their openings without a door (passages: round 2, a room open to one behind it), never into a
-    corridor (shared circulation, its own way out), an exit (a door marked one) or outside;
-    a room reached keeps going (a closet off a bedroom off the living room). A room reached that has a way out of its
-    own is counted too: it may come through (the larger area, the cautious side). A room reached that isn't read
-    (a story read in part): Stop, never left out of the area (round 2)."""
-    got, todo = set(), [room.id]
-    while todo:
+    """The rooms whose way out may pass through `room`, or that lie just beyond its exit access doorways: reached from
+    it by its other doors and on by their doors and their openings without a door (passages: round 2 of the review,
+    a room open to one behind it), never into a corridor (shared circulation, its own way out), an exit (a door marked
+    one) or outside, a room reached keeping going (a closet off a bedroom off the living room); and the room just
+    beyond each of its exit access doorways (a hall with an exit of its own whose people may come back through it to
+    its other doorways: round 4), one room deep only (its own way on is the next room's figure: never the whole floor,
+    the focused review after round 4). A room reached that has a way out of its own is counted too: it may come
+    through (the larger area, the cautious side). A room reached that isn't read (a story read in part): Stop, never
+    left out of the area (round 2)."""
+    near = {}                                            # each room's neighbours: (room beyond, by an exit access door)
+    for d in story.doors.values():
+        if d.exit_kind:
+            continue
+        for a in d.sides:
+            for b in d.sides:
+                if a != b:
+                    near.setdefault(a, []).append((b, a == room.id and d.id in access))
+    for a, b, _ in story.passages:
+        near.setdefault(a, []).append((b, False))
+        near.setdefault(b, []).append((a, False))
+    got, went, todo = set(), {room.id}, [room.id]       # went: the rooms gone on from (one reached first beyond an
+    while todo:                                          # exit access doorway, then by another way: gone on from too)
         here = todo.pop()
-        beyond = [o for d in story.doors.values()
-                  if here in d.face and not d.exit_kind for o in d.sides]
-        beyond += [o for a, b, _ in story.passages if here in (a, b) for o in (a, b)]
-        for other in beyond:
-            if other in (here, room.id, OUTSIDE) or other in got or uses.get(other) == "corridor":
+        for other, beyond_doorway in near.get(here, ()):
+            if other in (room.id, OUTSIDE) or uses.get(other) == "corridor":
                 continue
             if story.rooms.get(other) is None:
                 raise Stop("space_ratio_unread", name=room.name)
             got.add(other)
-            todo.append(other)
+            if not beyond_doorway and other not in went:
+                went.add(other)
+                todo.append(other)
     return got
 
 

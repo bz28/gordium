@@ -200,3 +200,18 @@ def test_a_room_beyond_one_of_its_exit_access_doorways_counts_in_the_area_served
     got = {tuple(r["named"].items())[0][1]: r["value"] for r in p["readings"][SPACE_RATIO]}
     assert p["more"][SPACE_RATIO]["rooms_through"] == ["q"]
     assert got["with_rooms_passing_through"] == pytest.approx(9 / math.hypot(17, 41))
+
+
+def test_beyond_an_exit_access_doorway_one_room_deep_only():
+    """The focused review after round 4: the hall q beyond the lobby's doorway counts, but not a room beyond q (q2,
+    off q's far side): its way out is q's own figure, never the whole floor folded into the lobby's area."""
+    desc = lobby()
+    desc["rooms"] = [r for r in desc["rooms"] if r["id"] not in ("a1", "a2")]
+    desc["doors"] = [d for d in desc["doors"] if d["id"] not in ("x1", "x2")]
+    desc["rooms"] += [room("q", rect(0, 4.5, 16, 40), use="day_care", pass_through=True),
+                      room("q2", rect(0, 40.5, 16, 60), use="day_care")]
+    desc["doors"] += [door("dq", (8, 4.25), (1, 0), ("b", "q")),
+                      door("qx", (16.25, 30), (0, 1), ("q", "outside"), exit_id="Q"),
+                      door("q2d", (8, 40.25), (1, 0), ("q2", "q"))]
+    p = space(desc, "b")
+    assert p["more"][SPACE_RATIO]["rooms_through"] == ["q"]
