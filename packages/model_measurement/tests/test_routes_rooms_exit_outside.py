@@ -637,7 +637,9 @@ def test_a_story_with_no_way_straight_out_is_a_no():
     assert rooms_exit_outside(read(desc).stories["L1"], {r["id"]: r for r in desc["rooms"]}, desc.get("building"),
                               _stair_points(desc), _links_listed(desc), said) is False
     assert said == {"reading": NO_WAY_OUT_READING}
-    assert measure(desc)["parts"]["story"][0]["confirm"][OUTSIDE_FACT] == NO_WAY_OUT_READING
+    story = measure(desc)["parts"]["story"][0]                       # said beside the rows (rests_on), never a
+    assert story["rests_on"][OUTSIDE_FACT] == NO_WAY_OUT_READING     # `confirm`, which would make a pass needs
+    assert OUTSIDE_FACT not in (story.get("confirm") or {})          # review (review round 3)
     shared = row(("none", "marked", "marked"), ("wall", "wall"), corridor=[0, 1], function="residential", within=False)
     said = {}                                            # the shared-corridor "no" is the model's, no reading
     assert rooms_exit_outside(read(shared).stories["L1"], {r["id"]: r for r in shared["rooms"]}, shared["building"],

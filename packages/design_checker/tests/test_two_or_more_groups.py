@@ -302,6 +302,26 @@ def test_the_i4_dead_end_fails_only_where_i4_is_the_only_group():
                    corridor_story_first_above_or_below_grade=True) == "needs_review", sprinklers
 
 
+def test_the_upper_story_reading_is_said_beside_a_fail_and_never_unmakes_a_pass():
+    """Review round 3 of the #609 fixes: the measured "no" (no room exits directly outside) on Gordium's reading of
+    1006.3.4 item 2 (routes.NO_WAY_OUT_READING) rests the corridor's figure on that reading. A long dead end on an upper
+    office floor fails with the reading said beside it; a short one still passes (the reading can't change it)."""
+    from design_checker import each_part
+    from model_measurement.routes import NO_WAY_OUT_READING
+    def row(length):
+        corridor = {"id": "c1", "name": "C1", "measures": {
+            "corridor_dead_end_length": length, "corridor_dead_end_least_width": 5, "corridor_story_occupant_load": 60,
+            "corridor_story_rooms_exit_directly_outside": False, "corridor_story_first_above_or_below_grade": False,
+            "corridor_story_second_above_grade_plane": True},
+            "rests_on": {"corridor_story_rooms_exit_directly_outside": NO_WAY_OUT_READING}}
+        values = _values(occupancy_groups=["B"], **{**STATED, "sprinkler_system": "none"})
+        return each_part.check_parts([RULES["general.bc_1020_5_dead_end_other_groups"]], {"corridor": [corridor]},
+                                     values, BUILDING_KINDS)["rows"][0]
+    long, short = row(30), row(10)
+    assert long["outcome"] == "fail" and NO_WAY_OUT_READING in long["rests_on"]
+    assert short["outcome"] == "pass"
+
+
 def test_a_fail_under_every_group_says_a_line_alike_once():
     # Group M, not R-2: a sprinklered R-2 story may have a single exit (Table 1006.3.4(1) note a), so 1020.5 may not
     # apply to it and its row needs review (the citation audit, GOD-156)

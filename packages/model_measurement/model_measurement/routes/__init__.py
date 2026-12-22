@@ -629,8 +629,10 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
     try:
         said = {}
         sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed, said)
-        if said.get("reading"):                          # a "no" on Gordium's reading of item 2: said beside it
-            sp.setdefault("confirm", {})[OUTSIDE_FACT] = said["reading"]
+        if said.get("reading"):                          # a "no" on Gordium's reading of item 2: said beside the
+            sp.setdefault("rests_on", {})[OUTSIDE_FACT] = said["reading"]   # rows it moves (rests_on, as
+            # work_area.SHARED_HALLS: a "no" only ever lets a fail stand, never makes a pass, so a pass beside it
+            # mustn't become needs review as a `confirm` reading would make it: review round 3 of the #609 fixes)
     except Stop as s:
         sp["not_measured"][OUTSIDE_FACT] = s.reason
     try:
@@ -2744,7 +2746,7 @@ def _any_way_straight_out(story, groups, halls, stairs) -> bool:
     one) of the story to the outside, or a stair that may stand in a room of it that isn't an exit (a space's own stair
     down to its own door out: test_a_stair_within_a_space_on_the_shared_corridor_is_never_a_no). With neither, every
     way off the story is through an exit entered as a room (an exit stair's enclosure, an exit passageway): "no" on
-    Gordium's reading of item 2, said beside it to confirm (NO_WAY_OUT_READING): rooms at the level of exit
+    Gordium's reading of item 2, said beside it to confirm (NO_WAY_OUT_READING, as `rests_on`): rooms at the level of exit
     discharge, each with its own door straight outside. The same words, in the 2014 IBC's 1021.2 exception 1, were so
     read by Indiana's State Building Commissioner (written interpretation CEB-2019-31-2014 IBC-1021.2-Exc1, Indiana
     Register 2020-01-22, https://secure.in.gov/dhs/files/CEB-2019-31-2014-IBC-1021.2-Exc-1-Register-Publication.pdf):
