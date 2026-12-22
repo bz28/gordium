@@ -15103,13 +15103,13 @@ rules:
   review_when:
   - when: not (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
     reason: 'Short of 0.2 in for each occupant (0.15 in where a sprinkler system and a voice/alarm system are stated) for the
-      most it may serve. Not a fail: that figure is the most the door could carry, not a proven count; a door given as one
-      leaf may be the narrower opening of a pair with a mullion, whose other opening adds capacity; and smoke-protected or
-      open-air assembly seating has factors of its own (exceptions 2 and 3): to review.'
+      most it may serve. Not a fail: that figure is the most the door could carry, not a proven count; where the door is
+      one opening of a pair with a mullion, the other opening adds capacity; and smoke-protected or open-air assembly
+      seating has factors of its own (exceptions 2 and 3): to review.'
   - when: special_egress_spaces and (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
-    reason: 'Enough for the most occupants it may serve, in a building that may hold a covered or open mall (stated, or not
-      ruled out): a mall''s means of egress are sized for 402.8.2.1''s occupants, from the gross leasable area, which may be
-      more (402.8 governs over Chapter 10): to review.'
+    reason: 'Enough for the most occupants it may serve, but the building may hold a space the code gives its own egress
+      rules (stated, or not ruled out), a covered or open mall among them: a mall''s means of egress are sized for 402.8.2.1''s
+      occupants, from the gross leasable area, which may be more (402.8 governs over Chapter 10): to review.'
   - when: (building_has_ramps or exit_passageways) and (moe_door_clear_width >= moe_door_occupant_load * 0.2 or (moe_door_clear_width >= moe_door_occupant_load * 0.15 and occupancy_group in ["A-1", "A-2", "A-3", "A-4", "A-5", "B", "E", "F-1", "F-2", "I-1", "I-3", "I-4", "M", "R-1", "R-2", "R-3", "R-4", "S-1", "S-2", "U"] and (sprinklered_903_3_1_1 or (sprinklered_903_3_1_2 and occupancy_group in ["R-1", "R-2", "R-3", "R-4"])) and emergency_voice_alarm_system))
     reason: 'The door has enough, but the building may have a ramp or an exit passageway (stated, or not ruled out), whose
       capacity 1005.3.2 also asks and Gordium doesn''t measure: to review.'
@@ -15378,7 +15378,7 @@ rules:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Exception 1 counts an NFPA 13R system only in Groups R-1 to R-4 here: 0.2 in each, 40 in: to review.'
+    note: 'An NFPA 13R system counts in Group R; Group I-1 may use one only as a Condition 1 facility (903.2.6 exception 1), which isn''t stated: to review.'
   - given:
       occupancy_group: B
       assembly_fixed_seating: false
@@ -15438,7 +15438,7 @@ rules:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Short of 40 in on its stated clear width: to review (the pair''s two leaves together aren''t measured).'
+    note: 'Short of 40 in on its stated clear width: to review, not a fail (the load is the most it may serve).'
   - given:
       occupancy_group: B
       sprinklered_903_3_1_1: false
@@ -15504,7 +15504,7 @@ rules:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'A mall''s egress is sized for 402.8.2.1''s occupants, which may be more: to review.'
+    note: 'A space with its own egress rules may be in the building; a mall''s egress is sized for 402.8.2.1''s occupants, which may be more: to review.'
   - given:
       occupancy_group: B
       sprinklered_903_3_1_1: false
