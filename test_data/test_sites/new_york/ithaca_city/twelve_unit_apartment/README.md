@@ -96,7 +96,7 @@ risers and comply (the planted one reads 7.5 in and fails), and all four read th
 the stair rooms are read, the 5 stair rooms' common paths (Table 1006.2.1) and 7 doors' swings (1010.1.2.1) comply.
 Each story's exit count and exit separation (1007.1.1), the travel (1017.2), the single-exit limits (1006.3.4.1), the
 dead ends (1020.5), the other spaces' common paths and the bedrooms' escape opening rule (1031.2) need review while no
-stair is traced to its door out (finding 12; they complied, the planted dead ends failed, before merge train 2).
+stair is traced to its door out (finding 12; they complied, the planted dead ends failed, before merge train 2; they are since found not to be a 1020.5 violation, GOD-156).
 **No false pass**
 among the 18 measured egress rules and
 the 1005.7.1 flag worked by hand in `expected.yaml` (the answer's other rows weren't worked by hand; the reviewers'

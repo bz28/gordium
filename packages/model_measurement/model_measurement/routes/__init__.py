@@ -627,7 +627,10 @@ def _story_parts(story, uses, items, unknown, parts, r, building, stairs, listed
             sp["confirm"] = {m: words for m in READ_THROUGH}
     _story_areas(sp, whole, uses, [name_of(u) for u in unknown], items)
     try:
-        sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed)
+        said = {}
+        sp["measures"][OUTSIDE_FACT] = rooms_exit_outside(whole, items, building, stairs, listed, said)
+        if said.get("reading"):                          # a "no" on Gordium's reading of item 2: said beside it
+            sp.setdefault("confirm", {})[OUTSIDE_FACT] = said["reading"]
     except Stop as s:
         sp["not_measured"][OUTSIDE_FACT] = s.reason
     try:
@@ -2640,7 +2643,8 @@ OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 UNITS_FACT = "story_dwelling_units"
 
 
-def rooms_exit_outside(story, items: dict | None = None, building: dict | None = None, stairs=(), listed=()) -> bool:
+def rooms_exit_outside(story, items: dict | None = None, building: dict | None = None, stairs=(), listed=(),
+                       said: dict | None = None) -> bool:
     """Whether the story relies on BCNYS 1006.3.4 item 2 ("Rooms, areas and spaces complying with Section 1006.2.1 with
     exits that discharge directly to the exterior at the level of exit discharge, are permitted to have one exit or
     access to a single exit", p.317): every space on it has an exit of its own straight outside.
@@ -2719,9 +2723,19 @@ def rooms_exit_outside(story, items: dict | None = None, building: dict | None =
             unclear = unclear or Stop("outside_way_unclear", name=names)
     if unclear:
         if not _any_way_straight_out(story, groups, halls, stairs):
+            if said is not None:
+                said["reading"] = NO_WAY_OUT_READING
             return False
         raise unclear
     return True
+
+
+NO_WAY_OUT_READING = (
+    "Gordium's reading, to confirm: no room on this story exits directly outside (BCNYS 1006.3.4 item 2), since no "
+    "door or opening on it leads outside and its only ways off are exit stairs or passageways. Item 2 is read as "
+    "rooms at the level of exit discharge, each with its own door straight outside, as Indiana's State Building "
+    "Commissioner read the same words (CEB-2019-31-2014): a room whose own exit stair discharges outside on a lower "
+    "story is taken not to qualify. If one does, its story may have a single exit.")
 
 
 def _any_way_straight_out(story, groups, halls, stairs) -> bool:
@@ -2729,8 +2743,16 @@ def _any_way_straight_out(story, groups, halls, stairs) -> bool:
     "exits that discharge directly to the exterior at the level of exit discharge"): a door (or an opening that may be
     one) of the story to the outside, or a stair that may stand in a room of it that isn't an exit (a space's own stair
     down to its own door out: test_a_stair_within_a_space_on_the_shared_corridor_is_never_a_no). With neither, every
-    way off the story is through an exit entered as a room (an exit stair's enclosure, an exit passageway), so no
-    space on it has an exit of its own straight outside, whichever hall is whose: "no" (GOD-156, review round 1 of
+    way off the story is through an exit entered as a room (an exit stair's enclosure, an exit passageway): "no" on
+    Gordium's reading of item 2, said beside it to confirm (NO_WAY_OUT_READING): rooms at the level of exit
+    discharge, each with its own door straight outside. The same words, in the 2014 IBC's 1021.2 exception 1, were so
+    read by Indiana's State Building Commissioner (written interpretation CEB-2019-31-2014 IBC-1021.2-Exc1, Indiana
+    Register 2020-01-22, https://secure.in.gov/dhs/files/CEB-2019-31-2014-IBC-1021.2-Exc-1-Register-Publication.pdf):
+    "Having to leave story "A" in order to exit outside on story "B" eliminates story "A" from qualification", and "a
+    full story of exterior stairs ... is considered an exit, and exit discharge does not occur until the stairs have
+    been fully traversed". Another state's reading, not New York's: item 5.2 uses the same words for an upper dwelling
+    unit's own exit, so a suite whose own exit stair discharges outside may be read otherwise: hence a reading to
+    confirm, not a fact (GOD-156, review rounds of
     #609: an upper office floor read "not measured", so its long dead end could never fail). Every link the
     description gives was read on the story (links_read_here) before this is asked."""
     if any(OUTSIDE in d.sides for d in story.doors.values()):

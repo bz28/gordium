@@ -289,9 +289,12 @@ def test_the_i4_dead_end_fails_only_where_i4_is_the_only_group():
         return got[0]["outcome"]
     second = {"corridor_story_occupant_load": 20, "corridor_story_first_above_or_below_grade": False,
               "corridor_story_dwelling_units": 4}
+    # Groups I-4 and B with NFPA 13: the corridor may be the offices', where exception 2 gives 50 ft, so a 30 ft dead end
+    # needs review on the I-4 row's 20 ft (with 13R it would fail under both groups: a fail the rule can't yet tell,
+    # known and said in the PR, never a false one)
+    assert row(["I-4", "B"], "nfpa_13", corridor_story_occupant_load=300) == "needs_review"
     for sprinklers in ("nfpa_13r", "nfpa_13"):
         assert row(["I-4", "R-2"], sprinklers, **second) == "needs_review", sprinklers
-        assert row(["I-4", "B"], sprinklers, corridor_story_occupant_load=300) == "needs_review", sprinklers
         assert row(["I-4"], sprinklers, **second) == "fail", sprinklers          # alone, off the first story
         assert row(["I-4"], sprinklers, corridor_story_occupant_load=11,
                    corridor_story_first_above_or_below_grade=True) == "fail", sprinklers   # over Group I's 10

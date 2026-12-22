@@ -388,13 +388,13 @@ def test_the_docs_no_longer_count_the_dead_end_a_planted_mistake():
     assert "the dead ends once the stairs are traced too" not in readme
     # every sentence that names the dead end among the planted mistakes says it isn't one (review round 4)
     assert "**Three planted mistakes:**" not in readme      # its heading says two remain (review round 2 of #609)
-    named = 0
-    for para in readme.split("\n\n"):
+    named = 0                                          # every paragraph naming the planted dead end says it
+    for para in readme.split("\n\n"):                  # isn't a mistake (GOD-156), whatever its wording
         flat = " ".join(para.split())
-        if "planted" in flat and "dead end" in flat and ("Three mistakes" in flat or "mistakes planted" in flat):
+        if "planted" in flat and "dead end" in flat:
             named += 1
             assert "GOD-156" in flat, flat[:200]
-    assert named == 2, named                           # the two paragraphs that count it among them say it isn't one
+    assert named >= 2, named                           # the heading's paragraph and the 2026-11-29 check's at least
     assert "three planted\nmistakes fail" not in __doc__ and "the three planted mistakes fail" not in __doc__
     assert all(f["rule"] != "general.bc_1020_5_dead_end_other_groups" for f in EXPECTED["planted"]["fails"])
 

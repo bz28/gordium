@@ -630,6 +630,18 @@ def test_a_story_with_no_way_straight_out_is_a_no():
     hall is whose: no. Anything that may be a space's own way out keeps it not measured."""
     desc = _upper_floor()
     assert _story(desc)["measures"][OUTSIDE_FACT] is False
+    # Gordium's reading of item 2 (rooms at the level of exit discharge, Indiana's CEB-2019-31-2014), said beside the
+    # "no" to confirm (review round 2 of the #609 fixes: a suite's own exit stair may be read otherwise)
+    from model_measurement.routes import NO_WAY_OUT_READING, _links_listed, _stair_points
+    said = {}
+    assert rooms_exit_outside(read(desc).stories["L1"], {r["id"]: r for r in desc["rooms"]}, desc.get("building"),
+                              _stair_points(desc), _links_listed(desc), said) is False
+    assert said == {"reading": NO_WAY_OUT_READING}
+    assert measure(desc)["parts"]["story"][0]["confirm"][OUTSIDE_FACT] == NO_WAY_OUT_READING
+    shared = row(("none", "marked", "marked"), ("wall", "wall"), corridor=[0, 1], function="residential", within=False)
+    said = {}                                            # the shared-corridor "no" is the model's, no reading
+    assert rooms_exit_outside(read(shared).stories["L1"], {r["id"]: r for r in shared["rooms"]}, shared["building"],
+                              _stair_points(shared), _links_listed(shared), said) is False and said == {}
     desc["stairs"] = [{"id": "st", "nosings": [[[-5, 12, 0], [-2, 12, 0]], [[-5, 13, 0.6], [-2, 13, 0.6]]]}]
     assert _story(desc)["measures"][OUTSIDE_FACT] is False          # the exit stair, in its enclosure
     for where in ((13, 2), (5, 13)):                                  # in a room of a space, or in the corridor
