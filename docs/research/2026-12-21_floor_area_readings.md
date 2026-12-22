@@ -135,7 +135,9 @@ New York State Department of State, Division of Building Standards and Codes, se
   factor and counts everything left, their walls and the corridors included, at the gross factor: (the story's gross
   floor area − the net rooms' areas) / the gross factor, the most people that split can give. With one gross factor,
   that is Gordium's gross-up (its upper reading before 1004.5.1's increase) summed over the story.
-  **With two gross factors: C** (1c). The lower
+  **With two gross factors: C** (1c).
+
+  In every case, the lower
   reading (the rooms only) undercounts the story and is dropped for a story's total and for anything the whole story
   uses (its exits, a stair's or exit door's capacity, a corridor serving the story). A row that needed review because
   the rooms-only count passed and the whole count failed now fails where the whole count, before any 1004.5.1
@@ -147,13 +149,16 @@ New York State Department of State, Division of Building Standards and Codes, se
   more than the sum of its rooms' outlines, and more than today's room-by-room count, which gives a closet or toilet
   with no function stated no occupants (`occupant_load.py`, SUPPORT_USES). So an apartment's own area has to be
   measured from the unit's own outline; a sum of its rooms under-counts it, and is never its own area.
-  **Today an apartment's own load isn't checked at all**: Table 1006.2.1's rule reads each space, and a space is one
-  room, so an apartment drawn as several rooms is never counted against its limit. Nor is a room's grossed-up count a
+  **Today an apartment drawn as several rooms has no load of its own checked**: Table 1006.2.1's rule reads each
+  space, and a space is one room (an apartment drawn as one room, as on the four-unit sample, is checked as that
+  space). Nor is a room's grossed-up count a
   safe ceiling for an apartment: it spreads the story's leftover area by one ratio, and a closet or toilet with no
   function gets none (a unit of 3,000 sq ft of rooms and 1,200 of its own closets, baths, hall and walls, at a story
   share of 1.2: 15 on its rooms, 18 grossed up, 21 on its outline). So until an apartment's outline is measured
-  (GOD-167), its own load must be a true upper bound or needs review: for example its rooms plus the story's whole
-  leftover area at the smallest gross factor, as a door's bound is (`occupant_load.py`, `_door_bounds`). Why: the gross
+  (GOD-167), its own load must be a true upper bound or needs review: for example its rooms plus the whole leftover
+  area of every story the apartment is on (a unit on two stories is one space: 1006.3.4 exception 5.1) at the
+  smallest gross factor, or at 7 sq ft per occupant where 1004.5.1's increase isn't ruled out, as a door's bound is
+  (`occupant_load.py`, `_door_bounds`). Why: the gross
   definition speaks of "the building under consideration", not of a room, and gives no rule for sharing it out; 1004.2
   adds to a room only the people who leave through it, and the people the corridors' area stands for don't leave
   through a bedroom's door; practice counts each apartment, and each room where a room count is asked, at its own area
