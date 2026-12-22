@@ -155,7 +155,7 @@ public sealed class ExistingWorkFactsTests
         Assert.Contains(level, warning, StringComparison.Ordinal);
         Assert.DoesNotContain(screen.Fields.Single(f => f.Mark == Marks.ChangeOfOccupancy).Label, warning, StringComparison.Ordinal);   // a No
         Assert.Contains("contradiction", warning, StringComparison.Ordinal);
-        Assert.Contains("clear them", warning, StringComparison.Ordinal);
+        Assert.Contains($"choose Not stated for {level} and {method}", warning, StringComparison.Ordinal);
         // still saved: the warning is no Save problem (which would stop the check), and nothing else is written
         var (writes, problems) = SetupFacts.SaveWrites(model, draft, screen);
         Assert.Empty(problems);
@@ -170,10 +170,99 @@ public sealed class ExistingWorkFactsTests
         var yes = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.BedAndBreakfast.Guid] = new(true, 1) });
         var said = ExistingWorkFacts.SaveWarning(Screen(yes, new SetupDraft()), new SetupDraft());
         Assert.NotNull(said);
-        Assert.Contains("clear it", said, StringComparison.Ordinal);
+        Assert.Contains("choose No for", said, StringComparison.Ordinal);
+        Assert.Contains("holds an answer", said, StringComparison.Ordinal);
         // blank work: nothing said (the check asks the question itself)
         var unstated = Model(new() { [Marks.AlterationLevel.Guid] = Text("Level 2") });
         Assert.Null(ExistingWorkFacts.SaveWarning(Screen(unstated, new SetupDraft()), new SetupDraft()));
+    }
+
+    /// <summary>Review of GOD-59: the occupant load's increase (BCNYS 1004.5.1, read by occupant_load.py for any
+    /// building) is no existing-work fact, so a new building never hides it; the Existing building work topic holds only
+    /// the work itself and the facts the check reads as signs of existing work (existing_work.py WORK_SIGNS). Fails
+    /// without the fix (it was filed under Existing building work and hidden for a new building).</summary>
+    [Fact]
+    public void The_occupant_load_increase_is_asked_for_a_new_building_and_the_existing_topic_holds_only_existing_work()
+    {
+        Assert.Equal(FactTopics.Egress, FactTopics.Of(Marks.OccupantLoadIncreased));
+        var fresh = new SetupDraft();
+        fresh.Choose(Marks.ProjectWork, "New building");
+        Assert.Contains(Items(Model(), fresh), i => i.Field.Mark == Marks.OccupantLoadIncreased);
+        var existing = Marks.All.Where(m => FactTopics.Of(m) == FactTopics.Existing && m != Marks.ProjectWork).ToList();
+        Assert.NotEmpty(existing);
+        Assert.All(existing, m => Assert.Contains(m, ExistingWorkFacts.Signs));
+    }
+
+    /// <summary>Review of GOD-59: a yes/no mark holding a value Gordium can't read (no Current, a Problem) is still sent,
+    /// and the check reads it as a sign of existing work (it may say Yes): the topic holds a value (never hidden), and
+    /// Save warns beside New building; choosing No settles it. Fails without the fix (read as empty: hidden, no warning).</summary>
+    [Fact]
+    public void A_yes_no_mark_holding_an_unreadable_value_holds_the_topic_and_is_warned_about()
+    {
+        var model = Model(new() { [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ChangeOfOccupancy.Guid] = new(true, 2) });
+        var draft = new SetupDraft();
+        var screen = Screen(model, draft);
+        var change = screen.Fields.Single(f => f.Mark == Marks.ChangeOfOccupancy);
+        Assert.Null(change.Current);
+        Assert.NotNull(change.Problem);
+        Assert.True(ExistingWorkFacts.ExistingTopicHolds(screen, draft));
+        Assert.False(ExistingWorkFacts.Hidden(screen.Fields.Single(f => f.Mark == Marks.ExistingBuildingMethod), screen, draft));
+        Assert.Contains(ExistingWorkFacts.HeldBesideNew(screen, draft), f => f.Mark == Marks.ChangeOfOccupancy);
+        Assert.Contains(change.Label, ExistingWorkFacts.SaveWarning(screen, draft), StringComparison.Ordinal);
+        var no = new SetupDraft();
+        no.Choose(Marks.ChangeOfOccupancy, "No");
+        Assert.Null(ExistingWorkFacts.SaveWarning(Screen(model, no), no));
+    }
+
+    /// <summary>Review of GOD-59: Save's warning says how each fact is settled, as the form can: "Not stated" for the level
+    /// and the method, No for a yes/no fact, and the typed groups before a change cleared in Revit's Project Information
+    /// (blank words typed in the form aren't saved). Fails without the fix ("clear them in More facts" for all).</summary>
+    [Fact]
+    public void Save_warning_says_how_each_existing_work_fact_is_settled()
+    {
+        var model = Model(new()
+        {
+            [Marks.ProjectWork.Guid] = Text("New building"), [Marks.ExistingBuildingMethod.Guid] = Text("Work area"),
+            [Marks.AlterationLevel.Guid] = Text("Level 2"), [Marks.ChangeOfOccupancy.Guid] = new(true, 1),
+            [Marks.BedAndBreakfast.Guid] = new(true, 1), [Marks.PreviousOccupancyGroups.Guid] = Text("R-3"),
+        });
+        var draft = new SetupDraft();
+        var screen = Screen(model, draft);
+        string Label(MarkDefinition m) => screen.Fields.Single(f => f.Mark == m).Label;
+        var warning = ExistingWorkFacts.SaveWarning(screen, draft)!;
+        Assert.Contains($"choose Not stated for {Label(Marks.AlterationLevel)} and {Label(Marks.ExistingBuildingMethod)}", warning, StringComparison.Ordinal);
+        Assert.Contains($"choose No for {Label(Marks.ChangeOfOccupancy)} and {Label(Marks.BedAndBreakfast)}", warning, StringComparison.Ordinal);
+        Assert.Contains($"clear {Label(Marks.PreviousOccupancyGroups)} in Revit's Project Information", warning, StringComparison.Ordinal);
+        Assert.DoesNotContain("in More facts", warning, StringComparison.Ordinal);
+        // the groups emptied in the form: not saved, so still warned about
+        var blanked = new SetupDraft();
+        blanked.Choose(Marks.PreviousOccupancyGroups, "");
+        Assert.Contains(ExistingWorkFacts.HeldBesideNew(Screen(model, blanked), blanked), f => f.Mark == Marks.PreviousOccupancyGroups);
+        Assert.DoesNotContain(SetupFacts.SaveWrites(model, blanked, Screen(model, blanked)).Writes, w => w.Mark == Marks.PreviousOccupancyGroups);
+    }
+
+    /// <summary>Review of GOD-81: only "Not stated" clears the level on Save; a blank choice writes nothing, so the level is
+    /// said not used, never "cleared when you save". The note is drawn in the fold for topics that are off too. Fails
+    /// without the fix (a blank said Clearing; the fold drew no note).</summary>
+    [Fact]
+    public void Only_not_stated_is_said_to_clear_the_level_and_the_off_topic_fold_draws_its_note()
+    {
+        var model = Model(new()
+        {
+            [Marks.ExistingBuildingMethod.Guid] = Text("Prescriptive"), [Marks.AlterationLevel.Guid] = Text("Level 2"),
+        });
+        var draft = new SetupDraft();
+        draft.Choose(Marks.AlterationLevel, "");
+        var screen = Screen(model, draft);
+        Assert.Equal(LevelShow.NotUsed, ExistingWorkFacts.Level(screen, draft));
+        Assert.DoesNotContain(SetupFacts.SaveWrites(model, draft, screen).Writes, w => w.Mark == Marks.AlterationLevel);
+        var level = screen.Fields.Single(f => f.Mark == Marks.AlterationLevel);
+        Assert.Equal(ExistingWorkFacts.NotUsedWords, ExistingWorkFacts.NoteOf(level, screen, draft));
+        Assert.Null(ExistingWorkFacts.NoteOf(screen.Fields.Single(f => f.Mark == Marks.ExistingBuildingMethod), screen, draft));
+        var step = File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/MoreFactsStep.cs"));
+        var fold = step[step.IndexOf("private void OffTopicFacts()", StringComparison.Ordinal)..];
+        Assert.Contains("ExistingWorkFacts.NoteOf(f, _screen, _draft)", fold, StringComparison.Ordinal);
+        Assert.Contains("line.Tag = MoreNoteLineTag;", fold, StringComparison.Ordinal);
     }
 
     /// <summary>The Setup flow says Save's warning with what it saved (never as a problem that stops the check), and the
