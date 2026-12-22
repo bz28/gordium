@@ -78,6 +78,15 @@ def test_a_reason_keeps_the_law_s_conditions():
             ("1109.3.1", "needing no more than", "never more than"),
             ("1110.16.1", "only one is required", "not more than one where"),
             ("1111.4.9.1", "not designed for embarking", None), ("1112.4", "ticket office", None),
+            # review round 2: more of the same
+            ("1104.4", "above and below accessible levels", None), ("1104.4", "or other spaces Sections 1108 and 1109", None),
+            ("1104.6", "the route may run beside it", None), ("1106.2", "1106.3 to 1106.5", None),
+            ("1108.3", "impervious surface", None), ("1108.4", "outside the owner's control", "one by a number"),
+            ("1108.6.2.3", "only one bedroom in each unit counts", None), ("1108.7.1.2", "the closest one", None),
+            ("1108.7.5", "the closest ones", None), ("1110.2", "a room's only urinal", "one by a count"),
+            ("1110.2.1", "only the ones those two uses require count", None), ("1112.1", "assigned to units", None),
+            ("1202.5.1.1", "sunroom with thermal isolation", None), ("1202.5.1.1", "total floor area", None),
+            ("1204.2.1", "sunroom with thermal isolation", None), ("1204.2.2", "porch that abuts", None),
             ("1206.2", "entrance doors excepted", None), ("1210.3.2", "whichever is greater", None)):
         reason = " ".join(LABELS[pid]["reason"].split())
         assert words in reason, pid
@@ -156,7 +165,7 @@ def test_the_plan_s_label_counts_are_the_labels():
 def test_the_readme_lists_what_these_chapters_cite_that_is_not_brought_in():
     line = next(x for x in (NY / "README.md").read_text(encoding="utf-8").splitlines()
                 if x.startswith("- Chapters 11 and 12's (no rule reads them yet):"))
-    for cited in ("907.5.2.3.1", "1612.3", "Chapter 29", "Chapter 30", "Mechanical Code", "Plumbing Code", "Fire Code",
+    for cited in ("1202.5.2.1", "907.5.2.3.1", "1612.3", "Chapter 29", "Chapter 30", "Mechanical Code", "Plumbing Code", "Fire Code",
                   "Energy Conservation Construction Code", "ICC A117.1", "Appendix Q", "ASME A18.1", "ASCE 24", "ASHRAE 90.1", "NFPA 70",
                   "TMS 302", "UL 8802"):
         assert cited in line, cited

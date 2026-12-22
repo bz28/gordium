@@ -33370,7 +33370,7 @@ labels:
   '1104.4':
     label: rule
     topic: accessibility
-    reason: 'An accessible route joins every accessible story, mezzanine and occupiable roof, with four exceptions: stories of not more than 3,000 square feet in all (not in five kinds of building), stories without accessible elements, a control tower''s cab and the floor below it, and, in a two-story building, a story with five or fewer occupants and no public use space: code can check the areas and loads; the uses are the architect''s statement.'
+    reason: 'An accessible route joins every accessible story, mezzanine and occupiable roof, with four exceptions: stories above and below accessible levels of not more than 3,000 square feet in all (not in five kinds of building), stories without accessible elements or other spaces Sections 1108 and 1109 call for, a control tower''s cab and the floor below it, and, in a two-story building, a story with five or fewer occupants and no public use space: code can check the areas and loads; the uses are the architect''s statement.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 364
@@ -33402,8 +33402,7 @@ labels:
   '1104.6':
     label: flag
     topic: accessibility
-    reason: 'Security barriers don''t obstruct a required accessible route or accessible means of egress: barriers aren''t
-      in the model, a person''s check.'
+    reason: 'Security barriers don''t obstruct a required accessible route or accessible means of egress; where a screening device can''t comply, the route may run beside it: barriers aren''t in the model, a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 364
@@ -33633,7 +33632,7 @@ labels:
   '1106.2':
     label: rule
     topic: accessibility
-    reason: 'Where parking is provided, each parking facility has the accessible spaces Table 1106.2(1) requires (Table 1106.2(2) for a shopping center or a facility with at least 5 separate retail stores), with an exception for spaces only for buses, trucks and official vehicles where the lots the public uses have an accessible passenger loading zone: a count.'
+    reason: 'Where parking is provided, each parking facility has the accessible spaces Table 1106.2(1) requires, except where 1106.3 to 1106.5 set the count (Groups R-2, R-3 and R-4, hospital outpatient and rehabilitation facilities) (Table 1106.2(2) for a shopping center or a facility with at least 5 separate retail stores), with an exception for spaces only for buses, trucks and official vehicles where the lots the public uses have an accessible passenger loading zone: a count.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 365
@@ -34083,9 +34082,7 @@ labels:
   '1108.3':
     label: rule
     topic: accessibility
-    reason: 'Rooms and spaces for the public or residents that serve Accessible, Type A or Type B units are accessible, with
-      three exceptions, one by a number (a Type B unit''s deck, patio or balcony not more than 4 inches below the floor inside):
-      code can check that drop; the rest is a person''s check.'
+    reason: 'Rooms and spaces for the public or residents that serve Accessible, Type A or Type B units are accessible, with three exceptions, one by a number (a Type B unit''s deck, patio or balcony with an impervious surface, not more than 4 inches below the floor inside): code can check that drop; the surface and the rest are a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 367
@@ -34101,9 +34098,7 @@ labels:
   '1108.4':
     label: rule
     topic: accessibility
-    reason: 'At least one accessible route joins the accessible entrances to each Accessible, Type A and Type B unit''s primary
-      entrance and to the spaces that serve the units, with seven exceptions, one by a number (a slope over 1:12): code can
-      check the slope; the route is a person''s check.'
+    reason: 'At least one accessible route joins the accessible entrances to each Accessible, Type A and Type B unit''s primary entrance and to the spaces that serve the units, with seven exceptions (the first, outside the owner''s control: a slope over 1:12 or a physical or legal barrier, with a vehicular route and accessible parking instead): code can check the slope; the rest is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 367
@@ -34574,9 +34569,7 @@ labels:
   1108.6.2.3:
     label: rule
     topic: accessibility
-    reason: 'Group R-2 other than live/work units, apartment houses, monasteries and convents has the Accessible and Type
-      B units 1108.6.2.3.1 and 1108.6.2.3.2 require; bedrooms in dormitories, fraternities, boarding houses and the like count
-      as sleeping units: a requirement whose numbers are in the parts under it.'
+    reason: 'Group R-2 other than live/work units, apartment houses, monasteries and convents has the Accessible and Type B units 1108.6.2.3.1 and 1108.6.2.3.2 require; bedrooms in dormitories, fraternities, boarding houses and the like count as sleeping units, but where they are grouped into units only one bedroom in each unit counts toward the Accessible units required: a requirement whose numbers are in the parts under it.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 370
@@ -34784,9 +34777,7 @@ labels:
   1108.7.1.2:
     label: rule
     topic: accessibility
-    reason: 'Every residential unit on a story whose own entrance is near the arrival points is a Type B unit where the undisturbed
-      site or the finished grade slopes 10 percent or less to the arrival points within 50 feet: slopes and distances code
-      can measure.'
+    reason: 'Every residential unit on a story whose own entrance is near the arrival points is a Type B unit where the undisturbed site or the finished grade slopes 10 percent or less to the arrival points within 50 feet, or to the closest one where none is that near (unless it serves 1108.7.1.1''s story); that either of the two slopes is enough is a reading to settle first: slopes and distances code can measure.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 370
@@ -34858,9 +34849,7 @@ labels:
   1108.7.5:
     label: rule
     topic: accessibility
-    reason: 'Type A and Type B units aren''t required in buildings without elevators in flood hazard areas where the required
-      floor elevation leaves both more than 30 inches of height and more than 10 percent of slope to the arrival points within
-      50 feet: heights, slopes and distances code can measure; the flood elevation is the architect''s statement.'
+    reason: 'Type A and Type B units aren''t required in buildings without elevators in flood hazard areas where the required floor elevation leaves both more than 30 inches of height and more than 10 percent of slope to the arrival points within 50 feet, or to the closest ones where none is that near: heights, slopes and distances code can measure; the flood elevation is the architect''s statement.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 371
@@ -35074,7 +35063,7 @@ labels:
   1109.2.6:
     label: flag
     topic: accessibility
-    reason: 'Lawn seating and exterior overflow seating areas connect to an accessible route: a person''s check.'
+    reason: 'Lawn seating and exterior overflow seating areas without fixed seats connect to an accessible route: a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 372
@@ -35257,7 +35246,7 @@ labels:
   1109.3.1:
     label: rule
     topic: accessibility
-    reason: 'The accessible storage spaces are spread among the classes of spaces, needing no more than Table 1109.3 requires: a count by class.'
+    reason: 'The accessible storage spaces are spread among the classes of spaces, needing no more than Table 1109.3 requires where there are more classes than that; they may all be in one building of several: a count by class.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 373
@@ -35351,9 +35340,7 @@ labels:
   1109.4.1.4:
     label: flag
     topic: accessibility
-    reason: 'The judge''s, clerk''s, bailiff''s, deputy clerk''s and court reporter''s stations are on an accessible route;
-      the ramp, lift or elevator to a raised station may wait if it can be added without reconfiguring the courtroom: a person''s
-      check.'
+    reason: 'The judge''s, clerk''s, bailiff''s, deputy clerk''s and court reporter''s stations are on an accessible route; the ramp, lift or elevator to a raised station may wait if it can be added without reconfiguring or extending the courtroom or extending its electrical system: a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 373
@@ -35467,9 +35454,7 @@ labels:
   '1110.2':
     label: rule
     topic: accessibility
-    reason: 'Every toilet and bathing room is accessible with at least one of each fixture type accessible, and the only toilet
-      rooms aren''t on a floor without an accessible route; nine exceptions, one by a count (50 percent of clustered single-user
-      rooms): code can check the counts; whether a room meets ICC A117.1 is a person''s check.'
+    reason: 'Every toilet and bathing room is accessible with at least one of each fixture type accessible, and the only toilet rooms aren''t on a floor without an accessible route; nine exceptions, two by a count (50 percent of clustered single-user rooms, not less than one for each use; a room''s only urinal): code can check the counts; whether a room meets ICC A117.1 is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 373
@@ -35484,9 +35469,7 @@ labels:
   1110.2.1:
     label: rule
     topic: accessibility
-    reason: 'Assembly and mercantile occupancies requiring six or more water closets in all have an accessible family or assisted-use
-      toilet room, and recreational facilities with separate-sex bathing rooms a family or assisted-use bathing room, unless
-      each has only one shower or bathtub: a count.'
+    reason: 'Assembly and mercantile occupancies requiring six or more water closets in all (in a mixed building, only the ones those two uses require count) have an accessible family or assisted-use toilet room, and recreational facilities with separate-sex bathing rooms a family or assisted-use bathing room, unless each has only one shower or bathtub: a count.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 374
@@ -35997,8 +35980,7 @@ labels:
   '1110.3':
     label: rule
     topic: accessibility
-    reason: 'At least 5 percent, not less than one, of the sinks in accessible spaces are accessible, mop and service sinks
-      excepted: a count.'
+    reason: 'At least 5 percent, not less than one, of the sinks in accessible spaces are accessible, mop and service sinks excepted (outside kitchens, a sink that needs a deep basin or special drain may have a parallel approach): a count.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 376
@@ -36485,7 +36467,7 @@ labels:
   1110.16.1:
     label: rule
     topic: accessibility
-    reason: 'The accessible checkout aisles Table 1110.16.1 requires for each function, spread through the building; only one is required where the public use area is under 5,000 square feet: a count and an area.'
+    reason: 'The accessible checkout aisles Table 1110.16.1 requires for each function, spread through the building where the aisles are; only one is required where the public use area is under 5,000 square feet: a count and an area.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 378
@@ -37214,9 +37196,7 @@ labels:
   '1112.1':
     label: flag
     topic: accessibility
-    reason: 'The International Symbol of Accessibility marks ten kinds of accessible element (parking spaces, loading zones,
-      toilet rooms, entrances, checkout aisles, areas of refuge and others), not needed for four or fewer parking spaces:
-      signs aren''t in the model, a person''s check.'
+    reason: 'The International Symbol of Accessibility marks ten kinds of accessible element (parking spaces, loading zones, toilet rooms, entrances, checkout aisles, areas of refuge and others), not needed for four or fewer parking spaces, nor in Groups I-1, R-2, R-3 and R-4 where spaces are assigned to units: signs aren''t in the model, a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 381
@@ -37451,10 +37431,7 @@ labels:
   1202.2.1:
     label: rule
     topic: interior_environment
-    reason: 'Enclosed attics and rafter spaces are cross ventilated: at least 1 inch of airspace over the insulation and a
-      net free area of at least 1/150 of the space, 1/300 where two conditions hold (a vapor retarder in Climate Zones 6 to
-      8; 40 to 50 percent of the vents within 3 feet of the ridge): numbers code can check; the installation is a person''s
-      check.'
+    reason: 'Enclosed attics and rafter spaces are cross ventilated: at least 1 inch of airspace over the insulation and a net free area of at least 1/150 of the space, 1/300 where two conditions hold (a vapor retarder in Climate Zones 6 to 8; 40 to 50 percent of the vent area within 3 feet of the ridge, lower where framing is in the way): numbers code can check; the installation is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 384
@@ -37469,8 +37446,7 @@ labels:
   1202.2.2:
     label: rule
     topic: interior_environment
-    reason: 'Exterior openings into the attic keep animals out: openings 1/16 to 1/4 inch, larger ones screened with the same
-      mesh: sizes code can check once they are stated; the screening is a person''s check.'
+    reason: 'Exterior openings into the attic keep animals out: openings 1/16 to 1/4 inch, larger ones screened with the same mesh; combustion air from an attic follows the Mechanical Code of New York State (not brought in): sizes code can check once they are stated; the screening is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 384
@@ -37486,9 +37462,7 @@ labels:
   '1202.3':
     label: rule
     topic: interior_environment
-    reason: 'Unvented attics and rafter assemblies are permitted only where five conditions hold (inside the thermal envelope,
-      vapor retarders, insulation by Table 1202.3''s percentages, or 12-inch, 1/150, 20-perm and 3:12 limits in Climate Zones
-      1 to 3), with two exceptions: code can check the numbers once the assembly is stated; the rest is a person''s check.'
+    reason: 'Unvented attics and rafter assemblies are permitted only where five conditions hold (among them: inside the thermal envelope, vapor retarders, insulation by Table 1202.3''s percentages, or 12-inch, 1/150, 20-perm and 3:12 limits in Climate Zones 1 to 3), with two exceptions: code can check the numbers once the assembly is stated; the rest is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 384
@@ -37539,8 +37513,7 @@ labels:
   1202.4.1:
     label: rule
     topic: interior_environment
-    reason: 'Foundation wall openings cross ventilate the space, with the net area 1202.4.1.1 or 1202.4.1.2 requires, covered
-      with one of seven materials no coarser than 1/4 inch: code can check the area; the covering is a person''s check.'
+    reason: 'Foundation wall openings cross ventilate the space, with the net area 1202.4.1.1 or 1202.4.1.2 requires, covered with one of seven materials no coarser than 1/4 inch (1/8 for wire mesh): code can check the area; the covering is a person''s check.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 386
@@ -37711,8 +37684,7 @@ labels:
   1202.5.1.1:
     label: rule
     topic: interior_environment
-    reason: 'A room ventilated through an adjoining room opens to it by an unobstructed area of at least 8 percent of its
-      floor area and 25 square feet (20 square feet through a sunroom or patio cover): areas code can measure.'
+    reason: 'A room ventilated through an adjoining room opens to it by an unobstructed area of at least 8 percent of its floor area and 25 square feet (20 square feet through a sunroom with thermal isolation or a patio cover), the outdoor openings sized on the total floor area ventilated: areas code can measure.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 386
@@ -37897,9 +37869,7 @@ labels:
   1204.2.1:
     label: rule
     topic: interior_environment
-    reason: 'A room may be lit through an adjoining room where half of the common wall is open, with an opening at least one-tenth
-      of the inner room''s floor area or 25 square feet, whichever is greater (20 square feet of glazing to a sunroom or patio
-      cover): areas code can measure.'
+    reason: 'A room may be lit through an adjoining room where half of the common wall is open, with an opening at least one-tenth of the inner room''s floor area or 25 square feet, whichever is greater (20 square feet of glazing to a sunroom with thermal isolation or a patio cover): areas code can measure.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 387
@@ -37916,8 +37886,7 @@ labels:
   1204.2.2:
     label: rule
     topic: interior_environment
-    reason: 'Openings for natural light face a public way, yard or court, skylights excepted, or a roofed porch with a ceiling
-      at least 7 feet high and its longer side at least 65 percent open: dimensions code can measure.'
+    reason: 'Openings for natural light face a public way, yard or court, skylights excepted, or a roofed porch that abuts one of them, with a ceiling at least 7 feet high and its longer side at least 65 percent open: dimensions code can measure.'
     sources:
     - file: gov.ny.building.2025.pdf
       page: 387
