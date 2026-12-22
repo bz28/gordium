@@ -61,7 +61,8 @@ TESTS_OWN = ("tests/affected.py", "tests/check_shards.py", "tests/test_durations
 DATA_TESTS = {"regulations/": ("packages/rule_format/tests",),
               "test_data/": ("packages/design_checker/tests", "packages/model_measurement/tests",
                              "packages/rule_format/tests"),
-              "tests/": ("tests",), ".github/": ("tests",),
+              # design_checker's guard reads every file in tests/ (test_host_source: no test reads a plugin file)
+              "tests/": ("tests", "packages/design_checker/tests/test_host_source.py"), ".github/": ("tests",),
               "apps/revit_addin/tools/": ("apps/revit_addin/tools/tests",),
               # the C# tests' answers and real_site.py, read by the checker's tests too (round 3)
               "apps/revit_addin/tests/": ("packages/design_checker/tests",),
