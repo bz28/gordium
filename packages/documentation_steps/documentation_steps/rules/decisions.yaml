@@ -1,0 +1,140 @@
+# How each use gets its occupancy group (2025 BCNYS Chapter 3, and 406.3). Each table is read from the top: the first
+# row whose `when` holds gives the group. A fact or value not known stops the table there, unless every row it could
+# lead to gives the same answer: then nothing is asked. `quote` is the code's own words (tests/test_quotes.py checks
+# them letter for letter against the code text).
+#   group: a group of groups.yaml | served: the group it serves | dining: the group of the dining it serves
+#   groups: several the code allows (the architect picks) | review: true: the code leaves it to a person, never a pass
+# Values worked out from the model: area_sf, load (Table 1004.5), kitchen_area (every commercial kitchen together),
+# serves_e (the use it serves is Group E), older_in_care and young_in_care (the day care's children by age), care_exits
+# (every room with children 2½ or younger has its own exit door at grade: one without loses 308.5.1 for them all).
+# A `when` with several answers holds for any of them. `instead`: the section to cite when its own `when` holds too.
+hazard:            # put before every table whose use can hold hazardous materials (uses.yaml: hazard: true)
+- {when: {hazard_any: 'Yes', hazard: 'Yes', hazard_kind: Detonation}, group: H-1, section: '307.3',
+   quote: Buildings and structures containing materials that pose a detonation hazard shall be classified as Group H-1.}
+- {when: {hazard_any: 'Yes', hazard: 'Yes', hazard_kind: Deflagration or accelerated burning}, group: H-2, section: '307.4',
+   quote: Buildings and structures containing materials that pose a deflagration hazard or a hazard from accelerated burning shall be classified as Group H-2.}
+- {when: {hazard_any: 'Yes', hazard: 'Yes', hazard_kind: Supports combustion or physical hazard}, group: H-3, section: '307.5',
+   quote: Buildings and structures containing materials that readily support combustion or that pose a physical hazard shall be classified as Group H-3.}
+- {when: {hazard_any: 'Yes', hazard: 'Yes', hazard_kind: Health hazard}, group: H-4, section: '307.6',
+   quote: Buildings and structures containing materials that are health hazards shall be classified as Group H-4.}
+- {when: {hazard_any: 'Yes', hazard: 'Yes', hazard_kind: Semiconductor fabrication}, group: H-5, section: '307.7',
+   quote: Semiconductor fabrication facilities and comparable research and development areas in which hazardous production materials (HPM) are used}
+
+assembly:          # put before every assembly table (uses.yaml: assembly: true); {section} and {quote} are the use's own
+- {when: {accessory: 'Yes', serves_e: true}, group: served, section: 303.1.3,
+   quote: A room or space used for assembly purposes that is associated with a Group E occupancy is not considered a separate occupancy.}
+- {when: {accessory: 'Yes', load: '<50'}, groups: [B, served], section: 303.1.2,
+   quote: A room or space used for assembly purposes with an occupant load of less than 50 persons and accessory to another occupancy shall be classified as a Group B occupancy or as part of that occupancy.}
+- {when: {accessory: 'Yes', area_sf: '<750'}, groups: [B, served], section: 303.1.2,
+   quote: A room or space used for assembly purposes that is less than 750 square feet (70 m2) in area and accessory to another occupancy shall be classified as a Group B occupancy or as part of that occupancy.}
+- {when: {accessory: 'No', tenant_load: '<50'}, group: B, section: 303.1.1,
+   quote: A building or tenant space used for assembly purposes with an occupant load of less than 50 persons shall be classified as a Group B occupancy.}
+
+tables:
+  stage:      # a stage or platform takes the group of the space it is in (a theater's, a church's, a lecture hall's): §410 sets
+              # its rules but names no group, so the architect picks, never settled as A-1
+  - {groups: [A-1, served], review: true, section: '302.1', quote: 'Where a structure is proposed for a purpose that is not specified in this section, such structure shall be classified in the occupancy it most nearly resembles based on the fire safety and relative hazard.'}
+  theater:
+  - {group: A-1, section: '303.2', quote: 'Group A-1 occupancy includes assembly uses, usually with fixed seating, intended for the production and viewing of the performing arts or motion pictures'}
+  dining:
+  - {group: A-2, section: '303.3', quote: Group A-2 occupancy includes assembly uses intended for food and/or drink consumption}
+  assembly_other:
+  - {group: A-3, section: '303.4', quote: 'Group A-3 occupancy includes assembly uses intended for worship, recreation or amusement and other assembly uses not classified elsewhere in Group A'}
+  sport:
+  - {when: {spectators: 'Yes'}, group: A-4, section: '303.5', quote: Group A-4 occupancy includes assembly uses intended for viewing of indoor sporting events and activities with spectator seating}
+  - {group: A-3, section: '303.4', quote: 'Group A-3 occupancy includes assembly uses intended for worship, recreation or amusement and other assembly uses not classified elsewhere in Group A'}
+  outdoor_sport:
+  - {group: A-5, section: '303.6', quote: Group A-5 occupancy includes assembly uses intended for participation in or viewing outdoor activities}
+  business:
+  - {group: B, section: '304.1', quote: 'Business Group B occupancy includes, among others, the use of a building or structure, or a portion thereof, for office, professional or service-type transactions, including storage of records and accounts.'}
+  classroom:
+  - {when: {grades: Above 12th grade}, group: B, section: '304.1', quote: Educational occupancies for students above the 12th grade including higher education laboratories}
+  - {when: {load: '>=6'}, group: E, section: '305.1', quote: by six or more persons at any one time for educational purposes through the 12th grade}
+  - {groups: [E], review: true, section: '305.1', quote: by six or more persons at any one time for educational purposes through the 12th grade}
+  religious_education:
+  - {when: {load: '<100'}, group: A-3, section: 305.1.1, quote: 'Religious educational rooms and religious auditoriums, which are accessory to places of religious worship in accordance with Section 303.1.4 and have occupant loads of less than 100 per room or space, shall be classified as Group A-3 occupancies.'}
+  - {groups: [A-3, E], review: true, section: 303.1.4, quote: Accessory religious educational rooms and religious auditoriums with occupant loads of less than 100 per room or space are not considered separate occupancies.}
+  day_care:
+  - {when: {care_place: A dwelling unit, persons_in_care: '<=5'}, group: R-3, section: 308.5.4, quote: A facility such as the above within a dwelling unit and having five or fewer persons receiving custodial care shall be classified as a Group R-3 occupancy or shall comply with the Residential Code of New York State., instead: {when: {care_age: Children over 2½}, section: 305.2.3, quote: A facility such as the above within a dwelling unit and having five or fewer children receiving such day care shall be classified as a Group R-3 occupancy or shall comply with the Residential Code of New York State.}}
+  - {when: {care_place: 'A place of worship, during services'}, group: served, section: 308.5.2, quote: Rooms and spaces within places of religious worship providing such care during religious functions shall be classified as part of the primary occupancy., instead: {when: {care_age: Children over 2½}, section: 305.2.1, quote: Rooms and spaces within places of religious worship providing such day care during religious functions shall be classified as part of the primary occupancy.}}
+  - {when: {persons_in_care: '<=5'}, group: served, section: 308.5.3, quote: A facility having five or fewer persons receiving custodial care shall be classified as part of the primary occupancy., instead: {when: {care_age: Children over 2½}, section: 305.2.2, quote: A facility having five or fewer children receiving such day care shall be classified as part of the primary occupancy.}}
+  - {when: {care_age: Children over 2½, older_in_care: '>5'}, group: E, section: '305.2', quote: 'This group includes buildings and structures or portions thereof occupied by more than five children older than 21/2 years of age who receive educational, supervision or personal care services for fewer than 24 hours per day.'}
+  - {when: {care_age: Children over 2½}, groups: [I-4, E], review: true, section: '308.5', quote: Institutional Group I-4 occupancy shall include buildings and structures occupied by more than five persons of any age who receive custodial care for fewer than 24 hours per day}
+  - {when: {care_age: [Children 2½ or younger, Both ages of children], young_in_care: '>100'}, group: I-4, section: '308.5', quote: Institutional Group I-4 occupancy shall include buildings and structures occupied by more than five persons of any age who receive custodial care for fewer than 24 hours per day}
+  - {when: {care_age: [Children 2½ or younger, Both ages of children], young_in_care: '<=5'}, groups: [I-4, E], review: true, section: '308.5', quote: Institutional Group I-4 occupancy shall include buildings and structures occupied by more than five persons of any age who receive custodial care for fewer than 24 hours per day}
+  - {when: {care_age: [Children 2½ or younger, Both ages of children], care_exit: 'Yes', care_exits: true}, group: E, section: 308.5.1, quote: 'A child day care facility that provides care for more than five but not more than 100 children 21/2 years or less of age, where the rooms in which the children are cared for are located on a level of exit discharge serving such rooms and each of these child care rooms has an exit door directly to the exterior, shall be classified as Group E.'}
+  - {group: I-4, section: '308.5', quote: Institutional Group I-4 occupancy shall include buildings and structures occupied by more than five persons of any age who receive custodial care for fewer than 24 hours per day}
+  factory:
+  - {when: {made_goods: Noncombustible, process_hazard: 'No'}, group: F-2, section: '306.3', quote: 'Factory industrial uses that involve the fabrication or manufacturing of noncombustible materials that during finishing, packing or processing do not involve a significant fire hazard shall be classified as Group F-2 occupancies'}
+  - {group: F-1, section: '306.2', quote: Factory industrial uses that are not classified as Factory Industrial F-2 Low Hazard shall be classified as F-1 Moderate Hazard}
+  brewing:
+  - {when: {alcohol: 20% or less}, group: F-2, section: '306.3', quote: 'Beverages: up to and including 20-percent alcohol content'}
+  - {group: F-1, section: '306.2', quote: 'Beverages: over 20-percent alcohol content'}
+  woodworking:
+  - {group: F-1, section: '306.2', quote: Woodworking (cabinet)}
+  laundry_plant:
+  - {group: F-1, section: '306.2', quote: Laundries}
+  bakery:
+  - {group: F-1, section: '306.2', quote: Bakeries}
+  kitchen:
+  - {when: {kitchen_serves: 'Yes'}, group: dining, section: '303.3', quote: 'Restaurants, cafeterias and similar dining facilities (including associated commercial kitchens)'}
+  - {when: {kitchen_area: '<=2500'}, group: B, section: '304.1', quote: 'Food processing establishments and commercial kitchens not associated with restaurants, cafeterias and similar dining facilities not more than 2,500 square feet (232 m2) in area'}
+  - {group: F-1, section: '306.2', quote: 'Food processing establishments and commercial kitchens not associated with restaurants, cafeterias and similar dining facilities more than 2,500 square feet (232 m2) in area'}
+  custodial_care:
+  - {when: {residents: '>16'}, group: I-1, section: '308.2', quote: 'Institutional Group I-1 occupancy shall include buildings, structures or portions thereof for more than 16 persons, excluding staff, who reside on a 24-hour basis in a supervised environment and receive custodial care.'}
+  - {when: {residents: '>=6'}, group: R-4, section: 308.2.3, quote: A facility housing not fewer than six and not more than 16 persons receiving custodial care shall be classified as Group R-4.}
+  - {group: R-3, section: 308.2.4, quote: A facility with five or fewer persons receiving custodial care shall be classified as Group R-3 or shall comply with the Residential Code of New York State}
+  medical_care:
+  - {when: {patients: '>5'}, group: I-2, section: '308.3', quote: Institutional Group I-2 occupancy shall include buildings and structures used for medical care on a 24hour basis for more than five persons who are incapable of self-preservation.}
+  - {when: {patients_all: '>5'}, groups: [I-2], review: true, section: '308.3', quote: Institutional Group I-2 occupancy shall include buildings and structures used for medical care on a 24hour basis for more than five persons who are incapable of self-preservation.}
+  - {group: R-3, section: 308.3.2, quote: A facility with five or fewer persons receiving medical care shall be classified as Group R-3 or shall comply with the Residential Code of New York State}
+  training:
+  - {when: {load: '<50'}, group: B, section: '304.1', quote: Training and skill development not in a school or academic program}
+  - {groups: [B, A-3], section: '304.1', quote: 'Training and skill development not in a school or academic program (this shall include, but not be limited to, tutoring centers, martial arts studios, gymnastics and similar uses regardless of the ages served, and where not classified as a Group A occupancy)'}
+  detention:
+  - {when: {detained: '>5'}, group: I-3, section: '308.4', quote: Institutional Group I-3 occupancy shall include buildings and structures that are inhabited by more than five persons who are under restraint or security.}
+  - {groups: [I-3, served], review: true, section: '308.4', quote: Institutional Group I-3 occupancy shall include buildings and structures that are inhabited by more than five persons who are under restraint or security.}
+  mercantile:
+  - {group: M, section: '309.1', quote: 'Mercantile Group M occupancy includes, among others, the use of a building or structure or a portion thereof for the display and sale of merchandise'}
+  dwelling:
+  - {when: {dwelling_units: '>2', stay: 30 days or less}, group: R-1, section: '310.2', quote: Residential Group R-1 occupancies containing sleeping units or more than two dwelling units where the occupants are primarily transient in nature}
+  - {when: {dwelling_units: '>2'}, group: R-2, section: '310.3', quote: Residential Group R-2 occupancies containing sleeping units or more than two dwelling units where the occupants are primarily permanent in nature}
+  - {when: {stay: Over 30 days}, group: R-3, section: '310.4', quote: Buildings that do not contain more than two dwelling units}
+  - {groups: [R-1, R-3], review: true, section: '310.4', quote: 'Residential Group R-3 occupancies where the occupants are primarily permanent in nature and not classified as Group R-1, R-2, R-4 or I'}
+  live_work:
+  - {when: {area_sf: '>3000'}, groups: [R-2], review: true, section: '508.5.1', quote: The live/work unit is permitted to be not greater than 3,000 square feet (279 m2) in area.}
+  - {group: R-2, section: '310.3', quote: Live/work units}
+  hotel:
+  - {when: {guest_stay: 30 days or less}, group: R-1, section: '310.2', quote: Hotels (transient)}
+  - {when: {guest_rooms: '>5'}, group: R-2, section: '310.3', quote: Hotels (nontransient) with more than five guest rooms}
+  - {group: R-3, section: '310.4', quote: Hotels (nontransient) with five or fewer guest rooms}
+  lodging:
+  - {when: {guest_rooms: '>5'}, group: R-1, section: '310.2', quote: Lodging houses with more than five guestrooms}
+  - {group: R-3, section: '310.4', quote: Lodging houses with five or fewer guest rooms}
+  congregate:
+  - {when: {shared_stay: 30 days or less, occupants: '>10'}, group: R-1, section: '310.2', quote: Congregate living facilities (transient) with more than 10 occupants}
+  - {when: {shared_stay: 30 days or less}, group: R-3, section: '310.4', quote: Congregate living facilities (transient) with 10 or fewer occupants}
+  - {when: {occupants: '>16'}, group: R-2, section: '310.3', quote: Congregate living facilities (nontransient) with more than 16 occupants}
+  - {group: R-3, section: '310.4', quote: Congregate living facilities (nontransient) with 16 or fewer occupants}
+  storage:
+  - {when: {accessory: 'Yes'}, group: served, section: 311.1.1, quote: A room or space used for storage purposes that is accessory to another occupancy shall be classified as part of that occupancy.}
+  - {when: {low_hazard_goods: 'Yes'}, group: S-2, section: '311.3', quote: 'Storage Group S-2 occupancies include, among others, buildings used for the storage of noncombustible materials'}
+  - {group: S-1, section: '311.2', quote: Storage Group S-1 occupancies are buildings occupied for storage uses that are not classified as Group S-2}
+  closet:
+  - {group: served, section: 311.1.1, quote: A room or space used for storage purposes that is accessory to another occupancy shall be classified as part of that occupancy.}
+  parking:
+  - {when: {parking: Public}, group: S-2, section: '311.3', quote: 'Public parking garages, open or enclosed'}
+  - {when: {area_sf: '<=1000'}, group: U, section: 406.3.1, quote: 'Private garages and carports shall be classified as Group U occupancies. Each private garage shall be not greater than 1,000 square feet (93 m2) in area.'}
+  - {group: S-2, section: '406.3', quote: 'Private garages and carports shall comply with Sections 406.2 and 406.3, or they shall comply with Sections 406.2 and 406.4.'}
+  repair_garage:
+  - {group: S-1, section: '311.2', quote: Motor vehicle repair garages complying with the maximum allowable quantities of hazardous materials specified in Table 307.1(1)}
+  building_services:
+  - {groups: [S-2, served], section: '302.1', quote: 'Where a structure is proposed for a purpose that is not specified in this section, such structure shall be classified in the occupancy it most nearly resembles based on the fire safety and relative hazard.'}
+  support:
+  - {group: served, section: '302.1', quote: 'Occupancy classification is the formal designation of the primary purpose of the building, structure or portion thereof.'}
+  utility:
+  - {group: U, section: '312.1', quote: 'Buildings and structures of an accessory character and miscellaneous structures not classified in any specific occupancy'}
+  roof_deck:
+  - {groups: [served], review: true, section: '302.1', quote: 'Occupiable roofs shall be classified in the group that the occupancy most nearly resembles, according to the fire safety and relative hazard'}
+  unoccupied:
+  - {group: none, section: '302.1', quote: 'Occupancy classification is the formal designation of the primary purpose of the building, structure or portion thereof.'}

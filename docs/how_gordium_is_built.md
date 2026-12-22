@@ -73,6 +73,7 @@ The Revit add-in does what the Rhino plugin does, for a whole building and its i
 | Check | Every rule of every book chosen, same three answers, never a false pass | `design_checker` (`egress.py`, `existing_work.py`) |
 | Show | The Revit pane: one verdict line, then one tree by code book ([decision](decisions/2026-12-07_calm_pane.md)); Export to Excel from the pane | `apps/revit_addin`, `excel_export` |
 | Permit sheets | The egress code analysis and life-safety sheets, printed from the command line (`python -m permit_sheets`), not from the add-in | `permit_sheets` |
+| Room uses and occupancy groups (Phase II, steps 01 and 02) | A separate side panel: the architect states each room's use and the facts its group turns on, and records the group the 2025 Building Code gives for their own project, each cited | `apps/revit_documentation`, `documentation_steps` |
 
 ## The tools that keep it honest
 

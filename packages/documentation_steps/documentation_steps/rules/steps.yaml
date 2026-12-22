@@ -1,0 +1,27 @@
+# Iwo's deck, page 2: the 16-step decision tree in its four stages. The pane shows the titles of the
+# `live` steps, built here; the rest are kept for when they are built, and not shown.
+stages:
+- title: Use and protection
+  steps:
+  - {n: 1, title: Confirm room uses, ask: "Is each room's use clear?", live: true}
+  - {n: 2, title: Classify occupancies, ask: 'Can you assign each occupancy group?', live: true}
+  - {n: 3, title: Check mixed uses, ask: 'Is the occupancy strategy settled?', live: false}
+  - {n: 4, title: Map fire protection, ask: 'Does the plan show required protection?', live: false}
+- title: People and paths
+  steps:
+  - {n: 5, title: Count occupants, ask: 'Is everyone counted once?', live: false}
+  - {n: 6, title: Set room exit limits, ask: 'Are the room exit limits clear?', live: false}
+  - {n: 7, title: Connect rooms, ask: 'Does every room connect to a route?', live: false}
+  - {n: 8, title: Check usable paths, ask: 'Is the full path usable?', live: false}
+- title: Exits and capacity
+  steps:
+  - {n: 9, title: Check exit spacing, ask: 'Are there enough well-spaced exits?', live: false}
+  - {n: 10, title: Verify exit discharge, ask: 'Does each exit reach a public way?', live: false}
+  - {n: 11, title: Assign route loads, ask: 'Do assigned loads add up?', live: false}
+  - {n: 12, title: Size each component, ask: 'Is each component wide enough?', live: false}
+- title: Travel and drawings
+  steps:
+  - {n: 13, title: Measure common paths, ask: 'Do common paths and dead ends comply?', live: false}
+  - {n: 14, title: Check travel distances, ask: 'Are travel distances within limits?', live: false}
+  - {n: 15, title: Select routes to draw, ask: 'Do routes show all critical cases?', live: false}
+  - {n: 16, title: Match plans and tables, ask: 'Do plans and tables agree?', live: false}
