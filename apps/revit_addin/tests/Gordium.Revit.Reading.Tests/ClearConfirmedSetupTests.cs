@@ -63,7 +63,7 @@ public sealed class ClearConfirmedSetupTests
         var notes = SetupScreen.Build(Model(Window(type: "tw-copy")), [], null).Lines.Single(l => l.Key == "clear_opening").Notes;
         Assert.Contains(notes, n => n.Contains("another type", StringComparison.Ordinal));
         // a stamp that holds gets no reason, only its source (GOD-74's agreed fix: each confirmed type shows its source)
-        Assert.Equal(["Casement: 36 x 60: confirmed, Clear source “the maker's catalogue”"],
+        Assert.Equal(["Casement: 36 x 60: confirmed by An Architect on 2026-12-21, Clear source “the maker's catalogue”"],
                      SetupScreen.Build(Model(Window()), [], null).Lines.Single(l => l.Key == "clear_opening").Notes);
     }
 
@@ -106,7 +106,63 @@ public sealed class ClearConfirmedSetupTests
         var note = Assert.Single(line.Notes);
         Assert.StartsWith("Single-Flush: 36 x 81: test stamp", note, StringComparison.Ordinal);
         Assert.Contains($"Clear source “{MadeUp}”", note, StringComparison.Ordinal);
+        // the check still takes a test stamp's size: the page never says none is sent for it (review round 1, 2 skeptics)
+        Assert.Contains("the check still takes this size", note, StringComparison.Ordinal);
+        Assert.Contains("Except a test stamp's: the check still takes its size.", line.IfBlank, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public void An_eval_stamp_counts_as_the_check_takes_it_and_its_note_says_who_wrote_it()
+    {
+        // MarksRequest writes the request's own "by" (tools/evals/make_twelve_unit_building.py): never shown as an architect's
+        const string eval = "eval assumption (Gordium standing in for a careful architect)";
+        var line = SetupScreen.Build(Model(Door(eval)), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(1, line.Set);
+        Assert.Equal([$"Single-Flush: 36 x 81: confirmed by {eval} on 2026-12-21, Clear source “{MadeUp}”"], line.Notes);
+    }
+
+    [Fact]
+    public void A_stamp_against_a_makers_parameter_says_the_check_decides_on_the_line_too()
+    {
+        var values = new ClearValues("tw", 3, 5, "Casement", 2.9, 4.5, 2.0, "the maker's catalogue", MappedName: "Rough Width", MappedValue: 2.9);
+        var w = new MarkedElement
+        {
+            UniqueId = "w1", BuiltInCategory = Marks.Windows, Name = "36 x 60", Family = "Casement", TypeUniqueId = "tw", TypeWidth = 3, TypeHeight = 5,
+            Type = new Dictionary<Guid, MarkValue>
+            {
+                [Marks.Operation.Guid] = new(true, Text: "Casement"), [Marks.ClearWidth.Guid] = new(true, Number: 2.9),
+                [Marks.ClearHeight.Guid] = new(true, Number: 4.5), [Marks.ClearOffset.Guid] = new(true, Number: 2.0),
+                [Marks.ClearSource.Guid] = new(true, Text: "the maker's catalogue"),
+                [Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(values, "An Architect", "2026-12-21")),
+            },
+        };
+        var line = SetupScreen.Build(Model(w), [], null).Lines.Single(l => l.Key == "clear_opening");
+        Assert.Equal(0, line.Set);
+        Assert.EndsWith("A stamp against a maker's parameter: the check decides.", line.IfBlank, StringComparison.Ordinal);
+        Assert.DoesNotContain("test stamp", line.IfBlank, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void The_notes_list_the_stamps_that_dont_hold_first_then_the_confirmed_each_by_type_name()
+    {
+        var confirmedB = Door("An Architect") with { UniqueId = "d2", Family = "B-Door" };
+        var confirmedA = Door("An Architect") with { UniqueId = "d3", Family = "A-Door", TypeUniqueId = "td" };
+        // three types: a test-stamped Z-Door, and two architect-confirmed types named A and B
+        var b = confirmedB with { TypeUniqueId = "tb", Type = Restamp(confirmedB, "tb") };
+        var z = Door(ClearStamp.TestBy) with { UniqueId = "d1", Family = "Z-Door", TypeUniqueId = "tz", Type = Restamp(Door(ClearStamp.TestBy), "tz", ClearStamp.TestBy) };
+        var model = Model(z) with { Marked = [z, b, confirmedA] };
+        var notes = SetupScreen.Build(model, [], null).Lines.Single(l => l.Key == "clear_opening").Notes;
+        Assert.Equal(3, notes.Count);
+        Assert.StartsWith("Z-Door: 36 x 81: test stamp", notes[0], StringComparison.Ordinal);
+        Assert.StartsWith("A-Door: 36 x 81: confirmed", notes[1], StringComparison.Ordinal);
+        Assert.StartsWith("B-Door: 36 x 81: confirmed", notes[2], StringComparison.Ordinal);
+    }
+
+    private static Dictionary<Guid, MarkValue> Restamp(MarkedElement e, string type, string by = "An Architect") =>
+        new(e.Type)
+        {
+            [Marks.ClearConfirmed.Guid] = new(true, Text: ClearStamp.Make(new ClearValues(type, 3, 6.75, "Side-hinged", 2.667, 6.5, null, MadeUp, Door: true), by, "2026-12-21")),
+        };
 
     [Fact]
     public void The_same_door_stamped_by_an_architect_is_confirmed_and_shows_its_source()
@@ -114,7 +170,8 @@ public sealed class ClearConfirmedSetupTests
         // the author alone decides a test stamp: the same values confirmed by an architect count, their source shown
         var line = SetupScreen.Build(Model(Door("An Architect")), [], null).Lines.Single(l => l.Key == "clear_opening");
         Assert.Equal(1, line.Set);
-        Assert.Equal([$"Single-Flush: 36 x 81: confirmed, Clear source “{MadeUp}”"], line.Notes);
+        Assert.Equal([$"Single-Flush: 36 x 81: confirmed by An Architect on 2026-12-21, Clear source “{MadeUp}”"], line.Notes);
+        Assert.Equal("Not confirmed: no clear opening is sent, so the opening's size rules need review.", line.IfBlank);
     }
 
     [Theory]
@@ -140,5 +197,8 @@ public sealed class ClearConfirmedSetupTests
         Assert.False(ClearStamp.IsTest(null));
         Assert.False(ClearStamp.IsTest("not json"));
         Assert.False(ClearStamp.IsTest(ClearStamp.Make(new ClearValues("t", 3, 5, "Casement", 2, 4, 2, "s"), "Record houses", "2026-12-21")));
+        // a stamp already in a recorded model stays a test stamp if the author's words after the prefix are ever edited
+        Assert.True(ClearStamp.IsTest(ClearStamp.Make(new ClearValues("t", 3, 5, "Casement", 2, 4, 2, "s"), "Gordium add-in, Record houses (older words)", "2026-12-21")));
+        Assert.StartsWith(ClearStamp.TestByPrefix, ClearStamp.TestBy, StringComparison.Ordinal);
     }
 }

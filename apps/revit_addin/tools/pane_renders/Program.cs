@@ -695,7 +695,7 @@ internal static class Program
                             // GOD-74: the clear opening's page, each type's stamp as the check reads it. A door type stamped by the
                             // trial's Record houses (a valid stamp, its Clear source "made up") and a window type an architect
                             // confirmed: the door named a test stamp and not counted; the window counted, with its source shown
-                            const string recordHouses = "Gordium add-in, Record houses (the trial's drawing of a hand-worked house)";
+                            const string recordHouses = ClearStamp.TestBy;
                             const string madeUp = "the maker's clear opening (made up: the less favourable of house.yaml's drawn and stated clear opening, as the measuring code works it out)";
                             MarkedElement Stamped(string id, bool door, string family, string name, string type, double w, double h, string op,
                                                   double cw, double ch, double? off, string source, string by) =>
@@ -730,9 +730,10 @@ internal static class Program
                                     var test = opening.Count > 1;
                                     Check(line.Set == 1 && line.Total == (test ? 2 : 1),
                                           $"{label[..3]}: only the architect's stamp counts ({line.Set} of {line.Total})");
-                                    Check(said.Any(t => t.Contains("confirmed, Clear source “Andersen 400 Series", StringComparison.Ordinal)),
+                                    Check(said.Any(t => t.Contains("confirmed by An Architect on 2026-12-21, Clear source “Andersen 400 Series", StringComparison.Ordinal)),
                                           $"{label[..3]}: the confirmed type shows its Clear source");
-                                    Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal)),
+                                    Check(!test || said.Any(t => t.Contains("test stamp", StringComparison.Ordinal) && t.Contains("made up", StringComparison.Ordinal))
+                                          && (!test || said.Any(t => t.Contains("the check still takes its size", StringComparison.Ordinal))),
                                           $"{label[..3]}: the Record houses door named a test stamp, with its made-up source");
                                 }, width: 680);
                             }

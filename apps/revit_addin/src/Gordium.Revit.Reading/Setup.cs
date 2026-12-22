@@ -618,9 +618,10 @@ public static class SetupFacts
         return text == held ? null : new MarkWrite(ProjectInformation, false, Marks.CodeBooks, new MarkValue(true, Text: text), "Project Information");
     }
 
-    /// <summary>Whether a window or door type's clear opening is confirmed as the check reads it (GOD-74): its stamp
-    /// holds for the type's values now (<see cref="ClearStamp.Why"/>, as InteriorReader.ClearNow reads them). A stamp
-    /// naming a maker's parameter is checked against no value here (the type's parameters are read with the inside of the
+    /// <summary>Whether a window or door type's clear opening is confirmed (GOD-74): its stamp holds for the type's values
+    /// now (<see cref="ClearStamp.Why"/>, as InteriorReader.ClearNow reads them), and it isn't a test stamp
+    /// (<see cref="ClearStamp.IsTest"/>: the check still takes a test stamp's size, Setup never counts it). A stamp naming
+    /// a maker's parameter is checked against no value here (the type's parameters are read with the inside of the
     /// model): never "confirmed" on a guess.</summary>
     public static bool ClearConfirmedNow(MarkedElement e)
     {
@@ -636,6 +637,18 @@ public static class SetupFacts
         return Marks.Text(MarkReading.Value(e, Marks.ClearSource))?.Trim() is { Length: > 0 } source ? $"“{source}”" : "blank";
     }
 
+    /// <summary>A confirmed type's note: who confirmed it and when, as its stamp says, and the Clear source confirmed
+    /// ("confirmed by An Architect on 2026-12-21, Clear source “…”"): a stamp written by an eval says so in its own words
+    /// (review round 1 of the GOD-74 fix).</summary>
+    public static string ConfirmedWords(MarkedElement e)
+    {
+        ArgumentNullException.ThrowIfNull(e);
+        var stamp = Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed));
+        var by = ClearStamp.By(stamp)?.Trim() is { Length: > 0 } b ? $" by {b}" : "";
+        var at = ClearStamp.At(stamp)?.Trim() is { Length: > 0 } a ? $" on {a}" : "";
+        return $"confirmed{by}{at}, Clear source {SourceWords(e)}";
+    }
+
     /// <summary>Why a type's stamp doesn't confirm its clear opening now (<see cref="ClearConfirmedNow"/>), or null.</summary>
     public static string? ClearStampWhy(MarkedElement e)
     {
@@ -645,7 +658,8 @@ public static class SetupFacts
         // so never counted confirmed here, whatever it matches (GOD-74: two door types read "confirmed" over a Clear
         // source saying "made up")
         if (ClearStamp.IsTest(stamp))
-            return $"test stamp (written by the trial's Record houses, not an architect), Clear source {SourceWords(e)}: confirm this type's clear opening";
+            return $"test stamp (written by the trial's Record houses, not an architect), Clear source {SourceWords(e)}: the check still " +
+                   "takes this size until the type is confirmed; confirm this type's clear opening";
         if (InteriorReader.MappedName(stamp) is { } maker)
             return $"confirmed against the maker's parameter {maker}, which Project details can't read: the check decides";
         var door = MarkReading.KindOf(e) == MarkedKind.Door;
@@ -1765,6 +1779,20 @@ public static class SetupChecklist
     private static string OpeningName(MarkedElement e) =>
         ElementNames.Of(MarkReading.KindOf(e) == MarkedKind.Door ? "Doors" : "Windows", e.Name, null, e.Number, 0);
 
+    /// <summary>What an unconfirmed clear opening leaves, true of every type <paramref name="unconfirmed"/> holds: none
+    /// is sent, except a test stamp's size (the check still takes it) and a stamp against a maker's parameter (the check
+    /// decides): never "no clear opening is sent" over a size the check uses (review round 1 of the GOD-74 fix).</summary>
+    internal static string ClearIfBlank(IReadOnlyList<MarkedElement> unconfirmed)
+    {
+        var stamps = unconfirmed.Select(e => Marks.Text(MarkReading.Value(e, Marks.ClearConfirmed))).ToList();
+        var words = "Not confirmed: no clear opening is sent, so the opening's size rules need review.";
+        if (stamps.Any(ClearStamp.IsTest))
+            words += " Except a test stamp's: the check still takes its size.";
+        if (stamps.Any(s => !ClearStamp.IsTest(s) && InteriorReader.MappedName(s) is not null))
+            words += " A stamp against a maker's parameter: the check decides.";
+        return words;
+    }
+
     private static string TypeName(MarkedElement e) =>
         string.Join(": ", new[] { e.Family, e.Name }.Where(s => !string.IsNullOrWhiteSpace(s))) is { Length: > 0 } l ? l : e.TypeUniqueId ?? e.UniqueId;
 
@@ -1985,8 +2013,8 @@ public static class SetupChecklist
         }
 
         // ---- the makers' clear openings, per type: confirmed by the architect's stamp only
-        // confirmed only as the check confirms it: the stamp holding for the type's values now (ClearStamp.Why), never any
-        // stamp at all (GOD-74: a stamp for another size, a copied type or a test stamp read "confirmed" here while the
+        // confirmed only where the check confirms it: the stamp holding for the type's values now (ClearStamp.Why), and
+        // never a test stamp (which the check still takes: said on the line), never any stamp at all (GOD-74: a stamp for another size, a copied type or a test stamp read "confirmed" here while the
         // check said the clear opening needs review)
         var clearSet = types.Count(t => SetupFacts.ClearConfirmedNow(t.First()));
         var clearUnset = types.Where(t => !SetupFacts.ClearConfirmedNow(t.First())).SelectMany(t => t.Select(e => e.UniqueId)).ToList();
@@ -1994,11 +2022,13 @@ public static class SetupChecklist
         // a type whose stamp no longer holds: said why, so it is confirmed again (GOD-74, review round 1)
         clearNotes.AddRange(types.Where(t => Marks.Text(MarkReading.Value(t.First(), Marks.ClearConfirmed)) is not null
                                              && !SetupFacts.ClearConfirmedNow(t.First()))
-                                 .Select(t => $"{TypeName(t.First())}: {SetupFacts.ClearStampWhy(t.First())}"));
+                                 .Select(t => $"{TypeName(t.First())}: {SetupFacts.ClearStampWhy(t.First())}")
+                                 .OrderBy(n => n, StringComparer.Ordinal));   // by type name, before the confirmed ones (review round 1)
         // each type confirmed, with the Clear source its stamp confirmed, so a size taken from a made-up or wrong source is
         // seen (GOD-74, agreed in the Dec 21 review: "each confirmed type shows its source")
         clearNotes.AddRange(types.Where(t => SetupFacts.ClearConfirmedNow(t.First()))
-                                 .Select(t => $"{TypeName(t.First())}: confirmed, Clear source {SetupFacts.SourceWords(t.First())}"));
+                                 .Select(t => $"{TypeName(t.First())}: {SetupFacts.ConfirmedWords(t.First())}")
+                                 .OrderBy(n => n, StringComparer.Ordinal));
 
         string Blank(MarkDefinition m) => SetupWords.InBuildingWords(m.Description, noun);
         // each window and door asked, with the room it serves (sleeping rooms first), its size and what its mark holds, for
@@ -2126,7 +2156,7 @@ public static class SetupChecklist
                 clearUnset, true, false,
                 "The law needs the clear opening; Revit stores the frame size. Gordium fills a maker's published clear opening as a " +
                 "draft only where it holds that maker's data for the exact product; otherwise take it from the maker's tables.",
-                "Not confirmed: no clear opening is sent, so the opening's size rules need review.", [], clearNotes)
+                ClearIfBlank(types.Select(t => t.First()).Where(e => !SetupFacts.ClearConfirmedNow(e)).ToList()), [], clearNotes)
             {
                 UnsetNames = [.. types.Where(t => !SetupFacts.ClearConfirmedNow(t.First()))
                                       .Select(t => $"{TypeName(t.First())} ({t.Count()})")],

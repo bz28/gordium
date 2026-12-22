@@ -39,13 +39,18 @@ public static class ClearStamp
     public const string TestBy = "Gordium add-in, Record houses (the trial's drawing of a hand-worked house)";
 
     /// <summary>Who the stamp says confirmed it, or null: no stamp, or one that can't be read.</summary>
-    public static string? By(string? stamp)
+    public static string? By(string? stamp) => Field(stamp, "by");
+
+    /// <summary>When the stamp says it was confirmed ("2026-12-21"), or null.</summary>
+    public static string? At(string? stamp) => Field(stamp, "at");
+
+    private static string? Field(string? stamp, string key)
     {
         if (string.IsNullOrWhiteSpace(stamp))
             return null;
         try
         {
-            return JsonNode.Parse(stamp) is JsonObject s ? Text(s, "by") : null;
+            return JsonNode.Parse(stamp) is JsonObject s ? Text(s, key) : null;
         }
         catch (JsonException)
         {
@@ -53,8 +58,12 @@ public static class ClearStamp
         }
     }
 
+    /// <summary>What every test stamp's author begins with, whatever <see cref="TestBy"/>'s wording after it: a stamp already
+    /// in a recorded model stays a test stamp if the words are ever edited (review round 1 of the GOD-74 fix).</summary>
+    public const string TestByPrefix = "Gordium add-in, Record houses";
+
     /// <summary>Whether the stamp is a test stamp (<see cref="TestBy"/>), written by the trial's Record houses.</summary>
-    public static bool IsTest(string? stamp) => By(stamp) == TestBy;
+    public static bool IsTest(string? stamp) => By(stamp)?.StartsWith(TestByPrefix, StringComparison.Ordinal) == true;
 
     /// <summary>The stamp's text for the values confirmed; refused (an <see cref="ArgumentException"/>) when any value
     /// the stamp must record is missing: nothing is ever confirmed half way.</summary>
