@@ -235,9 +235,14 @@ documents:
       # 509.1, pp.136-152 (p.153 blank, Chapter 6 opening on p.154), and Sections 601 to 603 with Table 601,
       # pp.154-158, with Chapter 7 after on p.160 (508.2, brought in alone on 2026-11-21, is now part of 508 whole).
       # The 2025 code prints no Table 602: exterior walls' ratings by fire separation distance are Table 705.5 (602.1).
-      pages: 32-68, 79, 84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 136-161, 163-168, 171-182, 184-191,
+      # Chapter 3 (2026-12-22, docs/decisions/2026-12-22_ny_building_chapter_3.md: occupancy classification and use, the
+      # groups Phase II's Steps 01 and 02 turn on), whole: Sections 301 to 312 with Tables 307.1(1), 307.1(2) and
+      # 307.1.1, pp.68-83, with Chapter 4 after on p.84 (308.5, brought in alone on 2026-11-21, is now part of
+      # Section 308 whole).
+      pages: 32-84, 86-88, 90-93, 95-96, 98-103, 105-111, 122-123, 127-129, 133, 136-161, 163-168, 171-182, 184-191,
              262-267, 269-275, 279-280, 284-290, 293-294, 296, 301-303, 305, 310-362
-      sections: ['308.5', '402.1', '402.8', '403.1', '403.2.2', '403.5', '403.6', '404.1', '404.9', '404.10', '404.11',
+      sections: ['301', '302', '303', '304', '305', '306', '307', Table 307.1(1), Table 307.1(2), Table 307.1.1,
+                 '308', '309', '310', '311', '312', '402.1', '402.8', '403.1', '403.2.2', '403.5', '403.6', '404.1', '404.9', '404.10', '404.11',
                  '405.1', '405.4', '405.7', '407.1', '407.2', '407.3', '407.4', '407.5', '407.6', '407.10', '408.1',
                  '408.2', '408.3', '408.4', '408.6', '408.8', '420.1', '420.2', '420.3', '420.6', '420.7', '420.8',
                  '420.9', '422.1', '422.2', '422.3', '406.4.3', '406.5.7', '410.5', '411.4', '412.2.2', '412.4.2', '412.6',
@@ -300,6 +305,9 @@ documents:
           adjacent finished ground level), so it is brought in by name (section group 8b).
       tables:      # each table's lines, checked on the page image (the text doesn't say where a table ends); every
                    # table on the pages read is named, brought in or not
+        Table 307.1(1): p.73 lines 3-81; p.74 lines 3-58
+        Table 307.1(2): p.75 lines 3-34
+        Table 307.1.1: p.75 lines 38-74; p.76 lines 3-68
         Table 406.5.4: p.95 lines 44-54
         Table 412.2.1.1: p.107 lines 31-39
         Table 412.3.6: p.109 lines 14-29
@@ -464,6 +472,80 @@ documents:
         p.156 line 28:
         - {ocr: "\uF0A3", printed: '≤', why: 'Equation 6-1 (602.4.2.2.3) prints the less-than-or-equal sign in the Symbol font, which the
             text layer gives as the private character U+F0A3; the page image shows "≤ 1"'}
+        p.73 line 16:
+        - {ocr: '120d', printed: '120[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '30d', printed: '30[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.73 line 18:
+        - {ocr: '330d', printed: '330[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '80d', printed: '80[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.73 line 20:
+        - {ocr: '13,200f', printed: '13,200[fnf]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '3,300f', printed: '3,300[fnf]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.73 line 22:
+        - {ocr: 'NA H-2 NA 45d NA NA 45d NA NA 10d', printed: 'NA H-2 NA 45[fnd] NA NA 45[fnd] NA NA 10[fnd]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.73 line 28:
+        - {ocr: 'NA H-3 NA 45d NA NA 45d NA NA 10d', printed: 'NA H-3 NA 45[fnd] NA NA 45[fnd] NA NA 10[fnd]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.73 line 31:
+        - {ocr: 'H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25g (0.25)[fng] 0.25g (0.25)[fng]', printed: 'H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25[fng] (0.25)[fng] 0.25[fng] (0.25)[fng]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.73 line 34:
+        - {ocr: 'H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25g (0.25)[fng] 0.25g (0.25)[fng]', printed: 'H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25[fng] (0.25)[fng] 0.25[fng] (0.25)[fng]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.73 line 37:
+        - {ocr: 'H-1 or H-2 5[fne,] [fng] (5)[fne,] [fng] 1g (1)[fng] 1g (1)[fng]', printed: 'H-1 or H-2 5[fne,] [fng] (5)[fne,] [fng] 1[fng] (1)[fng] 1[fng] (1)[fng]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.73 line 40:
+        - {ocr: '50g', printed: '50[fng]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.73 line 46:
+        - {ocr: 'H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25g (0.25)[fng] 0.25g (0.25)[fng]', printed: 'H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25[fng] (0.25)[fng] 0.25[fng] (0.25)[fng]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.73 line 68:
+        - {ocr: '30d', printed: '30[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '10d', printed: '10[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.73 line 70:
+        - {ocr: '120d', printed: '120[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '30d', printed: '30[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.73 line 77:
+        - {ocr: 'NA H-3 125[fnd,] [fne] NA NA 125d NA NA 25d NA', printed: 'NA H-3 125[fnd,] [fne] NA NA 125[fnd] NA NA 25[fnd] NA', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 10:
+        - {ocr: 'UD H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25g (0.25)[fng] 0.25g (0.25)[fng]', printed: 'UD H-1 1[fne,] [fng] (1)[fne,] [fng] 0.25[fng] (0.25)[fng] 0.25[fng] (0.25)[fng]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 11:
+        - {ocr: 'I H-2 5[fnd,] [fne] (5)[fnd,] [fne] 1d (1)[fnd] 1d (1)[fnd]', printed: 'I H-2 5[fnd,] [fne] (5)[fnd,] [fne] 1[fnd] (1)[fnd] 1[fnd] (1)[fnd]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 12:
+        - {ocr: '50d', printed: '50[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '10d', printed: '10[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.74 line 14:
+        - {ocr: 'peroxide III H-3 125[fnd,] [fne] (125)[fnd,] [fne] 125d (125)[fnd] 25d (25)[fnd]', printed: 'peroxide III H-3 125[fnd,] [fne] (125)[fnd,] [fne] 125[fnd] (125)[fnd] 25[fnd] (25)[fnd]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 17:
+        - {ocr: '4 H-1 1g (1)[fne,] [fng] 0.25g (0.25)[fng] 0.25g (0.25)[fng]', printed: '4 H-1 1[fng] (1)[fne,] [fng] 0.25[fng] (0.25)[fng] 0.25[fng] (0.25)[fng]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 18:
+        - {ocr: '3j H-2 or H-3 10[fnd,] [fne] (10)[fnd,] [fne] 2d (2)[fnd] 2d (2)[fnd]', printed: '3[fnj] H-2 or H-3 10[fnd,] [fne] (10)[fnd,] [fne] 2[fnd] (2)[fnd] 2[fnd] (2)[fnd]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 20:
+        - {ocr: '2 H-3 250[fnd,] [fne] (250)[fnd,] [fne] 250d (250)[fnd] 50d (50)[fnd]', printed: '2 H-3 250[fnd,] [fne] (250)[fnd,] [fne] 250[fnd] (250)[fnd] 50[fnd] (50)[fnd]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 21:
+        - {ocr: '4,000f', printed: '4,000[fnf]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '1,000f', printed: '1,000[fnf]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.74 line 25:
+        - {ocr: '1g', printed: '1[fng]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.74 line 26:
+        - {ocr: '4 H-1 1[fne,] [fng] (1)[fne,] [fng] 10[fne,] [fng] 0.25g (0.25)[fng] 2[fne,] [fng] 0.25g (0.25)[fng]', printed: '4 H-1 1[fne,] [fng] (1)[fne,] [fng] 10[fne,] [fng] 0.25[fng] (0.25)[fng] 2[fne,] [fng] 0.25[fng] (0.25)[fng]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 27:
+        - {ocr: 'Unstable 3 H-1 or H-2 5[fnd,] [fne] (5)[fnd,] [fne] 50[fnd,] [fne] 1d (1)[fnd] 10[fnd,] [fne] 1d (1)[fnd]', printed: 'Unstable 3 H-1 or H-2 5[fnd,] [fne] (5)[fnd,] [fne] 50[fnd,] [fne] 1[fnd] (1)[fnd] 10[fnd,] [fne] 1[fnd] (1)[fnd]', why: 'Table 307.1(1) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.74 line 28:
+        - {ocr: '50d', printed: '50[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '10d', printed: '10[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.74 line 30:
+        - {ocr: '5d', printed: '5[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '1d', printed: '1[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.74 line 32:
+        - {ocr: '50d', printed: '50[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        - {ocr: '10d', printed: '10[fnd]', why: 'Table 307.1(1) prints the footnote letter raised and smaller (position reading: a 5.04-point letter beside 8.4-point text; the page image)'}
+        p.75 line 11:
+        - {ocr: '810e 810e', printed: '810[fne] 810[fne]', why: 'Table 307.1(2) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.75 line 15:
+        - {ocr: 'Gaseous 20g Gaseous 20g', printed: 'Gaseous 20[fng] Gaseous 20[fng]', why: 'Table 307.1(2) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.75 line 19:
+        - {ocr: '810e 810e', printed: '810[fne] 810[fne]', why: 'Table 307.1(2) prints each footnote letter after a number raised and smaller (position reading: 5.04-point letters beside 8.4-point text; the page image; the whole line is named because a cell repeats in it)'}
+        p.76 line 14:
+        - {ocr: '140ºF', printed: '140°F', why: "Table 307.1.1 prints the degree sign of this flash point as the letter-like ring º (U+00BA), which makes the number read as part of a word; the page image shows a degree sign, as the table's own For SI line prints it (found by the second reading, 2026-12-22)"}
+        p.76 line 20:
+        - {ocr: '200ºF', printed: '200°F', why: "Table 307.1.1 prints the degree sign of this flash point as the letter-like ring º (U+00BA), which makes the number read as part of a word; the page image shows a degree sign, as the table's own For SI line prints it (found by the second reading, 2026-12-22)"}
       subscript_terms:   # two terms the text reads alike: the book prints a subscript the text puts on the next line
         p.48 line 49:
           printed: GROUND SNOW LOAD, p
@@ -496,6 +578,87 @@ documents:
         p.175 line 42: 710.5.2.2 prints the same kind of rate, "[0.015424 m3/(s × m2)]", the 3 and the 2 raised as
           powers of the unit; the slash divides units, not a fraction.
       italic_not_defined:    # by piece: italic words Section 202 doesn't define, each with why (any other is a problem)
+        202:control_area:
+          outdoor: 'The book prints "Outdoor control area" in italics, in quotation marks (p.39, line 10): CONTROL AREA is
+            this entry''s own term, "outdoor" the word before it; the entry itself sends the reader to the Fire Code
+            of New York State for that definition, which is not brought in. A definition read by no rule (Chapter 3,
+            docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+          used: 'As 202:gas_room ("stored, dispensed, used or handled", p.39, line 10): the term is USE (MATERIAL)
+            (p.66, line 6, brought in, 202:use_material), whose inflected form the italics reader doesn''t match. A
+            definition read by no rule (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        Table 307.1.1:
+          ifire code: 'The book prints "IFire Code" / "of New York State" in italics across two lines of a table cell (p.76,
+            lines 36 and 38, the other column''s line between them), with a stray capital I before "Fire" (the page
+            image shows it: the book''s own misprint); the term is FIRE CODE OF NEW YORK STATE (p.45, lines 8-9,
+            brought in, 202:fire_code_of_new_york_state). A title of a publication, read by no rule (Chapter 3,
+            docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+          of new york state: 'The second line of the italic "IFire Code" / "of New York State" (p.76, lines 36 and 38): see "ifire
+            code" above. The term is FIRE CODE OF NEW YORK STATE (brought in). Read by no rule (Chapter 3,
+            docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '307.4':
+          flammable: 'The book prints "flammable or combustible liquids" in italics (p.77, line 24): "flammable" shares
+            "liquids" with COMBUSTIBLE LIQUID (brought in, 202:combustible_liquid); FLAMMABLE LIQUID (p.46, line 40,
+            brought in, 202:flammable_liquid) is the term the shared words name but not whole. Read by no rule yet
+            (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '307.5':
+          flammable: 'The book prints "flammable or combustible liquids" in italics (p.77, line 39): "flammable" shares
+            "liquids" with COMBUSTIBLE LIQUID (brought in, 202:combustible_liquid); FLAMMABLE LIQUID (p.46, line 40,
+            brought in, 202:flammable_liquid) is the term the shared words name but not whole. Read by no rule yet
+            (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '307.6':
+          materials: 'The book prints "Highly toxic materials" and "Toxic materials" in italics (p.78, lines 4 and 5); HIGHLY
+            TOXIC (p.49, line 40) and TOXIC (p.65, line 7) are their terms (brought in), "materials" the word after
+            each, which Section 202 doesn''t define: 201.4 gives it its ordinarily accepted meaning (p.32, lines
+            19-21). Read by no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '308.3':
+          '24hour basis': 'The book prints "24-" / "hour basis" in italics broken across two lines (p.78, lines 37-38); the term
+            is 24-HOUR BASIS (p.32, line 23, brought in, 202:24_hour_basis), whose hyphen the line break hides from
+            the italics reader. Read by no rule yet (Chapter 3,
+            docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+          hospitals: 'The book prints "hospitals" in italics (p.78, line 42); the defined term is HOSPITALS AND PSYCHIATRIC
+            HOSPITALS (p.50, lines 16-17, brought in by name, brought_in.definitions), which the one word doesn''t
+            name. Read by no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '308.3.1.2':
+          hospitals: 'The book prints "hospitals" in italics (p.78, line 52); the defined term is HOSPITALS AND PSYCHIATRIC
+            HOSPITALS (p.50, lines 16-17, brought in by name, brought_in.definitions), which the one word doesn''t
+            name. Read by no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '308.4':
+          incapable of selfpreservation: 'The book prints "incapable of self-" / "preservation" in italics broken across two lines (p.79, lines
+            4-5); the term is INCAPABLE OF SELF-PRESERVATION (p.50, lines 42-43, brought in,
+            202:incapable_of_self_preservation), whose hyphen the line break hides from the italics reader. Read by
+            no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '310.3':
+          guest rooms: 'The book prints "guest rooms" in italics (p.80, lines 29 and 31); Section 202 defines GUESTROOM (p.48,
+            line 57, brought in by name, brought_in.definitions), one word, which the two words don''t name. Read by
+            no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+          guest: 'As "guest rooms" above: the first of the two words, which the italics reader also tries alone.'
+          rooms: 'As "guest rooms" above: the second of the two words, which the italics reader also tries alone.'
+          nontransient: 'The book prints "nontransient" in italics after Boarding houses (p.80, line 23); Section 202 defines
+            TRANSIENT (p.65, line 20, brought in, 202:transient), not its opposite: 201.4 gives "nontransient" its
+            ordinarily accepted meaning (p.32, lines 19-21), not transient. Read by no rule yet (Chapter 3,
+            docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '310.4':
+          guest rooms: 'The book prints "guest rooms" in italics (p.80, lines 46 to 48); Section 202 defines GUESTROOM (p.48,
+            line 57, brought in by name, brought_in.definitions), one word, which the two words don''t name. Read by
+            no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '310.4.1':
+          section p2904: 'The book prints "Section P2904" in italics with the title after it (p.80, line 51): a section number of
+            the Residential Code of New York State (202:residential_code_of_new_york_state, brought in), not a term.
+            Read by no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '310.4.2':
+          guest rooms: 'The book prints "guest rooms" in italics (p.80, line 52); Section 202 defines GUESTROOM (p.48, line 57,
+            brought in by name, brought_in.definitions), one word, which the two words don''t name. Read by no rule
+            yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+          section p2904: 'The book prints "Section P2904" in italics with the title after it (p.81, line 3): a section number of
+            the Residential Code of New York State (202:residential_code_of_new_york_state, brought in), not a term.
+            Read by no rule yet (Chapter 3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+        '312.1':
+          see: 'The book prints the whole line "Live fire training buildings (See Section 430)" in italics (p.83, line
+            14); LIVE FIRE TRAINING BUILDING (p.52, lines 29-31, brought in, 202:live_fire_training_building) is its
+            term, "(See Section 430)" a pointer to a section not brought in, no term. Read by no rule yet (Chapter
+            3, docs/decisions/2026-12-22_ny_building_chapter_3.md).'
+          section: 'As "see" above: a word of the italic pointer "(See Section 430)" (p.83, line 14), no term.'
+          '430': 'As "see" above: the section number in the italic pointer "(See Section 430)" (p.83, line 14), no term.'
         202:gas_room:
           used: 'The book prints "stored or used" with "used" in italics (p.48, line 21): USE (MATERIAL) (p.66, line
             6, brought in, 202:use_material) is its term, whose inflected form the italics reader doesn''t match. A
@@ -1246,7 +1409,7 @@ documents:
           ns: 'As "a" under 506.2.1.'
           t ns: 'As "a" under 506.2.1.'
         '507.8.1.1.1':
-          flammable: 'The book prints "flammable or combustible liquid" in italics; COMBUSTIBLE LIQUID is its term (brought in); FLAMMABLE LIQUID (p.46, line 40) is a Fire Code class the shared word "liquid" names but not whole, not brought in (as 202:liquid_storage_room''s "flammable"): the rule that reads 507.8.1.1.1 brings it in by name. Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
+          flammable: 'The book prints "flammable or combustible liquid" in italics; COMBUSTIBLE LIQUID is its term (brought in); FLAMMABLE LIQUID (p.46, line 40) is a Fire Code class the shared word "liquid" names but not whole (brought in with Chapter 3, 202:flammable_liquid). Read by no rule yet (Chapters 5 and 6, docs/decisions/2026-12-15_ny_building_chapters_5_6.md).'
         '507.8.1.1.2':
           flammable: 'As 507.8.1.1.1.'
         '507.13':
