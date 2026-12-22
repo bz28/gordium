@@ -38,6 +38,7 @@ internal static class Program
             if (s["check"] is not null) { if (pane.Ticked.Count == 0) pane.TickAll(); pane.Ask(); }
             if (Of("press") is { } name && !PaneHands.Press(pane, name)) { Console.WriteLine("not found: " + name); bad++; }
             if (Of("type") is { } box && !PaneHands.Type(pane, box, Of("text")!)) { Console.WriteLine("not found: " + box); bad++; }
+            if (s["goto"]?.GetValue<int>() is { } step) pane.GoTo(step);            // a step come to without finishing the ones before
             if (Of("pick") is { } room) pane.Picked(room);
             if (Of("problem") is { } words) pane.Problem(words);
             if (s["busy"] is not null) pane.Busy();
@@ -51,7 +52,7 @@ internal static class Program
         return bad;
     }
 
-    private sealed class Host : IDocActions
+    private sealed class Host : IDocActions, IExitPlan
     {
         public required JsonObject Read;
         public DocPane? Pane;
@@ -97,7 +98,13 @@ internal static class Program
                     var (element, mark) = (one["element"]!.GetValue<string>(), one["mark"]!.GetValue<string>());
                     var on = mark == "connect" ? Read["connect"]!["doors"]!.AsArray().Concat(Read["connect"]!["rooms"]!.AsArray()).First(e => e!["id"]!.GetValue<string>() == element)!
                         : element == "project" ? Read["building"]! : Read["rooms"]!.AsArray().First(r => r!["id"]!.GetValue<string>() == element)!;
-                    on[mark] = one["text"]!.GetValue<string>();
+                    var text = one["text"]!.GetValue<string>();
+                    if (mark == "occupant_schedule")           // step 05: Gordium's schedule made, as Occupants.cs would read it back
+                        Read["occupant_schedule"] = new JsonObject { ["name"] = text, ["ours"] = true, ["count"] = "parameter", ["field"] = "Result" };
+                    else if (mark is "occupant_function" or "occupant_factor" or "occupant_load" or "schedule_count")
+                        (on["occupants"] ??= new JsonObject())[mark == "schedule_count" ? "schedule" : mark["occupant_".Length..]] = text.Length > 0 ? text : null;
+                    else
+                        on[mark] = text;
                 }
                 Check(false);
             });
@@ -106,7 +113,33 @@ internal static class Program
         public void Show(IReadOnlyList<string> elements, string? level, IReadOnlyList<(double X, double Y)> at) => Said.Add($"show {string.Join(",", elements)}");
         public void Place(string space) => Said.Add("place " + space);
         public void Plan(string level, bool any) => Said.Add($"plan {level}{(any ? " if none" : "")}");
-        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}");
         public void Routes(RouteDrawing drawing) => Said.Add($"routes {drawing.Routes.Count} ({string.Join(", ", drawing.Routes.GroupBy(r => r.State).Select(g => $"{g.Count()} {g.Key}"))}), doors {drawing.Doors.Count}");
+        public void Paths(IReadOnlyList<PathLine> lines) => Said.Add($"paths {lines.Count}");
+        public void Zoom(string level, double x0, double y0, double x1, double y1) => Said.Add($"zoom {x0:0},{y0:0} {x1:0},{y1:0}");
+        public void Again() => Check(false);
+        public void PickPoint(string room, string level) => Said.Add("pick a point in " + room);
+        public void Preview(IReadOnlyList<Shade> shades, bool outlines = false) => Said.Add($"preview {shades.Count}{(outlines ? " with outlines" : "")}");
+
+        /// <summary>Step 04's pick, with Revit stood in for: the wall or door in the read takes the type's name and rating;
+        /// a room separation line becomes a wall of it.</summary>
+        public void Retype(string element, string type)
+        {
+            Said.Add($"retype {element} {type}");
+            var fire = Read["fire"]!;
+            foreach (var (list, types) in new[] { ("walls", "wall_types"), ("doors", "door_types") })
+                if (fire[list]!.AsArray().FirstOrDefault(e => e!["id"]!.GetValue<string>() == element) is { } e
+                    && fire[types]!.AsArray().FirstOrDefault(t => t!["id"]!.GetValue<string>() == type) is { } t)
+                {
+                    var line = e["kind"]?.GetValue<string>() == "line";
+                    (e["kind"], e["type"], e["type_id"], e["rating"]) = (list == "walls" ? "wall" : e["kind"]?.DeepClone(), t["name"]!.DeepClone(), type, t["rating"]?.DeepClone());
+                    var name = t["name"]!.GetValue<string>();
+                    Ask(new JsonObject { ["read"] = Read.DeepClone() }, a =>
+                    {
+                        Pane!.Answer(a);
+                        Pane.FireNote(line ? $"Wall placed in the model as {name}, where the room separation line was. Ctrl+Z in Revit undoes it."
+                            : $"{(list == "walls" ? "Wall" : "Door")} changed in the model to {name}. Ctrl+Z in Revit undoes it.");
+                    });
+                }
+        }
     }
 }

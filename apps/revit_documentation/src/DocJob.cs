@@ -10,7 +10,7 @@ namespace GordiumDocs;
 
 /// <summary>Revit's side of the pane. A click asks for work; Revit runs it when it is free (an external event); the checker
 /// is asked off Revit's thread, so Revit never waits on it.</summary>
-internal sealed class DocJob : IExternalEventHandler, IDocActions
+internal sealed partial class DocJob : IExternalEventHandler, IDocActions, IExitPlan
 {
     internal static readonly DocJob Instance = new();
     private readonly ConcurrentQueue<Action<UIApplication>> _todo = new();
@@ -209,6 +209,8 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
         try
         {
             Last = RoomRead.Read(doc, Levels(doc));
+            if (Pane.Step == 6)             // step 06 alone reads the walls and doors
+                Last["floors"] = ExitPlanRead.Floors(doc, Last);
             _changed = false;               // only a read that worked has seen the changes
         }
         finally { _ours = false; }
@@ -309,6 +311,8 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
                 if (held.ContainsKey(element))
                     continue;
                 var on = element == "project" ? doc.ProjectInformation : doc.GetElement(element);
+                if (Occupants.Writes(doc, on, mark, text))          // step 05: its schedule and its counts
+                    continue;
                 var p = mark switch
                 {
                     "use" => on?.get_Parameter(DocMarks.Use.Guid),
@@ -316,6 +320,8 @@ internal sealed class DocJob : IExternalEventHandler, IDocActions
                     "group" => on?.get_Parameter(DocMarks.OccupancyGroup.Guid),
                     "not_rooms" => on?.get_Parameter(DocMarks.NotRooms.Guid),
                     "mixed_use" => on?.get_Parameter(DocMarks.MixedUse.Guid),
+                    "fire_protection" => on?.get_Parameter(DocMarks.FireProtection.Guid),
+                    "exit_limits" => on?.get_Parameter(DocMarks.ExitLimits.Guid),
                     "connect" => on?.get_Parameter(DocMarks.Connect.Guid),
                     "occupancy" => on?.get_Parameter(BuiltInParameter.ROOM_OCCUPANCY),
                     _ => throw new InvalidOperationException("the checker named a mark this add-in doesn't know: " + mark),

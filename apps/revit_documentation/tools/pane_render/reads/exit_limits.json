@@ -1,0 +1,558 @@
+{
+ "format": "gordium_docs_read/1",
+ "project": "Restaurant (sample)",
+ "phase": "New Construction",
+ "levels": [
+  {
+   "id": "L1",
+   "name": "1st floor",
+   "elevation_ft": 0,
+   "floor_sf": 5900
+  }
+ ],
+ "rooms": [
+  {
+   "id": "dining",
+   "name": "Dining",
+   "number": "101",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 1342.2,
+   "use": "Dining, tables and chairs",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "bar",
+   "name": "Bar",
+   "number": "102",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 239.2,
+   "use": "Bar or tavern, standing",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "kitchen",
+   "name": "Kitchen",
+   "number": "103",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 988.2,
+   "use": "Commercial kitchen",
+   "facts": "kitchen_serves=Yes",
+   "group": "A-2"
+  },
+  {
+   "id": "office",
+   "name": "Office",
+   "number": "104",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 270.0,
+   "use": "Office",
+   "facts": null,
+   "group": "B"
+  },
+  {
+   "id": "mech",
+   "name": "Mechanical",
+   "number": "105",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 263.2,
+   "use": "Mechanical or electrical room",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "store",
+   "name": "Storage",
+   "number": "106",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 263.2,
+   "use": "Storage room",
+   "facts": null,
+   "group": "S-1"
+  },
+  {
+   "id": "women",
+   "name": "Women",
+   "number": "107",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 128.2,
+   "use": "Toilet or bathroom",
+   "facts": null,
+   "group": "A-2"
+  },
+  {
+   "id": "main",
+   "name": "Corridor",
+   "number": "108",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 800,
+   "use": "Corridor or hall",
+   "facts": null,
+   "group": "none"
+  },
+  {
+   "id": "side",
+   "name": "Side corridor",
+   "number": "109",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 147.5,
+   "use": "Corridor or hall",
+   "facts": null,
+   "group": "none"
+  },
+  {
+   "id": "stair",
+   "name": "Stair 1",
+   "number": "110",
+   "level": "L1",
+   "state": "placed",
+   "area_sf": 76.0,
+   "use": "Stair",
+   "facts": null,
+   "group": "none"
+  }
+ ],
+ "empty_areas": [],
+ "unread_levels": [],
+ "groups_elsewhere": [],
+ "building": {
+  "groups": null,
+  "facts": "sprinkler_system=NFPA 13; hazard_any=No",
+  "dwelling_units": null,
+  "not_rooms": null,
+  "exit_limits": "@ways: out=d9; office: ok=10.00 38.25, to=57ba34e7; mech: un=1, ok=30.00 38.25, to=a7bc7773"
+ },
+ "floors": [
+  {
+   "level": "L1",
+   "rooms": [
+    {
+     "id": "dining",
+     "loops": [
+      [
+       [
+        0,
+        0
+       ],
+       [
+        45.5,
+        0
+       ],
+       [
+        45.5,
+        29.5
+       ],
+       [
+        0,
+        29.5
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "bar",
+     "loops": [
+      [
+       [
+        51.5,
+        0
+       ],
+       [
+        66,
+        0
+       ],
+       [
+        66,
+        16.5
+       ],
+       [
+        51.5,
+        16.5
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "kitchen",
+     "loops": [
+      [
+       [
+        66.5,
+        0
+       ],
+       [
+        100,
+        0
+       ],
+       [
+        100,
+        29.5
+       ],
+       [
+        66.5,
+        29.5
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "office",
+     "loops": [
+      [
+       [
+        0,
+        38.5
+       ],
+       [
+        20,
+        38.5
+       ],
+       [
+        20,
+        52
+       ],
+       [
+        0,
+        52
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "mech",
+     "loops": [
+      [
+       [
+        20.5,
+        38.5
+       ],
+       [
+        40,
+        38.5
+       ],
+       [
+        40,
+        52
+       ],
+       [
+        20.5,
+        52
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "store",
+     "loops": [
+      [
+       [
+        40.5,
+        38.5
+       ],
+       [
+        60,
+        38.5
+       ],
+       [
+        60,
+        52
+       ],
+       [
+        40.5,
+        52
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "women",
+     "loops": [
+      [
+       [
+        60.5,
+        38.5
+       ],
+       [
+        70,
+        38.5
+       ],
+       [
+        70,
+        52
+       ],
+       [
+        60.5,
+        52
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "main",
+     "loops": [
+      [
+       [
+        0,
+        30
+       ],
+       [
+        100,
+        30
+       ],
+       [
+        100,
+        38
+       ],
+       [
+        0,
+        38
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "side",
+     "loops": [
+      [
+       [
+        46,
+        0
+       ],
+       [
+        51,
+        0
+       ],
+       [
+        51,
+        29.5
+       ],
+       [
+        46,
+        29.5
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    },
+    {
+     "id": "stair",
+     "loops": [
+      [
+       [
+        100.5,
+        30
+       ],
+       [
+        110,
+        30
+       ],
+       [
+        110,
+        38
+       ],
+       [
+        100.5,
+        38
+       ]
+      ]
+     ],
+     "curved": false,
+     "open": []
+    }
+   ],
+   "doors": [
+    {
+     "id": "d1",
+     "name": "Door 1",
+     "at": [
+      10,
+      29.75
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "dining",
+      "main"
+     ]
+    },
+    {
+     "id": "d2",
+     "name": "Door 2",
+     "at": [
+      36,
+      29.75
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "dining",
+      "main"
+     ]
+    },
+    {
+     "id": "d3",
+     "name": "Door 3",
+     "at": [
+      51.25,
+      12
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "bar",
+      "side"
+     ]
+    },
+    {
+     "id": "d4",
+     "name": "Door 4",
+     "at": [
+      48.5,
+      29.75
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "side",
+      "main"
+     ]
+    },
+    {
+     "id": "d5",
+     "name": "Door 5",
+     "at": [
+      80,
+      29.75
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "kitchen",
+      "main"
+     ]
+    },
+    {
+     "id": "d6",
+     "name": "Door 6",
+     "at": [
+      10,
+      38.25
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "office",
+      "main"
+     ]
+    },
+    {
+     "id": "d7",
+     "name": "Door 7",
+     "at": [
+      30,
+      38.25
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "mech",
+      "main"
+     ]
+    },
+    {
+     "id": "d8",
+     "name": "Door 8",
+     "at": [
+      65,
+      38.25
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "women",
+      "main"
+     ]
+    },
+    {
+     "id": "d9",
+     "name": "Door 9",
+     "at": [
+      -0.25,
+      34
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "main",
+      null
+     ]
+    },
+    {
+     "id": "d10",
+     "name": "Door 10",
+     "at": [
+      100.25,
+      34
+     ],
+     "width_ft": 3.0,
+     "wall_ft": 0.5,
+     "rooms": [
+      "main",
+      "stair"
+     ]
+    }
+   ],
+   "fixed": [
+    {
+     "id": "counter",
+     "name": "Bar counter",
+     "outline": [
+      [
+       55,
+       3
+      ],
+      [
+       57,
+       3
+      ],
+      [
+       57,
+       12
+      ],
+      [
+       55,
+       12
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}

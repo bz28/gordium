@@ -17,9 +17,10 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `levels` | array | The levels of the floor plans the architect ticked, lowest first | `[]` if there are none |
 | `rooms` | array | The rooms on those levels, and rooms on no level, in the phase read, from the main model and one option of each design option set | `[]` if there are none |
 | `unread_levels` | array | Names of the levels with rooms (in the phase read) whose plans weren't chosen. Asked for only by a read without `groups_elsewhere` | `[]` when every level with rooms was read; absent in an older read |
-| `groups_elsewhere` | array | Floor by floor: each room on a level whose plan wasn't chosen that has an occupancy group, as `{level, elevation_ft, group, area_sf}` (level by name; `area_sf` null for a room not enclosed, whose area is then unknown; a redundant room is left out). A level lower than the lowest ticked story is taken as a basement only when that story is given as story 1. Step 03 counts these groups for the building (508.1), and each such level as another story; rooms there with no group don't count | `[]` when none; absent in an older read |
+| `groups_elsewhere` | array | Floor by floor: each room on a level whose plan wasn't chosen that has an occupancy group, as `{level, elevation_ft, group, area_sf}` (level by name; `area_sf` null for a room not enclosed, whose area is then unknown; a redundant room is left out). Step 03 counts these groups for the building (508.1), and each such level as another story above grade plane, however low it is (`elevation_ft` is not used): a level is a basement only by the tests of Section 202, ticked on its own card once its plan is ticked. Rooms there with no group don't count | `[]` when none; absent in an older read |
 | `empty_areas` | array | Enclosed areas with no room, on those levels. `[]` means none were found | Null if they could not be read: no phase, a read-only document, a transaction already open, or Revit refused a level. The checker then asks for another check |
 | `building` | object | Marks on Project Information | `{}` if the project has no Project Information |
+| `occupant_schedule` | object | The project's occupant load schedule (step 05). See below | Null when the project has none: step 05 then offers to make one. Absent in an older read: step 05 then offers nothing |
 | `connect` | object | Step 07: the doors of those levels, the places two rooms meet with no door, and each room's point and answers (below) | Absent in a read from before Step 07: no room is then said to connect |
 
 ## `elsewhere[]`
@@ -54,6 +55,7 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 | `use` | string | `Gordium: Room use`: the **label** of a use in `rules\uses.yaml`, in any letter case. Unknown text counts as not confirmed | Not confirmed |
 | `facts` | string | `Gordium: Group facts` on the room. See below | Nothing answered |
 | `group` | string | `Gordium: Occupancy group`: a group in `rules\groups.yaml` or `none` (no group needed). Must match exactly. Unknown text counts as not approved | Not approved |
+| `occupants` | object | Step 05: what the room's own fields say now, as text: `function`, `factor` and `load` (Gordium's own three room fields, which its schedule shows), `schedule` (the room's count as the project's occupant load schedule shows it: the parameter's value, or the formula's result), and `copies` (for a room in a Revit group with more than one copy: the group type's id and the room's name, so step 05 writes no count that differs between copies) | A key is null when the field is blank or absent; `schedule` is null when there is no schedule or its count can't be read for the room |
 
 `state` is one of:
 
@@ -75,6 +77,34 @@ Lengths are in feet and areas in square feet. Ids are Revit UniqueIds, except fo
 
 The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq ft are grouped by level. A space with no point cannot be marked "Not a room".
 
+## `occupant_schedule`
+
+A room schedule whose name has "occupan" in it (any letter case), or that shows Gordium's own count field whatever its name. The one Gordium made is taken first, then the first by name.
+
+| Field | Type | Meaning | Null when |
+|---|---|---|---|
+| `name` | string | The schedule's name | Never |
+| `ours` | boolean | True for the schedule Gordium made (its count column is Gordium's own room field). Step 05 keeps it exactly up to date, on a click | Never |
+| `count` | string | `parameter`: the count column shows a room parameter that can be written. `formula`: it is a calculated column, never written. `unknown`: no count column was found, or one that can't be read | Never |
+| `field` | string | The count column's heading | No count column |
+| `fields` | array | The headings of every shown column that could be the count, `field` among them. With more than one, step 05 picks none: a person compares | Absent or one entry when only one could be |
+| `others` | array | Names of other schedules that matched and aren't compared | `[]` or absent when none |
+
+The checker writes a count into the architect's own parameter only when it is blank or lower than the count; a higher one, and text that isn't a whole number, are left as they are.
+
+## `floors[]`
+
+Step 06 alone asks for this (the pane reads it only on that step). Absent: every room of step 06 needs input. One entry per level of `levels`. All in feet, in the model's own coordinates.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `level` | string | Level id |
+| `rooms[]` | array | For each placed room of the level: `id`; `loops` (its boundary at the walls' finish faces, each loop a list of `[x, y]` corners, the outer loop and any islands); `curved` (true when any side is not straight: not measured); `open` (the sides that are room separation lines, each `[[x, y], [x, y]]`: not measured) |
+| `doors[]` | array | `id`; `name` (`Door <mark>`, or `A door`); `at` (`[x, y]`, the door's location point); `width_ft` (the door's width as the model states it, null if it states none); `wall_ft` (its wall's thickness, null if not in a wall); `rooms` (`[from, to]`: the ids of the rooms Revit says it opens from and to in the phase read, null where there is no listed room) |
+| `fixed[]` | array | What stands fixed on the floor and is walked round (casework, specialty, mechanical and plumbing equipment, columns, generic models, electrical equipment, stairs, ramps, railings, floor and shaft openings, and walls that bound no room). An entry whose outline doesn't read makes the whole floor need input: `id`, `name`, `outline` (the rectangle it fits in, four `[x, y]` corners). Loose furniture is not read |
+
+The checker never trusts these: a room whose outline, door or surroundings it can't make sense of is "needs input", never passed.
+
 ## `building`
 
 | Field | Type | Meaning | Null when |
@@ -82,7 +112,8 @@ The checker ignores an area under 0.5 sq ft that has no point. Areas under 10 sq
 | `groups` | string | Gordium's building occupancy groups, separated by commas. Read only. Helps suggest uses. Unknown groups are ignored | Blank or absent |
 | `facts` | string | `Gordium: Group facts` on Project Information. See below | Nothing answered |
 | `not_rooms` | string | `Gordium: Not rooms`. See below | Nothing marked |
-| `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group and stated area, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120; ...` (step 03; `story` is the level's number above grade plane) | Nothing saved |
+| `mixed_use` | string | `Gordium: Mixed use`: each story's approach, main group and stated area, by level name, as `Level 1: approach=separated, main=A-2, story=1, area=3120; ...` (step 03; `story` is the level's number above grade plane. Beside `story=0` only, `basement=floor+6ft+12ft+half` keeps the tests of Section 202 the architect ticked for that floor: it is a basement only with all four, and until then it needs input and counts as a story) | Nothing saved |
+| `exit_limits` | string | `Gordium: Exit limits`: each room's point and ticks for step 06, by room id, as `<room id>: at=12.50 8.25, shape=240/62, un=1, ok=40.00 12.00, to=1f3a9c02; ...`. `at` is the architect's point (feet), kept only while the room's `shape` (area/perimeter, whole feet) is the same; `un=1` is the unoccupied mechanical room tick; `ok` is where the path stopped when "each way leads to a different exit" was ticked, with `to`, a short fingerprint of the two ways out it parted to; the tick holds only while the path still stops within 1 ft of it and parts to the same two. The entry `@ways: out=<door id> <door id>` holds the corridor doors with no room beyond that the architect has ticked as leading to an exit: no other such door is taken as a way out. A part that doesn't read is left out | Nothing set |
 | `setup` | object | Gordium Setup's own marks on Project Information, read only: `construction_type` and `sprinkler_system` (text), `stories_above_grade` (integer). They answer step 03's building questions first | `{}`, or a key left out, when Setup has no value |
 | `dwelling_units` | integer | Gordium's own dwelling unit count. Read only. If above 0, it answers the `dwelling_units` fact. If the two differ, the question is asked again | Absent, not set, or not an integer parameter |
 
@@ -184,3 +215,42 @@ A space matches an entry when all of these hold:
 - The area is within 5 percent of the saved area (or 0.05 sq ft, if the saved area is under 1).
 
 Otherwise the space is asked about again, so renaming a level brings its spaces back. Ticking "Not a room" only adds entries. To remove one, undo the click or edit the parameter in Revit.
+
+## Step 04: `fire`, and the `Gordium: Fire protection` mark
+
+`fire` (FireRead.cs) is what stands between rooms, as plain facts. A rating is passed on exactly as typed in the
+type's **Fire Rating** parameter; the checker reads it (`fire_protection.rating_minutes`). With no `fire` at all the
+page says to check again and nothing passes.
+
+```
+"fire": {
+  "walls":  [{"id", "kind": "wall" | "line" | "other", "type", "type_id", "rating", "openings": [what is set in the wall and isn't a door, by name; always there for a wall]}],
+  "floors": [{"id", "kind": "floor", "type", "type_id", "rating"}],
+  "doors":  [{"id", "wall", "type", "type_id", "rating", "rooms": [from, to]}],
+  "pairs":  [{"a", "b", "between": [wall ids]}],
+  "stacks": [{"below", "above", "floors": [floor ids]}],
+  "wall_types": [{"id", "name", "rating", "used"}], "door_types": [the same],
+  "problems": ["what couldn't be read"]
+}
+```
+
+- `pairs`: two rooms with a wall or a room separation line between them (`line`: no wall; `other`: something that
+  bounds a room and isn't a wall, its rating not read). Found along each room's boundary: the room standing just past
+  the far side of what bounds it. A wall with no room past it is in no pair.
+- `stacks`: two rooms one above the other, on the next level up or down that has rooms, and the floors whose top lies
+  between them at that place. A room on a level not ticked is named by its id all the same: the page then asks for its
+  floor plan.
+- `doors`: only doors in the walls of `pairs`; `rooms` are the rooms Revit says it opens from and to (either may be null).
+- `problems`: anything here stops the page from being done.
+
+The mark, on Project Information, holds what the architect answered in step 04, as `kind:key=value` separated by
+semicolons:
+
+```
+incidental:<room id>=boiler; sprinklers:<room id>=Yes; unit:<room id>+<room id>=No; garage:<room id>+<room id>=No
+```
+
+`incidental`: the room's row of Table 509.1 (a row id of `rules/separations.yaml`). `sprinklers`: whether that room has
+sprinklers. `unit`: whether the wall or floor between two rooms is the edge of a dwelling or sleeping unit. `garage`:
+whether the parking or utility room beside a home is a private or mechanical-access garage (Table 508.4 note c). A part
+that isn't one of these, or a key answered two ways, is ignored and asked again.

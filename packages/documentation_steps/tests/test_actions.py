@@ -31,7 +31,7 @@ def test_a_walk_from_names_to_approved():
         apply(rd, {"do": "group", "rooms": [i["room"]], "group": "B"})
     got = stage1.check(rd)
     assert got["steps"]["2"]["done"] and all(r["occupancy"] == "B" for r in rd["rooms"])
-    assert set(got["steps"]) == {str(s["n"]) for stage in got["tree"] for s in stage["steps"] if s["live"]} == {"1", "2", "3", "7"}      # no other step is said done
+    assert set(got["steps"]) == {str(s["n"]) for stage in got["tree"] for s in stage["steps"] if s["live"]} == {"1", "2", "3", "4", "5", "6", "7"}      # no other step is said done
 
 
 def test_taking_back_clears_only_what_was_written():

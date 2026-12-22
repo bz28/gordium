@@ -5,7 +5,7 @@ import math
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 
-from . import connect_rooms, finding, group, mixed_use, room_use, stated, tables
+from . import connect_rooms, exit_limits, finding, fire_protection, group, mixed_use, occupant_count, room_use, stated, tables
 from .finding import ARCHITECT, CONFIRM, DECIDE, FAILS, FIX, MARK, PASSES, REVIEW, ask, item, view
 
 PURPOSE = ("302.1", "Occupancy classification is the formal designation of the primary purpose of the building, structure or "
@@ -104,14 +104,21 @@ def check(read: dict) -> dict:
     second = _step2(read, rooms, building)
     items = first + second
     mixed = mixed_use.check(read, levels, rooms)          # the groups as the architect assigned them
+    fire = fire_protection.check(read, levels, rooms, mixed, building)
+    occupants = occupant_count.check(read, levels, rooms, mixed)          # step 05: each room's occupant load
+    exits = exit_limits.check(read, levels, rooms, occupants=occupants["rooms"])        # step 06: each room's path to its first choice of two ways, with step 05's people
     connect = connect_rooms.check(read, levels, rooms)    # step 07: its rows are its own (connect.items), not the view's
     return {
         "view": view(items),
         "phase": read.get("phase"),
         "levels": _levels(levels, rooms, read),
-        "steps": {"1": _step(first), "2": _step(second), "3": {"done": mixed["done"]},
-                  "7": {"done": connect["done"] and _step(first)["done"]}},      # never done before step 01: a space with no room has doors too
+        "steps": {"1": _step(first), "2": _step(second), "3": {"done": mixed["done"]}, "4": {"done": fire["done"]},
+                  "5": {"done": occupants["done"]}, "6": {"done": exits["done"]},
+                  "7": {"done": connect["done"] and _step(first)["done"]}},      # 7 is never done before step 01: a space with no room has doors too
         "mixed": mixed,
+        "fire": fire,
+        "occupants": occupants,
+        "exits": exits,
         "connect": connect,
         "tree": tables.stages(),
         "plan": _plan(rooms),
@@ -130,7 +137,7 @@ def _not_yet(read, levels, rooms, code, units) -> dict:
     then under it, and none passes or is given anything to keep."""
     note = f"{units} dwelling units: only townhouses, at most 3 stories (§101.2)" if code and units > 2 else None
     return {
-        "view": view([]), "phase": read.get("phase"), "levels": _levels(levels, rooms, read), "steps": {"1": {"done": False}, "2": {"done": False}, "3": {"done": False}},
+        "view": view([]), "phase": read.get("phase"), "levels": _levels(levels, rooms, read), "steps": {"1": {"done": False}, "2": {"done": False}, "3": {"done": False}, "4": {"done": False}, "5": {"done": False}, "6": {"done": False}, "7": {"done": False}},
         "tree": tables.stages(), "plan": [], "uses": [], "groups": [],
         "code": {"fact": _fact("governing_code", code), "says": "No occupancy groups under the Residential Code" if code else None, "note": note,
                  "rooms": [{"id": f"code:{r.id}", "room": r.id, "name": r.name, "level": [r.raw["level"]] if r.raw.get("level") else [], "elements": [r.id],

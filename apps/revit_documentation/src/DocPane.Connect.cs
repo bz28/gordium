@@ -47,11 +47,6 @@ internal sealed partial class DocPane
 
     private JsonNode? Connect => _answer?["code"] is null ? _answer?["connect"] : null;
     private IEnumerable<JsonNode> ConnectLevels() => Arr(Connect?["levels"]).Where(l => _level is null || Str(l, "id") == _level);
-    private IEnumerable<int> Live() => Steps().Where(s => s["live"]?.GetValue<bool>() == true).Select(s => s["n"]!.GetValue<int>());
-
-    /// <summary>The step before one, and the step after it, of those built.</summary>
-    private int StepBefore(int step) => Live().Where(n => n < step).DefaultIfEmpty(1).Max();
-    private int? StepAfter(int step) => Live().Where(n => n > step).Select(n => (int?)n).Min();
 
     /// <summary>The rooms listed: all, or one result and every fail.</summary>
     private IEnumerable<JsonNode> Filtered() => Shown().Where(i => _only is null || Str(i, "filter") == _only || Str(i, "filter") == "fail");

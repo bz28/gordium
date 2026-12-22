@@ -40,6 +40,7 @@ internal static class RoomRead
         var levels = new FilteredElementCollector(doc).OfClass(typeof(Level)).Cast<Level>().Where(l => on.Contains(l.UniqueId)).OrderBy(l => l.Elevation).ToList();
         var bound = new SpatialElementBoundaryOptions();
 
+        var schedule = Occupants.Find(doc);                             // step 05: the occupant load schedule, and what it shows of each room
         var listed = new JsonArray();
         foreach (var r in rooms)
         {
@@ -59,6 +60,7 @@ internal static class RoomRead
                 ["use"] = DocMarks.Text(r, DocMarks.Use.Guid),
                 ["facts"] = DocMarks.Text(r, DocMarks.Answers.Guid),
                 ["group"] = DocMarks.Text(r, DocMarks.OccupancyGroup.Guid),
+                ["occupants"] = Occupants.Fields(r, schedule),
             });
         }
         return new JsonObject
@@ -74,11 +76,15 @@ internal static class RoomRead
             ["unread_levels"] = new JsonArray(unread),
             ["groups_elsewhere"] = elsewhere,
             ["empty_areas"] = EmptyAreas(doc, phase, levels),
+            ["fire"] = FireRead.Read(doc, rooms, phase),                // step 04: the walls, floors and doors between rooms
+            ["occupant_schedule"] = schedule.Node,
             ["connect"] = ConnectRead.Read(doc, rooms, levels, phase),      // step 07: the doors and what they join
             ["building"] = doc.ProjectInformation is { } p ? new JsonObject
             {
                 ["groups"] = DocMarks.Text(p, DocMarks.BuildingGroups), ["facts"] = DocMarks.Text(p, DocMarks.Answers.Guid),
                 ["not_rooms"] = DocMarks.Text(p, DocMarks.NotRooms.Guid), ["mixed_use"] = DocMarks.Text(p, DocMarks.MixedUse.Guid),
+                ["fire_protection"] = DocMarks.Text(p, DocMarks.FireProtection.Guid),
+                ["exit_limits"] = DocMarks.Text(p, DocMarks.ExitLimits.Guid),
                 ["setup"] = Setup(p),
                 ["dwelling_units"] = p.get_Parameter(DocMarks.DwellingUnits) is { StorageType: StorageType.Integer, HasValue: true } units ? units.AsInteger() : null,
             } : new JsonObject(),
@@ -358,6 +364,9 @@ internal static class RoomRead
         return [.. new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>()
             .Where(r => r.DesignOption is not { } o || o.Id == active || o.IsPrimary && !sets[Set(o)].Any(x => x.Id == active))];
     }
+
+    /// <summary>The phase of the whole model's rooms (step 05's schedule shows the same one).</summary>
+    internal static Phase? PhaseOf(Document doc) => PhaseOf(doc, Rooms(doc));
 
     /// <summary>The proposed building's phase: the last one anything but a Room is built or demolished in, or an empty one
     /// after it that holds Rooms. A Room of an earlier phase is the space as it was, never the proposed one.</summary>

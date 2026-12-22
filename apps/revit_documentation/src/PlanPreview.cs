@@ -9,7 +9,7 @@ namespace GordiumDocs;
 
 /// <summary>The groups shaded on the plan: drawn over the view by Revit's own graphics service, never put in the model, so
 /// nothing is saved, printed or undone. A group only suggested is drawn lighter than one approved.</summary>
-internal sealed class PlanPreview : IDirectContext3DServer
+internal sealed partial class PlanPreview : IDirectContext3DServer
 {
     internal static readonly PlanPreview Instance = new();
     private static readonly Guid Id = new("3f2b9c07-6e14-4f9a-8d43-a1c05be7d962");
@@ -75,7 +75,7 @@ internal sealed class PlanPreview : IDirectContext3DServer
         lock (_lock)
         {
             Drop(true);
-            (_doc, _shades, _open, _outlines) = (null, [], [], []);
+            (_doc, _shades, _open, _outlines, _paths) = (null, [], [], [], []);
         }
     }
 
@@ -104,7 +104,7 @@ internal sealed class PlanPreview : IDirectContext3DServer
     }
 
     public bool CanExecute(View view) => view is ViewPlan { GenLevel: { } level } && _doc is { IsValidObject: true }
-        && view.Document.Equals(_doc) && (_shades.Concat(_open).Any(s => s.Level == level.UniqueId) || _outlines.ContainsKey(level.UniqueId));
+        && view.Document.Equals(_doc) && (_shades.Concat(_open).Any(s => s.Level == level.UniqueId) || _outlines.ContainsKey(level.UniqueId) || AnyPath(level.UniqueId));
 
     public void RenderScene(View view, DisplayStyle style)
     {
@@ -132,6 +132,7 @@ internal sealed class PlanPreview : IDirectContext3DServer
                     fills.Add(fill);
         if (_outlines.TryGetValue(level, out var loops) && Band(loops, 0.5, new Color(0xF0, 0x6A, 0x00), 0.1) is { } band)
             fills.Add(band);
+        fills.AddRange(PathFills(level));          // step 06: each room's path to its decision point
         return fills;
     }
 
