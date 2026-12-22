@@ -1043,7 +1043,7 @@ def _solid_withheld(sp, spaces_here, held, whole, named) -> None:
             if isinstance(common, (int, float)) and isinstance(proved.get("at_most"), float) and not (
                     isinstance(least, (int, float)) and proved["at_most"] < least):   # its travel figure does
                 why = why + "; " + Stop("common_path_at_most_travel", sampled=f"{common:.2f}",
-                                        most=f"{proved['at_most']:.2f}", whose="this space's").reason
+                                        most=f"{proved['at_most']:.2f}", whose=SPACE_TRAVEL).reason
                 common = proved["at_most"]
             else:
                 common = None
@@ -3122,6 +3122,8 @@ def _space_part(rid, name, story, routes, room, access, figures, why_not, uses=N
     return p
 
 
+SPACE_TRAVEL = "this space's travel distance"   # what bounds a space's common path, in the words (stops.py's
+                                                # common_path_at_most_travel: "no longer than {whose}, {most} ft")
 PROVED = "proved"     # a space's common path's `more`: {"at_most": its travel figure, ft} or {"not_proved": why}
 
 
@@ -3145,7 +3147,7 @@ def _common_path_ceilings(parts) -> None:
     after every step that withholds the figure (an untraced or merged exit, a solid story): a figure withheld stays
     withheld. A figure standing on a reading to confirm, a requirement or a statement of the architect's (`confirm`,
     `rests_on`, `architect_stated`): not measured (a most-it-can-be carries no such words: they would be dropped)."""
-    for kind, m, travel, whose in [("space", "space_common_path", None, "this space's travel distance"),
+    for kind, m, travel, whose in [("space", "space_common_path", None, SPACE_TRAVEL),
                                    ("story", "common_path_of_travel", "egress_travel_distance",
                                     "the story's travel distance"),
                                    ("story", OCCUPIED["common_path_of_travel"], OCCUPIED["egress_travel_distance"],
