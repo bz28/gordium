@@ -641,7 +641,7 @@ def check(read: dict, levels: list[dict], rooms: list) -> dict:
                                             "value": d.said.get("open"), "level": d.level, "at": list(d.at) if d.at else None}
                                            for d in f.doors if d.join and not d.broken],
                               "corridors": [{"id": s.id, "name": s.name, "value": s.said.get("shared")} for s in f.spaces.values() if _is(s.use, "corridor")],
-                              "wall_openings": sum(1 for w in got.get("wall_openings") or [] if isinstance(w, dict) and w.get("level") == lv["id"])
+                              "wall_openings": sum(1 for w in got if isinstance(w, dict) and w.get("level") == lv["id"])
                               if isinstance(got := read[CONNECT].get("wall_openings"), list) else None,
                               "marks": [_door_view(f, d) for d in doors]})
         for r in rooms:
