@@ -425,6 +425,38 @@ internal static class Program
                             scrollTo(p, card);
                         });
                     }
+                    // GOD-88: Other facts asks only what is left: the apartment draws doors and (here) 8 stairs, so the blank
+                    // "no doors" tick isn't asked, and a saved "no stairs" Yes stays, said drawn against (never cleared)
+                    {
+                        var drawnMarks = new Dictionary<Guid, MarkValue>(model.ProjectMarks) { [Marks.NoStairs.Guid] = new(true, 1) };
+                        var stairsModel = model with
+                        {
+                            ProjectMarks = drawnMarks,
+                            StairsAndRailings = [.. Enumerable.Range(1, 8).Select(i => new DrawnFeature(NoneTicksDrawn.Stair, "s" + i, "Stair " + i, "Stairs"))],
+                        };
+                        var otherDraft = Filled(blank, "apartment");
+                        var otherScreen = SetupScreen.Build(stairsModel, sides, options, otherDraft);
+                        Step(make(theme, []), "03n_setup_other_facts_drawn_apartment", 900, dark, p =>
+                        {
+                            p.Setup(title, otherScreen, otherDraft, [SetupPages.MoreFactsKey, MoreFactsStep.TopicKey(FactTopics.Other)]);
+                            Settle(p.View);
+                            var form = FindAll<SetupView>(p.View).Single();
+                            var fold = FindAll<Expander>(form).FirstOrDefault(e => Equals(e.Tag, MoreFactsStep.TopicTag)
+                                && FindAll<TextBlock>((DependencyObject)e.Header).Any(t => TextOf(t) == FactTopics.Other));
+                            var rows = fold is null ? [] : FindAll<DockPanel>(fold).Where(d => d.IsVisible && Equals(d.Tag, MoreFactsStep.MoreFactTag)).ToList();
+                            var said = rows.SelectMany(r => FindAll<TextBlock>(r)).Select(TextOf).ToList();
+                            var noDoors = otherScreen.Fields.Single(f => f.Mark == Marks.NoDoors);
+                            var noStairs = otherScreen.Fields.Single(f => f.Mark == Marks.NoStairs);
+                            Check(fold is not null && otherScreen.NoneDrawn.GetValueOrDefault(Marks.NoDoors.Guid) > 0
+                                  && !said.Contains(SetupSteps.Question(noDoors) ?? noDoors.Label),
+                                  $"03n: the blank \"no doors\" tick isn't asked while doors are drawn ({string.Join(" | ", said.Take(12))})");
+                            var against = rows.SelectMany(r => FindAll<TextBlock>(r)).FirstOrDefault(t => Equals(t.Tag, MoreFactsStep.MoreDrawnTag));
+                            Check(said.Contains(SetupSteps.Question(noStairs) ?? noStairs.Label) && against is not null
+                                  && TextOf(against) == "Yes, but 8 stairs are drawn, so Gordium doesn't use it",
+                                  $"03n: the saved \"no stairs\" Yes stays, said drawn against (“{(against is null ? null : TextOf(against))}”)");
+                            scrollTo(p, fold);
+                        });
+                    }
                     Step(make(theme, []), "04_picking_street_edge_apartment", 520, dark, p =>
                     {
                         p.Setup(title, blank, new SetupDraft());

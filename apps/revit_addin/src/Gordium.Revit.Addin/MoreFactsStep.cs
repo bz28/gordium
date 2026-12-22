@@ -464,6 +464,15 @@ internal sealed class MoreFactsStep : ISetupStep
             count.Margin = new W.Thickness(0, 0, 6, 0);
             under.Children.Add(count);
         }
+        if (i.DrawnAgainst is { } against)
+        {
+            // a "no stairs" Yes while stairs are drawn (GOD-88): said, never cleared
+            var drawn = Muted(against, wrap: true);
+            drawn.Tag = MoreDrawnTag;
+            drawn.VerticalAlignment = W.VerticalAlignment.Center;
+            drawn.Margin = new W.Thickness(0, 0, 6, 0);
+            under.Children.Add(drawn);
+        }
         if (i.Source is { } source)
         {
             var chip = SetupFrame.Chip(source);
@@ -500,6 +509,7 @@ internal sealed class MoreFactsStep : ISetupStep
     internal const string MoreNoteTag = "setup.more_facts.note";
     internal const string MoreFactTag = "setup.more_facts.fact";
     internal const string MoreRulesTag = "setup.more_facts.rules";
+    internal const string MoreDrawnTag = "setup.more_facts.drawn_against";
     internal const string MoreFoldTag = "setup.more_facts.fold";
 
     /// <summary>The facts that settle only results of topics turned off (MoreFacts.Asked's OffTopic), folded apart under

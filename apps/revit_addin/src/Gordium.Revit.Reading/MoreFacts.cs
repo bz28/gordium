@@ -28,6 +28,10 @@ public sealed record MoreFact(SetupField Field, string Title)
     /// <summary>Its answer can move the governing code, an occupant load or the routes: said in words, never a number.</summary>
     public bool Whole { get; init; }
 
+    /// <summary>"Yes, but 8 stairs are drawn, so Gordium doesn't use it": a "has none" tick saying Yes while the model
+    /// draws its kind (GOD-88), said under it; null otherwise.</summary>
+    public string? DrawnAgainst { get; init; }
+
     /// <summary>Another fact on step 4 whose answer alone settles exactly the rules this one's does, by its name on the
     /// screen (null: none), and whether more do (T10: "settles 62 rules" twice was one set of 62).</summary>
     public string? SameAs { get; init; }
@@ -95,6 +99,9 @@ public static class MoreFacts
             var item = new MoreFact(f, SetupSteps.Question(f) ?? f.Label);
             if (draft.SourceOf(f.Mark) is { } map)
                 item = item with { Source = map };
+            // a "no stairs" Yes while stairs are drawn: said, never hidden nor cleared (GOD-88)
+            if (NoneTicksDrawn.ContradictedWords(f, screen.NoneDrawn, draft) is { } drawnAgainst)
+                item = item with { DrawnAgainst = drawnAgainst };
             // taken from the model by the last check: nothing for an answer to settle, so no count
             if (Key(f.Mark) is not { } fact || screen.ModelSettled.Contains(fact) || screen.SettleRules is not { } counts)
             {
@@ -122,7 +129,8 @@ public static class MoreFacts
                         .ThenBy(x => x.i).Select(x => x.item)];
     }
 
-    /// <summary>The fields step 4 asks from <paramref name="from"/>: never one the code books step asks for this project
+    /// <summary>The fields step 4 asks from <paramref name="from"/>: never a blank "has none" list tick whose kind the
+    /// model draws (<see cref="NoneTicksDrawn.Moot"/>, GOD-88); never one the code books step asks for this project
     /// (<see cref="CodeBookRows.AskedUnderBooks"/>), and never R101.2's "Designed to the Building Code" (Marks.
     /// FollowsBuildingCode): the code books step asks it, as the Building Code row's own choice (T10: step 4 asked it a
     /// second time while the list of books wasn't held yet). Only where that list couldn't be made (its problem said,
@@ -132,7 +140,9 @@ public static class MoreFacts
     {
         var asked = CodeBookRows.AskedUnderBooks(screen, draft);
         var booksAsk = !(screen.Codes is null && screen.CodesProblem is not null);
-        return [.. from.Where(f => !asked.Contains(f.Mark) && !(booksAsk && f.Mark == Marks.FollowsBuildingCode))];
+        // nor a blank "no stairs / doors / guards" tick while the model draws its kind: no question then (GOD-88)
+        return [.. from.Where(f => !asked.Contains(f.Mark) && !(booksAsk && f.Mark == Marks.FollowsBuildingCode)
+                                   && !NoneTicksDrawn.Moot(f, screen.NoneDrawn, draft))];
     }
 
     /// <summary>Step 4's questions, the one list every count of the step reads (T10, "one total for step 4": its
