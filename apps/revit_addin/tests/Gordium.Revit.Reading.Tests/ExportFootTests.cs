@@ -32,7 +32,12 @@ public sealed class ExportFootTests
         Assert.DoesNotContain("every result", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.StartsWith("A printable summary stamped “Partial check”", PaneWords.SummaryTip(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
         Assert.Equal("A printable summary of every result, with the law's words", PaneWords.SummaryTip(Shown(CheckSetChoice.All)));
-        Assert.Contains("Header = PaneWords.SummaryItem, ToolTip = PaneWords.SummaryTip(sets)",
+        // the menu's caption says the same (review round 3 of #569: it promised every result on a partial check)
+        Assert.DoesNotContain("every result", PaneWords.SummaryCaption(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
+        Assert.Contains("Partial check", PaneWords.SummaryCaption(Shown(CheckSetChoice.All.Pick("schematic_design"))), StringComparison.Ordinal);
+        Assert.StartsWith("Verdict, every result", PaneWords.SummaryCaption(Shown(CheckSetChoice.All)), StringComparison.Ordinal);
+        Assert.Equal(PaneWords.SummaryCaption(null), PaneWords.SummaryCaption(Shown(CheckSetChoice.All)));
+        Assert.Contains("Header = ExportHeader(PaneWords.SummaryItem, PaneWords.SummaryCaption(sets)), ToolTip = PaneWords.SummaryTip(sets)",
                         File.ReadAllText(Path.Combine(Env.Repo, "apps/revit_addin/src/Gordium.Revit.Addin/ResultsView.cs")), StringComparison.Ordinal);
         Assert.Equal("Summary and Excel list every topic.", PaneWords.ExportWords(null, stale: false));
         Assert.Equal("Summary and Excel wait for a fresh check: these results are stale.", PaneWords.ExportWords(Shown(CheckSetChoice.All), stale: true));

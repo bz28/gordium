@@ -211,9 +211,6 @@ public static class CodeBookRows
         return "Gordium checks: " + (book.CheckedPart ?? "its rules");
     }
 
-    /// <summary>The screen's heading over the books that apply (GOD-21, Ben's redesign of 2026-12-19).</summary>
-    public const string WeCheckHeading = "Codes we'll check";
-
     /// <summary>The fold of every other book Gordium has loaded here, and the other editions.</summary>
     public const string AddHeading = "+ Add another code";
 

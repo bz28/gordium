@@ -40,7 +40,7 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
     public static AddressFinding Read(JsonElement j)
     {
         if (j.ValueKind != JsonValueKind.Object)
-            return Failed("The lookup gave no answer: type the facts by hand.");
+            return Failed("The lookup gave no answer: set the facts yourself.");
         var facts = j.TryGetProperty("facts", out var f) && f.ValueKind == JsonValueKind.Object ? f : default;
         JsonElement Value(string name) => facts.ValueKind == JsonValueKind.Object && facts.TryGetProperty(name, out var fact)
                                           && fact.ValueKind == JsonValueKind.Object && fact.TryGetProperty("value", out var v) ? v : default;
@@ -116,7 +116,7 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
         get
         {
             if (!Found)
-                return [new(Message.Length > 0 ? InForm(Message) : "Nothing found for this address: check it, or set the facts by hand.", true)];
+                return [new(Message.Length > 0 ? InForm(Message) : "Nothing found for this address: check it, or set the facts yourself.", true)];
             var lines = new List<AddressLine>();
             void Doubt(string fact)
             {
@@ -167,8 +167,8 @@ public sealed record AddressFinding(string Status, string Message, string? Addre
     /// <summary>The lookup's own words (written for the Rhino start box, where the lot is drawn) as this form says
     /// them: the facts are set by hand here.</summary>
     private static string InForm(string words) => words
-        .Replace("check it, or draw the lot.", "check it, or set the facts by hand.", StringComparison.Ordinal)
-        .Replace("enter the site by hand.", "set the facts by hand.", StringComparison.Ordinal);
+        .Replace("check it, or draw the lot.", "check it, or set the facts yourself.", StringComparison.Ordinal)
+        .Replace("enter the site by hand.", "set the facts yourself.", StringComparison.Ordinal);
 
     /// <summary>Where the facts came from, and when: one line, the sources by name.</summary>
     public string? SourcesLine => Sources.Count == 0 ? null
@@ -245,6 +245,10 @@ public static class SavedPlace
     /// or null: nothing said of this address (none held, held for another address, or a text Gordium didn't write).</summary>
     public static string? Found(string? held, string? address)
     {
+        // zoning off (GOD-109): every lot reads as found outside every place Gordium has zoning for, whatever a Look up
+        // saved (kept in the model, unread, for when zoning is on again): its state's codes alone, no district
+        if (!ZoningSwitch.On)
+            return string.IsNullOrWhiteSpace(address) ? null : "";
         if (string.IsNullOrWhiteSpace(held) || string.IsNullOrWhiteSpace(address))
             return null;
         var at = held.IndexOf(Between, StringComparison.Ordinal);
