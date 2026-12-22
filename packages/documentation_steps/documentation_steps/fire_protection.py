@@ -167,8 +167,8 @@ def door_minutes(kind: str, wall_minutes, corridor: bool) -> int | None:
 
 # ---- what the architect answered here -----------------------------------------------------------------------------------
 
-KINDS = ("incidental", "sprinklers", "mechanical", "unit", "garage")
-PAIRS = ("unit", "garage")          # answers about the wall or floor between two rooms
+KINDS = ("incidental", "sprinklers", "garage", "unit")
+PAIRS = ("unit",)          # answers about the wall or floor between two rooms
 
 
 def pair_key(a: str, b: str) -> str:
@@ -187,7 +187,9 @@ def marks(text: str | None) -> dict[str, dict]:
         kind, key, value = kind.strip(), key.strip(), value.strip()
         if not colon or not eq or not key or kind not in out:
             continue
-        if kind == "incidental" and value not in rows() or kind != "incidental" and value not in (YES, NO):
+        if value not in (rows() if kind == "incidental" else GARAGE_ANSWERS if kind == "garage" else (YES, NO)):
+            continue
+        if kind not in PAIRS and "+" in key:    # an answer of the older kind, about two rooms: not read, so it is asked again
             continue
         if kind in PAIRS:
             ids = key.split("+")
@@ -215,7 +217,7 @@ def writes(read: dict, action: dict):
         raise ValueError(f"{key}: {value} isn't an answer")
     if any(not isinstance(i, str) or i not in have or any(c in i for c in ";:=+") for i in ids):
         raise ValueError("that room isn't in the model any more: check again")
-    if value is not None and (value not in rows() if key == "incidental" else value not in (YES, NO)):
+    if value is not None and value not in (rows() if key == "incidental" else GARAGE_ANSWERS if key == "garage" else (YES, NO)):
         raise ValueError(f"{key}: {value} isn't an answer")
     all_ = marks((read.get("building") or {}).get(MARK))
     at = pair_key(*ids) if key in PAIRS else ids[0]
@@ -225,8 +227,8 @@ def writes(read: dict, action: dict):
             all_["sprinklers"].pop(at, None)             # the answer was for that row
     else:
         all_[key][at] = value
-    undo = {"mechanical": "Mechanical-access parking garage", "incidental": "Mark incidental use" if value else "Take back incidental use", "sprinklers": "Sprinklers in the room",
-            "unit": "Edge of a dwelling or sleeping unit", "garage": "Garage beside a home"}[key]
+    undo = {"incidental": "Mark incidental use" if value else "Take back incidental use", "sprinklers": "Sprinklers in the room",
+            "unit": "Edge of a dwelling or sleeping unit", "garage": "Garage or not"}[key]
     return undo, [(PROJECT, MARK, write_marks(all_))]
 
 
@@ -272,32 +274,47 @@ def _chosen(a, b, ctx: Ctx) -> dict:
 FIRE_AREAS = "Not checked here: whether this also bounds a fire area, which can ask for more (Table 508.4 note f)"
 
 
-def _mechanical(a, b, kind: str, ctx: Ctx) -> Part | None:
+GARAGE, MECHANICAL = "Garage", "Mechanical"
+GARAGE_ANSWERS = (NO, GARAGE, MECHANICAL)
+
+
+def _garage(a, b, ctx: Ctx):
+    """The room of two that may be a garage, what the architect says of it, the question, and whether a home is on the
+    other side. Asked once of a room, with three answers: every Group S-2 room beside another group (406.6.4.1), and a
+    Group S-2 or U room beside a home (Table 508.4 note c, 406.3.2)."""
+    listed, units = _t()["note_c_508_4"], _t()["unit_groups"]
+    for r, other in ((a, b), (b, a)):
+        home = other.approved.startswith("R-") or other.approved in units
+        if r.approved in listed and r.approved != other.approved and (r.approved == _t()["mechanical_garage_group"] or home):
+            said = ctx.said["garage"].get(r.id)
+            return r, said, {"key": "garage", "ask": f"Is {r.name} a garage?", "rooms": [r.id], "value": said,
+                             "options": [{"value": NO, "label": "Not a garage"}, {"value": GARAGE, "label": "A private garage, or an ordinary parking garage"},
+                                         {"value": MECHANICAL, "label": "A mechanical-access enclosed parking garage"}],
+                             "tip": "A private garage beside a home follows 406.3.2 (Table 508.4 note c), which this step doesn't check. "
+                                    "A mechanical-access enclosed parking garage is 2 hours from every other occupancy (406.6.4.1)"}, home
+    return None, None, None, False
+
+
+def _garages(a, b, kind: str, ctx: Ctx) -> Part | None:
     """406.6.4.1: a mechanical-access enclosed parking garage is 2 hours from every other occupancy, whatever the approach
-    and whatever Table 508.4 says. Asked once of each Group S-2 room; until answered, nothing beside it passes."""
-    group = _t()["mechanical_garage_group"]
-    rooms = [r for r in (a, b) if r.approved == group]
-    if len(rooms) != 1:
+    and whatever Table 508.4 says; a private garage beside a home follows 406.3.2, a person's check. Until the room's
+    one question is answered, nothing beside it passes."""
+    r, said, ask, home = _garage(a, b, ctx)
+    if r is None:
         return None
-    r = rooms[0]
-    said = ctx.said["mechanical"].get(r.id)
-    ask = {"key": "mechanical", "ask": f"Is {r.name} a mechanical-access enclosed parking garage?", "rooms": [r.id], "value": said,
-           "tip": "406.6.4.1: one is separated from every other occupancy by 2 hours. No: not a parking garage, or one people drive through themselves"}
     minutes = round(_t()["mechanical_garage_hours"] * 60)
     apart = BARRIER if kind == WALL else HORIZONTAL
-    if said == NO:
-        return Part("Not a mechanical-access parking garage, 406.6.4.1", ["406.6.4.1"], ask=ask)
-    if said == YES:
+    cites = ["406.6.4.1"] + (["Table 508.4 c"] if home else [])
+    if said is None:
+        return Part(f"Group {r.approved} room, 406", cites, lo=0, hi=math.inf if home else minutes, kind=apart, ask=ask,
+                    block=f"Say whether {r.name} is a garage: a private garage beside a home follows 406.3.2, "
+                          "and a mechanical-access parking garage is 2 hours from every other occupancy (406.6.4.1)")
+    if said == MECHANICAL:
         return Part("Mechanical-access parking garage, 406.6.4.1", ["406.6.4.1", "707.3.9" if kind == WALL else "711.2.4.1"], lo=minutes, hi=minutes, kind=apart, ask=ask)
-    return Part("Group S-2 room, 406.6.4.1", ["406.6.4.1"], lo=0, hi=minutes, kind=apart, ask=ask,
-                block=f"Say whether {r.name} is a mechanical-access enclosed parking garage: one is separated from every other occupancy by 2 hours (406.6.4.1)")
-
-
-def _garage(a, b, ctx: Ctx) -> tuple[str | None, dict]:
-    """Whether the architect says the parking or utility room of two is a garage of Table 508.4's note c, and the question."""
-    garage = ctx.said["garage"].get(pair_key(a.id, b.id))
-    return garage, {"key": "garage", "ask": "Is the parking or utility room a private garage, or a mechanical-access parking garage?", "rooms": [a.id, b.id], "value": garage,
-                    "tip": "Table 508.4 note c: a private garage beside a dwelling unit follows 406.3.2, and a mechanical-access enclosed parking garage 406.6.4, not the table's hours"}
+    if said == GARAGE and home:
+        return Part("Garage beside a home, 406.3.2", cites, lo=0, hi=math.inf, kind=apart, ask=ask,
+                    block="A private garage beside a home follows 406.3.2, which this step doesn't check: a person's check")
+    return Part("Not a garage, 406.6.4.1" if said == NO else "A garage, not mechanical-access, 406.6.4.1", ["406.6.4.1"], ask=ask)
 
 
 def _between_groups(a, b, kind: str, ctx: Ctx) -> Part | None:
@@ -348,14 +365,12 @@ def _between_groups(a, b, kind: str, ctx: Ctx) -> Part | None:
     # Table 508.4 note c, on the cells of Group R against F-2, S-2 and U: garages follow 406.3.2 and 406.6.4 instead
     other = gb if ga.startswith("R-") else ga if gb.startswith("R-") else None
     if other in _t()["note_c_508_4"]:
-        garage, ask = _garage(a, b, ctx)
-        if garage is None:                      # lo 0: 406.3.2 may ask for less than the table, so no rating fails yet
-            return Part(how, cites + ["Table 508.4 c"], lo=0, hi=math.inf, kind=apart, ask=ask, notes=notes,
-                        block="Say whether this is a private garage or a mechanical-access parking garage: Table 508.4 note c sends those to 406.3.2 and 406.6.4")
-        if garage == YES:
-            return Part(how, cites + ["Table 508.4 c"], lo=0, hi=math.inf, kind=apart, ask=ask, notes=notes,
-                        block="Table 508.4 note c sends this garage to 406.3.2 and 406.6.4, which this step doesn't check: a person's check")
-        return Part(how, cites + ["Table 508.4 c"], lo=hours * 60, hi=hours * 60, kind=apart, ask=ask, notes=notes)
+        said = _garage(a, b, ctx)[1]            # the question and what blocks are _garages'; here only what the table still asks
+        if said == NO:
+            return Part(how, cites + ["Table 508.4 c"], lo=hours * 60, hi=hours * 60, kind=apart, notes=notes)
+        if said == MECHANICAL:                  # note c sends it to 406.6.4: its 2 hours, not the cell's
+            return Part(how + ": Table 508.4 note c", cites + ["Table 508.4 c"], notes=notes)
+        return Part(how, cites + ["Table 508.4 c"], lo=0, hi=hours * 60, kind=apart, notes=notes)     # lo 0: 406.3.2 may ask for less
     if "S-2" in (ga, gb) and hours > 1:
         notes.append("Beside parking for private vehicles only, Table 508.4 note b takes 1 hour off: not taken here")
     return Part(how, cites, lo=hours * 60, hi=hours * 60, kind=apart, notes=notes)
@@ -412,15 +427,12 @@ def _unit(a, b, kind: str, ctx: Ctx) -> Part | None:
     if {a.approved, b.approved} & set(_t()["note_c_508_4"]):
         # a home beside a garage: 406.3.2 speaks of private garages and dwelling units itself, and whether 420.2's hour
         # still holds there isn't settled by the words. Never a pass and never a fail from here; "No" keeps 420
-        garage, garage_ask = _garage(a, b, ctx)
-        if garage != NO:
-            beside = "a garage" if garage == YES else "a Group S-2 or U room"
+        room, garage = _garage(a, b, ctx)[:2]
+        if room is not None and garage in (None, GARAGE):     # _garages asks and blocks; no rating passes or fails on 420 meanwhile
+            beside = "a garage" if garage else "a Group S-2 or U room"
             return Part(f"Dwelling or sleeping unit beside {beside}, 420.2" if wall else f"Dwelling or sleeping unit over or under {beside}, 420.3", cites, lo=0, hi=math.inf,
-                        kind=PARTITION if wall else HORIZONTAL, ask=garage_ask, also=ask,
-                        block="Say whether this is a private garage or a mechanical-access parking garage: those follow 406.3.2 and 406.6.4" if garage is None
-                        else "A private garage follows 406.3.2, and a mechanical-access one 406.6.4, which this step doesn't check: a person's check")
-    else:
-        garage_ask = None
+                        kind=PARTITION if wall else HORIZONTAL, ask=ask)
+    garage_ask = None
     lo, hi, missing, half = _unit_minutes(ctx)
     notes = []
     if garage_ask:                              # the "No" this rests on stays on the card, to be seen and taken back
@@ -605,7 +617,7 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
     one of the two is a stair, a shaft or the like, whose own walls aren't checked here: only what Table 509.1 asks
     around a room marked as its own is held."""
     floor = kind == FLOOR
-    between_rooms = () if marked_only else (_between_groups(a, b, kind, ctx), _unit(a, b, kind, ctx), _mechanical(a, b, kind, ctx))
+    between_rooms = () if marked_only else (_between_groups(a, b, kind, ctx), _unit(a, b, kind, ctx), _garages(a, b, kind, ctx))
     parts = [p for p in (*between_rooms, _incidental(a, kind, ctx), _incidental(b, kind, ctx)) if p]
     if not parts or all(p.quiet for p in parts):
         return None
@@ -615,6 +627,12 @@ def _boundary(kind: str, a, b, between: list[str], level_ids: list, ctx: Ctx, el
     fails = [p.fails for p in parts if p.fails]
     blocks = [p.block for p in parts if p.block]
     softs = [p.soft for p in parts if p.soft and p.lo < p.hi]
+    if not marked_only and a.approved != b.approved:
+        # two groups side by side stand on step 03: where its approach fails or waits (Separated too), nothing here passes
+        waits = [(ctx.stories.get(lv) or {}).get("name") or "its level" for lv in dict.fromkeys(r.raw.get("level") for r in (a, b))
+                 if (ctx.stories.get(lv) or {}).get("filter") != PASS]
+        if waits and not any("step 03" in x for x in blocks):
+            blocks.append(f"See step 03: the mixed-use approach for {' and '.join(waits)} doesn't stand yet")
     if floor and 0 < hi < math.inf:              # 711.2.4: never less than the type of construction asks of a floor
         cites.append("711.2.4")
         ctype = ctx.b.get("construction_type")
@@ -730,6 +748,16 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
     def out_of_scope(r) -> bool:
         return r.approved == "none" or r.use is not None and r.use.id in ENCLOSURES
 
+    def groupless(x, y, kind, id_) -> dict | None:
+        """A unit's wall or floor to a room marked "no group needed": 420.2 and 420.3 speak of "other occupancies", and
+        whether such a space is one isn't settled by the words. A person's check, never silence."""
+        for r, other in ((x, y), (y, x)):
+            if r.approved == "none" and not (r.use is not None and r.use.id in ENCLOSURES) and other.approved in _t()["unit_groups"]:
+                return _unread(id_, kind, other, f"{other.name} / {r.name}",
+                               f"{r.name} has no occupancy group: whether a unit's {'wall' if kind == WALL else 'floor'} to it needs a rating "
+                               f"is a person's check ({'420.2' if kind == WALL else '420.3'})")
+        return None
+
     def is_marked(r) -> bool:
         return bool(r.approved) and said["incidental"].get(r.id) in rows()
 
@@ -767,7 +795,20 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
             pairs_of_wall.setdefault(w, set()).add(pair)
 
     fails, sprinkler_cites = [], []
-    homes = sorted({r.approved for r in placed if r.approved and (r.approved.startswith("R-") or r.approved == "I-1")})
+    is_home = lambda g: isinstance(g, str) and (g.startswith("R-") or g == "I-1")
+    elsewhere = read.get("groups_elsewhere") if isinstance(read.get("groups_elsewhere"), list) else []
+    # homes anywhere in the building: a room read in any state, a floor not ticked, or dwelling units stated
+    homes = sorted({r.approved for r in rooms if is_home(r.approved)} | {e["group"] for e in elsewhere if isinstance(e, dict) and is_home(e.get("group"))})
+    stated_units = not homes and any(isinstance(facts.get(k), (int, float)) and facts.get(k) > 0 for k in ("dwelling_units", "sleeping_units"))
+    unread = read.get("unread_levels") if "groups_elsewhere" not in read else []
+    if not homes and not stated_units and unread and b.get("sprinkler_system") in (None, "None"):
+        blockers.append("A floor not ticked may hold homes, and a building with homes has sprinklers throughout (420.4, 903.2.8): tick every floor plan, or say the sprinkler system")
+    if stated_units:
+        sprinkler_cites = ["420.4", "903.2.8"]
+        if b.get("sprinkler_system") is None:
+            blockers.append("Needs the sprinkler system (Gordium Setup): a building with dwelling units has sprinklers throughout (420.4, 903.2.8)")
+        elif b["sprinkler_system"] == "None":
+            fails.append("The building is stated to have dwelling units and no sprinkler system: 420.4 and 903.2.8 ask for one throughout")
     if homes:
         sprinkler_cites = ["420.4"] + (["903.2.8"] if any(g.startswith("R-") for g in homes) else []) + (["903.2.6"] if "I-1" in homes else [])
         if b.get("sprinkler_system") is None:
@@ -775,7 +816,7 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
         elif b["sprinkler_system"] == "None":
             fails.append(f"The building has Group {', '.join(homes)} and no sprinkler system: 420.4 asks for one throughout")
 
-    cards, skipped = [], 0
+    cards, skipped, spoken = [], 0, set()
     for pair, between in side.items():
         a, b_ = (by_id.get(i) for i in sorted(pair, key=str))
         if a is None and b_ is None:
@@ -788,6 +829,9 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
             continue
         if not a.approved or not b_.approved:
             continue                            # a room with no group: said once, above
+        if (lone := groupless(a, b_, WALL, f"wall:{pair_key(a.id, b_.id)}")) and not (is_marked(a) or is_marked(b_)):
+            cards.append(lone)
+            continue
         beside_enclosure = out_of_scope(a) or out_of_scope(b_)
         if beside_enclosure and not (is_marked(a) or is_marked(b_)):
             skipped += 1
@@ -795,7 +839,10 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
         if order.get(a.raw.get("level"), 0) > order.get(b_.raw.get("level"), 0) or (a.raw.get("level") == b_.raw.get("level") and (a.name, a.id) > (b_.name, b_.id)):
             a, b_ = b_, a
         card = _boundary(WALL, a, b_, between, list(dict.fromkeys(r.raw.get("level") for r in (a, b_))), ctx, walls, doors, pairs_of_wall, beside_enclosure)
-        if card:
+        spoken.update(r.id for r in (a, b_) if is_marked(r))
+        if card and beside_enclosure and card["status"] == NONE_NEEDED:
+            skipped += 1                        # beside a stair or shaft nothing is said to need no rating: its own walls aren't checked here
+        elif card:
             cards.append(card)
     for (below, above), between in stacked.items():
         lower, upper = by_id.get(below), by_id.get(above)
@@ -811,19 +858,25 @@ def check(read: dict, levels: list[dict], rooms: list, mixed: dict, facts: dict)
             continue
         if not lower.approved or not upper.approved:
             continue
+        if (lone := groupless(lower, upper, FLOOR, f"floor:{below}|{above}")) and not (is_marked(lower) or is_marked(upper)):
+            cards.append(lone)
+            continue
         beside_enclosure = out_of_scope(lower) or out_of_scope(upper)
         if beside_enclosure and not (is_marked(lower) or is_marked(upper)):
             skipped += 1
             continue
         card = _boundary(FLOOR, lower, upper, between, list(dict.fromkeys(r.raw.get("level") for r in (lower, upper))), ctx, floors, [], {}, beside_enclosure)
-        if card:
+        spoken.update(r.id for r in (lower, upper) if is_marked(r))
+        if card and beside_enclosure and card["status"] == NONE_NEEDED:
+            skipped += 1
+        elif card:
             cards.append(card)
     for c in cards:                             # which types would meet what each card asks: decided here, shown by the pane
         need, door_need = c["required"]["hi"], (c["door_required"] or {}).get("hi")
         c["wall_types_ok"] = [t["id"] for t in wall_types if need and t["minutes"] is not None and t["minutes"] >= need]
         c["door_types_ok"] = [t["id"] for t in door_types if door_need and t["minutes"] is not None and t["minutes"] >= door_need]
     for r in placed:                            # a room marked as Table 509.1's that no wall or floor above speaks for: never left out
-        if not is_marked(r) or any(r.id in c["rooms"] and "Incidental use, Table 509.1" in " ".join(c["why"]) for c in cards):
+        if not is_marked(r) or r.id in spoken:
             continue
         part = _incidental(r, WALL, ctx)
         lone = _unread(f"room:{r.id}", WALL, r, f"{r.name} / the rest of the building",

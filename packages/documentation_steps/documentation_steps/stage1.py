@@ -44,7 +44,7 @@ class R:
     @property
     def area(self):
         a = self.raw.get("area_sf")
-        return a if self.raw["state"] == "placed" and isinstance(a, (int, float)) and math.isfinite(a) and a > 0 else None
+        return a if self.raw["state"] == "placed" and isinstance(a, (int, float)) and not isinstance(a, bool) and math.isfinite(a) and a > 0 else None
 
     @property
     def name(self):
@@ -106,6 +106,19 @@ def check(read: dict) -> dict:
     mixed = mixed_use.check(read, levels, rooms)          # the groups as the architect assigned them
     fire = fire_protection.check(read, levels, rooms, mixed, building)
     occupants = occupant_count.check(read, levels, rooms, mixed)          # step 05: each room's occupant load
+    # a step is done only when the steps it stands on are done: step 04 stands on 01, 02 and 03
+    below = [n for n, ok in (("01", _step(first)["done"]), ("02", _step(second)["done"]), ("03", mixed["done"])) if not ok]
+    fire["alone"] = fire["done"]            # the page's own verdict, before the steps it stands on
+    if below:
+        fire["done"] = False
+        fire["blockers"].append(f"Step {' and '.join(below)} {'is' if len(below) == 1 else 'are'}n't settled yet: this step stands on {'it' if len(below) == 1 else 'them'}")
+    # step 05 stands on 01 and 02 (each room's use and group); from 03 it takes only a story's area, and a count on an
+    # area the walls don't confirm is a person's check there (occupant_count)
+    under = [n for n, ok in (("01", _step(first)["done"]), ("02", _step(second)["done"])) if not ok]
+    occupants["alone"] = occupants["done"]
+    if under:
+        occupants["done"] = False
+        occupants["stands_on"] = f"Step {' and '.join(under)} {'is' if len(under) == 1 else 'are'}n't settled yet: this step stands on {'it' if len(under) == 1 else 'them'}"
     return {
         "view": view(items),
         "phase": read.get("phase"),

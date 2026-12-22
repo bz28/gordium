@@ -31,8 +31,8 @@ internal static class FireRead
                 problems.Add($"{what} couldn't be read ({x.Message}): check again");
             }
         }
-        Try("The walls between rooms", () => Sides(doc, placed, phase, walls, pairs));
-        Try("The floors between rooms", () => Stacks(doc, placed, phase, floors, stacks));
+        Try("The walls between rooms", () => Sides(doc, placed, phase, walls, pairs, problems));
+        Try("The floors between rooms", () => Stacks(doc, placed, phase, floors, stacks, problems));
         Try("The doors", () => Doors(doc, phase, walls, doors));
         var (wallTypes, doorTypes) = (new JsonArray(), new JsonArray());
         Try("The wall and door types", () =>
@@ -73,14 +73,21 @@ internal static class FireRead
 
     /// <summary>Every two rooms with a wall or a room separation line between them: along each stretch of each room's
     /// boundary, the room standing just past the far side of what bounds it.</summary>
-    private static void Sides(Document doc, List<Room> rooms, Phase? phase, Dictionary<string, JsonObject> walls, JsonArray pairs)
+    private static void Sides(Document doc, List<Room> rooms, Phase? phase, Dictionary<string, JsonObject> walls, JsonArray pairs, JsonArray problems)
     {
         var between = new Dictionary<(string, string), HashSet<string>>();
         var options = new SpatialElementBoundaryOptions();
         foreach (var r in rooms)
         {
             var z = ((LocationPoint)r.Location).Point.Z + Up;
-            foreach (var s in (r.GetBoundarySegments(options) ?? []).SelectMany(loop => loop))
+            // a room Revit gives no outline for has no neighbours found: said, so nothing passes on it
+            var loops = r.GetBoundarySegments(options);
+            if (loops is null || loops.Count == 0)
+            {
+                problems.Add($"{r.Name}: its outline couldn't be read, so the rooms beside it weren't found. Check the room is enclosed, then check again");
+                continue;
+            }
+            foreach (var s in loops.SelectMany(loop => loop))
             {
                 // a linked model's wall comes as the link itself: not a wall of this model, its rating isn't read
                 var e = s.LinkElementId == ElementId.InvalidElementId ? doc.GetElement(s.ElementId) : null;
@@ -146,7 +153,7 @@ internal static class FireRead
 
     /// <summary>Every two rooms one above the other, and the floors between them: from points spread over each room, the
     /// room standing at the same place on the next level up and the next level down that has rooms.</summary>
-    private static void Stacks(Document doc, List<Room> rooms, Phase? phase, Dictionary<string, JsonObject> floors, JsonArray stacks)
+    private static void Stacks(Document doc, List<Room> rooms, Phase? phase, Dictionary<string, JsonObject> floors, JsonArray stacks, JsonArray problems)
     {
         // every level with a room in the phase read, ticked or not: a room above on a floor not ticked is still above
         var all = new FilteredElementCollector(doc).OfCategory(BuiltInCategory.OST_Rooms).WhereElementIsNotElementType().OfType<Room>()
@@ -162,7 +169,10 @@ internal static class FireRead
         {
             var mine = levels.FindIndex(l => l.Id == r.LevelId);
             if (mine < 0 || r.get_BoundingBox(null) is not { } box)
+            {
+                problems.Add($"{r.Name}: its level or extent couldn't be read, so the rooms above and below it weren't found: check again");
                 continue;
+            }
             var step = Math.Max(3, Math.Sqrt((box.Max.X - box.Min.X) * (box.Max.Y - box.Min.Y) / 64));
             var z = levels[mine].ProjectElevation + Up;
             var points = new List<XYZ> { ((LocationPoint)r.Location).Point };
