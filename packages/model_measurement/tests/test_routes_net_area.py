@@ -1,7 +1,8 @@
 """A story's net floor area (GOD-129; 2025 BCNYS 202 FLOOR AREA, NET, read by 508.2.3): two bounds from the rooms'
-own marks, never a guess. The least counts only the rooms surely occupied, the most every room that may be; a
-corridor, toilet or closet (by its use), an exit room, a stair's room or a room stated occupied by nobody is in
-neither. Worked by hand on a small story in feet (routes_layouts)."""
+own marks, never a guess. The least is none (no room's outline proves its area occupied), the most every area that
+may be; a corridor, toilet or closet (by its use), an exit room, a vestibule or a room stated occupied by nobody is
+left out of it. And the storage area stands for the story's accessory occupancies only where no other room may be
+one. Worked by hand on a small story in feet (routes_layouts)."""
 
 import sys
 from pathlib import Path
@@ -65,7 +66,8 @@ def test_a_room_of_any_function_or_use_is_in_the_most_only():
 
 
 def test_an_exit_a_vestibule_or_a_room_occupied_by_nobody_is_left_out_of_the_most():
-    for change, kw in (({}, {"exits": {"L"}}), ({"function": "vestibule"}, {}), ({"not_occupied": True}, {})):
+    for change, kw in (({}, {"exits": {"L"}}), ({"use": "lobby", "function": "vestibule"}, {}),
+                       ({"not_occupied": True}, {})):
         desc = _outlined(_story())
         desc["rooms"][0].update(change)
         assert _net(desc, **kw) == [LEAST, (MOST, pytest.approx(190.0))], change
@@ -163,3 +165,27 @@ def test_floor_inside_the_exterior_walls_in_no_room_may_be_an_unseen_accessory_o
     got = _stop(desc)
     sf = float(got.split(" sq ft")[0].replace(",", ""))
     assert got == STOPS["area_not_covered"].format(name="Level 1", sf=f"{sf:,.1f}") and 170 < sf <= 190
+
+
+def test_a_stated_use_wins_over_the_function():
+    """Review round 2 (confirmed by two skeptics): a room used as a day care (Gordium: Use Day care) whose function
+    says Residential is a day care: in a Group R building it may be an accessory occupancy (room_use.py: a stated
+    use always wins); in a Group I-4 building it is the main occupancy."""
+    desc = _covered()
+    desc["rooms"][0].update(use="day_care", function="residential")
+    assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential")
+    _only(desc, groups=("I-4",))
+
+
+def test_a_vestibule_function_beside_another_use_is_no_vestibule():
+    """Review round 2 (confirmed by two skeptics): floor.py reads a vestibule only with no use or Lobby; a room
+    whose function says Vestibule but whose use is Day care, Other or Kitchen is judged as that use, in the
+    accessory check and in the net area's most."""
+    for use in ("day_care", "other", "kitchen"):
+        desc = _covered()
+        desc["rooms"][0].update(use=use, function="vestibule")
+        assert _stop(desc) == STOPS["area_accessory_maybe"].format(name="L", main="residential"), use
+        assert _net(desc)[1][1] == pytest.approx(400.0), use    # in the most (the lobby made a corridor)
+    desc = _covered()
+    desc["rooms"][0].update(use="lobby", function="vestibule")      # a vestibule as the floor reads one
+    _only(desc)

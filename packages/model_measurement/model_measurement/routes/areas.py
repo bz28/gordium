@@ -28,7 +28,7 @@ it is then never claimed on too small an area.
 
 The storage area stands for every accessory occupancy on the story (508.2: "occupancies ancillary to the main
 occupancy", storage rooms among them) only where no other room may be one (only_storage_accessory, GOD-129): every
-room is storage, a corridor, toilet or closet by its use, an exit or a stair's room, a vestibule, stated occupied by
+room is storage, a corridor, toilet or closet by its use, an exit, a vestibule (no use or Lobby), stated occupied by
 nobody, or holds a function of the building's main occupancy (Group R: residential), and the rooms cover the story
 inside its exterior walls (an open area, such as parking under the building, is no room and would go unseen: GOD-112).
 Otherwise the storage area isn't the story's accessory area, and it isn't measured.
@@ -138,15 +138,22 @@ def only_storage_accessory(story: Story, uses: dict, unknown_spaces=(), exits=()
     for r in sorted(story.rooms.values(), key=lambda r: r.id):
         use, fn = uses[r.id], r.function
         if use in NOT_NET_USES + ("accessory_storage",) or (r.id in exits and r.id not in unsure) or r.not_occupied \
-                or fn == "vestibule" or (fn == room_use.MECHANICAL and use in (room_use.MECHANICAL_USE, "other")):
+                or _vestibule(fn, use) or (fn == room_use.MECHANICAL and use in (room_use.MECHANICAL_USE, "other")):
             continue      # (a mechanical room stated no storage: the cold review of 2026-12-02, round 3, finding 1)
         if main is None:
             raise Stop("area_main_occupancy_unknown", name=r.name)
-        if not (fn in main if isinstance(fn, str) else use == "day_care" and "day_care" in main):
+        # a stated use always wins (room_use.py): a Day care room is day care whatever its function (round 2)
+        if not (("day_care" in main) if use == "day_care" else isinstance(fn, str) and fn in main):
             raise Stop("area_accessory_maybe", name=r.name, main=" or ".join(sorted(main)).replace("_", " "))
     left = uncovered(story)
     if left > UNCOVERED_SF * 144.0:
         raise Stop("area_not_covered", name=story.name, sf=f"{left / 144.0:,.1f}")
+
+
+def _vestibule(fn, use) -> bool:
+    """A vestibule as the floor reads one (floor.py: Gordium: Function Vestibule with no use or Lobby): never by its
+    function alone, beside a use that says it is something else (review round 2)."""
+    return fn == "vestibule" and use in (None, "lobby")
 
 
 def uncovered(story: Story) -> float:
@@ -173,7 +180,7 @@ def net_floor_area(story: Story, uses: dict, unknown_spaces=(), exits=(), unsure
     most = 0.0
     for r in story.rooms.values():
         if uses[r.id] in NOT_NET_USES or (r.id in exits and r.id not in unsure) or r.not_occupied \
-                or r.function == "vestibule":
+                or _vestibule(r.function, uses[r.id]):
             continue                                       # surely no occupied area
         most += r.outline.area
     most += uncovered(story)                               # floor in no room may be occupied area
