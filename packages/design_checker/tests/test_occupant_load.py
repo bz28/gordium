@@ -14,7 +14,7 @@ import pytest
 
 from design_checker import code_scope, egress, occupant_load
 from design_checker.egress import OCCUPANT_LOAD_FACTORS
-from model_measurement.routes import ROOMS_OUTSIDE, measure
+from model_measurement.routes import ROOMS_OUTSIDE, ROOMS_OUTSIDE_AREA, measure
 from rule_format.rulebook import REPO, Context, load
 
 sys.path.insert(0, str(REPO / "apps/revit_addin/tools/evals"))
@@ -1258,6 +1258,40 @@ def test_a_room_outside_the_storys_outline_leaves_no_door_bound_and_no_share():
     for k in ("k1", "k2"):
         assert "space_occupant_load" not in spaces[k]["measures"], k
         assert "outside the story's inner outline" in spaces[k]["not_measured"]["space_occupant_load"], k
+
+
+def _whole_floor_case() -> float:
+    """The floor _outline_layout(110) truly has: the 11,000 sq ft outline and k2's part beyond it (39.5 by 10.69)."""
+    return 100 * 110 + 39.5 * (120.69 - 110)
+
+
+def test_a_room_outside_the_outline_widens_the_storys_ceiling_to_the_whole_floor():
+    """GOD-172's review, P1-a: the story's ceiling (_bounds: its floor at the densest factor, which other stories' doors
+    take as its most) took the larger of the outline's area and the rooms' added, both short of the floor where a room
+    lies outside the outline (11,000 sq ft for 11,422): now the outline's area with the rooms' area outside it added."""
+    desc = _outline_layout(110.0)
+    parts = measure(desc)["parts"]
+    story = parts["story"][0]
+    assert story["more"][ROOMS_OUTSIDE_AREA] == pytest.approx(39.5 * 10.69, abs=0.5)
+    occupant_load.apply(parts, desc, FACTORS, {"occupant_load_increased": False})
+    bound = story["bounds"]["story_occupant_load"]
+    most = (bound.get(occupant_load.IF_STATED) or bound)[occupant_load.BOUND]
+    assert most >= _whole_floor_case() / occupant_load.densest(FACTORS) - 1e-6, (most, bound)
+
+
+def test_a_room_outside_the_outline_widens_a_net_storys_upper_reading_at_seven():
+    """GOD-172's review, P1-b: a story of net-factor rooms only (classrooms) keeps its upper reading, the floor at the
+    1004.5.1 increase's 7 sq ft, which took the outline's area alone (11,000 / 7 = 1,571.4 for 11,422 / 7 = 1,631.7):
+    now the whole floor's."""
+    desc = _outline_layout(110.0)
+    for r in desc["rooms"]:
+        if r["id"] in ("k1", "k2"):
+            r["function"] = "classroom"
+    parts = measure(desc)["parts"]
+    occupant_load.apply(parts, desc, FACTORS, {"mezzanines": False, "occupied_outdoor_areas": False})
+    story = parts["story"][0]
+    got = _values(story, "story_occupant_load")
+    assert got and max(got) >= _whole_floor_case() / 7 - 0.5, (got, story["not_measured"].get("story_occupant_load"))
 
 
 def test_with_every_room_inside_the_outline_the_door_keeps_its_bound():

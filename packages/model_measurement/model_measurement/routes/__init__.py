@@ -1584,10 +1584,12 @@ def _story_areas(sp, story, uses, unknown, items=None) -> None:
         sp["measures"]["story_gross_floor_area"] = story.inner.area / SF   # walls (the outlines have no courts in them)
         try:                                    # a room outside that outline isn't in its area (GOD-172)
             out = straight.outside_inner(story)
+            beyond = straight.area_outside_inner(story) / SF if out else 0.0
         except (ValueError, ShapelyError):
-            out = OUTSIDE_UNREAD
+            out, beyond = OUTSIDE_UNREAD, None
         if out:
             sp["more"][ROOMS_OUTSIDE] = out
+            sp["more"][ROOMS_OUTSIDE_AREA] = beyond
     else:
         sp["not_measured"]["story_gross_floor_area"] = Stop(
             "outline_needed", reason=story.outline_stop or "no outline is given for it").reason
@@ -2647,6 +2649,7 @@ OUTSIDE_FACT = "story_rooms_exit_directly_outside"
 # the rooms a story's inner outline doesn't hold (straight.outside_inner), by name, or why that couldn't be read (a
 # string): its gross floor area then doesn't take them in, so no share of it is worked out (occupant_load, GOD-172)
 ROOMS_OUTSIDE = "rooms_outside_outline"
+ROOMS_OUTSIDE_AREA = "rooms_outside_outline_area"   # sq ft of the rooms, joined, outside it (none: couldn't be read)
 OUTSIDE_UNREAD = "whether every room lies inside the story's inner outline couldn't be read"
 UNITS_FACT = "story_dwelling_units"
 
