@@ -68,7 +68,8 @@ exactly:
   bedroom or the house fail (no escape opening, no exit door), never pass. **The stairs found** (2026-12-08, the live
   eval on the real permit models, where every model's stairs went unread for want of the tick or beside a shelf, a
   dispenser or a smoke detector): Revit's own stairs are still read flight by flight without (a) or (b), sent as
-  `stairs_found` with why they may not be all (`stairs_not_complete`), never as `stairs`. Each flight is measured as
+  `stairs_found` with why they may not be all (`stairs_not_complete`, sent alone too when nothing is found, so no
+  "none" of a ramp or a device is taken beside it), never as `stairs`. Each flight is measured as
   any; the measuring adds a part for the stairs the model may leave out, nothing measured, so no stair rule passes the
   building on the flights found, and every question about the building's stairs as a whole (a story reached, "no
   stairs", a window with none below) reads `stairs` alone (docs/interior/interior_description_format.md). Guards stay

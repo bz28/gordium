@@ -20,8 +20,15 @@ be drawn. So:
 2. **Never over what the model draws or can't be sure of.** A line the model draws one on, or whose read is unsure,
    keeps its hint (`ChecklistFromModel.WithReading`). A kind the description already states anything of (taken,
    refused, said twice) is never read again.
-3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`). A reading rests on the
-   drawing; the tick it leads to is checked against the drawing again at every check (`has_none.read`).
+3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`), and **only while the
+   answers it rested on stand**: each kind declares them (`NoneReadings.Kinds`' `RestsOn`: its own tick, and for the
+   ramp and the two devices Gordium: These are all the stairs and Gordium: No stairs, since they are read from the
+   stairs the add-in sends as every stair only while the first is Yes); the check's answers are kept with the readings
+   (`NoneReadings.Hold`) and a reading whose answer has changed since, in Revit or in the form, is dropped
+   (`NoneReadings.Current`). A reading rests on the drawing; the tick it leads to is checked against the drawing again
+   at every check (`has_none.read`), which takes no "none" of a ramp or a device beside stairs that aren't every stair
+   (`stairs_not_complete`, which the add-in now sends whenever it sends no list, or `stairs_found` only). Review of
+   #572: These are all the stairs set to No after a check, the card still offered the three readings.
 4. **"None of the others" still covers the line**: a reading is neither drawn nor unsure, and the statement is the
    architect's either way.
 
