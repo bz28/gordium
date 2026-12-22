@@ -397,7 +397,7 @@ def _unit(a, b, kind: str, ctx: Ctx) -> Part | None:
             return Part(f"Dwelling or sleeping unit beside {beside}, 420.2" if wall else f"Dwelling or sleeping unit over or under {beside}, 420.3", cites, lo=0, hi=math.inf,
                         kind=PARTITION if wall else HORIZONTAL, ask=garage_ask, also=ask,
                         block="Say whether this is a private garage or a mechanical-access parking garage: those follow 406.3.2 and 406.6.4" if garage is None
-                        else "A private garage beside a home follows 406.3.2, and a mechanical-access one 406.6.4, which this step doesn't check: a person's check")
+                        else "A private garage follows 406.3.2, and a mechanical-access one 406.6.4, which this step doesn't check: a person's check")
     else:
         garage_ask = None
     lo, hi, missing, half = _unit_minutes(ctx)

@@ -923,6 +923,7 @@ def test_the_units_edge_can_still_be_said_beside_a_garage():
     key = fp.pair_key(a["id"], g["id"])
     c = card(model(a, g, approach="nonseparated", sides=[(a, g, wall("2 HR"))], said=f"garage:{key}=Yes"))
     assert c["status"] == NEEDS and sorted(x["key"] for x in c["asks"]) == ["garage", "unit"]
+    assert "A private garage follows 406.3.2" in c["reason"] and "beside a home" not in c["reason"]
 
 
 @pytest.mark.parametrize("change", [{"kind": "x"}, {"openings": None}, {"kind": None}])
