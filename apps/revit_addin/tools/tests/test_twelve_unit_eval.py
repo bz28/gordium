@@ -147,8 +147,8 @@ def test_every_except_names_a_row(result):
 
 def test_the_planted_mistakes_fail_with_the_hand_worked_figures(result):
     rows = result["egress"]["rows"]
-    dead = "general.bc_1020_5_dead_end_other_groups"      # the planted 30.75 ft dead ends: needs review until the
-    for f in EXPECTED["planted"]["fails"]:                # stairs are traced (UNTRACED_NOTE), never a pass
+    dead = "general.bc_1020_5_dead_end_other_groups"      # no planted dead end is left (the citation audit, GOD-156:
+    for f in EXPECTED["planted"]["fails"]:                # 1020.5 doesn't bind here); one put back needs review, never a pass
         if f["rule"] == dead:
             assert {r["outcome"] for r in rows if r["rule"] == dead and _named(f["part"], r)} == {"needs_review"}, (
                 UNTRACED_NOTE)

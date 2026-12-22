@@ -38,7 +38,9 @@ corridor walls 1 hr; stair doors 60 min; unit entry doors 20 min. Every bedroom 
 sill. Lot: 25,152 sq ft in R-3a (12 units need 12,750), coverage 17%, every yard met with 2 ft to spare.
 
 **Three planted mistakes:** (1) Stair 2 sits 30.75 ft from the corridor's east end, a dead end on Levels 2 and 3
-(1020.5: 20 ft; 50 ft only with NFPA 13, not 13R); (2) Stair 2's Level 3 door is a 32 in leaf, 29.5 in clear
+(1020.5: 20 ft; 50 ft only with NFPA 13, not 13R; but the citation audit, GOD-156, found it isn't a mistake: 1020.5 limits
+dead ends only where more than one exit is required, and with 4 units a story, 13R and escape openings Table 1006.3.4(1)
+permits a single exit, so Gordium says needs review there, never a fail); (2) Stair 2's Level 3 door is a 32 in leaf, 29.5 in clear
 (1010.1.1: 32 in); (3) Stair 2 from Level 2 to Level 3 has 7.5 in risers (1011.5.2: 7 in). No door swings the wrong
 way for the code: every door here serves fewer than 50 people, so 1010.1.2.1 doesn't ask any to swing with egress.
 **One mistake we didn't plant**, found in review: Stair 2's Level 1 door swings into the 5 ft corridor and, open 90
