@@ -343,7 +343,7 @@ internal sealed partial class DocJob : IExternalEventHandler, IDocActions, IExit
                 t.SetFailureHandlingOptions(t.GetFailureHandlingOptions().SetFailuresPreprocessor(held));
             work();
             if (t.Commit() != TransactionStatus.Committed)
-                throw new InvalidOperationException(held.Why is { } why ? $"Revit warned: {why}. Nothing was changed"
+                throw new InvalidOperationException(held.Why is { } why ? $"{why}. Nothing was changed"
                                                                          : "Revit didn't keep the change: nothing was changed");
             _unseen = true;
         }
@@ -365,7 +365,7 @@ internal sealed partial class DocJob : IExternalEventHandler, IDocActions, IExit
                 else
                     Why ??= f.GetFailureDefinitionId() == BuiltInFailures.OverlapFailures.WallsOverlap
                         ? "a wall already stands along this line. Delete the room separation line so that wall bounds the rooms, then give it the type"
-                        : f.GetDescriptionText();
+                        : $"Revit warned: {f.GetDescriptionText()}";
             }
             if (Why is null)
                 return FailureProcessingResult.Continue;
