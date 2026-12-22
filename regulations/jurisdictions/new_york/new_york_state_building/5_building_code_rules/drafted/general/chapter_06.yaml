@@ -675,7 +675,7 @@ rules:
     - part: p1
       outcome: needs_review
     expect: needs_review
-    note: 'Type IA: a roof read at 1 hour, under the column''s 1 1/2: notes b and c may excuse it, a person checks (never a fail).'
+    note: 'Type IA: a roof read at 1 hour, under the column''s 1 1/2: note b may excuse it, a person checks (never a fail).'
   - given:
       construction_type: IA
       table_601_roofs_least_hours: 1.5

@@ -79,7 +79,8 @@ def test_the_frame_is_a_persons_check_where_its_column_asks_a_rating(rules, ctx)
     assert _row(rule, {"construction_type": "mixed"}, ctx) == "needs_review"
 
 
-# Table 601's roof construction row (p.154), typed from the page image: notes b and c on every rated cell but IV's
+# Table 601's roof construction row (p.154), typed from the page image: note b on IA, b and c on IB, IIA, IIIA
+# and VA, c on IIB; none on IV's
 ROOF_601 = "1.5 1 1 0 1 0 1.5 1 1 HT 1 0"
 
 
@@ -164,6 +165,22 @@ def test_the_roofs_least_is_measured_only_where_every_story_is_under_rated_roofs
     skylit = _description([], floors, roofs=[dict(roof, faces=[[SQUARE, _rect(4, 4, 6, 6)]])])
     skylit["fire_ratings"]["roofs_other"] = 0
     assert er.measures(skylit)["table_601_roofs_least_hours"] == 1.0
+    # review round 2: a courtyard through the upper floor and the roof is filled only over the top story: under it,
+    # the lower story's own roof over the courtyard isn't read
+    court = _rect(3, 3, 7, 7)
+    yard = _description([], [floors[0], dict(floors[1], faces=[[SQUARE, court]])],
+                        roofs=[dict(roof, faces=[[SQUARE, court]])])
+    yard["fire_ratings"]["roofs_other"] = 0
+    assert "table_601_roofs_least_hours" not in er.measures(yard)
+    assert "what is over L1 isn't all drawn" in _rows_and_line(rule, yard, ctx)[1]
+    # ...and with the lower story's courtyard roof drawn and rated, it is measured
+    yard["fire_ratings"]["roofs"].append(dict(roof, id="court", level="L1", faces=[[court]]))
+    assert er.measures(yard)["table_601_roofs_least_hours"] == 1.0
+    # review round 2: a negative count is no count
+    for key in ("roofs_other", "generic_or_mass"):
+        d = _description([], floors, roofs=[dict(roof)])
+        d["fire_ratings"].update({"roofs_other": 0, key: -1})
+        assert "table_601_roofs_least_hours" not in er.measures(d), key
     # a roof on a level below the story it would cover never covers it
     under = _description([], floors, roofs=[dict(roof, level="L1")])
     under["fire_ratings"]["roofs_other"] = 0

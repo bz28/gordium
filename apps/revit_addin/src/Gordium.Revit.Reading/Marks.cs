@@ -390,7 +390,7 @@ public static class Marks
         "Gordium: Ground from", new("aa4ea7e3-5a41-48da-b6a8-979f3dfb3e5c"), MarkValueKind.Text, MarkBinding.Instance,
         [ProjectInformation], "facts.grade_from",
         "Which of Gordium's spot-grade markers give the ground: " + string.Join(" or ", GroundWords.Select(w => w.Word)) +
-        ". Blank: no ground is sent, so building height and stories need review (a Toposolid isn't read for zoning yet).");
+        ". Spot grades: the existing ground. Finished spot grades: the finished ground after any regrading, read from the finished markers, or where none stands from the spot markers, which you then state are finished ground. Blank: no ground is sent, so building height and stories need review (a Toposolid isn't read for zoning yet).");
 
     /// <summary>The number of stories the architect states for the whole building (<c>facts.stories</c>): optional,
     /// never required, a whole number 1 or more, sent as the architect's statement. The measuring keeps it only within
@@ -1191,7 +1191,7 @@ public static class Marks
     public static readonly MarkDefinition RoofFireRating = new(
         "Gordium: Roof fire rating", new("62139512-046d-4a4d-ad0b-3694b960dad4"), MarkValueKind.Text, MarkBinding.Type,
         [Roofs], "fire_ratings.roofs[].fire_rating",
-        "The roof assembly's fire-resistance rating as its listing or design gives it, typed as a wall's Fire Rating is (\"1 hr\", \"90 min\", \"0\" for an unrated roof). " +
+        "The roof assembly's fire-resistance rating as its listing or design gives it, typed as a wall's Fire Rating is (\"1 hr\", \"90 min\", \"0 hr\" for an unrated roof). " +
         "Revit's roof types have no Fire Rating of their own, so Gordium reads this one. BCNYS Table 601: \"Roof construction and associated secondary structural members\" (1 1/2 hours in Types IA and IV-A, 1 hour in IB, IIA, IIIA, IV-B, IV-C and VA, 0 in IIB, IIIB and VB). " +
         "Blank: Table 601's roof construction needs review.");
 

@@ -36,7 +36,8 @@ read, so a fail rests on an element the model marks bearing. Curtain walls are l
   every column of Table 601, so counting floors can only hold a roof back), measured only where every roof's type's
   Gordium: Roof fire rating and every such floor's Fire Rating is read, no roof is in-place or imported (`roofs_other`,
   0), no Generic Model or Mass 6 ft tall stands (`generic_or_mass`), and over every level that may be a story the
-  rated roofs (on its level or above) and the rated floors of the stories above it, openings filled, joined and cut to
+  rated roofs (on its level or above; a roof's openings filled only over the highest story under it) and the rated
+  floors of the stories above it, joined and cut to
   its inside outline, cover ROOF_COVER_SHARE of it: a story whose roof isn't drawn as rated Roof elements is never
   passed (a floor on a level marked Not a story never covers one: an unread roof may stand over it). Revit's roof types carry no Fire Rating (FIRE_RATING is null on every RoofType, checked
   live in Revit 2027.4, 2026-12-21), so the add-in reads Gordium's own mark on the roof type."""
@@ -351,10 +352,10 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
     if type(tall_n) is int and tall_n > 0:
         say(least, f"{_count(tall_n, 'Generic Model or Mass element', 'Generic Model or Mass elements')} 6 ft tall "
             "or more may be roof construction, and their ratings aren't read", tall_ids, fix="roof_redraw")
-    elif type(tall_n) is not int:
+    elif type(tall_n) is not int or tall_n != 0:      # a negative count is no count (review round 2)
         say(least, "the Generic Models and Masses weren't counted", fix="not_counted")
     other = block.get("roofs_other")
-    if type(other) is not int:
+    if type(other) is not int or other < 0:
         say(least, "the roofs that aren't Revit roofs weren't counted", fix="not_counted")
     elif other > 0:
         say(least, f"{_count(other, 'in-place or imported roof', 'in-place or imported roofs')}: "
@@ -392,12 +393,21 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
         # over the story: a rated Roof on its level or above, or the rated floor of a story above (a level that may be
         # a story). A Floor on a level marked Not a story (an attic's ceiling joists, a flat roof drawn as a floor)
         # never covers one: an unread roof may stand over it (review round 1 of GOD-100)
-        cover = [g for r, h, g in zip(roofs, hours, roof_shapes) if h is not None and g is not None
-                 and isinstance(r.get("level"), str) and r["level"] in elevation and elevation[r["level"]] > z - 1 / 16]
+        # A roof's openings (a skylight) are filled only over the highest story at or below it: under a lower story the
+        # opening may be a courtyard or light well whose own roof isn't read; a floor's openings never (its stairs and
+        # shafts lie under the roof above, which covers them) (review round 2 of GOD-100)
+        cover = []
+        for r, h, g in zip(roofs, hours, roof_shapes):
+            if h is None or g is None or not isinstance(r.get("level"), str) or r["level"] not in elevation:
+                continue
+            at = elevation[r["level"]]
+            if at > z - 1 / 16:
+                under = max(m for m in maybe if m < at + 1 / 16)
+                cover.append(_filled(g) if abs(under - z) < 1e-6 else g)
         cover += [g for f, h, g in zip(floors, floor_hours, floor_shapes) if h is not None and g is not None
                   and isinstance(f.get("level"), str) and f["level"] in elevation
                   and round(elevation[f["level"]], 6) in maybe and elevation[f["level"]] > z + 1 / 16]
-        covered = unary_union([_filled(g) for g in cover]).intersection(outline).area if cover else 0.0
+        covered = unary_union(cover).intersection(outline).area if cover else 0.0
         if covered < ROOF_COVER_SHARE * outline.area:
             short.append(z)
     if short:
@@ -416,7 +426,7 @@ def _roofs(block, interior, floors, floor_hours, elevation, stories, names, say,
 
 
 def _filled(shape):
-    """A plan shape with its holes filled (a skylight in a roof, a stair or shaft through a floor): the outer loops."""
+    """A plan shape with its holes filled (a skylight in a roof): its outer loops."""
     from shapely.geometry import Polygon
     from shapely.ops import unary_union
     parts = getattr(shape, "geoms", [shape])
