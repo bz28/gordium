@@ -131,9 +131,10 @@ def _plan_points(stair: dict) -> list[tuple[float, float]]:
     return pts
 
 
-def _rise(stair: dict) -> tuple[float, float] | None:
+def _rise(stair: dict, ft: float = 1.0) -> tuple[float, float] | None:
     """(bottom, top) of a flight in the description's units, from its nosings (its bottom_elevation where it can be
-    read); None where its nosings can't be read."""
+    read); None where its nosings can't be read (a height not a finite number, or one whose feet aren't: review round 3
+    of #603's fixes)."""
     nosings = stair.get("nosings")
     if not isinstance(nosings, list) or not nosings:
         return None
@@ -142,7 +143,8 @@ def _rise(stair: dict) -> tuple[float, float] | None:
         if not isinstance(nosing, list) or not nosing:
             return None                  # a nosing that can't be read: the rise can't be told (review round 2)
         for p in nosing:
-            if not (isinstance(p, list) and len(p) >= 3 and type(p[2]) in (int, float) and p[2] == p[2]):
+            if not (isinstance(p, list) and len(p) >= 3 and type(p[2]) in (int, float) and math.isfinite(p[2])
+                    and math.isfinite(p[2] * ft)):
                 return None
             zs.append(float(p[2]))
     given = _value(stair.get("bottom_elevation")) if stair.get("bottom_elevation") is not None else None
@@ -177,9 +179,11 @@ def _many_floors(description: dict, ft: float) -> bool:
 
 
 def stairs_through_floors(description: dict) -> list[dict]:
-    """Each flight reaching a floor above the one it starts on and not an interior exit stairway's, and each flight whose
-    rise can't be read in a building of more than one floor: {"stair": its name, "from", "to" (the levels' names, or
-    None), "sure": False, "words"}; [] where none (or the description can't be read: model_shows says so)."""
+    """Each flight reaching a floor above the one it starts on and not an interior exit stairway's; each flight rising a
+    story to no floor known, alone or with the runs above it at its landings; each flight whose rise can't be read in a
+    building of more than one floor or beside a run reaching no floor known; and, with the stairs not sent (`stairs` left
+    out) in a building that may have more than one floor, "(the stairs)": {"stair": its name, "from", "to" (the levels'
+    names, or None), "sure": False, "words"}; [] where none (or the description can't be read: model_shows says so)."""
     if not isinstance(description, dict) or (ft := _feet(description)) is None:
         return []
     floors = _floors(description)
@@ -193,7 +197,7 @@ def stairs_through_floors(description: dict) -> list[dict]:
         if not isinstance(s, dict):
             flights.append((s, None, None, None))
             continue
-        rise = _rise(s)
+        rise = _rise(s, ft)
         if rise is None:
             flights.append((s, None, None, None))
             continue
@@ -277,7 +281,8 @@ def stairs_through_floors(description: dict) -> list[dict]:
         out.append({"stair": "(the stairs)", "from": None, "to": None, "sure": False,
                     "words": "the stairs found may not be every stair of the model, so another may run through a floor"
                     if found else "the model's stairs aren't read (none drawn, or they can't be read), so one may run "
-                                  "through a floor"})
+                                  "through a floor (if it has none, say so in Setup; a roof or datum level can be "
+                                  "marked Gordium: Not a story)"})
     return out
 
 

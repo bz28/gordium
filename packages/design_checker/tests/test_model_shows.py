@@ -534,3 +534,41 @@ def test_stairs_found_beside_a_story_count_say_they_may_not_be_every_stair():
     d["stairs_found"], d["stairs_not_complete"] = [_run(0, 3, "Steps")], ["a generic family may be a stair"]
     words = model_shows.shown(d, {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
     assert "may not be every stair" in words and "aren't read" not in words
+
+
+# ---- review round 3 of the fixes ----------------------------------------------------------------------------------------
+
+def _one_floor_no_stairs(**more):
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)], **more)
+    d.pop("stairs")
+    return d
+
+
+def test_a_half_story_count_with_the_stairs_not_sent_may_show_a_stair_through_a_floor():
+    got = model_shows.shown(_one_floor_no_stairs(), {"stories": 1.5})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "1.5" in got["words"]
+    assert "shafts_or_floor_openings" not in model_shows.shown(_one_floor_no_stairs(), {"stories": 1})["features"]
+
+
+def test_a_story_count_in_the_building_block_that_cant_be_read_may_show_a_stair_through_a_floor():
+    d = _one_floor_no_stairs(building={"stories_above_grade_plane": "2"})
+    got = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and "story count can't be read" in got["words"]
+
+
+def test_the_story_count_and_the_stairs_words_are_two_clauses():
+    words = model_shows.shown(_one_floor_no_stairs(), {"stories": 2})["features"]["shafts_or_floor_openings"]["words"]
+    assert "are 2; the model's stairs aren't read" in words
+
+
+@pytest.mark.parametrize("units,z", [("ft", float("inf")), ("m", 1e308)])
+def test_a_flight_whose_nosing_heights_cant_be_told_in_a_two_story_building_may_run_through_a_floor(units, z):
+    d = _two_storeys(units=units, stairs=[{"id": "s", "name": "S", "nosings": [[[5, 5, z], [6, 5, z]]]}])
+    got = stairs_through_floors(d)
+    assert [s["stair"] for s in got] == ["S"] and "can't be read" in got[0]["words"]
+
+
+def test_the_stairs_not_sent_words_say_how_to_answer_them():
+    words = stairs_through_floors(_one_floor_no_stairs(
+        all_levels=[{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "R", "name": "Roof", "elevation": 10}]))[0]["words"]
+    assert "say so in Setup" in words and "Gordium: Not a story" in words
