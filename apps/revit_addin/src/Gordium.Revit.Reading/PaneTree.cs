@@ -232,6 +232,9 @@ public static class PaneTree
         _ => mark.Status == RowStatus.NeedsYou ? ToDoWord : WhyWord(mark) ?? Word(mark.Status),
     };
 
+    /// <summary>The chip of a book a filter shows nothing of (GOD-121: never "–", which means only not checked).</summary>
+    public const string HiddenWord = "Hidden by this filter";
+
     /// <summary>"Doesn't apply".</summary>
     public const string NotApplicableWord = "Doesn't apply";
 

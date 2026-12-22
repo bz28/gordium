@@ -1536,12 +1536,12 @@ public sealed class EntryView : C.Border
         return t;
     }
 
-    /// <summary>A book the filter shows nothing of: "– Hidden" and its grey line ("City of Ithaca Zoning: no fails · 14
+    /// <summary>A book the filter shows nothing of: "Hidden by this filter" (no mark: "–" means only not checked, GOD-121) and its grey line ("City of Ithaca Zoning: no fails · 14
     /// rules under other filters"), in the not-checked grey (never a status colour: it says nothing passes or fails).</summary>
     private static W.UIElement HiddenBookView(HiddenBookItem item)
     {
         var line = new C.DockPanel { Margin = new W.Thickness(0, 4, 0, 2), Tag = HiddenBookTag };
-        var chip = Typed(new C.TextBlock { Text = PaneTree.NotCheckedMark + " Hidden", FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
+        var chip = Typed(new C.TextBlock { Text = PaneTree.HiddenWord, FontWeight = W.FontWeights.SemiBold, Padding = new W.Thickness(6, 0, 6, 0) }, Caption);
         Ink(chip, PanelTokens.StatusNa);
         var face = new C.Border { Child = chip, CornerRadius = new W.CornerRadius(8), Margin = new W.Thickness(0, 0, 8, 0), VerticalAlignment = W.VerticalAlignment.Top };
         face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);

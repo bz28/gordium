@@ -443,6 +443,24 @@ public static class CalmPane
         return Calmed(said, Verdict(model, checkedAt).Title == ComplyTitle, Whole(views));
     }
 
+    /// <summary>Details' counts (GOD-121: rules everywhere, the buttons' numbers): of the whole check, the verdict line's
+    /// counts and then the rules settled ("2 rules fail · 253 need input · 253 for architect review · 8 not checked yet ·
+    /// 13 comply · 1 met (as you stated) · 362 don't apply"), never the results or the checker's parts ("(1647 results);
+    /// Egress: 626 parts need review", a third unit: the log keeps them); of part of the check (sets off), the sets on's
+    /// rules (<see cref="ResultViewsModel.Summary"/>), as before.</summary>
+    public static string DetailsLine(ResultModel model)
+    {
+        ArgumentNullException.ThrowIfNull(model);
+        if (model.Views is not { } v)
+            return model.CountsSaid;
+        if (!Whole(v))
+            return v.Summary;
+        var open = CountLine(v.Work);
+        var settled = RuleCounts.Said.Select(s => v.Work.Settled.FirstOrDefault(t => t.Verdict == s)).OfType<RuleTally>()
+                                     .Select((t, i) => RuleCounts.Words(t, first: open.Length == 0 && i == 0));
+        return string.Join(" · ", new[] { open }.Where(w => w.Length > 0).Concat(settled));
+    }
+
     /// <summary>Details' count line of the topics shown (the pane's summary line), in the calm pane's words.</summary>
     public static string DetailsCounts(ResultModel model, string line, DateTime checkedAt)
     {

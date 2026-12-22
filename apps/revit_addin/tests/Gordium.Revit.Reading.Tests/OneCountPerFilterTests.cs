@@ -269,5 +269,32 @@ sys.stdout.write(present.export_line(view))
         }
     }
 
+    /// <summary>GOD-121 (Ben, 2026-12-21: count rules everywhere; "–" means only not checked): Details says the rules,
+    /// the buttons' numbers, never the checker's parts ("Egress: 626 parts need review") or the results beside them; and a
+    /// book a filter hides is "Hidden by this filter", never the not-checked mark.</summary>
+    [Fact]
+    public void Details_counts_rules_as_the_buttons_and_a_hidden_book_has_its_own_word()
+    {
+        foreach (var (name, _, m) in Apartments())
+        {
+            var work = m.Views!.Work;
+            var line = CalmPane.DetailsLine(m);
+            Assert.DoesNotContain("parts", line, StringComparison.Ordinal);
+            Assert.DoesNotContain("results", line, StringComparison.Ordinal);
+            Assert.StartsWith(CalmPane.CountLine(work), line, StringComparison.Ordinal);
+            var buttons = PaneTree.Buttons(work);
+            foreach (var f in new[] { PaneFilter.Fail, PaneFilter.NeedsInput, PaneFilter.Review })
+                Assert.Equal(PaneTree.FilterCount(f, buttons), Said(line, WordsOf(f)));
+            Assert.Equal(PaneTree.FilterCount(PaneFilter.Pass, buttons), Said(line, WordsOf(PaneFilter.Pass)));
+            output.WriteLine($"{name}: {line}");
+        }
+        var view = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsView.cs"), Encoding.UTF8);
+        Assert.Contains("CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When)", view, StringComparison.Ordinal);
+        var list = File.ReadAllText(Path.Combine(Env.Repo, "apps", "revit_addin", "src", "Gordium.Revit.Addin", "ResultsList.cs"), Encoding.UTF8);
+        Assert.Contains("Text = PaneTree.HiddenWord,", list, StringComparison.Ordinal);
+        Assert.DoesNotContain("NotCheckedMark + \" Hidden\"", list, StringComparison.Ordinal);
+        Assert.DoesNotContain(PaneTree.NotCheckedMark, PaneTree.HiddenWord, StringComparison.Ordinal);
+    }
+
     private static IEnumerable<ResultRow> Rows(CodeNode n) => n.Rows.Concat(n.Children.SelectMany(Rows));
 }

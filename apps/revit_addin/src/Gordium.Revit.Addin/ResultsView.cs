@@ -1443,7 +1443,7 @@ internal sealed class ResultsView : C.UserControl, IListHost, IDetailHost, ICaus
             _headline = Typed(new C.TextBlock { Text = HeadlineWords(model), TextWrapping = W.TextWrapping.Wrap, Margin = new W.Thickness(0, 2, 0, 2) }, Body);
             top.Children.Add(_headline);
             top.Children.Add(ProportionBarView(model, stale));
-            var counted = Small(CalmPane.DetailsCounts(model, PaneWords.SummaryLine(model), _content.When), bottom: 2);
+            var counted = Small(CalmPane.DetailsCounts(model, CalmPane.DetailsLine(model), _content.When), bottom: 2);
             counted.ToolTip = PaneWords.CountsMean;
             top.Children.Add(counted);
         }
