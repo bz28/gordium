@@ -303,7 +303,7 @@ building:
                                        # joining a rated corridor to a dwelling unit's room alone is held to Table
                                        # 716.1(2)'s 20 minutes (one Group R; wall stated rated no more than the
                                        # corridor, both 1 hour or less; GOD-95); left out: not stated, never a No.
-                                       # Not read beside construction_type mixed
+                                       # Not read beside construction_type mixed or unreadable
   other_fire_separations: false        # a fire barrier or fire partition (707.3, 708.1) other than the enclosures of
                                        # interior exit stairways and ramps and shafts, corridor walls and walls
                                        # between units: occupancy, fire area or incidental use separations, control
@@ -311,7 +311,7 @@ building:
                                        # lobbies, discharge vestibules, 708.1 item 7; false: as fire_walls above;
                                        # left out: not stated. Not read beside a horizontal exit, exit passageway,
                                        # atrium or discharge vestibule fire partition stated or shown, nor beside
-                                       # construction_type mixed
+                                       # construction_type mixed or unreadable
   existing_building_work: false        # work on an existing building (an alteration, a change of use, an addition),
                                        # which the 2025 Existing Building Code of New York State governs (19 NYCRR
                                        # Part 1227); false: a new building, the Building Code's answers stand; true:

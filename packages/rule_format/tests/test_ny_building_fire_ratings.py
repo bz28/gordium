@@ -388,3 +388,21 @@ def test_a_clashed_fact_outside_the_stripped_sets_is_never_read_back_from_the_va
     got, _ = egress._law_values({"scope": code_scope.BUILDING}, {"occupancy_groups": ["R-2"], fact: False},
                                 ctx.allowed(), None, None, None)
     assert fact not in got
+
+
+@pytest.mark.parametrize("said", [{"construction_type": "IIIB and VB"}, {"building_has_atrium": "maybe"},
+                                  {"discharge_vestibule_fire_partition": 1}])
+def test_an_unreadable_answer_that_may_contradict_the_nos_sets_them_aside(book, ctx, said):
+    # review round 13 of GOD-95: an unread type may be more than one; an unread atrium or vestibule answer may be one
+    values = code_scope.building_measures({"occupancy_groups": ["R-2"], "fire_walls": False,
+                                           "other_fire_separations": False, **said})
+    assert "other_fire_separations" not in values
+    assert "other_fire_separations" in values[code_scope.FEATURE_CLASHES]
+    if "construction_type" in said:
+        assert "fire_walls" not in values
+    door = {"moe_door_to_corridor": True, "moe_door_corridor_rating_hours": 1, "moe_door_in_exit_enclosure": False,
+            "moe_door_exterior": False, "moe_door_corridor_unit_wall": True, "moe_door_wall_rating_hours": 1,
+            "moe_door_fire_rating_minutes": 20, "moe_door_fire_rating_hours": 0.3333}
+    [row] = parts.rows(book["general.bc_table_716_1_2__corridor_doors_rating"],
+                       {"means_of_egress_door": [{"id": "p1", "name": "p1", "measures": door}]}, values, ctx.allowed())
+    assert row["outcome"] == "needs_review"
