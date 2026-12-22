@@ -605,12 +605,14 @@ def apply(parts: dict, description: dict, factors: dict, building: dict | None, 
         _door_loads([d for d in doors if d.get("within") == story["id"]], own, names, no_share, building, why_of,
                     gross_share, later)
         # a room others pass through: marked so, served through, or one the routes find others' egress passes
-        # (round 1, finding 6: unmarked, its own load alone was given, below 1004.2's cumulative load)
-        # (one where another story's occupants may also come, only by a way that may stand anywhere, keeps its own
-        # load as before: the doors on the stairs' paths carry those, routes/serves.py)
+        # (round 1, finding 6: unmarked, its own load alone was given, below 1004.2's cumulative load; round 2: one
+        # where another story's occupants may also come is no exception: its load isn't worked out, _passed_loads)
+        # (only where a room passing holds or may hold a load: rooms of none, closets and toilets, add nothing, nor
+        # an exit's own room (its people are other stories', `other_levels_why`); its own load stands as before)
+        exit_ids = {p["id"] for p in mine if p["measures"].get("space_is_exit") is True}
         through += [p["id"] for p in mine if p["id"] not in through and p["id"] in own
-                    and (got := (p.get("more") or {}).get("passed_by") or {}).get("may")
-                    and not got.get("other_levels_why")]
+                    and any(r not in exit_ids and own.get(r) != (0.0, 0.0) for r in
+                            ((p.get("more") or {}).get("passed_by") or {}).get("may") or [])]
         _passed_loads([p for p in mine if p["id"] in through], own, names, no_share, building, why_of, gross_share)
     level_names = {lv.get("id"): lv.get("name") or lv.get("id") for key in ("levels", "all_levels")
                    for lv in (description.get(key) if isinstance(description, dict) and

@@ -198,7 +198,7 @@ def measure(description, clearance: float = CLEARANCE, ground: dict | None = Non
         serves.update(got)
         _passed_through(parts, level, story, room_passed(
             story, access, holding, anywhere, _is_exit, here,
-            _may_discharge(story, _marked_below(level, marked, elevations), reached)))
+            _may_discharge(story, _marked_below(level, marked, elevations), reached)), bool(above or below or beside))
     for sp in parts["story"]:                            # where each story sits against the grade plane
         got = placed[sp["id"]]
         sp["measures"].update(got["measures"])
@@ -536,11 +536,12 @@ def _entrance_elevation(floor, elev):
     return next(iter(got)) if len(got) == 1 else None
 
 
-def _passed_through(parts, level, story, got: dict) -> None:
+def _passed_through(parts, level, story, got: dict, other_levels: bool = True) -> None:
     """Each space's `more["passed_by"]` (GOD-130): whose egress passes through it (serves.room_passed), {"may": room
     ids, "must": room ids, "outside": room ids}, which design_checker/occupant_load.py adds the rooms' loads of into
     the space's own (1004.2), or `more["passed_by_why"]`, why it isn't known; where another story's occupants may be
-    among them, `passed_by["other_levels_why"]` says so, their load never worked out from this story's rooms."""
+    among them (and another level is listed: `other_levels`, the doors' arrivals), `passed_by["other_levels_why"]`
+    says so, their load never worked out from this story's rooms."""
     for p in parts.get("space") or []:
         if str(p.get("within")) != str(level) or p["id"] not in got:
             continue
@@ -549,7 +550,8 @@ def _passed_through(parts, level, story, got: dict) -> None:
             p["more"]["passed_by_why"] = v.reason
             continue
         p["more"]["passed_by"] = {"may": list(v.may), "must": list(v.must), "outside": list(v.outside)}
-        if v.other_levels:                    # the rooms kept (whether any room passes through it), the load not
+        if v.other_levels and other_levels:   # another level may send them (the arrivals': review round 2, a
+            #                                   one-level model says none); the rooms kept, the load not
             p["more"]["passed_by"]["other_levels_why"] = Stop(
                 "passed_load_other_levels", name=p.get("name") or p["id"],
                 rooms=", ".join(name_of_room(story, r) for r in v.other_levels)).reason

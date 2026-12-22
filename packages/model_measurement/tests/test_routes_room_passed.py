@@ -72,7 +72,8 @@ def test_the_space_part_carries_it_and_other_stories_are_said():
     m = measure(desc)
     living = next(p for p in m["parts"]["space"] if p["id"] == "L")
     assert living["more"]["passed_by"] == {"may": ["B", "K"], "must": ["B", "K"], "outside": []}
-    desc = apartment()                                     # no stairs list: a stair may stand anywhere
+    desc = apartment()                                     # no stairs list: a stair may stand anywhere, and another
+    desc["levels"].append({"id": "L2", "name": "Level 2", "elevation": 10})     # level is listed
     living = next(p for p in measure(desc)["parts"]["space"] if p["id"] == "L")
     assert living["more"]["passed_by"]["may"] == ["B", "K"]           # who passes is kept; the load isn't worked out
     assert living["more"]["passed_by"]["other_levels_why"] == STOPS["passed_load_other_levels"].format(
