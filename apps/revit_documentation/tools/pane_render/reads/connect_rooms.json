@@ -166,7 +166,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door1"
    },
    {
     "id": "door2",
@@ -180,7 +180,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door2"
    },
    {
     "id": "door3",
@@ -194,7 +194,7 @@
      "side"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door3"
    },
    {
     "id": "door4",
@@ -208,7 +208,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door4"
    },
    {
     "id": "door5",
@@ -222,7 +222,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door5"
    },
    {
     "id": "door6",
@@ -236,7 +236,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door6"
    },
    {
     "id": "door7",
@@ -250,7 +250,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door7"
    },
    {
     "id": "door8",
@@ -264,7 +264,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door8"
    },
    {
     "id": "door9",
@@ -278,7 +278,7 @@
      "kitchen"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door9"
    },
    {
     "id": "door10",
@@ -292,7 +292,7 @@
      "main"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door10"
    },
    {
     "id": "door11",
@@ -306,7 +306,7 @@
      "lounge"
     ],
     "mark": null,
-    "connect": "access=Public"
+    "connect": "access=Public; on=door11"
    },
    {
     "id": "door12",
@@ -320,7 +320,7 @@
      null
     ],
     "mark": null,
-    "connect": "exit=Yes; access=Public"
+    "connect": "exit=Yes; access=Public; to=outside; on=door12"
    },
    {
     "id": "door13",
@@ -334,7 +334,7 @@
      null
     ],
     "mark": null,
-    "connect": "exit=Yes; access=Public"
+    "connect": "exit=Yes; access=Public; to=outside; on=door13"
    }
   ],
   "joins": [
@@ -358,7 +358,7 @@
      50.0,
      33.0
     ],
-    "connect": "open:side=Yes"
+    "connect": "shared=Yes; open:side=Yes; on=main"
    },
    {
     "id": "side",
@@ -366,7 +366,7 @@
      43.0,
      15.0
     ],
-    "connect": null
+    "connect": "shared=Yes; on=side"
    },
    {
     "id": "dining",
@@ -438,7 +438,7 @@
      72.0,
      48.0
     ],
-    "connect": "lockable=No"
+    "connect": "lockable=No; on=lounge"
    },
    {
     "id": "cloak",

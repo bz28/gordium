@@ -18,6 +18,7 @@ internal static class ConnectRead
         {
             ["doors"] = Doors(doc, on, phase),
             ["joins"] = Joins(doc, here),
+            ["wall_openings"] = WallOpenings(doc, on),
             ["rooms"] = new JsonArray([.. here.Select(r => (JsonNode)new JsonObject
             {
                 ["id"] = r.UniqueId, ["at"] = At(((LocationPoint)r.Location).Point), ["connect"] = DocMarks.Text(r, DocMarks.Connect.Guid),
@@ -26,6 +27,17 @@ internal static class ConnectRead
     }
 
     private static JsonArray At(XYZ p) => [p.X, p.Y];
+
+    /// <summary>The openings cut in walls of the ticked levels with no door in them (Revit's Wall Opening). They join two rooms
+    /// as a door does, but Revit keeps no room for their sides: they are counted and reported, never silently left out.</summary>
+    private static JsonArray WallOpenings(Document doc, HashSet<ElementId> on)
+    {
+        var found = new JsonArray();
+        foreach (var o in new FilteredElementCollector(doc).OfClass(typeof(Opening)).Cast<Opening>().OrderBy(o => o.Id.Value))
+            if (o.Host is Wall wall && on.Contains(wall.LevelId) && doc.GetElement(wall.LevelId) is Level level)
+                found.Add(new JsonObject { ["id"] = o.UniqueId, ["level"] = level.UniqueId });
+        return found;
+    }
 
     /// <summary>The doors of the main model and of one option in each set (the one being edited, else the primary: as the
     /// rooms are read), standing in the phase read, not counting a door that is a part of another door's family.</summary>
@@ -42,7 +54,12 @@ internal static class ConnectRead
                      .OrderBy(d => d.Id.Value))
         {
             var (a, b) = Sides(d, phase);
-            var level = doc.GetElement(d.LevelId) as Level ?? a?.Level ?? b?.Level;
+            // a door belongs to the floor of the rooms it joins: its own level when a room beside it is on it, else a ticked
+            // level of one of those rooms (a door hosted on a split or finish level), else its own
+            var own = doc.GetElement(d.LevelId) as Level;
+            var beside = new[] { a?.Level, b?.Level }.Where(l => l is not null).ToList();
+            var level = own is not null && (beside.Count == 0 || beside.Any(l => l!.Id == own.Id)) ? own
+                : beside.FirstOrDefault(l => on.Contains(l!.Id)) ?? own ?? beside.FirstOrDefault();
             if (level is null || !on.Contains(level.Id))
                 continue;
             var p = d.Location is LocationPoint { Point: { } point } ? point : d.get_BoundingBox(null) is { } box ? (box.Min + box.Max) / 2 : null;

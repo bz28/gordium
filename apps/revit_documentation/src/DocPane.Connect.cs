@@ -56,9 +56,11 @@ internal sealed partial class DocPane
     /// <summary>The rooms listed: all, or one result and every fail.</summary>
     private IEnumerable<JsonNode> Filtered() => Shown().Where(i => _only is null || Str(i, "filter") == _only || Str(i, "filter") == "fail");
 
-    private void Say(string element, string key, string? value, IEnumerable<string>? rooms = null)
+    private void Say(string element, string key, string? value, IEnumerable<string>? rooms = null, string? to = null)
     {
         var action = new JsonObject { ["do"] = "connect", ["element"] = element, ["key"] = key, ["value"] = value };
+        if (to is not null)             // an exit answer is kept with what the door led to when it was given
+            action["to"] = to;
         if (rooms is not null)          // "a way out may pass through it": the rooms the question named, which is all the answer is for
             action["for"] = new JsonArray([.. rooms.Select(r => (JsonNode)r)]);
         Act([], action);
@@ -90,6 +92,13 @@ internal sealed partial class DocPane
         body.Children.Add(Look.Row("Doors found", Look.Words(doors == 0 ? "None" : $"{doors}, each recorded once"), 0));
         if (joins > 0)
             body.Children.Add(Look.Row("Rooms joined with no door", Look.Words(joins.ToString(CultureInfo.CurrentCulture))));
+        // an opening cut in a wall, with no door in it: reported, since no way out is followed through one yet
+        var cut = levels.Sum(l => l["wall_openings"] is JsonValue v && v.TryGetValue<int>(out var n) ? n : 0);
+        if (cut > 0)
+        {
+            body.Children.Add(Look.Row("Wall openings with no door", Look.Words(cut.ToString(CultureInfo.CurrentCulture))));
+            body.Children.Add(Look.Muted("No way out is followed through a wall opening yet: a room that leaves only by one stays \"needs input\".", 2));
+        }
         body.Children.Add(Look.Row("Routes on the plan", Switch(_routes, true, "Routes on the plan", () =>
         {
             _routes = !_routes;
@@ -139,12 +148,23 @@ internal sealed partial class DocPane
         foreach (var d in exits.Where(_ => answers.Count == 2))
         {
             var name = Str(d, "label")!;
-            var toggle = Controls.Toggle($"{name} is an exit", answers[0], answers[1], Str(d["exit"]!, "value"), v => Say(Id(d), "exit", v));
+            var toggle = Controls.Toggle($"{name} is an exit", answers[0], answers[1], Str(d["exit"]!, "value"), v => Say(Id(d), "exit", v, to: Str(d["exit"]!, "leads")));
             DockPanel.SetDock(toggle, Dock.Right);
             var show = Look.Link(name, $"Show {name}", () => ShowDoor(d));
             show.HorizontalAlignment = HorizontalAlignment.Left;
             var words = new StackPanel { Margin = new Thickness(0, 0, 8, 0), Children = { show, Look.Muted(Str(d["exit"]!, "to")!, 1) } };
             body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { toggle, words } });
+        }
+        // a corridor inside one tenant's space or one dwelling is that tenant's (1016.2.1): crossed freely only once it is said to be shared
+        var corridors = ConnectLevels().SelectMany(l => Arr(l["corridors"])).ToList();
+        if (corridors.Count > 0)
+            body.Children.Add(Look.Muted("Corridors. Say which are shared by every room that opens onto them.", 12));
+        foreach (var c in corridors)
+        {
+            var name = Str(c, "name")!;
+            var toggle = Controls.Toggle($"{name} is shared by every room that opens onto it", "Yes", "No", Str(c, "value"), v => Say(Id(c), "shared", v));
+            DockPanel.SetDock(toggle, Dock.Right);
+            body.Children.Add(new DockPanel { Margin = new Thickness(0, 8, 0, 0), Children = { toggle, new StackPanel { Margin = new Thickness(0, 0, 8, 0), Children = { Look.Words(name) } } } });
         }
         // rooms that share a room separation line: Revit can't tell that no wall stands along it, so nothing crosses until it is said
         var openings = ConnectLevels().SelectMany(l => Arr(l["openings"])).ToList();
@@ -251,7 +271,8 @@ internal sealed partial class DocPane
                 v => Say(room, "pass_through", v, Strs(c["for"])));
         }
         var access = Answers("door", "access").Select(a => new Choice(a, a, "")).ToList();
-        foreach (var d in Arr(i["doors"]))
+        var listed = ConnectLevels().SelectMany(l => Arr(l["marks"])).GroupBy(Id).ToDictionary(g => g.Key, g => g.First());     // each door is listed once, in its level
+        foreach (var d in Strs(i["doors"]).Where(listed.ContainsKey).Select(id => listed[id]))
         {
             var (door, name) = (Id(d), Str(d, "label")!);
             var list = Controls.TickList($"Who can pass {name}", "Not answered", access, Str(d, "access"), v => Say(door, "access", v));
@@ -306,7 +327,7 @@ internal sealed partial class DocPane
                 foreach (var i in Items().Where(i => (_open is null || Id(i) == _open) && Level(i) is { } level && on.Contains(level)))
                     foreach (var w in Arr(i["ways"]).Where(w => _open is not null || Str(w, "state") == "ok"))
                         routes.Add(new Route(Level(i)!, Points(w["points"]), Str(w, "state")!, _open is null, Points(w["stops"])));
-            drawing = new(routes, [.. ConnectLevels().SelectMany(l => Arr(l["marks"])).Where(d => Points(new JsonArray(d["at"]!.DeepClone())).Count == 1)
+            drawing = new(routes, [.. ConnectLevels().SelectMany(l => Arr(l["marks"])).Where(d => d["at"] is not null).Where(d => Points(new JsonArray(d["at"]!.DeepClone())).Count == 1)
                 .Select(d => new DoorBadge(Str(d, "level")!, d["at"]![0]!.GetValue<double>(), d["at"]![1]!.GetValue<double>(), d["n"]!.GetValue<int>(), Str(d, "access")))]);
         }
         var key = drawing.Key();

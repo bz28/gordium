@@ -22,6 +22,10 @@ answers:
       ask: May a way out pass through it?
       short: Way out through room
       answers: ['Yes', 'No']
+    shared:                                  # asked of a corridor only (1016.2.1): one inside a tenant's space or a dwelling is that tenant's
+      ask: Is this corridor shared by every room that opens onto it?
+      short: Shared corridor
+      answers: ['Yes', 'No']
 
 # "Staff only" is Gordium's reading of Iwo's deck (page 23, "A restricted door removes that route"), not the code's wording.
 staff_only_note: '"Staff only" is Gordium''s reading of Iwo''s deck (page 23), not the code''s wording: a staff-only door is no way out for a room the public uses.'
@@ -30,7 +34,7 @@ lock_note: 'Answer "Can be locked" only for a lock that can stop people leaving.
 
 # What a room is, for the way out, by its confirmed use (Step 01; ids of rules/uses.yaml).
 uses:
-  corridor: [corridor]                       # crossed with no question
+  corridor: [corridor]                       # crossed freely once the architect says every room on it shares it
   stair: [stair]                             # a door into one is suggested as an exit; never traced from
   elevator: [elevator]                       # 1003.7: no part of a way out
   not_traced: [shaft]                        # no way out is followed through one in this version
@@ -38,7 +42,8 @@ uses:
   storage: [storage, warehouse, hazard_storage, cold_storage]      # item 6
   closet: [closet, janitor]                  # item 6
   # item 6, "spaces used for similar purposes": not defined by the code, so a way through one is never passed nor failed here
-  similar: [mechanical, data_center, laundry, workroom]
+  # (a locker or cloak room and library stacks are Gordium's reading of "similar": shown as a person's call)
+  similar: [mechanical, data_center, laundry, workroom, locker, library_stack]
   unit: [dwelling_unit, live_work, guest_room, lodging_room, dormitory]      # 1016.2.1: a whole dwelling or sleeping unit
   # item 5: "from dwelling units or sleeping areas" ... "through other sleeping areas, toilet rooms or bathrooms"
   home: [dwelling_unit, dwelling_sleeping, dwelling_living, home_office, live_work, guest_room, lodging_room, dormitory]

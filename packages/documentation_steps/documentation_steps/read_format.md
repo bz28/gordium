@@ -102,10 +102,16 @@ The mark text is `key=value` pairs separated by semicolons, read strictly (an an
 
 ```
 exit=Yes; access=Public              on a Door: exit Yes/No, access Public / Staff only / Can be locked
-lockable=No; pass_through=Yes; from=41,57; open:63=Yes
+lockable=No; pass_through=Yes; from=41,57; not_from=12; open:63=Yes; on=<this room's id>
                                      on a Room: lockable No/Yes, pass_through Yes/No; from: the ids of the rooms a
                                      "Yes" was given for (it counts for no other room); open:<room id> Yes/No: open
-                                     to that room, with no wall, where the two share a room separation line
+                                     to that room, with no wall, where the two share a room separation line;
+                                     not_from: the rooms a "No" was given for; shared Yes/No (a corridor): every
+                                     room that opens onto it shares it. Every mark ends with on=<the id of the
+                                     door or room it was written on>, and a door's exit answer carries to=<the
+                                     stair's id, or outside>: a copy of the element, or a door that now leads
+                                     elsewhere, is asked again. `wall_openings[]` (`id`, `level`): openings cut
+                                     in walls with no door, counted and reported only
 ```
 
 ## Example
