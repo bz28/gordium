@@ -143,7 +143,8 @@ lockable=No; pass_through=Yes; from=41,57; not_from=12; open:63=Yes; on=<this ro
                                      not_from: the rooms a "No" was given for; shared Yes/No (a corridor): every
                                      room that opens onto it shares it. Every mark ends with on=<the id of the
                                      door or room it was written on>, and a door's exit answer carries to=<the
-                                     stair's id, or outside>: a copy of the element, or a door that now leads
+                                     stair's id, or outside> and at=<x>/<y>, where the door stood (feet): a copy
+                                     of the element, a door moved more than 1 ft, or a door that now leads
                                      elsewhere, is asked again. `wall_openings[]` (`id`, `level`): openings cut
                                      in walls with no door, counted and reported only
 ```

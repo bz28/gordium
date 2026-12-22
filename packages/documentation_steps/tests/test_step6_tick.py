@@ -21,7 +21,8 @@ def plan(w="exit=Yes; access=Public; to=outside", e="exit=Yes; access=Public; to
     else:
         rd, r, c = on_a_corridor()
     if connect:
-        on = lambda text, id_: f"{text}; on={id_}" if text else None
+        at = {d["id"]: cr.place(d["at"]) for d in rd["floors"][0]["doors"]}
+        on = lambda text, id_: (f"{text}; at={at[id_]}; on={id_}" if "exit=" in text else f"{text}; on={id_}") if text else None
         rd["connect"] = {"rooms": [{"id": r["id"], "at": [10.0, 7.0], "connect": None}, {"id": c["id"], "at": [10.0, 19.5], "connect": f"shared=Yes; on={c['id']}"}],
                          "doors": [{"id": d["id"], "level": "L1", "at": d["at"], "sides": d["rooms"], "mark": None,
                                     "connect": on({"d": "access=Public", "w": w, "e": e}[d["id"]], d["id"])} for d in rd["floors"][0]["doors"]],
@@ -97,7 +98,7 @@ def suite(d="access=Public", xc="access=Public", x_said=True, tick=False):
     rd["connect"] = {"joins": [], "rooms": [
         {"id": r["id"], "at": [10.0, 7.0], "connect": None}, {"id": c["id"], "at": [10.0, 19.5], "connect": f"shared=Yes; on={c['id']}"},
         {"id": x["id"], "at": [30.0, 7.0], "connect": f"lockable=No; pass_through=Yes; from={r['id']}; on={x['id']}" if x_said else None}],
-        "doors": [{"id": k["id"], "level": "L1", "at": k["at"], "sides": k["rooms"], "mark": None, "connect": f"{marks[k['id']]}; on={k['id']}"} for k in doors]}
+        "doors": [{"id": k["id"], "level": "L1", "at": k["at"], "sides": k["rooms"], "mark": None, "connect": marks[k["id"]] + (f"; at={cr.place(k['at'])}" if "exit=" in marks[k["id"]] else "") + f"; on={k['id']}"} for k in doors]}
     if tick:
         click(rd, room=r["id"], key="confirmed", value=True)
     return rd, r
@@ -176,13 +177,17 @@ def test_random_floors_the_word_is_true_only_by_conditions_written_again_here():
     def friendly():
         """A floor where a tick can come true: mostly corridors and stairs, mostly doors that are answered."""
         ids = [f"s{i}" for i in range(rnd.randint(4, 7))]
-        rooms = {i: rnd.choice(["corridor"] * 4 + ["office", "office", "stair", "stair", "meeting"]) for i in ids}
+        rooms = {i: rnd.choice(["corridor"] * 3 + ["office"] * 4 + ["stair", "stair", "dining"]) for i in ids}
         texts = [t7.EXIT] * 5 + [t7.PUB] * 4 + ["access=Can be locked", "exit=Yes; access=Can be locked", "access=Staff only", "exit=No; access=Public", None]
         doors = [(rnd.choice(ids), rnd.choice(ids + [None, None]), rnd.choice(texts)) for _ in range(rnd.randint(3, 11))]
-        return t7.floor(rooms, doors, said={i: rnd.choice([t7.OPEN, t7.OPEN, None]) for i in ids if rooms[i] != "corridor"})
-    for n in range(1500):
-        rd = t7.any_floor(rnd) if n % 3 == 0 else friendly()
+        everyone = lambda i: t7.OPEN + "; from=" + ",".join(x for x in ids if x != i)
+        said = {i: rnd.choice(["shared=Yes"] * 5 + ["shared=No", None, "shared=No; " + everyone(i)]) if rooms[i] == "corridor"
+                else rnd.choice([everyone(i), everyone(i), None]) for i in ids}
+        return t7.floor(rooms, doors, said=said, plain=True)
+    for n in range(2400):
+        rd = t7.any_floor(rnd) if n % 4 == 0 else friendly()
         f = traced_floor(rd)
+        rows = t7.rows(rd)
         use = {s: sp.use.id if sp.use else None for s, sp in f.spaces.items()}         # each room's confirmed use (step 01's, not the tick's)
         doors = {d["id"]: (d, cr.said(d["connect"], "door")) for d in rd["connect"]["doors"]}
         kind = {i: ("outside" if None in d["sides"] else next((s for s in d["sides"] if use.get(s) == "stair"), None)) for i, (d, _) in doors.items() if d["sides"][0] != d["sides"][1]}
@@ -193,20 +198,30 @@ def test_random_floors_the_word_is_true_only_by_conditions_written_again_here():
                 if o not in d["sides"] or len(ends) < 2:
                     continue
                 space = d["sides"][1] if d["sides"][0] == o else d["sides"][0]
-                e1, e2 = rnd.sample(ends, 2)
-                ways = [f"stair:{kind[e]}" if kind[e] != "outside" else e for e in (e1, e2)]
-                got = cr.tick(f, o, space, ways, (), {"doors": [i], "via": [], "via_doors": [], "walk": walk})[0]
-                tried += 1
-                if got is True:
-                    yes += 1
-                    passable = a.get("access") == "Public" or a.get("access") == "Staff only" and f.spaces[o].use.id in staff
-                    assert passable and space in walk and kind[e1] != kind[e2], json.dumps(rd["connect"])
-                    stair_doors = lambda e: [x for x, k in kind.items() if k == kind[e]] if kind[e] != "outside" else [e]
-                    assert all(any(doors[x][1].get("exit") == "Yes" and doors[x][1].get("access") in ("Public", "Staff only") for x in stair_doors(e)) for e in (e1, e2)), \
-                        json.dumps([[(d["id"], d["sides"], d["connect"]) for d in rd["connect"]["doors"]], use, o, i, ways])
-                elif a.get("access") == "Can be locked" and not next(x for x in f.doors if x.id == i).broken:
-                    no += 1
-                    assert got is False
+                import itertools
+                for e1, e2 in itertools.combinations(ends, 2):
+                    ways = [f"stair:{kind[e]}" if kind[e] != "outside" else e for e in (e1, e2)]
+                    got = cr.tick(f, o, space, ways, (), {"doors": [i], "via": [], "via_doors": [], "walk": walk})[0]
+                    tried += 1
+                    has_row = use[o] not in (None, "corridor", "stair", "elevator", "shaft")
+                    if got is True:
+                        yes += 1
+                        # the rule: True only where Step 07's own row for the room says "Connects", by ways that count to both exits
+                        row = rows[o]
+                        reached = {w["exit"] for w in row["ways"] if w["state"] == "ok"}
+                        assert has_row and row["verdict"] == cr.CONNECTS, json.dumps(rd["connect"])
+                        assert all(reached & set([x for x, k in kind.items() if k == kind[e]] if kind[e] != "outside" else [e]) for e in (e1, e2)), json.dumps(rd["connect"])
+                        # and the point's space is one the room's people may be in: a corridor said to be shared, or answered for this room
+                        mark = cr.said(next(r["connect"] for r in rd["connect"]["rooms"] if r["id"] == space), "room")
+                        assert mark.get("shared") == "Yes" or mark.get("shared") == "No" and mark.get("lockable") == "No" and o in mark.get("from", ()), json.dumps(rd["connect"])
+                        passable = a.get("access") == "Public" or a.get("access") == "Staff only" and f.spaces[o].use.id in staff
+                        assert passable and space in walk and kind[e1] != kind[e2], json.dumps(rd["connect"])
+                        stair_doors = lambda e: [x for x, k in kind.items() if k == kind[e]] if kind[e] != "outside" else [e]
+                        assert all(any(doors[x][1].get("exit") == "Yes" and doors[x][1].get("access") in ("Public", "Staff only") for x in stair_doors(e)) for e in (e1, e2)), \
+                            json.dumps([[(d["id"], d["sides"], d["connect"]) for d in rd["connect"]["doors"]], use, o, i, ways])
+                    elif has_row and a.get("access") == "Can be locked" and not next(x for x in f.doors if x.id == i).broken:
+                        no += 1
+                        assert got is False
     assert yes > 15 and no > 100 and tried > 3000, (yes, no, tried)
 
 
@@ -220,3 +235,61 @@ def test_step_06_is_done_only_when_step_05_is(monkeypatch):
         got = stage1.check(rd)
         assert got["exits"]["alone"] and got["exits"]["done"] is settled and got["steps"]["6"] == {"done": settled}
         assert got["exits"].get("stands_on") == (None if settled else "Step 05 isn't settled yet: this step stands on it")
+
+
+# ---- the second stacked review ----------------------------------------------------------------------------------------
+
+def test_the_corridor_the_choice_is_in_is_judged_as_step_07s_own_row_judges_it():
+    """A corridor not said to be shared, or said not to be, is no way out yet: never a tick made (stack round 2, finding 1)."""
+    def with_corridor(text, tick=False):
+        rd, r = plan(stair=True, tick=tick)
+        c = rd["connect"]["rooms"][1]
+        c["connect"] = f"{text}; on={c['id']}" if text else None
+        return rd, r, c["id"]
+    rd, r, _ = with_corridor("shared=Yes")
+    assert (card(rd, r)["k"], card(rd, r)["traced"]) == ("pass", True)
+    for text in (None, "shared=No", "shared=Sometimes", "shared=No; lockable=No", "shared=Yes; shared=No"):
+        rd, r, _ = with_corridor(text)
+        got = card(rd, r)
+        assert (got["k"], got["traced"]) == ("confirm", None), text
+        row = next(i for i in stage1.check(rd)["connect"]["items"] if i["room"] == r["id"])
+        assert row["verdict"] != cr.CONNECTS, text
+        rd, r, _ = with_corridor(text, tick=True)                         # the architect's own tick stays the architect's
+        assert (card(rd, r)["k"], card(rd, r)["traced"]) == ("pass", None), text
+    rd, r, c = with_corridor(None)
+    rd["connect"]["rooms"][1]["connect"] = f"shared=No; lockable=No; pass_through=Yes; from={r['id']}; on={c}"      # this room's own hall, answered for it
+    assert card(rd, r)["traced"] is True
+    rd["connect"]["rooms"][1]["connect"] = f"shared=No; lockable=Yes; pass_through=Yes; from={r['id']}; on={c}"     # a hall that can be locked
+    got = card(rd, r)
+    assert (got["k"], got["traced"]) == ("confirm", False) and "can be locked" in got["why"]
+
+
+def test_a_rooms_own_outside_door_ticked_in_step_06_and_not_an_exit_in_step_07_names_the_door():
+    import test_step7 as t7
+    rd = t7.floor({"shop": "retail"}, [("shop", None, "exit=No; access=Public")])
+    f = traced_floor(rd)
+    measured = {"doors": ["d1"], "via": [], "via_doors": [], "walk": []}
+    word, said = cr.tick(f, "shop", None, None, {"d1": (1.0, 0.0)}, measured)
+    assert word is None and said.startswith("Door 1 is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\"")
+    assert cr.tick(f, "shop", None, None, {}, measured) == (None, None)                  # not ticked in Step 06: nothing disagrees
+    assert cr.tick(traced_floor(t7.floor({"shop": "retail"}, [("shop", None, t7.EXIT)])), "shop", None, None, {"d1": (1.0, 0.0)}, measured) == (None, None)
+
+
+def test_an_exit_answer_holds_only_while_the_door_stands_where_it_was_answered():
+    """The same 1 ft as Step 06's tick: a door moved to another wall with no room beyond is asked again."""
+    import test_step7 as t7
+    def rd(text):
+        return t7.floor({"a": "office"}, [("a", None, text)])
+    assert t7.rows(rd("exit=Yes; access=Public; to=outside; at=1.00/0.00"))["a"]["verdict"] == cr.CONNECTS
+    assert t7.rows(rd("exit=Yes; access=Public; to=outside; at=1.60/0.80"))["a"]["verdict"] == cr.CONNECTS       # exactly 1 ft: still there
+    for text in ("exit=Yes; access=Public; to=outside; at=9.00/0.00", "exit=Yes; access=Public; to=outside; at=1.00/1.05",
+                 "exit=Yes; access=Public; to=outside; at=", "exit=Yes; access=Public; to=outside; at=here", "exit=Yes; access=Public; to=outside; at=1/0; at=1/0",
+                 "exit=Yes; access=Public; to=outside; at=nan/0"):
+        got = stage1.check(rd(text))["connect"]
+        assert got["items"][0]["verdict"] == cr.NEEDS and got["levels"][0]["exits"][0]["exit"]["value"] is None, text
+    moved = rd("exit=Yes; access=Public")
+    moved["connect"]["doors"][0]["at"] = [40.0, 12.0]                    # the door itself moves
+    assert t7.rows(moved)["a"]["verdict"] == cr.NEEDS
+    from documentation_steps import actions
+    w = actions.writes(moved, {"do": "connect", "element": "d1", "key": "exit", "value": "Yes", "to": "outside"})
+    assert w["writes"][0]["text"] == "exit=Yes; access=Public; to=outside; at=40.00/12.00; on=d1"

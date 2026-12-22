@@ -25,6 +25,8 @@ def floor(rooms: dict, doors: list, joins=(), said=None, level="L1", plain=False
         if text and "exit=" in text and "to=" not in text:
             far = [s for s in (a, b) if s is not None and (s not in kind or kind[s] == "stair")]
             text += "; to=" + ("outside" if None in (a, b) else far[0] if len(far) == 1 else "nowhere")
+        if text and "exit=" in text and "at=" not in text:
+            text += f"; at={float(i):.2f}/0.00"
         return text + f"; on=d{i}" if text and "on=" not in text else text
     if not plain:
         for rid in rooms:
@@ -137,11 +139,11 @@ def test_gordium_suggests_exits_and_never_decides_them():
     got = rows(rd)
     assert set(got) == {"a"}                    # a stair is where a way out ends, not a room traced from
     assert got["a"]["verdict"] == cr.NEEDS and "isn't confirmed as an exit" in got["a"]["reason"]
-    rd["connect"]["doors"][2]["connect"] = EXIT + "; to=st; on=d3"
+    rd["connect"]["doors"][2]["connect"] = EXIT + "; to=st; at=3.00/0.00; on=d3"
     assert rows(rd)["a"]["reaches"] == ["Door 3 to st (%s)" % rd["rooms"][2]["number"]]
-    rd["connect"]["doors"][2]["connect"] = "exit=No; access=Public; to=st; on=d3"         # an open stair, and the door outside still not answered
+    rd["connect"]["doors"][2]["connect"] = "exit=No; access=Public; to=st; at=3.00/0.00; on=d3"         # an open stair, and the door outside still not answered
     assert rows(rd)["a"]["verdict"] == cr.NEEDS
-    rd["connect"]["doors"][1]["connect"] = "exit=No; access=Public; to=outside; on=d2"         # nor is the door outside an exit: only the open stair is left
+    rd["connect"]["doors"][1]["connect"] = "exit=No; access=Public; to=outside; at=2.00/0.00; on=d2"         # nor is the door outside an exit: only the open stair is left
     got = rows(rd)["a"]
     assert got["verdict"] == cr.NEEDS and "an open stair" in got["reason"]
     # an answer "exit=Yes" on a door between two ordinary rooms is no exit
@@ -417,7 +419,7 @@ def test_different_exits_at_a_decision_point():
     rd["connect"]["doors"][2]["connect"] = "access=Public; on=d3"                          # the east door not confirmed as an exit: not known
     f = cr.floors(rd, rd["levels"], [stage1.R(r, tables.by_label().get((r.get("use") or "").casefold()), None, {}) for r in rd["rooms"]])["L1"]
     assert cr.different_exits(f, "a", "hall", [["j1"], ["j2"]]) is None
-    rd["connect"]["doors"][2]["connect"] = "exit=Yes; access=Can be locked; to=st; on=d3"
+    rd["connect"]["doors"][2]["connect"] = "exit=Yes; access=Can be locked; to=st; at=3.00/0.00; on=d3"
     f = cr.floors(rd, rd["levels"], [stage1.R(r, tables.by_label().get((r.get("use") or "").casefold()), None, {}) for r in rd["rooms"]])["L1"]
     assert cr.different_exits(f, "a", "hall", [["j1"], ["j2"]]) is False
     assert check["steps"]["7"]["done"]
@@ -432,7 +434,7 @@ def test_an_answer_is_written_on_the_door_or_the_room_and_taken_back():
     w = actions.writes(rd, {"do": "connect", "element": "d12", "key": "exit", "value": None})
     assert w["writes"] == [{"element": "d12", "mark": "connect", "text": "access=Public; on=d12"}]
     w = actions.writes(rd, {"do": "connect", "element": "d12", "key": "exit", "value": "No", "to": "outside"})
-    assert w["writes"] == [{"element": "d12", "mark": "connect", "text": "exit=No; access=Public; to=outside; on=d12"}]
+    assert w["writes"] == [{"element": "d12", "mark": "connect", "text": "exit=No; access=Public; to=outside; at=12.00/0.00; on=d12"}]
     with pytest.raises(ValueError):
         actions.writes(rd, {"do": "connect", "element": "d12", "key": "exit", "value": "Yes"})      # what it leads to goes with the answer
     w = actions.writes(rd, {"do": "connect", "element": "lounge", "key": "pass_through", "value": "Yes", "for": ["cloak"]})
@@ -447,7 +449,7 @@ def test_one_click_answers_every_unanswered_door_public_and_leaves_the_exception
     rd = sample(d10="access=Staff only", d3=None, d12="exit=Yes", d5="access=Maybe")
     w = actions.writes(rd, {"do": "connect", "all_public": True, "levels": ["L1"]})
     assert w["undo"] == "Doors: all public, none lockable"
-    assert {x["element"]: x["text"] for x in w["writes"]} == {"d3": "access=Public; on=d3", "d12": "exit=Yes; access=Public; to=outside; on=d12"}
+    assert {x["element"]: x["text"] for x in w["writes"]} == {"d3": "access=Public; on=d3", "d12": "exit=Yes; access=Public; to=outside; at=12.00/0.00; on=d12"}
     # a door whose access is written in a way that can't be read is asked by itself, never written over (round 1)
     for odd in ("access=Maybe", "access=can be locked", "access=Can be locked; access=Public", "Access = locked"):
         got = actions.writes(sample(d5=odd, d3=None), {"do": "connect", "all_public": True, "levels": ["L1"]})
@@ -459,7 +461,7 @@ def test_one_click_answers_every_unanswered_door_public_and_leaves_the_exception
         actions.writes(sample(), {"do": "connect", "all_public": True})
     several = actions.writes(rd, {"do": "several", "actions": [{"do": "connect", "element": "d3", "key": "access", "value": "Public"},
                                                                {"do": "connect", "element": "d3", "key": "exit", "value": "Yes", "to": "outside"}]})
-    assert several["writes"] == [{"element": "d3", "mark": "connect", "text": "exit=Yes; access=Public; to=outside; on=d3"}]
+    assert several["writes"] == [{"element": "d3", "mark": "connect", "text": "exit=Yes; access=Public; to=outside; at=3.00/0.00; on=d3"}]
 
 
 # ---- the code's words, read back from the code's text -------------------------------------------------------------------
@@ -588,7 +590,7 @@ def held(rd):
             return False
         if use[x] in barred or use[x] in sleeps and use[o] in home | part | {"custodial_care", "medical_care", "detention"}:
             return False
-        if use[x] in ("dwelling_unit", "guest_room") and use[o] not in part or {None, "H-3"} & {group[o], group[x]}:
+        if use[x] in ("dwelling_unit", "guest_room") and use[o] not in part or {None, "H-3"} & ({group[o]} if use[x] == "corridor" else {group[o], group[x]}):
             return False
         if use[x] in ("dwelling_sleeping", "dwelling_living", "home_office") and use[o] not in home | part:
             return False

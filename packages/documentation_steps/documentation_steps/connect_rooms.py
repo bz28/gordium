@@ -26,7 +26,20 @@ OK, ASK, HOLD, CUT = "ok", "ask", "hold", "cut"
 OUTSIDE = "outside"
 FROM, OPEN_TO, YES_NO = "from", "open:", ("Yes", "No")      # kept in a room's mark beside its two answers (read_format.md)
 NOT_FROM, ON, TO = "not_from", "on", "to"                   # on: the element the answers were given for; to: what the exit door led to
-_FREE = {"door": (ON, TO), "room": (ON, FROM, NOT_FROM)}
+AT, MOVED = "at", 1.0                                       # at: where the exit door stood when answered; ft it may stand from there (Step 06's own rule)
+_FREE = {"door": (ON, TO, AT), "room": (ON, FROM, NOT_FROM)}
+
+
+def place(at) -> str | None:
+    return f"{at[0]:.2f}/{at[1]:.2f}" if at else None
+
+
+def _placed(text) -> tuple | None:
+    try:
+        x, y = (float(n) for n in str(text).split("/"))
+    except ValueError:
+        return None
+    return (x, y) if math.isfinite(x) and math.isfinite(y) else None
 PUBLIC, STAFF, LOCKED = "Public", "Staff only", "Can be locked"
 CONNECTS, CROSSES, NO_ROUTE, NEEDS = "Connects", "Answer for the room it crosses", "No permitted route", "Needs input"
 
@@ -91,6 +104,8 @@ def write_said(answers: dict, scope: str) -> str:
         parts += [f"{k}={answers[k]}" for k in sorted(answers) if _open_key(k) and answers[k] is not None]
     elif answers.get("exit") is not None and answers.get(TO):
         parts.append(f"{TO}={answers[TO]}")
+        if answers.get(AT):
+            parts.append(f"{AT}={answers[AT]}")
     if parts and answers.get(ON):
         parts.append(f"{ON}={answers[ON]}")
     return "; ".join(parts)
@@ -142,7 +157,11 @@ class Door:
     def exit(self):
         """Yes, No, or None while not confirmed; only a door that may be an exit has an answer, and only while it leads
         where it led when the answer was given."""
-        return self.said.get("exit") if self.leads and self.said.get(TO) == self.leads else None
+        if not self.leads or self.said.get(TO) != self.leads:
+            return None
+        was = _placed(self.said.get(AT)) if self.said.get(AT) is not None else None
+        still = self.at is None and self.said.get(AT) is None or self.at is not None and was is not None and math.dist(self.at, was) <= MOVED
+        return self.said.get("exit") if still else None        # a door moved to another wall is asked again
 
     @property
     def access(self):
@@ -329,10 +348,11 @@ def judge_space(f: Floor, o: Space, x: Space) -> Said:
         # a room of a dwelling (its living room may be its kitchen, item 6): only the same unit's rooms may cross it
         return Said(HOLD, f"it crosses {x.name}, a room of a dwelling unit: only rooms of the same unit may, and this version can't tell that {o.name} is one",
                     "1016.2.1", key=f"connect:by_hand:{x.id}", elements=e)
-    for s in (o, x):
+    grouped = (o,) if _is(x.use, "corridor") else (o, x)       # a corridor has no group of its own: it takes that of the rooms it serves
+    for s in grouped:
         if s.group is None:         # it may be Group H, which item 2 doesn't cover
             return Said(HOLD, f"{s.name}'s occupancy group isn't settled yet (step 02)", "1016.2 item 2", key=f"group:{s.id}", elements=(s.id,))
-    if any(s.group.startswith("H-") for s in (o, x)):
+    if any(s.group.startswith("H-") for s in grouped):
         return Said(HOLD, f"it crosses {x.name}: Group H rooms follow 1016.2 item 3, which this version doesn't trace", "1016.2 item 3",
                     key=f"connect:by_hand:{x.id}", elements=e)
     if x.said.get("lockable") == "Yes":
@@ -512,23 +532,36 @@ def tick(f: Floor | None, room: str, space: str | None, ways, ticked=(), measure
     try:
         if f is None or room not in f.spaces or not isinstance(measured, dict):
             return None, None
+        if f.spaces[room].use is None or any(_is(f.spaces[room].use, k) for k in ("corridor", "stair", "elevator", "not_traced")):
+            return None, None                   # a room Step 07 has no row for: it has no word on it
         o, by_id = f.spaces[room], {d.id: d for d in f.doors if not d.join}
         doors, via = [*measured.get("doors", []), *measured.get("via_doors", [])], list(measured.get("via", []))
         if not measured.get("doors") or any(d not in by_id or by_id[d].broken for d in doors) or any(v not in f.spaces for v in via) \
                 or any(room not in by_id[d].sides for d in measured["doors"]) or any(not set(via) & set(by_id[d].sides) for d in measured.get("via_doors", [])):
             return None, None                   # which doors the line used can't be told
         unknown = False
-        for said_ in [judge_door(f, o, by_id[d]) for d in doors] + [judge_space(f, o, f.spaces[v]) for v in via]:
+        # everything on the way that Step 07's own row for this room would judge: the doors, the rooms it runs on through,
+        # and the space the decision point is in (a corridor not said to be shared is no way out yet)
+        on_the_way = [*via, *([space] if space is not None and space != room and space not in via else [])]
+        if any(s not in f.spaces for s in on_the_way):
+            return None, None
+        for said_ in [judge_door(f, o, by_id[d]) for d in doors] + [judge_space(f, o, f.spaces[s]) for s in on_the_way]:
             if said_.state == CUT:
                 return False, f"Step 06 measured the way out through a door or room that Step 07 rules out: {said_.why}. See Step 07; a tick here can't pass it."
             unknown = unknown or said_.state != OK
+        # a door on the measured line that Step 06 has ticked as leading to an exit and Step 07 answers "not an exit"
+        # (a room's own outside door has no two ways to be looked at below)
+        for d in (by_id[d] for d in doors):
+            if d.leads and d.id in ticked and d.exit == "No":
+                return None, (f"{d.label} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
+                              "settle which it is before this can pass.")
         ends = []
         for w in ways if isinstance(ways, list) and space is not None else []:
             stair = w[len("stair:"):] if w.startswith("stair:") else None
             found = [d for d in by_id.values() if not d.broken and (d.leads == stair if stair else d.id == w and d.leads)]
             if not found:
                 return None, None
-            said_no = [d for d in found if d.id in ticked and d.said.get("exit") == "No" and d.said.get(TO) == d.leads]
+            said_no = [d for d in found if d.id in ticked and d.exit == "No"]
             if said_no:
                 return None, (f"{said_no[0].label} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
                               "settle which it is before this choice can be confirmed.")
@@ -786,6 +819,7 @@ def writes(read: dict, action: dict) -> tuple:
         if value is not None and not (isinstance(action.get("to"), str) and action["to"]):
             raise ValueError("Exit door: say what it leads to")
         now[TO] = action.get("to") if value is not None else None
+        now[AT] = place(_point(e.get("at"))) if value is not None else None        # and where the door stood
     now[key] = value
     return known["short"], [(e["id"], CONNECT, write_said(now, scope))]
 

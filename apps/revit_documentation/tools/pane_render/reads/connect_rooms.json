@@ -320,7 +320,7 @@
      null
     ],
     "mark": null,
-    "connect": "exit=Yes; access=Public; to=outside; on=door12"
+    "connect": "exit=Yes; access=Public; to=outside; at=0.00/33.00; on=door12"
    },
    {
     "id": "door13",
@@ -334,7 +334,7 @@
      null
     ],
     "mark": null,
-    "connect": "exit=Yes; access=Public; to=outside; on=door13"
+    "connect": "exit=Yes; access=Public; to=outside; at=100.00/33.00; on=door13"
    }
   ],
   "joins": [
