@@ -291,6 +291,8 @@ def test_no_where_provided_feature_helps_a_pass(book):
     ({"exit_passageways": True}, None),                                    # review round 5
     ({}, {"doors": [{"id": "x", "name": "x", "exit_kind": "exit_passageway", "exit_id": "p"}]}),
     ({}, {"doors": [{"id": "h", "name": "h", "exit_kind": "horizontal_exit", "exit_id": "x"}]}),   # the model's door
+    ({}, {"doors": "x"}),                                       # review round 14: doors that can't be read may show one
+    ({}, {"doors": [{"id": "d", "name": "d", "exit_kind": "not_a_kind"}]}),   # an exit mark that can't be read
 ])
 def test_a_stated_no_other_separation_beside_a_horizontal_exit_or_an_atrium_is_not_read(book, ctx, shows, interior):
     # review round 3 of GOD-95: a horizontal exit's (1026.2) or an atrium's (404.6) separation is a fire barrier, so a
