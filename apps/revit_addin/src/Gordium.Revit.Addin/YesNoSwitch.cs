@@ -100,9 +100,9 @@ internal static class YesNoSwitch
         ArgumentNullException.ThrowIfNull(forget);
         var selected = YesNoAnswer.Selected(chosen, held);
         string LabelOf(string value) => choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
-        var words = YesNoAnswer.Words(chosen, held, LabelOf);
-        // a side's hover says what the status says: words Revit holds that are neither side read as not answered
+        // the hover says what the status says: words Revit holds that are neither side read as not answered (round 2)
         var sideHeld = YesNoSwitchState.HeldSide(choices, held);
+        var words = YesNoAnswer.Words(chosen, sideHeld, LabelOf);
         var grid = new C.Grid();
         // the selected side in the panel's selected fill and accent outline (the ToggleButton style), never in heavier
         // type: a side that grew on a tap would move the one beside it from under the pointer
