@@ -6,8 +6,9 @@ using M = System.Windows.Media;
 namespace Gordium.Revit.Addin;
 
 /// <summary>
-/// The Yes / No switch Setup uses for every yes/no fact (GOD-21, Ben approved 2026-12-19): one rounded frame split in
-/// two, [ Yes | No ], styled like an iPhone segmented control. Neither side is selected until the architect taps one;
+/// The Yes / No switch Setup uses for every yes/no fact (GOD-21, Ben approved 2026-12-19), and, as No | Yes with an undo
+/// arrow (<see cref="Answer"/>, GOD-54), the optional facts and the results pane's questions: one rounded frame split in
+/// two, styled like an iPhone segmented control. Neither side is selected until the architect taps one;
 /// the selected side tapped again takes their unsaved choice back (unanswered where nothing is saved). Never a toggle
 /// that starts at No: a No the architect never gave can turn a fail into a pass. What each tap does is decided by
 /// <see cref="YesNoAnswer"/> (Gordium.Revit.Reading, tested); this only draws it and passes the tap on. Works for any
@@ -23,6 +24,12 @@ internal static class YesNoSwitch
     /// (PanelThemeTests).</summary>
     internal static readonly W.Style? OwnRing = null;
     internal const string SideTag = "setup.yes_no.side";
+
+    /// <summary>The undo arrow's tag (<see cref="Answer"/>; the renders find it).</summary>
+    internal const string UndoTag = "setup.yes_no.undo";
+
+    /// <summary>The tag of <see cref="Answer"/>'s row (the switch and its undo arrow; the renders find it).</summary>
+    internal const string AnswerTag = "answer.yes_no";
 
     /// <summary>A side's look: the panel's ToggleButton (PanelStyles.xaml) but for keyboard focus, a 2 px dashed ring in
     /// the muted ink inside the side (its own, in place of the shared focus.ring: <see cref="OwnRing"/>), never the accent
@@ -120,11 +127,11 @@ internal static class YesNoSwitch
             {
                 Content = c.Label, IsChecked = selected == c.Value, MinWidth = stretch ? 0 : 48, Padding = new W.Thickness(12, 3, 12, 3),
                 Margin = new W.Thickness(2), BorderThickness = new W.Thickness(1), BorderBrush = M.Brushes.Transparent,
-                Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = words, Template = SideTemplate.Value,
-                FocusVisualStyle = OwnRing,
+                Background = M.Brushes.Transparent, Tag = SideTag, ToolTip = YesNoSwitchState.SideWords(chosen, held, c.Value, LabelOf),
+                Template = SideTemplate.Value, FocusVisualStyle = OwnRing,
             };
             W.Automation.AutomationProperties.SetName(side, $"{name}: {c.Label}");
-            W.Automation.AutomationProperties.SetHelpText(side, words);
+            W.Automation.AutomationProperties.SetHelpText(side, (string)side.ToolTip);
             var value = c.Value;
             side.Click += (_, _) =>
             {
@@ -158,6 +165,79 @@ internal static class YesNoSwitch
         frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
         W.Automation.AutomationProperties.SetName(frame, name);
         W.Automation.AutomationProperties.SetHelpText(frame, words);
+        W.Automation.AutomationProperties.SetItemStatus(frame, YesNoSwitchState.Status(choices, chosen, held));
         return frame;
+    }
+
+    /// <summary>A yes/no question's No | Yes switch where it is one line among others (Setup's optional facts, the results
+    /// pane's questions; GOD-54): both sides empty until the architect clicks one, the selected side clicked again
+    /// dropping their unsaved choice, and, beside a changed answer (chosen here, not saved), an undo arrow that drops it
+    /// too, so the switch shows what the model holds again. The arrow never writes anything (a saved answer is undone
+    /// with Revit's Ctrl+Z). The arrow sits on the switch's left, its place kept while hidden, so the switch never moves.</summary>
+    /// <param name="name">The question, as a screen reader says it (each side "Corner lot: No").</param>
+    /// <param name="choices">The question's one Yes and one No (<see cref="YesNoSwitchState.Fits"/>), in any order.</param>
+    /// <param name="chosen">The architect's choice not saved yet (the draft), or null.</param>
+    /// <param name="held">What Project Information holds now, as one of the choices, or null (blank).</param>
+    /// <param name="choose">A side chosen: the side's control (kept where it is on screen) and its value.</param>
+    /// <param name="forget">The unsaved choice dropped; passed the side to keep the keyboard on (the arrow goes away).</param>
+    internal static C.StackPanel Answer(string name, IReadOnlyList<FieldChoice> choices, string? chosen, string? held,
+                                        Action<W.FrameworkElement, string> choose, Action<W.FrameworkElement> forget)
+    {
+        ArgumentNullException.ThrowIfNull(forget);
+        var frame = Make(name, YesNoSwitchState.Sides(choices), chosen, held, choose, forget, stretch: false);
+        frame.Margin = new W.Thickness(0);
+        frame.VerticalAlignment = W.VerticalAlignment.Center;
+        var row = new C.StackPanel
+        {
+            Orientation = C.Orientation.Horizontal, HorizontalAlignment = W.HorizontalAlignment.Right, VerticalAlignment = W.VerticalAlignment.Center,
+            Tag = AnswerTag,
+        };
+        string LabelOf(string value) => choices.FirstOrDefault(c => c.Value == value)?.Label ?? value;
+        var words = YesNoSwitchState.UndoWords(held, LabelOf);
+        // a curved arrow back, in the muted ink: never the accent, never a tick
+        var arrow = new System.Windows.Shapes.Path
+        {
+            Data = M.Geometry.Parse("M 4.5,1.5 L 1.5,4.5 L 4.5,7.5 M 1.5,4.5 L 8.5,4.5 A 3.5,3.5 0 0 1 8.5,11.5 L 5,11.5"),
+            StrokeThickness = 1.5, Width = 13, Height = 13, Stretch = M.Stretch.None,
+            StrokeStartLineCap = M.PenLineCap.Round, StrokeEndLineCap = M.PenLineCap.Round, StrokeLineJoin = M.PenLineJoin.Round,
+        };
+        arrow.SetResourceReference(System.Windows.Shapes.Shape.StrokeProperty, PanelTokens.TextMuted);
+        // its place kept while hidden (nothing unsaved to undo), so the switch never moves when it comes or goes, in a
+        // row held to the right (Setup) or to the left (the questions) alike
+        var canUndo = YesNoSwitchState.CanUndo(chosen);
+        var undo = new C.Button
+        {
+            Content = arrow, Tag = UndoTag, ToolTip = words, Padding = new W.Thickness(4), Margin = new W.Thickness(0, 0, 4, 0),
+            BorderThickness = new W.Thickness(0), Background = M.Brushes.Transparent, VerticalAlignment = W.VerticalAlignment.Center,
+            Cursor = System.Windows.Input.Cursors.Hand, Visibility = canUndo ? W.Visibility.Visible : W.Visibility.Hidden,
+        };
+        W.Automation.AutomationProperties.SetName(undo, YesNoSwitchState.UndoName(name));
+        W.Automation.AutomationProperties.SetHelpText(undo, words);
+        // it only forgets, never chooses: the keyboard goes to the side the answer was on first (the arrow hides with the
+        // choice it undoes; the form drawn again keeps the side used, keyboard and all)
+        undo.Click += (_, _) =>
+        {
+            if (!canUndo)
+                return;
+            var side = Sides(frame).FirstOrDefault(b => b.IsChecked == true) ?? Sides(frame).First();
+            side.Focus();
+            forget(side);
+        };
+        row.Children.Add(undo);
+        row.Children.Add(frame);
+        return row;
+    }
+
+    /// <summary>The sides of a switch (<see cref="Make"/> or <see cref="Answer"/>), left to right.</summary>
+    internal static IEnumerable<C.Primitives.ToggleButton> Sides(W.DependencyObject control)
+    {
+        foreach (var child in W.LogicalTreeHelper.GetChildren(control).OfType<W.DependencyObject>())
+        {
+            if (child is C.Primitives.ToggleButton { Tag: SideTag } side)
+                yield return side;
+            else
+                foreach (var s in Sides(child))
+                    yield return s;
+        }
     }
 }

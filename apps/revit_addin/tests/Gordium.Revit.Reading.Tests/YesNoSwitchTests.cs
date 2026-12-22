@@ -129,6 +129,11 @@ public sealed class YesNoSwitchTests
         {
             YesNoAnswer.Words(null, null, Same), YesNoAnswer.Words("Yes", null, Same), YesNoAnswer.Words(null, "No", Same),
             YesNoAnswer.Words("Yes", "No", Same), YesNoAnswer.Words("No", "No", Same),
+            // GOD-54: each side's own hover, and the undo arrow's
+            YesNoSwitchState.SideWords(null, null, "Yes", Same), YesNoSwitchState.SideWords("Yes", null, "Yes", Same),
+            YesNoSwitchState.SideWords("Yes", null, "No", Same), YesNoSwitchState.SideWords(null, "No", "No", Same),
+            YesNoSwitchState.SideWords("Yes", "No", "Yes", Same), YesNoSwitchState.SideWords("No", "No", "No", Same),
+            YesNoSwitchState.UndoWords(null, Same), YesNoSwitchState.UndoWords("No", Same),
         };
         Assert.All(said, w => Assert.DoesNotContain("Tap", w, StringComparison.OrdinalIgnoreCase));
         Assert.Contains(said, w => w.Contains("Click", StringComparison.Ordinal));

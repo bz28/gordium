@@ -12,7 +12,8 @@ namespace Gordium.Revit.Addin;
 /// <summary>Step 4, More facts (GOD-21; design pass section 5, Ben 2026-12-20): the optional facts
 /// (<see cref="MoreFacts"/>) grouped by topic (<see cref="FactTopics"/>), the building checklist one of them, with a
 /// search over every fact; each saying how many rules it settles, a map's answer with its source chip, each yes/no a
-/// toggle that starts blank and any other single answer a "Choose… ▾" menu (<see cref="AnswerSwitch"/>); then the facts
+/// No | Yes switch with both sides empty until answered (<see cref="YesNoSwitch.Answer"/>, GOD-54) and any other single
+/// answer a "Choose… ▾" menu (<see cref="AnswerSwitch"/>); then the facts
 /// only topics turned off use. Drawn through <see cref="SetupControls"/>; Gordium.Revit.Reading decides everything.</summary>
 internal sealed class MoreFactsStep : ISetupStep
 {

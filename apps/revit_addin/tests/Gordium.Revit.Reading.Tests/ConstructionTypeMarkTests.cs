@@ -159,7 +159,7 @@ public sealed class ConstructionTypeMarkTests
         // the pane's menu (GOD-29) the same: nothing shown held, so picking the not-stated choice is a choice Save writes
         Assert.Null(ChooseMenu.Held(field));
         Assert.Equal(ChooseMenu.Blank, ChooseMenu.Words(field.Choices, null, ChooseMenu.Held(field)));
-        Assert.Equal(new ToggleTap(YesNoTap.Choose, SetupFacts.LeaveBlank), ChooseMenu.Pick(null, ChooseMenu.Held(field), SetupFacts.LeaveBlank));
+        Assert.Equal(new AnswerTap(YesNoTap.Choose, SetupFacts.LeaveBlank), ChooseMenu.Pick(null, ChooseMenu.Held(field), SetupFacts.LeaveBlank));
         var draft = new SetupDraft();
         draft.Choose(m, SetupFacts.LeaveBlank);
         Assert.Equal(field.Choices.Count - 1, field.SelectedIndex(draft.Chosen(m)));

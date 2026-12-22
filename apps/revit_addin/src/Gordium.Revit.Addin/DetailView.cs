@@ -546,8 +546,8 @@ internal static class DetailView
     /// <summary>The tag of the page's answers box (the renders find it by it).</summary>
     internal const string AnswersTag = "detail.answers";
 
-    /// <summary>"To decide this, Gordium needs", then each question the result asks with its control (the Yes / No toggle
-    /// that starts blank, "Choose… ▾", the groups' ticks or a box), as the question cards draw it; a question Revit holds
+    /// <summary>"To decide this, Gordium needs", then each question the result asks with its control (the No | Yes switch,
+    /// both sides empty until answered, "Choose… ▾", the groups' ticks or a box), as the question cards draw it; a question Revit holds
     /// no field for says so.
     /// Out of date, the controls are left out: an answer is chosen against the current check only.</summary>
     private static W.UIElement Answers(ResultDetail d, IDetailHost host)
@@ -564,7 +564,7 @@ internal static class DetailView
                 line.Children.Add(EntryView.Muted(DetailPages.StaleAnswerWords, top: 2));
             else
             {
-                // its own control, as its card draws it (a toggle, a menu, the groups' ticks, a box): one draft, one Save
+                // its own control, as its card draws it (a switch, a menu, the groups' ticks, a box): one draft, one Save
                 var chosen = host.Answers.Chosen(f.Mark);
                 line.Children.Add(EntryView.AnswerControl(q.Card.Headline, f, chosen ?? f.CurrentChoice?.Value ?? f.Current, host.Answers,
                                                           () => host.Answered(f.Mark)));
