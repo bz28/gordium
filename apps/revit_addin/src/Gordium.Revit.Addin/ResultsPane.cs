@@ -598,6 +598,10 @@ internal sealed class ResultsPane : IDockablePaneProvider
     /// whose results are shown, greys them and says the model changed since the check (ResultRows.Stale).</summary>
     internal static void OnDocumentChanged(object? sender, Autodesk.Revit.DB.Events.DocumentChangedEventArgs e)
     {
+        // the Setup pass's own read (its temporary transactions, each taken back): no change of the model, never the
+        // architect's (GOD-124, 2b review round 2: it greyed the results and read the form again during the pass)
+        if (SetupPass.InSlice)
+            return;
         // every change kept for the next read (PR 3), the check's own too: only what changed is read again; it never
         // throws (a change it can't follow lets every kept read go), so it can't keep what follows from running
         ReadCache.Changed(e);
@@ -621,7 +625,8 @@ internal sealed class ResultsPane : IDockablePaneProvider
             // edit then); counted, it would begin the read again for ever
             if (CheckRun.Reads(doc) && !CheckRead.InSlice)
                 CheckRun.Flow.Edited();
-            SetupPass.Edited(doc);                           // what the Setup pass held is of the model before it (GOD-124)
+            if (!CheckRead.InSlice)
+                SetupPass.Edited(doc);                       // what the Setup pass held is of the model before it (GOD-124)
             if (_checked is not null && _view is not null && doc.Equals(_checked))
             {
                 _view.MarkStale();

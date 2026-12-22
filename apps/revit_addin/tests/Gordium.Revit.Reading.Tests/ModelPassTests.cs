@@ -145,12 +145,18 @@ public sealed class ModelPassTests
         var model = Model(new() { [Marks.Use.Guid] = new(true, Text: "multiple_family") });
         var chosen = new Dictionary<Guid, string>
         {
-            [Marks.Use.Guid] = "bed_and_breakfast_inn", [Marks.EgressBalconyIncrease.Guid] = "Yes", [Marks.SprinklerSystem.Guid] = "",
+            [Marks.Use.Guid] = "bed_and_breakfast_inn", [Marks.EgressBalconyIncrease.Guid] = "Yes", [Marks.DwellingUnits.Guid] = "",
+            [Marks.RoomsLetForProfit.Guid] = "3", [Marks.ShaftsOrFloorOpenings.Guid] = "No",
         };
         var over = DraftFacts.Over(model, chosen);
         Assert.Equal("bed_and_breakfast_inn", Marks.Text(over.ProjectMarks[Marks.Use.Guid]));
         Assert.Equal(1, over.ProjectMarks[Marks.EgressBalconyIncrease.Guid].Integer);
-        Assert.False(over.ProjectMarks[Marks.SprinklerSystem.Guid].HasValue);     // left blank: not stated
+        Assert.Equal(3, over.ProjectMarks[Marks.RoomsLetForProfit.Guid].Integer);
+        Assert.False(over.ProjectMarks[Marks.DwellingUnits.Guid].HasValue);       // left blank: not stated
+        // a checklist line's own answer is no fact the pass reads: its tick asks nothing again (2b review round 2)
+        Assert.DoesNotContain(Marks.ShaftsOrFloorOpenings, DraftFacts.Read);
+        Assert.False(over.ProjectMarks.ContainsKey(Marks.ShaftsOrFloorOpenings.Guid));
+        Assert.Equal(DraftFacts.Key(chosen), DraftFacts.Key(new Dictionary<Guid, string>(chosen) { [Marks.ShaftsOrFloorOpenings.Guid] = "Yes" }));
         var (_, facts) = ProjectCheck.ModelShowsRequest(over);
         Assert.Equal("bed_and_breakfast_inn", facts["use"]!.GetValue<string>());
         // the answer is for these choices: another choice asks again

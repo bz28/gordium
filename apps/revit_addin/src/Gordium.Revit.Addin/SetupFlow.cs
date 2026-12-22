@@ -474,6 +474,10 @@ internal static class SetupRun
         Choose: (mark, value) =>
         {
             Draft.Choose(mark, value);
+            // a fact the pass reads, chosen: a "None of the others" stated under the facts before is taken back (the
+            // lines it covered are read again for the facts now: 2b review round 2)
+            if (DraftFacts.Read.Contains(mark))
+                Draft.TakeBackNoneOfTheOthers();
             // the rooms are no longer the step after "New building or existing": they are asked in the topics that use
             // them (Ben's decision of 2026-12-06), so the form stays on the five facts
             Redraw();

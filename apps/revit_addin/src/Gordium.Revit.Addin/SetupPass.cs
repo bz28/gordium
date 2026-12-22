@@ -19,9 +19,11 @@ namespace Gordium.Revit.Addin;
 /// </summary>
 internal static class SetupPass
 {
-    private sealed record Kept(long Edits, string Facts, ModelPass Pass, bool Retry = false);
+    private sealed record Kept(long Edits, string Facts, ModelPass Pass);
 
     private static readonly Dictionary<string, Kept> Held = new(StringComparer.Ordinal);
+    /// <summary>A read that couldn't be made, for the model as it was (said with why, whatever the form's choices).</summary>
+    private static readonly Dictionary<string, (long Edits, ModelPass Pass)> Failed = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, (long Edits, RevitModel Inside)> Read = new(StringComparer.Ordinal);
     private static readonly Dictionary<string, long> Edits = new(StringComparer.Ordinal);
     private static Run? _running;
@@ -57,10 +59,17 @@ internal static class SetupPass
         var key = DocKeys.Of(doc);
         var edits = Edits.GetValueOrDefault(key);
         var facts = DraftFacts.Key(chosen);
-        if (Held.TryGetValue(key, out var h) && h.Edits == edits && h.Facts == facts && !h.Retry)
+        if (Held.TryGetValue(key, out var h) && h.Edits == edits && h.Facts == facts)
             return h.Pass;
-        if (Read.TryGetValue(key, out var r) && r.Edits == edits && _asking != (key, edits, facts))
-            Ask(key, edits, facts, DraftFacts.Over(r.Inside, chosen is null ? null : new Dictionary<Guid, string>(chosen)));
+        if (Failed.TryGetValue(key, out var f) && f.Edits == edits)
+            return f.Pass;                             // said with why (2b review round 2), read again on reopening
+        if (Read.TryGetValue(key, out var r) && r.Edits == edits)
+        {
+            if (_asking != (key, edits, facts))
+                Ask(key, edits, facts, DraftFacts.Over(r.Inside, chosen is null ? null : new Dictionary<Guid, string>(chosen)));
+        }
+        else if (_running is null && !CheckRead.Running)
+            Begin(doc);                                // nothing read for the model as it is: read (no Revit call here)
         return ModelPass.Started;
     }
 
@@ -70,6 +79,9 @@ internal static class SetupPass
     {
         var key = DocKeys.Of(doc);
         var edits = Edits.GetValueOrDefault(key);
+        Failed.Remove(key);                            // the form read again: a read that couldn't be made is tried again
+        if (Held.TryGetValue(key, out var held) && held.Pass.State == ModelPassState.Unread)
+            Held.Remove(key);                          // and a worker that couldn't answer is asked again
         if (Read.TryGetValue(key, out var r) && r.Edits == edits)
             return;                                    // read: the worker is asked by Of, for the choices then
         if (_running is { } running && running.Key == key && running.EditsAt == edits || CheckRead.Running)
@@ -115,7 +127,7 @@ internal static class SetupPass
             ? "the checker is older than this add-in"
             : CheckFailures.Unwrap(e).Message;
 
-    private static void Ended(Run run, RevitModel? inside, string? why, bool retry = false)
+    private static void Ended(Run run, RevitModel? inside, string? why)
     {
         if (!ReferenceEquals(_running, run))
             return;                                    // another began since, or Check stopped it: let go
@@ -130,7 +142,7 @@ internal static class SetupPass
         if (inside is not null)
             Read[run.Key] = (run.EditsAt, inside);
         else
-            Held[run.Key] = new(run.EditsAt, "", new ModelPass(ModelPassState.Unread, Why: why), retry);
+            Failed[run.Key] = (run.EditsAt, new ModelPass(ModelPassState.Unread, Why: why));
         SetupRun.PassAnswered(run.Key);                // drawn again: Of asks the worker for the choices now
     }
 
@@ -164,7 +176,7 @@ internal static class SetupPass
         internal void Stop() => Sliced.Dispose();
 
         // queued quietly: a background read nobody clicked never says "click again"; refused, it is read again by the
-        // form's next read (Retry), never kept as couldn't-read for the model
+        // form's next read (said with why until then)
         internal void Next() => ResultsPane.AfterInput(() =>
         {
             if (PanelActions.Current is not { } actions)
@@ -176,7 +188,7 @@ internal static class SetupPass
         private void Refused()
         {
             Stop();
-            Ended(this, null, "Revit was busy: open Project details again to read it", retry: true);
+            Ended(this, null, "Revit was busy: open Project details again to read it");
         }
 
         private void Slice(UIApplication ui)

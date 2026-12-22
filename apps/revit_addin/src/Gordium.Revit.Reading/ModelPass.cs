@@ -75,7 +75,7 @@ public static class DraftFacts
         if (chosen is null || chosen.Count == 0)
             return inside;
         var marks = new Dictionary<Guid, MarkValue>(inside.ProjectMarks);
-        foreach (var m in Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation)))
+        foreach (var m in Read)
         {
             if (!chosen.TryGetValue(m.Guid, out var raw))
                 continue;
@@ -93,10 +93,16 @@ public static class DraftFacts
         return inside with { ProjectMarks = marks };
     }
 
+    /// <summary>The project marks the pass reads beside the model (model_shows: the lot facts, the occupancy groups and
+    /// the egress balcony increase; never a checklist line's own answer, whose tick asks nothing again: 2b review round
+    /// 2).</summary>
+    public static IReadOnlyList<MarkDefinition> Read { get; } =
+        [.. Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation) && (m.Kind is MarkValueKind.YesNo or MarkValueKind.Integer or MarkValueKind.Text)
+                                 && (m.Feeds.StartsWith("facts.", StringComparison.Ordinal) || m == Marks.OccupancyGroups || m == Marks.EgressBalconyIncrease))];
+
     /// <summary>The choices the pass's answer is for, in one string (an answer for other choices is asked again).</summary>
     public static string Key(IReadOnlyDictionary<Guid, string>? chosen) =>
-        chosen is null ? "" : string.Join("|", Marks.All.Where(m => m.Categories.Contains(Marks.ProjectInformation) && chosen.ContainsKey(m.Guid))
-                                                   .Select(m => $"{m.Guid}={chosen[m.Guid]}"));
+        chosen is null ? "" : string.Join("|", Read.Where(m => chosen.ContainsKey(m.Guid)).Select(m => $"{m.Guid}={chosen[m.Guid]}"));
 }
 
 /// <summary>The pass as the form holds it: its state, its answer once read, and why it couldn't be read.</summary>
