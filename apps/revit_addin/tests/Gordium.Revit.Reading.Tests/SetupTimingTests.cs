@@ -26,7 +26,7 @@ public sealed class SetupTimingTests
                     && body.IndexOf("Stopwatch.StartNew()", StringComparison.Ordinal) < body.IndexOf("ResultsPane.RedrawSetup(", StringComparison.Ordinal)
                     && body.IndexOf("ResultsPane.RedrawSetup(", StringComparison.Ordinal) < body.IndexOf("setup_click_ms", StringComparison.Ordinal),
                     body);
-        // every caller names its action: a click's own (choose, pick, tick, page...) or the form's (a fold)
+        // every caller names its action: a click's own (choose, pick, tick, page...) or the form's ("form": the checklist's "N more" fold, a list's page...)
         var kinds = Regex.Matches(flow, @"\bRedraw\(([^)]*)\)").Select(m => m.Groups[1].Value).ToList();
         Assert.True(kinds.Count >= 20, $"{kinds.Count} redraws");
         Assert.All(kinds, k => Assert.Matches("^(\"[a-z_]+\"|string kind)$", k));
@@ -59,6 +59,13 @@ public sealed class SetupTimingTests
         // through the form's own handlers, each redraw the whole form made anew as SetupFlow's Redraw makes it
         Assert.Contains("void Redraw() => view.RedrawSetup(build(draft), draft, h!, null, open);", timing, StringComparison.Ordinal);
         Assert.Contains("Setup(output, answers, options, model, sides);", timing, StringComparison.Ordinal);
+        // an answer is always a change and is timed only when it took (the draft changed and a new form drawn), else n/a:
+        // the toggle pressed on the side it doesn't show, the menu's choice one it doesn't show, never a no-op's time
+        Assert.Contains("return changes > before && !ReferenceEquals(Form(), form) ? t : double.NaN;", timing, StringComparison.Ordinal);
+        Assert.Contains("GetItemStatus(toggle) == YesNoToggle.Words(ToggleFace.Yes) ? Key.N : Key.Y;", timing, StringComparison.Ordinal);
+        Assert.Contains("times[2] = Answered(", timing, StringComparison.Ordinal);
+        Assert.Contains("i.IsEnabled && !Equals(i.Tag, AnswerSwitch.ClearTag) && i.FontWeight != FontWeights.SemiBold", timing, StringComparison.Ordinal);
+        Assert.Contains("times[4] = Answered(", timing, StringComparison.Ordinal);
         var workflow = Read(".github", "workflows", "pane_renders.yml");
         Assert.Contains("cat \"../../$RENDERS/setup_timing.tsv\"", workflow, StringComparison.Ordinal);
         Assert.Contains(">> \"$GITHUB_STEP_SUMMARY\"", workflow[workflow.IndexOf("setup_timing.tsv", StringComparison.Ordinal)..], StringComparison.Ordinal);

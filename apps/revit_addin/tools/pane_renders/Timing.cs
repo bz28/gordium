@@ -19,7 +19,7 @@ using Gordium.Revit.Addin;
 /// answer. What the show reads from Revit itself (each element's label, the project's marks) is in the check's log
 /// line (show_answer_s, show_marks), measured in Revit.
 /// <c>Gordium.Revit.PaneRenders &lt;out&gt; --timing</c>: a table on the console and in pane_timing.tsv; then the Setup
-/// form's own (GOD-126: each click draws the whole form again), in setup_timing.tsv (<see cref="Setup"/>).
+/// form's own (GOD-126: an answer draws the whole form again), in setup_timing.tsv (<see cref="Setup"/>).
 /// </summary>
 internal static class Timing
 {
@@ -65,12 +65,14 @@ internal static class Timing
     /// four-unit apartment's form (the Revit request's model the Setup renders draw) with each answer's own counts of what
     /// each fact settles (its setup_facts and setup_fact_rules, as SetupFlow reads them after a check), so the twelve-unit's
     /// form is the one with the most facts listed. Each action goes through the form's own controls and handlers, which do
-    /// what SetupFlow's do (the draft changed, the screen built again, ResultsView.RedrawSetup: the whole form made anew),
-    /// timed until the form is laid out and the pane's thread idle, as <see cref="Once"/> times the results:
-    /// the form's first draw (the screen built, ShowSetup); a Yes / No toggle answered (its Y key: a click with no half
-    /// answers nothing on a blank toggle); a "Choose… ▾" menu opened, then a choice in it; a closed topic's fold opened,
-    /// then closed; one key typed in the search (from empty: the topics with a match open). Each the median of five runs
-    /// after one to warm up. Revit's own share (reading the model, its window) is in the Revit log (setup_click_ms).
+    /// what SetupFlow's do, timed until the form is laid out and the pane's thread idle, as <see cref="Once"/> times the
+    /// results: the form's first draw (the screen built, ShowSetup); a Yes / No toggle answered and a choice made in a
+    /// "Choose… ▾" menu, each redrawing the whole form (the draft changed, the screen built again, ResultsView.RedrawSetup:
+    /// a new form); a menu opened, a closed topic's fold opened then closed, and one key typed in the search (from empty:
+    /// the topics with a match open), each changing the form in place (no redraw). The answer and the choice are always a
+    /// change (the toggle's other side from what it shows, a choice not the one shown); one that changed nothing (the
+    /// draft not changed, or no new form) is n/a, never a time. Each the median of five runs after one to warm up.
+    /// Revit's own share (reading the model, its window) is in the Revit log (setup_click_ms).
     /// </summary>
     private static void Setup(string output, string answers, PlaceOptions options, RevitModel model, List<OpeningSides> sides)
     {
@@ -112,20 +114,21 @@ internal static class Timing
     }
 
     /// <summary>One run on a new pane: the form drawn on More facts, then each action once. Milliseconds of each (NaN where
-    /// the form has no such control), the facts the step lists, and the form's elements once drawn (its size).</summary>
+    /// the form has no such control, or an answer changed nothing), the facts the step lists, and the form's elements once drawn (its size).</summary>
     private static (double[] Times, int Facts, int Elements) SetupOnce(Func<SetupDraft, SetupScreen> build)
     {
         var draft = new SetupDraft();
         var open = new HashSet<string> { SetupPages.MoreFactsKey };
         var view = new ResultsView(_ => { }, _ => { }, () => { }, () => { }, _ => { }, () => { }, PanelTheme.Light);
         // the flow's handlers for what these actions reach (SetupFlow.Handlers): the draft changed, then Redraw, which
-        // builds the screen again and draws the whole form anew
+        // builds the screen again and draws the whole form anew (the answers counted, to tell a change from a no-op)
         SetupHandlers? h = null;
+        var changes = 0;
         void Redraw() => view.RedrawSetup(build(draft), draft, h!, null, open);
-        h = new SetupHandlers((mark, value) => { draft.Choose(mark, value); Redraw(); }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { },
+        h = new SetupHandlers((mark, value) => { draft.Choose(mark, value); changes++; Redraw(); }, (_, _) => { }, () => { }, () => { }, _ => { }, _ => { },
                               () => { }, () => { }, () => { }, Redraw)
         {
-            Forget = mark => { draft.Forget(mark); Redraw(); },
+            Forget = mark => { draft.Forget(mark); changes++; Redraw(); },
             Page = (page, from) => { SetupPages.Show(open, page, from); Redraw(); },
         };
         var window = new Window
@@ -152,6 +155,13 @@ internal static class Timing
             Program.Settle(view);
             return c.Elapsed.TotalMilliseconds;
         }
+        // an answer timed only when it took: the draft changed and the form drawn anew; else NaN (n/a), never a no-op's time
+        double Answered(Action act)
+        {
+            var (before, form) = (changes, Form());
+            var t = Timed(act);
+            return changes > before && !ReferenceEquals(Form(), form) ? t : double.NaN;
+        }
         // a control shown: its topic's fold opened first when closed (not timed), as the architect opens it to reach it
         Button? Shown(string tag)
         {
@@ -167,28 +177,33 @@ internal static class Timing
             }
             return null;
         }
-        // (a) a Yes / No answered: the toggle's own key handler, as a click on its Yes half answers it
+        // (a) a Yes / No answered: the toggle's own key handler, as a click on the side it doesn't show answers it (N when
+        // it shows Yes, else Y: Yes on a blank or a No)
         if (Shown(AnswerSwitch.ToggleTag) is { } toggle && PresentationSource.FromVisual(toggle) is { } source)
-            times[2] = Timed(() => toggle.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, Key.Y) { RoutedEvent = Keyboard.PreviewKeyDownEvent }));
-        // (b) a "Choose… ▾" menu: opened by its click, then its first choice clicked (the menu closes, as a click closes it)
+        {
+            var key = System.Windows.Automation.AutomationProperties.GetItemStatus(toggle) == YesNoToggle.Words(ToggleFace.Yes) ? Key.N : Key.Y;
+            times[2] = Answered(() => toggle.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, source, 0, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent }));
+        }
+        // (b) a "Choose… ▾" menu: opened by its click (in place), then a choice other than the one it shows (drawn
+        // semibold) clicked (the menu closes, as a click closes it)
         if (Shown(AnswerSwitch.MenuTag) is { ContextMenu: { } menu } button)
         {
             times[3] = Timed(() => button.RaiseEvent(new RoutedEventArgs(System.Windows.Controls.Primitives.ButtonBase.ClickEvent, button)));
-            if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsEnabled) is { } item)
-                times[4] = Timed(() =>
+            if (menu.Items.OfType<MenuItem>().FirstOrDefault(i => i.IsEnabled && !Equals(i.Tag, AnswerSwitch.ClearTag) && i.FontWeight != FontWeights.SemiBold) is { } item)
+                times[4] = Answered(() =>
                 {
                     item.RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent, item));
                     menu.IsOpen = false;
                 });
             menu.IsOpen = false;
         }
-        // (c) a topic's fold opened, then closed (a closed one: the first is open)
+        // (c) a topic's fold opened, then closed (a closed one: the first is open): in place, the form not drawn again
         if (Program.FindAll<Expander>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, MoreFactsStep.TopicTag) && !x.IsExpanded) is { } topic)
         {
             times[5] = Timed(() => topic.IsExpanded = true);
             times[6] = Timed(() => topic.IsExpanded = false);
         }
-        // (d) one key typed in the search, from empty
+        // (d) one key typed in the search, from empty: in place, the form not drawn again
         if (Program.FindAll<TextBox>(Form()).FirstOrDefault(x => x.IsVisible && Equals(x.Tag, MoreFactsStep.SearchTag)) is { } search)
             times[7] = Timed(() => search.Text = "s");
         window.Close();
