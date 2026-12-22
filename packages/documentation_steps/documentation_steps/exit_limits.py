@@ -836,7 +836,11 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
     started, more, cards = time.monotonic(), False, []
     exit_measure.begin()
     deadline = started + min(budget, WAIT)
-    for r in listed:
+    def deep(r):
+        f = floors.get(r.raw.get("level"))
+        return len((f.chain(r.id) if f and f.leaves_by(r.id) else None) or ())
+    stopped = {}                                       # room -> why its own path couldn't be measured (the route code's reason, said plainly)
+    for r in sorted(listed, key=deep):                 # a room others leave through first: its reason is theirs too
         people, group, review = own[r.id]
         f = floors.get(r.raw.get("level"))
         pick = saved.get(r.id, {})
@@ -966,8 +970,14 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                         if got.get("problem"):
                             problem = _plain(got["problem"]) + _to_do(got["problem"], card["start"] != "far") + (asked if got.get("one_way") else "")
                             if kind == "through":
+                                # where a room it leaves through couldn't be measured itself, that room's reason is the one to act on
+                                # (Revit part 5, D2: Master Bath was sent to look for a shut-in corner; the cause was the hall beyond)
+                                first = next((h for h in via if h in stopped), None)
+                                why = f"see {names.get(first, 'that room')}: {stopped[first]}" if first else problem
                                 unmeasured, problem = (f"It opens only through {names.get(host, 'another room')}, and its path, which runs on "
-                                                       f"through there, was not measured ({problem}): a person's check."), None
+                                                       f"through there, was not measured ({why}): a person's check."), None
+                            else:
+                                stopped[r.id] = problem.removeprefix("Gordium couldn't measure it: ").rstrip(".")
                         else:
                             card["far_ft"] = got["far_ft"]
                             card["lines"] = [{**got["far"], "mine": False}]
@@ -1053,6 +1063,8 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
         cards.append(card)
     exit_measure.finish()
     left = len(mine) - len(listed)
+    place = {r.id: i for i, r in enumerate(listed)}
+    cards.sort(key=lambda c: place[c["room"]])         # shown in the order the rooms are listed, whatever order they were measured in
     counts = {k: sum(1 for c in cards if c["filter"] == k) for k in (FAIL, NEEDS, PASS, HANDED)}
     sprinkler = next((s for s in shown if s["key"] == "sprinkler_system"), None)
     asks = [{**a, "level": lid, "level_name": level_names.get(lid), "says": COURT_SAYS if a["id"] in held[2] else OWN_SAYS if a["own"] else None}
