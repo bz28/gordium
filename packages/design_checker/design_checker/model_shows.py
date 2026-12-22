@@ -9,8 +9,9 @@ and set rules aside as "doesn't apply".
 
 The answer (`shown`) is words for the form, never a verdict:
 
-- `features`: {fact: {"sure", "words"}} each building checklist fact the model or the lot facts show, surely or maybe
-  (code_scope.features_shown and lot_shows, the very readings the checker sets a stated No aside with), with the
+- `features`: {fact: {"sure", "words"}} each building checklist fact the model, the lot facts or the building block
+  show, surely or maybe: the readings the checker sets a stated No aside with (code_scope.features_shown, lot_shows,
+  GROUPS_SHOW, the egress balcony increase, an answer that can't be read: code_scope.building_measures), with the
   "Shafts or floor openings" line for each stair through a floor (a maybe: through_floors.stairs_through_floors);
 - `basement_shown`: the floor of rooms that may stand below the ground (has_none.below_entrance, as the check sends
   it), else the lowest level with no room below the lowest floor of rooms (through_floors.levels_below_rooms);
@@ -31,16 +32,47 @@ SHAFTS = "shafts_or_floor_openings"
 BASEMENTS = "basements"
 
 
+def _add(out: dict, fact: str, sure: bool, words: str) -> None:
+    """A showing kept: a sure one over a maybe, else the first."""
+    if fact not in out or (sure and not out[fact]["sure"]):
+        out[fact] = {"sure": sure, "words": words}
+
+
+def _lot_and_building(facts: dict, building, place) -> dict:
+    """What the lot facts and the building block show, as the check reads them beside the model (code_scope
+    building_measures: lot_shows, GROUPS_SHOW, the egress balcony increase, an answer that can't be read)."""
+    out = {}
+    for fact, (sure, words) in code_scope.lot_shows(facts, place).items():
+        _add(out, fact, sure, words)
+    block = {**{k: v for k, v in facts.items() if k in code_scope.FACTS},
+             **(building if isinstance(building, dict) else {})}
+    groups = block.get("occupancy_groups")
+    for group, what in code_scope.GROUPS_SHOW.items():
+        if isinstance(groups, list) and group in groups:
+            _add(out, "special_rooms_or_uses", True,
+                 f"{code_scope.MARK['occupancy_groups']} states Group {group}, {what}")
+    if block.get("egress_balcony_increase_taken") is True:
+        _add(out, "egress_balconies", True, f"{code_scope.MARK['egress_balcony_increase_taken']} is Yes, and 1017.2.1's "
+                                            "travel increase needs an exterior egress balcony")
+    for fact in code_scope.WHERE_PROVIDED:
+        held = block.get(fact)
+        if held is not None and type(held) is not bool:
+            _add(out, fact, False, f"{code_scope.MARK[fact]} holds {code_scope.value_words(held)}, {code_scope.ANSWER_UNREAD}")
+    return out
+
+
 def _features(interior: dict, facts: dict, place) -> dict:
-    shown = {**code_scope.lot_shows(facts, place)}
-    for fact, (sure, words) in code_scope.features_shown(interior).items():
-        if fact not in shown or (sure and not shown[fact][0]):
-            shown[fact] = (sure, words)
-    out = {fact: {"sure": sure, "words": words} for fact, (sure, words) in shown.items()}
+    out = _lot_and_building(facts, interior.get("building"), place)
+    try:
+        model = code_scope.features_shown(interior)
+    except Exception:                  # never a crash, never a "none": every feature the model could show may be there
+        model = {f: (False, "what the model sends can't be read, so it may show one") for f in code_scope.WHERE_PROVIDED}
+    for fact, (sure, words) in model.items():
+        _add(out, fact, sure, words)
     stairs = stairs_through_floors(interior)
-    if stairs and SHAFTS not in out:
+    if stairs:
         more = f" and {len(stairs) - 1} more" if len(stairs) > 1 else ""
-        out[SHAFTS] = {"sure": False, "words": f"{stairs[0]['words']}{more}"}
+        _add(out, SHAFTS, False, f"{stairs[0]['words']}{more}")
     return out
 
 
@@ -48,35 +80,54 @@ def _levels_with_rooms(interior: dict) -> list[dict]:
     ft = _feet(interior)
     if ft is None:
         return []
-    floors = has_none.room_floors(interior)
+    try:
+        floors = [(r, z) for r, z in has_none.room_floors(interior) if isinstance(r, dict)]
+    except (TypeError, AttributeError, ValueError):
+        floors = []
     out = []
-    for ident, name, z in _levels(interior):
-        on = sum(1 for r, rz in floors if r.get("level") == ident or (r.get("level") is None and abs(rz - z) * ft < 0.5))
+    for ident, name, z, _ in _levels(interior):
+        on = sum(1 for r, rz in floors if (ident is not None and r.get("level") == ident)
+                 or (not isinstance(r.get("level"), str) and abs(rz - z) * ft < 0.5))
         out.append({"id": ident, "name": name, "elevation": z * ft, "rooms": on})
     return out
+
+
+def _safely(read, default, unread: list, what: str):
+    try:
+        return read()
+    except Exception:                  # a description Gordium can't read: never a crash, never a "none" (said)
+        unread.append(what)
+        return default
 
 
 def shown(interior, facts: dict | None, place=None) -> dict:
     """What the model and the lot facts show (module docstring). `interior`: the interior description
     (gordium.interior/1) or None (then only the lot facts' readings); `place`: the place's folder, whose own names say
-    a use."""
+    a use. Never raises: a part that can't be read shows its line as may-be, never as none."""
     facts = facts if isinstance(facts, dict) else {}
-    out = {"features": {fact: {"sure": sure, "words": words}
-                        for fact, (sure, words) in code_scope.lot_shows(facts, place).items()},
+    out = {"features": _lot_and_building(facts, None, place),
            "levels_below_rooms": [], "stairs_through_floors": [], "levels": []}
     if not isinstance(interior, dict):
         return out
-    below = levels_below_rooms(interior)
-    out.update({"features": _features(interior, facts, place), "levels_below_rooms": below,
-                "stairs_through_floors": stairs_through_floors(interior), "levels": _levels_with_rooms(interior)})
-    basement = has_none.below_entrance(interior)
+    unread = []
+    below = _safely(lambda: levels_below_rooms(interior), [], unread, "levels")
+    out.update({"features": _safely(lambda: _features(interior, facts, place), dict(out["features"]), unread, "features"),
+                "levels_below_rooms": below,
+                "stairs_through_floors": _safely(lambda: stairs_through_floors(interior), [], unread, "stairs"),
+                "levels": _safely(lambda: _levels_with_rooms(interior), [], unread, "levels")})
+    if "stairs" in unread or "features" in unread:
+        _add(out["features"], SHAFTS, False, "the model's stairs can't be read, so one may run through a floor")
+    basement = _safely(lambda: has_none.below_entrance(interior), None, unread, "levels")
     if basement is None and below:
         lowest = below[0]
         basement = {"level": lowest["level"], "elevation": lowest["elevation"], "rooms": 0, "what": lowest["words"]}
+    if basement is None and "levels" in unread:
+        basement = {"level": None, "elevation": 0.0, "rooms": 0,
+                    "what": "the model's levels can't be read, so a basement may stand below its rooms"}
     if basement is not None:
         out["basement_shown"] = basement
-    if refused := has_none.not_taken(interior):
+    if refused := _safely(lambda: has_none.not_taken(interior), {}, unread, "claims"):
         out["has_none_not_used"] = refused
-    if offered := none_readings.readings(interior):
+    if offered := _safely(lambda: none_readings.readings(interior), {}, unread, "readings"):
         out["none_readings"] = offered
     return out

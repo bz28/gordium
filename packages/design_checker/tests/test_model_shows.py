@@ -54,12 +54,12 @@ def test_an_open_stair_reaching_the_floor_above_refuses_a_none_on_shafts_or_floo
     assert "Stair A" in shown["features"]["shafts_or_floor_openings"]["words"]
 
 
-@pytest.mark.parametrize("room", ["hall1", "hall2"])
-def test_a_stair_in_a_room_an_exit_enclosure_door_opens_into_is_the_lines_own_exception(room):
-    # the Shafts line's own words: "(its interior exit stairways' and ramps' enclosures aside)"; at its foot or where
-    # it arrives (a stair whose ground floor door discharges outside is marked an enclosure upstairs only)
-    door = {"id": "d1", "name": "D1", "exit_kind": "exit_enclosure", "sides": [room, "bed"]}
-    doors = [*_two_storeys()["doors"], door]
+def test_a_stair_in_rooms_exit_enclosure_doors_open_into_at_each_floor_is_the_lines_own_exception():
+    # the Shafts line's own words: "(its interior exit stairways' and ramps' enclosures aside)": the stair stands, at its
+    # foot and where it arrives, in rooms a door marked an exit enclosure opens into (each the side holding the stair)
+    doors = [*_two_storeys()["doors"],
+             {"id": "d1", "name": "D1", "exit_kind": "exit_enclosure", "sides": ["hall1", "bed"]},
+             {"id": "d2", "name": "D2", "exit_kind": "exit_enclosure", "sides": ["hall2", "bed"]}]
     assert stairs_through_floors(_two_storeys(doors=doors)) == []
     assert "shafts_or_floor_openings" not in model_shows.shown(_two_storeys(doors=doors), {})["features"]
 
@@ -133,14 +133,21 @@ def test_the_worker_answers_model_shows_and_refuses_what_it_cant_read():
     assert bad["ok"] is False
 
 
-def test_the_twelve_unit_samples_stairs_are_enclosed_and_its_basement_reading_stands():
+def test_the_twelve_unit_samples_stairs_are_enclosed_but_one_ground_floor_stair_door_isnt_marked():
     r = _sample("twelve_unit_apartment")
     got = model_shows.shown(r["interior"], r["facts"])
-    assert got["stairs_through_floors"] == []          # all eight flights stand in stair rooms marked exit enclosures
+    # every stair room's door is marked an exit enclosure but Stair 2's on Level 1 (D06): its flight to Level 2 stands
+    # there, so Shafts or floor openings is the architect's to answer, never None of the others'
+    assert [(s["from"], s["to"]) for s in got["stairs_through_floors"]] == [("Level 1", "Level 2")]
+    assert "STAIR 2 (S2-1)" in got["stairs_through_floors"][0]["words"]
     assert got["levels_below_rooms"] == [] and "basement_shown" not in got
     assert "basement" in got["none_readings"]          # #572's reading still offered
     assert [l["name"] for l in got["levels"]] == ["Level 1", "Level 2", "Level 3", "Roof"]
     assert [l["rooms"] for l in got["levels"]][-1] == 0
+    # with D06 marked as the others are, none is
+    i = copy.deepcopy(r["interior"])
+    next(d for d in i["doors"] if d["name"].endswith("(D06)"))["exit_kind"] = "exit_enclosure"
+    assert model_shows.shown(i, r["facts"])["stairs_through_floors"] == []
 
 
 def test_the_twelve_unit_with_its_enclosure_marks_taken_off_shows_its_stairs_through_floors():
@@ -167,3 +174,87 @@ def test_levels_with_no_id_are_each_read():
     d = _two_storeys(levels=[{"name": "Level B1", "elevation": -9}, {"name": "Level B2", "elevation": -18},
                              *_two_storeys()["levels"]])
     assert [b["level"] for b in levels_below_rooms(d)] == ["Level B2", "Level B1"]
+
+
+# ---- review round 1 -----------------------------------------------------------------------------------------------------
+
+def test_stairs_found_but_not_every_stair_are_read_too():
+    d = _two_storeys()
+    d["stairs_found"] = d.pop("stairs")
+    assert len(stairs_through_floors(d)) == 1
+    assert "shafts_or_floor_openings" in model_shows.shown(d, {})["features"]
+
+
+@pytest.mark.parametrize("bad", [{"nosings": []}, {"nosings": None, "bottom_elevation": 0}, {"bottom_elevation": True}])
+def test_a_flight_whose_rise_cant_be_read_may_run_through_a_floor(bad):
+    d = _two_storeys(stairs=[{"id": "s", "name": "Spiral", **bad}])
+    got = stairs_through_floors(d)
+    assert [s["stair"] for s in got] == ["Spiral"] and "can't be read" in got[0]["words"]
+    assert model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["sure"] is False
+
+
+def test_a_flight_whose_rise_cant_be_read_in_a_one_floor_building_reaches_none():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}],
+                     rooms=[_room("hall1", "L1", 0)], stairs=[{"id": "s", "name": "Spiral", "nosings": []}])
+    assert stairs_through_floors(d) == []
+
+
+def test_an_open_stair_in_the_lobby_an_enclosure_door_opens_from_isnt_excused():
+    # the lobby holds an open stair; its door into the enclosed stair room is marked an exit enclosure
+    d = _two_storeys()
+    d["rooms"].append(_room("enc1", "L1", 0, 40, 0, 50, 10, name="Stair room"))
+    d["rooms"].append(_room("enc2", "L2", 10, 40, 0, 50, 10, name="Stair room 2"))
+    d["stairs"].append({**_stair(0, 10, x=45), "id": "s2", "name": "Enclosed stair"})
+    d["doors"].append({"id": "e", "name": "E", "exit_kind": "exit_enclosure", "sides": ["hall1", "enc1"]})
+    got = stairs_through_floors(d)
+    # the door joins two rooms each holding a stair: which side is the enclosure can't be told, so neither is excused
+    assert {s["stair"] for s in got} == {"Stair A", "Enclosed stair"}
+
+
+def test_an_enclosure_at_the_foot_only_doesnt_excuse_a_stair_arriving_open():
+    d = _two_storeys()
+    d["doors"].append({"id": "e", "name": "E", "exit_kind": "exit_enclosure", "sides": ["hall1", "bed"]})
+    # hall1 (foot) holds the stair and is entered by an exit enclosure door; it arrives in the open landing (hall2)
+    assert [s["stair"] for s in stairs_through_floors(d)] == ["Stair A"]
+
+
+def test_with_no_rooms_read_every_level_below_the_top_may_hold_a_basement():
+    d = {"format": "gordium.interior/1", "units": "ft", "rooms_not_read": ["No rooms are drawn"],
+         "all_levels": [{"id": "B1", "name": "B1", "elevation": -10}, {"id": "L1", "name": "Level 1", "elevation": 0},
+                        {"id": "L2", "name": "Level 2", "elevation": 10}]}
+    assert [b["level"] for b in levels_below_rooms(d)] == ["B1", "Level 1"]
+    assert model_shows.shown(d, {})["basement_shown"]["level"] == "B1"
+
+
+def test_a_level_stated_no_story_or_with_no_rooms_isnt_a_basement():
+    base = _two_storeys()
+    for mark in ("not_a_story", "no_rooms"):
+        d = _two_storeys(levels=[{"id": "F", "name": "T.O. Footing", "elevation": -4, mark: True}, *base["levels"]])
+        assert levels_below_rooms(d) == [], mark
+
+
+def test_the_building_blocks_own_showings_are_read_as_the_check_reads_them():
+    got = model_shows.shown({"format": "gordium.interior/1", "units": "ft",
+                             "building": {"occupancy_groups": ["R-1"], "egress_balcony_increase_taken": True,
+                                          "smoke_barriers": "maybe"}}, {})["features"]
+    assert got["special_rooms_or_uses"]["sure"] is True and "R-1" in got["special_rooms_or_uses"]["words"]
+    assert got["egress_balconies"]["sure"] is True
+    assert got["smoke_barriers"]["sure"] is False
+    assert model_shows.shown(None, {"occupancy_groups": ["I-3"]})["features"]["special_rooms_or_uses"]["sure"] is True
+
+
+@pytest.mark.parametrize("bad_room", [{"id": ["x"]}, {"name": ["x"]}, {"level": ["L1"]}])
+def test_rooms_that_cant_be_read_never_crash_the_pass(bad_room):
+    d = _two_storeys()
+    d["rooms"][0] = {**d["rooms"][0], **bad_room}
+    got = model_shows.shown(d, {})
+    a = answer({"id": 3, "cmd": "model_shows", "protocol": "1.5", "interior": d, "facts": {}})
+    assert a["ok"] is True
+    assert "shafts_or_floor_openings" in got["features"]
+
+
+def test_a_level_whose_elevation_cant_be_read_still_has_its_rooms_floor_reached():
+    d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}, {"id": "L2", "name": "Level 2", "elevation": "10"}])
+    assert len(stairs_through_floors(d)) == 1
+    d.pop("levels")
+    assert len(stairs_through_floors(d)) == 1                  # no levels at all: the rooms' floors are the floors
