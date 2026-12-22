@@ -794,7 +794,11 @@ class _Rooms:
 
 
 class _CommonPathSampler:
-    """What remote.farthest reads (`r`, `story.rooms`, `rings_for`, `travel`), with the common path as the value."""
+    """What remote.farthest reads (`r`, `story.rooms`, `rings_for`, `travel`), with the common path as the value.
+    `walked` False: the common path can grow faster than you walk (it falls to 0 where the two routes part), so a
+    floor triangle isn't dropped against a cluster's bound for it (farthest's seed: review round 1 of #597)."""
+
+    walked = False
 
     def __init__(self, routes: StoryRoutes, rooms=None):
         self.r, self._routes = routes.r, routes
@@ -829,6 +833,7 @@ def story_figure(routes: StoryRoutes, rooms=None) -> Remote:
 
 
 class _TravelOnly(_CommonPathSampler):
+    walked = True                # a travel distance: it grows no faster than you walk
     def travel(self, point, exit_ids=None):
         return self._routes.travel(point, exit_ids)
 

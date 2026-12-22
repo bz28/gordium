@@ -461,7 +461,7 @@ def farthest(routes: StoryRoutes, exit_ids=None, at_least=-math.inf, worlds=True
         except Stop as s:
             room_clusters, room_stop = [], s
         seed = max([c.bound for c in clusters + room_clusters] + ([near] if near is not None else []),
-                   default=-math.inf) if SEED else -math.inf
+                   default=-math.inf) if SEED and getattr(routes, "walked", True) else -math.inf
 
         # the clear floor
         heap, kept = [], []

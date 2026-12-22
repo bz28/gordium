@@ -11,11 +11,12 @@ from pathlib import Path
 import pytest
 
 from model_measurement.routes import remote
-from model_measurement.routes.common_path import story_figure
+from model_measurement.routes.common_path import _CommonPathSampler, story_figure
 from model_measurement.routes.remote import farthest
 
 sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
-from routes_layouts import column_room, l_corridor, room_on_corridor, routes, table_room  # noqa: E402
+from routes_layouts import (column_room, description, door, l_corridor, rect, room, room_on_corridor, routes,  # noqa: E402
+                            table_room)
 from test_routes_remote import corridor_two_exits, niche  # noqa: E402
 
 LAYOUTS = [corridor_two_exits, niche, l_corridor, column_room, table_room, room_on_corridor]
@@ -43,31 +44,28 @@ def test_the_seed_changes_no_figure_and_never_adds_a_sample(layout, work, monkey
     assert new.greatest <= new.floor_bound <= new.figure
 
 
-def test_a_corridor_whose_common_path_is_a_clusters_samples_a_fraction(monkeypatch):
-    """Test 19's corridor: its common path (0 almost everywhere: the two exits are either way) is set by a corner
-    cluster's bound; without the seed no floor triangle can be dropped against a greatest sample of under an inch,
-    so every one is cut to 3 in (the twelve-unit apartment's corridor: 23,636 samples, 58 s)."""
-    old = _figure(corridor_two_exits, story_figure, False, monkeypatch)
-    new = _figure(corridor_two_exits, story_figure, True, monkeypatch)
-    assert old.part.startswith("the ring cluster") and new.figure == old.figure
-    assert new.samples * 10 < old.samples
+def obstructed_room():
+    """Review round 1's room: 26 by 20 ft, a 3.3 by 1.2 ft obstruction, exit A on the north wall, B on the west. Its
+    common path climbs faster than you walk towards (164.1, 78.1) in, then falls to 0 an inch on (the two routes
+    part there): with the seed it came out 58.41 in from a cluster, under the 60.35 in measured at that point."""
+    o = [rect(9.806746482597047, 9.795263344726674, 13.131051706757685, 10.948967575544165)]
+    return description([room("r", rect(0, 0, 26, 20), use="day_care", obstructions=o)],
+                       [door("x", (5.986951338153774, 20.25), (1, 0), ("r", "outside"), exit_id="A"),
+                        door("y", (-0.25, 14.842483339286177), (0, 1), ("r", "outside"), exit_id="B")])
 
 
-def test_the_clear_floors_bound_holds_every_triangle_dropped_for_the_seed(monkeypatch):
-    """A triangle dropped only for the seed keeps its own bound in the clear floor's (else the bound shown would be
-    the greatest sample alone, under an inch here, where the triangles dropped reach ten)."""
-    dropped, last = [], {}
-    real = remote.droppable
+def test_the_common_path_is_never_seeded(monkeypatch):
+    """The seed is a travel distance's only (it grows no faster than you walk); the common path doesn't, so its
+    figure is the very same with or without it, and never under a value measured on its clear floor."""
+    old = _figure(obstructed_room, story_figure, False, monkeypatch)
+    new = _figure(obstructed_room, story_figure, True, monkeypatch)
+    assert _shown(new) == _shown(old) and new.samples == old.samples and new.floor_bound == old.floor_bound
+    assert new.figure >= _CommonPathSampler(routes(obstructed_room())).travel((164.138, 78.056))
 
-    def watch(tri, values, best):
-        got = bool(real(tri, values, best))
-        if got and last.get("tri") == tri and last.get("got") is False:     # the seed's test, after the old one's
-            dropped.append(max(values) + remote.own_h(tri))
-        last.update(tri=tri, got=got)
-        return got
 
-    monkeypatch.setattr(remote, "droppable", watch)
-    new = _figure(corridor_two_exits, story_figure, True, monkeypatch)
-    assert dropped
-    assert new.floor_bound >= max(dropped) > new.greatest
-    assert new.floor_bound <= new.figure
+def test_a_travel_figure_set_by_a_cluster_samples_less(monkeypatch):
+    """A room whose travel figure is a cluster's bound (test 19's corridor, from its middle): the seed drops floor
+    triangles there, the figure the same."""
+    old = _figure(corridor_two_exits, farthest, False, monkeypatch)
+    new = _figure(corridor_two_exits, farthest, True, monkeypatch)
+    assert new.figure == old.figure and new.samples <= old.samples
