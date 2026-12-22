@@ -81,7 +81,7 @@ def _line(path, start, names: dict, to: str) -> dict:
     ft = lambda p: [round(float(p[0]) / IN, 3), round(float(p[1]) / IN, 3)]
     said = [names.get(e, "a door") for e in path.exits]
     return {"from": ft(start), "line": [ft(p) for p in path.line], "stop": ft(path.stop) if path.stop else None,
-            "ways": [[ft(p) for p in w] for w in path.ways], "to": to,
+            "ways": [[ft(p) for p in w] for w in path.ways], "to": to, "exits": sorted(map(str, path.exits)),
             "at": "Where the ways part: one to " + " and one to ".join(said) if len(said) == 2 else None}
 
 

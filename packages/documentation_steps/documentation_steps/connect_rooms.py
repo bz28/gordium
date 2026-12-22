@@ -317,6 +317,10 @@ def judge_space(f: Floor, o: Space, x: Space) -> Said:
     if _is(x.use, "closet"):
         return Said(CUT, f"it crosses {x.name}, a closet", "1016.2 item 6", elements=e)
     if _is(x.use, "similar"):
+        if _is(x.use, "similar_reading"):
+            return Said(HOLD, f"it crosses {x.name}: Gordium reads a locker or cloak room, and library stacks, as spaces that may be \"used for similar "
+                              "purposes\" to a storage room or closet (Gordium's reading, not the code's words), so whether a way out may cross this one is a person's call",
+                        "1016.2 item 6", key=f"connect:by_hand:{x.id}", elements=e)
         return Said(HOLD, f"it crosses {x.name}: whether that is a space \"used for similar purposes\" to a kitchen, storage room or closet is a person's call",
                     "1016.2 item 6", key=f"connect:by_hand:{x.id}", elements=e)
     if _is(x.use, "unit") and not part:
@@ -485,6 +489,51 @@ def different_exits(f: Floor, room: str, space: str, leave: list[list[str]]) -> 
     # this doesn't work out, so the tick is never made
     apart = all(not (a & b) for i, a in enumerate(through_) for b in through_[i + 1:])
     return True if apart and _distinct(sure) else None
+
+
+def tick(f: Floor | None, room: str, space: str, ways: list[str], ticked=()) -> tuple:
+    """Step 07's word on Step 06's tick "each way leads to a different exit", for a room stopped at a decision point in
+    `space` whose two ways end at Step 06's ways out `ways` ("stair:<room id>", or a door's id). (True, words): Gordium
+    traced them to two different exits. (False, words): they don't lead to two exits that count, so the tick can't stand.
+    (None, words): a door Step 06 has ticked as leading to an exit is "not an exit" here, to be settled. (None, None):
+    it can't say (unanswered doors or rooms, ways it can't match to doors), and the architect's tick stays as it is."""
+    try:
+        if f is None or room not in f.spaces or space not in f.spaces or len(ways) != 2 or len(set(ways)) != 2:
+            return None, None
+        o, ends = f.spaces[room], []
+        for w in ways:
+            stair = w[len("stair:"):] if w.startswith("stair:") else None
+            doors = [d for d in f.doors if not d.join and not d.broken and (d.leads == stair if stair else d.id == w and d.leads)]
+            if not doors:
+                return None, None
+            said_no = [d for d in doors if d.id in ticked and d.said.get("exit") == "No" and d.said.get(TO) == d.leads]
+            if said_no:
+                return None, (f"{said_no[0].label} is ticked in this step as leading to an exit, but in Step 07 it is answered \"not an exit\": "
+                              "settle which it is before this choice can be confirmed.")
+            ends.append({d.id for d in doors})
+        leave = []
+        for mine in ends:
+            on = []
+            for d in f.of.get(space, []):
+                if d.leads and d.leads != space:
+                    if d.id in mine:
+                        on.append(d.id)
+                    continue
+                t = d.other(space)
+                if t in f.spaces and mine & set(_search(f, o, t, _NONE, frozenset({space}))[2]):
+                    on.append(d.id)
+            if not on:
+                return None, None
+            leave.append(on)
+        got = different_exits(f, room, space, leave)
+    except Exception:
+        return None, None
+    if got is True:
+        return True, "Gordium traced both ways in Step 07: they lead to two different exits."
+    if got is False:
+        return False, ("Step 07 traced the two ways at this choice: they don't lead to two different exits that count (the same exit, or one "
+                       "that is locked, not an exit, or not reached). See Step 07; a tick here can't pass it.")
+    return None, None
 
 
 # ---- the answer -------------------------------------------------------------------------------------------------------

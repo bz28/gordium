@@ -324,6 +324,21 @@ def _inside(ring, p) -> bool:
     return hit
 
 
+def _space_of(f, room: str, stop) -> str | None:
+    """The space a decision point is in, for Step 07's tracing: the corridor (or lobby) it lies in, or the one corridor
+    whose edge it is at (a point in a doorway is where the ways part beyond the door); else the room itself; else None."""
+    if not stop:
+        return None
+    rings = {s: f.shapes[s][0] for s in sorted(f.crossed) if f.shapes.get(s)}
+    within = [s for s, ring in rings.items() if _inside(ring, stop)]
+    if len(within) == 1:
+        return within[0]
+    near = [s for s, ring in rings.items() if (side := _nearest_side(ring, stop)) and side[0] <= 1.5]
+    if not within and len(near) == 1:
+        return near[0]
+    return room if not within and not near and f.shapes.get(room) and _inside(f.shapes[room][0], stop) else None
+
+
 def _plan(door: dict, rings: list) -> dict:
     """Where a door's opening is, in the route code's terms: its centre in the middle of its wall, the wall's direction
     and thickness, from the faces of the rooms it joins (one room: the model's own wall thickness). ValueError when the
@@ -527,8 +542,9 @@ def _building_mixed(read, rooms) -> bool | None:
     return False if everyone and groups else None
 
 
-def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupants: list | None = None) -> dict:
-    """Step 06's answer: the sprinkler system, and one card for each room on the ticked floors."""
+def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupants: list | None = None, traced=None) -> dict:
+    """Step 06's answer: the sprinkler system, and one card for each room on the ticked floors. `traced`: Step 07's word
+    on the two ways at a room's decision point (connect_rooms.tick), where its routes are traced."""
     b, shown = mixed_use.building(read)
     system = b.get("sprinkler_system")
     setup_problem = next((p for p in b.get("setup_problems") or [] if "sprinkler" in p.lower()), None)
@@ -655,6 +671,9 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
                             card["used_ft"], card["stops_at"], card["stop"] = used, decides["at"], decides["stop"]
                             ok = pick.get("ok")
                             card["to"] = decides["to"]         # the tick is for these two ways, at this place
+                            # for Step 07's word on the two ways: the ways out they end at, and the space the choice is in
+                            card["exits"] = decides.get("exits")
+                            card["stop_in"] = _space_of(f, r.id, decides["stop"])
                             card["confirmed"] = bool(ok and decides["stop"] and pick.get("to") == decides["to"]
                                                      and math.dist(ok, decides["stop"]) <= NEAR)
                             if len(doors) < len(mine_doors):
@@ -666,9 +685,21 @@ def check(read: dict, levels: list, rooms: list, budget: float = BUDGET, occupan
             problem, used = f"Gordium couldn't measure it ({type(x).__name__}: {x}).", None
             card.update(used_ft=None, far_ft=None, mine_ft=None, stop=None, to=None, stops_at=None, lines=[], confirmed=False, start="far")
         card["unoccupied"] = bool(card["mechanical"] and pick.get("un"))
+        # Step 07's word on the two ways (None wherever it can't say: then the architect's tick stays as it is)
+        word, said = None, None
+        if traced and card.get("stop") and card.get("exits") and card.get("stop_in"):
+            try:
+                word, said = traced(r.id, card["level"], card["stop_in"], card["exits"], ways_ok)
+            except Exception:                          # never a tick made, or a crash, on something Step 07 can't follow
+                word, said = None, None
+        card["traced"] = word
         v = verdict(group=group, people=people, system=system, used_ft=used, doors=card["doors"], unoccupied=card["unoccupied"],
-                    confirmed=card["confirmed"], mixed=mixed, use=r.use, review=review, area=r.area, problem=problem, setup_problem=setup_problem, through=handed)
+                    confirmed=word is True or card["confirmed"] and word is None and not said, mixed=mixed, use=r.use, review=review, area=r.area, problem=problem, setup_problem=setup_problem, through=handed)
         lim = v.pop("limit")
+        if said and v["k"] == "confirm":               # the ways don't lead to two exits, or the two steps disagree on a door: say so, never a pass
+            v["why"] = said
+        elif said and word is True and v["k"] == "pass":       # shown, not a silent pass: the limits above still decided
+            card["note"] = (card["note"] + " " if card["note"] else "") + said
         card.update(v)
         card["can_confirm"] = card["stop"] is not None
         card["limit"] = None if lim is None else {"most": lim.most, "feet": lim.best, "row": lim.row, "column": lim.column,

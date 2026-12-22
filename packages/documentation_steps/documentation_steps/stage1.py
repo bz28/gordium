@@ -106,7 +106,12 @@ def check(read: dict) -> dict:
     mixed = mixed_use.check(read, levels, rooms)          # the groups as the architect assigned them
     fire = fire_protection.check(read, levels, rooms, mixed, building)
     occupants = occupant_count.check(read, levels, rooms, mixed)          # step 05: each room's occupant load
-    exits = exit_limits.check(read, levels, rooms, occupants=occupants["rooms"])        # step 06: each room's path to its first choice of two ways, with step 05's people
+    try:
+        traced_floors = connect_rooms.floors(read, levels, rooms)
+    except Exception:                                  # Step 07 unread never blocks Step 06: the architect's tick stays
+        traced_floors = None
+    traced = lambda room, level, space, ways, ticked: connect_rooms.tick((traced_floors or {}).get(level), room, space, ways, ticked)
+    exits = exit_limits.check(read, levels, rooms, occupants=occupants["rooms"], traced=traced)        # step 06: each room's path to its first choice of two ways, with step 05's people
     connect = connect_rooms.check(read, levels, rooms)    # step 07: its rows are its own (connect.items), not the view's
     return {
         "view": view(items),

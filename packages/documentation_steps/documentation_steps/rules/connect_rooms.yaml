@@ -44,6 +44,7 @@ uses:
   # item 6, "spaces used for similar purposes": not defined by the code, so a way through one is never passed nor failed here
   # (a locker or cloak room and library stacks are Gordium's reading of "similar": shown as a person's call)
   similar: [mechanical, data_center, laundry, workroom, locker, library_stack]
+  similar_reading: [locker, library_stack]   # the two that are Gordium's own reading: the reason says so
   unit: [dwelling_unit, live_work, guest_room, lodging_room, dormitory]      # 1016.2.1: a whole dwelling or sleeping unit
   # item 5: "from dwelling units or sleeping areas" ... "through other sleeping areas, toilet rooms or bathrooms"
   home: [dwelling_unit, dwelling_sleeping, dwelling_living, home_office, live_work, guest_room, lodging_room, dormitory]

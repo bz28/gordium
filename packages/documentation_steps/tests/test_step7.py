@@ -543,6 +543,21 @@ def connected(rd):
     return {k: set(i["reaches"]) for k, i in rows(rd).items()}
 
 
+def retrace(rd):
+    """Step 07's check alone, for other answers on the same floor: the rooms as stage1 gives them to it (their uses and
+    groups don't turn on Step 07's answers), kept from one whole check."""
+    seen, real = {}, cr.check
+    def spy(read, levels, rooms):
+        seen.update(levels=levels, rooms=rooms)
+        return real(read, levels, rooms)
+    cr.check = spy
+    try:
+        stage1.check(rd)
+    finally:
+        cr.check = real
+    return lambda read: {i["room"]: set(i["reaches"]) for i in real(read, seen["levels"], seen["rooms"])["items"]}
+
+
 def held(rd):
     """The code's conditions written again here, on their own: the exits each room reaches walking only through doors its
     people can pass and spaces a way out may cross."""
@@ -660,16 +675,18 @@ def test_random_floors_locking_or_unanswering_never_adds_a_way(seed):
             changes.append(("rooms", n, cr.write_said({**now, "lockable": "Yes"}, "room")))                 # a room that can be locked
             changes += [("rooms", n, cr.write_said({**now, k: None}, "room")) for k in now]
             changes.append(("rooms", n, None))
+        again = retrace(rd)                     # the same check of Step 07, without working steps 01 to 06 out again for each change
+        assert again(rd) == before
         for what, n, text in changes:
-            worse = copy.deepcopy(rd)
+            worse = {**rd, "connect": copy.deepcopy(rd["connect"])}
             worse["connect"][what][n]["connect"] = text
-            after = connected(worse)
+            after = again(worse)
             assert all(after[o] <= before[o] for o in before), (what, n, text, json.dumps(rd["connect"]))
             tried += 1
         blank = copy.deepcopy(rd)               # nothing answered at all: nothing connects
         for e in blank["connect"]["doors"] + blank["connect"]["rooms"]:
             e["connect"] = None
-        assert not any(connected(blank).values())
+        assert not any(again(blank).values())
     assert tried > 2000
 
 
@@ -719,6 +736,8 @@ def test_a_locker_or_cloak_room_and_library_stacks_are_a_persons_call():
         for o in ("office", "dwelling_unit"):
             got = through(o, x)
             assert got["verdict"] == cr.NEEDS and got["code"]["quote"] == cr.quote("1016.2 item 6"), (o, x)
+            assert "Gordium's reading, not the code's words" in got["reason"], (o, x)
+    assert "Gordium's reading" not in through("office", "mechanical")["reason"]
 
 
 def test_a_read_that_isnt_in_its_format_stops_the_page_and_never_crashes():
