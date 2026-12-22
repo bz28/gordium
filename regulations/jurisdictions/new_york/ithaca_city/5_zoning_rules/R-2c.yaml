@@ -1894,6 +1894,11 @@ rules:
       and side_yard_smaller >= (10 if use in ["one_family_detached_zero_lot_line", "one_family_semi_detached",
       "one_family_attached"] else 5)
     review_when:
+      - when: use == "one_family_attached" and side_yard_larger <= 0
+        reason: >-
+          The walls stand on both side lot lines: a unit in the middle of a row, each unit on its own lot, has no
+          unattached side, and the chart sets an attached dwelling's side yard only on its unattached sides (p.3 notes 14
+          and 15); a row standing whole on one lot would need 10 ft on each end. Gordium can't tell which this is.
       - when: >-
           use in ["one_family_detached_zero_lot_line", "one_family_semi_detached", "one_family_attached"]
           and side_yard_larger >= (15 if use == "one_family_detached_zero_lot_line" else 10)
@@ -1938,6 +1943,9 @@ rules:
         quote: "(13) Column 13: Yard Dimensions, Side, Other at Least. Buildings hereafter erected in each use district must have two side yards as specified in this column and Column 12. One side yard shall be at least as wide as specified in this column, subject to the further regulations of Column 12."
         not_limits: {1: "one side yard: which yard this column's number is for, not a limit", 2: "two side yards: how many side yards there are, not a limit"}
     examples:
+      - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0}
+        expect: needs_review
+        note: a middle unit of a row, on its own lot, has no unattached side; a row on one lot would fail (citation audit)
       # detached, two-family, other uses: one side 10 ft (note 14's first number), the other 5 ft (note 15's second)
       - given: {use: one_family_detached, side_yard_smaller: 5, side_yard_larger: 10}
         expect: pass
@@ -2025,6 +2033,27 @@ rules:
       0 ft. Corner lots: see the known gap in this file's header.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (citation audit, GOD-157)
+      date: 2026-12-22
+      why: >-
+        Chart p.3 note 14 gives the 10 ft side to "one-family attached dwelling (unattached sides only)", and note 15 gives
+        an attached dwelling no other-side figure: a unit with no unattached side (the middle of a row, each unit on its own
+        lot, its walls on both side lot lines) has no side yard the chart sets. The rule failed it, though Gordium can't
+        tell such a unit from a row on one lot built to its lines. With the walls on both side lot lines it now needs
+        review; a side with any yard is an unattached side and still needs 10 ft. Only a fail becomes needs review, no pass
+        is added. Found by the citation audit (GOD-157, 2026-12-22).
+    - field: examples
+      by: Claude for Ben (citation audit, GOD-157)
+      date: 2026-12-22
+      why: >-
+        Chart p.3 note 14 gives the 10 ft side to "one-family attached dwelling (unattached sides only)", and note 15 gives
+        an attached dwelling no other-side figure: a unit with no unattached side (the middle of a row, each unit on its own
+        lot, its walls on both side lot lines) has no side yard the chart sets. The rule failed it, though Gordium can't
+        tell such a unit from a row on one lot built to its lines. With the walls on both side lot lines it now needs
+        review; a side with any yard is an unattached side and still needs 10 ft. Only a fail becomes needs review, no pass
+        is added. Found by the citation audit (GOD-157, 2026-12-22).
 
   - id: R-2c.rear_yard
     kind: rule
@@ -2101,6 +2130,14 @@ rules:
       "one_family_attached"] else 5) + max(building_height - 35, 0) - 2
       and rear_yard_eaves >= max(min(0.25 * lot_depth, 50), 20) + max(building_height - 35, 0) - 2
     review_when:
+      - when: >-
+          use == "one_family_attached" and side_yard_larger <= 0
+          and front_yard_eaves >= 10 + max(building_height - 35, 0)-2
+          and rear_yard_eaves >= max(min(0.25 * lot_depth, 50), 20) + max(building_height - 35, 0)-2
+        reason: >-
+          The walls stand on both side lot lines: a unit in the middle of a row, each unit on its own lot, has no
+          unattached side, and the chart sets an attached dwelling's side yard only on its unattached sides (p.3 notes 14
+          and 15); a row standing whole on one lot would need 10 ft on each end. Gordium can't tell which this is.
       - when: >-
           use in ["one_family_detached_zero_lot_line", "one_family_semi_detached", "one_family_attached"]
           and front_yard_eaves >= 10 + max(building_height - 35, 0)-2
@@ -2196,6 +2233,9 @@ rules:
         page: 3
         cell: {section: "Maximum Building Height [fn10]", row: Height in feet, column: R-2C}
     examples:
+      - given: {use: one_family_attached, side_yard_smaller: 0, side_yard_larger: 0, front_yard_eaves: 12, side_yard_smaller_eaves: 0, side_yard_larger_eaves: 0, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
+        expect: needs_review
+        note: a middle unit's walls and eaves on its side lot lines; a row on one lot would fail (citation audit)
       # lot depth 100 ft -> rear yard 25 ft, its eaves 23 ft; building 30 ft tall unless said
       - given: {use: one_family_detached, side_yard_smaller: 9, side_yard_larger: 16, front_yard_eaves: 12, side_yard_smaller_eaves: 8.5, side_yard_larger_eaves: 11, rear_yard_eaves: 48, lot_depth: 100, building_height: 30}
         expect: pass
@@ -2385,6 +2425,27 @@ rules:
       or rear eave that fails gives needs review here, not does not comply: cautious, never a pass.
     drafted_by: claude
     status: draft
+    revised:
+    - field: review_when
+      by: Claude for Ben (citation audit, GOD-157)
+      date: 2026-12-22
+      why: >-
+        Chart p.3 note 14 gives the 10 ft side to "one-family attached dwelling (unattached sides only)", and note 15 gives
+        an attached dwelling no other-side figure: a unit with no unattached side (the middle of a row, each unit on its own
+        lot, its walls on both side lot lines) has no side yard the chart sets. The rule failed it, though Gordium can't
+        tell such a unit from a row on one lot built to its lines. With the walls on both side lot lines it now needs
+        review; a side with any yard is an unattached side and still needs 10 ft. Only a fail becomes needs review, no pass
+        is added. Found by the citation audit (GOD-157, 2026-12-22).
+    - field: examples
+      by: Claude for Ben (citation audit, GOD-157)
+      date: 2026-12-22
+      why: >-
+        Chart p.3 note 14 gives the 10 ft side to "one-family attached dwelling (unattached sides only)", and note 15 gives
+        an attached dwelling no other-side figure: a unit with no unattached side (the middle of a row, each unit on its own
+        lot, its walls on both side lot lines) has no side yard the chart sets. The rule failed it, though Gordium can't
+        tell such a unit from a row on one lot built to its lines. With the walls on both side lot lines it now needs
+        review; a side with any yard is an unattached side and still needs 10 ft. Only a fail becomes needs review, no pass
+        is added. Found by the citation audit (GOD-157, 2026-12-22).
 
   - id: R-2c.accessory_buildings
     kind: rule
