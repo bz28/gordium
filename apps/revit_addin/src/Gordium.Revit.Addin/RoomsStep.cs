@@ -78,6 +78,8 @@ internal sealed class RoomsStep : ISetupStep
 
     public string SummaryLine => SetupSummary.RoomsLine(_screen);
 
+    public bool Done => SetupSummary.RoomsDone(_screen, _draft);
+
     public bool NeedsConfirm => false;
 
     /// <summary>The list whose page is shown, or null for step 3's cards.</summary>
@@ -324,7 +326,9 @@ internal sealed class RoomsStep : ISetupStep
         }
         // the page's one count of what is not answered (its amber line says only what that leaves); a flat tick list's
         // how many bedrooms (or units) have one ticked (Ben, 2026-12-20)
-        var progress = Muted(i.Line is { } fl && FlatTicks.Applies(fl) && FlatTicks.Header(fl, _draft) is { } counted ? counted
+        // the Escape openings page counts what is not answered, as the design's "14 of 36 not answered" (Ben, 2026-12-21),
+        // its bedrooms' line in the page under the pre-tick line
+        var progress = Muted(i.Line is { } fl && FlatTicks.Applies(fl) && !FlatTicks.Split(fl) && FlatTicks.Header(fl, _draft) is { } counted ? counted
                              : ListPages.Progress(need, total), top: 0, wrap: true);
         progress.Tag = ProgressTag;
         line.Children.Add(progress);
@@ -686,10 +690,20 @@ internal sealed class RoomsStep : ISetupStep
     internal const string NoListTag = "setup.flat_no_list";
     private const string NoListSuffix = ":nos";
     internal const string PageSaveTag = ListPages.PageSaveTag;
+    internal const string DropTag = "setup.flat_drop";
+    internal const string DropLabelTag = "setup.flat_drop_label";
 
-    /// <summary>How long a row is hovered before its window or door is highlighted in Revit (a pass of the mouse over
-    /// the list changes nothing there).</summary>
-    internal static readonly TimeSpan HoverDelay = TimeSpan.FromMilliseconds(350);
+    /// <summary>A drop-down list's closed-box words: what is ticked in it, or "None ticked".</summary>
+    internal const string DropSaysTag = "setup.flat_drop_says";
+
+    /// <summary>A drop-down list's closed-box count of rows not answered ("12 not answered"), drawn whole.</summary>
+    internal const string DropBlankTag = "setup.flat_drop_blank";
+    internal const string DropListTag = "setup.flat_drop_list";
+    internal const string NoneOfTheseTag = "setup.flat_none_of_these";
+    internal const string BedroomsTag = "setup.flat_bedrooms";
+
+    /// <summary>The open set's key of a drop-down list folded shut (each opens by default, as the design draws them).</summary>
+    internal static string DropKey(string line, string list) => $"{ListPages.FoldPrefix}{line}:{list}";
 
     /// <summary>The Escape windows or Unit entry doors page as one flat tick list (Ben, 2026-12-20): one line saying what
     /// Gordium pre-ticked, then every window (or door) asked in one flat list in apartment order, a bedroom's together, each
@@ -704,19 +718,145 @@ internal sealed class RoomsStep : ISetupStep
             said.Tag = PreTickTag;
             inside.Children.Add(said);
         }
-        // one flat list, no headings (Ben, 2026-12-20): each row says its room and apartment, in apartment order
-        var list = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0) };
-        foreach (var r in FlatTicks.Rows(l, _draft).Where(r => ListPages.Shown(_seen, r.E.Id, r.Needs)))
-            list.Children.Add(FlatRowView(l, r));
-        inside.Children.Add(list);
+        var rows = FlatTicks.Rows(l, _draft);
+        if (FlatTicks.Split(l))
+        {
+            // Escape openings (Ben, 2026-12-21; the design pass, screen 4): the bedrooms with one ticked said once, then two
+            // drop-down tick lists in the Groups box's style, Windows on top and Doors below, each ending "None of these"
+            if (FlatTicks.Header(l, _draft) is { } bedrooms)
+            {
+                var b = Muted(bedrooms, top: 6, wrap: true);
+                b.Tag = BedroomsTag;
+                inside.Children.Add(b);
+            }
+            foreach (var (name, all) in FlatTicks.Lists(rows))
+                inside.Children.Add(Drop(l, name, all));
+        }
+        else
+        {
+            // one flat list, no headings (Ben, 2026-12-20): each row says its room and apartment, in apartment order
+            var list = new C.StackPanel { Margin = new W.Thickness(0, 8, 0, 0) };
+            foreach (var r in rows.Where(r => ListPages.Shown(_seen, r.E.Id, r.Needs)))
+                list.Children.Add(FlatRowView(l, r));
+            inside.Children.Add(list);
+        }
         var rule = Muted(FlatTicks.SaveRule(l.Key), top: 12, wrap: true);
         rule.Tag = SaveRuleTag;
         inside.Children.Add(rule);
         return inside;
     }
 
-    /// <summary>How far (device-independent pixels) the mouse moves over a flat row before its hover selects it in Revit.</summary>
-    internal const double HoverMoved = 2;
+    /// <summary>One of the Escape openings page's drop-down tick lists (the design pass, screen 4: "styled like Groups"):
+    /// its name, a box saying what is ticked ("WN32, WN33", or "None ticked") with ▴ while open and ▾ while folded, and
+    /// under it, while open, its rows (each as <see cref="FlatRowView"/>: the box ticks, the rest of the row shows it in
+    /// the model) and "None of these", which unticks every one in the list (the draft only: Save says first what becomes
+    /// No). Open by default, as the design draws both; folding one is kept through redraws. Drawn in the page, never in a
+    /// popup, so a click that shows a window in Revit leaves the list and its ticks as they are.</summary>
+    private W.UIElement Drop(ChecklistLine l, string name, IReadOnlyList<FlatRow> all)
+    {
+        var key = DropKey(l.Key, name);
+        var open = !_open.Contains(key);
+        var part = new C.StackPanel { Margin = new W.Thickness(0, 10, 0, 0), Tag = DropTag };
+        var label = Words(name, Body, semibold: true);
+        label.Tag = DropLabelTag;
+        W.Automation.AutomationProperties.SetHeadingLevel(label, W.Automation.AutomationHeadingLevel.Level3);
+        part.Children.Add(label);
+        var says = FlatTicks.ListSays(all);
+        var ticks = FlatTicks.ListTicked(all);
+        var said = Words(ticks, Body);
+        said.Tag = DropSaysTag;
+        said.TextTrimming = W.TextTrimming.CharacterEllipsis;
+        said.VerticalAlignment = W.VerticalAlignment.Center;
+        said.Opacity = ticks == FlatTicks.NoneTicked ? 0.7 : 1;          // as the Groups box says none ticked
+        var arrow = Words(open ? "▴" : "▾", Body);
+        arrow.Margin = new W.Thickness(6, 0, 0, 0);
+        arrow.VerticalAlignment = W.VerticalAlignment.Center;
+        var inBox = new C.DockPanel { LastChildFill = true };
+        C.DockPanel.SetDock(arrow, C.Dock.Right);
+        inBox.Children.Add(arrow);
+        // the count of rows not answered, in the review colour as on each row, docked apart: never cut off by the marks
+        if (FlatTicks.ListBlank(all) is { } blankWords)
+        {
+            var blank = Ink(Words(blankWords, Caption), PanelTokens.StatusReview);
+            blank.Tag = DropBlankTag;
+            blank.VerticalAlignment = W.VerticalAlignment.Center;
+            blank.Margin = new W.Thickness(8, 0, 0, 0);
+            C.DockPanel.SetDock(blank, C.Dock.Right);
+            inBox.Children.Add(blank);
+        }
+        inBox.Children.Add(said);
+        var box = new C.Border
+        {
+            Child = inBox, BorderThickness = new W.Thickness(1), Padding = new W.Thickness(8, 3, 6, 3), Margin = new W.Thickness(0, 4, 0, 0),
+            CornerRadius = open ? new W.CornerRadius(4, 4, 0, 0) : new W.CornerRadius(4), Cursor = System.Windows.Input.Cursors.Hand,
+            Focusable = true, ToolTip = Tip(open ? $"Folds the {name.ToLowerInvariant()} list; its ticks are kept" : $"Opens the {name.ToLowerInvariant()} list"),
+        };
+        box.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        box.SetResourceReference(C.Border.BorderBrushProperty, open ? PanelTokens.Accent : PanelTokens.Line);
+        W.Automation.AutomationProperties.SetName(box, $"{name}: {says}");
+        W.Automation.AutomationProperties.SetItemStatus(box, open ? "open" : "folded");
+        // only a click begun on the box, never a double click's second press (as the rows: the card's double click
+        // landed its second press and release on whatever the page drew under it; review round 1 of #569)
+        var pressed = false;
+        box.MouseLeftButtonDown += (_, e) => pressed = !SetupPages.SecondClick(e.ClickCount);
+        box.MouseLeave += (_, _) => pressed = false;
+        box.MouseLeftButtonUp += (_, e) =>
+        {
+            var mine = pressed;
+            pressed = false;
+            e.Handled = true;
+            if (mine)
+                _c.Toggle(key);
+        };
+        box.KeyDown += (_, e) =>
+        {
+            if (e.Key is System.Windows.Input.Key.Enter or System.Windows.Input.Key.Space)
+            {
+                e.Handled = true;
+                _c.Toggle(key);
+            }
+        };
+        part.Children.Add(box);
+        if (!open)
+            return part;
+        var list = new C.StackPanel { Margin = new W.Thickness(4, 4, 4, 4) };
+        foreach (var r in all.Where(r => ListPages.Shown(_seen, r.E.Id, r.Needs)))
+            list.Children.Add(FlatRowView(l, r));
+        // "None of these": every tick in this list taken off (the draft only), after a line, muted, as the design draws it
+        var none = FlatTicks.NoneOf(all);
+        var noneWords = Words(FlatTicks.NoneOfThese, Body);
+        noneWords.SetResourceReference(C.TextBlock.ForegroundProperty, PanelTokens.TextMuted);
+        var noneRow = new C.Button
+        {
+            Content = noneWords, Template = Bare(), HorizontalAlignment = W.HorizontalAlignment.Stretch, HorizontalContentAlignment = W.HorizontalAlignment.Left,
+            Padding = new W.Thickness(6, 4, 6, 4), Cursor = System.Windows.Input.Cursors.Hand, Tag = NoneOfTheseTag,
+            IsEnabled = none.Count > 0, ToolTip = Tip(FlatTicks.NoneOfTheseTip),
+        };
+        C.ToolTipService.SetShowOnDisabled(noneRow, true);
+        // a double click's second press is never taken: the card's double click could land it here (review round 1 of #569)
+        noneRow.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (SetupPages.SecondClick(e.ClickCount))
+                e.Handled = true;
+        };
+        W.Automation.AutomationProperties.SetName(noneRow, $"{name}: {FlatTicks.NoneOfThese}");
+        noneRow.Click += (_, _) =>
+        {
+            foreach (var (id, _) in none)
+                ListPages.Touch(_open, id);                   // kept in view under Hide answered until the page is left
+            _open.Remove(ListPages.ConfirmKey(l.Key));        // a change ends a confirmation that no longer says it
+            _open.Remove(ListPages.ConfirmKey(l.Key) + NoListSuffix);
+            _do.UntickMarks(l.Mark, none);
+        };
+        var noneLine = new C.Border { Child = noneRow, BorderThickness = new W.Thickness(0, 1, 0, 0), Margin = new W.Thickness(0, 4, 0, 0) };
+        noneLine.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        list.Children.Add(noneLine);
+        var frame = new C.Border { Child = list, BorderThickness = new W.Thickness(1, 0, 1, 1), CornerRadius = new W.CornerRadius(0, 0, 4, 4), Tag = DropListTag };
+        frame.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgSurface);
+        frame.SetResourceReference(C.Border.BorderBrushProperty, PanelTokens.Line);
+        part.Children.Add(frame);
+        return part;
+    }
 
     /// <summary>The folded list of Nos' greatest height in the page's pinned foot, scrolling past it, so Go back and Save
     /// stay in view however many Nos (review round 7 of #546).</summary>
@@ -724,8 +864,9 @@ internal sealed class RoomsStep : ISetupStep
 
     /// <summary>One window's or door's row: its tick box (a click ticks or unticks it, nothing else), its mark, size and
     /// room, and "not answered" in amber while the model holds a blank and nothing ticks it. A pre-tick looks like any
-    /// tick (Ben, 2026-12-20; the line at the top says Gordium made them). Hovering the row highlights it in Revit; a
-    /// click anywhere else on the row (or Enter on its box) selects and zooms to it.</summary>
+    /// tick (Ben, 2026-12-20; the line at the top says Gordium made them). Hovering the row greys it and nothing else (the
+    /// design pass, screen 4: the architect's selection in Revit never changes on a hover); a click anywhere else on the
+    /// row (or Enter on its box) opens the opening's level plan, then selects and zooms to it (SetupFlow.Zoom).</summary>
 
     private W.UIElement FlatRowView(ChecklistLine l, FlatRow r)
     {
@@ -774,35 +915,9 @@ internal sealed class RoomsStep : ISetupStep
             Cursor = System.Windows.Input.Cursors.Hand, Tag = FlatRowTag,
             ToolTip = Tip($"{r.Why}{Environment.NewLine}Click the row to show it in the model."),
         };
-        var hover = new System.Windows.Threading.DispatcherTimer { Interval = HoverDelay };
-        hover.Tick += (_, _) =>
-        {
-            hover.Stop();
-            _do.Highlight([r.E.Id]);
-        };
-        // the hover selects in Revit only once the mouse moves over the row: a row drawn under a still cursor (the page
-        // just opened, or redrawn by a tick) selects nothing, never moving the architect's selection unasked (live check
-        // of build 19: a tick, or the click that opened the page, selected the row under it)
-        W.Point? entered = null;
-        face.MouseEnter += (_, e) =>
-        {
-            face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
-            entered = e.GetPosition(null);                    // the window's, so a scroll under a still cursor is no move (round 6)
-        };
-        face.MouseMove += (_, e) =>
-        {
-            if (entered is { } at && (e.GetPosition(null) - at).Length >= HoverMoved && !hover.IsEnabled)
-            {
-                entered = null;                               // once per stay on the row
-                hover.Start();
-            }
-        };
-        face.MouseLeave += (_, _) =>
-        {
-            face.Background = M.Brushes.Transparent;
-            hover.Stop();
-        };
-        face.Unloaded += (_, _) => hover.Stop();
+        // the hover greys the row, nothing more: it never selects in Revit (the design pass, screen 4)
+        face.MouseEnter += (_, _) => face.SetResourceReference(C.Border.BackgroundProperty, PanelTokens.BgHover);
+        face.MouseLeave += (_, _) => face.Background = M.Brushes.Transparent;
         // the box handles its own click (a tick only); anywhere else on the row shows it in the model, for a press that
         // began on this row: the release of the click that opened the page (on step 3's card) lands on whichever row
         // the page draws under the cursor, and must do nothing there (live check of build 19)
@@ -817,7 +932,6 @@ internal sealed class RoomsStep : ISetupStep
             pressed = false;
             if (e.Handled || !mine)
                 return;
-            hover.Stop();
             _do.Zoom([r.E.Id]);
         };
         return face;
