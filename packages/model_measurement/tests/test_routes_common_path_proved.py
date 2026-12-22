@@ -14,12 +14,13 @@ import sys
 from pathlib import Path
 
 from model_measurement.routes import OCCUPIED, PROVED, _ceiling_of, _story_common_proved, measure
-from model_measurement.routes.common_path import _CommonPathSampler
+from model_measurement.routes.common_path import _at_point, _CommonPathSampler
+from model_measurement.routes.stops import Stop
 from model_measurement.routes.stops import STOPS
 from rule_format.parts import rows
 
 sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside this file (pytest's importlib mode)
-from routes_layouts import FT, description, door, rect, room, routes  # noqa: E402
+from routes_layouts import FT, at, description, door, rect, room, routes  # noqa: E402
 
 BEATEN_AT = (164.5, 78.05600477829068)     # in: a point of the room's clear floor past the sampled figure (main)
 
@@ -147,7 +148,7 @@ def test_a_story_whose_travel_figure_isnt_measured_gets_no_ceiling():
     p = {"measures": {"common_path_of_travel": 40.0}, "not_measured": {},
          "more": {"common_path_of_travel": {"figure": 40.0, "greatest_sample": 39.5}}}
     _story_common_proved(p, "common_path_of_travel", "egress_travel_distance")
-    _ceiling_of(p, "common_path_of_travel", "the story's")
+    _ceiling_of(p, "common_path_of_travel", "the story's travel distance")
     assert "common_path_of_travel" not in p["measures"] and "bounds" not in p
     assert "isn't measured" in p["not_measured"]["common_path_of_travel"]
 
@@ -156,7 +157,7 @@ def test_a_ceiling_under_a_point_measured_is_never_sent():
     """A travel figure under the common path's greatest sample (a real point's) can't be its bound: not measured."""
     p = {"measures": {"space_common_path": 40.0}, "not_measured": {},
          "more": {"space_common_path": {"figure": 40.0, "greatest_sample": 39.5, PROVED: {"at_most": 39.0}}}}
-    _ceiling_of(p, "space_common_path", "this space's")
+    _ceiling_of(p, "space_common_path", "this space's travel distance")
     assert "bounds" not in p and "under a point measured" in p["not_measured"]["space_common_path"]
 
 
@@ -164,5 +165,88 @@ def test_a_travel_figure_that_isnt_finite_sends_no_ceiling():
     """An infinite travel figure bounds nothing: not measured, said why (review round 4 of #606)."""
     p = {"measures": {"space_common_path": 40.0}, "not_measured": {},
          "more": {"space_common_path": {"figure": 40.0, "greatest_sample": 39.5, PROVED: {"at_most": float("inf")}}}}
-    _ceiling_of(p, "space_common_path", "this space's")
+    _ceiling_of(p, "space_common_path", "this space's travel distance")
     assert "bounds" not in p and "isn't a finite number" in p["not_measured"]["space_common_path"]
+
+
+def two_rooms():
+    """Review of #606 (at 9b1f165ed and 96b72cc03): rooms r1 and r2 side by side, joined by a passage along x = 20 ft,
+    each with a door to a corridor c along their north side; exit A at the corridor's east end, exit B r1's own door
+    out. A point on the passage line is in both rooms: its common path was worked across the two at once (each exit's
+    routes from whichever room's were longer, an exit one room can't reach dropped for both), and at (20, 5) ft it was
+    57.90 ft against a travel distance of 23.95 ft, breaking the proof that the travel figure bounds it."""
+    return description(
+        [room("r1", rect(0, 0, 20, 10), use="day_care"), room("r2", rect(20, 0, 40, 10), use="day_care"),
+         room("c", rect(0, 10.5, 40, 18.5))],
+        [door("d1", (2, 10.25), (1, 0), ("r1", "c")), door("d2", (38, 10.25), (1, 0), ("r2", "c")),
+         door("xa", (40.25, 14.5), (0, 1), ("c", "outside"), exit_id="A"),
+         door("xb", (18, -0.25), (1, 0), ("r1", "outside"), exit_id="B")],
+        passages=[(("r1", "r2"), [(20, 0), (20, 10)])])
+
+
+def two_rooms_both_ways_out():
+    """Two rooms joined along x = 20 ft, each with a door to a corridor that has an exit at each end (the second
+    layout the review of #606 tried): every point reaches both exits from either room."""
+    return description([room("e1", rect(0, 0, 20, 15), use="workroom", lockable=True),
+                        room("e2", rect(20, 0, 40, 15), use="workroom", lockable=True),
+                        room("c", rect(0, 15.5, 40, 23.5))],
+                       [door("da", (2, 15.25), (1, 0), ("e1", "c")), door("db", (38, 15.25), (1, 0), ("e2", "c")),
+                        door("w", (-0.25, 19.5), (0, 1), ("c", "outside"), exit_id="A"),
+                        door("e", (40.25, 19.5), (0, 1), ("c", "outside"), exit_id="B")],
+                       passages=[(("e1", "e2"), [(20, 0), (20, 15)])])
+
+
+def _never_over_travel(r, xs_ft, ys_ft):
+    """Every point given (ft) that both figures measure: its common path is never over its travel distance. Returns
+    how many were measured."""
+    measured = 0
+    for x in xs_ft:
+        for y in ys_ft:
+            p = at(x, y)
+            try:
+                travel, common = r.travel(p), _at_point(r, p, drawn=False).length
+            except Stop:
+                continue
+            measured += 1
+            assert common <= travel + 1e-6, ((x, y), common / FT, travel / FT)
+    return measured
+
+
+def test_at_a_point_in_two_rooms_the_common_path_is_never_over_its_travel_distance():
+    """The proof behind the ceiling (a point's common path is never longer than its travel distance) holds on the line
+    between two rooms too: there the common path is the greatest of each room's own, as the travel distance is the
+    greatest of each room's own (review of #606: 57.90 ft against 23.95 ft at (20, 5) ft before)."""
+    r = routes(two_rooms())
+    assert len(r.rooms_at(at(20, 5))) == 2
+    assert _at_point(r, at(20, 5), drawn=False).length <= r.travel(at(20, 5)) + 1e-6
+    assert _at_point(r, at(20, 3), drawn=False).length <= r.travel(at(20, 3)) + 1e-6
+    assert _never_over_travel(r, [20.0], [k / 4 for k in range(1, 40)]) >= 30         # the whole line, measured
+    assert _never_over_travel(r, [19.5, 20.5], [1.5, 5.0, 8.5]) == 6                  # and either side of it
+    both = routes(two_rooms_both_ways_out())
+    assert _never_over_travel(both, [20.0], [k / 2 for k in range(1, 30)]) >= 20
+
+
+def test_a_point_in_two_rooms_takes_the_greater_of_each_rooms_own_common_path():
+    """Each side of the line: the point's common path is at least each side's a hair off the line (a room's own, as a
+    start in it alone), never a mix of the two rooms' routes."""
+    r = routes(two_rooms())
+    on = _at_point(r, at(20, 5), drawn=False).length
+    left, right = (_at_point(r, at(x, 5), drawn=False).length for x in (19.999, 20.001))
+    assert on >= max(left, right) - 0.01 * FT and on <= max(left, right) + 0.01 * FT
+
+
+def test_the_two_rooms_common_path_reaches_the_rules_as_at_most_its_travel_figure():
+    """With the line's points bounded, r1's sampled common path is under its travel figure, so the rules read it as at
+    most that figure (before: the sampled 60.63 ft was over the 26.68 ft travel figure, so nothing was proved)."""
+    space = {p["id"]: p for p in measure(two_rooms())["parts"]["space"]}["r1"]
+    shown = space["more"]["space_common_path"]
+    most = space["bounds"]["space_common_path"]["at_most"]
+    assert most == shown[PROVED]["at_most"] and shown["greatest_sample"] <= most and shown["figure"] <= most + 1e-9
+
+
+def test_the_nfpa_twins_words_name_the_travel_distance_over_the_occupied_rooms():
+    """Review of #606 (a wording point): the words said "the story's (over the rooms occupied) travel distance"."""
+    story = measure(obstructed_room())["parts"]["story"][0]
+    why = story["bounds"][OCCUPIED["common_path_of_travel"]]["why"]
+    assert "no longer than the travel distance over the story's occupied rooms, " in why
+    assert "no longer than the story's travel distance, " in story["bounds"]["common_path_of_travel"]["why"]

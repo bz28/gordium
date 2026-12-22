@@ -3145,10 +3145,11 @@ def _common_path_ceilings(parts) -> None:
     after every step that withholds the figure (an untraced or merged exit, a solid story): a figure withheld stays
     withheld. A figure standing on a reading to confirm, a requirement or a statement of the architect's (`confirm`,
     `rests_on`, `architect_stated`): not measured (a most-it-can-be carries no such words: they would be dropped)."""
-    for kind, m, travel, whose in [("space", "space_common_path", None, "this space's"),
-                                   ("story", "common_path_of_travel", "egress_travel_distance", "the story's"),
+    for kind, m, travel, whose in [("space", "space_common_path", None, "this space's travel distance"),
+                                   ("story", "common_path_of_travel", "egress_travel_distance",
+                                    "the story's travel distance"),
                                    ("story", OCCUPIED["common_path_of_travel"], OCCUPIED["egress_travel_distance"],
-                                    "the story's (over the rooms occupied)")]:
+                                    "the travel distance over the story's occupied rooms")]:
         for p in parts.get(kind) or []:
             if travel is not None:                # a story's: its own travel figure, proved, over the same rooms
                 _story_common_proved(p, m, travel)

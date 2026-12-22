@@ -121,7 +121,7 @@ STOPS = {
     "common_path_at_most_travel": "the longest common path Gordium finds here is {sampled} ft, but sampling can't "
                                   "prove it is the longest (a common path can grow faster than you walk toward a "
                                   "place where two routes part, then fall to nothing); what is proved is that it is "
-                                  "no longer than {whose} travel distance, {most} ft",
+                                  "no longer than {whose}, {most} ft",
     "common_path_unproved": "the longest common path Gordium finds here is {sampled} ft, but sampling can't prove it "
                             "is the longest (a common path can grow faster than you walk toward a place where two "
                             "routes part, then fall to nothing), and {why}",
