@@ -113,10 +113,25 @@ def results_only(core, monkeypatch):
     results, parts' rows and the pane's items, never which Setup facts it asks: working those out
     (setup_facts.settling_detail, every blank fact tried against every rule) was three quarters of each check again
     and writes nothing else (it fills only setup_facts and the three setup_fact_* parts), so the checks the walks run
-    skip it. The core answer (worked out first: this fixture asks for it) keeps the real one: the facts walked and what each is said to settle are its own.
-    GOD-120: on 72 of the walks' checks (every fact left out, each way, and four asked facts) the results, rows and
-    items were the same with and without it, 145 s against 642 s."""
+    skip it. The core answer (worked out first: this fixture asks for it) keeps the real one: the facts walked and
+    what each is said to settle are its own. GOD-120: on 72 of the walks' checks (every fact left out, each way, and
+    four asked facts) the results, rows and items were the same with and without it, 145 s against 642 s. Returns the
+    real one (_ask_real)."""
+    real = setup_facts.settling_detail
     monkeypatch.setattr(setup_facts, "settling_detail", lambda *a, **k: {})
+    return real
+
+
+def _ask_real(real, building):
+    """A check with the real settling_detail, under results_only: the left-out walk runs each fact's first answer so,
+    so the Setup facts' working-out still meets every fact stated (a list of groups, a work sign beside a new
+    building) and a crash there still fails the walk (GOD-120 review round 1)."""
+    stub = setup_facts.settling_detail
+    setup_facts.settling_detail = real
+    try:
+        return _ask(building)
+    finally:
+        setup_facts.settling_detail = stub
 
 
 def test_the_facts_left_out_include_those_that_settle_nothing(core):
@@ -133,8 +148,8 @@ def test_each_fact_left_out_moves_no_row_stated_any_way(core, results_only, fact
     if fact in core["setup_facts"]:
         return                                           # asked: the walks below check what it settles
     base, rows = core["egress"]["results"], _rows(core)
-    for v in setup_facts.answers(code_scope.FACTS[fact]):
-        now = _ask({**CORE, fact: v})
+    for i, v in enumerate(setup_facts.answers(code_scope.FACTS[fact])):
+        now = _ask_real(results_only, {**CORE, fact: v}) if i == 0 else _ask({**CORE, fact: v})
         moved = {k: (base[k], now["egress"]["results"].get(k)) for k in base if base[k] != now["egress"]["results"].get(k)}
         moved_rows = {k: (o, _rows(now).get(k)) for k, o in rows.items() if o != _rows(now).get(k)}
         if fact in existing_work.WORK_SIGNS and v not in (None, False, ""):
