@@ -354,6 +354,18 @@ internal static class SetupRun
         AskOptions();                                        // an address changed since: its place's options asked for
     }
 
+    /// <summary>A change to <paramref name="doc"/> (Revit's DocumentChanged): its readings of none dropped once it
+    /// changes the check (NoneReadings.AfterChange), shown in the form or not.</summary>
+    internal static void ModelChanged(Document doc, IReadOnlyCollection<string> transactions, bool committed)
+    {
+        var key = Key(doc);
+        if (Readings.TryGetValue(key, out var held) && NoneReadings.AfterChange(held, transactions, committed) is null)
+            Readings.Remove(key);
+    }
+
+    /// <summary>Every project's readings of none dropped (a change that couldn't be followed: fail closed).</summary>
+    internal static void ForgetReadings() => Readings.Clear();
+
     /// <summary>The project shown in the form changed (Revit's DocumentChanged: a value set in Properties after Select
     /// them, an undo): its marks read again through the panel's ExternalEvent, once however many changes came, and the
     /// check run by itself when that set the last fact needed.</summary>

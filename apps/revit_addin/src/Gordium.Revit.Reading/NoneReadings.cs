@@ -12,14 +12,17 @@ public static class NoneReadings
     /// while each of those answers is as it was at the check that read it (<see cref="Current"/>): the ramp and the two
     /// devices are read from the stairs, which the add-in sends as every stair only while Gordium: These are all the
     /// stairs is Yes (InteriorReader; none_readings.py `_stairs`, `_ramp`), and Gordium: No stairs empties that list;
-    /// every reading is read only while its own tick was blank (none_readings `_claimed`), so each rests on that too
+    /// a kind is read only while the description states nothing of it, a No tick being stated as a none (none_readings
+    /// `_claimed`), so each rests on its own tick too
     /// (review of #572: the architect set These are all the stairs to No after the check, and the card still offered
-    /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). A new kind declares what its reading
-    /// reads.</summary>
+    /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). A new kind declares every Setup
+    /// answer its reading reads. What it reads from the drawing (an element's Not a stair, a level's No rooms on this
+    /// level, the phases) is covered by <see cref="AfterChange"/>: any change to the model drops every reading.</summary>
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark, IReadOnlyList<MarkDefinition> RestsOn)> Kinds =
     [
-        // the basement's reading rests on the drawing (rooms' floors, the ground at openings), no other Setup answer
-        ("basement", Marks.NoBasements, [Marks.NoBasements]),
+        // the basement's reading compares rooms' floors with the ground read at openings, which the add-in reads only
+        // from a Toposolid taken as finished ground (GroundReader: Gordium: Toposolid is finished ground)
+        ("basement", Marks.NoBasements, [Marks.NoBasements, Marks.ToposolidFinished]),
         ("ramp", Marks.NoRamps, [Marks.NoRamps, Marks.AllStairs, Marks.NoStairs]),
         ("alternating_tread_device", Marks.NoAlternatingTreadDevices, [Marks.NoAlternatingTreadDevices, Marks.AllStairs, Marks.NoStairs]),
         ("ships_ladder", Marks.NoShipLadders, [Marks.NoShipLadders, Marks.AllStairs, Marks.NoStairs]),
@@ -57,6 +60,14 @@ public static class NoneReadings
                 still[mark.Guid] = words;
         return still;
     }
+
+    /// <summary>The held readings after a change to their project (Revit's DocumentChanged, its
+    /// <paramref name="transactions"/>' names): none once it changes the check (<see cref="ResultRows.ChangesTheCheck"/>,
+    /// the form's own Save included), since a reading rests on the model as checked (an element's Not a stair un-ticked,
+    /// the ground's phase changed: the reading may no longer be read); the check's own changes keep them. The next
+    /// check reads them again.</summary>
+    public static Held? AfterChange(Held? held, IReadOnlyCollection<string> transactions, bool committed) =>
+        held is null || ResultRows.ChangesTheCheck(transactions, committed) ? null : held;
 
     /// <summary>A Setup answer as one word to compare: the form's choice where one is made (<see cref="SetupDraft.Chose"/>),
     /// else the model's; a yes/no as "Yes", "No" or "" (not stated), anything else its text or count, "" for none.</summary>

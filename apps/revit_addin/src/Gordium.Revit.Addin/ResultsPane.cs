@@ -615,6 +615,18 @@ internal sealed class ResultsPane : IDockablePaneProvider
         try
         {
             var doc = e.GetDocument();
+            // the readings of none rest on the model as checked: any change to it drops them (GOD-162), before the
+            // form is read again below (its own try: never in the way of greying the results)
+            try
+            {
+                if (doc is not null)
+                    SetupRun.ModelChanged(doc, e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted);
+            }
+            catch (Exception x)
+            {
+                SetupRun.ForgetReadings();
+                Trial.Log("results_panel", new Dictionary<string, object?> { ["readings_dropped"] = $"{x.GetType().Name}: {x.Message}" });
+            }
             if (!ResultRows.ChangesTheCheck(e.GetTransactionNames().ToList(), committed: e.Operation == Autodesk.Revit.DB.Events.UndoOperation.TransactionCommitted))
                 return;
             // a change made while a slice of the read runs is the read's own (GOD-6: never the architect's, who can't

@@ -626,6 +626,34 @@ public sealed class ChecklistFromModelTests
         Assert.Empty(NoneReadings.Current(null, all, null));
         Assert.All(NoneReadings.Kinds, k => Assert.Contains(k.Mark, k.RestsOn));
         Assert.All(NoneReadings.Kinds.Where(k => k.Kind != "basement"), k => Assert.Contains(Marks.AllStairs, k.RestsOn));
+        // the basement's reading compares floors with the ground read, read only from a Toposolid taken as finished
+        // ground: that answer set to No (or cleared) since drops it, and only it (review round of GOD-162)
+        var topo = new SetupDraft();
+        topo.Choose(Marks.ToposolidFinished, "No");
+        Assert.DoesNotContain(Marks.NoBasements.Guid, NoneReadings.Current(held, all, topo).Keys);
+        Assert.Equal(3, NoneReadings.Current(held, all, topo).Count);
+        var finished = all with { ProjectMarks = new Dictionary<Guid, MarkValue>(all.ProjectMarks) { [Marks.ToposolidFinished.Guid] = yes } };
+        var heldFinished = NoneReadings.Hold(read, finished);
+        Assert.Contains(Marks.NoBasements.Guid, NoneReadings.Current(heldFinished, finished, null).Keys);
+        Assert.DoesNotContain(Marks.NoBasements.Guid, NoneReadings.Current(heldFinished, all, null).Keys);
+    }
+
+    /// <summary>Review round of GOD-162: a reading also rests on what it read from the drawing (an element's Gordium: Not
+    /// a stair, a level's No rooms on this level, the phases), which no Setup answer records. Any change to the model
+    /// other than the check's own drops every reading (the form's own Save too: it checks again, which reads them again);
+    /// an undo or redo drops them whatever it undid.</summary>
+    [Fact]
+    public void Every_reading_is_dropped_once_the_model_changes_after_its_check()
+    {
+        var held = NoneReadings.Hold(new Dictionary<Guid, string> { [Marks.NoShipLadders.Guid] = "each flight is a stairway" }, Model());
+        Assert.Same(held, NoneReadings.AfterChange(held, [ResultRows.MarksTransaction], committed: true));
+        Assert.Same(held, NoneReadings.AfterChange(held, [ResultRows.AreasTransaction, ResultRows.SwingsTransaction], committed: true));
+        Assert.Null(NoneReadings.AfterChange(held, ["Modify element attributes"], committed: true));     // Not a stair un-ticked
+        Assert.Null(NoneReadings.AfterChange(held, [ResultRows.MarksTransaction, "Phase"], committed: true));
+        Assert.Null(NoneReadings.AfterChange(held, [SetupWrites.FactsTransaction], committed: true));
+        Assert.Null(NoneReadings.AfterChange(held, [ResultRows.MarksTransaction], committed: false));    // an undo
+        Assert.Null(NoneReadings.AfterChange(held, [], committed: false));
+        Assert.Null(NoneReadings.AfterChange(null, [ResultRows.MarksTransaction], committed: true));
     }
 
     [Fact]

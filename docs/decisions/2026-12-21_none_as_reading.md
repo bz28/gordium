@@ -20,12 +20,19 @@ be drawn. So:
 2. **Never over what the model draws or can't be sure of.** A line the model draws one on, or whose read is unsure,
    keeps its hint (`ChecklistFromModel.WithReading`). A kind the description already states anything of (taken,
    refused, said twice) is never read again.
-3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`), and **only while the
-   answers it rested on stand**: each kind declares them (`NoneReadings.Kinds`' `RestsOn`: its own tick, and for the
-   ramp and the two devices Gordium: These are all the stairs and Gordium: No stairs, since they are read from the
-   stairs the add-in sends as every stair only while the first is Yes); the check's answers are kept with the readings
-   (`NoneReadings.Hold`) and a reading whose answer has changed since, in Revit or in the form, is dropped
-   (`NoneReadings.Current`). A reading rests on the drawing; the tick it leads to is checked against the drawing again
+3. **Kept only from a check that isn't stale**, until the next check (`SetupRun.Checked`), **only while the model
+   is as checked**, and **only while the answers it rested on stand**:
+   - any change to the model other than the check's own (`ResultRows.ChangesTheCheck`: an element's Not a stair
+     un-ticked, a level's No rooms on this level, the phases, the form's own Save, an undo) drops every reading
+     (`NoneReadings.AfterChange`); the next check reads them again;
+   - each kind declares the Setup answers it rests on (`NoneReadings.Kinds`' `RestsOn`: its own tick; for the ramp and
+     the two devices Gordium: These are all the stairs and Gordium: No stairs, since they are read from the stairs the
+     add-in sends as every stair only while the first is Yes; for the basement Gordium: Toposolid is finished ground,
+     since the ground at openings is read only from a Toposolid taken as finished). The check's answers are kept with
+     the readings (`NoneReadings.Hold`), and a reading whose answer the form shows changed, not yet saved, is dropped
+     (`NoneReadings.Current`).
+
+   A reading rests on the drawing; the tick it leads to is checked against the drawing again
    at every check (`has_none.read`). Review of #572 (GOD-162): These are all the stairs set to No after a check, the
    card still offered the three readings. The fix is on the card, not in the checker: once clicked, a reading is the
    architect's own statement, and a "no ramps" isn't contradicted by stairs that aren't all marked, so the checker
