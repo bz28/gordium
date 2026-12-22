@@ -1282,10 +1282,16 @@ internal sealed class RoomsStep : ISetupStep
     internal const string AskTag = "setup.chip_ask";
 
     /// <summary>A chip that never toggles itself: its press goes to RoomChips (GOD-76), which decides the answer from
-    /// the draft as it is now; the chip is drawn again from it.</summary>
+    /// the draft as it is now; the chip is drawn again from it. A click, Space and a screen reader's Toggle are the one
+    /// press (<see cref="Pressed"/>, a plain click: never a No); a click no longer also toggles (OnClick doesn't call
+    /// OnToggle), so the screen reader's Toggle, which calls OnToggle alone, is never lost (review round 1 of GOD-76).</summary>
     private sealed class ChipBox : C.CheckBox
     {
-        protected override void OnToggle() { }
+        internal Action? Pressed { get; set; }
+
+        protected override void OnClick() => Pressed?.Invoke();
+
+        protected override void OnToggle() => Pressed?.Invoke();
     }
 
     /// <summary>One room's chip (GOD-76: the answer on the chip itself): a pill with a drawn check for Yes, an empty
@@ -1339,7 +1345,7 @@ internal sealed class RoomsStep : ISetupStep
             ListPages.Touch(_open, b.Id);                     // kept in view under Hide answered until the page is left
             _do.Chip(list.Key, list.Mark, b, a);
         }
-        tick.Click += (_, _) => Press(ChipAction.Click);
+        tick.Pressed = () => Press(ChipAction.Click);
         // Mark No: on every chip not showing a No (a No is cleared by a click on it)
         if (b.Answer != TickAnswer.No || b.Pending)
         {
@@ -1360,11 +1366,26 @@ internal sealed class RoomsStep : ISetupStep
         pill.Margin = new W.Thickness(0, 0, 6, 6);
         pill.MinHeight = RowHeight - 4;
         pill.VerticalAlignment = W.VerticalAlignment.Center;
-        // a right-click on the chip does as its Mark No (no menu)
+        // a double click's second press is never taken, on the chip or its Mark No (SetupPages.SecondClick): the chip is
+        // drawn again after the first, narrower or wider, and the second landed on this chip's No (clearing it) or on the
+        // next chip (a Yes not chosen; review round 1 of GOD-76)
+        pill.PreviewMouseLeftButtonDown += (_, e) =>
+        {
+            if (SetupPages.SecondClick(e.ClickCount))
+                e.Handled = true;
+        };
+        // a right-click on the chip does as its Mark No (no menu); only one begun on this chip, never a double
+        // right-click's second (it would mark the next chip No)
+        var right = false;
+        pill.PreviewMouseRightButtonDown += (_, e) => right = !SetupPages.SecondClick(e.ClickCount);
+        pill.MouseLeave += (_, _) => right = false;
         pill.MouseRightButtonUp += (_, e) =>
         {
             e.Handled = true;
-            Press(ChipAction.MarkNo);
+            var mine = right;
+            right = false;
+            if (mine)
+                Press(ChipAction.MarkNo);
         };
         // its hover: the pill's line in the accent (a Yes's already is: its fill lightens instead)
         var line = b.Answer == TickAnswer.Yes ? PanelTokens.Accent : PanelTokens.Line;
