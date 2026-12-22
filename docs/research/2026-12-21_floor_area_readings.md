@@ -1,13 +1,8 @@
 # Research: the two floor-area readings (gross vs net occupant load; a story's area face)
 
-**Purpose:** the research behind how Gordium measures floor area for the Building Code: (1) a gross-factor occupant
-load (Table 1004.5) of a story, and of one room or apartment; (2) a story's building area for Table 506.2. Done by
-CLAUDE.md's "Resolve before asking" ladder (the law, then official interpretations, then commentary, then other
-places), each question classified.\
-**For:** anyone checking why Gordium counts occupants and measures story areas the way it does; architects reviewing
-a reading; the engineer who changes `design_checker/occupant_load.py` or `model_measurement/routes/areas.py`.\
-**Kept current by:** nobody: a dated record. New research gets its own dated report. What Gordium does with it is
-recorded in the decisions it updates (below).
+**Purpose:** the research behind how Gordium measures floor area for the Building Code: (1) a gross-factor occupant load (Table 1004.5) of a story, and of one room or apartment; (2) a story's building area for Table 506.2. Done by CLAUDE.md's "Resolve before asking" ladder (the law, then official interpretations, then commentary, then other places), each question classified.\
+**For:** anyone checking why Gordium counts occupants and measures story areas the way it does; architects reviewing a reading; the engineer who changes `design_checker/occupant_load.py` or `model_measurement/routes/areas.py`.\
+**Kept current by:** nobody: a dated record. New research gets its own dated report. What Gordium does with it is recorded in the decisions it updates (below).
 
 **Class** (as in `2026-10-20_architect_questions.md`): **A** = answered by the code's own text; **B** = Gordium's
 reading, well sourced, shown to the architect to confirm; **C** = genuinely unclear, an open question.
