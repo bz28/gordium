@@ -108,3 +108,23 @@ On the trial laptop, with each PR's build:
 2. From the log (`%LOCALAPPDATA%\Gordium\trial\results.jsonl`) read `check_s` (the checker), `read_steps` (the read) and `ui_thread` (the pane) for each check.
 3. Compare with main's build: `check_s` should fall as the table above says; `read_steps` and the pane should not change.
 4. Time the pane's first paint after the answer arrives (a stopwatch is enough): if it is more than a second, the answer's reading (`StrictJson` on 10 to 23 MB) is the next thing to measure.
+
+## The Setup form's clicks (GOD-126, measured from 2026-12-22)
+
+Every click in the Setup form (a Yes / No, a "Choose… ▾" menu, a page) builds the whole form again on Revit's UI thread (SetupFlow's Redraw: a new SetupView, about 120 rows, none virtualized), and the architect waits for it. GOD-126 makes it redraw only what changed; this is how its before and after are measured.
+
+**On CI, every pane PR** (the pane renders' `--timing`, `apps/revit_addin/tools/pane_renders/Timing.cs`; `.github/workflows/pane_renders.yml`): the four-unit apartment's form (the Revit request's model the Setup renders draw) on its More facts step, with each answer's own counts of what each fact settles (four-unit and twelve-unit: the twelve-unit's lists the most facts), driven through the form's own controls and handlers that do what SetupFlow's do (the draft changed, the screen built again, the whole form drawn anew). Each action is timed until the form is laid out and the pane's thread is idle, the median of 5 runs after one to warm up, in milliseconds. The job summary shows the table (`setup_timing.tsv`, in the run's download too):
+
+| column | what it times |
+|---|---|
+| `facts`, `form_elements` | the facts More facts lists, and the form's WPF elements once drawn (its size) |
+| `screen_build_ms` | the screen worked out (Gordium.Revit.Reading's `SetupScreen.Build`, no drawing) |
+| `first_draw_ms` | the screen built and the form shown and drawn |
+| `yes_no_ms` | a Yes / No toggle answered |
+| `menu_open_ms`, `menu_choice_ms` | a "Choose… ▾" menu opened, then a choice made in it |
+| `fold_open_ms`, `fold_close_ms` | a closed topic's fold opened, then closed |
+| `search_key_ms` | one key typed in the search, from empty (every topic with a match opens) |
+
+`n/a` means the form had no such control. CI's Windows machine is not the trial laptop: the ratios before and after carry over, not the milliseconds.
+
+**In Revit** (the trial log, `%LOCALAPPDATA%\Gordium\trial\results.jsonl`): each redraw of the form logs `setup_click_ms` (how long the redraw took on the pane's thread: the screen built again and the form made anew, and laid out too when the control clicked is kept where it was, as after most clicks: ResultsView.KeepAnchor) with `setup_action` (what asked for it: `choose`, `forget`, `pick`, `tick`, `page`, `form` for a fold in the form, `options` when the place's options arrive...), as a `setup` line. The pane logs `setup_pane_activated` (its time) as a `pane` line when it is shown (`how`: `shown`) and when the keyboard comes back to it after a second or more away (`how`: `focus`, with `away_s`), with `shows_setup`. GOD-50 ("More facts responds slowly after switching back to Revit") is read from these: the time from `setup_pane_activated` to the next `setup_click_ms` line, and that click's own `setup_click_ms`, before and after each GOD-126 PR. What WPF draws after the redraw returns (its render pass) is not in `setup_click_ms`; a stopwatch on the screen recording covers it if the two disagree.
