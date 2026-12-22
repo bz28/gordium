@@ -280,6 +280,40 @@ rules:
     drafted_by: claude_code/claude-opus-5-5 (answer key helper)
     status: draft
 
+  - id: general.r318_7_2_landing_headroom
+    kind: flag
+    topic: means_of_egress
+    title: "Headroom over a stair's landings: 6 ft 8 in (R318.7.2)"
+    for_each: stair
+    when_none: not_applicable
+    applies_when: not stair_spiral
+    sources:
+      - file: gov.ny.residential.2025.pdf
+        page: 100
+        lines: [28, 29]
+        quote: "The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically from the sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion of the stairway."
+    examples:
+      - given: {}
+        parts:
+          stair: [{id: s1, name: Main stair, measures: {stair_spiral: false}}]
+        rows: [{part: s1, outcome: needs_review}]
+        expect: needs_review
+      - given: {}
+        parts:
+          stair: [{id: s1, measures: {stair_spiral: true}}]
+        rows: [{part: s1, outcome: not_applicable}]
+        expect: not_applicable
+      - given: {}
+        parts: {stair: []}
+        rows: [{outcome: not_applicable}]
+        expect: not_applicable
+    notes: >-
+      R318.7.2 sets the headroom over landings and platforms too ("or from the floor surface of the landing or platform
+      on that portion of the stairway"); stair_headroom is measured over the flight only, and landings aren't measured,
+      so a person checks them. Added after the comparison with the drafts, 2026-12-21 (the citation audit, GOD-154).
+    drafted_by: claude_code/claude-opus-5-5 (answer key helper)
+    status: draft
+
   - id: general.r318_7_5_1_riser_height
     kind: rule
     topic: means_of_egress
@@ -2025,7 +2059,7 @@ rules:
     when_none: not_applicable
     check: >-
       exterior_door_inside_landing and (exterior_door_outside_landing or (not exterior_door_is_egress_door
-      and exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
+      and exterior_door_outside_stair_risers > 0 and exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
     sources:
       - file: gov.ny.residential.2025.pdf
         page: 99
@@ -2072,6 +2106,12 @@ rules:
         parts: {exterior_door: []}
         rows: [{outcome: not_applicable}]
         expect: not_applicable
+      - given: {}
+        parts:
+          exterior_door: [{id: d1, name: Upper-floor side door, measures: {exterior_door_is_egress_door: false, exterior_door_inside_landing: true, exterior_door_outside_landing: false, exterior_door_outside_stair_risers: 0, exterior_door_swings_outward: false}}]
+        rows: [{part: d1, outcome: fail}]
+        expect: fail
+        note: no landing and no stairway outside (0 risers); the exception needs a stairway (fixed after the citation audit, 2026-12-21)
     notes: >-
       Number (R318.3.2 second reading): two (not more than two riser, <=), inside an "or" (the exception). R318.3.2's
       exception ("An exterior landing or floor is not required") is read as relief from R318.3's outside landing too,
@@ -2079,7 +2119,9 @@ rules:
       landing at the egress door (its exception lowers it, never removes it). Gordium's reading. R318.7.6 exception 3
       (no top landing for an exterior stair of two risers or fewer at an exterior door) is the stair's side of the
       same case. Not read: R318.7.11.2's exemption of a bulkhead stairway from R318.3 (the exterior door part has no
-      bulkhead measure: a basement door marked at the foot of such a stair can only fail wrongly).
+      bulkhead measure: a basement door marked at the foot of such a stair can only fail wrongly). Fixed after the comparison with the drafts, 2026-12-21 (the citation audit, GOD-154): the exception read 0 risers as "not more than
+      two", so a door with no landing and no stairway outside passed; R318.3.2's exception needs a stairway there, so it
+      now needs one or two risers.
     drafted_by: claude_code/claude-opus-5-5 (answer key helper)
     status: draft
 
@@ -2376,7 +2418,8 @@ rules:
     applies_when: not exterior_door_is_egress_door
     check: >-
       exterior_door_inside_drop <= 8.25 and ((exterior_door_outside_landing and exterior_door_outside_drop <= 8.25)
-      or (not exterior_door_outside_landing and exterior_door_outside_stair_risers <= 2 and not exterior_door_swings_outward))
+      or (not exterior_door_outside_landing and exterior_door_outside_stair_risers > 0 and exterior_door_outside_stair_risers <= 2
+      and not exterior_door_swings_outward))
     sources:
       - file: gov.ny.residential.2025.pdf
         page: 100
@@ -2417,10 +2460,18 @@ rules:
         parts: {exterior_door: []}
         rows: [{outcome: not_applicable}]
         expect: not_applicable
+      - given: {}
+        parts:
+          exterior_door: [{id: d1, name: Upper-floor side door, measures: {exterior_door_is_egress_door: false, exterior_door_inside_drop: 0, exterior_door_outside_landing: false, exterior_door_outside_stair_risers: 0, exterior_door_swings_outward: false}}]
+        rows: [{part: d1, outcome: fail}]
+        expect: fail
+        note: no landing and no stairway outside (0 risers); the exception needs a stairway (fixed after the citation audit, 2026-12-21)
     notes: >-
       Numbers (R318.3.2 second reading): 8 1/4 = 8.25 (not more than, <=), two (not more than two riser, <=, inside the
       exception's "or"). "Landings or floors" is read as both sides (the inside floor too), as R318.3.1 reads them
-      for the egress door.
+      for the egress door. Fixed after the comparison with the drafts, 2026-12-21 (the citation audit, GOD-154): the exception read 0 risers as "not more than
+      two", so a door with no landing and no stairway outside passed; R318.3.2's exception needs a stairway there, so it
+      now needs one or two risers.
     drafted_by: claude_code/claude-opus-5-5 (answer key helper)
     status: draft
 
@@ -2738,7 +2789,7 @@ rules:
     title: "Top landing below a top door's threshold: 8 1/4 in at a garage (R318.7.6)"
     for_each: stair
     when_none: not_applicable
-    applies_when: stair_top_door
+    applies_when: stair_top_door or stair_at_enclosed_garage
     check: not stair_at_enclosed_garage or stair_top_landing_drop <= 8.25
     review_when:
       - when: not stair_at_enclosed_garage and stair_top_landing_drop > 0
@@ -2764,6 +2815,12 @@ rules:
         expect: fail
       - given: {}
         parts:
+          stair: [{id: s1, name: Garage steps, measures: {stair_at_enclosed_garage: true, stair_top_door: false, stair_top_landing: true, stair_top_landing_drop: 12}}]
+        rows: [{part: s1, outcome: fail}]
+        expect: fail
+        note: the garage stair's own top landing, on the garage side of the door into the house, 12 in below its threshold (fixed after the citation audit, 2026-12-21)
+      - given: {}
+        parts:
           stair: [{id: s1, measures: {stair_at_enclosed_garage: false, stair_top_door: true, stair_top_landing_drop: 0}}]
         rows: [{part: s1, outcome: pass}]
         expect: pass
@@ -2775,7 +2832,7 @@ rules:
         note: not at a garage, the landing 7 in below the threshold; the law gives no number (fixed after the comparison, review round 1)
       - given: {}
         parts:
-          stair: [{id: s1, measures: {stair_top_door: false}}]
+          stair: [{id: s1, measures: {stair_top_door: false, stair_at_enclosed_garage: false}}]
         rows: [{part: s1, outcome: not_applicable}]
         expect: not_applicable
       - given: {}
@@ -2788,7 +2845,10 @@ rules:
       Elsewhere R318.7.6 sets no number for a top landing below a door's threshold (exterior doors: R318.3.1 and
       R318.3.2), an open question. Fixed after the comparison with the drafts, 2026-11-15 (review round 1): other
       stairs with a top door were not applicable here, a pass on a question the law leaves open; a landing below
-      such a door's threshold now needs review, one level with it passes.
+      such a door's threshold now needs review, one level with it passes. Fixed after the comparison with the drafts, 2026-12-21 (the citation audit, GOD-154): the rule read only a stair whose top landing is beyond
+      the door (stair_top_door), but exception 2's landing is the garage stair's own, on the garage side of the door
+      into the house, so a garage-side landing 12 in below the threshold passed; it now reads every stair at an enclosed
+      garage.
     open_questions:
       - 'R318.7.6 exception 2: "At an enclosed garage, the top landing at the stair shall be permitted to be not more than 8 1/4 inches (209 mm) below the top of the threshold." For an interior stair that is not at a garage, with a door at its top (exception 1), how far below the door''s threshold may the top landing be: level with it, or some threshold height?'
     research:

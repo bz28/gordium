@@ -1,5 +1,9 @@
 # Citation audit (2026-12-21)
 
+**Purpose:** the citation audit: every rule's quote checked word for word against the law books, 714 rules read for meaning, and what was found.\
+**For:** anyone checking that a rule cites and does what the law says; architects.\
+**Kept current by:** nobody: a dated record kept as written; a new audit gets its own report.
+
 The question: does every rule Gordium checks cite the right law, word for word, and does its formula do what the
 quoted law says? Read-only audit of main at a0673868e. Fixes: Linear GOD-153 (one sub-issue per PR).
 

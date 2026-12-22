@@ -5450,8 +5450,18 @@ rules:
     measured yet, so this flag sends them to a person, as the Building Code''s landings flag
     (general.bc_1011_6_stair_landings) does for 1011.3. Without it a beam low over a landing showed a pass on
     headroom. Hand-drafted in a Claude Code session (citation audit, GOD-154, 2026-12-21).'
-  drafted_by: claude_code/claude-opus-5-5
+  drafted_by: claude_code/claude-opus-5-5 (for Ben, after the AI's draft)
   status: draft
+  revised:
+  - field: rule
+    by: Claude for Ben (citation audit, GOD-154)
+    date: 2026-12-21
+    why: 'R318.7.2 (p.100): "The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically
+      from the sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion
+      of the stairway." general.r318_7_2_stair_headroom reads the flight only (stair_headroom: from the first nosing to the
+      top one), and landings aren''t measured, so nothing checked the headroom over a landing: a low beam there showed a
+      pass. This flag sends landings to a person until they are measured, as the Building Code''s 1011.6 landings flag
+      does.'
 - id: general.r318_7_2_stair_floor_opening_headroom
   kind: flag
   topic: means_of_egress

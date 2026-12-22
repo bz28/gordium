@@ -123,6 +123,29 @@ key_fixes:
       A rail on an open side returned toward a wall was not held to the 1/4 in gap; handrail_returns_to_wall now reads
       it (review round 2).
     law: 'R320.5: "Handrail returns shall not form a gap more than 1/4 inch (6.4 mm) from the adjacent wall."'
+  - rule: general.r318_3_door_landings
+    what: >-
+      R318.3.2's exception was met by 0 risers ("not more than two"), so a door other than the egress door with no
+      landing and no stairway outside passed, as in the drafts; the exception needs a stairway, so it now needs one or
+      two risers (the citation audit, 2026-12-21, GOD-154).
+    law: 'R318.3.2 exception: "An exterior landing or floor is not required at the exterior doorway where a stairway of not more than two risers is located on the exterior side of the door, provided that the door does not swing over the stairway."'
+  - rule: general.r318_3_2_other_door_landing_drop
+    what: >-
+      The same exception, the same gap: 0 risers passed a door with no landing or stairway outside; it now needs one or
+      two risers (the citation audit, 2026-12-21, GOD-154).
+    law: 'R318.3.2 exception: "An exterior landing or floor is not required at the exterior doorway where a stairway of not more than two risers is located on the exterior side of the door, provided that the door does not swing over the stairway."'
+  - rule: general.r318_7_6_garage_top_landing
+    what: >-
+      Exception 2's limit was read only where the top landing is beyond the door (stair_top_door), as in the drafts, so
+      the garage stair's own top landing, on the garage side, 12 in below the threshold, was never limited; the rule
+      now reads every stair at an enclosed garage (the citation audit, 2026-12-21, GOD-154).
+    law: 'R318.7.6 exception 2: "At an enclosed garage, the top landing at the stair shall be permitted to be not more than 8 1/4 inches (209 mm) below the top of the threshold."'
+  - rule: general.r318_7_2_landing_headroom
+    what: >-
+      Added: R318.7.2 sets the headroom over landings too, and the key's headroom rule, like the drafts', reads the
+      flight only; landings aren't measured, so this flag sends them to a person (the citation audit, 2026-12-21,
+      GOD-154).
+    law: 'R318.7.2: "The headroom in stairways shall be not less than 6 feet 8 inches (2032 mm) measured vertically from the sloped line adjoining the tread nosing or from the floor surface of the landing or platform on that portion of the stairway."'
 draft_fixes:
 - cause: r318_2_doors_counted
   verdict: draft_wrong
@@ -787,9 +810,6 @@ ids:
   "R318.2/draft/general.r318_2_egress_door_clear_height#1/d1": missing_input_in_the_example
   "R318.2/draft/general.r318_2_egress_door_clear_height#2/d1": missing_input_in_the_example
   "R318.7.1/draft/general.r318_7_1_stair_clear_width_above_handrail#2/s1": missing_input_in_the_example
-  "R318.7.2/key/general.r318_7_2_stair_headroom#1/s1": r318_7_2_floor_opening_flag
-  "R318.7.2/key/general.r318_7_2_stair_headroom#4/s1": loft_stair_may_follow_r318_7
-  "R318.7.2/draft/general.r318_7_2_stair_headroom#1/s1": r318_7_2_floor_opening_flag
   "R318.7.5.2/draft/general.r318_7_5_2_stair_tread_variation_max#3/s1": loft_stair_may_follow_r318_7
   "R319.1/draft/general.r319_1_escape_opening_opens_to_public_way_or_yard#1/o1": opening_examples_without_a_room
   "R319.1/draft/general.r319_1_escape_opening_opens_to_public_way_or_yard#2/o1": opening_examples_without_a_room
@@ -829,6 +849,8 @@ ids:
   "no piece/only": outside_this_steps_scope
   "R318.7.2/key/general.r318_7_2_stair_headroom#5/s1": r318_7_2_floor_opening_flag
   "R318.7.2/draft/general.r318_7_2_stair_headroom#3/s1": r318_7_2_floor_opening_flag
+  "R318.7.2/key/general.r318_7_2_landing_headroom#2/s1": r318_7_2_floor_opening_flag
+  "R318.7.2/draft/general.r318_7_2_landing_headroom#2/s1": r318_7_2_floor_opening_flag
   "R318.7.5.1/draft/general.r318_7_5_1_stair_riser_variation_max#3/s1": r318_7_5_1_riser_slope_flag
   "R320.5/key/general.r320_5_stair_handrail_continuity#1/the building": handrail_examples_without_a_stair_or_ramp
   "R320.5/key/general.r320_5_stair_handrail_continuity#2/the building": handrail_examples_without_a_stair_or_ramp
