@@ -139,7 +139,9 @@ def test_every_chapter_9_flag_is_a_persons_check_never_a_pass(labels, book, ctx)
           "high_rise_building",                  # the merge of Chapter 4: 905.3.3 to 905.3.5, 1023.12, 909.20
           "manual_fire_alarm_system",            # the building facts' marks, PR B: 907.2's manual systems
           "standpipe_any_class", "standpipe_class_i_connections",   # and 905's standpipes
-          "smokeproof_enclosures", *_code_scope.WHERE_PROVIDED, _code_scope.RAMPS}   # the where-provided features
+          "smokeproof_enclosures", *_code_scope.WHERE_PROVIDED, _code_scope.RAMPS,   # the where-provided features
+          # 907.2.9.1's three conditions, measured upper bounds (GOD-93; walked in test_ny_building_levels_flags.py)
+          "stories_above_lowest_at_most", "no_level_below_exit_discharge", "dwelling_units_at_most"}
     for pid, v in labels.items():
         if v["label"] != "flag":
             continue
