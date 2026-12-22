@@ -54,6 +54,20 @@ public sealed class ExitDoorReadingsTests
     }
 
     [Fact]
+    public void A_door_out_offered_keeps_the_exits_line_needing_the_architect_though_other_exits_are_marked()
+    {
+        // GOD-98's live Revit check: 7 exits marked, D22 offered, and step 3 filed Exits under "All set" (reading unseen)
+        var read = new Dictionary<string, string> { ["d22"] = Why };
+        var offered = Exits(read, Door("d22"), Door("d05", exit: "Exterior door at discharge"));
+        Assert.Single(offered.Suggestions);
+        Assert.False(offered.Done);
+        // nothing offered (none read, or the door now marked): marked exits make the line done, as before
+        Assert.True(Exits(null, Door("d22"), Door("d05", exit: "Exterior door at discharge")).Done);
+        Assert.True(Exits(read, Door("d22", exit: "Exterior door at discharge"), Door("d05", exit: "Exterior door at discharge")).Done);
+        Assert.False(Exits(null, Door("d22"), Door("d05")).Done);                    // no exit marked: never done
+    }
+
+    [Fact]
     public void Never_suggested_over_a_word_the_mark_holds_or_the_architects_contrary_note()
     {
         var read = new Dictionary<string, string> { ["a"] = Why, ["b"] = Why, ["c"] = Why, ["d"] = Why };

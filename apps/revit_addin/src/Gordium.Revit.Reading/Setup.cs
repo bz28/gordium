@@ -2158,15 +2158,18 @@ public static class SetupChecklist
                       { YesNo = Each(Marks.PassThrough) });
             // only the exits are marked: every other door stays blank (not an exit), so the line counts the exits
             var exits = Given(Marks.Exit, doors, ExitSet);
+            var outs = StairDoorsOut(doors, exitDoorReadings);
             lines.Add(new("exit", Marks.Exit, "Exits", "doors", exits, doors.Count,
                           NotGiven(Marks.Exit, doors, ExitSet), false, false,
                           "Which doors are the building's exits, and which kind (IBC 1016.1's list), is the design's intent; " +
-                          "mark only the exits (every other door stays blank).", route, StairDoorsOut(doors, exitDoorReadings), [])
+                          "mark only the exits (every other door stays blank).", route, outs, [])
             {
                 // each door a menu: the kinds, or "Not an exit" (Save writes it blank: not an exit is the blank's meaning)
                 Picks = [.. doors.Select(d => new PickElement(d.UniqueId, OpeningName(d), TickBoxes.LevelOf(LevelOfDoor(d)), Word(d, Marks.Exit, ExitKinds.Table), ExitKinds.Words))],
                 NoneWord = PickLists.NotAnExit,
-                DoneWhen = exits > 0,
+                // a door out offered to confirm keeps the line a needs-you card (GOD-98's live Revit check: with 7 exits
+                // marked the line read "All set" and the reading sat behind "4 more", unseen)
+                DoneWhen = exits > 0 && outs.Count == 0,
                 CountWords = $"Exits: {exits} {(exits == 1 ? "door" : "doors")} marked as {(exits == 1 ? "an exit" : "exits")}",
             });
         }
