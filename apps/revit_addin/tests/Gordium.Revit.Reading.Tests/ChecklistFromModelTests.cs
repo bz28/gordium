@@ -659,7 +659,7 @@ public sealed class ChecklistFromModelTests
 
     /// <summary>Review round of GOD-162: a design option switched, a link loaded or a workset opened raises no change
     /// event, yet changes what is read (the option being edited is what's read). The readings are held with the state
-    /// the check read the model in (the add-in's KeptContext), offered only while it is the same, and never where it
+    /// the check read the model in (the add-in's ReadingsContext), offered only while it is the same, and never where it
     /// isn't known (a workshared project, one with links).</summary>
     [Fact]
     public void A_reading_is_offered_only_in_the_state_the_model_was_read_in()

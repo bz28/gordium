@@ -17,7 +17,8 @@ public static class NoneReadings
     /// (review of #572: the architect set These are all the stairs to No after the check, and the card still offered
     /// the three, one click from setting 1011.14, 1011.15 and the ramp rules aside). A new kind declares every Setup
     /// answer its reading reads. What it reads from the drawing (an element's Not a stair, a level's No rooms on this
-    /// level, the phases) is covered by <see cref="AfterChange"/>: any change to the model drops every reading.</summary>
+    /// level) is covered by <see cref="AfterChange"/>: any change to the model drops every reading; what changes with no
+    /// change event (the design option, the phases, worksets, links) by <see cref="Held"/>'s Context.</summary>
     public static readonly IReadOnlyList<(string Kind, MarkDefinition Mark, IReadOnlyList<MarkDefinition> RestsOn)> Kinds =
     [
         // the basement's reading compares rooms' floors with the ground read at openings, which the add-in reads only
@@ -31,7 +32,7 @@ public static class NoneReadings
 
     /// <summary>The readings of one check with the answers they rested on then (<see cref="Hold"/>), kept until the
     /// next check (SetupFlow), and the model's state no change event marks as the check read it (<c>Context</c>: the
-    /// add-in's KeptContext, the design option, phases, worksets, links and bound parameters; null where it can't be
+    /// add-in's ReadingsContext, the design option, phases, worksets, links and bound parameters; null where it can't be
     /// relied on, a workshared project or one with links: never offered).</summary>
     public sealed record Held(IReadOnlyDictionary<Guid, string> Readings, IReadOnlyDictionary<Guid, string> RestedOn, string? Context);
 

@@ -91,11 +91,6 @@ public sealed class CheckProjectCommand : IExternalCommand
     internal static readonly string AddinBuild =
         $"{typeof(CheckProjectCommand).Assembly.ManifestModule.ModuleVersionId:N}/{typeof(KeptCheck).Assembly.ManifestModule.ModuleVersionId:N}";
 
-    /// <summary>The model's state no change event marks, kept with an answer (KeptAnswer.Context): what the read
-    /// compares at every slice (CheckRead.Settled: the active design option, the phases), the parameters bound
-    /// (CheckRead.Bindings) and the phase checked. Null (never kept) for a workshared project (a reload from central), a
-    /// project with a linked model or CAD file (reloaded with no change Gordium can rely on: CheckRead.HasLinks, as
-    /// ReadCache treats it; skeptic round 1) or one that can't be read.</summary>
     /// <summary>What a reading of none is held with (NoneReadings.Held.Context; GOD-162): the model's state no change
     /// event marks (CheckRead.Settled: the design option, phases, worksets, links) and the parameters bound, compared at
     /// every form screen, so lighter than <see cref="KeptContext"/> (no phase checked, which follows from the phases and
@@ -113,6 +108,11 @@ public sealed class CheckProjectCommand : IExternalCommand
         }
     }
 
+    /// <summary>The model's state no change event marks, kept with an answer (KeptAnswer.Context): what the read
+    /// compares at every slice (CheckRead.Settled: the active design option, the phases), the parameters bound
+    /// (CheckRead.Bindings) and the phase checked. Null (never kept) for a workshared project (a reload from central), a
+    /// project with a linked model or CAD file (reloaded with no change Gordium can rely on: CheckRead.HasLinks, as
+    /// ReadCache treats it; skeptic round 1) or one that can't be read.</summary>
     internal static string? KeptContext(Document doc)
     {
         try
