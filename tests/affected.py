@@ -47,12 +47,32 @@ FULL_CHECK = "linux full suite"               # passes only on a full run whose 
 # the labels that run the full suite: merge-ready (the merge scripts), full-ci (an agent, on a draft whose review loop
 # is clean, before marking it ready)
 FULL_LABELS = ("merge-ready", "full-ci")
-# files every test reads: a draft changing one runs everything (no package's tests alone can tell)
+# files every test reads: a draft changing one runs everything (no package's tests alone can tell); and every Python
+# file in tests/ but its own tests and the two scripts only they import (reads_everything): the root conftest.py puts
+# tests/ on every test's path, runs session_kept around every test, and host_source, moved_names, record_calls serve
+# packages' tests (review round 1)
 EVERYTHING = ("conftest.py", "pyproject.toml")
-# a draft's tests for files outside a package (draft_tests): best effort, fast feedback only (the full run decides)
-DATA_TESTS = {"regulations/": ("packages/rule_format/tests",), "tests/": ("tests",),
+TESTS_OWN = ("tests/affected.py", "tests/check_shards.py", "tests/test_durations.json")
+# a draft's tests for files outside a package (draft_tests): best effort, fast feedback only (the full run decides).
+# The Rhino plugin's tests are design_checker's (host_source reads its scripts; apps/rhino_plugin/tests holds in-Rhino
+# scripts pytest can't import); the test sites and answer keys are read by the checker's, the measuring's and the
+# rules' tests; tests/test_affected.py and test_shard_docs.py pin the workflows (review round 1)
+DATA_TESTS = {"regulations/": ("packages/rule_format/tests",),
+              "test_data/": ("packages/design_checker/tests", "packages/model_measurement/tests",
+                             "packages/rule_format/tests"),
+              "tests/": ("tests",), ".github/": ("tests",),
               "apps/revit_addin/tools/": ("apps/revit_addin/tools/tests",),
-              "apps/rhino_plugin/": ("apps/rhino_plugin/tests",)}
+              "apps/rhino_plugin/": ("packages/design_checker/tests",)}
+
+
+def reads_everything(path):
+    """Whether every test may read this file: EVERYTHING, or a file in tests/ that isn't one of its own tests or the
+    scripts only they use (TESTS_OWN)."""
+    if path in EVERYTHING:
+        return True
+    p = PurePosixPath(path)
+    return (len(p.parts) == 2 and p.parts[0] == "tests" and path not in TESTS_OWN
+            and not p.name.startswith("test_"))
 
 
 def is_addin(path):
@@ -69,16 +89,17 @@ def addin_only(changed):
 
 def draft_tests(changed, root=REPO):
     """(the test paths a draft runs, whether the C# tests run) for these changed files: a package's own tests for any
-    file in it (packages/<name>/tests), DATA_TESTS for files outside a package, nothing for the rest (docs, CI, test
-    data: the generated-file checks the draft runs read those). Sorted, each path once, only folders that exist.
+    file in it (packages/<name>/tests), DATA_TESTS for files outside a package, nothing for the rest (docs, the
+    add-in's C#: the full run checks those). Sorted, each path once, only folders that exist.
     The C# tests run for any of the add-in's C# files (is_addin, its tools' too) and anything else under
-    apps/revit_addin/ but its tools (its lock files, global.json, its tests' answers). Raises ValueError for a file every test reads (EVERYTHING): main() then says full."""
+    apps/revit_addin/ but its tools (its lock files, global.json, its tests' answers). Raises ValueError for a file
+    every test reads (reads_everything): main() then says full."""
     paths, csharp = set(), False
     for c in (c for c in changed if c):
         p = PurePosixPath(c)
         if ".." in p.parts:
             raise ValueError(f"a changed path leaves the repository: {c}")
-        if c in EVERYTHING:
+        if reads_everything(c):
             raise ValueError(f"{c} is read by every test")
         if is_addin(c) or (c.startswith(ADDIN) and not c.startswith("apps/revit_addin/tools/")):
             csharp = True
@@ -154,7 +175,7 @@ def decide(event, action, label, labels, changed, full_already=lambda: False, no
     if any(l in labels for l in FULL_LABELS):
         return "full"
     files = [c for c in changed() if c]
-    if not files or any(c in EVERYTHING for c in files):            # nothing read: everything
+    if not files or any(reads_everything(c) for c in files):        # nothing read: everything
         return "full"
     if any(l in now() for l in FULL_LABELS):
         return "full"

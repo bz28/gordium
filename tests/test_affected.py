@@ -343,9 +343,12 @@ def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
         "apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs", "packages/design_checker/design_checker/present.py"])
     assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
         "draft", "packages/design_checker/tests", "csharp"]
-    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["docs/x.md", ".github/workflows/ci.yml"])
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["docs/x.md", "README.md"])
     assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true").splitlines() == [
         "draft", "", "no-csharp"]
+    # a helper every package's tests read (review round 1): everything
+    monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["tests/session_kept.py"])
+    assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true") == "full"
     # a path the draft can't scope: full, never a guess
     monkeypatch.setattr(affected, "changed_files", lambda base, head, cwd=None: ["packages/../conftest.py"])
     assert run_main(capsys, "pull_request", "synchronize", "", "[]", "a", "b", "abc", "7", "true") == "full"
@@ -358,19 +361,25 @@ def test_a_draft_says_its_tests_and_whether_csharp_runs(capsys, monkeypatch):
                                                                                   "packages/site_lookup/tests"], False),
     (["regulations/jurisdictions/new_york/ithaca_city/5_zoning_rules/R-1a.yaml"], ["packages/rule_format/tests"], False),
     (["tests/affected.py"], ["tests"], False),
+    (["tests/test_shard_docs.py", "tests/test_durations.json", "tests/check_shards.py"], ["tests"], False),
+    ([".github/workflows/ci.yml"], ["tests"], False),                      # tests/test_affected.py pins it (round 1)
+    (["test_data/test_sites/new_york/ithaca_city/four_unit_apartment/x.json"],
+     ["packages/design_checker/tests", "packages/model_measurement/tests", "packages/rule_format/tests"], False),
     (["apps/revit_addin/tools/evals/make_apartment_answer.py"], ["apps/revit_addin/tools/tests"], False),
     (["apps/revit_addin/tools/pane_renders/Pane.cs"], [], True),
     (["apps/revit_addin/src/Gordium.Revit.Addin/Pane.cs"], [], True),
     (["apps/revit_addin/src/Gordium.Revit.Reading/packages.lock.json"], [], True),
-    (["apps/rhino_plugin/gordium_check.py"], ["apps/rhino_plugin/tests"], False),
-    (["docs/revit/pane.md", "test_data/x.json", ".github/workflows/ci.yml", "README.md"], [], False),
+    # the plugin's tests are design_checker's (host_source); its own tests/ holds in-Rhino scripts (review round 1)
+    (["apps/rhino_plugin/gordium_check.py"], ["packages/design_checker/tests"], False),
+    (["docs/revit/pane.md", "README.md", "docs/glossary.md"], [], False),
     (["packages/nope/x.py"], [], False),                                # no such tests folder: nothing
 ])
 def test_a_drafts_tests_are_its_own_packages(changed, tests, csharp):
     assert affected.draft_tests(changed) == (tests, csharp)
 
 
-@pytest.mark.parametrize("bad", ["conftest.py", "pyproject.toml", "packages/../conftest.py"])
+@pytest.mark.parametrize("bad", ["conftest.py", "pyproject.toml", "packages/../conftest.py", "tests/session_kept.py",
+                                 "tests/host_source.py", "tests/moved_names.py", "tests/record_calls.py"])
 def test_a_draft_change_no_package_can_scope_raises(bad):
     with pytest.raises(ValueError):
         affected.draft_tests([bad])
@@ -378,7 +387,7 @@ def test_a_draft_change_no_package_can_scope_raises(bad):
 
 def _runs(job, mode, csharp="no-csharp"):
     """Whether a job of ci.yml runs for this scope (its `if`, read as GitHub would for these outputs)."""
-    cond = job.get("if", "true").strip()
+    cond = job.get("if", "True").strip()
     cond = cond[3:-2].strip() if cond.startswith("${{") else cond
     cond = (cond.replace("!cancelled()", "True").replace("always()", "True")
             .replace("needs.scope.outputs.mode", repr(mode)).replace("needs.scope.outputs.csharp", repr(csharp))

@@ -18,7 +18,8 @@ on:
 # main are never cancelled. The merge-ready and full-ci labels' runs never cancel: each waits behind the head's push
 # run, then runs the full suite only if no full run passed on the head (`scope` below), so it never stops a full run
 # halfway to start another. Any other label gets a group of its own and runs nothing. Marking a draft ready cancels
-# its draft run (the full run replaces it).
+# the PR's run in progress, its draft run or a full-ci run still going, and runs the full suite itself (agents mark a
+# PR ready only once its full-ci run is green, so the second never happens in the flow; it would only cost a run).
 concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}${{ (github.event.action == 'labeled' && github.event.label.name != 'merge-ready' && github.event.label.name != 'full-ci') && format('-label-{0}', github.event.label.name) || '' }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' && github.event.action != 'labeled' }}
