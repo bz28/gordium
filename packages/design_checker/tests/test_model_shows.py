@@ -64,7 +64,7 @@ def test_a_stair_in_rooms_exit_enclosure_doors_open_into_at_each_floor_is_the_li
     # the building has two stories: whether every opening through a floor is enclosed is the architect's one click
     # (the orchestrator's round 3 on #603: the true superset)
     assert model_shows.shown(_two_storeys(doors=doors), {})["features"]["shafts_or_floor_openings"]["words"] == \
-        "The building may have more than one story: a stair, shaft or opening may run through a floor; confirm whether any does"
+        "the model lists 2 levels (Level 1 and Level 2), each may be a story (mark a roof or datum level Gordium: Not a story): a stair, shaft or opening may run through a floor; confirm whether any does"
 
 
 def test_a_door_marked_anything_else_is_no_enclosure():
@@ -527,7 +527,7 @@ def test_a_story_count_of_any_size_never_crashes_the_pass(monkeypatch):
     d = _two_storeys(levels=[{"id": "L1", "name": "Level 1", "elevation": 0}], rooms=[_room("hall1", "L1", 0)])
     d.pop("stairs")
     got = model_shows.shown(d, {"stories": 10 ** 5000})["features"]["shafts_or_floor_openings"]
-    assert got["sure"] is False and "more than one story" in got["words"]
+    assert got["sure"] is False and "are more than a million:" in got["words"]
     # a count that can't be told at all may be two or more: never a none
     monkeypatch.setattr(model_shows.egress, "_routes_stories", lambda *a: 1 / 0)
     got = model_shows.shown(d, {"stories": 2})["features"]["shafts_or_floor_openings"]
@@ -559,7 +559,7 @@ def test_a_half_story_count_with_the_stairs_not_sent_may_show_a_stair_through_a_
 def test_a_story_count_in_the_building_block_that_cant_be_read_may_show_a_stair_through_a_floor():
     d = _one_floor_no_stairs(building={"stories_above_grade_plane": "2"})
     got = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]
-    assert got["sure"] is False and "more than one story" in got["words"]
+    assert got["sure"] is False and "story count can't be read" in got["words"]
 
 
 def test_the_story_count_and_the_stairs_words_are_two_clauses():
@@ -591,7 +591,7 @@ def test_the_stairs_found_and_story_count_words_say_how_to_answer_them():
 
 def test_a_building_block_that_cant_be_read_may_hold_a_story_count():
     got = model_shows.shown(_one_floor_no_stairs(building=["2 stories"]), {})["features"]["shafts_or_floor_openings"]
-    assert got["sure"] is False and "more than one story" in got["words"]
+    assert got["sure"] is False and "building block can't be read" in got["words"]
 
 
 def test_an_unread_flight_beside_a_roof_marked_no_story_reaches_no_floor():
@@ -785,10 +785,49 @@ def test_two_levels_listed_or_rooms_on_two_levels_may_have_more_than_one_story()
     listed = _one_floor(stairs=[], all_levels=[{"id": "L1", "name": "Level 1", "elevation": 0},
                                                {"id": "L2", "name": "Level 2", "elevation": 10}])
     listed["stairs"] = [_run(0, 1.5, "Step")]
-    assert model_shows.shown(listed, {})["features"]["shafts_or_floor_openings"]["words"] == "The building may have more than one story: a stair, shaft or opening may run through a floor; confirm whether any does"
+    assert model_shows.shown(listed, {})["features"]["shafts_or_floor_openings"]["words"] == "the model lists 2 levels (Level 1 and Level 2), each may be a story (mark a roof or datum level Gordium: Not a story): a stair, shaft or opening may run through a floor; confirm whether any does"
     listed["all_levels"][1]["not_a_story"] = True                   # a roof marked no story: one story
     assert "shafts_or_floor_openings" not in model_shows.shown(listed, {})["features"]
     rooms = _one_floor(stairs=[_run(0, 1.5, "Step")])
     rooms["levels"] = []
     rooms["rooms"] = [{**_room("a", "A", 0), "floor_elevation": 0}, {**_room("b", "B", 0), "floor_elevation": 0}]
-    assert model_shows.shown(rooms, {})["features"]["shafts_or_floor_openings"]["words"] == "The building may have more than one story: a stair, shaft or opening may run through a floor; confirm whether any does"
+    assert model_shows.shown(rooms, {})["features"]["shafts_or_floor_openings"]["words"] == "its rooms are on 2 levels (A and B): a stair, shaft or opening may run through a floor; confirm whether any does"
+
+
+
+# ---- the orchestrator's round 4 on #603 (bcbf811): one reading of "may have more than one story" -----------------------
+
+def _step_only(**more):
+    d = {"format": "gordium.interior/1", "units": "ft", "stairs": [_run(0, 0.6, "Step")], "openings": [], "doors": []}
+    d.update(more)
+    return d
+
+
+def _bare(ident, level):
+    return {"id": ident, "name": ident, "level": level, "floor": [[0, 0], [10, 0], [10, 10], [0, 10]]}
+
+
+@pytest.mark.parametrize("probe", ["A2", "A", "B", "N", "O"])
+def test_a_building_the_egress_check_reads_as_more_than_one_story_shows_shafts_may_be(probe):
+    # the round's probes: a model holding one short step, whose own data points to two levels
+    one = [{"id": "L1", "name": "L1", "elevation": 0}]
+    d = {"A2": lambda: _step_only(rooms=[_bare("r1", "L1"), _bare("r2", "L2")]),
+         "A": lambda: _step_only(levels="garbage", rooms=[_bare("r1", "L1"), _bare("r2", "L2")]),
+         "B": lambda: _step_only(levels=one, rooms=[_bare("r1", "L1"), _bare("r2", "L2")]),
+         "N": lambda: _step_only(levels=one, rooms=[_bare("r1", "L1")],
+                                 story_outlines=[{"level": "L1", "outline": []}, {"level": "L2", "outline": []}]),
+         "O": lambda: _step_only(levels=one, rooms=[_bare("r1", "L1")],
+                                 unknown_spaces=[{"id": "u", "level": "L2", "floor": []}])}[probe]()
+    got = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]
+    assert got["sure"] is False and got["words"].endswith(": a stair, shaft or opening may run through a floor; "
+                                                          "confirm whether any does")
+    # one reading: the egress check refuses "no stairs" on the same building
+    from design_checker import egress
+    assert egress.no_stairs_refused({**d, "stairs": []}, {}, None) is not None
+
+
+def test_an_unmarked_roof_level_names_the_levels_and_the_not_a_story_fix():
+    d = _one_floor(stairs=[_run(0, 1.5, "Step")], all_levels=[{"id": "L1", "name": "Level 1", "elevation": 0},
+                                                             {"id": "R", "name": "Roof", "elevation": 10}])
+    words = model_shows.shown(d, {})["features"]["shafts_or_floor_openings"]["words"]
+    assert "Level 1" in words and "Roof" in words and "Gordium: Not a story" in words
