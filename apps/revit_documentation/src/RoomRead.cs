@@ -363,9 +363,6 @@ internal static class RoomRead
             .Where(r => r.DesignOption is not { } o || o.Id == active || o.IsPrimary && !sets[Set(o)].Any(x => x.Id == active))];
     }
 
-    /// <summary>The phase of the whole model's rooms (step 05's schedule shows the same one).</summary>
-    internal static Phase? PhaseOf(Document doc) => PhaseOf(doc, Rooms(doc));
-
     /// <summary>The proposed building's phase: the last one anything but a Room is built or demolished in, or an empty one
     /// after it that holds Rooms. A Room of an earlier phase is the space as it was, never the proposed one.</summary>
     private static Phase? PhaseOf(Document doc, List<Room> rooms)
