@@ -16,6 +16,13 @@ sys.path.insert(0, str(Path(__file__).parent))           # the layouts beside th
 from routes_layouts import description, door, rect, room  # noqa: E402
 
 
+# every reason this file's doors give, each with its case here (test_routes_paths.py::test_every_reason_has_a_case)
+GEOMETRY_KEYS = {"door_encroachment_not_read", "door_level_not_given", "door_step_floor_not_level",
+                 "door_step_floor_unconfirmed", "door_step_other_level", "door_step_outside", "door_step_room_not_read",
+                 "door_step_stair_room", "door_step_stairs_floor_unconfirmed", "door_step_stairs_unplaced",
+                 "door_step_way_drawn", "door_step_way_unplaced", "door_unit_not_marked", "door_unit_side_off_story"}
+
+
 def _flat(**door_more):
     """A room 0 to 20 by 0 to 15 on a corridor 15.5 to 23.5 (its door at (10, 15.25)), the corridor's exit west; no
     stairs anywhere (a one-level description stating none)."""
@@ -314,6 +321,9 @@ def test_a_ramp_or_ladder_not_ruled_out_compares_no_door():
             assert "moe_door_floor_step" not in got["measures"], (key, given)
             assert "may stand at the door d" in got["not_measured"]["moe_door_floor_step"], (
                 key, given)
+            if given is None:
+                assert got["not_measured"]["moe_door_floor_step"].startswith(
+                    STOPS["door_step_way_unplaced"].split("{")[0]), key
 
 
 def test_a_door_with_no_id_is_paired_with_its_own_sides():
@@ -339,3 +349,13 @@ def test_a_door_naming_no_level_says_so():
     assert "moe_door_floor_step" not in got["measures"]
     assert got["not_measured"]["moe_door_floor_step"] in (STOPS["door_level_not_given"].format(name="d"),
                                                           STOPS["door_sides_not_read"].format(name="d"))
+
+
+def test_one_unit_on_both_sides_of_a_door_whose_level_isnt_a_story_is_never_lifted():
+    """Both rooms marked one unit, but the door's level isn't a story read: the unit count's checks can't run there."""
+    desc = _flat()
+    _rooms(desc)["r"]["unit"] = _rooms(desc)["c"]["unit"] = "Apt 1"
+    desc["doors"][0]["level"] = "not a level"
+    got = _parts(desc)["d"]
+    assert "moe_door_within_dwelling_unit" not in got["measures"]
+    assert got["not_measured"]["moe_door_within_dwelling_unit"] == STOPS["door_unit_side_off_story"].format(name="d")
