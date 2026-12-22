@@ -154,8 +154,8 @@ def run(tmp_path, building: str, result: dict, name="answer.json") -> dict:
 def test_a_result_as_predicted_compares_with_no_false_pass(tmp_path):
     made = run(tmp_path, "orangetown", predicted_result())
     s = made["summary"]
-    assert made["ok"] and s["rules"] == 121 and s["as_predicted"] == 121
-    assert s["same_as_truth"] == 1 + 66 + 36                     # evaluation.md: the checker agrees on 103
+    assert made["ok"] and s["rules"] == 122 and s["as_predicted"] == 122
+    assert s["same_as_truth"] == 1 + 67 + 36                     # evaluation.md: the checker agrees on 104
     assert not s["false_passes"] and not s["not_as_predicted"] and not s["not_in_the_result"]
     # every rule more cautious than the truth names evaluation.md's reason for it
     cautious = [r for r in made["rules"] if r["gordium"] != r["truth"]]
@@ -311,7 +311,7 @@ def test_the_orangetown_reading_checked_by_the_real_worker_compares_as_predicted
     (tmp_path / "a.json").write_text(json.dumps(got), encoding="utf-8")
     made = compare.compare_orangetown(compare.result_of(tmp_path / "a.json"))
     assert made["ok"], made["summary"]
-    assert made["summary"]["as_predicted"] == 121
+    assert made["summary"]["as_predicted"] == 122
 
 
 def as_revit_parts(site: dict) -> dict:
@@ -394,7 +394,7 @@ def test_the_command_line_writes_the_comparison_and_says_whether_it_is_ok(tmp_pa
     out = tmp_path / "c.yaml"
     assert compare.main(["orangetown", str(path), "--out", str(out)]) == 0
     written = yaml.safe_load(out.read_text(encoding="utf-8"))
-    assert written["summary"]["as_predicted"] == 121
+    assert written["summary"]["as_predicted"] == 122
     # review round 1: no local absolute path in the committed comparison, from an answer file or the trial log
     assert written["result"] == {"file": "answer.json"} and str(tmp_path) not in out.read_text(encoding="utf-8")
     log = tmp_path / "results.jsonl"
@@ -421,3 +421,11 @@ def test_a_reason_has_written_as_one_string_never_matches():
     # review round 5: a blank word matches nothing
     assert not compare.reason_as_expected({"reason_has": [""]}, reason)
     assert not compare.reason_as_expected({"reason_has": ["could hold", "  "]}, reason)
+
+
+def test_the_recorded_revit_comparison_counts_its_own_rows():
+    """The committed Revit comparison is one real run's record: its summary counts exactly its rows, so a row added by
+    hand for a rule that run never saw shows up here (review round 4 of the citation audit's fixes, GOD-154)."""
+    recorded = yaml.safe_load((REPO / "test_data" / "real_houses" / "orangetown_ny_80_south_william"
+                               / "revit_eval_comparison.yaml").read_text(encoding="utf-8"))
+    assert recorded["summary"]["rules"] == recorded["summary"]["as_predicted"] == len(recorded["rules"])
